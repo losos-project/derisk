@@ -377,6 +377,9 @@ pub struct WindowState {
     pub focused: bool,
     /// Minimized.
     pub minimized: bool,
+    /// The app's icon, as the top bar draws it before the title
+    /// (`top_bar.app_name`), a PNG `data:` URL.
+    pub icon: Option<String>,
 }
 
 /// A snapshot of the desktop for agents.
@@ -518,6 +521,7 @@ pub fn state(shell: &Shell) -> State {
                     .map(|p| p.frame.into()),
                 focused: focused == Some(w),
                 minimized: shell.is_minimized(w),
+                icon: app_icon_data_url(&shell.apps.look(app_id).icon),
             }
         })
         .collect();
@@ -987,4 +991,19 @@ pub struct AgentTurn {
     pub from_agent: bool,
     /// Finished.
     pub settled: bool,
+}
+
+/// An app icon by icon name, loaded as the egui top bar loads it
+/// (`ShellUi::paint_app_icon`), as a PNG `data:` URL.
+fn app_icon_data_url(icon: &str) -> Option<String> {
+    const ICON_PX: u32 = 64;
+    let image = crate::icons::load(&crate::icons::find(icon, ICON_PX)?, ICON_PX)?;
+    let [w, h] = image.size;
+    let rgba: Vec<u8> = image
+        .pixels
+        .iter()
+        .flat_map(|p| p.to_srgba_unmultiplied())
+        .collect();
+    let pixmap = crate::tray::Pixmap::from_rgba(w as u32, h as u32, rgba)?;
+    Some(png_data_url(&pixmap))
 }

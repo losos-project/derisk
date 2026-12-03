@@ -38,6 +38,8 @@ export interface WindowState {
   workspace: number;
   focused: boolean;
   minimized: boolean;
+  /** The app's icon, a PNG `data:` URL. */
+  icon?: string | null;
 }
 
 export interface MenuEntryItem {

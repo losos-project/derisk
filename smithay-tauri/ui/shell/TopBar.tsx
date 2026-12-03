@@ -148,6 +148,7 @@ function WindowControls({ state }: { state: State }) {
           onClick={() => run([{ action: "toggle_maximize", window }])}
         />
       </span>
+      {focused.icon != null ? <img className="dt-app-icon" src={focused.icon} alt="" /> : null}
       {state.focused_machine != null ? (
         <span className="dt-pill" style={pillStyle(state.focused_machine.label)}>
           {state.focused_machine.name}
