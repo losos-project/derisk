@@ -415,6 +415,73 @@ pub struct State {
     /// Whether problems can be reported as issues (`report_unit`,
     /// `report_window`, `report_stuck`).
     pub can_report: bool,
+    /// The virtual machines that run, each a dot in its label's colour in
+    /// the top bar.
+    pub machines: Vec<MachineState>,
+}
+
+/// One row of the command palette, as `palette_rows` returns it.
+#[derive(Clone, Debug, Serialize)]
+pub struct PaletteRow {
+    /// The kind of row, such as `app`, `window` or `command`.
+    pub category: String,
+    /// Main text.
+    pub title: String,
+    /// Secondary text.
+    pub detail: String,
+    /// The symbolic icon.
+    pub icon: String,
+    /// Keyboard shortcut hint.
+    pub shortcut: Option<String>,
+    /// What choosing the row does, for `{"method":"dispatch"}`.
+    pub actions: Vec<Action>,
+    /// Ends the session or loses work: needs a second Enter.
+    pub confirm: bool,
+}
+
+impl From<&crate::palette::Entry> for PaletteRow {
+    fn from(entry: &crate::palette::Entry) -> Self {
+        Self {
+            category: category_name(entry.category).to_owned(),
+            title: entry.title.clone(),
+            detail: entry.detail.clone(),
+            icon: entry.icon.clone(),
+            shortcut: entry.shortcut.clone(),
+            actions: entry.actions.clone(),
+            confirm: entry.confirm,
+        }
+    }
+}
+
+/// The WIT name of a palette category (`app-action`, ...).
+fn category_name(category: crate::palette::Category) -> &'static str {
+    use crate::palette::Category;
+    match category {
+        Category::App => "app",
+        Category::AppAction => "app-action",
+        Category::Window => "window",
+        Category::AppCommand => "app-command",
+        Category::Command => "command",
+        Category::Workspace => "workspace",
+        Category::Setting => "setting",
+        Category::Session => "session",
+        Category::System => "system",
+        Category::Tab => "tab",
+        Category::Extension => "extension",
+        Category::File => "file",
+        Category::Ask => "ask",
+        Category::Web => "web",
+        Category::Agent => "agent",
+    }
+}
+
+/// A running virtual machine, as the top bar's dots show it.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+pub struct MachineState {
+    /// The machine's name.
+    pub name: String,
+    /// Its label: red, orange, yellow, green, gray, blue, purple or black.
+    pub label: String,
 }
 
 /// Builds a [`State`] snapshot.
@@ -460,6 +527,14 @@ pub fn state(shell: &Shell) -> State {
         failed_units: shell.failed_units.clone(),
         awaiting_confirmation: shell.pending_confirmation(),
         can_report: shell.can_report,
+        machines: shell
+            .machines
+            .iter()
+            .map(|m| MachineState {
+                name: m.name.clone(),
+                label: m.label.name().to_owned(),
+            })
+            .collect(),
     }
 }
 

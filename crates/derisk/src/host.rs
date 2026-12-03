@@ -167,6 +167,22 @@ pub fn parse_role(text: &str) -> std::result::Result<Role, String> {
     Ok(role)
 }
 
+/// The query of a `{"method":"palette_rows","query":"..."}` request; `None`
+/// for any other line.
+fn palette_rows_query(line: &str) -> Option<String> {
+    let value: Value = serde_json::from_str(line).ok()?;
+    if value.get("method")?.as_str()? != "palette_rows" {
+        return None;
+    }
+    Some(
+        value
+            .get("query")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned(),
+    )
+}
+
 /// The GPUI build of the core apps (`derisk-gpui`), installed beside this
 /// executable. The apps it has ported run there as their own Wayland
 /// clients; without it they run in-process with egui.
@@ -1274,6 +1290,23 @@ impl Session {
                 );
             }
             _ => {}
+        }
+        // The palette's rows come from the palette's own state (its apps,
+        // files and history live in the egui chrome's `PaletteUi`), so the
+        // host answers this one, with the same list the egui palette shows.
+        if let Some(query) = palette_rows_query(line) {
+            // `?` switches the egui palette to the conversation, which
+            // lists no rows.
+            let (chat, query) = match query.trim_start().strip_prefix('?') {
+                Some(rest) => (true, rest.trim_start().to_owned()),
+                None => (false, query),
+            };
+            let (rows, _) = self.ui.palette.listed_rows(&self.shell, &query, chat);
+            return respond(Ok(json!(
+                rows.iter()
+                    .map(ipc::PaletteRow::from)
+                    .collect::<Vec<_>>()
+            )));
         }
         let request = match ipc::live_request(line) {
             None => {

@@ -98,3 +98,63 @@ Event (only after subscribe): `{"event": "window_opened", "window": Window}`,
 
 `bun run build` writes `ui/dist`, which `tauri::generate_context!` embeds
 into the `smithay-tauri` binary.
+
+## Web chrome on derisk (`--chrome web`)
+
+smithay-tauri no longer runs a compositor of its own: derisk's
+mcsapi-compositor does. `derisk session --chrome web` leaves the top bar
+and the command palette to webview runtime clients, and the egui ones are
+not drawn:
+
+- `ShellUi::web_chrome` makes `ShellUi::show` skip `top_bar` and `palette`.
+- `Shell::set_top_bar_height(Some(0))` sets the bar height the shell keeps
+  room for to 0. The override is kept when the output changes
+  (`Shell::set_output`), so the runtime panel's reserved top strip
+  (`panel:top:28`, the desktop profile's `top_bar`) is the only room taken
+  along the top edge.
+
+The default, `--chrome egui`, is unchanged.
+
+## Agent socket contract for the webview chrome
+
+Socket: `$XDG_RUNTIME_DIR/derisk/agent.sock`, one JSON request per line,
+one response per line: `{"ok":true,"result":...}` or
+`{"ok":false,"error":"..."}`.
+
+### `{"method":"state"}`
+
+`result` is `ipc::State`. Besides the fields it already had (output,
+workspaces, active workspace, windows, menus of the focused window, tray
+titles, clock, battery, ...), it carries:
+
+```json
+"machines": [{"name": "work", "label": "blue"}]
+```
+
+The virtual machines that run, in the order the top bar draws their dots.
+`label` is the label's name: `red`, `orange`, `yellow`, `green`, `gray`,
+`blue`, `purple` or `black`.
+
+### `{"method":"palette_rows","query":"..."}`
+
+The rows the egui command palette lists for `query`, in the same order,
+built by the same code (`PaletteUi::listed_rows`). A query starting with
+`?` is the conversation, which lists no rows. `result` is an array of:
+
+```json
+{
+  "category": "app",
+  "title": "Files",
+  "detail": "Browse files",
+  "icon": "system-file-manager",
+  "shortcut": null,
+  "actions": [{"action": "launch", "app": "org.derisk.files"}],
+  "confirm": false
+}
+```
+
+`category` is the palette plugin category (`app`, `app-action`, `window`,
+`app-command`, `command`, `workspace`, `setting`, `session`, `system`,
+`tab`, `extension`, `file`, `ask`, `web`, `agent`). Choosing a row sends its
+`actions` with `{"method":"dispatch","actions":[...]}`; `confirm` rows need
+a second Enter, as in egui.
