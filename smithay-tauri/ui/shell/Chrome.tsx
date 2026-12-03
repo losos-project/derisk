@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { chromeRole, type ChromeRole } from "../bindings/agent.ts";
+import { Palette } from "./Palette.tsx";
 import { TopBar } from "./TopBar.tsx";
 import { useAgentState } from "./useAgentState.ts";
 
@@ -10,7 +11,7 @@ export function Chrome() {
     void chromeRole().then(setRole, () => setRole("panel"));
   }, []);
   if (role === "overlay") {
-    return <div className="dt-overlay" data-role="overlay" />;
+    return <Palette />;
   }
   return (
     <div className="st-shell" data-testid="smithay-tauri-shell" data-role="panel">
