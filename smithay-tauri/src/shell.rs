@@ -14,6 +14,23 @@ const EVENT_NAME: &str = "smithay-tauri://event";
 pub fn run() -> miette::Result<()> {
     tauri::Builder::default()
         .plugin(plugin())
+        .setup(|app| {
+            use tauri::Manager;
+            // WebKitGTK draws with the GPU by default; derisk renders on the
+            // CPU, so keep the webview on wl_shm buffers too.
+            if let Some(window) = app.get_webview_window("main") {
+                let overlay = crate::agent::role() == "overlay";
+                let _ = window.set_shadow(false);
+                if overlay {
+                    // The overlay covers the output; the compositor sizes it.
+                    let _ = window.set_size(tauri::LogicalSize::new(1280.0, 800.0));
+                } else {
+                    // A top panel as thick as derisk's top bar (28).
+                    let _ = window.set_size(tauri::LogicalSize::new(1280.0, 28.0));
+                }
+            }
+            Ok(())
+        })
         .run(tauri::generate_context!())
         .map_err(|error| miette::miette!("running the Tauri shell: {error}"))
 }
@@ -21,7 +38,7 @@ pub fn run() -> miette::Result<()> {
 fn plugin<R: tauri::Runtime>() -> tauri::plugin::TauriPlugin<R> {
     tauri::plugin::Builder::new("smithay-tauri")
         .invoke_handler(tauri::generate_handler![
-            windows, outputs, focus, close, spawn, screenshot
+            windows, outputs, focus, close, spawn, screenshot, agent, chrome_role, close_self
         ])
         .setup(|app, _api| {
             let app_handle = app.clone();
@@ -98,6 +115,24 @@ fn spawn(command: Vec<String>) -> Result<Value, String> {
 #[tauri::command]
 fn screenshot(path: PathBuf) -> Result<Value, String> {
     call(Command::Screenshot { path })
+}
+
+/// Sends one request to derisk's agent socket and returns its result.
+#[tauri::command]
+fn agent(request: Value) -> Result<Value, String> {
+    crate::agent::request(&request)
+}
+
+/// `panel` or `overlay`: which runtime client this process is.
+#[tauri::command]
+fn chrome_role() -> String {
+    crate::agent::role()
+}
+
+/// Closes this runtime client (the overlay palette on Escape).
+#[tauri::command]
+fn close_self(app: tauri::AppHandle) {
+    app.exit(0);
 }
 
 fn call(command: Command) -> Result<Value, String> {

@@ -13,7 +13,10 @@ fn main() -> miette::Result<()> {
 
     init_tracing()?;
 
-    if is_shell {
+    let runtime_role = std::env::var("MCSAPI_ROLE").unwrap_or_default();
+    if is_shell || runtime_role == "panel" || runtime_role == "overlay" {
+        // A derisk runtime client: derisk's compositor started this process
+        // on its private connection (WAYLAND_SOCKET) as a panel or overlay.
         return smithay_tauri::shell::run();
     }
 

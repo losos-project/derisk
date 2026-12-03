@@ -1,0 +1,205 @@
+/* derisk's top bar (egui ShellUi::top_bar), 28 px tall, in derisk's dark
+ * theme colours (mcsapi-theme dark): background #0a0e12, surface #1e2832,
+ * foreground #e2e8f0, accent #48b3c0. Font and sizes follow losos-ds. */
+:root {
+  --dt-background: #0a0e12;
+  --dt-surface: #1e2832;
+  --dt-foreground: #e2e8f0;
+  --dt-accent: #48b3c0;
+  --dt-bar-height: 28px;
+}
+
+html,
+body,
+#root {
+  background: var(--dt-background);
+}
+
+.dt-icon {
+  display: block;
+  flex: none;
+}
+
+.dt-bar {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 100vh;
+  padding: 2px 10px;
+  gap: 12px;
+  color: var(--dt-foreground);
+  background: var(--dt-background);
+  font-family: var(--ls-font);
+  font-size: 14px;
+  user-select: none;
+  overflow: hidden;
+}
+
+/* Lifted to the surface colour while a window has focus. */
+.dt-bar-focused {
+  background: var(--dt-surface);
+}
+
+.dt-left,
+.dt-right {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.dt-left {
+  gap: 12px;
+}
+
+/* egui lays the right side out right-to-left: the DOM order below is
+ * clock, battery, machines, failed, tray, so reverse it. */
+.dt-right {
+  flex-direction: row-reverse;
+  gap: 12px;
+}
+
+.dt-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px;
+  border: 0;
+  border-radius: var(--ls-radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.dt-button:hover,
+.dt-button:focus-visible {
+  background: color-mix(in srgb, var(--dt-foreground) 12%, transparent);
+  outline: none;
+}
+
+.dt-window-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-right: 8px;
+}
+
+.dt-title {
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 480px;
+}
+
+.dt-menu-title {
+  padding: 2px 4px;
+}
+
+.dt-menu-button {
+  position: relative;
+}
+
+.dt-menu {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 10;
+  min-width: 180px;
+  margin: 2px 0 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--dt-surface);
+  border: 1px solid color-mix(in srgb, var(--dt-foreground) 15%, transparent);
+  border-radius: var(--ls-radius-md);
+  box-shadow: var(--ls-shadow-lg);
+}
+
+.dt-submenu {
+  position: relative;
+}
+
+.dt-submenu > .dt-menu {
+  top: 0;
+  left: 100%;
+  display: none;
+}
+
+.dt-submenu:hover > .dt-menu {
+  display: block;
+}
+
+.dt-menu-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  width: 100%;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--ls-radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dt-menu-item:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--dt-accent) 30%, transparent);
+}
+
+.dt-menu-item:disabled {
+  opacity: 0.5;
+}
+
+.dt-shortcut {
+  opacity: 0.7;
+}
+
+.dt-separator {
+  height: 1px;
+  margin: 4px 0;
+  background: color-mix(in srgb, var(--dt-foreground) 20%, transparent);
+}
+
+.dt-clock {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.dt-machines {
+  display: inline-flex;
+  align-items: center;
+}
+
+.dt-machine {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 12px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.dt-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--dt-foreground) 50%, transparent);
+  box-sizing: border-box;
+}
+
+.dt-tray {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.dt-error {
+  margin-left: auto;
+  color: var(--ls-danger);
+  font-size: var(--ls-fs-xs);
+}

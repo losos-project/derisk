@@ -9,3 +9,4 @@ pub mod ipc;
 pub mod ipc_client;
 pub mod layout;
 pub mod shell;
+pub mod agent;

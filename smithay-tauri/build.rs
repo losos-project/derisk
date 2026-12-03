@@ -12,6 +12,9 @@ fn main() {
                     "close",
                     "spawn",
                     "screenshot",
+                    "agent",
+                    "chrome_role",
+                    "close_self",
                 ])
                 .default_permission(tauri_build::DefaultPermissionRule::AllowAllCommands),
         ),
