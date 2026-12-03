@@ -368,6 +368,9 @@ pub struct ShellUi {
     pub palette: PaletteUi,
     reply: Option<String>,
     reduced_motion: bool,
+    /// A webview runtime client draws the top bar and the palette
+    /// (`--chrome web`), so egui draws neither.
+    web_chrome: bool,
     /// The startup animation's time, the session's sped up by
     /// [`ShellUi::motion_speed`], and where it was last frame.
     startup_clock: MotionClock,
@@ -651,6 +654,7 @@ impl ShellUi {
             palette: PaletteUi::default(),
             reply: None,
             reduced_motion,
+            web_chrome: false,
             startup_clock: MotionClock::default(),
             startup_ms: 0,
             look: shell.look(),
@@ -685,6 +689,12 @@ impl ShellUi {
             notification_rects: Vec::new(),
             show_anyway: false,
         }
+    }
+
+    /// Lets a webview runtime client draw the top bar and the palette
+    /// instead of egui (`derisk session --chrome web`).
+    pub fn set_web_chrome(&mut self, web: bool) {
+        self.web_chrome = web;
     }
 
     /// The window picked in the overview since the last call, and the card
@@ -1095,10 +1105,10 @@ impl ShellUi {
         if phone {
             self.status_bar(ui, shell, frame, &mut actions);
             self.nav_bar(ui, shell, frame, &mut actions);
-        } else {
+        } else if !self.web_chrome {
             self.top_bar(ui, shell, frame, &mut actions);
         }
-        if shell.palette_visible() {
+        if shell.palette_visible() && !self.web_chrome {
             self.palette(ui, shell, &mut actions);
         }
         self.palette.open = shell.palette_visible();

@@ -98,6 +98,16 @@ use crate::computer;
 
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
+/// Who draws the top bar and the command palette.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum Chrome {
+    /// derisk's own egui chrome.
+    #[default]
+    Egui,
+    /// A webview runtime client, such as smithay-tauri's panel and overlay.
+    Web,
+}
+
 /// `derisk session` options.
 #[derive(Debug, Default)]
 pub struct Options {
@@ -114,6 +124,9 @@ pub struct Options {
     /// Programs the compositor starts as panels, overlays or apps
     /// ([`RuntimeClient`]), such as GPUI ones.
     pub runtime: Vec<RuntimeClient>,
+    /// Who draws the top bar and the palette: egui, as always, or a
+    /// webview runtime client (`--chrome web`).
+    pub chrome: Chrome,
 }
 
 /// Parses a `--runtime` role: `app`, `overlay`, or
@@ -535,6 +548,10 @@ impl Session {
         let mut shell = Shell::new(rect(0, 0, w, h), false);
         phone.store(shell.is_phone(), Ordering::Relaxed);
         let mut ui = ShellUi::new(&shell, options.reduced_motion);
+        if options.chrome == Chrome::Web {
+            shell.set_top_bar_height(Some(0));
+            ui.set_web_chrome(true);
+        }
         let core_apps = core_desktop_entries();
         let installed = installed_apps();
         // The keyboard predicts app names too, below words the person used.

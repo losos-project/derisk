@@ -893,3 +893,26 @@ fn the_tour_covers_the_desktop_and_is_remembered_when_it_ends() {
         vec![]
     );
 }
+
+#[test]
+fn a_top_bar_height_override_survives_output_changes() {
+    let mut shell = desktop();
+    let detected = shell.profile().top_bar;
+    assert!(detected > 0);
+    shell.set_top_bar_height(Some(0));
+    assert_eq!(shell.profile().top_bar, 0);
+    assert_eq!(shell.work_area(), rect(0, 0, 1920, 1080));
+
+    // An output change re-detects the profile; the override stays.
+    shell.set_output(rect(0, 0, 2560, 1440), false);
+    assert_eq!(shell.profile().top_bar, 0);
+    assert_eq!(shell.work_area(), rect(0, 0, 2560, 1440));
+    shell.set_output(rect(0, 0, 480, 900), true);
+    assert_eq!(shell.profile().top_bar, 0);
+
+    // Dropping the override gives the profile's height back.
+    shell.set_output(rect(0, 0, 1920, 1080), false);
+    shell.set_top_bar_height(None);
+    assert_eq!(shell.profile().top_bar, detected);
+    assert_eq!(shell.work_area(), rect(0, detected, 1920, 1080 - detected));
+}

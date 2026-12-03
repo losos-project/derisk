@@ -366,6 +366,10 @@ pub struct Shell {
     /// (`desktop.gaps`), in place of the profile's own; `None` until the
     /// host passes it in.
     gaps: Option<i32>,
+    /// The top bar's height in logical pixels in place of the profile's
+    /// own, kept across output changes; `None` for the profile's. 0 when a
+    /// webview draws the bar as a runtime panel (`--chrome web`).
+    top_bar_override: Option<i32>,
     /// Names and icons for app IDs, set by the host from `.desktop` files.
     pub apps: Apps,
     /// Whether the screen is dimmed because nobody used it for a while,
@@ -491,6 +495,7 @@ impl Shell {
             tutorial: false,
             desktop_shown: Vec::new(),
             gaps: None,
+            top_bar_override: None,
             snap_assist: None,
             pending: Vec::new(),
             conversation: Conversation::default(),
@@ -570,6 +575,7 @@ impl Shell {
         self.output = output;
         self.profile = Profile::detect(output.size.w, output.size.h, touch);
         self.apply_gaps();
+        self.apply_top_bar_override();
         if before != self.profile.form_factor {
             self.apply_profile_layout();
         }
@@ -599,6 +605,24 @@ impl Shell {
             self.desktop.set_layout(self.profile.layout);
         }
         self.desktop.switch_to(active).expect("existing workspace");
+    }
+
+    /// Sets the top bar's height in logical pixels in place of the
+    /// profile's own; `None` gives the profile's back. Kept when the output
+    /// changes ([`Shell::set_output`]).
+    pub fn set_top_bar_height(&mut self, height: Option<i32>) {
+        self.top_bar_override = height;
+        if height.is_none() {
+            self.profile.top_bar =
+                Profile::detect(self.output.size.w, self.output.size.h, self.profile.touch).top_bar;
+        }
+        self.apply_top_bar_override();
+    }
+
+    fn apply_top_bar_override(&mut self) {
+        if let Some(height) = self.top_bar_override {
+            self.profile.top_bar = height.max(0);
+        }
     }
 
     /// The adaptive metrics in use.
