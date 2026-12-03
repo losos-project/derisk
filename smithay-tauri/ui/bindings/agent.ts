@@ -93,6 +93,30 @@ export interface State {
   battery: Battery | null;
   failed_units: string[];
   machines: Machine[];
+  tray_items: TrayItem[];
+  attention: AttentionWindow[];
+  kept_awake: boolean;
+  agent_turns: AgentTurn[];
+  focused_machine: Machine | null;
+}
+
+export interface TrayItem {
+  id: string;
+  title: string;
+  /** PNG `data:` URL. */
+  icon: string;
+}
+
+export interface AttentionWindow {
+  window: number;
+  app_id: string;
+  title: string;
+}
+
+export interface AgentTurn {
+  id: number;
+  from_agent: boolean;
+  settled: boolean;
 }
 
 export type Action = Record<string, unknown> & { action: string };

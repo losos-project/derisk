@@ -135,6 +135,31 @@ The virtual machines that run, in the order the top bar draws their dots.
 `label` is the label's name: `red`, `orange`, `yellow`, `green`, `gray`,
 `blue`, `purple` or `black`.
 
+The top bar also uses these, each read from the same `Shell` field or
+method the egui bar draws from:
+
+```json
+"tray_items": [{"id": "org.kde.StatusNotifierItem-1-1", "title": "Network", "icon": "data:image/png;base64,..."}],
+"attention": [{"window": 3, "app_id": "foot", "title": "foot"}],
+"kept_awake": false,
+"agent_turns": [{"id": 1, "from_agent": true, "settled": true}],
+"focused_machine": {"name": "work", "label": "blue"}
+```
+
+- `tray_items`: the items `Shell::tray` holds, in their order, with the
+  icon egui uploads as a texture (`ShellUi::tray_icons`), PNG-encoded.
+- `attention`: `Shell::wanting_attention()`, oldest first.
+- `kept_awake`: `Shell::kept_awake`.
+- `agent_turns`: `Shell::conversation` turns, oldest first. egui counts the
+  unseen agent turns as those with `id > palette.seen`, where `seen` is the
+  last turn id when the conversation was last shown (a UI-side value), and
+  shows "working" while any turn is unsettled. The webview keeps its own
+  `seen`.
+- `focused_machine`: the focused window's `Shell::window_machine`, for the
+  pill before its title; `null` for a host window.
+
+`crates/derisk/tests/web_chrome_state.rs` checks these against the shell.
+
 ### `{"method":"palette_rows","query":"..."}`
 
 The rows the egui command palette lists for `query`, in the same order,

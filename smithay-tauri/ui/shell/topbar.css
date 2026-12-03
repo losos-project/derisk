@@ -203,3 +203,58 @@ body,
   color: var(--ls-danger);
   font-size: var(--ls-fs-xs);
 }
+
+.dt-glyph {
+  font-size: 16px;
+  line-height: 1;
+  width: 20px;
+  height: 20px;
+  justify-content: center;
+  padding: 0;
+}
+
+.dt-glyph-small {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: 14px;
+  line-height: 1;
+}
+
+.dt-activity {
+  color: var(--dt-accent);
+}
+
+.dt-unseen {
+  color: var(--dt-accent);
+}
+
+.dt-attention {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+}
+
+.dt-attention-ring {
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--dt-accent);
+  border-radius: 50%;
+}
+
+.dt-tray-icon {
+  width: 17px;
+  height: 17px;
+  display: block;
+}
+
+.dt-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 13px;
+  line-height: 1.2;
+  white-space: nowrap;
+}

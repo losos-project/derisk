@@ -418,6 +418,17 @@ pub struct State {
     /// The virtual machines that run, each a dot in its label's colour in
     /// the top bar.
     pub machines: Vec<MachineState>,
+    /// Tray items with their icons, as the top bar draws them.
+    pub tray_items: Vec<TrayItemState>,
+    /// Windows asking for the person's attention.
+    pub attention: Vec<AttentionState>,
+    /// Whether an app is keeping the screen on.
+    pub kept_awake: bool,
+    /// Agent turns, oldest first, as `(id, from_agent, settled)`, for the
+    /// top bar's agent activity indicator.
+    pub agent_turns: Vec<AgentTurn>,
+    /// The machine the focused window belongs to, for the pill in its title.
+    pub focused_machine: Option<MachineState>,
 }
 
 /// One row of the command palette, as `palette_rows` returns it.
@@ -535,6 +546,42 @@ pub fn state(shell: &Shell) -> State {
                 label: m.label.name().to_owned(),
             })
             .collect(),
+        tray_items: shell
+            .tray
+            .items()
+            .map(|item| TrayItemState {
+                id: item.id.clone(),
+                title: item.title.clone(),
+                icon: png_data_url(&item.icon),
+            })
+            .collect(),
+        attention: shell
+            .wanting_attention()
+            .map(|w| {
+                let (app_id, title) = shell.window_label(w).unwrap_or_default();
+                AttentionState {
+                    window: w.get(),
+                    app_id: app_id.to_owned(),
+                    title: title.to_owned(),
+                }
+            })
+            .collect(),
+        kept_awake: shell.kept_awake,
+        agent_turns: shell
+            .conversation
+            .turns()
+            .map(|t| AgentTurn {
+                id: t.id,
+                from_agent: t.source == crate::conversation::Source::Agent,
+                settled: t.is_settled(),
+            })
+            .collect(),
+        focused_machine: focused
+            .and_then(|w| shell.window_machine(w))
+            .map(|m| MachineState {
+                name: m.name.clone(),
+                label: m.label.name().to_owned(),
+            }),
     }
 }
 
@@ -857,4 +904,87 @@ pub fn menu_event(window: u64, item: &str) -> Value {
 
 fn to_value(value: &impl Serialize) -> Value {
     serde_json::to_value(value).unwrap_or(Value::Null)
+}
+
+/// One tray item as the top bar draws it.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+pub struct TrayItemState {
+    /// Unique ID, for `activate_tray`.
+    pub id: String,
+    /// Tooltip text.
+    pub title: String,
+    /// The icon as a PNG `data:` URL.
+    pub icon: String,
+}
+
+/// A window asking for the person's attention, as the top bar's ringed icon.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+pub struct AttentionState {
+    /// The window.
+    pub window: u64,
+    /// Its app ID.
+    pub app_id: String,
+    /// Its title.
+    pub title: String,
+}
+
+/// Agent activity in the top bar.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+pub struct AgentActivity {
+    /// Agent turns the person has not looked at yet.
+    pub unseen: usize,
+    /// The model is working on a request.
+    pub working: bool,
+}
+
+fn png_data_url(icon: &crate::tray::Pixmap) -> String {
+    use image::ImageEncoder;
+    let mut png = Vec::new();
+    let encoded = image::codecs::png::PngEncoder::new(&mut png).write_image(
+        &icon.rgba,
+        icon.width,
+        icon.height,
+        image::ExtendedColorType::Rgba8,
+    );
+    if encoded.is_err() {
+        return String::new();
+    }
+    format!("data:image/png;base64,{}", base64_encode(&png))
+}
+
+fn base64_encode(bytes: &[u8]) -> String {
+    const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for chunk in bytes.chunks(3) {
+        let b = [
+            chunk[0],
+            chunk.get(1).copied().unwrap_or(0),
+            chunk.get(2).copied().unwrap_or(0),
+        ];
+        let n = (u32::from(b[0]) << 16) | (u32::from(b[1]) << 8) | u32::from(b[2]);
+        out.push(ALPHABET[(n >> 18) as usize & 63] as char);
+        out.push(ALPHABET[(n >> 12) as usize & 63] as char);
+        out.push(if chunk.len() > 1 {
+            ALPHABET[(n >> 6) as usize & 63] as char
+        } else {
+            '='
+        });
+        out.push(if chunk.len() > 2 {
+            ALPHABET[n as usize & 63] as char
+        } else {
+            '='
+        });
+    }
+    out
+}
+
+/// One conversation turn, for the agent activity indicator.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
+pub struct AgentTurn {
+    /// Turn ID.
+    pub id: u64,
+    /// Sent by an external agent rather than the person.
+    pub from_agent: bool,
+    /// Finished.
+    pub settled: bool,
 }

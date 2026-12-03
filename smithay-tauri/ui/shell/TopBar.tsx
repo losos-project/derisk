@@ -20,6 +20,18 @@ import {
 } from "../bindings/agent.ts";
 import { Icon } from "./Icon.tsx";
 
+/** `on()` in ui.rs: black text on light fills, white on dark. */
+function pillStyle(label: string): { background: string; color: string } {
+  const background = labelColour(label);
+  const [r, g, b] = [1, 3, 5].map((i) => Number.parseInt(background.slice(i, i + 2), 16)) as [
+    number,
+    number,
+    number,
+  ];
+  const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return { background, color: luma > 140 ? "#000000" : "#ffffff" };
+}
+
 const run = (actions: Action[]) =>
   void dispatch(actions).catch((e: unknown) => console.error("dispatch failed", e));
 
@@ -137,6 +149,11 @@ function WindowControls({ state }: { state: State }) {
           onClick={() => run([{ action: "toggle_maximize", window }])}
         />
       </span>
+      {state.focused_machine != null ? (
+        <span className="dt-pill" style={pillStyle(state.focused_machine.label)}>
+          {state.focused_machine.name}
+        </span>
+      ) : null}
       <span className="dt-title" onDoubleClick={() => run([{ action: "toggle_maximize", window }])}>
         {title}
       </span>
@@ -144,13 +161,84 @@ function WindowControls({ state }: { state: State }) {
   );
 }
 
-export function TopBar({ state }: { state: State | null }) {
+/** Attention, per-VM dots, kept awake, failed units and agent activity, as
+ * ShellUi::indicators draws them, in that order. */
+function Indicators({ state, seen }: { state: State | null; seen: number }) {
+  if (state === null) return null;
+  const unseen = state.agent_turns.filter((t) => t.id > seen && t.from_agent).length;
+  const working = state.agent_turns.some((t) => !t.settled);
+  return (
+    <>
+      {state.attention.map((a) => (
+        <button
+          key={a.window}
+          type="button"
+          className="dt-button dt-attention"
+          title={`${a.app_id} wants attention: ${a.title}`}
+          aria-label={`${a.app_id} wants attention: ${a.title}`}
+          onClick={() => run([{ action: "focus", window: a.window }])}
+        >
+          <span className="dt-attention-ring" />
+        </button>
+      ))}
+      {state.machines.map((m) => (
+        <button
+          key={m.name}
+          type="button"
+          className="dt-machine"
+          title={`${m.name} is running`}
+          aria-label={`${m.name} is running`}
+          onClick={() => run([{ action: "launch", app: "org.derisk.machines" }])}
+        >
+          <span className="dt-dot" style={{ background: labelColour(m.label) }} />
+        </button>
+      ))}
+      {state.kept_awake ? (
+        <span className="dt-glyph-small" title="An app is keeping the screen on" aria-label="An app is keeping the screen on">
+          🖥
+        </span>
+      ) : null}
+      {state.failed_units.length > 0 ? (
+        <button
+          type="button"
+          className="dt-button dt-glyph-small"
+          title="Failed user services: restart or dismiss them"
+          onClick={() => run([{ action: "palette", visible: true }])}
+        >
+          <span>⚠</span>
+          <span>{state.failed_units.length}</span>
+        </button>
+      ) : null}
+      {unseen > 0 || working ? (
+        <button
+          type="button"
+          className="dt-button dt-glyph-small dt-activity"
+          title={working ? "derisk is working on a request" : "Agent activity: open the conversation"}
+          onClick={() => run([{ action: "palette", visible: true }])}
+        >
+          <span>✨</span>
+          {unseen > 0 ? <span className="dt-unseen">{unseen}</span> : null}
+        </button>
+      ) : null}
+    </>
+  );
+}
+
+export function TopBar({ state, seen = 0 }: { state: State | null; seen?: number }) {
   const focused = state === null ? undefined : focusedWindow(state);
   const menus = state?.menus ?? [];
   return (
     <header className={`dt-bar${focused !== undefined ? " dt-bar-focused" : ""}`} aria-label="Top bar">
       <div className="dt-left">
-        <IconButton icon="overview" label="Overview" onClick={() => run([{ action: "overview" }])} />
+        <button
+          type="button"
+          className="dt-button dt-glyph"
+          aria-label="Overview"
+          title="Overview"
+          onClick={() => run([{ action: "overview" }])}
+        >
+          ◆
+        </button>
         <IconButton
           icon="search"
           label="Search or ask (Super+Space)"
@@ -172,40 +260,21 @@ export function TopBar({ state }: { state: State | null }) {
             {state.battery.percent}%
           </span>
         ) : null}
-        {state !== null && state.machines.length > 0 ? (
-          <span className="dt-machines">
-            {state.machines.map((m) => (
-              <button
-                key={m.name}
-                type="button"
-                className="dt-machine"
-                title={`${m.name} is running`}
-                aria-label={`${m.name} is running`}
-                onClick={() => run([{ action: "launch", app: "org.derisk.machines" }])}
-              >
-                <span className="dt-dot" style={{ background: labelColour(m.label) }} />
-              </button>
-            ))}
-          </span>
-        ) : null}
-        {state !== null && state.failed_units.length > 0 ? (
-          <button
-            type="button"
-            className="dt-button"
-            title="Failed user services: restart or dismiss them"
-            onClick={() => run([{ action: "palette", visible: true }])}
-          >
-            <Icon name="warning" size={14} />
-            <span>{state.failed_units.length}</span>
-          </button>
-        ) : null}
-        {state !== null && state.tray.length > 0 ? (
+        <Indicators state={state} seen={seen} />
+        {state !== null && state.tray_items.length > 0 ? (
           <span className="dt-tray">
-            {state.tray.map((title, i) => (
-              <span key={`${title}-${i}`} className="dt-tray-item" title={title}>
-                {title}
-              </span>
-            ))}
+            {state.tray_items.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className="dt-button dt-tray-item"
+                title={item.title}
+                aria-label={item.title}
+                onClick={() => run([{ action: "activate_tray", id: item.id, item: null }])}
+              >
+                <img className="dt-tray-icon" src={item.icon} alt="" />
+              </button>
+            })}
           </span>
         ) : null}
       </div>
@@ -213,4 +282,3 @@ export function TopBar({ state }: { state: State | null }) {
   );
 }
 
-export { timeLabel12h };
