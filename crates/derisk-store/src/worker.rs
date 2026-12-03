@@ -16,21 +16,29 @@ use mcsapi_ui::egui::ColorImage;
 use crate::{catalog::Catalog, flatpak::Installed, reviews::Reviews};
 
 #[cfg(target_arch = "wasm32")]
-pub(crate) use stub::Worker;
+pub use stub::Worker;
 #[cfg(not(target_arch = "wasm32"))]
-pub(crate) use threads::Worker;
+pub use threads::Worker;
 
 /// What the app asks for.
 #[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) enum Order {
+pub enum Order {
     /// Fetch Flathub's catalogue anew, then load.
     Refresh,
     /// Install an app from Flathub: its ID, and its name to tell the person.
-    Install { id: String, name: String },
+    Install {
+        /// Its application ID.
+        id: String,
+        /// Its name to tell the person.
+        name: String,
+    },
     /// Remove an installed app from its installation.
     Remove {
+        /// Its application ID.
         id: String,
+        /// Its name to tell the person.
         name: String,
+        /// The installation it is in, `system` or `user`.
         installation: String,
     },
     /// Update one app (its ID and name), or with `None` every app with an
@@ -46,7 +54,7 @@ pub(crate) enum Order {
 /// What the threads tell the app. A browser's build has no threads, and
 /// never makes one.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
-pub(crate) enum Event {
+pub enum Event {
     /// Where flatpak runs: the machine's name, or `None` for this computer.
     Place(Option<String>),
     /// What the order thread is doing, while it does.
@@ -58,19 +66,28 @@ pub(crate) enum Event {
     /// The apps with an update waiting, or why they could not be asked for.
     Updates(Result<Vec<String>, String>),
     /// A line flatpak printed, and how far along it says it is.
-    Line { line: String, progress: Option<f32> },
+    Line {
+        /// What flatpak printed.
+        line: String,
+        /// How far along it says it is, from 0 to 1.
+        progress: Option<f32>,
+    },
     /// An order finished: what to tell the person, or what went wrong.
     Done(Result<String, String>),
     /// The first load finished, and the thread waits for orders.
     Idle,
     /// An icon, decoded, or `None` when it could not be.
     Icon {
+        /// The icon's file key.
         file: String,
+        /// The decoded picture, or `None` when it could not be decoded.
         image: Option<ColorImage>,
     },
     /// An app's ratings and reviews, or why they could not be had.
     Reviews {
+        /// The app's ID.
         id: String,
+        /// Its ratings and reviews, or why they could not be read.
         reviews: Result<Reviews, String>,
     },
 }
@@ -81,27 +98,38 @@ pub(crate) enum Event {
 mod stub {
     use super::{Event, Order};
 
-    pub(crate) struct Worker;
+    /// A browser's stand-in: nothing is ever done, and nothing is heard.
+    pub struct Worker;
 
     impl Worker {
+        /// A worker that does nothing.
         pub fn start() -> Worker {
             Worker
         }
 
+        /// Always refuses an order.
         pub fn send(&self, _: Order) -> bool {
             false
         }
 
+        /// Always refuses an icon.
         pub fn icon(&self, _: &str, _: u32) -> bool {
             false
         }
 
+        /// Always refuses reviews.
         pub fn reviews(&self, _: &str) -> bool {
             false
         }
 
+        /// Never says anything.
         pub fn events(&self) -> impl Iterator<Item = Event> + '_ {
             std::iter::empty()
+        }
+
+        /// Blocks until there is something to say, which here is never.
+        pub fn next(&self) -> Option<Event> {
+            None
         }
     }
 }
@@ -126,7 +154,7 @@ mod threads {
 
     /// The app's end of the threads. Dropping it ends them at their next look
     /// at the channels.
-    pub(crate) struct Worker {
+    pub struct Worker {
         orders: Sender<Order>,
         icons: Sender<(String, u32)>,
         reviews: Sender<String>,
@@ -201,6 +229,11 @@ mod threads {
         /// Whatever the threads have said since the last call.
         pub fn events(&self) -> impl Iterator<Item = Event> + '_ {
             self.events.try_iter()
+        }
+
+        /// Blocks until the threads say something, or they have all gone.
+        pub fn next(&self) -> Option<Event> {
+            self.events.recv().ok()
         }
     }
 
