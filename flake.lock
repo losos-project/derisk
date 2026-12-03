@@ -18,10 +18,10 @@
     "losos": {
       "flake": false,
       "locked": {
-        "lastModified": 1796326230,
-        "narHash": "sha256-cdFbm40hFxisl4TgGCyIKA2ytibVESpAb94Qm3HNUgQ=",
+        "lastModified": 1796330099,
+        "narHash": "sha256-85+RHf30tQxCs1dBDmvX2E8GeTaFkUcOJ5EGfHyK1ak=",
         "ref": "refs/heads/main",
-        "rev": "7e42935658a3e781a89cfb440dd16dd28b8e14ec",
+        "rev": "062852c510980f9ff3cec160e52a31b58a5538df",
         "shallow": true,
         "type": "git",
         "url": "https://github.com/dasmatus/losos"
