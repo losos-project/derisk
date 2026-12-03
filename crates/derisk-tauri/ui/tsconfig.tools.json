@@ -1,0 +1,9 @@
+{
+  "//": "The build runs on Bun, so it sees Bun's types.",
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["bun"],
+    "lib": ["ES2023", "DOM", "DOM.Iterable"]
+  },
+  "include": ["build.ts"]
+}
