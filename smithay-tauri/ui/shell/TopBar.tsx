@@ -12,7 +12,6 @@ import {
   focusedWindow,
   labelColour,
   timeLabel,
-  timeLabel12h,
   type Action,
   type Menu,
   type MenuEntry,
@@ -274,7 +273,7 @@ export function TopBar({ state, seen = 0 }: { state: State | null; seen?: number
               >
                 <img className="dt-tray-icon" src={item.icon} alt="" />
               </button>
-            })}
+            ))}
           </span>
         ) : null}
       </div>
