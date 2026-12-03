@@ -175,7 +175,11 @@ impl XdgShellHandler for State {
                 self.shell = Some(window);
                 tracing::info!("shell toplevel created");
                 self.retile();
-                self.focus_shell();
+                // A client spawned with --spawn can map before the webview;
+                // keep its focus instead of handing the keyboard to the shell.
+                if self.windows.is_empty() {
+                    self.focus_shell();
+                }
             }
             ClientRole::Shell | ClientRole::Normal => {
                 let id = self.allocate_id();
