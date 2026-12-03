@@ -378,8 +378,11 @@ pub struct WindowState {
     /// Minimized.
     pub minimized: bool,
     /// The app's icon, as the top bar draws it before the title
-    /// (`top_bar.app_name`), a PNG `data:` URL.
+    /// (`top_bar.app_name`), a PNG `data:` URL at the size egui paints
+    /// (17 px on the 28 px bar).
     pub icon: Option<String>,
+    /// The same icon at twice that size, for HiDPI (`srcset` 2x).
+    pub icon_2x: Option<String>,
 }
 
 /// A snapshot of the desktop for agents.
@@ -521,7 +524,8 @@ pub fn state(shell: &Shell) -> State {
                     .map(|p| p.frame.into()),
                 focused: focused == Some(w),
                 minimized: shell.is_minimized(w),
-                icon: app_icon_data_url(&shell.apps.look(app_id).icon),
+                icon: app_icon_data_url(&shell.apps.look(app_id).icon, APP_ICON_PX),
+                icon_2x: app_icon_data_url(&shell.apps.look(app_id).icon, APP_ICON_PX * 2),
             }
         })
         .collect();
@@ -995,15 +999,39 @@ pub struct AgentTurn {
 
 /// An app icon by icon name, loaded as the egui top bar loads it
 /// (`ShellUi::paint_app_icon`), as a PNG `data:` URL.
-fn app_icon_data_url(icon: &str) -> Option<String> {
-    const ICON_PX: u32 = 64;
-    let image = crate::icons::load(&crate::icons::find(icon, ICON_PX)?, ICON_PX)?;
-    let [w, h] = image.size;
-    let rgba: Vec<u8> = image
+/// Side of the focused app's icon in the top bar: 0.7 of the bar's inner
+/// height (28 px bar, 2 px padding top and bottom), as `window_controls`.
+const APP_ICON_PX: u32 = 17;
+
+fn app_icon_data_url(icon: &str, side: u32) -> Option<String> {
+    let image = crate::icons::load(&crate::icons::find(icon, side)?, side)?;
+    let [iw, ih] = image.size;
+    let src_rgba: Vec<u8> = image
         .pixels
         .iter()
         .flat_map(|p| p.to_srgba_unmultiplied())
         .collect();
-    let pixmap = crate::tray::Pixmap::from_rgba(w as u32, h as u32, rgba)?;
+    let (w, h, rgba) = fit_square(iw as u32, ih as u32, src_rgba, side);
+    let pixmap = crate::tray::Pixmap::from_rgba(w, h, rgba)?;
     Some(png_data_url(&pixmap))
+}
+
+/// Scales RGBA `image` ([`crate::icons::load`]) to fit in a `side`×`side`
+/// box, keeping its aspect ratio, centered, as the top bar fits an app icon.
+fn fit_square(w: u32, h: u32, rgba: Vec<u8>, side: u32) -> (u32, u32, Vec<u8>) {
+    if w == side && h == side {
+        return (side, side, rgba);
+    }
+    let Some(src) = image::RgbaImage::from_raw(w, h, rgba.clone()) else {
+        return (w, h, rgba);
+    };
+    let scale = side as f32 / (w.max(h) as f32);
+    let nw = ((w as f32 * scale).round() as u32).max(1).min(side);
+    let nh = ((h as f32 * scale).round() as u32).max(1).min(side);
+    let scaled = image::imageops::resize(&src, nw, nh, image::imageops::FilterType::Lanczos3);
+    let mut canvas = image::RgbaImage::new(side, side);
+    let ox = i64::from((side - nw) / 2);
+    let oy = i64::from((side - nh) / 2);
+    image::imageops::overlay(&mut canvas, &scaled, ox, oy);
+    (side, side, canvas.into_raw())
 }

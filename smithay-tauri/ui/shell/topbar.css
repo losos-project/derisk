@@ -77,6 +77,7 @@ body,
 
 .dt-menus {
   gap: 6px;
+  margin-left: 12px;
 }
 
 .dt-title-group {
@@ -134,10 +135,13 @@ body,
 }
 
 .dt-menu-title {
-  padding: 1px 5px;
-  border-radius: 3px;
+  /* egui menu_button: button_padding (4, 1) on a 13 px line, 18 px tall. */
+  padding: 2px 5px;
+  border-radius: 4px;
   background: #3c3c3c;
-  line-height: 1.2;
+  line-height: 14px;
+  height: 18px;
+  box-sizing: border-box;
 }
 
 .dt-menu-button:hover > .dt-menu-title,

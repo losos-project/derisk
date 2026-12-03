@@ -38,8 +38,10 @@ export interface WindowState {
   workspace: number;
   focused: boolean;
   minimized: boolean;
-  /** The app's icon, a PNG `data:` URL. */
+  /** The app's icon, a PNG `data:` URL, 17 px as egui paints it. */
   icon?: string | null;
+  /** The same icon at 34 px, for HiDPI. */
+  icon_2x?: string | null;
 }
 
 export interface MenuEntryItem {

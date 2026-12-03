@@ -247,6 +247,9 @@ pub struct Session {
     last_tick: Option<Instant>,
     last_sleep_check: Option<Instant>,
     palette_open: bool,
+    /// `--chrome web`: the overlay runtime client to start when the palette
+    /// opens, instead of at session start.
+    web_overlay: Option<RuntimeClient>,
     index: Option<mpsc::Receiver<Index>>,
     installed_rx: Option<mpsc::Receiver<Vec<DesktopEntry>>>,
     core_apps: Vec<DesktopEntry>,
@@ -615,6 +618,7 @@ impl Session {
             last_tick: None,
             last_sleep_check: None,
             palette_open: false,
+            web_overlay: None,
             index: None,
             installed_rx: None,
             core_apps,
@@ -1502,6 +1506,10 @@ impl Session {
     fn palette_opened(&mut self) {
         let open = self.shell.palette_visible();
         if open && !self.palette_open {
+            if let Some(client) = &self.web_overlay {
+                self.commands
+                    .push(Command::Runtime(client.clone().restart(false)));
+            }
             self.power_modes.start(None);
             // Refresh the app list on its own thread, so a freshly installed
             // Android app (whose desktop entry lands in ~/.local/share/
@@ -3029,12 +3037,20 @@ pub fn run(options: Options) -> Result {
     let pending_actions = PendingActions::default();
     let phone = Arc::new(AtomicBool::new(false));
     let fonts = Arc::default();
-    let session = Session::new(
+    let mut session = Session::new(
         &options,
         pending_actions.clone(),
         phone.clone(),
         Arc::clone(&fonts),
     );
+    if options.chrome == Chrome::Web {
+        session.web_overlay = options
+            .runtime
+            .iter()
+            .find(|client| client.role == compositor::Role::Overlay)
+            .cloned()
+            .map(|client| client.restart(false));
+    }
     let lock_path = session.session_path.clone();
     if options.execute {
         let _ = systemd::run(&systemd::stop_headless_agent_argv());
@@ -3093,6 +3109,11 @@ pub fn run(options: Options) -> Result {
         compositor = compositor.launch(derisk_apps::SETTINGS);
     }
     for client in options.runtime {
+        if options.chrome == Chrome::Web && client.role == compositor::Role::Overlay {
+            // Started when the palette opens, and not restarted when it
+            // closes itself.
+            continue;
+        }
         compositor = compositor.runtime(client);
     }
     let result = std::thread::scope(|scope| {

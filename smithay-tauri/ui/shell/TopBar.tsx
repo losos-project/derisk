@@ -150,7 +150,14 @@ function WindowControls({ state }: { state: State }) {
       </span>
       <span className="dt-title-group">
         {focused.icon ? (
-          <img className="dt-app-icon" src={focused.icon} width={17} height={17} alt="" />
+          <img
+            className="dt-app-icon"
+            src={focused.icon}
+            srcSet={focused.icon_2x ? `${focused.icon_2x} 2x` : undefined}
+            width={17}
+            height={17}
+            alt=""
+          />
         ) : null}
         {state.focused_machine != null ? (
           <span className="dt-pill" style={pillStyle(state.focused_machine.label)}>
