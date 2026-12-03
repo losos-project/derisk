@@ -2,16 +2,13 @@
 //! only module that knows about Tauri's windowing, so a compositor host can
 //! call [`builder`] and make its own surface instead of using [`run`].
 
-use std::{path::PathBuf, sync::Mutex};
+use std::path::PathBuf;
 
-use tauri::{
-    Emitter as TauriEmitter, Manager, Runtime, WebviewUrl, WebviewWindowBuilder,
-};
+use tauri::{Manager, Runtime, WebviewUrl, WebviewWindowBuilder};
 
 use crate::{
     commands::{self, Emitter},
-    menu::{self, Menu, MenuEntry, MenuItem},
-    store::{Action, Notify, Page, Snapshot, Store},
+    store::{Page, Store},
 };
 
 /// What the store was asked to open.
@@ -32,7 +29,6 @@ pub fn builder<R: Runtime>(launch: Launch) -> tauri::Builder<R> {
             commands::store_go,
             commands::store_back,
             commands::store_search,
-            commands::store_find,
             commands::store_act,
             commands::store_icon,
             commands::store_open_link,
@@ -41,17 +37,7 @@ pub fn builder<R: Runtime>(launch: Launch) -> tauri::Builder<R> {
         ])
         .setup(move |app| {
             let handle = app.handle().clone();
-            let menu_handle = menu::start({
-                let app = handle.clone();
-                move |item| apply_menu(&app, item)
-            });
-            let notify = MenuNotify {
-                app: handle.clone(),
-                emitter: Emitter::new(handle.clone()),
-                menu: menu_handle.clone(),
-                categories: Mutex::new(None),
-            };
-            let store = Store::start(notify);
+            let store = Store::start(Emitter::new(handle.clone()));
             if let Some(file) = launch.file {
                 let name = file.display().to_string();
                 if let Err(error) = store.install_file(file) {
@@ -60,136 +46,8 @@ pub fn builder<R: Runtime>(launch: Launch) -> tauri::Builder<R> {
             }
             store.go(launch.page);
             app.manage(store);
-            if let Some(store) = app.try_state::<Store>() {
-                let snapshot = store.snapshot();
-                menu_handle.register(menu_specs(&snapshot));
-            }
             Ok(())
         })
-}
-
-/// Emits the store's events, and keeps the global menu's categories current.
-struct MenuNotify<R: Runtime> {
-    app: tauri::AppHandle<R>,
-    emitter: Emitter<R>,
-    menu: menu::Handle,
-    categories: Mutex<Option<Vec<String>>>,
-}
-
-impl<R: Runtime> MenuNotify<R> {
-    /// Re-registers the menu when the catalogue's categories change.
-    fn update_menu(&self) {
-        let Some(store) = self.app.try_state::<Store>() else {
-            return;
-        };
-        let snapshot = store.snapshot();
-        let categories: Vec<String> = snapshot
-            .nav
-            .categories
-            .iter()
-            .map(|category| category.id.clone())
-            .collect();
-        let changed = match self.categories.lock() {
-            Ok(mut last) => {
-                if last.as_deref() == Some(categories.as_slice()) {
-                    false
-                } else {
-                    *last = Some(categories);
-                    true
-                }
-            }
-            Err(error) => {
-                tracing::warn!(%error, "the store's menu categories are poisoned");
-                true
-            }
-        };
-        if changed {
-            self.menu.register(menu_specs(&snapshot));
-        }
-    }
-}
-
-impl<R: Runtime> Notify for MenuNotify<R> {
-    fn snapshot(&self) {
-        self.emitter.snapshot();
-        self.update_menu();
-    }
-
-    fn icon(&self, file: &str, url: Option<&str>) {
-        self.emitter.icon(file, url);
-    }
-}
-
-/// The Store's menus, as the egui Store offers them.
-fn menu_specs(snapshot: &Snapshot) -> Vec<Menu> {
-    let mut go = vec![
-        MenuEntry::item("go:explore", "Explore"),
-        MenuEntry::item("go:installed", "Installed"),
-    ];
-    go.extend(snapshot.nav.categories.iter().map(|category| {
-        MenuEntry::item(
-            format!("go:category:{}", category.id),
-            category.title.clone(),
-        )
-    }));
-    go.push(MenuEntry::item("back", "Back"));
-    go.push(MenuEntry::item("find", "Find…"));
-    vec![
-        Menu {
-            title: "Go".to_owned(),
-            entries: go,
-        },
-        Menu {
-            title: "Store".to_owned(),
-            entries: vec![
-                MenuEntry::item("refresh", "Refresh"),
-                MenuEntry::item("update-all", "Update all"),
-            ],
-        },
-    ]
-}
-
-/// Carries out a global menu item against the running store.
-fn apply_menu<R: Runtime>(app: &tauri::AppHandle<R>, item: MenuItem) {
-    let Some(store) = app.try_state::<Store>() else {
-        tracing::warn!(?item, "the store is not ready for a menu item");
-        return;
-    };
-    match item {
-        MenuItem::Explore => {
-            store.go(Page::Explore);
-        }
-        MenuItem::Installed => {
-            store.go(Page::Installed);
-        }
-        MenuItem::Category(category) => {
-            store.go(Page::Category {
-                category,
-                section: None,
-            });
-        }
-        MenuItem::Back => {
-            store.back();
-        }
-        MenuItem::Find => {
-            if let Err(error) = app.emit("store://find", ()) {
-                tracing::warn!(%error, "cannot emit the store's find event");
-            }
-        }
-        MenuItem::Refresh => {
-            if let Err(error) = store.act(Action::Refresh, None) {
-                tracing::warn!(%error, "cannot refresh the store's catalogue");
-            }
-        }
-        MenuItem::UpdateAll => {
-            if let Err(error) = store.act(Action::UpdateAll, None) {
-                tracing::warn!(%error, "cannot update all of the store's apps");
-            }
-        }
-    }
-    if let Err(error) = app.emit("store://changed", ()) {
-        tracing::warn!(%error, "cannot emit the store's change");
-    }
 }
 
 /// Reads the command line the way the desktop file's Exec line gives it:

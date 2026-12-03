@@ -19,10 +19,9 @@ use derisk_store::{
 use mcsapi_ui::egui::ColorImage;
 
 use super::view::{
-    Action, ActionView, AppPage, BlockView, Card, CategoryLink, DetailRow, Empty, Find, FindKind,
-    FindRow, Header, InstalledRow, LinkView, Message, Nav, NavCategory, NewsItem, Page,
-    RatingsView, ReleaseView, ReviewView, Section, Snapshot, Status, View, category_from_id,
-    category_id,
+    Action, ActionView, AppPage, BlockView, Card, CategoryLink, DetailRow, Empty, Header,
+    InstalledRow, LinkView, Message, Nav, NavCategory, NewsItem, Page, RatingsView, ReleaseView,
+    ReviewView, Section, Snapshot, Status, View, category_from_id, category_id,
 };
 
 /// How many releases the front page's feed shows.
@@ -236,119 +235,6 @@ impl Model {
             let previous = std::mem::replace(&mut self.page, page);
             self.back.push(previous);
         }
-    }
-
-    /// The unified search's rows for `query`, ranked here in Rust.
-    pub fn find(&self, query: &str) -> Find {
-        let trimmed = query.trim();
-        if let Some(command) = trimmed.strip_prefix('>') {
-            let needle = command.trim().to_lowercase();
-            let rows = self
-                .commands()
-                .into_iter()
-                .filter(|row| row.title.to_lowercase().contains(&needle))
-                .collect();
-            return Find {
-                query: query.to_owned(),
-                rows,
-            };
-        }
-        let needle = trimmed.to_lowercase();
-        if needle.is_empty() {
-            let mut rows = self.page_rows();
-            rows.extend(
-                self.categories()
-                    .into_iter()
-                    .filter(|category| category.count > 0)
-                    .map(category_row),
-            );
-            rows.extend(self.commands());
-            return Find {
-                query: query.to_owned(),
-                rows,
-            };
-        }
-        let mut rows: Vec<FindRow> = self
-            .page_rows()
-            .into_iter()
-            .chain(
-                self.categories()
-                    .into_iter()
-                    .filter(|category| category.count > 0)
-                    .map(category_row),
-            )
-            .filter(|row| row.title.to_lowercase().contains(&needle))
-            .collect();
-        rows.sort_by_key(|row| !row.title.to_lowercase().starts_with(&needle));
-        if let Some(catalog) = &self.catalog {
-            let left = 50usize.saturating_sub(rows.len());
-            rows.extend(
-                catalog
-                    .search(&needle)
-                    .into_iter()
-                    .take(left)
-                    .map(|app| FindRow {
-                        kind: FindKind::App,
-                        title: app.component.name.clone(),
-                        detail: app.component.summary.clone(),
-                        page: Some(Page::App {
-                            id: app.id().to_owned(),
-                        }),
-                        action: None,
-                        id: Some(app.id().to_owned()),
-                    }),
-            );
-        }
-        rows.truncate(50);
-        Find {
-            query: query.to_owned(),
-            rows,
-        }
-    }
-
-    /// The pages the sidebar lists, in its order.
-    fn page_rows(&self) -> Vec<FindRow> {
-        vec![
-            FindRow {
-                kind: FindKind::Page,
-                title: "Explore".to_owned(),
-                detail: String::new(),
-                page: Some(Page::Explore),
-                action: None,
-                id: None,
-            },
-            FindRow {
-                kind: FindKind::Page,
-                title: self.installed_label(),
-                detail: String::new(),
-                page: Some(Page::Installed),
-                action: None,
-                id: None,
-            },
-        ]
-    }
-
-    /// The commands the unified search offers.
-    fn commands(&self) -> Vec<FindRow> {
-        let mut rows = vec![FindRow {
-            kind: FindKind::Command,
-            title: "Refresh".to_owned(),
-            detail: String::new(),
-            page: None,
-            action: Some(Action::Refresh),
-            id: None,
-        }];
-        if !self.updates.is_empty() {
-            rows.push(FindRow {
-                kind: FindKind::Command,
-                title: "Update all".to_owned(),
-                detail: String::new(),
-                page: None,
-                action: Some(Action::UpdateAll),
-                id: None,
-            });
-        }
-        rows
     }
 
     /// The installed page's label, with how many apps have updates waiting.
@@ -615,9 +501,7 @@ impl Model {
                 enabled: self.doing.is_none(),
                 destructive: false,
                 outline: true,
-                tooltip: Some(
-                    "Fetch Flathub's catalogue again and look for updates".to_owned(),
-                ),
+                tooltip: Some("Fetch Flathub's catalogue again and look for updates".to_owned()),
             },
         }
     }
@@ -668,7 +552,7 @@ impl Model {
             Page::Category { category, section } => {
                 self.category(catalog, category, section.as_deref())
             }
-            Page::App { id } => View::App(self.app_page(catalog, id, now)),
+            Page::App { id } => View::App(Box::new(self.app_page(catalog, id, now))),
             Page::Installed => self.installed(catalog),
             Page::Search { .. } => View::Search {
                 query: self.query.clone(),
@@ -1148,21 +1032,6 @@ impl Model {
     /// The machine apps install into, or `None` for this computer.
     fn machine(&self) -> Option<&str> {
         self.place.as_ref().and_then(|place| place.as_deref())
-    }
-}
-
-/// A unified search row for a category.
-fn category_row(category: NavCategory) -> FindRow {
-    FindRow {
-        kind: FindKind::Category,
-        title: category.title,
-        detail: category.count_text,
-        page: Some(Page::Category {
-            category: category.id.clone(),
-            section: None,
-        }),
-        action: None,
-        id: Some(category.id),
     }
 }
 

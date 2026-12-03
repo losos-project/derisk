@@ -10,7 +10,6 @@
 #![deny(missing_docs)]
 
 pub mod commands;
-pub mod menu;
 pub mod shell;
 pub mod store;
 pub mod theme;

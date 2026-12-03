@@ -45,7 +45,7 @@ pub struct ThemeTokens {
 
 /// The tokens for the theme the settings choose now.
 pub fn tokens() -> ThemeTokens {
-    let mut watch = ThemeWatch::default();
+    let watch = ThemeWatch::default();
     let theme = watch.theme();
     from_tokens(&Tokens::from_spec(&theme))
 }
@@ -68,7 +68,7 @@ fn from_tokens(tokens: &Tokens) -> ThemeTokens {
         ring: css(tokens.ring),
         overlay: css(tokens.overlay),
         field: css(tokens.field),
-        radius: u8::try_from(tokens.radius).unwrap_or_default(),
+        radius: tokens.radius,
     }
 }
 

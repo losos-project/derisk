@@ -446,7 +446,7 @@ pub enum View {
         apps: Vec<Card>,
     },
     /// An app's page.
-    App(AppPage),
+    App(Box<AppPage>),
     /// The installed apps.
     Installed {
         /// Its rows, by name.
@@ -483,46 +483,4 @@ pub struct Snapshot {
     pub status: Status,
     /// The page itself.
     pub view: View,
-}
-
-/// What kind of thing a unified search row finds.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub enum FindKind {
-    /// A page, such as Explore or Installed.
-    Page,
-    /// A category page.
-    Category,
-    /// An app's page.
-    App,
-    /// A command, such as Refresh.
-    Command,
-}
-
-/// One row of the unified search's ranked list.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct FindRow {
-    /// What kind of thing it finds.
-    pub kind: FindKind,
-    /// What the row says.
-    pub title: String,
-    /// The line under it, such as an app's summary or a category's count.
-    pub detail: String,
-    /// The page it opens, when it opens one.
-    pub page: Option<Page>,
-    /// The command it runs, when it runs one.
-    pub action: Option<Action>,
-    /// The app or category ID, when it names one.
-    pub id: Option<String>,
-}
-
-/// The unified search's query and its ranked rows.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Find {
-    /// What was typed.
-    pub query: String,
-    /// The rows, best first.
-    pub rows: Vec<FindRow>,
 }

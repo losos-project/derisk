@@ -15,11 +15,9 @@ use derisk_store::{
     worker::Worker,
 };
 use derisk_tauri::{
-    menu,
     shell,
     store::{
-        Action, FindKind, Model, Notify, Page, Snapshot, Store, View, model::Change,
-        view::category_from_id,
+        Action, Model, Notify, Page, Snapshot, Store, View, model::Change, view::category_from_id,
     },
     theme,
 };
@@ -61,7 +59,7 @@ impl Flatpak for Fake {
         self.ran.lock().unwrap().push(args.join(" "));
         match args {
             ["list", ..] => Ok(self.installed.lock().unwrap().clone()),
-            ["remote-ls", ..] => Ok("org.example.Paint\n".into()),
+            ["remote-ls", ..] => Ok(String::new()),
             ["install", .., id] => {
                 line("Installing 1/1… 50%");
                 *self.installed.lock().unwrap() += &format!("{id}\t1\tstable\tflathub\tsystem\n");
@@ -181,7 +179,10 @@ fn loads_the_catalogue_into_the_sidebar() {
         panic!("not the explore page");
     };
     let catalog = Catalog::new(appstream::parse(FIXTURE.as_bytes(), &Language::new("C")).unwrap());
-    assert_eq!(catalog_text, format!("{} apps on Flathub", catalog.apps().len()));
+    assert_eq!(
+        catalog_text,
+        format!("{} apps on Flathub", catalog.apps().len())
+    );
     let listed: Vec<&str> = categories
         .iter()
         .map(|category| category.id.as_str())
@@ -326,53 +327,6 @@ fn searches_names_first() {
 }
 
 #[test]
-fn finds_pages_first_and_commands_by_prefix() {
-    let (store, rx, _) = started();
-    explore(&store, &rx);
-
-    let all = store.find("");
-    assert_eq!(all.rows[0].kind, FindKind::Page);
-    assert_eq!(all.rows[0].title, "Explore");
-    assert_eq!(all.rows[0].page, Some(Page::Explore));
-    assert_eq!(all.rows[1].kind, FindKind::Page);
-    assert_eq!(all.rows[1].title, "Installed");
-    assert_eq!(all.rows[1].page, Some(Page::Installed));
-
-    let commands = store.find(">ref");
-    assert_eq!(commands.rows.len(), 1);
-    assert_eq!(commands.rows[0].kind, FindKind::Command);
-    assert_eq!(commands.rows[0].title, "Refresh");
-    assert_eq!(commands.rows[0].action, Some(Action::Refresh));
-    assert!(
-        store
-            .find(">update")
-            .rows
-            .iter()
-            .all(|row| row.kind == FindKind::Command)
-    );
-}
-
-#[test]
-fn finds_apps_after_pages() {
-    let (store, rx, _) = started();
-    explore(&store, &rx);
-    let found = store.find("paint");
-    let paint = found
-        .rows
-        .iter()
-        .find(|row| row.kind == FindKind::App && row.title == "Paint")
-        .expect("Paint is in the results");
-    assert_eq!(paint.detail, "Draw & paint pictures");
-    assert_eq!(
-        paint.page,
-        Some(Page::App {
-            id: "org.example.Paint".into()
-        })
-    );
-    assert_eq!(paint.id.as_deref(), Some("org.example.Paint"));
-}
-
-#[test]
 fn a_missing_app_has_its_empty_state() {
     let (store, rx, _) = started();
     explore(&store, &rx);
@@ -414,28 +368,6 @@ fn loading_errors_offer_to_try_again() {
     assert_eq!(error.as_deref(), Some("no network"));
     assert_eq!(retry.action, Action::Refresh);
     assert_eq!(retry.label, "Try again");
-}
-
-#[test]
-fn parses_the_global_menu_items() {
-    assert_eq!(menu::parse_item("go:explore"), Some(menu::MenuItem::Explore));
-    assert_eq!(
-        menu::parse_item("go:installed"),
-        Some(menu::MenuItem::Installed)
-    );
-    assert_eq!(
-        menu::parse_item("go:category:games"),
-        Some(menu::MenuItem::Category("games".into()))
-    );
-    assert_eq!(menu::parse_item("back"), Some(menu::MenuItem::Back));
-    assert_eq!(menu::parse_item("find"), Some(menu::MenuItem::Find));
-    assert_eq!(menu::parse_item("refresh"), Some(menu::MenuItem::Refresh));
-    assert_eq!(
-        menu::parse_item("update-all"),
-        Some(menu::MenuItem::UpdateAll)
-    );
-    assert_eq!(menu::parse_item("go:category:"), None);
-    assert_eq!(menu::parse_item("elsewhere"), None);
 }
 
 #[test]

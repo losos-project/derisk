@@ -12,7 +12,7 @@ use derisk_store::{Order, Worker};
 
 use super::{
     model::{Change, Model},
-    view::{Action, Find, Page, Snapshot},
+    view::{Action, Page, Snapshot},
 };
 
 /// What the store tells its host when something changed.
@@ -97,11 +97,6 @@ impl Store {
     pub fn search(&self, query: &str) -> Snapshot {
         lock(&self.model).search(query);
         self.snapshot()
-    }
-
-    /// The unified search's rows for `query`.
-    pub fn find(&self, query: &str) -> Find {
-        lock(&self.model).find(query)
     }
 
     /// Clears the status bar's last result.

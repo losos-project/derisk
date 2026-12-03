@@ -6,7 +6,7 @@ use tauri::{Emitter as TauriEmitter, Runtime};
 use crate::{
     store::{
         Notify, Store,
-        view::{Action, Find, Page, Snapshot},
+        view::{Action, Page, Snapshot},
     },
     theme::ThemeTokens,
 };
@@ -33,12 +33,6 @@ pub fn store_back(store: tauri::State<'_, Store>) -> Snapshot {
 #[tauri::command]
 pub fn store_search(query: String, store: tauri::State<'_, Store>) -> Snapshot {
     store.search(&query)
-}
-
-/// The unified search's rows for a query.
-#[tauri::command]
-pub fn store_find(query: String, store: tauri::State<'_, Store>) -> Find {
-    store.find(&query)
 }
 
 /// The theme tokens the frontend draws with.
