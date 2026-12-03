@@ -71,7 +71,7 @@ let
     '';
     # As Bun left it, so the hash depends on bun.lock alone.
     dontFixup = true;
-    outputHash = "sha256-AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
+    outputHash = "sha256-NNjQokvycMCmemyfsEiNLTVUvKMUpLNyrNzFjFqv0F4=";
     outputHashAlgo = "sha256";
     outputHashMode = "recursive";
   };
@@ -102,7 +102,9 @@ let
       cp -R ${ui-deps}/node_modules .
       chmod -R u+w node_modules
       LOSOS_DS_SRC=${losos-ds-src} bun scripts/link-losos-ds.ts
-      bun --bun tsc --noEmit
+      # tsc's #!/usr/bin/env node has no /usr/bin/env in the sandbox; Bun
+      # runs the script itself.
+      bun node_modules/typescript/bin/tsc --noEmit
       bun test
       bun build.ts
       bun build --compile --minify ctl/main.ts --outfile bin/smithay-tauri-ctl

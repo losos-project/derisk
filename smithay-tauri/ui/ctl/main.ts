@@ -54,11 +54,12 @@ async function poll(timeoutS: number, check: () => Promise<boolean>): Promise<bo
 
 async function main(argv: string[]): Promise<number> {
   const args = [...argv];
+  if (args.length === 0 || args.includes("-h") || args.includes("--help")) usage();
   const socket = option(args, "--socket") ?? defaultSocketPath();
   const timeout = Number(option(args, "--timeout") ?? "30");
   const appId = option(args, "--app-id");
   const [command, ...rest] = args;
-  if (command === undefined || command === "-h" || command === "--help") usage();
+  if (command === undefined) usage();
 
   // Fresh connections per poll, so a compositor that is still starting is
   // retried rather than failing on the first refused connect.

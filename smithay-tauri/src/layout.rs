@@ -50,10 +50,7 @@ pub fn tile(area: Rect, count: usize, gap: i32) -> Vec<Rect> {
     rects.push(inset(master, gap));
 
     let stack_count = count - 1;
-    let stack_count_i32 = match i32::try_from(stack_count) {
-        Ok(value) => value,
-        Err(_) => i32::MAX,
-    };
+    let stack_count_i32 = i32::try_from(stack_count).unwrap_or(i32::MAX);
     let base_h = area.h / stack_count_i32;
     let mut y = area.y;
 
