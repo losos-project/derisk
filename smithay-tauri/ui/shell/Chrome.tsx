@@ -13,7 +13,7 @@ export function Chrome() {
     return <div className="dt-overlay" data-role="overlay" />;
   }
   return (
-    <div data-role="panel">
+    <div className="st-shell" data-testid="smithay-tauri-shell" data-role="panel">
       <TopBar state={state} />
       {error !== null && state === null ? <span className="dt-error">{error}</span> : null}
     </div>
