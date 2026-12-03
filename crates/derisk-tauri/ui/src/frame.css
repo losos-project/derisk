@@ -192,6 +192,12 @@ button, input { font: inherit; color: inherit; }
   font-size: 13px;
 }
 
+.df-button--small {
+  height: 22px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
 /* Cards, tiles, text */
 .df-card {
   background: var(--ls-surface);

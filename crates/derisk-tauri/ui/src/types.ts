@@ -102,9 +102,15 @@ export interface LinkView {
   url: string;
 }
 
+export interface SectionLink {
+  id: string;
+  title: string;
+}
+
 export interface CategoryLink {
   id: string;
   title: string;
+  sections: SectionLink[];
 }
 
 export interface Section {

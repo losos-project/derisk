@@ -3,6 +3,7 @@
  * confirmation) and its category buttons; About; Ratings and reviews;
  * What's new with Earlier releases; Details and links. */
 
+import { Fragment } from "react";
 import { AppIcon, Blocks, CardBox, EmptyState, Release, Subheading } from "../components.tsx";
 import { Button, type ButtonVariant } from "../frame/Button.tsx";
 import type { Action, ActionView, RatingsView, ReviewView, View } from "../types.ts";
@@ -88,7 +89,7 @@ export function AppPage({
 }: {
   view: AppView;
   onAct: (action: Action, id: string | null) => void;
-  onCategory: (id: string) => void;
+  onCategory: (id: string, section: string | null) => void;
   onLink: (url: string) => void;
 }) {
   if (view.missing !== null) {
@@ -109,14 +110,25 @@ export function AppPage({
             {view.categories.length > 0 ? (
               <div className="df-app__categories">
                 {view.categories.map((category) => (
-                  <button
-                    type="button"
-                    className="df-button df-button--secondary"
-                    key={category.id}
-                    onClick={() => onCategory(category.id)}
-                  >
-                    {category.title}
-                  </button>
+                  <Fragment key={category.id}>
+                    <button
+                      type="button"
+                      className="df-button df-button--secondary"
+                      onClick={() => onCategory(category.id, null)}
+                    >
+                      {category.title}
+                    </button>
+                    {category.sections.map((section) => (
+                      <button
+                        type="button"
+                        className="df-button df-button--secondary df-button--small"
+                        key={section.id}
+                        onClick={() => onCategory(category.id, section.id)}
+                      >
+                        {section.title}
+                      </button>
+                    ))}
+                  </Fragment>
                 ))}
               </div>
             ) : null}

@@ -214,6 +214,18 @@ pub struct CategoryLink {
     pub id: String,
     /// Its title.
     pub title: String,
+    /// The app's sections in it, as `category::sections` lists them.
+    pub sections: Vec<SectionLink>,
+}
+
+/// A section of one of an app's categories, on its page.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SectionLink {
+    /// The freedesktop section name.
+    pub id: String,
+    /// Its title as shown.
+    pub title: String,
 }
 
 /// A section of a category page.

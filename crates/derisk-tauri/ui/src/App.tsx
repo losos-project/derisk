@@ -84,7 +84,7 @@ export function App() {
         <AppPage
           view={view}
           onAct={onAct}
-          onCategory={(id) => onGo({ kind: "category", category: id, section: null })}
+          onCategory={(id, section) => onGo({ kind: "category", category: id, section })}
           onLink={(url) => void api.openLink(url)}
         />
       );

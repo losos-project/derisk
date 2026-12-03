@@ -1,6 +1,7 @@
 /* derisk-frame's `header_with`, as the Store's `header()` uses it: the
- * title (26 px, strong) and the line under it, with the "Search Flathub"
- * field (220 px) and the Back button (Outline) at its right, centred on
+ * title (26 px, strong) and the line under it, with the Back button
+ * (Outline) and then the "Search Flathub"
+ * field (220 px) at its right, centred on
  * the text. On a phone (under 600 px) they go under the title. */
 
 import { Button } from "./Button.tsx";
@@ -27,6 +28,9 @@ export function Header({
         {description !== "" ? <p className="df-header__description">{description}</p> : null}
       </div>
       <div className="df-header__actions">
+        <Button variant="outline" enabled={canGoBack} onClick={onBack}>
+          Back
+        </Button>
         <input
           type="search"
           className="df-field"
@@ -35,9 +39,6 @@ export function Header({
           value={query}
           onChange={(event) => onQuery(event.target.value)}
         />
-        <Button variant="outline" enabled={canGoBack} onClick={onBack}>
-          Back
-        </Button>
       </div>
     </header>
   );

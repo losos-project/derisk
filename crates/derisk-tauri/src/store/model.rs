@@ -21,7 +21,7 @@ use mcsapi_ui::egui::ColorImage;
 use super::view::{
     Action, ActionView, AppPage, BlockView, Card, CategoryLink, DetailRow, Empty, Header,
     InstalledRow, LinkView, Message, Nav, NavCategory, NewsItem, Page, RatingsView, ReleaseView,
-    ReviewView, Section, Snapshot, Status, View, category_from_id, category_id,
+    ReviewView, Section, SectionLink, Snapshot, Status, View, category_from_id, category_id,
 };
 
 /// How many releases the front page's feed shows.
@@ -782,6 +782,12 @@ impl Model {
                 .map(|category| CategoryLink {
                     id: category_id(*category).to_owned(),
                     title: category.name().to_owned(),
+                    sections: derisk_store::category::sections(&app.component, *category)
+                        .map(|section| SectionLink {
+                            id: section.to_owned(),
+                            title: derisk_store::category::section_name(section),
+                        })
+                        .collect(),
                 })
                 .collect(),
             actions,

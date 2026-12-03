@@ -9,5 +9,5 @@ pub use service::{Notify, Store};
 pub use view::{
     Action, ActionView, AppPage, BlockView, Card, CategoryLink, DetailRow, Empty, Header,
     InstalledRow, LinkView, Message, Nav, NavCategory, NewsItem, Page, RatingsView, ReleaseView,
-    ReviewView, Section, Snapshot, Status, View,
+    ReviewView, Section, SectionLink, Snapshot, Status, View,
 };
