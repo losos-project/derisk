@@ -131,7 +131,7 @@ fn chrome_role() -> String {
 
 /// Closes this runtime client (the overlay palette on Escape).
 #[tauri::command]
-fn close_self(app: tauri::AppHandle) {
+fn close_self<R: tauri::Runtime>(app: tauri::AppHandle<R>) {
     app.exit(0);
 }
 
