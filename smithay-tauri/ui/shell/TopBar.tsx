@@ -132,7 +132,7 @@ function WindowControls({ state }: { state: State }) {
   const window = focused.id;
   const title = focused.title !== "" ? focused.title : focused.app_id;
   return (
-    <>
+    <span className="dt-focus">
       <span className="dt-window-controls">
         <IconButton icon="close" label="Close" size={14} onClick={() => run([{ action: "close", window }])} />
         <IconButton
@@ -148,16 +148,20 @@ function WindowControls({ state }: { state: State }) {
           onClick={() => run([{ action: "toggle_maximize", window }])}
         />
       </span>
-      {focused.icon != null ? <img className="dt-app-icon" src={focused.icon} alt="" /> : null}
-      {state.focused_machine != null ? (
-        <span className="dt-pill" style={pillStyle(state.focused_machine.label)}>
-          {state.focused_machine.name}
+      <span className="dt-title-group">
+        {focused.icon ? (
+          <img className="dt-app-icon" src={focused.icon} width={17} height={17} alt="" />
+        ) : null}
+        {state.focused_machine != null ? (
+          <span className="dt-pill" style={pillStyle(state.focused_machine.label)}>
+            {state.focused_machine.name}
+          </span>
+        ) : null}
+        <span className="dt-title" onDoubleClick={() => run([{ action: "toggle_maximize", window }])}>
+          {title}
         </span>
-      ) : null}
-      <span className="dt-title" onDoubleClick={() => run([{ action: "toggle_maximize", window }])}>
-        {title}
       </span>
-    </>
+    </span>
   );
 }
 
@@ -230,24 +234,26 @@ export function TopBar({ state, seen = 0 }: { state: State | null; seen?: number
   return (
     <header className={`dt-bar${focused !== undefined ? " dt-bar-focused" : ""}`} aria-label="Top bar">
       <div className="dt-left">
-        <button
-          type="button"
-          className="dt-button dt-glyph"
-          aria-label="Overview"
-          title="Overview"
-          onClick={() => run([{ action: "overview" }])}
-        >
-          ◆
-        </button>
-        <IconButton
-          icon="search"
-          label="Search or ask (Super+Space)"
-          onClick={() => run([{ action: "palette" }])}
-        />
+        <span className="dt-start">
+          <IconButton
+            icon="overview"
+            label="Overview"
+            size={16}
+            onClick={() => run([{ action: "overview" }])}
+          />
+          <IconButton
+            icon="search"
+            label="Search or ask (Super+Space)"
+            size={16}
+            onClick={() => run([{ action: "palette" }])}
+          />
+        </span>
         {state !== null ? <WindowControls state={state} /> : null}
-        {menus.map((menu, i) => (
-          <MenuButton key={`${menu.title}-${i}`} menu={menu} window={focused?.id} />
-        ))}
+        <span className="dt-menus">
+          {menus.map((menu, i) => (
+            <MenuButton key={`${menu.title}-${i}`} menu={menu} window={focused?.id} />
+          ))}
+        </span>
       </div>
       <div className="dt-right">
         {state !== null ? (

@@ -1,9 +1,16 @@
+@font-face {
+  font-family: "egui-ui";
+  src: url("./fonts/Ubuntu-Light.ttf") format("truetype");
+  font-weight: 300 700;
+  font-style: normal;
+}
+
 /* derisk's top bar (egui ShellUi::top_bar), 28 px tall, in derisk's dark
  * theme colours (mcsapi-theme dark): background #0a0e12, surface #1e2832,
  * foreground #e2e8f0, accent #48b3c0. Font and sizes follow losos-ds. */
 :root {
   --dt-background: #0a0e12;
-  --dt-surface: #1e2832;
+  --dt-surface: #1b2330;
   --dt-foreground: #e2e8f0;
   --dt-accent: #48b3c0;
   --dt-bar-height: 28px;
@@ -30,8 +37,8 @@ body,
   gap: 12px;
   color: var(--dt-foreground);
   background: var(--dt-background);
-  font-family: var(--ls-font);
-  font-size: 14px;
+  font-family: "egui-ui", "Ubuntu Light", Ubuntu, sans-serif;
+  font-size: 13px;
   user-select: none;
   overflow: hidden;
 }
@@ -49,7 +56,39 @@ body,
 }
 
 .dt-left {
+  gap: 0;
+}
+
+.dt-focus {
+  display: inline-flex;
+  align-items: center;
+}
+
+.dt-start,
+.dt-menus {
+  display: inline-flex;
+  align-items: center;
+}
+
+.dt-start {
   gap: 12px;
+  margin-right: 12px;
+}
+
+.dt-menus {
+  gap: 6px;
+}
+
+.dt-title-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 14px;
+}
+
+.dt-left > .dt-window-controls + .dt-title-group {
+  /* already spaced from the buttons; keep menus 6px after the title */
+  margin-right: 0;
 }
 
 /* egui lays the right side out right-to-left: the DOM order below is
@@ -62,10 +101,11 @@ body,
 .dt-button {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 4px;
-  padding: 2px;
+  padding: 0;
   border: 0;
-  border-radius: var(--ls-radius-sm);
+  border-radius: 4px;
   background: none;
   color: inherit;
   font: inherit;
@@ -82,11 +122,11 @@ body,
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  margin-right: 8px;
 }
 
 .dt-title {
   font-weight: 700;
+  font-size: 13px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -94,7 +134,16 @@ body,
 }
 
 .dt-menu-title {
-  padding: 2px 4px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: #3c3c3c;
+  line-height: 1.2;
+}
+
+.dt-menu-button:hover > .dt-menu-title,
+.dt-menu-button:focus-within > .dt-menu-title,
+.dt-menu-title[aria-expanded="true"] {
+  background: color-mix(in srgb, var(--dt-foreground) 18%, var(--dt-surface));
 }
 
 .dt-menu-button {
@@ -261,8 +310,8 @@ body,
 
 /* The focused app's icon before its title: 0.7 of the bar's height. */
 .dt-app-icon {
+  display: block;
   width: 17px;
   height: 17px;
-  object-fit: contain;
   flex: none;
 }
