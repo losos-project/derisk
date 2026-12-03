@@ -15,10 +15,13 @@ use derisk_store::{
     worker::Worker,
 };
 use derisk_tauri::{
+    menu,
     shell,
     store::{
-        Action, Model, Notify, Page, Snapshot, Store, View, model::Change, view::category_from_id,
+        Action, FindKind, Model, Notify, Page, Snapshot, Store, View, model::Change,
+        view::category_from_id,
     },
+    theme,
 };
 use mcsapi_ui::egui::ColorImage;
 
@@ -161,10 +164,24 @@ fn explore(store: &Store, rx: &Receiver<Signal>) -> Snapshot {
 fn loads_the_catalogue_into_the_sidebar() {
     let (store, rx, _) = started();
     let snapshot = explore(&store, &rx);
-    let View::Explore { categories, .. } = snapshot.view else {
+    assert_eq!(snapshot.nav.installed_label, "Installed");
+    assert_eq!(snapshot.status.refresh.action, Action::Refresh);
+    assert_eq!(snapshot.status.refresh.label, "Refresh");
+    assert!(snapshot.status.refresh.outline);
+    assert_eq!(
+        snapshot.status.refresh.tooltip.as_deref(),
+        Some("Fetch Flathub's catalogue again and look for updates")
+    );
+    let View::Explore {
+        categories,
+        catalog_text,
+        ..
+    } = snapshot.view
+    else {
         panic!("not the explore page");
     };
     let catalog = Catalog::new(appstream::parse(FIXTURE.as_bytes(), &Language::new("C")).unwrap());
+    assert_eq!(catalog_text, format!("{} apps on Flathub", catalog.apps().len()));
     let listed: Vec<&str> = categories
         .iter()
         .map(|category| category.id.as_str())
@@ -183,6 +200,7 @@ fn loads_the_catalogue_into_the_sidebar() {
         let id = category_from_id(&category.id).unwrap();
         assert_eq!(category.count, catalog.count(id));
         assert_eq!(category.title, id.name());
+        assert_eq!(category.count_text, format!("{} apps", category.count));
     }
     assert_eq!(
         categories
@@ -216,6 +234,21 @@ fn shows_an_app_with_its_reviews() {
     assert_eq!(app.summary, "Draw & paint pictures");
     assert_eq!(app.developer, "Example Studio");
     assert_eq!(app.license, "GPL-3.0-or-later");
+    assert!(app.missing.is_none());
+    let latest = app.latest.expect("Paint has a release");
+    assert_eq!(latest.version, "2.0");
+    assert_eq!(app.earlier.len(), 1);
+    assert_eq!(app.earlier[0].version, "1.0");
+    assert!(
+        app.details
+            .iter()
+            .any(|row| row.label == "App ID" && row.value == "org.example.Paint")
+    );
+    assert!(
+        app.details
+            .iter()
+            .any(|row| row.label == "Licence" && row.value == "GPL-3.0-or-later")
+    );
     assert_eq!(
         app.actions
             .iter()
@@ -266,6 +299,7 @@ fn installs_and_then_lists_the_app() {
         .find(|row| row.card.id == "org.example.Paint")
         .unwrap();
     assert!(paint.card.installed);
+    assert_eq!(paint.card.mark.as_deref(), Some("Installed"));
     assert_eq!(paint.version, "1");
     assert_eq!(paint.installation, "system");
     let ran = fake.ran.lock().unwrap();
@@ -289,6 +323,150 @@ fn searches_names_first() {
         apps.first().map(|app| app.id.as_str()),
         Some("org.example.Paint")
     );
+}
+
+#[test]
+fn finds_pages_first_and_commands_by_prefix() {
+    let (store, rx, _) = started();
+    explore(&store, &rx);
+
+    let all = store.find("");
+    assert_eq!(all.rows[0].kind, FindKind::Page);
+    assert_eq!(all.rows[0].title, "Explore");
+    assert_eq!(all.rows[0].page, Some(Page::Explore));
+    assert_eq!(all.rows[1].kind, FindKind::Page);
+    assert_eq!(all.rows[1].title, "Installed");
+    assert_eq!(all.rows[1].page, Some(Page::Installed));
+
+    let commands = store.find(">ref");
+    assert_eq!(commands.rows.len(), 1);
+    assert_eq!(commands.rows[0].kind, FindKind::Command);
+    assert_eq!(commands.rows[0].title, "Refresh");
+    assert_eq!(commands.rows[0].action, Some(Action::Refresh));
+    assert!(
+        store
+            .find(">update")
+            .rows
+            .iter()
+            .all(|row| row.kind == FindKind::Command)
+    );
+}
+
+#[test]
+fn finds_apps_after_pages() {
+    let (store, rx, _) = started();
+    explore(&store, &rx);
+    let found = store.find("paint");
+    let paint = found
+        .rows
+        .iter()
+        .find(|row| row.kind == FindKind::App && row.title == "Paint")
+        .expect("Paint is in the results");
+    assert_eq!(paint.detail, "Draw & paint pictures");
+    assert_eq!(
+        paint.page,
+        Some(Page::App {
+            id: "org.example.Paint".into()
+        })
+    );
+    assert_eq!(paint.id.as_deref(), Some("org.example.Paint"));
+}
+
+#[test]
+fn a_missing_app_has_its_empty_state() {
+    let (store, rx, _) = started();
+    explore(&store, &rx);
+    store.go(Page::App {
+        id: "org.example.Missing".into(),
+    });
+    let snapshot = store.snapshot();
+    let View::App(app) = snapshot.view else {
+        panic!("not an app page");
+    };
+    let missing = app.missing.expect("the app is missing");
+    assert_eq!(missing.title, "No such app");
+    assert_eq!(
+        missing.text,
+        "org.example.Missing is not in Flathub's catalogue."
+    );
+    assert!(app.latest.is_none());
+    assert!(app.earlier.is_empty());
+    assert!(app.details.is_empty());
+}
+
+#[test]
+fn loading_errors_offer_to_try_again() {
+    let mut model = Model::new();
+    let _ = model.apply(Event::Catalog(Err("no network".into())));
+    let snapshot = model.snapshot(0);
+    let View::Loading {
+        empty,
+        retry,
+        error,
+        ..
+    } = snapshot.view
+    else {
+        panic!("not a loading page");
+    };
+    let empty = empty.expect("the error has an empty state");
+    assert_eq!(empty.title, "Flathub's catalogue could not be read");
+    assert_eq!(empty.text, "no network");
+    assert_eq!(error.as_deref(), Some("no network"));
+    assert_eq!(retry.action, Action::Refresh);
+    assert_eq!(retry.label, "Try again");
+}
+
+#[test]
+fn parses_the_global_menu_items() {
+    assert_eq!(menu::parse_item("go:explore"), Some(menu::MenuItem::Explore));
+    assert_eq!(
+        menu::parse_item("go:installed"),
+        Some(menu::MenuItem::Installed)
+    );
+    assert_eq!(
+        menu::parse_item("go:category:games"),
+        Some(menu::MenuItem::Category("games".into()))
+    );
+    assert_eq!(menu::parse_item("back"), Some(menu::MenuItem::Back));
+    assert_eq!(menu::parse_item("find"), Some(menu::MenuItem::Find));
+    assert_eq!(menu::parse_item("refresh"), Some(menu::MenuItem::Refresh));
+    assert_eq!(
+        menu::parse_item("update-all"),
+        Some(menu::MenuItem::UpdateAll)
+    );
+    assert_eq!(menu::parse_item("go:category:"), None);
+    assert_eq!(menu::parse_item("elsewhere"), None);
+}
+
+#[test]
+fn theme_tokens_are_css_colours() {
+    let tokens = theme::tokens();
+    let colours = [
+        &tokens.background,
+        &tokens.foreground,
+        &tokens.card,
+        &tokens.muted,
+        &tokens.muted_foreground,
+        &tokens.primary,
+        &tokens.primary_foreground,
+        &tokens.secondary,
+        &tokens.hover,
+        &tokens.destructive,
+        &tokens.destructive_foreground,
+        &tokens.border,
+        &tokens.ring,
+        &tokens.overlay,
+        &tokens.field,
+    ];
+    assert_eq!(colours.len(), 15);
+    for colour in colours {
+        assert_eq!(colour.len(), 9, "{colour}");
+        assert!(colour.starts_with('#'), "{colour}");
+        assert!(
+            colour[1..].chars().all(|c| c.is_ascii_hexdigit()),
+            "{colour}"
+        );
+    }
 }
 
 #[test]

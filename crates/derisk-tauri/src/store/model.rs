@@ -19,9 +19,10 @@ use derisk_store::{
 use mcsapi_ui::egui::ColorImage;
 
 use super::view::{
-    Action, ActionView, AppPage, BlockView, Card, CategoryLink, Empty, Header, InstalledRow,
-    LinkView, Message, Nav, NavCategory, NewsItem, Page, RatingsView, ReleaseView, ReviewView,
-    Section, Snapshot, Status, View, category_from_id, category_id,
+    Action, ActionView, AppPage, BlockView, Card, CategoryLink, DetailRow, Empty, Find, FindKind,
+    FindRow, Header, InstalledRow, LinkView, Message, Nav, NavCategory, NewsItem, Page,
+    RatingsView, ReleaseView, ReviewView, Section, Snapshot, Status, View, category_from_id,
+    category_id,
 };
 
 /// How many releases the front page's feed shows.
@@ -237,6 +238,127 @@ impl Model {
         }
     }
 
+    /// The unified search's rows for `query`, ranked here in Rust.
+    pub fn find(&self, query: &str) -> Find {
+        let trimmed = query.trim();
+        if let Some(command) = trimmed.strip_prefix('>') {
+            let needle = command.trim().to_lowercase();
+            let rows = self
+                .commands()
+                .into_iter()
+                .filter(|row| row.title.to_lowercase().contains(&needle))
+                .collect();
+            return Find {
+                query: query.to_owned(),
+                rows,
+            };
+        }
+        let needle = trimmed.to_lowercase();
+        if needle.is_empty() {
+            let mut rows = self.page_rows();
+            rows.extend(
+                self.categories()
+                    .into_iter()
+                    .filter(|category| category.count > 0)
+                    .map(category_row),
+            );
+            rows.extend(self.commands());
+            return Find {
+                query: query.to_owned(),
+                rows,
+            };
+        }
+        let mut rows: Vec<FindRow> = self
+            .page_rows()
+            .into_iter()
+            .chain(
+                self.categories()
+                    .into_iter()
+                    .filter(|category| category.count > 0)
+                    .map(category_row),
+            )
+            .filter(|row| row.title.to_lowercase().contains(&needle))
+            .collect();
+        rows.sort_by_key(|row| !row.title.to_lowercase().starts_with(&needle));
+        if let Some(catalog) = &self.catalog {
+            let left = 50usize.saturating_sub(rows.len());
+            rows.extend(
+                catalog
+                    .search(&needle)
+                    .into_iter()
+                    .take(left)
+                    .map(|app| FindRow {
+                        kind: FindKind::App,
+                        title: app.component.name.clone(),
+                        detail: app.component.summary.clone(),
+                        page: Some(Page::App {
+                            id: app.id().to_owned(),
+                        }),
+                        action: None,
+                        id: Some(app.id().to_owned()),
+                    }),
+            );
+        }
+        rows.truncate(50);
+        Find {
+            query: query.to_owned(),
+            rows,
+        }
+    }
+
+    /// The pages the sidebar lists, in its order.
+    fn page_rows(&self) -> Vec<FindRow> {
+        vec![
+            FindRow {
+                kind: FindKind::Page,
+                title: "Explore".to_owned(),
+                detail: String::new(),
+                page: Some(Page::Explore),
+                action: None,
+                id: None,
+            },
+            FindRow {
+                kind: FindKind::Page,
+                title: self.installed_label(),
+                detail: String::new(),
+                page: Some(Page::Installed),
+                action: None,
+                id: None,
+            },
+        ]
+    }
+
+    /// The commands the unified search offers.
+    fn commands(&self) -> Vec<FindRow> {
+        let mut rows = vec![FindRow {
+            kind: FindKind::Command,
+            title: "Refresh".to_owned(),
+            detail: String::new(),
+            page: None,
+            action: Some(Action::Refresh),
+            id: None,
+        }];
+        if !self.updates.is_empty() {
+            rows.push(FindRow {
+                kind: FindKind::Command,
+                title: "Update all".to_owned(),
+                detail: String::new(),
+                page: None,
+                action: Some(Action::UpdateAll),
+                id: None,
+            });
+        }
+        rows
+    }
+
+    /// The installed page's label, with how many apps have updates waiting.
+    fn installed_label(&self) -> String {
+        match self.updates.len() {
+            0 => "Installed".to_owned(),
+            count => format!("Installed ({count} to update)"),
+        }
+    }
+
     /// Asks the person to confirm removing app `id`.
     pub fn confirm_remove(&mut self, id: &str) {
         self.confirm = Some(id.to_owned());
@@ -438,6 +560,7 @@ impl Model {
             categories: self.categories(),
             page: self.page.clone(),
             can_go_back: !self.back.is_empty(),
+            installed_label: self.installed_label(),
         }
     }
 
@@ -449,13 +572,17 @@ impl Model {
                     .as_ref()
                     .is_none_or(|catalog| catalog.count(category) > 0)
             })
-            .map(|category| NavCategory {
-                id: category_id(category).to_owned(),
-                title: category.name().to_owned(),
-                count: self
+            .map(|category| {
+                let count = self
                     .catalog
                     .as_ref()
-                    .map_or(0, |catalog| catalog.count(category)),
+                    .map_or(0, |catalog| catalog.count(category));
+                NavCategory {
+                    id: category_id(category).to_owned(),
+                    title: category.name().to_owned(),
+                    count,
+                    count_text: format!("{count} apps"),
+                }
             })
             .collect()
     }
@@ -482,6 +609,16 @@ impl Model {
                 None => "Apps from Flathub".to_owned(),
             },
             idle: self.doing.is_none() && self.place.is_some(),
+            refresh: ActionView {
+                action: Action::Refresh,
+                label: "Refresh".to_owned(),
+                enabled: self.doing.is_none(),
+                destructive: false,
+                outline: true,
+                tooltip: Some(
+                    "Fetch Flathub's catalogue again and look for updates".to_owned(),
+                ),
+            },
         }
     }
 
@@ -494,7 +631,14 @@ impl Model {
                     Some(machine) => format!("Reading Flathub's catalogue in {machine}"),
                     None => "Reading Flathub's catalogue".to_owned(),
                 },
-                retry_enabled: self.catalog_error.is_some() && self.doing.is_none(),
+                retry: ActionView {
+                    action: Action::Refresh,
+                    label: "Try again".to_owned(),
+                    enabled: self.doing.is_none(),
+                    destructive: false,
+                    outline: false,
+                    tooltip: None,
+                },
                 empty: self.catalog_error.as_ref().map(|error| Empty {
                     title: "Flathub's catalogue could not be read".to_owned(),
                     text: error.clone(),
@@ -575,6 +719,10 @@ impl Model {
         let idle = self.doing.is_none() && self.place.is_some();
         View::Explore {
             categories: self.categories(),
+            catalog_text: match catalog.apps().len() {
+                0 => "Flathub's catalogue has no apps.".to_owned(),
+                count => format!("{count} apps on Flathub"),
+            },
             updates,
             updates_text: match self.updates.len() {
                 1 => "1 app has an update waiting".to_owned(),
@@ -626,6 +774,7 @@ impl Model {
 
     fn app_page(&self, catalog: &Catalog, id: &str, now: i64) -> AppPage {
         let app = catalog.get(id);
+        let present = app.is_some();
         let installed = self.installed.get(id);
         let update = self.updates.iter().any(|update| update == id);
         let said = self.said.get(id);
@@ -659,6 +808,10 @@ impl Model {
         };
         let confirm_remove = self.confirming(id);
         let actions = self.actions(app, installed, update, confirm_remove);
+        let missing = (!present).then(|| Empty {
+            title: "No such app".to_owned(),
+            text: format!("{id} is not in Flathub's catalogue."),
+        });
         let empty = App::new(empty_component(id));
         let app = app.unwrap_or(&empty);
         let confirm_text = confirm_remove.then(|| {
@@ -667,6 +820,52 @@ impl Model {
                 app.component.name
             )
         });
+        let mut releases: Vec<ReleaseView> = app
+            .component
+            .releases
+            .iter()
+            .filter(|release| !release.development)
+            .map(|release| ReleaseView {
+                title: release_title(release),
+                version: release.version.clone(),
+                date: release.timestamp.map(date).unwrap_or_default(),
+                notes: blocks(&release.notes),
+                empty_text: release
+                    .notes
+                    .is_empty()
+                    .then(|| "No release notes.".to_owned()),
+            })
+            .collect();
+        let latest = if releases.is_empty() {
+            None
+        } else {
+            Some(releases.remove(0))
+        };
+        let details = if present {
+            let mut details = Vec::new();
+            let mut row = |label: &str, value: &str| {
+                if !value.is_empty() {
+                    details.push(DetailRow {
+                        label: label.to_owned(),
+                        value: value.to_owned(),
+                    });
+                }
+            };
+            row("App ID", &app.component.id);
+            row("Licence", &app.component.license);
+            if let Some(installed) = installed {
+                row("Installed", &installed.version);
+                let place = match self.machine() {
+                    Some(machine) => format!("In the {machine} machine"),
+                    None if installed.installation == "user" => "For you".to_owned(),
+                    None => "For everyone on this computer".to_owned(),
+                };
+                row("Where", &place);
+            }
+            details
+        } else {
+            Vec::new()
+        };
         AppPage {
             id: app.id().to_owned(),
             name: app.component.name.clone(),
@@ -677,23 +876,11 @@ impl Model {
             update,
             verified: app.component.verified,
             description: blocks(&app.component.description),
-            releases: app
-                .component
-                .releases
-                .iter()
-                .filter(|release| !release.development)
-                .map(|release| ReleaseView {
-                    title: release_title(release),
-                    version: release.version.clone(),
-                    date: release.timestamp.map(date).unwrap_or_default(),
-                    notes: blocks(&release.notes),
-                    empty_text: release
-                        .notes
-                        .is_empty()
-                        .then(|| "No release notes.".to_owned()),
-                })
-                .collect(),
+            latest,
+            earlier: releases,
             license: app.component.license.clone(),
+            details,
+            missing,
             links: app
                 .component
                 .urls
@@ -740,6 +927,7 @@ impl Model {
                     enabled: true,
                     destructive: true,
                     outline: false,
+                    tooltip: None,
                 },
                 ActionView {
                     action: Action::CancelRemove,
@@ -747,6 +935,7 @@ impl Model {
                     enabled: true,
                     destructive: false,
                     outline: true,
+                    tooltip: None,
                 },
             ];
         }
@@ -765,6 +954,7 @@ impl Model {
                     enabled: idle,
                     destructive: false,
                     outline: false,
+                    tooltip: None,
                 }]
             }
             Some(_) => {
@@ -774,6 +964,7 @@ impl Model {
                     enabled: idle,
                     destructive: false,
                     outline: false,
+                    tooltip: None,
                 }];
                 if update {
                     actions.push(ActionView {
@@ -782,6 +973,7 @@ impl Model {
                         enabled: idle,
                         destructive: false,
                         outline: true,
+                        tooltip: None,
                     });
                 }
                 actions.push(ActionView {
@@ -790,6 +982,7 @@ impl Model {
                     enabled: idle,
                     destructive: false,
                     outline: true,
+                    tooltip: None,
                 });
                 actions
             }
@@ -812,6 +1005,7 @@ impl Model {
                 } else {
                     installed.version.clone()
                 };
+                let update = self.updates.iter().any(|id| id == &installed.id);
                 InstalledRow {
                     card: match app {
                         Some(app) => self.card(app),
@@ -822,14 +1016,15 @@ impl Model {
                             developer: String::new(),
                             icon: None,
                             installed: true,
-                            update: self.updates.iter().any(|id| id == &installed.id),
+                            update,
                             verified: false,
+                            mark: self.mark(true, update),
                         },
                     },
                     version,
                     branch: installed.branch.clone(),
                     installation: installed.installation.clone(),
-                    update: self.updates.iter().any(|id| id == &installed.id),
+                    update,
                 }
             })
             .collect();
@@ -861,15 +1056,29 @@ impl Model {
     }
 
     fn card(&self, app: &App) -> Card {
+        let installed = self.installed.contains_key(app.id());
+        let update = self.updates.iter().any(|id| id == app.id());
         Card {
             id: app.id().to_owned(),
             name: app.component.name.clone(),
             summary: app.component.summary.clone(),
             developer: app.component.developer.clone(),
             icon: app.component.icon.as_ref().map(|(file, _)| file.clone()),
-            installed: self.installed.contains_key(app.id()),
-            update: self.updates.iter().any(|id| id == app.id()),
+            installed,
+            update,
             verified: app.component.verified,
+            mark: self.mark(installed, update),
+        }
+    }
+
+    /// A card's mark: an update first, then being installed.
+    fn mark(&self, installed: bool, update: bool) -> Option<String> {
+        if update {
+            Some("Update ready".to_owned())
+        } else if installed {
+            Some("Installed".to_owned())
+        } else {
+            None
         }
     }
 
@@ -939,6 +1148,21 @@ impl Model {
     /// The machine apps install into, or `None` for this computer.
     fn machine(&self) -> Option<&str> {
         self.place.as_ref().and_then(|place| place.as_deref())
+    }
+}
+
+/// A unified search row for a category.
+fn category_row(category: NavCategory) -> FindRow {
+    FindRow {
+        kind: FindKind::Category,
+        title: category.title,
+        detail: category.count_text,
+        page: Some(Page::Category {
+            category: category.id.clone(),
+            section: None,
+        }),
+        action: None,
+        id: Some(category.id),
     }
 }
 

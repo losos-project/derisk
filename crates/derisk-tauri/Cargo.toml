@@ -15,7 +15,10 @@ name = "derisk-tauri"
 path = "src/main.rs"
 
 [dependencies]
+derisk-gpui.workspace = true
+derisk-settings.workspace = true
 derisk-store.workspace = true
+mcsapi-components.workspace = true
 tauri.workspace = true
 serde.workspace = true
 serde_json.workspace = true

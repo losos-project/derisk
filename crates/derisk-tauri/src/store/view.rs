@@ -74,6 +74,8 @@ pub struct Card {
     pub update: bool,
     /// Whether its developer is verified.
     pub verified: bool,
+    /// The mark under its summary: "Update ready", "Installed", or none.
+    pub mark: Option<String>,
 }
 
 /// A line of the status bar's result, or why it failed.
@@ -105,6 +107,8 @@ pub struct Status {
     /// Whether an order may be sent now: nothing is happening and flatpak's
     /// place is known.
     pub idle: bool,
+    /// The action bar's Refresh button.
+    pub refresh: ActionView,
 }
 
 /// A page's title and what it holds.
@@ -137,6 +141,8 @@ pub struct NavCategory {
     pub title: String,
     /// How many apps it lists.
     pub count: usize,
+    /// How many apps it lists, as a line.
+    pub count_text: String,
 }
 
 /// The sidebar: the categories, the current page and whether Back goes
@@ -150,6 +156,8 @@ pub struct Nav {
     pub page: Page,
     /// Whether the Back history has an entry.
     pub can_go_back: bool,
+    /// The installed page's label, with its update count when any wait.
+    pub installed_label: String,
 }
 
 /// A block of prose, a paragraph or a list item.
@@ -176,6 +184,16 @@ pub struct ReleaseView {
     pub notes: Vec<BlockView>,
     /// What to say when it has no notes.
     pub empty_text: Option<String>,
+}
+
+/// One labelled row of an app's details.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DetailRow {
+    /// What the row names, such as `App ID`.
+    pub label: String,
+    /// What it says.
+    pub value: String,
 }
 
 /// A link under an app's details.
@@ -266,6 +284,8 @@ pub struct ActionView {
     pub destructive: bool,
     /// Whether it is drawn as an outline.
     pub outline: bool,
+    /// What to say when it is hovered, when anything.
+    pub tooltip: Option<String>,
 }
 
 /// An app's average rating and its spread.
@@ -324,10 +344,16 @@ pub struct AppPage {
     pub verified: bool,
     /// Its long description.
     pub description: Vec<BlockView>,
-    /// Its releases, newest first.
-    pub releases: Vec<ReleaseView>,
+    /// Its newest release, shown in full.
+    pub latest: Option<ReleaseView>,
+    /// Its earlier releases, under "Earlier releases".
+    pub earlier: Vec<ReleaseView>,
     /// Its licence.
     pub license: String,
+    /// Its labelled details, in the order they are shown.
+    pub details: Vec<DetailRow>,
+    /// The empty state, when no app has this ID.
+    pub missing: Option<Empty>,
     /// Its links.
     pub links: Vec<LinkView>,
     /// The categories it is in.
@@ -378,8 +404,8 @@ pub enum View {
         error: Option<String>,
         /// What to say while the catalogue is being read.
         reading: String,
-        /// Whether the error offers to try again.
-        retry_enabled: bool,
+        /// The error's Try again button.
+        retry: ActionView,
         /// The error's title and explanation, when there is one.
         empty: Option<Empty>,
     },
@@ -387,6 +413,8 @@ pub enum View {
     Explore {
         /// The categories with apps in them.
         categories: Vec<NavCategory>,
+        /// How many apps Flathub's catalogue has, as a line.
+        catalog_text: String,
         /// The apps with updates waiting.
         updates: Vec<Card>,
         /// How many apps have updates waiting, as a line.
@@ -455,4 +483,46 @@ pub struct Snapshot {
     pub status: Status,
     /// The page itself.
     pub view: View,
+}
+
+/// What kind of thing a unified search row finds.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum FindKind {
+    /// A page, such as Explore or Installed.
+    Page,
+    /// A category page.
+    Category,
+    /// An app's page.
+    App,
+    /// A command, such as Refresh.
+    Command,
+}
+
+/// One row of the unified search's ranked list.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FindRow {
+    /// What kind of thing it finds.
+    pub kind: FindKind,
+    /// What the row says.
+    pub title: String,
+    /// The line under it, such as an app's summary or a category's count.
+    pub detail: String,
+    /// The page it opens, when it opens one.
+    pub page: Option<Page>,
+    /// The command it runs, when it runs one.
+    pub action: Option<Action>,
+    /// The app or category ID, when it names one.
+    pub id: Option<String>,
+}
+
+/// The unified search's query and its ranked rows.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Find {
+    /// What was typed.
+    pub query: String,
+    /// The rows, best first.
+    pub rows: Vec<FindRow>,
 }
