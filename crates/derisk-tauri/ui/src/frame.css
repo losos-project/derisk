@@ -13,6 +13,13 @@
   font-style: normal;
 }
 
+@font-face {
+  font-family: "emoji-icon-font";
+  src: url("../fonts/emoji-icon-font.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+}
+
 :root {
   --df-gap: 10px;
   --df-gutter: 14px;
@@ -263,6 +270,8 @@ button, input { font: inherit; color: inherit; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  font-family: "emoji-icon-font", var(--ls-font);
+  font-weight: 400;
   line-height: 1;
 }
 

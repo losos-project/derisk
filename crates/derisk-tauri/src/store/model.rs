@@ -1164,3 +1164,4 @@ fn empty_component(id: &str) -> derisk_store::appstream::Component {
         launchable: None,
     }
 }
+

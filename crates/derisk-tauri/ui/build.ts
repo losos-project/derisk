@@ -17,6 +17,17 @@ const root = option("--root") ?? (here.startsWith("/$bunfs") ? (Bun.env.PWD ?? p
 const join = (a: string, b: string) => `${a.replace(/\/+$/, "")}/${b}`;
 const outdir = option("--outdir") ?? join(root, "dist");
 
+function emojiFont(): string | undefined {
+  const home = Bun.env.CARGO_HOME ?? (Bun.env.HOME ? `${Bun.env.HOME}/.cargo` : undefined);
+  if (!home) return undefined;
+  const glob = new Bun.Glob("registry/src/*/epaint_default_fonts-*/fonts/emoji-icon-font.ttf");
+  for (const path of glob.scanSync({ cwd: home, absolute: true, onlyFiles: true })) {
+    return path;
+  }
+  return undefined;
+}
+
+
 // losos-ds comes from the pinned `losos` flake input, as the
 // `losos-ds-src` package (nix build .#losos-ds-src). LOSOS_DS names that
 // directory; the pages import its files as "losos-ds/tokens.css" and
@@ -32,6 +43,15 @@ if (inter === undefined || inter === "") {
   throw new Error("INTER_FONT is not set: point it at nixpkgs' inter InterVariable.ttf");
 }
 await Bun.write(join(root, "fonts/Inter-Variable.ttf"), Bun.file(inter));
+
+// egui's fallback glyphs (🗀 for a folder) come from this face, bundled
+// in epaint_default_fonts. INTER is the body; this is only for those
+// symbols when the icon theme has no mask.
+const emoji = Bun.env.EMOJI_FONT ?? emojiFont();
+if (emoji === undefined || emoji === "") {
+  throw new Error("EMOJI_FONT is not set and epaint_default_fonts was not found in CARGO_HOME");
+}
+await Bun.write(join(root, "fonts/emoji-icon-font.ttf"), Bun.file(emoji));
 
 const lososDs: Bun.BunPlugin = {
   name: "losos-ds",
