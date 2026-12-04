@@ -124,6 +124,8 @@ SESSION OPTIONS:
     --socket <PATH>       Agent socket (default $XDG_RUNTIME_DIR/derisk/agent.sock)
     --reduced-motion      Cross-fade instead of the full startup animation
     --execute             Launch apps as systemd units and run session operations
+    --chrome <egui|web>   Who draws the top bar and the palette (default egui);
+                          web leaves both to a webview runtime client
     --runtime <ROLE> <COMMAND>
                           Start COMMAND (split on spaces) on the compositor's
                           own connection as a panel or overlay: ROLE is app,
@@ -297,6 +299,15 @@ fn session(args: &[String]) -> Result {
             }
             "--reduced-motion" => options.reduced_motion = true,
             "--execute" => options.execute = true,
+            "--chrome" => {
+                options.chrome = match it.next().map(String::as_str) {
+                    Some("egui") => host::Chrome::Egui,
+                    Some("web") => host::Chrome::Web,
+                    other => {
+                        return Err(usage(format!("--chrome needs egui or web, got {other:?}")));
+                    }
+                };
+            }
             "--runtime" => {
                 let role = host::parse_role(it.next().ok_or("--runtime needs a role")?)?;
                 let command = it.next().ok_or("--runtime needs a command")?;

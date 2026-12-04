@@ -368,6 +368,9 @@ pub struct ShellUi {
     pub palette: PaletteUi,
     reply: Option<String>,
     reduced_motion: bool,
+    /// A webview runtime client draws the top bar and the palette
+    /// (`--chrome web`), so egui draws neither.
+    web_chrome: bool,
     /// The startup animation's time, the session's sped up by
     /// [`ShellUi::motion_speed`], and where it was last frame.
     startup_clock: MotionClock,
@@ -446,7 +449,7 @@ pub struct PaletteUi {
     /// and back in on every key.
     file_matches: Vec<palette::FileMatch>,
     /// The plugins' rows, kept until what they read changes.
-    catalog: palette::Catalog,
+    pub catalog: palette::Catalog,
     /// What was chosen before, for ranking.
     pub history: History,
     /// Text to start the next opening with, instead of an empty query.
@@ -522,6 +525,46 @@ impl PaletteUi {
     /// last gave.
     pub fn set_file_matches(&mut self, matches: Vec<palette::FileMatch>) {
         self.file_matches = matches;
+    }
+
+    /// The rows the command palette lists for `query`, in order, exactly as
+    /// the egui palette shows them: the plugins' catalog, searched and
+    /// ranked, capped per category, and merged with the query's own rows
+    /// ([`palette::list`]). In the conversation (`chat`) there are none.
+    /// The webview palette asks for the same list over the agent socket
+    /// (`{"method":"palette_rows"}`).
+    pub fn listed_rows(
+        &mut self,
+        shell: &Shell,
+        query: &str,
+        chat: bool,
+    ) -> (Vec<Entry>, palette::Rows) {
+        let plugins = palette::plugins();
+        let mut view = palette::view(shell, &self.apps);
+        view.file_matches.clone_from(&self.file_matches);
+        let (entries, hits, query_rows) = if chat {
+            (&[][..], Vec::new(), None)
+        } else {
+            let query_rows = self.catalog.rows(plugins, &view, query).clone();
+            let entries =
+                self.catalog
+                    .entries(plugins, &view, &self.files, palette::Can::of(shell));
+            let hits = palette::search(entries, query, &self.history);
+            (
+                entries,
+                limit_palette_hits(entries, &hits, 60),
+                Some(query_rows),
+            )
+        };
+        let mut query_rows = query_rows.unwrap_or_default();
+        if let Some(model) = &shell.model {
+            query_rows.offer_model(model);
+        }
+        let rows: Vec<Entry> = palette::list(entries, &hits, &query_rows, query)
+            .into_iter()
+            .cloned()
+            .collect();
+        (rows, query_rows)
     }
 }
 
@@ -651,6 +694,7 @@ impl ShellUi {
             palette: PaletteUi::default(),
             reply: None,
             reduced_motion,
+            web_chrome: false,
             startup_clock: MotionClock::default(),
             startup_ms: 0,
             look: shell.look(),
@@ -685,6 +729,12 @@ impl ShellUi {
             notification_rects: Vec::new(),
             show_anyway: false,
         }
+    }
+
+    /// Lets a webview runtime client draw the top bar and the palette
+    /// instead of egui (`derisk session --chrome web`).
+    pub fn set_web_chrome(&mut self, web: bool) {
+        self.web_chrome = web;
     }
 
     /// The window picked in the overview since the last call, and the card
@@ -1095,10 +1145,10 @@ impl ShellUi {
         if phone {
             self.status_bar(ui, shell, frame, &mut actions);
             self.nav_bar(ui, shell, frame, &mut actions);
-        } else {
+        } else if !self.web_chrome {
             self.top_bar(ui, shell, frame, &mut actions);
         }
-        if shell.palette_visible() {
+        if shell.palette_visible() && !self.web_chrome {
             self.palette(ui, shell, &mut actions);
         }
         self.palette.open = shell.palette_visible();
@@ -2981,29 +3031,7 @@ impl ShellUi {
             state.chat = true;
         }
 
-        let plugins = palette::plugins();
-        let mut view = palette::view(shell, &state.apps);
-        view.file_matches.clone_from(&state.file_matches);
-        let (entries, hits, query_rows) = if state.chat {
-            (&[][..], Vec::new(), None)
-        } else {
-            let query_rows = state.catalog.rows(plugins, &view, &state.query).clone();
-            let entries =
-                state
-                    .catalog
-                    .entries(plugins, &view, &state.files, palette::Can::of(shell));
-            let hits = palette::search(entries, &state.query, &state.history);
-            (
-                entries,
-                limit_palette_hits(entries, &hits, 60),
-                Some(query_rows),
-            )
-        };
-        let mut query_rows = query_rows.unwrap_or_default();
-        if let Some(model) = &shell.model {
-            query_rows.offer_model(model);
-        }
-        let rows: Vec<&Entry> = palette::list(entries, &hits, &query_rows, &state.query);
+        let (rows, query_rows) = state.listed_rows(shell, &state.query.clone(), state.chat);
         if state.query != state.shown_query {
             state.shown_query = state.query.clone();
             state.selected = 0;
@@ -5232,5 +5260,63 @@ mod tests {
             choice_label("Something else"),
             ("Something else".to_owned(), None)
         );
+    }
+    /// `palette_rows` (answered by the host, which calls `listed_rows`) and the
+    /// egui palette both go through `PaletteUi::listed_rows`, so for a fixed
+    /// query the rows the agent socket returns are the rows egui lists. This
+    /// checks that list against the same building blocks spelled out as the
+    /// egui palette used them before they were factored out.
+    #[test]
+    fn palette_rows_equal_the_egui_list_for_a_fixed_query() {
+        let shell = Shell::new(crate::geom::rect(0, 0, 1920, 1080), false);
+        let mut palette_ui = PaletteUi {
+            apps: vec![
+                crate::palette::app(
+                    "org.derisk.files",
+                    "Files",
+                    "Browse files",
+                    "F",
+                    &["folders"],
+                ),
+                crate::palette::app(
+                    "org.derisk.editor",
+                    "Text Editor",
+                    "Edit plain-text files",
+                    "E",
+                    &["notepad"],
+                ),
+            ],
+            ..PaletteUi::default()
+        };
+
+        for query in ["", "fi", "files", "editor", "> lock", "open files"] {
+            let (rows, query_rows) = palette_ui.listed_rows(&shell, query, false);
+
+            // The egui palette's list, written out.
+            let plugins = crate::palette::plugins();
+            let view = crate::palette::view(&shell, &palette_ui.apps);
+            let mut expected_query_rows = palette_ui.catalog.rows(plugins, &view, query).clone();
+            let entries =
+                palette_ui
+                    .catalog
+                    .entries(plugins, &view, &[], crate::palette::Can::of(&shell));
+            let hits = crate::palette::search(entries, query, &palette_ui.history);
+            let hits = limit_palette_hits(entries, &hits, 60);
+            if let Some(model) = &shell.model {
+                expected_query_rows.offer_model(model);
+            }
+            let expected: Vec<Entry> =
+                crate::palette::list(entries, &hits, &expected_query_rows, query)
+                    .into_iter()
+                    .cloned()
+                    .collect();
+
+            assert_eq!(rows, expected, "query {query:?}");
+            assert_eq!(query_rows, expected_query_rows, "query {query:?}");
+        }
+
+        // The conversation lists no rows.
+        let (chat_rows, _) = palette_ui.listed_rows(&shell, "hello", true);
+        assert!(chat_rows.is_empty());
     }
 }

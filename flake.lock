@@ -15,6 +15,23 @@
         "type": "github"
       }
     },
+    "losos": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796330099,
+        "narHash": "sha256-85+RHf30tQxCs1dBDmvX2E8GeTaFkUcOJ5EGfHyK1ak=",
+        "ref": "refs/heads/main",
+        "rev": "062852c510980f9ff3cec160e52a31b58a5538df",
+        "shallow": true,
+        "type": "git",
+        "url": "https://github.com/dasmatus/losos"
+      },
+      "original": {
+        "shallow": true,
+        "type": "git",
+        "url": "https://github.com/dasmatus/losos"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1795911899,
@@ -34,6 +51,7 @@
     "root": {
       "inputs": {
         "crane": "crane",
+        "losos": "losos",
         "nixpkgs": "nixpkgs"
       }
     }
