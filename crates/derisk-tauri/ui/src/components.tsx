@@ -37,22 +37,20 @@ export function AppIcon({ file, name, size }: { file: string | null; name: strin
   );
 }
 
-/** The folder glyph category tiles use when the category has no icon, as
- * derisk_icons::paint does for "folder". */
-export function FolderIcon({ size }: { size: number }) {
+/** The folder category tiles paint, as derisk_icons::paint does: a tinted
+ * mask from the icon theme, or the 🗀 glyph when there is none. */
+export function FolderIcon({ src, size }: { src: string | null; size: number }) {
+  if (src !== null) {
+    return <img className="df-category__icon" src={src} width={size} height={size} alt="" />;
+  }
   return (
-    <svg
-      className="df-category__icon"
-      width={size}
-      height={size}
-      viewBox="0 0 16 16"
+    <span
+      className="df-category__icon df-category__icon--glyph"
+      style={{ width: size, height: size, fontSize: size }}
       aria-hidden="true"
     >
-      <path
-        fill="currentColor"
-        d="M1.75 2.5A.75.75 0 0 1 2.5 1.75h3.38c.2 0 .39.08.53.22L7.72 3.28c.14.14.33.22.53.22h5.25a.75.75 0 0 1 .75.75v8.5a.75.75 0 0 1-.75.75h-11a.75.75 0 0 1-.75-.75v-10z"
-      />
-    </svg>
+      🗀
+    </span>
   );
 }
 

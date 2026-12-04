@@ -18,6 +18,7 @@ path = "src/main.rs"
 derisk-gpui.workspace = true
 derisk-settings.workspace = true
 derisk-store.workspace = true
+derisk-icons.workspace = true
 mcsapi-components.workspace = true
 tauri.workspace = true
 serde.workspace = true

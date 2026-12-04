@@ -619,6 +619,7 @@ impl Model {
                 "The newest releases of Flathub's apps, with what their developers say changed."
                     .to_owned(),
             feed_empty,
+            folder_icon: folder_icon(),
         }
     }
 
@@ -1055,6 +1056,25 @@ fn now() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |elapsed| elapsed.as_secs() as i64)
+}
+
+/// The folder category tiles paint, as egui does: derisk_icons' `folder`
+/// mask, tinted with the theme's muted foreground, or `None` so the page
+/// can draw 🗀.
+fn folder_icon() -> Option<String> {
+    let path = derisk_icons::find_action("folder")?;
+    let mut image = derisk_icons::load_mask(&path, 28)?;
+    let watch = derisk_gpui::ThemeWatch::default();
+    let color = mcsapi_components::Tokens::from_spec(&watch.theme()).muted_foreground;
+    for pixel in &mut image.pixels {
+        *pixel = mcsapi_ui::egui::Color32::from_rgba_unmultiplied(
+            color.r(),
+            color.g(),
+            color.b(),
+            pixel.a(),
+        );
+    }
+    encode_icon(&image)
 }
 
 fn encode_icon(image: &ColorImage) -> Option<String> {

@@ -259,6 +259,12 @@ button, input { font: inherit; color: inherit; }
   line-height: 1;
 }
 .df-category__icon { flex: none; color: var(--ls-ink-muted); }
+.df-category__icon--glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
 
 .df-empty { padding: 24px 0; text-align: center; }
 .df-empty__title { margin: 0 0 4px; font-size: 17px; font-weight: 700; }

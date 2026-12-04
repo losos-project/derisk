@@ -201,6 +201,7 @@ export type View =
       news: NewsItem[];
       feedNote: string;
       feedEmpty: string | null;
+      folderIcon: string | null;
     }
   | {
       kind: "category";

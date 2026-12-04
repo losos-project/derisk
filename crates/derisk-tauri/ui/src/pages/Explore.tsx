@@ -52,7 +52,7 @@ export function Explore({
             key={category.id}
             onClick={() => onCategory(category)}
           >
-            <FolderIcon size={28} />
+            <FolderIcon src={view.folderIcon} size={28} />
             <span className="df-category__text">
               <span className="df-strong df-truncate">{category.title}</span>
               <span className="df-note df-truncate">{category.countText}</span>

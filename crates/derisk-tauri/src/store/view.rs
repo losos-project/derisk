@@ -445,6 +445,9 @@ pub enum View {
         feed_note: String,
         /// What to say when the feed has no apps.
         feed_empty: Option<String>,
+        /// The folder glyph category tiles use, as a PNG data URL tinted
+        /// like derisk_icons::paint, or none to draw 🗀.
+        folder_icon: Option<String>,
     },
     /// A category, or one of its sections.
     #[serde(rename_all = "camelCase")]
@@ -522,6 +525,7 @@ mod tests {
                 "The newest releases of Flathub's apps, with what their developers say changed."
                     .to_owned(),
             feed_empty: None,
+            folder_icon: None,
         })
         .unwrap();
         assert_eq!(
