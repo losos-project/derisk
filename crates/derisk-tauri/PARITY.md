@@ -69,5 +69,5 @@ them must exist 1:1 in the Tauri port.
 | Item | Status |
 | --- | --- |
 | Nix package of `derisk-tauri` (webkitgtk, Bun build of `ui/`, no unpinned downloads) | pending |
-| `losos-ds` from `dasmatus/losos` as a pinned flake input | pending |
+| `losos-ds` from `dasmatus/losos` as a pinned flake input (`losos-ds-src`, same rev as #211) | done; the bun build reads it through `LOSOS_DS` |
 | Launching the Tauri Store from `derisk launch org.derisk.store` | pending |

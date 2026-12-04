@@ -17,18 +17,26 @@ const root = option("--root") ?? (here.startsWith("/$bunfs") ? (Bun.env.PWD ?? p
 const join = (a: string, b: string) => `${a.replace(/\/+$/, "")}/${b}`;
 const outdir = option("--outdir") ?? join(root, "dist");
 
+// losos-ds comes from the pinned `losos` flake input, as the
+// `losos-ds-src` package (nix build .#losos-ds-src). LOSOS_DS names that
+// directory; the pages import its files as "losos-ds/tokens.css" and
+// "losos-ds/losos.css", and this plugin points those imports at it.
 const ds = Bun.env.LOSOS_DS;
-if (ds !== undefined && ds !== "") {
-  for (const name of ["tokens.css", "losos.css"]) {
-    await Bun.write(join(join(root, "vendor/losos-ds"), name), Bun.file(join(ds, name)));
-  }
-  for await (const file of new Bun.Glob("react/src/**/*").scan({ cwd: ds, onlyFiles: true })) {
-    await Bun.write(join(join(root, "vendor/losos-ds"), file), Bun.file(join(ds, file)));
-  }
+if (ds === undefined || ds === "") {
+  throw new Error("LOSOS_DS is not set: point it at losos-ds-src (nix build .#losos-ds-src --print-out-paths)");
 }
+const lososDs: Bun.BunPlugin = {
+  name: "losos-ds",
+  setup(builder) {
+    builder.onResolve({ filter: /^losos-ds\// }, (args) => ({
+      path: join(ds, args.path.slice("losos-ds/".length)),
+    }));
+  },
+};
 
 const result = await Bun.build({
   entrypoints: [join(root, "index.html")],
+  plugins: [lososDs],
   outdir,
   target: "browser",
   minify: true,

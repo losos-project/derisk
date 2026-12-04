@@ -1,7 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import "../vendor/losos-ds/tokens.css";
-import "../vendor/losos-ds/losos.css";
+import "losos-ds/tokens.css";
+import "losos-ds/losos.css";
 import "./frame.css";
 import { App } from "./App.tsx";
 import * as api from "./api.ts";
