@@ -25,4 +25,5 @@ export function applyTheme(tokens: ThemeTokens): void {
   set("--ls-field", tokens.field);
   set("--ls-radius-control", `${tokens.radius}px`);
   set("--ls-radius-card", `${tokens.radius + 2}px`);
+  set("--ls-font", "Inter, sans-serif");
 }

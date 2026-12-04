@@ -25,6 +25,14 @@ const ds = Bun.env.LOSOS_DS;
 if (ds === undefined || ds === "") {
   throw new Error("LOSOS_DS is not set: point it at losos-ds-src (nix build .#losos-ds-src --print-out-paths)");
 }
+// Inter, the theme's default sans (mcsapi-theme Fonts::default): Inter
+// 400, from the nixpkgs `inter` package, pointed at by INTER_FONT.
+const inter = Bun.env.INTER_FONT;
+if (inter === undefined || inter === "") {
+  throw new Error("INTER_FONT is not set: point it at nixpkgs' inter InterVariable.ttf");
+}
+await Bun.write(join(root, "fonts/Inter-Variable.ttf"), Bun.file(inter));
+
 const lososDs: Bun.BunPlugin = {
   name: "losos-ds",
   setup(builder) {

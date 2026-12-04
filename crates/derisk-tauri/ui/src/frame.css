@@ -1,11 +1,22 @@
 /* derisk-frame's layout for the Store, on losos-ds's --ls-* tokens, which
- * theme.ts sets from derisk's theme (store_theme). Numbers are
- * derisk-frame's: sidebar 20 % of the window in 200..248 px, rows 36 px,
- * page column 1180 px wide (the Store is wide), side margins 32 px (12 on a
- * phone), top 28, bottom 32, card padding 24/20, gap 10. */
+ * theme.ts sets from derisk's theme (store_theme). Type is Inter 400 at
+ * 14 px body and 12 px small, as mcsapi-theme Fonts::default gives the
+ * egui Store. Numbers are derisk-frame's: sidebar 20 % of the window in
+ * 200..248 px, rows 36 px, page column 1180 px wide (the Store is wide),
+ * side margins 32 px (12 on a phone), top 28, bottom 32, card padding
+ * 24/20, gap 10, gutter 14. */
+
+@font-face {
+  font-family: "Inter";
+  src: url("../fonts/Inter-Variable.ttf") format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+}
 
 :root {
   --df-gap: 10px;
+  --df-gutter: 14px;
+  --ls-font: Inter, sans-serif;
 }
 
 * { box-sizing: border-box; }
@@ -15,6 +26,8 @@ html, body, #root { height: 100%; margin: 0; }
 body {
   font-family: var(--ls-font);
   font-size: 14px;
+  font-weight: 400;
+  font-variation-settings: "wght" 400;
   color: var(--ls-ink);
   background: var(--ls-bg);
 }
@@ -40,7 +53,7 @@ button, input { font: inherit; color: inherit; }
   display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 16px 12px 8px;
+  padding: 8px 12px;
 }
 .df-nav__section {
   margin: 14px 0 4px;
@@ -99,7 +112,7 @@ button, input { font: inherit; color: inherit; }
   min-height: 0;
   display: flex;
   justify-content: center;
-  padding: 28px 32px 20px;
+  padding: 28px 32px 32px;
   background: var(--ls-bg);
 }
 .df-page__column {
@@ -112,7 +125,7 @@ button, input { font: inherit; color: inherit; }
 .df-scroll { flex: 1; min-height: 0; overflow-y: auto; padding-right: 14px; }
 
 @media (max-width: 599px) {
-  .df-page { padding: 12px; }
+  .df-page { padding: 28px 12px 32px; }
 }
 
 .df-actions {
@@ -240,7 +253,9 @@ button, input { font: inherit; color: inherit; }
   justify-content: center;
   background: var(--ls-field, var(--ls-surface-muted));
   color: var(--ls-ink-muted);
-  font-weight: 500;
+  font-family: var(--ls-font);
+  font-weight: 400;
+  font-variation-settings: "wght" 400;
   line-height: 1;
 }
 .df-category__icon { flex: none; color: var(--ls-ink-muted); }

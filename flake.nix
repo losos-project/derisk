@@ -272,9 +272,13 @@
           devShells.default = craneLib.devShell {
             inherit (commonArgs) LD_LIBRARY_PATH;
             inputsFrom = [ releaseDeps ];
+            # The Store's pages letter themselves in Inter, the theme's
+            # default sans (mcsapi-theme Fonts::default).
+            INTER_FONT = "${pkgs.inter}/share/fonts/truetype/InterVariable.ttf";
             packages = with pkgs; [
               rust-analyzer
               python3 # scripts/showcase.py
+              inter
               # Nested sessions launch these; the DRM/udev backend links the rest.
               foot
               libinput
