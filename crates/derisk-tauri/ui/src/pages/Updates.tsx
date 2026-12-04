@@ -30,7 +30,7 @@ export function Updates({
       </div>
       {updates.map((card) => (
         <div className="df-updates__row" key={card.id}>
-          <AppIcon file={card.icon} size={32} />
+          <AppIcon file={card.icon} name={card.name} size={32} />
           <button type="button" className="df-link df-strong" onClick={() => onOpen(card.id)}>
             {card.name}
           </button>

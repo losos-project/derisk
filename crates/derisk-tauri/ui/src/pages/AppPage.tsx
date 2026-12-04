@@ -103,7 +103,7 @@ export function AppPage({
     <div className="df-scroll">
       <CardBox>
         <div className="df-app__head">
-          <AppIcon file={view.icon} size={96} />
+          <AppIcon file={view.icon} name={view.name} size={96} />
           <div className="df-app__info">
             <p>{view.summary}</p>
             <Actions view={view} onAct={onAct} />

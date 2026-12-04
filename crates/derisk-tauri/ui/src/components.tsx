@@ -23,13 +23,36 @@ export function EmptyState({ title, text, children }: { title: string; text: str
   );
 }
 
-export function AppIcon({ file, size }: { file: string | null; size: number }) {
+export function AppIcon({ file, name, size }: { file: string | null; name: string; size: number }) {
   const url = useIcon(file);
-  const style = { width: size, height: size };
-  return url === null ? (
-    <span className="df-icon df-icon--blank" style={style} aria-hidden="true" />
-  ) : (
-    <img className="df-icon" style={style} src={url} alt="" />
+  const style = { width: size, height: size, borderRadius: size / 5, fontSize: size * 0.5 };
+  if (url !== null) {
+    return <img className="df-icon" style={style} src={url} alt="" />;
+  }
+  const initial = [...name][0]?.toUpperCase() ?? "";
+  return (
+    <span className="df-icon df-icon--letter" style={style} aria-hidden="true">
+      {initial}
+    </span>
+  );
+}
+
+/** The folder glyph category tiles use when the category has no icon, as
+ * derisk_icons::paint does for "folder". */
+export function FolderIcon({ size }: { size: number }) {
+  return (
+    <svg
+      className="df-category__icon"
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      aria-hidden="true"
+    >
+      <path
+        fill="currentColor"
+        d="M1.75 2.5A.75.75 0 0 1 2.5 1.75h3.38c.2 0 .39.08.53.22L7.72 3.28c.14.14.33.22.53.22h5.25a.75.75 0 0 1 .75.75v8.5a.75.75 0 0 1-.75.75h-11a.75.75 0 0 1-.75-.75v-10z"
+      />
+    </svg>
   );
 }
 
@@ -42,7 +65,7 @@ export function AppCard({ card, onOpen }: { card: Card; onOpen: (id: string) => 
   ];
   return (
     <button type="button" className="df-tile df-appcard" onClick={() => onOpen(card.id)}>
-      <AppIcon file={card.icon} size={48} />
+      <AppIcon file={card.icon} name={card.name} size={48} />
       <span className="df-appcard__text">
         <span className="df-strong df-truncate">{card.name}</span>
         <span className="df-note df-truncate">{card.summary}</span>
@@ -101,7 +124,7 @@ export function NewsCard({ item, onOpen }: { item: NewsItem; onOpen: (id: string
   return (
     <button type="button" className="df-card df-news" onClick={() => onOpen(item.id)}>
       <span className="df-news__head">
-        <AppIcon file={item.icon} size={40} />
+        <AppIcon file={item.icon} name={item.name} size={40} />
         <span className="df-news__text">
           <span className="df-strong df-truncate">{item.name}</span>
           <span className="df-note df-truncate">{item.line}</span>

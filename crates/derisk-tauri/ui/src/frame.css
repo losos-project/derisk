@@ -234,7 +234,16 @@ button, input { font: inherit; color: inherit; }
 }
 .df-link:hover { text-decoration: underline; }
 .df-icon { flex: none; border-radius: 8px; object-fit: contain; }
-.df-icon--blank { background: var(--ls-field, var(--ls-surface-muted)); }
+.df-icon--letter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ls-field, var(--ls-surface-muted));
+  color: var(--ls-ink-muted);
+  font-weight: 500;
+  line-height: 1;
+}
+.df-category__icon { flex: none; color: var(--ls-ink-muted); }
 
 .df-empty { padding: 24px 0; text-align: center; }
 .df-empty__title { margin: 0 0 4px; font-size: 17px; font-weight: 700; }
@@ -277,7 +286,6 @@ button, input { font: inherit; color: inherit; }
   margin-bottom: var(--df-gap);
 }
 .df-category { height: 56px; gap: 10px; }
-.df-category__icon { flex: none; width: 28px; height: 28px; }
 
 .df-news {
   display: block;

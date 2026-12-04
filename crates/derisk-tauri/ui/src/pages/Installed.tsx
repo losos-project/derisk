@@ -40,7 +40,7 @@ export function Installed({
         {view.empty !== null ? <EmptyState title={view.empty.title} text={view.empty.text} /> : null}
         {view.apps.map((row) => (
           <div className="df-installed__row" key={row.card.id}>
-            <AppIcon file={row.card.icon} size={40} />
+            <AppIcon file={row.card.icon} name={row.card.name} size={40} />
             <span className="df-installed__text">
               <button type="button" className="df-link df-strong" onClick={() => onOpen(row.card.id)}>
                 {row.card.name}

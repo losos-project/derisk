@@ -1,7 +1,7 @@
 /* The front page (`StoreApp::explore`): Updates, What's new in your apps,
  * Categories as tiles, Just released on Flathub. */
 
-import { NewsCard, Subheading } from "../components.tsx";
+import { FolderIcon, NewsCard, Subheading } from "../components.tsx";
 import type { NavCategory, View } from "../types.ts";
 import { Updates } from "./Updates.tsx";
 
@@ -52,7 +52,7 @@ export function Explore({
             key={category.id}
             onClick={() => onCategory(category)}
           >
-            <span className="df-category__icon" aria-hidden="true" />
+            <FolderIcon size={28} />
             <span className="df-category__text">
               <span className="df-strong df-truncate">{category.title}</span>
               <span className="df-note df-truncate">{category.countText}</span>
