@@ -1,0 +1,28 @@
+{
+  "//": "The pages run in WebKitGTK and see neither Bun's types nor Node's, so types is empty. paths lets LosOS's design-system components (losos-ds, from the pinned losos flake input) be imported.",
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": [],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "useDefineForClassFields": true,
+    "allowImportingTsExtensions": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "forceConsistentCasingInFileNames": true,
+    "paths": {
+      "losos-ds": ["./vendor/losos-ds/react/src/index.ts"]
+    }
+  },
+  "include": ["src"]
+}

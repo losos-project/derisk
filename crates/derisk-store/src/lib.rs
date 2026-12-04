@@ -15,8 +15,9 @@ pub mod catalog;
 pub mod category;
 pub mod flatpak;
 pub mod reviews;
-mod worker;
+pub mod worker;
 
-pub use app::{APP_ID, StoreApp};
+pub use app::{APP_ID, StoreApp, ago, date};
 pub use catalog::{App, Catalog, News};
 pub use category::Category;
+pub use worker::{Event, Order, Worker};

@@ -50,7 +50,10 @@ derisk-gpui = { path = "crates/derisk-gpui", version = "0.1.0" }
 derisk-machines = { path = "crates/derisk-machines", version = "0.1.0" }
 derisk-terminal = { path = "crates/derisk-terminal", version = "0.1.0" }
 derisk-store = { path = "crates/derisk-store", version = "0.1.0" }
+derisk-tauri = { path = "crates/derisk-tauri", version = "0.1.0" }
 derisk-android = { path = "crates/derisk-android", version = "0.1.0" }
+tauri = { version = "2.13.0", features = [] }
+tauri-build = { version = "2.8.0", features = [] }
 derisk-redact = { path = "crates/derisk-redact", version = "0.1.0" }
 # The GPUI mcsapi-components-gpui is built on (Zed's, at the revision mcsapi
 # pins): two GPUIs in one build cannot share a window or an element.

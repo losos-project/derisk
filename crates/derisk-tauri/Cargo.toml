@@ -1,0 +1,41 @@
+[package]
+name = "derisk-tauri"
+description = "derisk's core apps as a Tauri window: a WebKitGTK view over Rust commands"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lib]
+name = "derisk_tauri"
+
+[[bin]]
+name = "derisk-tauri"
+path = "src/main.rs"
+
+[dependencies]
+derisk-gpui.workspace = true
+derisk-settings.workspace = true
+derisk-store.workspace = true
+derisk-icons.workspace = true
+mcsapi-components.workspace = true
+tauri.workspace = true
+serde.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+miette = { workspace = true, features = ["fancy"] }
+image = { version = "0.25.10", default-features = false, features = ["png"] }
+base64 = "0.23.1"
+mcsapi-ui.workspace = true
+
+[build-dependencies]
+tauri-build.workspace = true
+
+[features]
+# Tauri's own switch between the dev server and the embedded frontend: the
+# packaged build turns it on so the binary carries ui/dist inside it.
+custom-protocol = ["tauri/custom-protocol"]
+
+[dev-dependencies]
+serde_json.workspace = true

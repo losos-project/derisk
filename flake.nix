@@ -9,6 +9,14 @@
     # mcsapi is not an input: Cargo.lock pins its git revision and crane
     # vendors it from there.
     crane.url = "github:ipetkov/crane";
+    # The losos design system (admin-ui/design-system: losos-ds' React
+    # components, tokens.css and losos.css), which the Tauri Store's pages
+    # are built from. Sources only, pinned in flake.lock; `nix flake update
+    # losos` moves it. Shallow: the history is not needed.
+    losos = {
+      url = "git+https://github.com/dasmatus/losos?shallow=1";
+      flake = false;
+    };
   };
 
   outputs =
@@ -16,6 +24,7 @@
       self,
       nixpkgs,
       crane,
+      losos,
     }:
     let
       inherit (nixpkgs) lib;
@@ -231,7 +240,16 @@
               }
             );
             default = derisk;
+            inherit losos-ds-src;
           };
+
+          # Only the design system out of the losos tree, so the pages'
+          # build does not depend on the rest of it.
+          losos-ds-src = pkgs.runCommand "losos-ds-src" { } ''
+            mkdir -p $out/react
+            cp ${losos}/admin-ui/design-system/tokens.css ${losos}/admin-ui/design-system/losos.css $out/
+            cp -R ${losos}/admin-ui/design-system/react/src $out/react/src
+          '';
         in
         {
           inherit packages;
@@ -244,14 +262,23 @@
                 cargoExtraArgs = "--all";
               };
             }
-            // lib.mapAttrs' (name: lib.nameValuePair "package-${name}") (removeAttrs packages [ "default" ]);
+            // lib.mapAttrs' (name: lib.nameValuePair "package-${name}") (
+              removeAttrs packages [
+                "default"
+                "losos-ds-src"
+              ]
+            );
 
           devShells.default = craneLib.devShell {
             inherit (commonArgs) LD_LIBRARY_PATH;
             inputsFrom = [ releaseDeps ];
+            # The Store's pages letter themselves in Inter, the theme's
+            # default sans (mcsapi-theme Fonts::default).
+            INTER_FONT = "${pkgs.inter}/share/fonts/truetype/InterVariable.ttf";
             packages = with pkgs; [
               rust-analyzer
               python3 # scripts/showcase.py
+              inter
               # Nested sessions launch these; the DRM/udev backend links the rest.
               foot
               libinput
