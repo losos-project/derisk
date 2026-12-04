@@ -90,7 +90,6 @@ pub fn run(launch: Launch) -> miette::Result<()> {
     WebviewWindowBuilder::new(&app, "main", WebviewUrl::App("index.html".into()))
         .title("Store")
         .decorations(false)
-        .inner_size(1100.0, 760.0)
         .build()
         .map_err(|error| miette::miette!("cannot create the store window: {error}"))?;
     app.run(|_, _| {});
