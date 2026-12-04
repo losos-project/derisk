@@ -35,3 +35,6 @@ tauri-build.workspace = true
 # Tauri's own switch between the dev server and the embedded frontend: the
 # packaged build turns it on so the binary carries ui/dist inside it.
 custom-protocol = ["tauri/custom-protocol"]
+
+[dev-dependencies]
+serde_json.workspace = true

@@ -11,6 +11,7 @@ pub enum Page {
     /// The front page.
     Explore,
     /// A category, or one of its sections.
+    #[serde(rename_all = "camelCase")]
     Category {
         /// The category's stable ID, as [`category_id`] gives it.
         category: String,
@@ -25,6 +26,7 @@ pub enum Page {
     /// The installed apps and their updates.
     Installed,
     /// Search results for a query.
+    #[serde(rename_all = "camelCase")]
     Search {
         /// What was typed.
         query: String,
@@ -409,6 +411,7 @@ pub struct InstalledRow {
 #[serde(tag = "kind", rename_all = "camelCase")]
 pub enum View {
     /// The catalogue is still being read, or could not be.
+    #[serde(rename_all = "camelCase")]
     Loading {
         /// What the worker is doing.
         doing: Option<String>,
@@ -422,6 +425,7 @@ pub enum View {
         empty: Option<Empty>,
     },
     /// The front page.
+    #[serde(rename_all = "camelCase")]
     Explore {
         /// The categories with apps in them.
         categories: Vec<NavCategory>,
@@ -443,6 +447,7 @@ pub enum View {
         feed_empty: Option<String>,
     },
     /// A category, or one of its sections.
+    #[serde(rename_all = "camelCase")]
     Category {
         /// The category's stable ID.
         id: String,
@@ -460,6 +465,7 @@ pub enum View {
     /// An app's page.
     App(Box<AppPage>),
     /// The installed apps.
+    #[serde(rename_all = "camelCase")]
     Installed {
         /// Its rows, by name.
         apps: Vec<InstalledRow>,
@@ -473,6 +479,7 @@ pub enum View {
         empty: Option<Empty>,
     },
     /// Search results.
+    #[serde(rename_all = "camelCase")]
     Search {
         /// What was typed.
         query: String,
@@ -495,4 +502,33 @@ pub struct Snapshot {
     pub status: Status,
     /// The page itself.
     pub view: View,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn explore_fields_are_camel_case() {
+        let json = serde_json::to_value(View::Explore {
+            categories: Vec::new(),
+            catalog_text: "5 apps on Flathub".to_owned(),
+            updates: Vec::new(),
+            updates_text: String::new(),
+            update_all_enabled: true,
+            yours: Vec::new(),
+            news: Vec::new(),
+            feed_note:
+                "The newest releases of Flathub's apps, with what their developers say changed."
+                    .to_owned(),
+            feed_empty: None,
+        })
+        .unwrap();
+        assert_eq!(
+            json["feedNote"],
+            "The newest releases of Flathub's apps, with what their developers say changed."
+        );
+        assert_eq!(json["catalogText"], "5 apps on Flathub");
+        assert!(json.get("feed_note").is_none());
+    }
 }

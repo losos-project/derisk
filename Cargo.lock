@@ -2510,6 +2510,7 @@ dependencies = [
  "mcsapi-ui",
  "miette",
  "serde",
+ "serde_json",
  "tauri",
  "tauri-build",
  "tracing",
