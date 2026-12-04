@@ -29,6 +29,16 @@ const HEADINGS: Record<string, string> = {
 
 const CLOSE_PALETTE: Action = { action: "palette", visible: false };
 
+/** A theme icon as a PNG `data:` URL, or an emoji left as text. */
+function RowIcon({ icon, category }: { icon: string; category: string }) {
+  if (icon.startsWith("data:")) {
+    const app = category === "app" || category === "app-action";
+    const side = app ? 20 : 16;
+    return <img className="dp-icon" src={icon} width={side} height={side} alt="" />;
+  }
+  return <span className="dp-icon">{icon}</span>;
+}
+
 /** Closes the shell's palette, then this overlay client. */
 async function close(): Promise<void> {
   try {
@@ -144,7 +154,7 @@ export function Palette() {
                   onMouseEnter={() => setSelected(i)}
                   onClick={() => void run(i)}
                 >
-                  <span className="dp-icon">{row.icon}</span>
+                  <RowIcon icon={row.icon} category={row.category} />
                   <span className="dp-title">{row.title}</span>
                   {row.detail !== "" ? <span className="dp-detail">{row.detail}</span> : null}
                   {row.shortcut ? <span className="dp-shortcut">{row.shortcut}</span> : null}

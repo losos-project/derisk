@@ -1308,7 +1308,7 @@ impl Session {
             let (rows, _) = self.ui.palette.listed_rows(&self.shell, &query, chat);
             return respond(Ok(json!(
                 rows.iter()
-                    .map(ipc::PaletteRow::from)
+                    .map(|e| ipc::PaletteRow::from_entry(e, &self.shell))
                     .collect::<Vec<_>>()
             )));
         }

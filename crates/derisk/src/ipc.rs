@@ -446,7 +446,9 @@ pub struct PaletteRow {
     pub title: String,
     /// Secondary text.
     pub detail: String,
-    /// The symbolic icon.
+    /// The row's icon: a PNG `data:` URL when a theme icon was found
+    /// (20 px for app rows, 16 px for symbolic ones, as the egui palette
+    /// paints them), otherwise the emoji or glyph itself.
     pub icon: String,
     /// Keyboard shortcut hint.
     pub shortcut: Option<String>,
@@ -456,18 +458,51 @@ pub struct PaletteRow {
     pub confirm: bool,
 }
 
-impl From<&crate::palette::Entry> for PaletteRow {
-    fn from(entry: &crate::palette::Entry) -> Self {
+impl PaletteRow {
+    /// A palette entry as the web overlay paints it: theme icons are
+    /// pre-scaled PNG `data:` URLs (`icons::find`), emoji stay text.
+    pub fn from_entry(entry: &crate::palette::Entry, shell: &Shell) -> Self {
         Self {
             category: category_name(entry.category).to_owned(),
             title: entry.title.clone(),
             detail: entry.detail.clone(),
-            icon: entry.icon.clone(),
+            icon: palette_icon(entry, shell),
             shortcut: entry.shortcut.clone(),
             actions: entry.actions.clone(),
             confirm: entry.confirm,
         }
     }
+}
+
+/// The icon the egui palette paints for `entry`: the app's own icon at
+/// 20 px for app rows, a symbolic Papirus icon at 16 px otherwise.
+fn palette_icon(entry: &crate::palette::Entry, shell: &Shell) -> String {
+    use crate::palette::Category;
+    let app = entry.actions.iter().find_map(|a| match a {
+        Action::Launch { app } | Action::LaunchAction { app, .. } => Some(app.as_str()),
+        _ => None,
+    });
+    if matches!(entry.category, Category::App | Category::AppAction)
+        && let Some(app) = app
+        && let Some(url) = app_icon_data_url(&shell.apps.look(app).icon, 20)
+    {
+        return url;
+    }
+    if is_theme_icon_name(&entry.icon) {
+        if let Some(url) = app_icon_data_url(&entry.icon, 16) {
+            return url;
+        }
+        return crate::icons::glyph(&entry.icon).to_owned();
+    }
+    entry.icon.clone()
+}
+
+/// A Papirus-style icon name, not an emoji or a one-character glyph.
+fn is_theme_icon_name(name: &str) -> bool {
+    !name.is_empty()
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
 }
 
 /// The WIT name of a palette category (`app-action`, ...).

@@ -1,7 +1,8 @@
 /* The egui palette (ShellUi::palette): a 680 px card 14 % down the output,
  * inner margin 10, input 18 px, rows 40 px, radius 14. */
 html:has(.dp-backdrop),
-body:has(.dp-backdrop) {
+body:has(.dp-backdrop),
+#root:has(.dp-backdrop) {
   background: transparent !important;
 }
 
@@ -91,9 +92,15 @@ body:has(.dp-backdrop) {
   left: 18px;
   transform: translateX(-50%);
   width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   text-align: center;
   font-size: 16px;
+  line-height: 1;
   overflow: hidden;
+  object-fit: contain;
 }
 
 .dp-title {

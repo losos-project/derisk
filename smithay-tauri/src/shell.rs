@@ -24,6 +24,9 @@ pub fn run() -> miette::Result<()> {
                 if overlay {
                     // The overlay covers the output; the compositor sizes it.
                     let _ = window.set_size(tauri::LogicalSize::new(1280.0, 800.0));
+                    // Clear the webview so the dimmed backdrop and the card
+                    // sit over the desktop, as the egui palette does.
+                    let _ = window.set_background_color(Some((0, 0, 0, 0).into()));
                 } else {
                     // A top panel as thick as derisk's top bar (28).
                     let _ = window.set_size(tauri::LogicalSize::new(1280.0, 28.0));
