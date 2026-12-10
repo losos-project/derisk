@@ -1,0 +1,105 @@
+/* Layout only. Colours, type and shapes are losos-ds' --ls-* tokens, from
+ * the pinned losos input's tokens.css. */
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+  font-family: var(--ls-font);
+  color: var(--ls-ink);
+}
+
+.st-shell {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  height: 100%;
+}
+
+.st-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  background: var(--ls-bg);
+  border-right: 1px solid var(--ls-border);
+  overflow-y: auto;
+}
+
+.st-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.st-brand {
+  font-size: var(--ls-fs-lg);
+  font-weight: 700;
+}
+
+.st-clock {
+  color: var(--ls-ink-muted);
+  font-size: var(--ls-fs-md);
+  font-variant-numeric: tabular-nums;
+}
+
+.st-section {
+  margin: 4px 0 0;
+  font-size: var(--ls-fs-sm);
+  font-weight: 600;
+  color: var(--ls-ink-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.st-panel .sidebar {
+  width: auto;
+}
+
+.st-window {
+  display: flex;
+  align-items: center;
+  border-top: 0.5px solid var(--ls-border);
+}
+
+.st-window:first-child {
+  border-top: 0;
+}
+
+.st-window .side-item {
+  flex: 1;
+  border-top: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.st-close {
+  font: inherit;
+  border: 0;
+  background: none;
+  color: var(--ls-ink-muted);
+  padding: 0 12px;
+  align-self: stretch;
+  cursor: pointer;
+}
+
+.st-close:hover,
+.st-close:focus-visible {
+  color: var(--ls-danger-deep);
+  background: var(--ls-danger-tint);
+}
+
+.st-error {
+  margin: 0;
+  color: var(--ls-danger-deep);
+  font-size: var(--ls-fs-sm);
+}
+
+.st-wallpaper {
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--ls-accent) 30%, var(--ls-ink)) 0%,
+    var(--ls-ink) 70%
+  );
+}

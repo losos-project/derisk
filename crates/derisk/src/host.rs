@@ -98,6 +98,16 @@ use crate::computer;
 
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
+/// Who draws the top bar and the command palette.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum Chrome {
+    /// derisk's own egui chrome.
+    #[default]
+    Egui,
+    /// A webview runtime client, such as smithay-tauri's panel and overlay.
+    Web,
+}
+
 /// `derisk session` options.
 #[derive(Debug, Default)]
 pub struct Options {
@@ -114,6 +124,9 @@ pub struct Options {
     /// Programs the compositor starts as panels, overlays or apps
     /// ([`RuntimeClient`]), such as GPUI ones.
     pub runtime: Vec<RuntimeClient>,
+    /// Who draws the top bar and the palette: egui, as always, or a
+    /// webview runtime client (`--chrome web`).
+    pub chrome: Chrome,
 }
 
 /// Parses a `--runtime` role: `app`, `overlay`, or
@@ -152,6 +165,22 @@ pub fn parse_role(text: &str) -> std::result::Result<Role, String> {
         return Err(format!("unknown role {text:?}"));
     }
     Ok(role)
+}
+
+/// The query of a `{"method":"palette_rows","query":"..."}` request; `None`
+/// for any other line.
+fn palette_rows_query(line: &str) -> Option<String> {
+    let value: Value = serde_json::from_str(line).ok()?;
+    if value.get("method")?.as_str()? != "palette_rows" {
+        return None;
+    }
+    Some(
+        value
+            .get("query")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned(),
+    )
 }
 
 /// The GPUI build of the core apps (`derisk-gpui`), installed beside this
@@ -218,6 +247,9 @@ pub struct Session {
     last_tick: Option<Instant>,
     last_sleep_check: Option<Instant>,
     palette_open: bool,
+    /// `--chrome web`: the overlay runtime client to start when the palette
+    /// opens, instead of at session start.
+    web_overlay: Option<RuntimeClient>,
     index: Option<mpsc::Receiver<Index>>,
     installed_rx: Option<mpsc::Receiver<Vec<DesktopEntry>>>,
     core_apps: Vec<DesktopEntry>,
@@ -535,6 +567,10 @@ impl Session {
         let mut shell = Shell::new(rect(0, 0, w, h), false);
         phone.store(shell.is_phone(), Ordering::Relaxed);
         let mut ui = ShellUi::new(&shell, options.reduced_motion);
+        if options.chrome == Chrome::Web {
+            shell.set_top_bar_height(Some(0));
+            ui.set_web_chrome(true);
+        }
         let core_apps = core_desktop_entries();
         let installed = installed_apps();
         // The keyboard predicts app names too, below words the person used.
@@ -582,6 +618,7 @@ impl Session {
             last_tick: None,
             last_sleep_check: None,
             palette_open: false,
+            web_overlay: None,
             index: None,
             installed_rx: None,
             core_apps,
@@ -1258,6 +1295,23 @@ impl Session {
             }
             _ => {}
         }
+        // The palette's rows come from the palette's own state (its apps,
+        // files and history live in the egui chrome's `PaletteUi`), so the
+        // host answers this one, with the same list the egui palette shows.
+        if let Some(query) = palette_rows_query(line) {
+            // `?` switches the egui palette to the conversation, which
+            // lists no rows.
+            let (chat, query) = match query.trim_start().strip_prefix('?') {
+                Some(rest) => (true, rest.trim_start().to_owned()),
+                None => (false, query),
+            };
+            let (rows, _) = self.ui.palette.listed_rows(&self.shell, &query, chat);
+            return respond(Ok(json!(
+                rows.iter()
+                    .map(|e| ipc::PaletteRow::from_entry(e, &self.shell))
+                    .collect::<Vec<_>>()
+            )));
+        }
         let request = match ipc::live_request(line) {
             None => {
                 let (response, effects) = ipc::handle_line(&mut self.shell, line);
@@ -1452,6 +1506,10 @@ impl Session {
     fn palette_opened(&mut self) {
         let open = self.shell.palette_visible();
         if open && !self.palette_open {
+            if let Some(client) = &self.web_overlay {
+                self.commands
+                    .push(Command::Runtime(client.clone().restart(false)));
+            }
             self.power_modes.start(None);
             // Refresh the app list on its own thread, so a freshly installed
             // Android app (whose desktop entry lands in ~/.local/share/
@@ -2979,12 +3037,20 @@ pub fn run(options: Options) -> Result {
     let pending_actions = PendingActions::default();
     let phone = Arc::new(AtomicBool::new(false));
     let fonts = Arc::default();
-    let session = Session::new(
+    let mut session = Session::new(
         &options,
         pending_actions.clone(),
         phone.clone(),
         Arc::clone(&fonts),
     );
+    if options.chrome == Chrome::Web {
+        session.web_overlay = options
+            .runtime
+            .iter()
+            .find(|client| client.role == compositor::Role::Overlay)
+            .cloned()
+            .map(|client| client.restart(false));
+    }
     let lock_path = session.session_path.clone();
     if options.execute {
         let _ = systemd::run(&systemd::stop_headless_agent_argv());
@@ -3043,6 +3109,11 @@ pub fn run(options: Options) -> Result {
         compositor = compositor.launch(derisk_apps::SETTINGS);
     }
     for client in options.runtime {
+        if options.chrome == Chrome::Web && client.role == compositor::Role::Overlay {
+            // Started when the palette opens, and not restarted when it
+            // closes itself.
+            continue;
+        }
         compositor = compositor.runtime(client);
     }
     let result = std::thread::scope(|scope| {

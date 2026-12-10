@@ -377,6 +377,12 @@ pub struct WindowState {
     pub focused: bool,
     /// Minimized.
     pub minimized: bool,
+    /// The app's icon, as the top bar draws it before the title
+    /// (`top_bar.app_name`), a PNG `data:` URL at the size egui paints
+    /// (17 px on the 28 px bar).
+    pub icon: Option<String>,
+    /// The same icon at twice that size, for HiDPI (`srcset` 2x).
+    pub icon_2x: Option<String>,
 }
 
 /// A snapshot of the desktop for agents.
@@ -415,6 +421,119 @@ pub struct State {
     /// Whether problems can be reported as issues (`report_unit`,
     /// `report_window`, `report_stuck`).
     pub can_report: bool,
+    /// The virtual machines that run, each a dot in its label's colour in
+    /// the top bar.
+    pub machines: Vec<MachineState>,
+    /// Tray items with their icons, as the top bar draws them.
+    pub tray_items: Vec<TrayItemState>,
+    /// Windows asking for the person's attention.
+    pub attention: Vec<AttentionState>,
+    /// Whether an app is keeping the screen on.
+    pub kept_awake: bool,
+    /// Agent turns, oldest first, as `(id, from_agent, settled)`, for the
+    /// top bar's agent activity indicator.
+    pub agent_turns: Vec<AgentTurn>,
+    /// The machine the focused window belongs to, for the pill in its title.
+    pub focused_machine: Option<MachineState>,
+}
+
+/// One row of the command palette, as `palette_rows` returns it.
+#[derive(Clone, Debug, Serialize)]
+pub struct PaletteRow {
+    /// The kind of row, such as `app`, `window` or `command`.
+    pub category: String,
+    /// Main text.
+    pub title: String,
+    /// Secondary text.
+    pub detail: String,
+    /// The row's icon: a PNG `data:` URL when a theme icon was found
+    /// (20 px for app rows, 16 px for symbolic ones, as the egui palette
+    /// paints them), otherwise the emoji or glyph itself.
+    pub icon: String,
+    /// Keyboard shortcut hint.
+    pub shortcut: Option<String>,
+    /// What choosing the row does, for `{"method":"dispatch"}`.
+    pub actions: Vec<Action>,
+    /// Ends the session or loses work: needs a second Enter.
+    pub confirm: bool,
+}
+
+impl PaletteRow {
+    /// A palette entry as the web overlay paints it: theme icons are
+    /// pre-scaled PNG `data:` URLs (`icons::find`), emoji stay text.
+    pub fn from_entry(entry: &crate::palette::Entry, shell: &Shell) -> Self {
+        Self {
+            category: category_name(entry.category).to_owned(),
+            title: entry.title.clone(),
+            detail: entry.detail.clone(),
+            icon: palette_icon(entry, shell),
+            shortcut: entry.shortcut.clone(),
+            actions: entry.actions.clone(),
+            confirm: entry.confirm,
+        }
+    }
+}
+
+/// The icon the egui palette paints for `entry`: the app's own icon at
+/// 20 px for app rows, a symbolic Papirus icon at 16 px otherwise.
+fn palette_icon(entry: &crate::palette::Entry, shell: &Shell) -> String {
+    use crate::palette::Category;
+    let app = entry.actions.iter().find_map(|a| match a {
+        Action::Launch { app } | Action::LaunchAction { app, .. } => Some(app.as_str()),
+        _ => None,
+    });
+    if matches!(entry.category, Category::App | Category::AppAction)
+        && let Some(app) = app
+        && let Some(url) = app_icon_data_url(&shell.apps.look(app).icon, 20)
+    {
+        return url;
+    }
+    if is_theme_icon_name(&entry.icon) {
+        if let Some(url) = app_icon_data_url(&entry.icon, 16) {
+            return url;
+        }
+        return crate::icons::glyph(&entry.icon).to_owned();
+    }
+    entry.icon.clone()
+}
+
+/// A Papirus-style icon name, not an emoji or a one-character glyph.
+fn is_theme_icon_name(name: &str) -> bool {
+    !name.is_empty()
+        && name
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+}
+
+/// The WIT name of a palette category (`app-action`, ...).
+fn category_name(category: crate::palette::Category) -> &'static str {
+    use crate::palette::Category;
+    match category {
+        Category::App => "app",
+        Category::AppAction => "app-action",
+        Category::Window => "window",
+        Category::AppCommand => "app-command",
+        Category::Command => "command",
+        Category::Workspace => "workspace",
+        Category::Setting => "setting",
+        Category::Session => "session",
+        Category::System => "system",
+        Category::Tab => "tab",
+        Category::Extension => "extension",
+        Category::File => "file",
+        Category::Ask => "ask",
+        Category::Web => "web",
+        Category::Agent => "agent",
+    }
+}
+
+/// A running virtual machine, as the top bar's dots show it.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+pub struct MachineState {
+    /// The machine's name.
+    pub name: String,
+    /// Its label: red, orange, yellow, green, gray, blue, purple or black.
+    pub label: String,
 }
 
 /// Builds a [`State`] snapshot.
@@ -440,6 +559,8 @@ pub fn state(shell: &Shell) -> State {
                     .map(|p| p.frame.into()),
                 focused: focused == Some(w),
                 minimized: shell.is_minimized(w),
+                icon: app_icon_data_url(&shell.apps.look(app_id).icon, APP_ICON_PX),
+                icon_2x: app_icon_data_url(&shell.apps.look(app_id).icon, APP_ICON_PX * 2),
             }
         })
         .collect();
@@ -460,6 +581,50 @@ pub fn state(shell: &Shell) -> State {
         failed_units: shell.failed_units.clone(),
         awaiting_confirmation: shell.pending_confirmation(),
         can_report: shell.can_report,
+        machines: shell
+            .machines
+            .iter()
+            .map(|m| MachineState {
+                name: m.name.clone(),
+                label: m.label.name().to_owned(),
+            })
+            .collect(),
+        tray_items: shell
+            .tray
+            .items()
+            .map(|item| TrayItemState {
+                id: item.id.clone(),
+                title: item.title.clone(),
+                icon: png_data_url(&item.icon),
+            })
+            .collect(),
+        attention: shell
+            .wanting_attention()
+            .map(|w| {
+                let (app_id, title) = shell.window_label(w).unwrap_or_default();
+                AttentionState {
+                    window: w.get(),
+                    app_id: app_id.to_owned(),
+                    title: title.to_owned(),
+                }
+            })
+            .collect(),
+        kept_awake: shell.kept_awake,
+        agent_turns: shell
+            .conversation
+            .turns()
+            .map(|t| AgentTurn {
+                id: t.id,
+                from_agent: t.source == crate::conversation::Source::Agent,
+                settled: t.is_settled(),
+            })
+            .collect(),
+        focused_machine: focused
+            .and_then(|w| shell.window_machine(w))
+            .map(|m| MachineState {
+                name: m.name.clone(),
+                label: m.label.name().to_owned(),
+            }),
     }
 }
 
@@ -782,4 +947,126 @@ pub fn menu_event(window: u64, item: &str) -> Value {
 
 fn to_value(value: &impl Serialize) -> Value {
     serde_json::to_value(value).unwrap_or(Value::Null)
+}
+
+/// One tray item as the top bar draws it.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+pub struct TrayItemState {
+    /// Unique ID, for `activate_tray`.
+    pub id: String,
+    /// Tooltip text.
+    pub title: String,
+    /// The icon as a PNG `data:` URL.
+    pub icon: String,
+}
+
+/// A window asking for the person's attention, as the top bar's ringed icon.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+pub struct AttentionState {
+    /// The window.
+    pub window: u64,
+    /// Its app ID.
+    pub app_id: String,
+    /// Its title.
+    pub title: String,
+}
+
+/// Agent activity in the top bar.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+pub struct AgentActivity {
+    /// Agent turns the person has not looked at yet.
+    pub unseen: usize,
+    /// The model is working on a request.
+    pub working: bool,
+}
+
+fn png_data_url(icon: &crate::tray::Pixmap) -> String {
+    use image::ImageEncoder;
+    let mut png = Vec::new();
+    let encoded = image::codecs::png::PngEncoder::new(&mut png).write_image(
+        &icon.rgba,
+        icon.width,
+        icon.height,
+        image::ExtendedColorType::Rgba8,
+    );
+    if encoded.is_err() {
+        return String::new();
+    }
+    format!("data:image/png;base64,{}", base64_encode(&png))
+}
+
+fn base64_encode(bytes: &[u8]) -> String {
+    const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for chunk in bytes.chunks(3) {
+        let b = [
+            chunk[0],
+            chunk.get(1).copied().unwrap_or(0),
+            chunk.get(2).copied().unwrap_or(0),
+        ];
+        let n = (u32::from(b[0]) << 16) | (u32::from(b[1]) << 8) | u32::from(b[2]);
+        out.push(ALPHABET[(n >> 18) as usize & 63] as char);
+        out.push(ALPHABET[(n >> 12) as usize & 63] as char);
+        out.push(if chunk.len() > 1 {
+            ALPHABET[(n >> 6) as usize & 63] as char
+        } else {
+            '='
+        });
+        out.push(if chunk.len() > 2 {
+            ALPHABET[n as usize & 63] as char
+        } else {
+            '='
+        });
+    }
+    out
+}
+
+/// One conversation turn, for the agent activity indicator.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize)]
+pub struct AgentTurn {
+    /// Turn ID.
+    pub id: u64,
+    /// Sent by an external agent rather than the person.
+    pub from_agent: bool,
+    /// Finished.
+    pub settled: bool,
+}
+
+/// An app icon by icon name, loaded as the egui top bar loads it
+/// (`ShellUi::paint_app_icon`), as a PNG `data:` URL.
+/// Side of the focused app's icon in the top bar: 0.7 of the bar's inner
+/// height (28 px bar, 2 px padding top and bottom), as `window_controls`.
+const APP_ICON_PX: u32 = 17;
+
+fn app_icon_data_url(icon: &str, side: u32) -> Option<String> {
+    let image = crate::icons::load(&crate::icons::find(icon, side)?, side)?;
+    let [iw, ih] = image.size;
+    let src_rgba: Vec<u8> = image
+        .pixels
+        .iter()
+        .flat_map(|p| p.to_srgba_unmultiplied())
+        .collect();
+    let (w, h, rgba) = fit_square(iw as u32, ih as u32, src_rgba, side);
+    let pixmap = crate::tray::Pixmap::from_rgba(w, h, rgba)?;
+    Some(png_data_url(&pixmap))
+}
+
+/// Scales RGBA `image` ([`crate::icons::load`]) to fit in a `side`×`side`
+/// box, keeping its aspect ratio, centered, as the top bar fits an app icon.
+fn fit_square(w: u32, h: u32, rgba: Vec<u8>, side: u32) -> (u32, u32, Vec<u8>) {
+    if w == side && h == side {
+        return (side, side, rgba);
+    }
+    let Some(src) = image::RgbaImage::from_raw(w, h, rgba.clone()) else {
+        return (w, h, rgba);
+    };
+    let scale = side as f32 / (w.max(h) as f32);
+    let nw = ((w as f32 * scale).round() as u32).max(1).min(side);
+    let nh = ((h as f32 * scale).round() as u32).max(1).min(side);
+    let scaled = image::imageops::resize(&src, nw, nh, image::imageops::FilterType::Lanczos3);
+    let mut canvas = image::RgbaImage::new(side, side);
+    let ox = i64::from((side - nw) / 2);
+    let oy = i64::from((side - nh) / 2);
+    image::imageops::overlay(&mut canvas, &scaled, ox, oy);
+    (side, side, canvas.into_raw())
 }
