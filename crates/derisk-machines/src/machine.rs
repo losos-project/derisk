@@ -79,7 +79,8 @@ pub struct Machine {
     /// The system it installed from CDs, when pm made it to install one
     /// (`pm machine create --installer`): `linux` or `windows`.
     pub system: Option<String>,
-    /// Whether it has a screen of its own (a `<graphics>` device), which
+    /// Whether it has a screen of its own (a `<graphics>` device a viewer can
+    /// attach to, not egl-headless), which
     /// a machine installing from a CD has for its installer, and a Windows
     /// machine for its whole desktop.
     pub screen: bool,
@@ -159,8 +160,13 @@ impl Machine {
         let service = ours_child("service")
             .and_then(|n| n.text())
             .is_some_and(|t| t.trim() == "true");
-        let screen = child("devices")
-            .is_some_and(|devices| devices.children().any(|n| n.has_tag_name("graphics")));
+        // egl-headless is only the GPU's render node for the guest's windows,
+        // which nothing can connect to, so virt-viewer would fail on it.
+        let screen = child("devices").is_some_and(|devices| {
+            devices
+                .children()
+                .any(|n| n.has_tag_name("graphics") && n.attribute("type") != Some("egl-headless"))
+        });
 
         let memory = child("memory").ok_or_else(|| broken("it has no <memory>"))?;
         let amount: u64 = memory
@@ -296,6 +302,16 @@ mod tests {
         assert!(machine.from_pm());
         let template = Machine::from_xml(RUNNING, State::Running).unwrap();
         assert!(!template.screen && !template.is_windows());
+    }
+
+    #[test]
+    fn a_headless_gl_device_is_not_a_screen() {
+        let xml = RUNNING.replace(
+            "<vsock model='virtio'>",
+            "<graphics type='egl-headless'><gl rendernode='/dev/dri/renderD128'/></graphics><vsock model='virtio'>",
+        );
+        let machine = Machine::from_xml(&xml, State::Running).unwrap();
+        assert!(!machine.screen);
     }
 
     #[test]
