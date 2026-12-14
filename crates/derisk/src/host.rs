@@ -286,9 +286,10 @@ pub struct Session {
     listeners: HashMap<u64, mpsc::Sender<String>>,
     /// Environment launched apps get from the published theme.
     theme_env: Vec<(String, String)>,
-    /// The icon theme last handed to GSettings and the activation
-    /// environment ([`derisk::theme::icon_theme_argv`]).
-    synced_icons: Option<String>,
+    /// The icon and cursor themes last handed to GSettings and the
+    /// activation environment ([`derisk::theme::icon_theme_argv`],
+    /// [`derisk::theme::cursor_theme_argv`]).
+    synced_icons: Option<(String, String)>,
     /// `derisk-gpui`, when installed: see [`gpui_apps`].
     gpui: Option<PathBuf>,
     /// The output's size, and the strips runtime panels cover in it.
@@ -1126,10 +1127,13 @@ impl Session {
         self.theme_env =
             derisk::theme::environment(&dir, &theme, std::env::var_os("XDG_CONFIG_DIRS"));
         // Only a real session (--execute) changes the user's GSettings and
-        // activation environment, and only when the icon theme moved, since
-        // this runs on every settings change.
-        if self.execute && self.synced_icons.as_deref() != Some(theme.icons.theme.as_str()) {
-            for argv in derisk::theme::icon_theme_argv(&theme.icons.theme) {
+        // activation environment, and only when the icon or cursor theme
+        // moved, since this runs on every settings change.
+        let synced = (theme.icons.theme.clone(), theme.icons.cursor.clone());
+        if self.execute && self.synced_icons.as_ref() != Some(&synced) {
+            for argv in derisk::theme::icon_theme_argv(&theme.icons.theme)
+                .chain(derisk::theme::cursor_theme_argv(&theme.icons.cursor))
+            {
                 let failed = match systemd::run(&argv) {
                     Ok(output) if output.status.success() => None,
                     Ok(output) => Some(String::from_utf8_lossy(&output.stderr).trim().to_owned()),
@@ -1139,7 +1143,7 @@ impl Session {
                     warn!("{}: {error}", argv[0]);
                 }
             }
-            self.synced_icons = Some(theme.icons.theme.clone());
+            self.synced_icons = Some(synced);
         }
     }
 

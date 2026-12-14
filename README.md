@@ -283,6 +283,8 @@ values) for any consumer, `android/values/colors.xml` for the Android
 translation layer, and GTK `settings.ini` files. Apps launched from the
 shell get `XDG_CONFIG_DIRS` with those GTK settings first (your own
 `~/.config/gtk-*` still wins) and `XCURSOR_THEME`/`XCURSOR_SIZE`.
+The cursor theme also goes to GSettings (`cursor-theme`), which GTK prefers to
+`settings.ini`, and to the user manager's environment, as the icon theme does.
 `x2mcsapi --theme <id>` restyles web, Electron, GTK and Qt apps from the
 same theme.
 
