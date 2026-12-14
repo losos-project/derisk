@@ -10,6 +10,7 @@ repository.workspace = true
 [dependencies]
 derisk-calculator.workspace = true
 derisk-editor.workspace = true
+derisk-files.workspace = true
 derisk-monitor.workspace = true
 derisk-settings.workspace = true
 mcsapi-theme.workspace = true

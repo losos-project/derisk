@@ -9,8 +9,8 @@ use mcsapi_components_gpui::Tokens;
 use mcsapi_theme::Theme;
 
 use crate::{
-    CALCULATOR, EDITOR, MONITOR, ThemeWatch, calculator::Calculator, editor::Editor,
-    monitor::Monitor,
+    CALCULATOR, EDITOR, FILES, MONITOR, ThemeWatch, calculator::Calculator, editor::Editor,
+    files::Files, monitor::Monitor,
 };
 
 /// The desktop theme the windows draw with, beside the component [`Tokens`]
@@ -63,6 +63,7 @@ pub fn run_with(id: &str, path: Option<std::path::PathBuf>) -> Result<(), String
                 CALCULATOR => ("Calculator", 640.0, 480.0),
                 EDITOR => ("Text Editor", 900.0, 640.0),
                 MONITOR => ("System Monitor", 960.0, 640.0),
+                FILES => ("Files", 960.0, 640.0),
                 _ => unreachable!("checked against APPS above"),
             };
             let bounds = Bounds::centered(None, size(px(width), px(height)), cx);
@@ -81,6 +82,11 @@ pub fn run_with(id: &str, path: Option<std::path::PathBuf>) -> Result<(), String
                 EDITOR => cx
                     .open_window(options, |window, cx| {
                         cx.new(|cx| Editor::new(path.clone(), window, cx))
+                    })
+                    .map(|_| ()),
+                FILES => cx
+                    .open_window(options, |window, cx| {
+                        cx.new(|cx| Files::new(path.clone(), window, cx))
                     })
                     .map(|_| ()),
                 MONITOR => cx

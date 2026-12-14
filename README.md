@@ -731,7 +731,7 @@ $ cargo run -p derisk-apps --features preview --bin derisk-preview -- org.derisk
 ### GPUI
 
 derisk is moving from egui to [GPUI](https://www.gpui.rs). `derisk-gpui`
-draws the ported apps (so far the Calculator, the Text Editor and the System Monitor) as their own
+draws the ported apps (so far the Calculator, the Text Editor, the System Monitor and Files) as their own
 Wayland clients,
 in the desktop theme, and follows theme changes while running. When the
 `derisk-gpui` binary sits next to `derisk`, the session opens ported apps

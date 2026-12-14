@@ -56,17 +56,24 @@ pub fn xdg_open(path: &Path) -> io::Result<()> {
         .map(drop)
 }
 
+/// What a prompt asks for.
 #[derive(Debug)]
-enum PromptKind {
+pub enum PromptKind {
+    /// The name of a new folder.
     NewFolder,
+    /// The name of a new file.
     NewFile,
+    /// The new name of this entry.
     Rename(PathBuf),
 }
 
+/// A name being asked for, over the listing.
 #[derive(Debug)]
-struct Prompt {
-    kind: PromptKind,
-    text: String,
+pub struct Prompt {
+    /// What the name is for.
+    pub kind: PromptKind,
+    /// What the name field holds.
+    pub text: String,
 }
 
 /// The Files app.
@@ -74,10 +81,14 @@ pub struct FilesApp {
     /// The browsing state.
     pub browser: Option<Browser>,
     opener: Opener,
-    location: String,
-    prompt: Option<Prompt>,
-    status: Option<String>,
-    error: Option<Error>,
+    /// What the location field holds.
+    pub location: String,
+    /// The name being asked for, if any.
+    pub prompt: Option<Prompt>,
+    /// The latest status or error message.
+    pub status: Option<String>,
+    /// The error being shown, which has its own dialog.
+    pub error: Option<Error>,
 }
 
 impl std::fmt::Debug for FilesApp {
@@ -167,7 +178,8 @@ impl FilesApp {
         self.sync_location();
     }
 
-    fn open_place(&mut self, dir: &Path) {
+    /// Opens a place from the sidebar.
+    pub fn open_place(&mut self, dir: &Path) {
         if self.browser.is_some() {
             self.go(|b| b.navigate(dir));
         } else {
@@ -178,7 +190,8 @@ impl FilesApp {
         }
     }
 
-    fn sync_location(&mut self) {
+    /// Puts the open folder in the location field.
+    pub fn sync_location(&mut self) {
         if let Some(browser) = &self.browser {
             self.location = browser.cwd().display().to_string();
         }
@@ -194,7 +207,7 @@ impl FilesApp {
     }
 
     /// The sidebar's places: symbolic icon, label and folder.
-    fn places(&self) -> impl Iterator<Item = (&'static str, &'static str, PathBuf)> + use<> {
+    pub fn places(&self) -> impl Iterator<Item = (&'static str, &'static str, PathBuf)> + use<> {
         let home = derisk_sys::env::var_os("HOME").map(PathBuf::from);
         let folders = home.clone().into_iter().flat_map(|home| {
             [
@@ -217,7 +230,8 @@ impl FilesApp {
             .chain([("computer", "Computer", PathBuf::from("/"))])
     }
 
-    fn submit_prompt(&mut self) {
+    /// Does what the open prompt asks, keeping it open when that fails.
+    pub fn submit_prompt(&mut self) {
         let (Some(prompt), Some(browser)) = (self.prompt.take(), &mut self.browser) else {
             return;
         };
@@ -325,7 +339,8 @@ impl FilesApp {
         self.run_action(action);
     }
 
-    fn run_action(&mut self, action: Option<&str>) {
+    /// Runs a named action (`folder`, `file`, `rename`, `paste`, `trash`).
+    pub fn run_action(&mut self, action: Option<&str>) {
         let Some(browser) = &mut self.browser else {
             return;
         };
@@ -437,7 +452,8 @@ impl FilesApp {
 
     /// The open folder's name as the page's title: the place's name for a
     /// place, so home reads "Home" and `/` "Computer".
-    fn title_of_cwd(&self) -> String {
+    /// The open folder's name as the page's title.
+    pub fn title_of_cwd(&self) -> String {
         let Some(cwd) = self.browser.as_ref().map(Browser::cwd) else {
             return "Files".to_owned();
         };

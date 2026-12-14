@@ -2121,6 +2121,7 @@ version = "0.1.0"
 dependencies = [
  "derisk-calculator",
  "derisk-editor",
+ "derisk-files",
  "derisk-monitor",
  "derisk-settings",
  "gpui",

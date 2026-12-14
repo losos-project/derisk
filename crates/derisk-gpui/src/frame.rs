@@ -10,7 +10,7 @@ use gpui::{
 };
 use mcsapi_components_gpui::Tokens;
 
-use gpui::prelude::FluentBuilder as _;
+use gpui::{StatefulInteractiveElement as _, prelude::FluentBuilder as _};
 
 use crate::run::DesktopTheme;
 
@@ -229,18 +229,21 @@ pub fn empty(cx: &App, title: impl Into<SharedString>, text: impl Into<SharedStr
 
 /// The app's pages: a sidebar down the left, or on a phone a row of tabs
 /// across the top. `entries` come from [`nav_entry`].
-pub fn navigation(cx: &App, phone: bool, title: &str, entries: Vec<AnyElement>) -> Div {
+pub fn navigation(cx: &App, phone: bool, title: &str, entries: Vec<AnyElement>) -> AnyElement {
     let t = Tokens::get(cx);
     if phone {
         return div()
+            .id("navigation-tabs")
             .flex_none()
             .flex()
+            .overflow_x_scroll()
             .gap(px(4.0))
             .px(px(8.0))
             .py(px(6.0))
             .border_b_1()
             .border_color(t.border)
-            .children(entries);
+            .children(entries)
+            .into_any_element();
     }
     div()
         .flex_none()
@@ -261,6 +264,7 @@ pub fn navigation(cx: &App, phone: bool, title: &str, entries: Vec<AnyElement>) 
                 .child(title.to_owned()),
         )
         .children(entries)
+        .into_any_element()
 }
 
 /// One page in the [`navigation`], filled with the accent's tint while open
