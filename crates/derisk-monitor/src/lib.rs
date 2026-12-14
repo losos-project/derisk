@@ -18,6 +18,7 @@
 #![deny(missing_docs)]
 
 pub mod proc;
+mod snapshot;
 
 use std::{
     collections::{HashMap, VecDeque},
@@ -28,44 +29,12 @@ use std::{
 use derisk_sys::{fs, time::Instant};
 use mcsapi_components::{Button, ButtonVariant, Tokens};
 use mcsapi_ui::{App, Theme, egui};
-use proc::{CpuTimes, Memory, format_duration, format_kib};
+use proc::{CpuTimes, format_duration, format_kib};
 
 /// How many CPU samples the history graph keeps.
 pub const HISTORY: usize = 60;
 
-/// One running process.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Process {
-    /// Process ID.
-    pub pid: u32,
-    /// Executable name.
-    pub name: String,
-    /// One-letter state.
-    pub state: char,
-    /// Share of all CPUs since the previous sample, 0 to 100.
-    pub cpu: f32,
-    /// Resident memory in KiB.
-    pub rss: u64,
-    /// Number of threads.
-    pub threads: u64,
-}
-
-/// One reading of the whole system.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct Snapshot {
-    /// Busy share of all CPUs since the previous sample, 0 to 100.
-    pub cpu: f32,
-    /// Number of logical CPUs.
-    pub cpus: usize,
-    /// Memory and swap.
-    pub memory: Memory,
-    /// Load averages over 1, 5, and 15 minutes.
-    pub load: [f32; 3],
-    /// Seconds since boot.
-    pub uptime: f64,
-    /// Processes, in PID order.
-    pub processes: Vec<Process>,
-}
+pub use snapshot::{Process, Snapshot};
 
 /// Reads `/proc` and turns cumulative counters into rates.
 #[derive(Debug)]
@@ -228,7 +197,8 @@ pub enum View {
 /// The System Monitor app.
 #[derive(Debug)]
 pub struct MonitorApp {
-    sampler: Sampler,
+    /// Where the readings come from, with the CPU history.
+    pub sampler: Sampler,
     /// The latest sample.
     pub snapshot: Snapshot,
     last: Option<Instant>,
@@ -238,10 +208,14 @@ pub struct MonitorApp {
     pub sort: SortKey,
     /// The open page.
     pub view: View,
-    filter: String,
-    selected: Option<u32>,
-    confirm: Option<u32>,
-    status: Option<Result<String, String>>,
+    /// What the process filter field holds.
+    pub filter: String,
+    /// The PID picked in the table.
+    pub selected: Option<u32>,
+    /// The PID waiting on "End process?".
+    pub confirm: Option<u32>,
+    /// What the last End process did: what was asked, or why it failed.
+    pub status: Option<Result<String, String>>,
 }
 
 impl Default for MonitorApp {

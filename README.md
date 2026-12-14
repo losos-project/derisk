@@ -739,7 +739,8 @@ $ cargo run -p derisk-apps --features preview --bin derisk-preview -- org.derisk
 ### GPUI
 
 derisk is moving from egui to [GPUI](https://www.gpui.rs). `derisk-gpui`
-draws the ported apps (so far the Calculator) as their own Wayland clients,
+draws the ported apps (so far the Calculator, the Text Editor, the System Monitor and Files) as their own
+Wayland clients,
 in the desktop theme, and follows theme changes while running. When the
 `derisk-gpui` binary sits next to `derisk`, the session opens ported apps
 with it; otherwise they run in-process with egui as before.
@@ -747,7 +748,11 @@ with it; otherwise they run in-process with egui as before.
 ```console
 $ cargo build -p derisk-gpui --features gpui
 $ cargo run -p derisk-gpui --features gpui -- org.derisk.calculator
+$ cargo run -p derisk-gpui --features gpui -- org.derisk.editor notes.txt
 ```
+
+`derisk_gpui::frame` is the frame the ported apps share (page, header, cards,
+action bar), the GPUI twin of `derisk-frame`, drawn from the same tokens.
 
 GPUI cannot draw inside the compositor, so the shell's chrome is still egui.
 GPUI panels and overlays run as the compositor's runtime clients: it starts
