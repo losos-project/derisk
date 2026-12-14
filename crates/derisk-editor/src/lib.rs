@@ -19,6 +19,8 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+mod pending;
+
 use std::{
     io::{self, Write},
     path::{Path, PathBuf},
@@ -184,14 +186,7 @@ pub struct EditorApp {
     pub confirm_discard: Option<Pending>,
 }
 
-/// What the editor does once unsaved changes are given up.
-#[derive(Clone, Debug)]
-pub enum Pending {
-    /// Start an untitled document.
-    New,
-    /// Open this file.
-    Open(PathBuf),
-}
+pub use pending::Pending;
 
 impl EditorApp {
     /// Opens `path`, or starts an untitled document when it does not exist yet.

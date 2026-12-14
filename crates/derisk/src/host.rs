@@ -97,6 +97,8 @@ use serde_json::{Value, json};
 
 use crate::computer;
 
+mod gpui;
+
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 /// `derisk session` options.
@@ -1571,11 +1573,7 @@ impl Session {
     /// that is installed, any other core app in-process.
     fn launch(&mut self, app: &str) {
         let id = derisk_apps::find(app).map(|core| core.id);
-        if let (Some(gpui), Some(id)) = (&self.gpui, id)
-            && derisk_gpui::Program::from_id(id).is_some()
-        {
-            let argv = vec![gpui.to_string_lossy().into_owned(), id.to_owned()];
-            self.spawn_command(id, &argv);
+        if id.is_some_and(|id| self.spawn_gpui(id, None)) {
             return;
         }
         // Hidden machines mean no way to the Machines app: not by shortcut,
@@ -1668,12 +1666,7 @@ impl Session {
                 return;
             }
             // A GPUI app's only action is another window of itself.
-            if self.gpui.is_some() && derisk_gpui::Program::from_id(core.id).is_some() {
-                let gpui = self.gpui.clone().unwrap_or_default();
-                self.spawn_command(
-                    core.id,
-                    &[gpui.to_string_lossy().into_owned(), core.id.to_owned()],
-                );
+            if self.spawn_gpui(core.id, None) {
                 return;
             }
             if let Ok(mut pending) = self.pending_actions.lock() {
@@ -1698,15 +1691,7 @@ impl Session {
             return;
         };
         // An app ported to GPUI is its own process: hand it the file.
-        if let Some(gpui) = &self.gpui
-            && derisk_gpui::Program::from_id(core.id).is_some_and(derisk_gpui::Program::opens_files)
-        {
-            let argv = vec![
-                gpui.to_string_lossy().into_owned(),
-                core.id.to_owned(),
-                path.to_string_lossy().into_owned(),
-            ];
-            self.spawn_command(core.id, &argv);
+        if self.spawn_gpui(core.id, Some(path)) {
             return;
         }
         if let Ok(mut pending) = self.pending_actions.lock() {

@@ -15,7 +15,7 @@ use crate::frame::{Frame, Page};
 impl Monitor {
     pub(super) fn resources(&self, phone: bool, cx: &mut Context<Self>) -> AnyElement {
         let s = &self.app.snapshot;
-        let history: Vec<f32> = self.app.history().iter().copied().collect();
+        let history: Vec<f32> = self.app.sampler.history.iter().copied().collect();
         let graph = CpuGraph::new(history, cx).element();
         let m = &s.memory;
         let load_rows = ["Last minute", "Last 5 minutes", "Last 15 minutes"]
