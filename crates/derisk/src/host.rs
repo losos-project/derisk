@@ -1572,7 +1572,7 @@ impl Session {
     fn launch(&mut self, app: &str) {
         let id = derisk_apps::find(app).map(|core| core.id);
         if let (Some(gpui), Some(id)) = (&self.gpui, id)
-            && derisk_gpui::APPS.contains(&id)
+            && derisk_gpui::Program::from_id(id).is_some()
         {
             let argv = vec![gpui.to_string_lossy().into_owned(), id.to_owned()];
             self.spawn_command(id, &argv);
@@ -1668,7 +1668,7 @@ impl Session {
                 return;
             }
             // A GPUI app's only action is another window of itself.
-            if self.gpui.is_some() && derisk_gpui::APPS.contains(&core.id) {
+            if self.gpui.is_some() && derisk_gpui::Program::from_id(core.id).is_some() {
                 let gpui = self.gpui.clone().unwrap_or_default();
                 self.spawn_command(
                     core.id,
@@ -1699,7 +1699,7 @@ impl Session {
         };
         // An app ported to GPUI is its own process: hand it the file.
         if let Some(gpui) = &self.gpui
-            && derisk_gpui::OPENS_FILES.contains(&core.id)
+            && derisk_gpui::Program::from_id(core.id).is_some_and(derisk_gpui::Program::opens_files)
         {
             let argv = vec![
                 gpui.to_string_lossy().into_owned(),

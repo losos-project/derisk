@@ -50,7 +50,7 @@ fn main() -> miette::Result<()> {
         (Some(id), path, None) if !id.starts_with('-') => (id, path.map(std::path::PathBuf::from)),
         _ => {
             return Err(Usage {
-                apps: format!("apps: {}", derisk_gpui::APPS.join(", ")),
+                apps: format!("apps: {}", derisk_gpui::Program::list()),
             }
             .into());
         }
