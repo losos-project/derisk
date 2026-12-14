@@ -44,7 +44,7 @@
   "crates/derisk-machines/src/flatpak.rs": 450,
   "crates/derisk-machines/src/guest.rs": 344,
   "crates/derisk-machines/src/hypervisor.rs": 339,
-  "crates/derisk-machines/src/machine.rs": 381,
+  "crates/derisk-machines/src/machine.rs": 239,
   "crates/derisk-machines/src/setup.rs": 255,
   "crates/derisk-machines/src/worker.rs": 357,
   "crates/derisk-monitor/src/lib.rs": 808,
