@@ -2,9 +2,9 @@
 
 use std::path::Path;
 
-use super::Host;
+use super::Session;
 
-impl Host {
+impl Session {
     /// Opens `id` as a `derisk-gpui` window, on `path` when given, and says
     /// whether it did. It does not when `derisk-gpui` is not installed or the
     /// app is not ported (or takes no path), so the caller falls back to the
