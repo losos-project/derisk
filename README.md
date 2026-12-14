@@ -136,9 +136,13 @@ connection owns the data and hears of picks from the rows made of it as
 `plugins/palette/browser`). Cards a program registers with
 `register_widget` are drawn by the bundled `programs` widget plugin. The
 session registers its virtual machines the same way, as the `machines`
-source and widget, which no connection can take over: the palette offers
-"Start web", "Shut down work" and each running machine's apps ("Foot in
-work", `plugins/palette/machines`), and the overview gets a Machines card.
+source and widget, which no connection can take over. By default
+(`machines.show = false`) the machines are out of sight: the palette offers
+only the OS's own machines' apps by name, and there is no Machines app, no
+overview card and no top-bar dot. With `machines.show = true` (Settings,
+System, "Show virtual machines") the palette offers "Start web", "Shut down
+work" and each running machine's apps ("Foot in work",
+`plugins/palette/machines`), and the overview gets a Machines card.
 A running machine with a screen of its own (one installing from a CD, or
 Windows) has that screen shown in a virt-viewer window on the machine's own
 socket, so it is framed in the machine's colour like its apps; closing it
@@ -701,7 +705,7 @@ theme's tokens, so a theme restyles them together.
 | Text Editor | `derisk-editor` | UTF-8 files up to 8 MiB, atomic saves that keep permissions, find and replace, line/column, unsaved-change prompts. |
 | System Monitor | `derisk-monitor` | CPU graph, memory, swap, load, uptime, and a sortable, filterable process table with End process, from `/proc`. |
 | Calculator | `derisk-calculator` | Expressions with precedence, `^`, `%`, functions, `pi`, `e`, `ans`, and history. |
-| Machines | `derisk-machines` | The libvirt machines apps run in, each in its label's colour: make one from a template the OS ships (through `pm machine create`), start, shut down, force off and remove them, open the apps a machine has, choose the machine apps you launch open in (`machines.open_apps_in` in `settings.conf`; derisk's own apps stay on the host), and set pm's libvirt plugin up with your own key. |
+| Machines | `derisk-machines` | Hidden unless `machines.show` is on (Settings, System). The libvirt machines apps run in, each in its label's colour: make one from a template the OS ships (through `pm machine create`), start, shut down, force off and remove them, open the apps a machine has, choose the machine apps you launch open in (`machines.open_apps_in` in `settings.conf`; derisk's own apps stay on the host), and set pm's libvirt plugin up with your own key. |
 | Store | `derisk-store` | Flathub's apps, sorted into categories and their sections from everything their AppStream data says (categories, additional categories, keywords, name and summary), searched, and installed, updated, opened and removed through flatpak: in the `flatpak` machine when libvirt has one, on the computer itself otherwise. The front page leads with the updates waiting, your apps' release notes and then the newest release notes on Flathub. |
 | Android | `derisk-android` | A person's own virtual Pixel, and its apps each opened as a window of their own (`org.derisk.android`). The Pixel itself is the OS's: LosOS's `android-app-support` downloads Google's Android Emulator and Android with Google Play, makes a Pixel 10 Pro of them, runs it as the person's user unit and opens each app on a display of the Pixel's own through scrcpy. This crate asks it for status (`android-app-support status`) and the app list. |
 

@@ -640,6 +640,14 @@ pub struct MachinePrefs {
     /// derisk's own apps always open on this computer, which is the only
     /// place they can draw.
     pub open_apps_in: String,
+    /// Whether the desktop shows the machines themselves: the Machines app,
+    /// the overview's card, a dot in the top bar for each running one, and
+    /// a row in the palette to start or shut down each. Off by default,
+    /// since most people want their apps kept apart and have no use for
+    /// the machines that does it. Windows from a machine keep their label's
+    /// frame either way, which is a security marker and not a way to manage
+    /// anything.
+    pub show: bool,
 }
 
 /// Whether `name` can name a machine: what pm accepts for one, lowercase
@@ -1071,6 +1079,7 @@ impl Settings {
                 &mut self.machines.open_apps_in,
                 Some(value.to_owned()).filter(|v| v.is_empty() || machine_name(v)),
             ),
+            "machines.show" => put(&mut self.machines.show, parse_bool(value)),
             "assistant.use_model" => put(&mut self.assistant.use_model, parse_bool(value)),
             "assistant.url" => put(
                 &mut self.assistant.url,
@@ -1167,6 +1176,7 @@ impl Settings {
              defaults.browser = {}\n\
              defaults.search = {}\n\
              machines.open_apps_in = {}\n\
+             machines.show = {}\n\
              assistant.use_model = {}\n\
              assistant.url = {}\n\
              assistant.model = {}\n\
@@ -1239,6 +1249,7 @@ impl Settings {
             self.defaults.browser,
             self.defaults.search.map_or("", |e| e.as_str()),
             self.machines.open_apps_in,
+            self.machines.show,
             self.assistant.use_model,
             self.assistant.url,
             self.assistant.model,

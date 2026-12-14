@@ -479,7 +479,12 @@ fn secure_boot(ui: &mut egui::Ui, state: &mut SystemUi, status: Option<&SecureBo
     }
 }
 
-pub(crate) fn page(ui: &mut egui::Ui, state: &mut SystemUi, theme: &Theme) {
+pub(crate) fn page(
+    ui: &mut egui::Ui,
+    state: &mut SystemUi,
+    machines: &mut crate::MachinePrefs,
+    theme: &Theme,
+) {
     if state.snapshot.is_none() && state.reading.is_none() {
         state.refresh();
     }
@@ -578,6 +583,16 @@ pub(crate) fn page(ui: &mut egui::Ui, state: &mut SystemUi, theme: &Theme) {
 
     ui.heading(egui::RichText::new("Secure Boot").color(theme.foreground));
     secure_boot(ui, state, snapshot.secure_boot.as_ref());
+    ui.add_space(16.0);
+
+    ui.heading(egui::RichText::new("Virtual machines").color(theme.foreground));
+    ui.checkbox(&mut machines.show, "Show virtual machines");
+    hint(
+        ui,
+        "Your apps are kept apart from each other and from the system whether you see this or not. \
+         On shows the Machines app and a dot in the top bar for each machine that is running, \
+         for making, starting and stopping them yourself.",
+    );
     ui.add_space(16.0);
 
     ui.heading(egui::RichText::new("Factory reset").color(theme.foreground));
