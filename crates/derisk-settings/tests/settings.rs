@@ -35,6 +35,7 @@ fn text_round_trips_every_field() {
     settings.appearance.panels.overview = 35;
     settings.appearance.panels.snap_assist = 20;
     settings.power.low_power = LowPower::On;
+    settings.power.gpu_rendering = true;
     settings.privacy.usage_ping = false;
     settings.privacy.redact_screenshots = false;
     settings.privacy_display.enabled = true;
@@ -172,6 +173,15 @@ fn low_power_follows_the_battery_only_when_asked() {
     let (settings, warnings) = Settings::parse("power.low_power = on_battery\n");
     assert!(warnings.is_empty());
     assert_eq!(settings.power.low_power, LowPower::OnBattery);
+}
+
+#[test]
+fn the_processor_draws_unless_the_graphics_card_is_asked_for() {
+    assert!(!Settings::default().power.gpu_rendering);
+    let (settings, warnings) = Settings::parse("power.gpu_rendering = true\n");
+    assert!(warnings.is_empty(), "{warnings:?}");
+    assert!(settings.power.gpu_rendering);
+    assert!(settings.to_text().contains("power.gpu_rendering = true\n"));
 }
 
 #[test]
