@@ -7,7 +7,7 @@
 //! and carries out what is picked:
 //!
 //! ```text
-//! {"machines":[{"name":"work","label":"blue","running":true,"screen":false,
+//! {"show":true,"machines":[{"name":"work","label":"blue","running":true,"screen":false,
 //!   "service":false,"apps":[{"id":"foot","name":"Foot"}]}]}
 //! {"op":"open","machine":"work","app":"foot"}
 //! {"op":"start","machine":"work"}
@@ -23,6 +23,12 @@
 //! A `service` machine is the OS's own, such as the Flatpak machine: its
 //! apps are offered, and starting it is left to them, but it is not
 //! offered to start, shut down or show.
+//!
+//! `show` is whether the person asked to see the machines (Settings'
+//! `machines.show`). When it is false the machines are not mentioned at
+//! all: no starting, shutting down or screens, no machine's name on a row,
+//! and only the OS's own machines' apps, each under its own name. People
+//! who want apps kept apart get that without having to know how.
 
 use derisk_palette_sdk::{
     Category, Entry, Guest, Hook, Input, Manifest, Value, View, export, json,
@@ -70,9 +76,17 @@ pub fn entries(view: &View) -> Vec<Entry> {
     };
     let none = Vec::new();
     let mut out = Vec::new();
+    // Older sessions published no `show`, and showed everything.
+    let show = data["show"].as_bool() != Some(false);
     for machine in data["machines"].as_array().unwrap_or(&none) {
         let name = text(machine, "name");
         if name.is_empty() {
+            continue;
+        }
+        if !show {
+            if machine["service"].as_bool() == Some(true) {
+                out.extend(hidden_apps(machine, name));
+            }
             continue;
         }
         // The label goes in the search terms, so "blue" finds the machine
@@ -144,6 +158,30 @@ pub fn entries(view: &View) -> Vec<Entry> {
     out
 }
 
+/// A service machine's apps when the machines are not shown: plain names,
+/// which start the machine behind them when it is off.
+fn hidden_apps(machine: &Value, name: &str) -> Vec<Entry> {
+    let none = Vec::new();
+    machine["apps"]
+        .as_array()
+        .unwrap_or(&none)
+        .iter()
+        .filter_map(|app| {
+            let (id, app_name) = (text(app, "id"), text(app, "name"));
+            (!id.is_empty() && !app_name.is_empty()).then(|| {
+                Entry::new(
+                    Category::App,
+                    "computer",
+                    app_name.to_owned(),
+                    &[command(json!({"op": "open", "machine": name, "app": id}))],
+                )
+                .detail("Runs apart from your other apps")
+                .keywords(id.to_owned())
+            })
+        })
+        .collect()
+}
+
 export!(Machines with_types_in derisk_palette_sdk::bindings);
 
 #[cfg(test)]
@@ -178,6 +216,25 @@ mod tests {
         );
         assert_eq!(rows[0].category, Category::App);
         assert!(rows[2].keywords.contains("red"));
+    }
+
+    #[test]
+    fn hidden_machines_offer_only_the_os_machines_apps_by_name() {
+        let rows = entries(&view(json!({"show": false, "machines": [
+            {"name": "work", "label": "blue", "running": true,
+             "apps": [{"id": "foot", "name": "Foot"}]},
+            {"name": "flatpak", "label": "purple", "running": false, "service": true,
+             "apps": [{"id": "io.github.kolunmi.Bazaar", "name": "Bazaar"}]},
+        ]})));
+        let titles: Vec<_> = rows.iter().map(|e| e.title.as_str()).collect();
+        assert_eq!(titles, ["Bazaar"]);
+        assert_eq!(
+            rows[0].parsed_actions(),
+            [json!({"action": "palette_command", "source": "machines",
+                    "command": {"op": "open", "machine": "flatpak",
+                                "app": "io.github.kolunmi.Bazaar"}})]
+        );
+        assert!(!rows[0].detail.contains("flatpak"));
     }
 
     #[test]

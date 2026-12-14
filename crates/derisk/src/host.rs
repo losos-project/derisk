@@ -287,9 +287,10 @@ pub struct Session {
     listeners: HashMap<u64, mpsc::Sender<String>>,
     /// Environment launched apps get from the published theme.
     theme_env: Vec<(String, String)>,
-    /// The icon theme last handed to GSettings and the activation
-    /// environment ([`derisk::theme::icon_theme_argv`]).
-    synced_icons: Option<String>,
+    /// The icon and cursor themes last handed to GSettings and the
+    /// activation environment ([`derisk::theme::icon_theme_argv`],
+    /// [`derisk::theme::cursor_theme_argv`]).
+    synced_icons: Option<(String, String)>,
     /// `derisk-gpui`, when installed: see [`gpui_apps`].
     gpui: Option<PathBuf>,
     /// The output's size, and the strips runtime panels cover in it.
@@ -477,11 +478,24 @@ fn listed(entry: &DesktopEntry) -> bool {
 
 /// The core apps and installed apps, with their desktop actions, for the
 /// palette's apps plugin.
-fn palette_apps(core: &[DesktopEntry], installed: &[DesktopEntry]) -> Vec<palette::App> {
-    let core = core.iter().map(|e| {
-        let icon = derisk_apps::find(&e.id).map_or("🖥", |app| app.icon);
-        palette::desktop_app(e, icon)
-    });
+///
+/// The Machines app is among them only when the person asked to see the
+/// machines (`machines.show`).
+fn palette_apps(
+    core: &[DesktopEntry],
+    installed: &[DesktopEntry],
+    show_machines: bool,
+) -> Vec<palette::App> {
+    let core = core
+        .iter()
+        .filter(|e| {
+            show_machines
+                || derisk_apps::find(&e.id).is_none_or(|app| app.id != derisk_apps::MACHINES)
+        })
+        .map(|e| {
+            let icon = derisk_apps::find(&e.id).map_or("🖥", |app| app.icon);
+            palette::desktop_app(e, icon)
+        });
     let installed = installed.iter().map(|e| palette::desktop_app(e, "🖥"));
     core.chain(installed).collect()
 }
@@ -550,7 +564,7 @@ impl Session {
                 .flat_map(|e| e.name.split_whitespace()),
             200,
         );
-        ui.palette.apps = palette_apps(&core_apps, &installed);
+        ui.palette.apps = palette_apps(&core_apps, &installed, false);
         let session_id = systemd::session_id();
         let session_path = session_id
             .as_deref()
@@ -1114,10 +1128,13 @@ impl Session {
         self.theme_env =
             derisk::theme::environment(&dir, &theme, std::env::var_os("XDG_CONFIG_DIRS"));
         // Only a real session (--execute) changes the user's GSettings and
-        // activation environment, and only when the icon theme moved, since
-        // this runs on every settings change.
-        if self.execute && self.synced_icons.as_deref() != Some(theme.icons.theme.as_str()) {
-            for argv in derisk::theme::icon_theme_argv(&theme.icons.theme) {
+        // activation environment, and only when the icon or cursor theme
+        // moved, since this runs on every settings change.
+        let synced = (theme.icons.theme.clone(), theme.icons.cursor.clone());
+        if self.execute && self.synced_icons.as_ref() != Some(&synced) {
+            for argv in derisk::theme::icon_theme_argv(&theme.icons.theme)
+                .chain(derisk::theme::cursor_theme_argv(&theme.icons.cursor))
+            {
                 let failed = match systemd::run(&argv) {
                     Ok(output) if output.status.success() => None,
                     Ok(output) => Some(String::from_utf8_lossy(&output.stderr).trim().to_owned()),
@@ -1127,7 +1144,7 @@ impl Session {
                     warn!("{}: {error}", argv[0]);
                 }
             }
-            self.synced_icons = Some(theme.icons.theme.clone());
+            self.synced_icons = Some(synced);
         }
     }
 
@@ -1479,7 +1496,11 @@ impl Session {
         }
         self.palette_open = open;
         if let Some(installed) = self.installed_rx.as_ref().and_then(|rx| rx.try_recv().ok()) {
-            self.ui.palette.apps = palette_apps(&self.core_apps, &installed);
+            self.ui.palette.apps = palette_apps(
+                &self.core_apps,
+                &installed,
+                self.settings.current().machines.show,
+            );
             self.shell.apps = app_index(&self.core_apps, &installed);
             self.installed = installed;
             self.installed_rx = None;
@@ -1557,13 +1578,19 @@ impl Session {
             self.spawn_command(id, &argv);
             return;
         }
+        // Hidden machines mean no way to the Machines app: not by shortcut,
+        // not by the palette, not by the top bar.
+        if id == Some(derisk_apps::MACHINES) && !self.settings.current().machines.show {
+            warn!("the Machines app is hidden; Settings shows it");
+            return;
+        }
         // Settings may send apps to a machine. Not derisk's own, which only
         // this compositor can draw; and here after all when that machine
         // is gone, rather than nowhere.
         let machine = &self.settings.current().machines.open_apps_in;
         if id.is_none()
             && !machine.is_empty()
-            && let Some(machines) = &self.machines
+            && let Some(machines) = &mut self.machines
             && machines.open(machine, app)
         {
             return;
@@ -1621,7 +1648,11 @@ impl Session {
         let found = all.iter().find(|e| e.id == app).cloned();
         let installed: Vec<DesktopEntry> = all.into_iter().filter(listed).collect();
         if installed != self.installed {
-            self.ui.palette.apps = palette_apps(&self.core_apps, &installed);
+            self.ui.palette.apps = palette_apps(
+                &self.core_apps,
+                &installed,
+                self.settings.current().machines.show,
+            );
             self.shell.apps = app_index(&self.core_apps, &installed);
             self.installed = installed;
         }
@@ -2106,37 +2137,43 @@ impl compositor::Shell for Session {
         self.familiarity.tick(Instant::now(), in_use);
         if let Some(machines) = &mut self.machines {
             machines.poll(&mut self.commands);
+            // The machines themselves are shown only when the person asked
+            // for them. A machine's windows keep their label's frame
+            // either way, and its apps stay in the palette.
+            let show = self.settings.current().machines.show;
             self.shell.machines = machines
                 .running()
+                .filter(|_| show)
                 .map(|m| WindowMachine {
                     name: m.name.clone(),
                     label: m.label,
                 })
                 .collect();
+            // Machines nobody can see are stopped once their apps are gone;
+            // a person who manages them stops them as they like.
+            if show {
+                machines.keep_all();
+            } else {
+                machines.tidy(&self.shell.machines_with_windows());
+            }
             // Registered again each tick; the palette and the overview ask
             // their plugins again only when what they read has changed.
-            let shown = match machines.card() {
-                Some(card) => self
-                    .shell
-                    .widgets
-                    .register(card, Some(SHELL))
-                    .and_then(|()| {
-                        self.shell.palette_sources.register(
-                            machines::SOURCE.into(),
-                            machines.palette(),
-                            Some(SHELL),
-                        )
-                    }),
-                None => {
-                    let _ = self.shell.widgets.remove(machines::SOURCE, Some(SHELL));
-                    let _ = self
-                        .shell
-                        .palette_sources
-                        .remove(machines::SOURCE, Some(SHELL));
-                    Ok(())
-                }
+            let card = match show.then(|| machines.card()).flatten() {
+                Some(card) => self.shell.widgets.register(card, Some(SHELL)),
+                None => self.shell.widgets.remove(machines::SOURCE, Some(SHELL)),
             };
-            if let Err(e) = shown {
+            let apps = if machines.any() {
+                self.shell.palette_sources.register(
+                    machines::SOURCE.into(),
+                    machines.palette(show),
+                    Some(SHELL),
+                )
+            } else {
+                self.shell
+                    .palette_sources
+                    .remove(machines::SOURCE, Some(SHELL))
+            };
+            if let Err(e) = card.and(apps) {
                 debug!(error = e, "machines are not in the palette and overview");
             }
         }
@@ -2148,6 +2185,8 @@ impl compositor::Shell for Session {
             self.shell.set_gaps(settings.desktop.gaps);
             self.shortcuts = settings.shortcuts;
             self.ui.shortcuts = settings.shortcuts;
+            self.ui.palette.apps =
+                palette_apps(&self.core_apps, &self.installed, settings.machines.show);
             self.power = settings.power;
             self.wallpaper.configure(&settings.wallpaper);
             let assistant = &settings.assistant;
