@@ -26,9 +26,9 @@ derisk-settings.workspace = true
 # libvirt itself exists only on Linux hosts; the browser demo of the core
 # apps builds this crate for wasm32 with the parsing and the labels alone.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-# libvirt's own C library through its bindgen bindings, in owning structs
-# that close what they open. `qemu` adds the guest-agent call.
-virt = { version = "0.4.3", features = ["qemu"] }
+# libvirt's RPC protocol over its unix socket, in plain Rust: no libvirt C
+# library to link, to find with pkg-config or to carry in an image.
+derisk-libvirt.workspace = true
 crossbeam-channel.workspace = true
 serde_json.workspace = true
 # guest-exec hands a program's captured output back base64-encoded.

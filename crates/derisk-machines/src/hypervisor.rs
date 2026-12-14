@@ -1,11 +1,11 @@
-use std::{sync::Once, time::Duration};
+use std::time::Duration;
 
 use base64::{Engine, engine::general_purpose::STANDARD};
 use crossbeam_channel::{Receiver, Sender, select};
+use derisk_libvirt::{Connection, Domain, code};
 use serde_json::{Value, json};
-use virt::{connect::Connect, domain::Domain, error::ErrorNumber};
 
-use crate::{Error, Machine, Result, State, URI};
+use crate::{Error, Machine, Result, State};
 
 /// How long a guest-agent call may take before libvirt gives up on it. An
 /// agent that is up answers in milliseconds; one that is not (the machine is
@@ -13,7 +13,8 @@ use crate::{Error, Machine, Result, State, URI};
 /// several minutes.
 const AGENT_TIMEOUT_SECONDS: i32 = 5;
 
-/// A connection to libvirt's system daemon.
+/// A connection to libvirt's system daemon, over its socket
+/// ([`derisk_libvirt`]: nothing here links libvirt's C library).
 ///
 /// [`Hypervisor::open_read_only`] needs no permission at all, which is
 /// enough to list machines and find one by its vsock address.
@@ -21,23 +22,21 @@ const AGENT_TIMEOUT_SECONDS: i32 = 5;
 /// them; polkit lets administrators open it (LosOS's rule) and asks
 /// everyone else for an administrator's password.
 pub struct Hypervisor {
-    connection: Connect,
+    connection: Connection,
 }
 
 impl Hypervisor {
     /// A connection that can only look.
     pub fn open_read_only() -> Result<Hypervisor> {
-        quiet_libvirt();
         Ok(Hypervisor {
-            connection: Connect::open_read_only(Some(URI)).map_err(libvirt)?,
+            connection: Connection::open(true).map_err(libvirt)?,
         })
     }
 
     /// A connection that can also change things.
     pub fn open() -> Result<Hypervisor> {
-        quiet_libvirt();
         Ok(Hypervisor {
-            connection: Connect::open(Some(URI)).map_err(libvirt)?,
+            connection: Connection::open(false).map_err(libvirt)?,
         })
     }
 
@@ -47,17 +46,21 @@ impl Hypervisor {
     /// A machine whose definition cannot be read is left out and logged:
     /// one odd domain made by hand should not empty the desktop's list.
     pub fn machines(&self) -> Result<impl Iterator<Item = Machine>> {
-        let domains = self.connection.list_all_domains(0).map_err(libvirt)?;
-        Ok(domains.into_iter().filter_map(|domain| {
-            describe(&domain)
-                .inspect_err(|error| tracing::warn!(%error, "skipping a machine"))
-                .ok()
-        }))
+        let domains = self.connection.list_all_domains().map_err(libvirt)?;
+        Ok(domains
+            .iter()
+            .filter_map(|domain| {
+                self.describe(domain)
+                    .inspect_err(|error| tracing::warn!(%error, "skipping a machine"))
+                    .ok()
+            })
+            .collect::<Vec<_>>()
+            .into_iter())
     }
 
     /// The machine called `name`.
     pub fn machine(&self, name: &str) -> Result<Machine> {
-        describe(&self.domain(name)?)
+        self.describe(&self.domain(name)?)
     }
 
     /// The running machine at vsock address `cid`, if any.
@@ -73,10 +76,10 @@ impl Hypervisor {
     /// Starts the machine. Starting one that runs already does nothing.
     pub fn start(&self, name: &str) -> Result<()> {
         let domain = self.domain(name)?;
-        if domain.is_active().map_err(libvirt)? {
+        if self.connection.domain_is_active(&domain).map_err(libvirt)? {
             return Ok(());
         }
-        domain.create().map(drop).map_err(libvirt)
+        self.connection.domain_create(&domain).map_err(libvirt)
     }
 
     /// Asks the machine to shut down, the way a power button does, and
@@ -84,32 +87,36 @@ impl Hypervisor {
     /// refuse; [`Hypervisor::force_off`] does not ask.
     pub fn shut_down(&self, name: &str) -> Result<()> {
         let domain = self.domain(name)?;
-        if !domain.is_active().map_err(libvirt)? {
+        if !self.connection.domain_is_active(&domain).map_err(libvirt)? {
             return Ok(());
         }
-        domain.shutdown().map(drop).map_err(libvirt)
+        self.connection.domain_shutdown(&domain).map_err(libvirt)
     }
 
     /// Stops the machine at once, as pulling its plug would. What it had
     /// not written to its disk is lost.
     pub fn force_off(&self, name: &str) -> Result<()> {
         let domain = self.domain(name)?;
-        if !domain.is_active().map_err(libvirt)? {
+        if !self.connection.domain_is_active(&domain).map_err(libvirt)? {
             return Ok(());
         }
-        domain.destroy().map_err(libvirt)
+        self.connection.domain_destroy(&domain).map_err(libvirt)
     }
 
     /// Whether the machine's guest agent answers yet. A machine that has
     /// just started cannot run programs until it does.
     pub fn agent_ready(&self, name: &str) -> Result<bool> {
         let domain = self.domain(name)?;
-        match domain.qemu_agent_command(r#"{"execute":"guest-ping"}"#, AGENT_TIMEOUT_SECONDS, 0) {
+        match self.connection.qemu_agent_command(
+            &domain,
+            r#"{"execute":"guest-ping"}"#,
+            AGENT_TIMEOUT_SECONDS,
+        ) {
             Ok(_) => Ok(true),
             Err(error)
                 if matches!(
                     error.code(),
-                    ErrorNumber::AgentUnresponsive | ErrorNumber::OperationInvalid
+                    Some(code::AGENT_UNRESPONSIVE | code::OPERATION_INVALID)
                 ) =>
             {
                 Ok(false)
@@ -162,9 +169,11 @@ impl Hypervisor {
 
     pub(crate) fn agent(&self, name: &str, command: Value) -> Result<Value> {
         let domain = self.domain(name)?;
-        let reply = domain
-            .qemu_agent_command(&command.to_string(), AGENT_TIMEOUT_SECONDS, 0)
-            .map_err(libvirt)?;
+        let reply = self
+            .connection
+            .qemu_agent_command(&domain, &command.to_string(), AGENT_TIMEOUT_SECONDS)
+            .map_err(libvirt)?
+            .unwrap_or_default();
         let mut reply: Value = serde_json::from_str(&reply).map_err(|_| Error::Agent {
             name: name.into(),
             reply: reply.clone(),
@@ -172,14 +181,22 @@ impl Hypervisor {
         Ok(reply["return"].take())
     }
 
+    fn describe(&self, domain: &Domain) -> Result<Machine> {
+        let (state, _reason) = self.connection.domain_state(domain).map_err(libvirt)?;
+        let xml = self.connection.domain_xml(domain).map_err(libvirt)?;
+        Machine::from_xml(&xml, State::from_libvirt(state))
+    }
+
     fn domain(&self, name: &str) -> Result<Domain> {
-        Domain::lookup_by_name(&self.connection, name).map_err(|error| {
-            if error.code() == ErrorNumber::NoDomain {
-                Error::NoMachine(name.into())
-            } else {
-                libvirt(error)
-            }
-        })
+        self.connection
+            .lookup_domain_by_name(name)
+            .map_err(|error| {
+                if error.code() == Some(code::NO_DOMAIN) {
+                    Error::NoMachine(name.into())
+                } else {
+                    libvirt(error)
+                }
+            })
     }
 }
 
@@ -270,21 +287,8 @@ pub fn watch(
     }
 }
 
-fn describe(domain: &Domain) -> Result<Machine> {
-    let (state, _reason) = domain.get_state().map_err(libvirt)?;
-    let xml = domain.get_xml_desc(0).map_err(libvirt)?;
-    Machine::from_xml(&xml, State::from_libvirt(state))
-}
-
-fn libvirt(error: virt::error::Error) -> Error {
-    Error::Libvirt(error.message().to_owned())
-}
-
-/// libvirt prints every error to standard error unless told not to. derisk
-/// reports them itself, as diagnostics, where a person sees them.
-fn quiet_libvirt() {
-    static ONCE: Once = Once::new();
-    ONCE.call_once(virt::error::clear_error_callback);
+fn libvirt(error: derisk_libvirt::Error) -> Error {
+    Error::Libvirt(error.message())
 }
 
 #[cfg(test)]
