@@ -362,6 +362,21 @@ fn default_apps_is_listed_only_when_the_policy_says() {
 }
 
 #[test]
+fn the_machines_are_hidden_until_asked_for_and_the_choice_round_trips() {
+    let mut settings = Settings::default();
+    assert!(!settings.machines.show);
+    settings.machines.show = true;
+    let text = settings.to_text();
+    assert!(text.contains("machines.show = true\n"), "{text}");
+    let (parsed, warnings) = Settings::parse(&text);
+    assert!(warnings.is_empty(), "{warnings:?}");
+    assert_eq!(parsed, settings);
+    let (parsed, warnings) = Settings::parse("machines.show = maybe\n");
+    assert_eq!(warnings.len(), 1);
+    assert!(!parsed.machines.show);
+}
+
+#[test]
 fn the_machine_apps_open_in_round_trips_and_must_be_a_name() {
     let mut settings = Settings::default();
     assert_eq!(settings.machines.open_apps_in, "");
