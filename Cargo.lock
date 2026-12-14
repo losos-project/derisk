@@ -349,32 +349,18 @@ version = "0.13.13"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "fb8421aaa9644a5faf26735f258b669b15f063313ef8f8e2bdb28912a1a6f111"
 dependencies = [
+ "async-trait",
  "enumflags2",
  "futures-channel",
  "futures-util",
  "getrandom 0.4.4",
  "serde",
  "serde_repr",
+ "tokio",
  "wayland-backend",
  "wayland-client",
  "wayland-protocols",
  "zbus 5.19.0",
-]
-
-[[package]]
-name = "ashpd"
-version = "0.14.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b60a01f4fbcba6a522ec4d285893bd0ce36f5987a8b3bf636e6aeb2d2acdf8ac"
-dependencies = [
- "async-trait",
- "bitflags 2.13.2",
- "futures-util",
- "getrandom 0.4.4",
- "serde",
- "serde_repr",
- "tokio",
- "zbus 6.6.0",
 ]
 
 [[package]]
@@ -758,7 +744,7 @@ dependencies = [
  "cexpr",
  "clang-sys",
  "log",
- "prettyplease 0.3.0",
+ "prettyplease 0.2.37",
  "proc-macro2",
  "quote",
  "regex",
@@ -1982,7 +1968,7 @@ dependencies = [
 name = "derisk-agent"
 version = "0.1.0"
 dependencies = [
- "ashpd 0.14.3",
+ "ashpd",
  "chrono",
  "derisk-agent-preview",
  "dirs 7.0.0",
@@ -2234,7 +2220,7 @@ dependencies = [
 name = "derisk-portal"
 version = "0.1.0"
 dependencies = [
- "ashpd 0.14.3",
+ "ashpd",
  "derisk-settings",
  "image",
  "miette",
@@ -3744,7 +3730,7 @@ dependencies = [
  "accesskit_unix",
  "anyhow",
  "as-raw-xcb-connection",
- "ashpd 0.13.13",
+ "ashpd",
  "bytemuck",
  "calloop 0.14.5",
  "calloop-wayland-source 0.4.1",
@@ -6250,7 +6236,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "78f2bfed90f1618b4b48dcad9307f25e14ae894e2949642c87c351601d62cebd"
 dependencies = [
  "aes",
- "ashpd 0.13.13",
+ "ashpd",
  "async-fs",
  "async-io",
  "async-lock",
@@ -9017,6 +9003,7 @@ dependencies = [
  "signal-hook-registry",
  "socket2",
  "tokio-macros",
+ "tracing",
  "windows-sys 0.61.2",
 ]
 
@@ -11613,6 +11600,7 @@ dependencies = [
  "rustix 1.1.6",
  "serde",
  "serde_repr",
+ "tokio",
  "tracing",
  "uds_windows",
  "uuid",
