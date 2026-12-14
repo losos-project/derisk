@@ -127,7 +127,6 @@ checksum = "df3ca8d1551af9c10613a1d38022524dc2ea76206f87b36e9d273bbe8e3e8d05"
 dependencies = [
  "cfg-if",
  "const-random",
- "getrandom 0.3.4",
  "getrandom 0.4.4",
  "once_cell",
  "serde",
@@ -284,7 +283,7 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "parking_lot",
  "percent-encoding",
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
  "x11rb",
 ]
 
@@ -2875,7 +2874,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -5023,7 +5022,7 @@ dependencies = [
 [[package]]
 name = "mcsapi"
 version = "0.1.0"
-source = "git+https://github.com/dasmatus/mcsapi#b5a16543453f74d944737ce204f2d0e48086df71"
+source = "git+https://github.com/dasmatus/mcsapi#47cde6a7a86490382bb5925ebfcccb6a938d3ad5"
 dependencies = [
  "egui",
  "gpui",
@@ -5037,7 +5036,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-components"
 version = "0.1.0"
-source = "git+https://github.com/dasmatus/mcsapi#b5a16543453f74d944737ce204f2d0e48086df71"
+source = "git+https://github.com/dasmatus/mcsapi#47cde6a7a86490382bb5925ebfcccb6a938d3ad5"
 dependencies = [
  "egui",
  "fontdb 0.23.0",
@@ -5047,7 +5046,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-components-gpui"
 version = "0.1.0"
-source = "git+https://github.com/dasmatus/mcsapi#b5a16543453f74d944737ce204f2d0e48086df71"
+source = "git+https://github.com/dasmatus/mcsapi#47cde6a7a86490382bb5925ebfcccb6a938d3ad5"
 dependencies = [
  "gpui",
  "libc",
@@ -5063,7 +5062,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-compositor"
 version = "0.1.0"
-source = "git+https://github.com/dasmatus/mcsapi#b5a16543453f74d944737ce204f2d0e48086df71"
+source = "git+https://github.com/dasmatus/mcsapi#47cde6a7a86490382bb5925ebfcccb6a938d3ad5"
 dependencies = [
  "accesskit",
  "accesskit_unix",
@@ -5081,12 +5080,12 @@ dependencies = [
 [[package]]
 name = "mcsapi-hardened-malloc"
 version = "0.1.0"
-source = "git+https://github.com/dasmatus/mcsapi#b5a16543453f74d944737ce204f2d0e48086df71"
+source = "git+https://github.com/dasmatus/mcsapi#47cde6a7a86490382bb5925ebfcccb6a938d3ad5"
 
 [[package]]
 name = "mcsapi-runtime"
 version = "0.1.0"
-source = "git+https://github.com/dasmatus/mcsapi#b5a16543453f74d944737ce204f2d0e48086df71"
+source = "git+https://github.com/dasmatus/mcsapi#47cde6a7a86490382bb5925ebfcccb6a938d3ad5"
 dependencies = [
  "miette",
  "thiserror 2.0.21",
@@ -5095,7 +5094,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-theme"
 version = "0.1.0"
-source = "git+https://github.com/dasmatus/mcsapi#b5a16543453f74d944737ce204f2d0e48086df71"
+source = "git+https://github.com/dasmatus/mcsapi#47cde6a7a86490382bb5925ebfcccb6a938d3ad5"
 dependencies = [
  "miette",
  "thiserror 2.0.21",
@@ -5104,7 +5103,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-ui"
 version = "0.1.0"
-source = "git+https://github.com/dasmatus/mcsapi#b5a16543453f74d944737ce204f2d0e48086df71"
+source = "git+https://github.com/dasmatus/mcsapi#47cde6a7a86490382bb5925ebfcccb6a938d3ad5"
 dependencies = [
  "egui",
  "mcsapi",
@@ -5114,7 +5113,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-zed-component"
 version = "0.1.0"
-source = "git+https://github.com/dasmatus/mcsapi#b5a16543453f74d944737ce204f2d0e48086df71"
+source = "git+https://github.com/dasmatus/mcsapi#47cde6a7a86490382bb5925ebfcccb6a938d3ad5"
 dependencies = [
  "collections",
  "gpui",
@@ -5127,7 +5126,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-zed-icons"
 version = "0.1.0"
-source = "git+https://github.com/dasmatus/mcsapi#b5a16543453f74d944737ce204f2d0e48086df71"
+source = "git+https://github.com/dasmatus/mcsapi#47cde6a7a86490382bb5925ebfcccb6a938d3ad5"
 dependencies = [
  "serde",
  "strum",
@@ -5136,7 +5135,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-zed-menu"
 version = "0.1.0"
-source = "git+https://github.com/dasmatus/mcsapi#b5a16543453f74d944737ce204f2d0e48086df71"
+source = "git+https://github.com/dasmatus/mcsapi#47cde6a7a86490382bb5925ebfcccb6a938d3ad5"
 dependencies = [
  "gpui",
 ]
@@ -5144,7 +5143,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-zed-theme"
 version = "0.1.0"
-source = "git+https://github.com/dasmatus/mcsapi#b5a16543453f74d944737ce204f2d0e48086df71"
+source = "git+https://github.com/dasmatus/mcsapi#47cde6a7a86490382bb5925ebfcccb6a938d3ad5"
 dependencies = [
  "anyhow",
  "gpui",
@@ -5160,7 +5159,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-zed-ui"
 version = "0.1.0"
-source = "git+https://github.com/dasmatus/mcsapi#b5a16543453f74d944737ce204f2d0e48086df71"
+source = "git+https://github.com/dasmatus/mcsapi#47cde6a7a86490382bb5925ebfcccb6a938d3ad5"
 dependencies = [
  "chrono",
  "documented",
@@ -5185,7 +5184,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-zed-ui-macros"
 version = "0.1.0"
-source = "git+https://github.com/dasmatus/mcsapi#b5a16543453f74d944737ce204f2d0e48086df71"
+source = "git+https://github.com/dasmatus/mcsapi#47cde6a7a86490382bb5925ebfcccb6a938d3ad5"
 dependencies = [
  "quote",
  "syn 3.0.10",
@@ -5559,7 +5558,7 @@ version = "0.50.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7957b9740744892f114936ab4a57b3f487491bbeafaf8083688b16841a4240e5"
 dependencies = [
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -7463,7 +7462,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.12.1",
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -7542,7 +7541,7 @@ dependencies = [
  "security-framework",
  "security-framework-sys",
  "webpki-root-certs",
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -8708,10 +8707,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.3.4",
+ "getrandom 0.4.4",
  "once_cell",
  "rustix 1.1.6",
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -8730,7 +8729,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "230a1b821ccbd75b185820a1f1ff7b14d21da1e442e22c0863ea5f08771a8874"
 dependencies = [
  "rustix 1.1.6",
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -10653,7 +10652,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.48.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -11195,7 +11194,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7d6f32a0ff4a9f6f01231eb2059cc85479330739333e0e58cadf03b6af2cca10"
 dependencies = [
  "cfg-if",
- "windows-sys 0.59.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
