@@ -210,6 +210,8 @@ mod tests {
             "/run/user/1000/derisk/config:/etc/xdg".into()
         )));
         assert!(env.contains(&("XCURSOR_SIZE".into(), "24".into())));
+        // Phinger is the default, the light cursors on the dark theme.
+        assert!(env.contains(&("XCURSOR_THEME".into(), "phinger-cursors-light".into())));
         assert!(env.contains(&(QT_ICON_THEME.into(), Theme::dark().icons.theme)));
     }
 
