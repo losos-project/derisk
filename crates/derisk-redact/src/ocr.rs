@@ -78,7 +78,9 @@ impl Ocr {
     pub fn lines(&self, image: &Image<'_>) -> Result<Vec<Line>, String> {
         let rgb: Vec<u8> = image
             .rgba
-            .chunks_exact(4)
+            .as_chunks::<4>()
+            .0
+            .iter()
             .flat_map(|p| [p[0], p[1], p[2]])
             .collect();
         let source = ImageSource::from_bytes(&rgb, (image.width, image.height))
