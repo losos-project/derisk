@@ -1,8 +1,8 @@
 //! The Android app (`org.derisk.android`): a person's own Pixel, a virtual
 //! one, and its apps, each of which opens as a window of its own on the
-//! desktop. It is to Android apps what WinBoat is to Windows' apps: the
-//! Pixel's state with Start and Stop beside it, its setup's progress the
-//! first time, and every app the Pixel has, as icons that open them.
+//! desktop. It shows the Pixel's state with Start and Stop beside it, its
+//! setup's progress the first time, and every app the Pixel has, as icons
+//! that open them.
 //!
 //! The Pixel itself is the OS's: LosOS's `android-app-support`
 //! (losos-desktop, `nixos/pkgs/android-app-support.nix`) downloads Google's
