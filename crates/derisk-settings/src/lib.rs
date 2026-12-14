@@ -712,6 +712,15 @@ impl SettingsApp {
                         "Turns off blur, shadows and animations. Frames stay at 60 per second or more.",
                     ));
                     ui.end_row();
+                    ui.label("Graphics card");
+                    ui.checkbox(&mut p.gpu_rendering, "Draw the desktop with it");
+                    ui.end_row();
+                    ui.label("");
+                    ui.label(layout::note(
+                        tokens,
+                        "The processor draws by default, which leaves the graphics card free for virtual machines and games. Takes effect at your next sign-in.",
+                    ));
+                    ui.end_row();
                     profiles::row(ui, &mut self.profiles);
                 }
                 Page::About => {

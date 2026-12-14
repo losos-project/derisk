@@ -87,7 +87,8 @@ use crate::{
 use mcsapi_compositor::{
     self as compositor, AppId, Apps, Blur, Capture, ClientRequest, Command, Compositor, Edges,
     Input, InstanceId, KeyInput, KeyRoute, Keysym, Modifiers, Motion, OutputTiming, Placement,
-    Press, Remote, Reserved, Role, RuntimeClient, TextField, Theme, WindowHint, WorkspaceInfo,
+    Press, Remote, Renderer, Reserved, Role, RuntimeClient, TextField, Theme, WindowHint,
+    WorkspaceInfo,
     a11y::{Snapshot, Subtree},
     accesskit::{self, NodeId},
     egui,
@@ -2974,6 +2975,13 @@ fn choice_needed() -> bool {
     derisk_settings::choice::Policy::load().unanswered(&settings.defaults)
 }
 
+/// Whether Settings asks for the desktop to be drawn by the graphics card.
+fn gpu_rendering() -> bool {
+    derisk_settings::default_path()
+        .and_then(|path| derisk_settings::Settings::load(&path).ok())
+        .is_some_and(|(settings, _)| settings.power.gpu_rendering)
+}
+
 /// Runs the session until the window is closed.
 pub fn run(options: Options) -> Result {
     let pending_actions = PendingActions::default();
@@ -3000,6 +3008,11 @@ pub fn run(options: Options) -> Result {
         .title("derisk")
         .size(w, h)
         .apps(apps);
+    // The processor draws unless the person asked for the graphics card in
+    // Settings (Power), or the environment's `MCSAPI_RENDERER` says so.
+    if gpu_rendering() {
+        compositor = compositor.renderer(Renderer::Gpu);
+    }
     // One remote for everything: each call to `remote()` replaces the
     // compositor's job channel, which would disconnect the earlier handles.
     let remote = compositor.remote();

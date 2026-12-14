@@ -729,6 +729,10 @@ pub struct Power {
     pub suspend_after_min: u16,
     /// When low power mode turns on.
     pub low_power: LowPower,
+    /// Draw the desktop with the graphics card instead of the processor.
+    /// The processor draws by default, which leaves the card to virtual
+    /// machines and games. Read when the session starts.
+    pub gpu_rendering: bool,
 }
 
 /// All derisk preferences.
@@ -833,6 +837,7 @@ impl Default for Settings {
                 lock_after_min: 10,
                 suspend_after_min: 30,
                 low_power: LowPower::OnBattery,
+                gpu_rendering: false,
             },
             machines: MachinePrefs::default(),
             assistant: AssistantPrefs::default(),
@@ -992,6 +997,7 @@ impl Settings {
             "power.lock_after_min" => put(&mut p.lock_after_min, parse_in(value, 0, 240)),
             "power.suspend_after_min" => put(&mut p.suspend_after_min, parse_in(value, 0, 240)),
             "power.low_power" => put(&mut p.low_power, LowPower::parse(value)),
+            "power.gpu_rendering" => put(&mut p.gpu_rendering, parse_bool(value)),
             "top_bar.position" => put(&mut b.position, BarPosition::parse(value)),
             "top_bar.autohide" => put(&mut b.autohide, parse_bool(value)),
             "top_bar.search" => put(&mut b.search, parse_bool(value)),
@@ -1130,6 +1136,7 @@ impl Settings {
              power.lock_after_min = {}\n\
              power.suspend_after_min = {}\n\
              power.low_power = {}\n\
+             power.gpu_rendering = {}\n\
              top_bar.position = {}\n\
              top_bar.autohide = {}\n\
              top_bar.search = {}\n\
@@ -1197,6 +1204,7 @@ impl Settings {
             p.lock_after_min,
             p.suspend_after_min,
             p.low_power.as_str(),
+            p.gpu_rendering,
             b.position.as_str(),
             b.autohide,
             b.search,
