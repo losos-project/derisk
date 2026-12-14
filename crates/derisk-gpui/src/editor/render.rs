@@ -1,0 +1,64 @@
+//! Drawing the editor: the page over the action bar.
+
+use gpui::{
+    Context, InteractiveElement as _, IntoElement, ParentElement, Render,
+    StatefulInteractiveElement as _, Styled, Window, div, px,
+};
+use mcsapi_components_gpui::{ErrorAlert, Input, Textarea};
+
+use super::Editor;
+use crate::frame::{Frame, Page};
+
+impl Render for Editor {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let phone = Frame::is_phone(window);
+        let error = self.app.error().map(|error| {
+            ErrorAlert::new(error).on_dismiss(cx.listener(|this, (): &(), _, cx| {
+                this.app.error = None;
+                this.app.status = None;
+                cx.notify();
+            }))
+        });
+        let (monospace, monospace_size) = Frame::monospace(cx);
+        let editor = Frame::card(cx).flex_1().min_h_0().child(
+            div()
+                .id("editor-text")
+                .size_full()
+                .overflow_y_scroll()
+                .font_family(monospace)
+                .text_size(gpui::px(monospace_size))
+                .child(Textarea::new(&self.text).rows(24)),
+        );
+        let content = div()
+            .size_full()
+            .flex()
+            .flex_col()
+            .gap(px(12.0))
+            .child(self.header(phone, cx))
+            .child(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(8.0))
+                    .child(div().child("Location"))
+                    .child(div().flex_1().child(Input::new(&self.location))),
+            )
+            .children(self.confirmation(cx))
+            .children(self.find_bar(phone, cx))
+            .children(error)
+            .child(editor);
+        let page = Page::new().wide().show(phone, content);
+        Frame::root(cx)
+            .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, _, cx| {
+                let keys = &event.keystroke;
+                if keys.modifiers.control && keys.key == "s" {
+                    this.save(cx);
+                } else if keys.modifiers.control && keys.key == "f" {
+                    this.app.show_find = !this.app.show_find;
+                    cx.notify();
+                }
+            }))
+            .child(page)
+            .child(self.action_bar(cx))
+    }
+}

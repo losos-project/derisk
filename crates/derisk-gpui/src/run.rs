@@ -2,13 +2,11 @@
 
 use std::time::Duration;
 
-use gpui::{
-    App, AppContext, Bounds, Global, TitlebarOptions, WindowBounds, WindowOptions, px, size,
-};
+use gpui::{App, Bounds, Global, TitlebarOptions, WindowBounds, WindowOptions, px, size};
 use mcsapi_components_gpui::Tokens;
 use mcsapi_theme::Theme;
 
-use crate::{CALCULATOR, ThemeWatch, calculator::Calculator};
+use crate::{Program, ThemeWatch};
 
 /// The desktop theme the windows draw with, beside the component [`Tokens`]
 /// derived from it: views read fonts from here.
@@ -22,17 +20,24 @@ pub(crate) fn install(theme: Theme, cx: &mut App) {
     cx.refresh_windows();
 }
 
-/// Runs the app `id` (one of [`crate::APPS`]) until its window closes.
+/// Runs the app `id` (one of the [`Program`]s) until its window closes.
+///
+/// # Errors
 ///
 /// Returns an error for an unknown ID without opening anything.
 pub fn run(id: &str) -> Result<(), String> {
-    if !crate::APPS.contains(&id) {
-        return Err(format!(
-            "no GPUI app {id}; known: {}",
-            crate::APPS.join(", ")
-        ));
-    }
-    let id = id.to_owned();
+    run_with(id, None)
+}
+
+/// [`run`] on a file, for the apps that open one (the Text Editor).
+///
+/// # Errors
+///
+/// Returns an error for an unknown ID without opening anything.
+pub fn run_with(id: &str, path: Option<std::path::PathBuf>) -> Result<(), String> {
+    let Some(program) = Program::from_id(id) else {
+        return Err(format!("no GPUI app {id}; known: {}", Program::list()));
+    };
     gpui_platform::application()
         .with_assets(mcsapi_components_gpui::Assets::new())
         .run(move |cx: &mut App| {
@@ -51,10 +56,8 @@ pub fn run(id: &str) -> Result<(), String> {
                 }
             })
             .detach();
-            let (title, width, height) = match id.as_str() {
-                CALCULATOR => ("Calculator", 640.0, 480.0),
-                _ => unreachable!("checked against APPS above"),
-            };
+            let title = program.title();
+            let (width, height) = program.size();
             let bounds = Bounds::centered(None, size(px(width), px(height)), cx);
             let options = WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
@@ -64,12 +67,10 @@ pub fn run(id: &str) -> Result<(), String> {
                 }),
                 // The compositor matches windows to apps (and their .desktop
                 // files) by this.
-                app_id: Some(id.clone()),
+                app_id: Some(program.id().to_owned()),
                 ..Default::default()
             };
-            let opened = cx.open_window(options, |window, cx| {
-                cx.new(|cx| Calculator::new(window, cx))
-            });
+            let opened = program.open(options, path.clone(), cx);
             if let Err(error) = opened {
                 tracing::error!("opening the {title} window: {error}");
                 cx.quit();
@@ -79,4 +80,39 @@ pub fn run(id: &str) -> Result<(), String> {
             cx.activate(true);
         });
     Ok(())
+}
+
+impl Program {
+    /// Opens this program's window with `options`, on `path` for the
+    /// programs that take one.
+    fn open(
+        self,
+        options: WindowOptions,
+        path: Option<std::path::PathBuf>,
+        cx: &mut App,
+    ) -> gpui::Result<()> {
+        use gpui::AppContext as _;
+
+        use crate::{calculator::Calculator, editor::Editor, files::Files, monitor::Monitor};
+        match self {
+            Self::Editor => cx
+                .open_window(options, |window, cx| {
+                    cx.new(|cx| Editor::new(path, window, cx))
+                })
+                .map(drop),
+            Self::Files => cx
+                .open_window(options, |window, cx| {
+                    cx.new(|cx| Files::new(path, window, cx))
+                })
+                .map(drop),
+            Self::Monitor => cx
+                .open_window(options, |window, cx| cx.new(|cx| Monitor::new(window, cx)))
+                .map(drop),
+            Self::Calculator => cx
+                .open_window(options, |window, cx| {
+                    cx.new(|cx| Calculator::new(window, cx))
+                })
+                .map(drop),
+        }
+    }
 }

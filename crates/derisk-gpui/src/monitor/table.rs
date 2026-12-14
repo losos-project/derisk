@@ -1,0 +1,105 @@
+//! The process table.
+
+use derisk_monitor::{SortKey, proc::format_kib};
+use gpui::{
+    AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement, ParentElement,
+    StatefulInteractiveElement as _, Styled, div, px,
+};
+use mcsapi_components_gpui::Tokens;
+
+use super::{
+    Monitor,
+    columns::{Column, ProcessState},
+};
+use crate::frame::Frame;
+
+impl Monitor {
+    pub(super) fn sort_header(&self, cx: &mut Context<Self>, narrow: bool) -> AnyElement {
+        let t = Tokens::get(cx);
+        let mut row = div()
+            .flex()
+            .items_center()
+            .h(px(34.0))
+            .px(px(8.0))
+            .border_b_1()
+            .border_color(t.border)
+            .text_size(px(13.0))
+            .font_weight(FontWeight::MEDIUM);
+        for column in Column::all() {
+            let (name, key) = (column.label(), column.sort_key());
+            if narrow && !column.on_phone() {
+                continue;
+            }
+            let mark = match (key, self.app.sort) {
+                (Some(key), sort) if key == sort => {
+                    if matches!(sort, SortKey::Pid | SortKey::Name) {
+                        "▲ "
+                    } else {
+                        "▼ "
+                    }
+                }
+                _ => "",
+            };
+            let cell = column.apply(div().id(name)).child(format!("{mark}{name}"));
+            row = row.child(match key {
+                Some(key) => cell
+                    .cursor_pointer()
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.app.sort = key;
+                        cx.notify();
+                    }))
+                    .into_any_element(),
+                None => cell.into_any_element(),
+            });
+        }
+        row.into_any_element()
+    }
+
+    pub(super) fn table(&self, narrow: bool, cx: &mut Context<Self>) -> AnyElement {
+        let rows = self.app.rows();
+        if rows.is_empty() {
+            return Frame::empty(cx, "No processes match", "Try another name or PID.")
+                .into_any_element();
+        }
+        let mut list = div()
+            .id("processes")
+            .flex_1()
+            .min_h_0()
+            .flex()
+            .flex_col()
+            .overflow_y_scroll();
+        for p in rows {
+            let pid = p.pid;
+            let selected = self.app.selected == Some(pid);
+            let texts = [
+                p.pid.to_string(),
+                p.name.clone(),
+                ProcessState(p.state).label().to_owned(),
+                format!("{:.1}%", p.cpu),
+                format_kib(p.rss),
+                p.threads.to_string(),
+            ];
+            let mut row = Frame::list_row(cx, ("process", pid as usize), selected)
+                .px(px(8.0))
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.app.selected = Some(pid);
+                    cx.notify();
+                }));
+            for (column, text) in Column::all().into_iter().zip(texts) {
+                if narrow && !column.on_phone() {
+                    continue;
+                }
+                row = row.child(column.apply(div()).child(text));
+            }
+            list = list.child(row);
+        }
+        div()
+            .flex_1()
+            .min_h_0()
+            .flex()
+            .flex_col()
+            .child(self.sort_header(cx, narrow))
+            .child(list)
+            .into_any_element()
+    }
+}

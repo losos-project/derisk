@@ -1,0 +1,116 @@
+//! The frame every derisk app is drawn in, as GPUI elements: the page, its
+//! header, cards holding what it shows, and the bar along the bottom for what
+//! acts on it. It is the look `derisk-frame` gave the egui apps, and every
+//! colour, radius and size comes from the component tokens, so a theme
+//! restyles every app along with the desktop.
+
+mod bars;
+mod cards;
+mod navigation;
+mod page;
+
+use gpui::{App, Div, FontWeight, ParentElement, SharedString, Styled, Window, div, px};
+use mcsapi_components_gpui::Tokens;
+
+pub use page::Page;
+
+use crate::run::DesktopTheme;
+
+/// How wide a page's column may grow, or where a window counts as a phone.
+#[derive(Clone, Copy, Debug)]
+pub enum Width {
+    /// Below this a page is laid out for a phone: tighter margins.
+    Phone,
+    /// A column of rows: wider is hard to read across.
+    Column,
+    /// A page of tables or tiles, which gain from the room.
+    Wide,
+}
+
+impl Width {
+    /// The width in pixels.
+    #[must_use]
+    pub const fn pixels(self) -> f32 {
+        match self {
+            Self::Phone => 600.0,
+            Self::Column => 760.0,
+            Self::Wide => 1180.0,
+        }
+    }
+}
+
+/// Namespace of the frame's building blocks, each a function of the theme.
+#[derive(Clone, Copy, Debug)]
+pub struct Frame;
+
+impl Frame {
+    /// Whether `window` is as narrow as a phone's.
+    #[must_use]
+    pub fn is_phone(window: &Window) -> bool {
+        window.viewport_size().width < px(Width::Phone.pixels())
+    }
+
+    /// The root of an app's window: the theme's background, text colour,
+    /// font and size, filling the window.
+    #[must_use]
+    pub fn root(cx: &App) -> Div {
+        let t = Tokens::get(cx);
+        let fonts = cx
+            .try_global::<DesktopTheme>()
+            .map(|theme| theme.0.fonts.clone())
+            .unwrap_or_default();
+        div()
+            .size_full()
+            .flex()
+            .flex_col()
+            .bg(t.background)
+            .text_color(t.foreground)
+            .font_family(fonts.sans.clone())
+            .text_size(px(fonts.size))
+    }
+
+    /// The theme's monospace family and size, for code.
+    #[must_use]
+    pub fn monospace(cx: &App) -> (SharedString, f32) {
+        let fonts = cx
+            .try_global::<DesktopTheme>()
+            .map(|theme| theme.0.fonts.clone())
+            .unwrap_or_default();
+        (fonts.monospace.into(), fonts.monospace_size)
+    }
+
+    /// A note in the muted colour the theme gives descriptions.
+    #[must_use]
+    pub fn note(cx: &App, text: impl Into<SharedString>) -> Div {
+        div()
+            .text_size(px(13.0))
+            .text_color(Tokens::get(cx).muted_foreground)
+            .child(text.into())
+    }
+
+    /// A heading inside a page, over the cards of one part of it.
+    #[must_use]
+    pub fn subheading(cx: &App, text: impl Into<SharedString>) -> Div {
+        div()
+            .text_size(px(13.0))
+            .font_weight(FontWeight::MEDIUM)
+            .text_color(Tokens::get(cx).muted_foreground)
+            .child(text.into())
+    }
+
+    /// What a page shows while it has nothing to: a line saying why, and
+    /// what to do about it.
+    #[must_use]
+    pub fn empty(cx: &App, title: impl Into<SharedString>, text: impl Into<SharedString>) -> Div {
+        div()
+            .flex_1()
+            .flex()
+            .flex_col()
+            .items_center()
+            .justify_center()
+            .gap(px(4.0))
+            .p(px(24.0))
+            .child(div().font_weight(FontWeight::SEMIBOLD).child(title.into()))
+            .child(Self::note(cx, text))
+    }
+}
