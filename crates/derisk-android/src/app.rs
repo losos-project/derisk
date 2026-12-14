@@ -31,8 +31,8 @@ pub struct AndroidSupport {
     busy: Option<String>,
     said: Option<Result<String, String>>,
     /// Whether the setup was started from here already: the first time
-    /// the app sees a Pixel that was never set up it sets it up, as
-    /// WinBoat's wizard would once it has its answers, and only once.
+    /// the app sees a Pixel that was never set up it sets it up, with
+    /// answers of its own, and only once.
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
     asked_setup: bool,
     /// The apps' icons, by package, once loaded.
