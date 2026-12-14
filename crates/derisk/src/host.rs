@@ -1589,7 +1589,7 @@ impl Session {
         let machine = &self.settings.current().machines.open_apps_in;
         if id.is_none()
             && !machine.is_empty()
-            && let Some(machines) = &self.machines
+            && let Some(machines) = &mut self.machines
             && machines.open(machine, app)
         {
             return;
@@ -2148,6 +2148,13 @@ impl compositor::Shell for Session {
                     label: m.label,
                 })
                 .collect();
+            // Machines nobody can see are stopped once their apps are gone;
+            // a person who manages them stops them as they like.
+            if show {
+                machines.keep_all();
+            } else {
+                machines.tidy(&self.shell.machines_with_windows());
+            }
             // Registered again each tick; the palette and the overview ask
             // their plugins again only when what they read has changed.
             let card = match show.then(|| machines.card()).flatten() {
