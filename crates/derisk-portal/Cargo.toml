@@ -21,7 +21,7 @@ derisk-settings.workspace = true
 # Reads the color picked and cuts out the area picked from the screenshot.
 image = { version = "0.25.10", default-features = false, features = ["png"] }
 serde_json = "1.0.145"
-tokio = { version = "1.43", features = ["rt", "macros", "net", "io-util", "time", "process", "sync"] }
+tokio = { version = "1.43", features = ["rt", "macros", "net", "io-util", "time", "process", "sync", "fs"] }
 tracing.workspace = true
 tracing-subscriber.workspace = true
 # The binary prints its fatal error as a report.

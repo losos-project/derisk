@@ -26,8 +26,7 @@ use ashpd::{
         settings::Namespace,
         wallpaper::{SetOn, WallpaperOptions},
     },
-    enumflags2::BitFlags,
-    zbus::{self, zvariant::OwnedValue},
+    zbus::{self, OwnedVariant},
 };
 use serde_json::json;
 
@@ -80,7 +79,7 @@ impl SettingsImpl for Settings {
         &self,
         namespace: &str,
         key: &str,
-    ) -> std::result::Result<OwnedValue, PortalError> {
+    ) -> std::result::Result<OwnedVariant, PortalError> {
         let current = *self.appearance.read().map_err(failed)?;
         (namespace == appearance::NAMESPACE)
             .then_some(current)
@@ -149,8 +148,8 @@ impl RequestImpl for Screenshots {
 
 #[async_trait]
 impl ScreenshotImpl for Screenshots {
-    fn available_targets(&self) -> BitFlags<AvailableTargets> {
-        AvailableTargets::Screen.into()
+    fn available_targets(&self) -> AvailableTargets {
+        AvailableTargets::SCREEN
     }
 
     async fn screenshot(
@@ -396,7 +395,7 @@ impl BackgroundImpl for Apps {
         _app_id: MaybeAppID,
         _enable: bool,
         _commandline: Vec<String>,
-        _flags: BitFlags<AutoStartFlags>,
+        _flags: AutoStartFlags,
     ) -> std::result::Result<bool, PortalError> {
         // Deprecated: the frontend writes autostart files itself and no
         // longer calls this.

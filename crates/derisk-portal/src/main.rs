@@ -19,8 +19,6 @@ use tracing_subscriber::EnvFilter;
 async fn main() -> miette::Result<()> {
     logging();
     let connection = zbus::connection::Builder::session()
-        .into_diagnostic()
-        .wrap_err("connecting to the session bus")?
         .build()
         .await
         .into_diagnostic()

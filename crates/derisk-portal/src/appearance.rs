@@ -14,7 +14,7 @@
 
 use std::collections::HashMap;
 
-use ashpd::zvariant::{OwnedValue, Value};
+use ashpd::zbus::{OwnedVariant, Variant};
 use serde_json::Value as Json;
 
 /// The namespace this backend answers for.
@@ -67,19 +67,19 @@ impl Appearance {
 
     /// One key's value, typed as the spec says: `u` for the scheme and
     /// contrast, `(ddd)` for the accent.
-    pub fn get(&self, key: &str) -> Option<OwnedValue> {
+    pub fn get(&self, key: &str) -> Option<OwnedVariant> {
         let value = match key {
-            COLOR_SCHEME => Value::from(self.color_scheme),
-            ACCENT_COLOR => Value::from(self.accent_color),
-            CONTRAST => Value::from(self.contrast),
+            COLOR_SCHEME => Variant::from(self.color_scheme),
+            ACCENT_COLOR => Variant::from(self.accent_color),
+            CONTRAST => Variant::from(self.contrast),
             _ => return None,
         };
         // Only values holding file descriptors fail to become owned.
-        OwnedValue::try_from(value).ok()
+        OwnedVariant::try_from(value).ok()
     }
 
     /// Every key and its value.
-    pub fn namespace(&self) -> HashMap<String, OwnedValue> {
+    pub fn namespace(&self) -> HashMap<String, OwnedVariant> {
         [COLOR_SCHEME, ACCENT_COLOR, CONTRAST]
             .into_iter()
             .filter_map(|key| Some((key.to_owned(), self.get(key)?)))

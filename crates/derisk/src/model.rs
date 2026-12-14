@@ -700,28 +700,28 @@ impl Server for Http {
     fn pull(&mut self, model: &str, progress: &mut dyn FnMut(f32)) -> Result<(), String> {
         use std::io::BufRead;
 
-        let agent = ureq::AgentBuilder::new()
-            .timeout_connect(std::time::Duration::from_secs(30))
-            .build();
-        let response = agent
-            .post(&format!("{}/api/pull", self.url))
-            .send_json(json!({"model": model, "stream": true}));
-        let response = match response {
-            Ok(r) => r,
-            // Ollama says what went wrong in the body of a 4xx.
-            Err(ureq::Error::Status(_, r)) => {
-                let body = r.into_string().unwrap_or_default();
-                return Err(format!(
-                    "Couldn't download {model}: {}",
-                    server_error(&body)
-                ));
-            }
-            Err(e) => return Err(self.unreachable(&e)),
-        };
+        let agent: ureq::Agent = ureq::Agent::config_builder()
+            .timeout_connect(Some(std::time::Duration::from_secs(30)))
+            // Ollama says what went wrong in the body of a 4xx, so the
+            // status is looked at here, not turned into an error.
+            .http_status_as_error(false)
+            .build()
+            .into();
+        let mut response = agent
+            .post(format!("{}/api/pull", self.url))
+            .send_json(json!({"model": model, "stream": true}))
+            .map_err(|e| self.unreachable(&e))?;
+        if !response.status().is_success() {
+            let body = response.body_mut().read_to_string().unwrap_or_default();
+            return Err(format!(
+                "Couldn't download {model}: {}",
+                server_error(&body)
+            ));
+        }
         // One JSON object per line; the layers come one after another, and
         // the weights are the big one, so the biggest layer yet is the
         // progress, and the small ones after it don't send it back to 0.
-        let reader = std::io::BufReader::new(response.into_reader());
+        let reader = std::io::BufReader::new(response.into_body().into_reader());
         let mut biggest = 0;
         for line in reader.lines() {
             let line = line.map_err(|e| format!("Couldn't download {model}: {e}"))?;
