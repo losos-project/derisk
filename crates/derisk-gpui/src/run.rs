@@ -8,7 +8,10 @@ use gpui::{
 use mcsapi_components_gpui::Tokens;
 use mcsapi_theme::Theme;
 
-use crate::{CALCULATOR, EDITOR, ThemeWatch, calculator::Calculator, editor::Editor};
+use crate::{
+    CALCULATOR, EDITOR, MONITOR, ThemeWatch, calculator::Calculator, editor::Editor,
+    monitor::Monitor,
+};
 
 /// The desktop theme the windows draw with, beside the component [`Tokens`]
 /// derived from it: views read fonts from here.
@@ -59,6 +62,7 @@ pub fn run_with(id: &str, path: Option<std::path::PathBuf>) -> Result<(), String
             let (title, width, height) = match id.as_str() {
                 CALCULATOR => ("Calculator", 640.0, 480.0),
                 EDITOR => ("Text Editor", 900.0, 640.0),
+                MONITOR => ("System Monitor", 960.0, 640.0),
                 _ => unreachable!("checked against APPS above"),
             };
             let bounds = Bounds::centered(None, size(px(width), px(height)), cx);
@@ -73,16 +77,20 @@ pub fn run_with(id: &str, path: Option<std::path::PathBuf>) -> Result<(), String
                 app_id: Some(id.clone()),
                 ..Default::default()
             };
-            let opened = if id == EDITOR {
-                cx.open_window(options, |window, cx| {
-                    cx.new(|cx| Editor::new(path.clone(), window, cx))
-                })
-                .map(|_| ())
-            } else {
-                cx.open_window(options, |window, cx| {
-                    cx.new(|cx| Calculator::new(window, cx))
-                })
-                .map(|_| ())
+            let opened = match id.as_str() {
+                EDITOR => cx
+                    .open_window(options, |window, cx| {
+                        cx.new(|cx| Editor::new(path.clone(), window, cx))
+                    })
+                    .map(|_| ()),
+                MONITOR => cx
+                    .open_window(options, |window, cx| cx.new(|cx| Monitor::new(window, cx)))
+                    .map(|_| ()),
+                _ => cx
+                    .open_window(options, |window, cx| {
+                        cx.new(|cx| Calculator::new(window, cx))
+                    })
+                    .map(|_| ()),
             };
             if let Err(error) = opened {
                 tracing::error!("opening the {title} window: {error}");

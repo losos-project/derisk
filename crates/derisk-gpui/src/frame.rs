@@ -5,10 +5,12 @@
 //! restyles every app along with the desktop.
 
 use gpui::{
-    AnyElement, App, Div, FontWeight, Hsla, IntoElement, ParentElement, SharedString, Styled,
-    Window, div, px,
+    AnyElement, App, Div, ElementId, FontWeight, Hsla, InteractiveElement, IntoElement,
+    ParentElement, SharedString, Stateful, Styled, Window, div, px,
 };
 use mcsapi_components_gpui::Tokens;
+
+use gpui::prelude::FluentBuilder as _;
 
 use crate::run::DesktopTheme;
 
@@ -158,6 +160,7 @@ pub fn header(
 pub fn card(cx: &App) -> Div {
     let t = Tokens::get(cx);
     div()
+        .flex_none()
         .bg(t.card)
         .border_1()
         .border_color(t.border)
@@ -222,4 +225,109 @@ pub fn empty(cx: &App, title: impl Into<SharedString>, text: impl Into<SharedStr
         .p(px(24.0))
         .child(div().font_weight(FontWeight::SEMIBOLD).child(title.into()))
         .child(note(cx, text))
+}
+
+/// The app's pages: a sidebar down the left, or on a phone a row of tabs
+/// across the top. `entries` come from [`nav_entry`].
+pub fn navigation(cx: &App, phone: bool, title: &str, entries: Vec<AnyElement>) -> Div {
+    let t = Tokens::get(cx);
+    if phone {
+        return div()
+            .flex_none()
+            .flex()
+            .gap(px(4.0))
+            .px(px(8.0))
+            .py(px(6.0))
+            .border_b_1()
+            .border_color(t.border)
+            .children(entries);
+    }
+    div()
+        .flex_none()
+        .w(px(220.0))
+        .h_full()
+        .flex()
+        .flex_col()
+        .gap(px(2.0))
+        .p(px(12.0))
+        .border_r_1()
+        .border_color(t.border)
+        .child(
+            div()
+                .px(px(10.0))
+                .pb(px(6.0))
+                .text_size(px(12.0))
+                .text_color(t.muted_foreground)
+                .child(title.to_owned()),
+        )
+        .children(entries)
+}
+
+/// One page in the [`navigation`], filled with the accent's tint while open
+/// and the hover colour under the pointer. Add `on_click` to it.
+pub fn nav_entry(cx: &App, id: impl Into<ElementId>, label: &str, open: bool) -> Stateful<Div> {
+    let t = Tokens::get(cx);
+    let hover = t.hover;
+    div()
+        .id(id)
+        .px(px(10.0))
+        .py(px(6.0))
+        .rounded(t.radius)
+        .cursor_pointer()
+        .when_else(
+            open,
+            |d| d.bg(tint(t.primary)),
+            move |d| d.hover(move |s| s.bg(hover)),
+        )
+        .child(label.to_owned())
+}
+
+/// `colour` faint enough to fill behind text: the open page's and the
+/// selected row's fill.
+pub fn tint(colour: Hsla) -> Hsla {
+    colour.opacity(0.18)
+}
+
+/// A clickable row in a card's list, filled as a sidebar's page is: the
+/// accent's tint while selected, the hover colour under the pointer.
+pub fn list_row(cx: &App, id: impl Into<ElementId>, selected: bool) -> Stateful<Div> {
+    let t = Tokens::get(cx);
+    let hover = t.hover;
+    div()
+        .id(id)
+        .flex()
+        .items_center()
+        .h(px(34.0))
+        .cursor_pointer()
+        .when_else(
+            selected,
+            |d| d.bg(tint(t.primary)),
+            move |d| d.hover(move |s| s.bg(hover)),
+        )
+}
+
+/// A heading inside a page, over the cards of one part of it.
+pub fn subheading(cx: &App, text: impl Into<SharedString>) -> Div {
+    div()
+        .text_size(px(13.0))
+        .font_weight(FontWeight::MEDIUM)
+        .text_color(Tokens::get(cx).muted_foreground)
+        .child(text.into())
+}
+
+/// A bar `fraction` full (0 to 1) in the accent, on the track fields use.
+pub fn meter(cx: &App, fraction: f32) -> Div {
+    let t = Tokens::get(cx);
+    div()
+        .h(px(8.0))
+        .w_full()
+        .rounded(px(4.0))
+        .bg(t.field)
+        .child(
+            div()
+                .h_full()
+                .w(gpui::relative(fraction.clamp(0.0, 1.0)))
+                .rounded(px(4.0))
+                .bg(t.primary),
+        )
 }

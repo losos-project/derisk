@@ -12,7 +12,7 @@
 //! (`mcsapi-theme`, chosen in Settings) and follow it while running: when the
 //! settings file changes they re-read it and redraw.
 //!
-//! Ported so far: [`CALCULATOR`] and [`EDITOR`]. The others still run in-process with egui.
+//! Ported so far: [`CALCULATOR`], [`EDITOR`] and [`MONITOR`]. The others still run in-process with egui.
 //!
 //! [`ask`] is the portal's consent dialog, run as `derisk-gpui ask` so the
 //! portal can show it from its D-Bus service by spawning a process, and
@@ -38,6 +38,8 @@ pub mod calculator;
 pub mod editor;
 #[cfg(feature = "gpui")]
 pub mod frame;
+#[cfg(feature = "gpui")]
+pub mod monitor;
 pub mod pick;
 #[cfg(feature = "gpui")]
 mod run;
@@ -54,8 +56,11 @@ pub const EDITOR: &str = "org.derisk.editor";
 /// The apps in [`APPS`] that open a file given on the command line.
 pub const OPENS_FILES: [&str; 1] = [EDITOR];
 
+/// App ID of the System Monitor.
+pub const MONITOR: &str = "org.derisk.monitor";
+
 /// App IDs this crate can open.
-pub const APPS: [&str; 2] = [CALCULATOR, EDITOR];
+pub const APPS: [&str; 3] = [CALCULATOR, EDITOR, MONITOR];
 
 /// Follows the theme chosen in the settings file.
 #[derive(Debug)]

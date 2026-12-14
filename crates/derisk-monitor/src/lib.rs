@@ -238,10 +238,14 @@ pub struct MonitorApp {
     pub sort: SortKey,
     /// The open page.
     pub view: View,
-    filter: String,
-    selected: Option<u32>,
-    confirm: Option<u32>,
-    status: Option<Result<String, String>>,
+    /// What the process filter field holds.
+    pub filter: String,
+    /// The PID picked in the table.
+    pub selected: Option<u32>,
+    /// The PID waiting on "End process?".
+    pub confirm: Option<u32>,
+    /// What the last End process did: what was asked, or why it failed.
+    pub status: Option<Result<String, String>>,
 }
 
 impl Default for MonitorApp {
@@ -265,6 +269,11 @@ impl MonitorApp {
             confirm: None,
             status: None,
         }
+    }
+
+    /// The CPU history the graph draws, oldest first.
+    pub fn history(&self) -> &VecDeque<f32> {
+        &self.sampler.history
     }
 
     /// Takes a new sample now.
