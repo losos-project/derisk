@@ -1011,6 +1011,15 @@ impl Shell {
         self.windows.get(&window).is_some_and(|info| info.on_top)
     }
 
+    /// The names of the virtual machines that have a window open now.
+    pub fn machines_with_windows(&self) -> std::collections::HashSet<String> {
+        self.windows
+            .values()
+            .filter_map(|w| w.machine.as_ref())
+            .map(|m| m.name.clone())
+            .collect()
+    }
+
     /// The virtual machine a window came from, if it came from one.
     pub fn window_machine(&self, window: WindowId) -> Option<&WindowMachine> {
         self.windows.get(&window)?.machine.as_ref()

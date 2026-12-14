@@ -640,6 +640,14 @@ pub struct MachinePrefs {
     /// derisk's own apps always open on this computer, which is the only
     /// place they can draw.
     pub open_apps_in: String,
+    /// Whether the desktop shows the machines themselves: the Machines app,
+    /// the overview's card, a dot in the top bar for each running one, and
+    /// a row in the palette to start or shut down each. Off by default,
+    /// since most people want their apps kept apart and have no use for
+    /// the machines that does it. Windows from a machine keep their label's
+    /// frame either way, which is a security marker and not a way to manage
+    /// anything.
+    pub show: bool,
 }
 
 /// Whether `name` can name a machine: what pm accepts for one, lowercase
@@ -729,6 +737,10 @@ pub struct Power {
     pub suspend_after_min: u16,
     /// When low power mode turns on.
     pub low_power: LowPower,
+    /// Draw the desktop with the graphics card instead of the processor.
+    /// The processor draws by default, which leaves the card to virtual
+    /// machines and games. Read when the session starts.
+    pub gpu_rendering: bool,
 }
 
 /// All derisk preferences.
@@ -833,6 +845,7 @@ impl Default for Settings {
                 lock_after_min: 10,
                 suspend_after_min: 30,
                 low_power: LowPower::OnBattery,
+                gpu_rendering: false,
             },
             machines: MachinePrefs::default(),
             assistant: AssistantPrefs::default(),
@@ -992,6 +1005,7 @@ impl Settings {
             "power.lock_after_min" => put(&mut p.lock_after_min, parse_in(value, 0, 240)),
             "power.suspend_after_min" => put(&mut p.suspend_after_min, parse_in(value, 0, 240)),
             "power.low_power" => put(&mut p.low_power, LowPower::parse(value)),
+            "power.gpu_rendering" => put(&mut p.gpu_rendering, parse_bool(value)),
             "top_bar.position" => put(&mut b.position, BarPosition::parse(value)),
             "top_bar.autohide" => put(&mut b.autohide, parse_bool(value)),
             "top_bar.search" => put(&mut b.search, parse_bool(value)),
@@ -1071,6 +1085,7 @@ impl Settings {
                 &mut self.machines.open_apps_in,
                 Some(value.to_owned()).filter(|v| v.is_empty() || machine_name(v)),
             ),
+            "machines.show" => put(&mut self.machines.show, parse_bool(value)),
             "assistant.use_model" => put(&mut self.assistant.use_model, parse_bool(value)),
             "assistant.url" => put(
                 &mut self.assistant.url,
@@ -1130,6 +1145,7 @@ impl Settings {
              power.lock_after_min = {}\n\
              power.suspend_after_min = {}\n\
              power.low_power = {}\n\
+             power.gpu_rendering = {}\n\
              top_bar.position = {}\n\
              top_bar.autohide = {}\n\
              top_bar.search = {}\n\
@@ -1167,6 +1183,7 @@ impl Settings {
              defaults.browser = {}\n\
              defaults.search = {}\n\
              machines.open_apps_in = {}\n\
+             machines.show = {}\n\
              assistant.use_model = {}\n\
              assistant.url = {}\n\
              assistant.model = {}\n\
@@ -1197,6 +1214,7 @@ impl Settings {
             p.lock_after_min,
             p.suspend_after_min,
             p.low_power.as_str(),
+            p.gpu_rendering,
             b.position.as_str(),
             b.autohide,
             b.search,
@@ -1239,6 +1257,7 @@ impl Settings {
             self.defaults.browser,
             self.defaults.search.map_or("", |e| e.as_str()),
             self.machines.open_apps_in,
+            self.machines.show,
             self.assistant.use_model,
             self.assistant.url,
             self.assistant.model,

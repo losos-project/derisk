@@ -136,9 +136,13 @@ connection owns the data and hears of picks from the rows made of it as
 `plugins/palette/browser`). Cards a program registers with
 `register_widget` are drawn by the bundled `programs` widget plugin. The
 session registers its virtual machines the same way, as the `machines`
-source and widget, which no connection can take over: the palette offers
-"Start web", "Shut down work" and each running machine's apps ("Foot in
-work", `plugins/palette/machines`), and the overview gets a Machines card.
+source and widget, which no connection can take over. By default
+(`machines.show = false`) the machines are out of sight: the palette offers
+only the OS's own machines' apps by name, and there is no Machines app, no
+overview card and no top-bar dot. A machine the session starts for an app is shut down again once none of its windows is left (two minutes after the last closes, ten if it never drew one); machines started any other way, and every machine while `machines.show` is on, are left alone. With `machines.show = true` (Settings,
+System, "Show virtual machines") the palette offers "Start web", "Shut down
+work" and each running machine's apps ("Foot in work",
+`plugins/palette/machines`), and the overview gets a Machines card.
 A running machine with a screen of its own (one installing from a CD, or
 Windows) has that screen shown in a virt-viewer window on the machine's own
 socket, so it is framed in the machine's colour like its apps; closing it
@@ -279,6 +283,8 @@ values) for any consumer, `android/values/colors.xml` for the Android
 translation layer, and GTK `settings.ini` files. Apps launched from the
 shell get `XDG_CONFIG_DIRS` with those GTK settings first (your own
 `~/.config/gtk-*` still wins) and `XCURSOR_THEME`/`XCURSOR_SIZE`.
+The cursor theme also goes to GSettings (`cursor-theme`), which GTK prefers to
+`settings.ini`, and to the user manager's environment, as the icon theme does.
 `x2mcsapi --theme <id>` restyles web, Electron, GTK and Qt apps from the
 same theme.
 
@@ -331,6 +337,14 @@ same theme.
   `tree`, `screenshot` and `input` included, gets `"the session is locked"`,
   and the AT-SPI tree is empty and ignores actions, since window titles
   would show through the lock.
+- **Rendering.** On the bare seat the compositor draws with Mesa's llvmpipe on
+  the processor, and the graphics card only scans the frame out, so its 3D
+  engine stays free for virtual machines and games (mcsapi's compositor
+  README says how the frames are kept cheap there). Settings › Power › "Draw
+  the desktop with it" (`power.gpu_rendering`) draws with the card instead, at
+  the next sign-in; `MCSAPI_RENDERER=gpu` does the same for one run, and the
+  login screen follows the environment only. Apps still choose their own
+  drivers.
 - **Idle.** With `--execute` the session dims the screen, locks it and
   suspends after the minutes Settings › Power sets, and locks before the
   machine sleeps. It learns when nobody is using it from swayidle, which it
@@ -418,6 +432,14 @@ $ sudo install -m644 crates/derisk/data/pam.d/derisk /etc/pam.d/derisk   # for t
 $ sudo install -m644 crates/derisk/data/pam.d/derisk-fingerprint /etc/pam.d/   # the lock screen's fingerprint reader (fprintd)
 $ sudo install -m644 crates/derisk/data/pam.d/derisk-login crates/derisk/data/pam.d/derisk-greeter /etc/pam.d/   # for the display manager
 ```
+
+## Line limit
+
+No source file may pass 200 lines, so a person can read the code without help.
+`bun tools/check-lines/check-lines.ts` (also the `line-limit` flake check) fails
+a new file over the limit and any file in `tools/check-lines/line-limit.json`
+that grows. After splitting one of those files by purpose, run it with
+`--update` to write the shorter lengths down.
 
 ## Usage
 
@@ -701,7 +723,7 @@ theme's tokens, so a theme restyles them together.
 | Text Editor | `derisk-editor` | UTF-8 files up to 8 MiB, atomic saves that keep permissions, find and replace, line/column, unsaved-change prompts. |
 | System Monitor | `derisk-monitor` | CPU graph, memory, swap, load, uptime, and a sortable, filterable process table with End process, from `/proc`. |
 | Calculator | `derisk-calculator` | Expressions with precedence, `^`, `%`, functions, `pi`, `e`, `ans`, and history. |
-| Machines | `derisk-machines` | The libvirt machines apps run in, each in its label's colour: make one from a template the OS ships (through `pm machine create`), start, shut down, force off and remove them, open the apps a machine has, choose the machine apps you launch open in (`machines.open_apps_in` in `settings.conf`; derisk's own apps stay on the host), and set pm's libvirt plugin up with your own key. |
+| Machines | `derisk-machines` | Hidden unless `machines.show` is on (Settings, System). The libvirt machines apps run in, each in its label's colour: make one from a template the OS ships (through `pm machine create`), start, shut down, force off and remove them, open the apps a machine has, choose the machine apps you launch open in (`machines.open_apps_in` in `settings.conf`; derisk's own apps stay on the host), and set pm's libvirt plugin up with your own key. |
 | Store | `derisk-store` | Flathub's apps, sorted into categories and their sections from everything their AppStream data says (categories, additional categories, keywords, name and summary), searched, and installed, updated, opened and removed through flatpak: in the `flatpak` machine when libvirt has one, on the computer itself otherwise. The front page leads with the updates waiting, your apps' release notes and then the newest release notes on Flathub. |
 | Android | `derisk-android` | A person's own virtual Pixel, and its apps each opened as a window of their own (`org.derisk.android`). The Pixel itself is the OS's: LosOS's `android-app-support` downloads Google's Android Emulator and Android with Google Play, makes a Pixel 10 Pro of them, runs it as the person's user unit and opens each app on a display of the Pixel's own through scrcpy. This crate asks it for status (`android-app-support status`) and the app list. |
 

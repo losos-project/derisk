@@ -95,8 +95,6 @@
             libgbm
             libdrm
             seatd
-            # derisk-machines talks to libvirt through its own C library.
-            libvirt
           ];
 
           # dlopen'd at run time by winit, Smithay's EGL renderer and eframe.
@@ -239,6 +237,8 @@
           checks =
             variantChecks
             // {
+              # No source file passes 200 lines (tools/check-lines).
+              line-limit = import ./tools/check-lines { inherit pkgs self; };
               fmt = craneLib.cargoFmt {
                 inherit (commonArgs) src pname version;
                 cargoExtraArgs = "--all";
@@ -251,6 +251,7 @@
             inputsFrom = [ releaseDeps ];
             packages = with pkgs; [
               rust-analyzer
+              bun # tools/check-lines
               python3 # scripts/showcase.py
               # Nested sessions launch these; the DRM/udev backend links the rest.
               foot
