@@ -354,9 +354,7 @@ fn backend_protocol_round_trips() {
         })
     );
     assert_eq!(
-        install::parse_event(
-            "{\"event\":\"hello\",\"name\":\"LosOS Desktop\",\"live\":true}"
-        ),
+        install::parse_event("{\"event\":\"hello\",\"name\":\"LosOS Desktop\",\"live\":true}"),
         Some(Event::Hello {
             name: "LosOS Desktop".into(),
             source: None,
