@@ -139,7 +139,7 @@ session registers its virtual machines the same way, as the `machines`
 source and widget, which no connection can take over. By default
 (`machines.show = false`) the machines are out of sight: the palette offers
 only the OS's own machines' apps by name, and there is no Machines app, no
-overview card and no top-bar dot. With `machines.show = true` (Settings,
+overview card and no top-bar dot. A machine the session starts for an app is shut down again once none of its windows is left (two minutes after the last closes, ten if it never drew one); machines started any other way, and every machine while `machines.show` is on, are left alone. With `machines.show = true` (Settings,
 System, "Show virtual machines") the palette offers "Start web", "Shut down
 work" and each running machine's apps ("Foot in work",
 `plugins/palette/machines`), and the overview gets a Machines card.
