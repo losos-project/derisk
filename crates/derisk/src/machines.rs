@@ -238,8 +238,17 @@ impl MachineDisplays {
     /// one's name, label and whether it runs, and the apps it has. The
     /// OS's service machines are there for their apps, such as the
     /// Flatpak machine's, marked so the plugin offers nothing else of them.
-    pub fn palette(&self) -> Value {
-        palette(&self.machines, &self.apps)
+    ///
+    /// `show` is whether the person asked to see the machines
+    /// (`machines.show`): when not, the plugin offers the apps of the OS's
+    /// own machines under their own names and nothing about the machines.
+    pub fn palette(&self, show: bool) -> Value {
+        palette(&self.machines, &self.apps, show)
+    }
+
+    /// Whether libvirt has told of any machine at all.
+    pub fn any(&self) -> bool {
+        !self.machines.is_empty()
     }
 
     /// The overview's card: how many machines run, a button starting or
@@ -385,7 +394,7 @@ fn viewer(machine: &str, socket: &std::path::Path) -> std::process::Command {
 }
 
 /// What [`MachineDisplays::palette`] says of `machines` and their `apps`.
-fn palette(machines: &[Machine], apps: &HashMap<String, Vec<GuestApp>>) -> Value {
+fn palette(machines: &[Machine], apps: &HashMap<String, Vec<GuestApp>>, show: bool) -> Value {
     let machines: Vec<Value> = machines
         .iter()
         .map(|m| {
@@ -405,7 +414,7 @@ fn palette(machines: &[Machine], apps: &HashMap<String, Vec<GuestApp>>) -> Value
             })
         })
         .collect();
-    json!({ "machines": machines })
+    json!({ "show": show, "machines": machines })
 }
 
 /// [`MachineDisplays::card`] for `machines`.
@@ -704,8 +713,8 @@ mod tests {
             ),
         ]);
         assert_eq!(
-            palette(&machines, &apps),
-            json!({"machines": [
+            palette(&machines, &apps, true),
+            json!({"show": true, "machines": [
                 {"name": "work", "label": "blue", "running": true, "screen": false, "service": false,
                  "apps": [{"id": "foot", "name": "Foot"}]},
                 {"name": "flatpak", "label": "purple", "running": false, "screen": false, "service": false,
