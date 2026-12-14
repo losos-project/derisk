@@ -433,6 +433,14 @@ $ sudo install -m644 crates/derisk/data/pam.d/derisk-fingerprint /etc/pam.d/   #
 $ sudo install -m644 crates/derisk/data/pam.d/derisk-login crates/derisk/data/pam.d/derisk-greeter /etc/pam.d/   # for the display manager
 ```
 
+## Line limit
+
+No source file may pass 200 lines, so a person can read the code without help.
+`bun tools/check-lines/check-lines.ts` (also the `line-limit` flake check) fails
+a new file over the limit and any file in `tools/check-lines/line-limit.json`
+that grows. After splitting one of those files by purpose, run it with
+`--update` to write the shorter lengths down.
+
 ## Usage
 
 ```console
