@@ -19,10 +19,7 @@ use std::{
     sync::Mutex,
 };
 
-use ashpd::zbus::{
-    self,
-    zvariant::{ObjectPath, OwnedValue, Value},
-};
+use ashpd::zbus::{self, ObjectPath, OwnedVariant, Variant};
 
 /// The backend whose access dialog is used: `$DERISK_PORTAL_ACCESS`, else
 /// the GTK backend's bus name.
@@ -171,9 +168,9 @@ async fn ask_gtk(
 ) -> zbus::Result<bool> {
     let handle = handle(token);
     let handle = ObjectPath::try_from(handle.as_str())?;
-    let mut options: HashMap<&str, Value<'_>> = HashMap::new();
-    options.insert("modal", Value::from(true));
-    options.insert("grant_label", Value::from(q.grant_label));
+    let mut options: HashMap<&str, Variant<'_>> = HashMap::new();
+    options.insert("modal", Variant::from(true));
+    options.insert("grant_label", Variant::from(q.grant_label));
     let reply = connection
         .call_method(
             Some(backend().as_str()),
@@ -191,7 +188,7 @@ async fn ask_gtk(
             ),
         )
         .await?;
-    let (response, _results): (u32, HashMap<String, OwnedValue>) = reply.body().deserialize()?;
+    let (response, _results): (u32, HashMap<String, OwnedVariant>) = reply.body().deserialize()?;
     Ok(response == 0)
 }
 
