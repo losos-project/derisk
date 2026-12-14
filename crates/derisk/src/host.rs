@@ -1667,6 +1667,15 @@ impl Session {
                 info!("{} has no action {id:?}", core.id);
                 return;
             }
+            // A GPUI app's only action is another window of itself.
+            if self.gpui.is_some() && derisk_gpui::APPS.contains(&core.id) {
+                let gpui = self.gpui.clone().unwrap_or_default();
+                self.spawn_command(
+                    core.id,
+                    &[gpui.to_string_lossy().into_owned(), core.id.to_owned()],
+                );
+                return;
+            }
             if let Ok(mut pending) = self.pending_actions.lock() {
                 pending.push((core.id.to_owned(), Pending::Action(id.to_owned())));
             }
@@ -1688,6 +1697,18 @@ impl Session {
             info!("{app} is not a core app, so it opens no file here");
             return;
         };
+        // An app ported to GPUI is its own process: hand it the file.
+        if let Some(gpui) = &self.gpui
+            && derisk_gpui::OPENS_FILES.contains(&core.id)
+        {
+            let argv = vec![
+                gpui.to_string_lossy().into_owned(),
+                core.id.to_owned(),
+                path.to_string_lossy().into_owned(),
+            ];
+            self.spawn_command(core.id, &argv);
+            return;
+        }
         if let Ok(mut pending) = self.pending_actions.lock() {
             pending.push((core.id.to_owned(), Pending::Open(path.to_owned())));
         }

@@ -8,7 +8,7 @@ use gpui::{
 use mcsapi_components_gpui::Tokens;
 use mcsapi_theme::Theme;
 
-use crate::{CALCULATOR, ThemeWatch, calculator::Calculator};
+use crate::{CALCULATOR, EDITOR, ThemeWatch, calculator::Calculator, editor::Editor};
 
 /// The desktop theme the windows draw with, beside the component [`Tokens`]
 /// derived from it: views read fonts from here.
@@ -26,6 +26,11 @@ pub(crate) fn install(theme: Theme, cx: &mut App) {
 ///
 /// Returns an error for an unknown ID without opening anything.
 pub fn run(id: &str) -> Result<(), String> {
+    run_with(id, None)
+}
+
+/// [`run`] on a file, for the apps that open one (the Text Editor).
+pub fn run_with(id: &str, path: Option<std::path::PathBuf>) -> Result<(), String> {
     if !crate::APPS.contains(&id) {
         return Err(format!(
             "no GPUI app {id}; known: {}",
@@ -53,6 +58,7 @@ pub fn run(id: &str) -> Result<(), String> {
             .detach();
             let (title, width, height) = match id.as_str() {
                 CALCULATOR => ("Calculator", 640.0, 480.0),
+                EDITOR => ("Text Editor", 900.0, 640.0),
                 _ => unreachable!("checked against APPS above"),
             };
             let bounds = Bounds::centered(None, size(px(width), px(height)), cx);
@@ -67,9 +73,17 @@ pub fn run(id: &str) -> Result<(), String> {
                 app_id: Some(id.clone()),
                 ..Default::default()
             };
-            let opened = cx.open_window(options, |window, cx| {
-                cx.new(|cx| Calculator::new(window, cx))
-            });
+            let opened = if id == EDITOR {
+                cx.open_window(options, |window, cx| {
+                    cx.new(|cx| Editor::new(path.clone(), window, cx))
+                })
+                .map(|_| ())
+            } else {
+                cx.open_window(options, |window, cx| {
+                    cx.new(|cx| Calculator::new(window, cx))
+                })
+                .map(|_| ())
+            };
             if let Err(error) = opened {
                 tracing::error!("opening the {title} window: {error}");
                 cx.quit();

@@ -166,19 +166,30 @@ impl Document {
 pub struct EditorApp {
     /// The open document.
     pub document: Document,
-    location: String,
-    find: String,
-    replace: String,
-    show_find: bool,
-    cursor: usize,
-    status: Option<String>,
-    error: Option<Error>,
-    confirm_discard: Option<Pending>,
+    /// The location field: where Save writes and Open reads.
+    pub location: String,
+    /// The text Find looks for.
+    pub find: String,
+    /// What Replace all puts in its place.
+    pub replace: String,
+    /// Whether the find bar is open.
+    pub show_find: bool,
+    /// The cursor's character index into the text.
+    pub cursor: usize,
+    /// The latest status message.
+    pub status: Option<String>,
+    /// The error being shown, which has its own dialog.
+    pub error: Option<Error>,
+    /// What waits on the answer to "Discard changes?".
+    pub confirm_discard: Option<Pending>,
 }
 
+/// What the editor does once unsaved changes are given up.
 #[derive(Clone, Debug)]
-enum Pending {
+pub enum Pending {
+    /// Start an untitled document.
     New,
+    /// Open this file.
     Open(PathBuf),
 }
 
@@ -250,7 +261,8 @@ impl EditorApp {
         }
     }
 
-    fn run(&mut self, pending: Pending) {
+    /// Does `pending`, or asks first when the document has unsaved changes.
+    pub fn request(&mut self, pending: Pending) {
         if self.document.is_dirty() && self.confirm_discard.is_none() {
             self.confirm_discard = Some(pending);
             return;
@@ -275,7 +287,7 @@ impl EditorApp {
 
     /// Whether Save has something to do: changes, or a location other
     /// than the open file's.
-    fn can_save(&self) -> bool {
+    pub fn can_save(&self) -> bool {
         let location = self.location.trim();
         self.document.is_dirty()
             || (!location.is_empty() && self.document.path() != Some(Path::new(location)))
@@ -317,7 +329,7 @@ impl EditorApp {
             }
         });
         if let Some(pending) = pending {
-            self.run(pending);
+            self.request(pending);
         }
         ui.horizontal(|ui| {
             ui.label("Location");
@@ -361,7 +373,7 @@ impl EditorApp {
             });
         ui.add_space(4.0);
         match answer {
-            Some(true) => self.run(pending),
+            Some(true) => self.request(pending),
             Some(false) => self.confirm_discard = None,
             None => {}
         }

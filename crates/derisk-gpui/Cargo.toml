@@ -9,6 +9,7 @@ repository.workspace = true
 
 [dependencies]
 derisk-calculator.workspace = true
+derisk-editor.workspace = true
 derisk-settings.workspace = true
 mcsapi-theme.workspace = true
 gpui = { workspace = true, optional = true }
