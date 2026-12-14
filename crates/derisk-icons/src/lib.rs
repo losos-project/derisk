@@ -283,12 +283,9 @@ pub fn load(path: &Path, size: u32) -> Option<ColorImage> {
     }
     let bytes = fs::read(path).ok()?;
     if path.extension().is_some_and(|e| e == "svg") {
-        let tree = resvg::usvg::Tree::from_data(
-            &bytes,
-            &resvg::usvg::Options::default(),
-            &resvg::usvg::Resolvers::default(),
-        )
-        .ok()?;
+        let options = resvg::usvg::Options::default();
+        let resolvers = resvg::usvg::Resolvers::default();
+        let tree = resvg::usvg::Tree::from_data(&bytes, &options, &resolvers).ok()?;
         let s = tree.size();
         let scale = size as f32 / s.width().max(s.height());
         let w = ((s.width() * scale).round() as u32).max(1);

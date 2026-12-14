@@ -700,17 +700,20 @@ impl Server for Http {
     fn pull(&mut self, model: &str, progress: &mut dyn FnMut(f32)) -> Result<(), String> {
         use std::io::BufRead;
 
+        // A 4xx carries Ollama's explanation in its body, so a status is not
+        // an error here.
         let agent: ureq::Agent = ureq::Agent::config_builder()
             .timeout_connect(Some(std::time::Duration::from_secs(30)))
-            // Ollama says what went wrong in the body of a 4xx, so the
-            // status is looked at here, not turned into an error.
             .http_status_as_error(false)
             .build()
             .into();
-        let mut response = agent
-            .post(format!("{}/api/pull", self.url))
+        let mut response = match agent
+            .post(&format!("{}/api/pull", self.url))
             .send_json(json!({"model": model, "stream": true}))
-            .map_err(|e| self.unreachable(&e))?;
+        {
+            Ok(r) => r,
+            Err(e) => return Err(self.unreachable(&e)),
+        };
         if !response.status().is_success() {
             let body = response.body_mut().read_to_string().unwrap_or_default();
             return Err(format!(
