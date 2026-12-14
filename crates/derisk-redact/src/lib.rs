@@ -215,8 +215,11 @@ pub fn black_out(width: u32, height: u32, rgba: &mut [u8], report: &Report) {
         let bottom = (rect.y + rect.height).min(height) as usize;
         for y in rect.y as usize..bottom {
             let row = y * width as usize * 4;
-            for px in rgba[row + rect.x as usize * 4..row + right * 4].chunks_exact_mut(4) {
-                px.copy_from_slice(&[0, 0, 0, 255]);
+            for px in rgba[row + rect.x as usize * 4..row + right * 4]
+                .as_chunks_mut::<4>()
+                .0
+            {
+                *px = [0, 0, 0, 255];
             }
         }
     }

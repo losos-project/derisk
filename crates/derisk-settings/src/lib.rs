@@ -453,7 +453,7 @@ impl SettingsApp {
             return bluetooth::page(ui, &mut self.bluetooth, theme);
         }
         if self.page == Page::System {
-            return system::page(ui, &mut self.system, theme);
+            return system::page(ui, &mut self.system, &mut s.machines, theme);
         }
         if self.page == Page::Backups {
             return backup::page(ui, &mut self.backup, theme);
