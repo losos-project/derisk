@@ -1950,9 +1950,11 @@ dependencies = [
  "derisk-install",
  "derisk-login",
  "derisk-machines",
+ "derisk-motion",
  "derisk-plugin",
  "derisk-redact",
  "derisk-settings",
+ "derisk-time",
  "image",
  "libc",
  "mcsapi",
@@ -2216,6 +2218,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "derisk-motion"
+version = "0.1.0"
+
+[[package]]
 name = "derisk-palette-sdk"
 version = "0.1.0"
 dependencies = [
@@ -2329,6 +2335,13 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "winit",
+]
+
+[[package]]
+name = "derisk-time"
+version = "0.1.0"
+dependencies = [
+ "serde",
 ]
 
 [[package]]

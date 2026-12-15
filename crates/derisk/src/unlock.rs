@@ -9,9 +9,10 @@ use std::{
 };
 
 use derisk::greetd::{Request, Response};
+use derisk_login::worker::spawn_worker;
 use tracing::warn;
 
-use crate::{greeter::spawn_worker, pam};
+use crate::pam;
 
 /// One running conversation. Dropping it kills the process, which is how a
 /// conversation PAM is still blocked in (a reader waiting for a finger) is
