@@ -32,6 +32,7 @@ mcsapi-components = { git = "https://github.com/dasmatus/mcsapi" }
 mcsapi-components-gpui = { git = "https://github.com/dasmatus/mcsapi" }
 mcsapi-compositor = { git = "https://github.com/dasmatus/mcsapi" }
 mcsapi-hardened-malloc = { git = "https://github.com/dasmatus/mcsapi" }
+derisk-bar = { path = "crates/derisk-bar", version = "0.1.0" }
 derisk-desktop = { path = "crates/derisk-desktop", version = "0.1.0" }
 derisk-geom = { path = "crates/derisk-geom", version = "0.1.0" }
 derisk-frame = { path = "crates/derisk-frame", version = "0.1.0" }

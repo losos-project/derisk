@@ -8,6 +8,7 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+derisk-bar.workspace = true
 derisk-calculator.workspace = true
 derisk-editor.workspace = true
 derisk-files.workspace = true
@@ -22,6 +23,7 @@ gpui_platform = { workspace = true, optional = true }
 image = { version = "0.25.10", default-features = false, features = ["png"], optional = true }
 mcsapi-components-gpui = { workspace = true, optional = true }
 mcsapi-ui.workspace = true
+serde_json.workspace = true
 tracing.workspace = true
 # Only the `derisk-gpui` binary installs a subscriber and prints reports.
 tracing-subscriber = { workspace = true, optional = true }
