@@ -7,6 +7,7 @@ mod bars;
 mod controls;
 mod dial;
 mod field;
+mod field_kind;
 mod fields;
 mod pages;
 mod render;
@@ -19,7 +20,9 @@ use gpui::{Context, Window};
 
 use derisk_settings::bluetooth::state::BluetoothUi;
 use fields::Fields;
-use pages::{NetworkState, PowerModes};
+#[cfg(not(target_family = "wasm"))]
+use pages::NetworkState;
+use pages::PowerModes;
 use sections::Work;
 use thumbs::Thumbs;
 
@@ -31,6 +34,7 @@ pub struct SettingsWindow {
     power_modes: PowerModes,
     fields: Fields,
     thumbs: Thumbs,
+    #[cfg(not(target_family = "wasm"))]
     network: NetworkState,
     bluetooth: BluetoothUi,
     work: Work,
@@ -83,6 +87,7 @@ impl SettingsWindow {
             power_modes: PowerModes::default(),
             fields: Fields::default(),
             thumbs: Thumbs::default(),
+            #[cfg(not(target_family = "wasm"))]
             network: NetworkState::default(),
             bluetooth: BluetoothUi::default(),
             work: Work::default(),

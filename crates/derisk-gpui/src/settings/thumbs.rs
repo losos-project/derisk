@@ -27,7 +27,8 @@ impl Thumbs {
     /// The picture GPUI draws, which wants its pixels blue first.
     fn render(thumb: Thumbnail) -> Option<Thumb> {
         let mut bgra = thumb.rgba;
-        for pixel in bgra.as_chunks_mut::<4>().0 {
+        let (pixels, _) = bgra.as_chunks_mut::<4>();
+        for pixel in pixels {
             pixel.swap(0, 2);
         }
         let [width, height] = thumb.size;
