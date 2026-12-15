@@ -3,9 +3,12 @@
 mod about;
 mod appearance;
 mod assistant;
+mod bluetooth;
 mod desktop;
 mod input;
 mod motion;
+mod network;
+mod network_sections;
 mod notifications;
 mod power;
 mod preview;
@@ -17,6 +20,7 @@ mod wallpaper_files;
 use derisk_settings::Page;
 use gpui::{AnyElement, Context, IntoElement};
 
+pub(super) use network::NetworkState;
 pub(super) use power::PowerModes;
 
 use super::SettingsWindow;
@@ -34,11 +38,11 @@ impl SettingsWindow {
             Page::Power => self.power(cx),
             Page::Wallpaper => self.wallpaper(cx),
             Page::Assistant => self.assistant(cx),
+            Page::Network => self.network(cx),
+            Page::Bluetooth => self.bluetooth(cx),
             Page::Shortcuts => self.shortcuts(cx),
             Page::About => self.about(cx),
-            Page::Network
-            | Page::Bluetooth
-            | Page::Privacy
+            Page::Privacy
             | Page::SignIn
             | Page::Users
             | Page::Backups

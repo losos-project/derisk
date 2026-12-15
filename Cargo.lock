@@ -2122,6 +2122,7 @@ dependencies = [
  "derisk-calculator",
  "derisk-editor",
  "derisk-files",
+ "derisk-install",
  "derisk-monitor",
  "derisk-settings",
  "derisk-sys",
