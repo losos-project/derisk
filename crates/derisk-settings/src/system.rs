@@ -29,13 +29,15 @@
 //! Everything runs on a worker thread: the security service is started on
 //! demand by the bus, and that takes a moment.
 
-use std::{
-    process::{Command, Stdio},
-    sync::mpsc,
-};
+use std::process::{Command, Stdio};
 
 use mcsapi_ui::{Theme, egui};
+
+mod actions;
+pub mod state;
+
 use serde_json::Value;
+use state::SystemUi;
 
 /// One check from the security report.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -261,122 +263,6 @@ fn stdout(argv: &[&str]) -> Result<String, String> {
     }
 }
 
-#[derive(Clone, Debug)]
-struct Snapshot {
-    /// `None` when this system has no cadence to choose.
-    cadence: Option<&'static str>,
-    /// `None` when this system has no security service.
-    report: Option<Vec<Check>>,
-    /// `None` when this system cannot set up Secure Boot.
-    secure_boot: Option<SecureBoot>,
-    reset: Reset,
-}
-
-fn read() -> Snapshot {
-    Snapshot {
-        cadence: stdout(&CADENCE_ARGV).ok().and_then(|o| parse_cadence(&o)),
-        report: stdout(&REPORT_ARGV).ok().and_then(|j| parse_report(&j)),
-        secure_boot: stdout(&SECURE_BOOT_ARGV)
-            .ok()
-            .and_then(|j| parse_secure_boot(&j)),
-        reset: parse_reset(
-            &varlink("CanRequestFactoryReset"),
-            &varlink("GetFactoryResetMode"),
-        ),
-    }
-}
-
-/// The page's state.
-#[derive(Debug, Default)]
-pub(crate) struct SystemUi {
-    snapshot: Option<Snapshot>,
-    reading: Option<mpsc::Receiver<Snapshot>>,
-    /// The reset's confirmation is showing.
-    confirm: bool,
-    resetting: Option<mpsc::Receiver<Result<String, String>>>,
-    error: Option<String>,
-    /// The cadence being switched to, while polkit asks and the unit runs.
-    switching: Option<(&'static str, mpsc::Receiver<Result<String, String>>)>,
-    cadence_error: Option<String>,
-    /// A Secure Boot step running: enrolling, cancelling or restarting.
-    securing: Option<mpsc::Receiver<Result<String, String>>>,
-    secure_error: Option<String>,
-}
-
-impl SystemUi {
-    fn refresh(&mut self) {
-        let (tx, rx) = mpsc::channel();
-        derisk_sys::thread::detach(move || {
-            let _ = tx.send(read());
-        });
-        self.reading = Some(rx);
-    }
-
-    fn reset(&mut self) {
-        let (tx, rx) = mpsc::channel();
-        derisk_sys::thread::detach(move || {
-            let _ = tx.send(stdout(&RESET_ARGV));
-        });
-        self.error = None;
-        self.resetting = Some(rx);
-    }
-
-    fn switch(&mut self, cadence: &'static str) {
-        let (tx, rx) = mpsc::channel();
-        derisk_sys::thread::detach(move || {
-            let argv = set_cadence_argv(cadence);
-            let argv: Vec<&str> = argv.iter().map(String::as_str).collect();
-            let _ = tx.send(stdout(&argv));
-        });
-        self.cadence_error = None;
-        self.switching = Some((cadence, rx));
-    }
-
-    fn secure(&mut self, argv: &'static [&'static str]) {
-        let (tx, rx) = mpsc::channel();
-        derisk_sys::thread::detach(move || {
-            let _ = tx.send(stdout(argv));
-        });
-        self.secure_error = None;
-        self.securing = Some(rx);
-    }
-
-    fn poll(&mut self) {
-        if let Some(rx) = &self.securing
-            && let Ok(done) = rx.try_recv()
-        {
-            // Read back: the request is shim's variables, not this page's.
-            self.secure_error = done.err();
-            self.securing = None;
-            self.refresh();
-        }
-        if let Some((_, rx)) = &self.switching
-            && let Ok(done) = rx.try_recv()
-        {
-            // Read back rather than assumed: the file is what updates use.
-            self.cadence_error = done.err();
-            self.switching = None;
-            self.refresh();
-        }
-        if let Some(rx) = &self.reading
-            && let Ok(snapshot) = rx.try_recv()
-        {
-            self.snapshot = Some(snapshot);
-            self.reading = None;
-        }
-        if let Some(rx) = &self.resetting
-            && let Ok(done) = rx.try_recv()
-        {
-            // On success the machine is restarting; refreshing shows the
-            // reset as pending until it does.
-            self.error = done.err();
-            self.resetting = None;
-            self.confirm = false;
-            self.refresh();
-        }
-    }
-}
-
 fn hint(ui: &mut egui::Ui, text: &str) {
     ui.label(crate::layout::note(
         &mcsapi_components::Tokens::current(ui.ctx()),
@@ -386,10 +272,15 @@ fn hint(ui: &mut egui::Ui, text: &str) {
 
 const RED: egui::Color32 = egui::Color32::from_rgb(248, 113, 113);
 
+/// Opens the documentation of how Secure Boot works on LosOS.
+pub fn open_secure_boot_docs() {
+    let _ = mcsapi_ui::Docs::from_env().open(&mcsapi_ui::DocLink::new("secure-boot"));
+}
+
 /// What MokManager shows, step by step, once a request is waiting. Its
 /// menus are in English whatever the desktop's language, so the names are
 /// quoted as it shows them.
-fn mok_steps(code: &str) -> [String; 4] {
+pub fn mok_steps(code: &str) -> [String; 4] {
     [
         "Restart this machine.".into(),
         "A blue screen says \"Press any key to perform MOK management\". Press any key.".into(),

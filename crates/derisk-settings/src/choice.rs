@@ -501,10 +501,9 @@ impl ChoiceUi {
         shuffle(&mut self.browsers, seed());
     }
 
-    /// Starts installing `flathub` from Flathub: system-wide first, which
-    /// the OS allows its administrators, then for this user alone from the
-    /// app's flatpakref, which needs no configured remote.
-    fn install(&mut self, flathub: &'static str, user: bool) {
+    /// Starts installing `flathub` from Flathub: system-wide first, then for
+    /// this user alone from the app's flatpakref (no remote needed).
+    pub fn install(&mut self, flathub: &'static str, user: bool) {
         let program = derisk_sys::env::var_os("DERISK_FLATPAK").unwrap_or_else(|| "flatpak".into());
         let mut command = Command::new(program);
         command.args(["install", "--noninteractive", "-y"]);
@@ -561,7 +560,8 @@ impl ChoiceUi {
         None
     }
 
-    fn installing(&self) -> Option<&'static str> {
+    /// The Flathub ID being installed.
+    pub fn installing(&self) -> Option<&'static str> {
         self.install.as_ref().map(|i| i.flathub)
     }
 }

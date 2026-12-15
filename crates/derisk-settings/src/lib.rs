@@ -206,7 +206,7 @@ pub struct SettingsApp {
     network: network::NetworkUi,
     bluetooth: bluetooth::state::BluetoothUi,
     profiles: profiles::ProfilesUi,
-    system: system::SystemUi,
+    system: system::state::SystemUi,
     backup: backup::state::BackupUi,
     /// Theme IDs offered on the Appearance page, read once when opened.
     themes: Vec<String>,
@@ -314,7 +314,7 @@ impl SettingsApp {
             network: network::NetworkUi::default(),
             bluetooth: bluetooth::state::BluetoothUi::default(),
             profiles: profiles::ProfilesUi::default(),
-            system: system::SystemUi::default(),
+            system: system::state::SystemUi::default(),
             backup: backup::state::BackupUi::default(),
             saved,
             page: Page::default(),
