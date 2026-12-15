@@ -120,3 +120,10 @@ impl SettingsApp {
         &mut self.signin
     }
 }
+
+impl SettingsApp {
+    /// The Users page's state.
+    pub fn users_ui(&mut self) -> &mut crate::users::state::UsersUi {
+        &mut self.users
+    }
+}

@@ -23,6 +23,9 @@ mod signin;
 mod signin_codes;
 mod signin_keys;
 mod top_bar;
+mod users;
+mod users_add;
+mod users_details;
 mod wallpaper;
 mod wallpaper_files;
 
@@ -53,7 +56,8 @@ impl SettingsWindow {
             Page::About => self.about(cx),
             Page::Privacy => self.privacy(cx),
             Page::SignIn => self.signin(cx),
-            Page::Users | Page::Backups | Page::DefaultApps | Page::System => {
+            Page::Users => self.users(cx),
+            Page::Backups | Page::DefaultApps | Page::System => {
                 Frame::empty(cx, "Not here yet", "This page is not drawn yet.").into_any_element()
             }
         }
