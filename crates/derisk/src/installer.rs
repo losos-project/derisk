@@ -658,7 +658,7 @@ pub fn run(backend: Vec<String>, size: (i32, i32)) -> Result {
     if backend.is_empty() {
         return Err("derisk installer needs the backend's command after `--`".into());
     }
-    if let Some(done) = crate::greeter::bare::flow("installer", &[], &backend, Some(size)) {
+    if let Some(done) = crate::greeter::bare::flow("installer", &[], &backend, Some(size), None) {
         return done;
     }
     let installer = Installer {

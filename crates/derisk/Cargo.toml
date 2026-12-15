@@ -16,6 +16,7 @@ derisk-login.workspace = true
 derisk-motion.workspace = true
 derisk-installer.workspace = true
 derisk-report.workspace = true
+derisk-setup.workspace = true
 derisk-time.workspace = true
 # The labels of the virtual machines windows come from, and on the host the
 # sockets and gate that bring their windows here.

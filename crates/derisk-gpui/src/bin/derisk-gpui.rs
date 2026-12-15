@@ -48,6 +48,17 @@ fn main() -> miette::Result<()> {
         let backend: Vec<String> = args.skip(1).skip_while(|arg| arg != "--").skip(1).collect();
         return derisk_gpui::installer::run(&backend).map_err(|error| miette::miette!("{error}"));
     }
+    if args.peek().map(String::as_str) == Some("setup") {
+        let rest: Vec<String> = args.skip(1).collect();
+        let dry_run = rest.iter().any(|arg| arg == "--dry-run");
+        let keymap = rest
+            .iter()
+            .position(|arg| arg == "--keymap-socket")
+            .and_then(|i| rest.get(i + 1))
+            .map(std::path::PathBuf::from);
+        derisk_gpui::setup::run(dry_run, keymap);
+        return Ok(());
+    }
     if args.peek().map(String::as_str) == Some("pick") {
         let pick = derisk_gpui::pick::Pick::from_args(args.skip(1)).map_err(AskUsage)?;
         // The portal reads the answer from stdout and whether there is one

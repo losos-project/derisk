@@ -10,6 +10,8 @@
 //! be loaded the page judges nothing and homed's refusal still comes back
 //! as a failure.
 
+#![allow(unsafe_code)]
+
 use std::ffi::{CStr, CString, c_char, c_int, c_void};
 
 /// libpwquality's `PWQ_SETTING_DICT_PATH`.

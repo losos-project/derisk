@@ -7,7 +7,16 @@
 //! and never placed, so it is never drawn and never focused.
 
 use mcsapi::{WindowId, widgets::Theme};
-use mcsapi_compositor::{self as compositor, Compositor, Placement, Role, RuntimeClient};
+use std::{
+    io::{BufRead, BufReader},
+    os::unix::{fs::PermissionsExt, net::UnixListener},
+    path::{Path, PathBuf},
+    thread,
+};
+
+use mcsapi_compositor::{
+    self as compositor, Command, Compositor, Placement, Remote, Role, RuntimeClient,
+};
 
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
@@ -15,6 +24,7 @@ type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 #[derive(Debug, Default)]
 struct Bare {
     next_window: u64,
+    commands: Vec<Command>,
 }
 
 impl compositor::Shell for Bare {
@@ -43,11 +53,20 @@ impl compositor::Shell for Bare {
     fn needs_frame(&mut self) -> bool {
         false
     }
+
+    fn take_commands(&mut self) -> Vec<Command> {
+        std::mem::take(&mut self.commands)
+    }
 }
 
 /// Runs `argv` as the only thing on the screen, an overlay over the whole
 /// output, until it exits.
-pub fn run(title: &str, argv: Vec<String>, size: Option<(i32, i32)>) -> Result {
+pub fn run(
+    title: &str,
+    argv: Vec<String>,
+    size: Option<(i32, i32)>,
+    keymap: Option<&Path>,
+) -> Result {
     let client = RuntimeClient::new(argv, Role::Overlay).ends_session(true);
     let mut compositor = Compositor::new(Bare::default())
         .title(title)
@@ -56,8 +75,54 @@ pub fn run(title: &str, argv: Vec<String>, size: Option<(i32, i32)>) -> Result {
     if let Some((width, height)) = size {
         compositor = compositor.size(width, height);
     }
-    compositor.run()?;
+    let served = keymap
+        .map(|path| serve_keymaps(path, compositor.remote()))
+        .transpose();
+    let ended = compositor.run();
+    if let Some(path) = keymap {
+        let _ = std::fs::remove_file(path);
+    }
+    served?;
+    ended?;
     Ok(())
+}
+
+/// Listens at `path` for the setup's client to say which keyboard layout to
+/// type in, a line each, and switches the seat to it: a client cannot change
+/// the compositor's keymap, and the layout picked is tried straight away.
+fn serve_keymaps(path: &Path, remote: Remote<Bare>) -> std::io::Result<()> {
+    let _ = std::fs::remove_file(path);
+    let listener = UnixListener::bind(path)?;
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600))?;
+    thread::spawn(move || {
+        for stream in listener.incoming().flatten() {
+            for layout in BufReader::new(stream)
+                .lines()
+                .map_while(std::result::Result::ok)
+            {
+                remote.run(move |bare| {
+                    bare.commands.push(Command::Keymap {
+                        layout,
+                        variant: String::new(),
+                        options: String::new(),
+                    });
+                });
+            }
+        }
+    });
+    Ok(())
+}
+
+/// Where the setup's keymap socket goes: `/run` for root, which `derisk
+/// setup` is, and the temporary directory elsewhere.
+pub fn keymap_socket() -> PathBuf {
+    let run = Path::new("/run");
+    let dir = if std::fs::metadata(run).is_ok_and(|m| !m.permissions().readonly()) {
+        run.to_path_buf()
+    } else {
+        std::env::temp_dir()
+    };
+    dir.join(format!("derisk-setup-keymap-{}.sock", std::process::id()))
 }
 
 /// `derisk-gpui`, when it is installed beside this executable.
@@ -98,13 +163,20 @@ pub fn flow(
     flags: &[String],
     command: &[String],
     size: Option<(i32, i32)>,
+    keymap: Option<&Path>,
 ) -> Option<Result> {
     let gpui = client_for_flow()?;
     let mut argv = vec![gpui.to_string_lossy().into_owned(), subcommand.to_owned()];
     argv.extend(flags.iter().cloned());
+    if let Some(path) = keymap {
+        argv.extend([
+            "--keymap-socket".to_owned(),
+            path.to_string_lossy().into_owned(),
+        ]);
+    }
     if !command.is_empty() {
         argv.push("--".to_owned());
         argv.extend(command.iter().cloned());
     }
-    Some(run(&format!("derisk {subcommand}"), argv, size))
+    Some(run(&format!("derisk {subcommand}"), argv, size, keymap))
 }

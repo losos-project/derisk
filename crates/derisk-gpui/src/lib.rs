@@ -74,6 +74,8 @@ pub mod theme;
 #[cfg(feature = "gpui")]
 mod view;
 #[cfg(feature = "gpui")]
+pub mod setup;
+#[cfg(feature = "gpui")]
 pub mod wizard;
 
 pub use program::Program;
