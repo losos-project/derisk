@@ -1573,7 +1573,7 @@ impl Session {
     /// that is installed, any other core app in-process.
     fn launch(&mut self, app: &str) {
         let id = derisk_apps::find(app).map(|core| core.id);
-        if id.is_some_and(|id| self.spawn_gpui(id, None)) {
+        if id.is_some_and(|id| self.spawn_gpui(id, None, None)) {
             return;
         }
         // Hidden machines mean no way to the Machines app: not by shortcut,
@@ -1665,8 +1665,8 @@ impl Session {
                 info!("{} has no action {id:?}", core.id);
                 return;
             }
-            // A GPUI app's only action is another window of itself.
-            if self.spawn_gpui(core.id, None) {
+            // A GPUI app's action is another window, or the Store's page.
+            if self.spawn_gpui(core.id, None, Some(id)) {
                 return;
             }
             if let Ok(mut pending) = self.pending_actions.lock() {
@@ -1691,7 +1691,7 @@ impl Session {
             return;
         };
         // An app ported to GPUI is its own process: hand it the file.
-        if self.spawn_gpui(core.id, Some(path)) {
+        if self.spawn_gpui(core.id, Some(path), None) {
             return;
         }
         if let Ok(mut pending) = self.pending_actions.lock() {

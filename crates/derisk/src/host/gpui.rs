@@ -5,11 +5,16 @@ use std::path::Path;
 use super::Session;
 
 impl Session {
-    /// Opens `id` as a `derisk-gpui` window, on `path` when given, and says
-    /// whether it did. It does not when `derisk-gpui` is not installed or the
+    /// Opens `id` as a `derisk-gpui` window, on `path` when given and for
+    /// the desktop `action` when given, and says whether it did. It does not when `derisk-gpui` is not installed or the
     /// app is not ported (or takes no path), so the caller falls back to the
     /// in-process app.
-    pub(super) fn spawn_gpui(&mut self, id: &str, path: Option<&Path>) -> bool {
+    pub(super) fn spawn_gpui(
+        &mut self,
+        id: &str,
+        path: Option<&Path>,
+        action: Option<&str>,
+    ) -> bool {
         let Some(gpui) = self.gpui.clone() else {
             return false;
         };
@@ -20,6 +25,11 @@ impl Session {
         }
         let mut argv = vec![gpui.to_string_lossy().into_owned(), id.to_owned()];
         argv.extend(path.map(|path| path.to_string_lossy().into_owned()));
+        argv.extend(
+            action
+                .into_iter()
+                .flat_map(|action| ["--action".to_owned(), action.to_owned()]),
+        );
         self.spawn_command(id, &argv);
         true
     }

@@ -46,10 +46,12 @@ pub mod pick;
 pub mod program;
 #[cfg(feature = "gpui")]
 mod run;
+#[cfg(feature = "gpui")]
+pub mod store;
 
 pub use program::Program;
 #[cfg(feature = "gpui")]
-pub use run::{run, run_with};
+pub use run::{Opening, run, run_with};
 
 /// Follows the theme chosen in the settings file.
 #[derive(Debug)]

@@ -1382,7 +1382,7 @@ fn release(ui: &mut egui::Ui, release: &crate::appstream::Release, at_most: usiz
 
 /// What an AppStream `<url type>` is called on an app's page, for the ones
 /// worth a link.
-fn link_name(kind: &str) -> Option<&'static str> {
+pub fn link_name(kind: &str) -> Option<&'static str> {
     Some(match kind {
         "homepage" => "Website",
         "bugtracker" => "Report a problem",
@@ -1398,7 +1398,7 @@ fn link_name(kind: &str) -> Option<&'static str> {
 }
 
 /// Opens a link in the person's browser.
-fn open_link(url: &str) {
+pub fn open_link(url: &str) {
     #[cfg(not(target_arch = "wasm32"))]
     if let Err(error) = std::process::Command::new("xdg-open")
         .arg(url)
@@ -1414,7 +1414,7 @@ fn open_link(url: &str) {
 }
 
 /// Seconds since 1970, now.
-fn now() -> i64 {
+pub fn now() -> i64 {
     derisk_sys::time::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_secs() as i64)

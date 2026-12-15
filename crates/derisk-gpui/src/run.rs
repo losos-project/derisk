@@ -20,21 +20,31 @@ pub(crate) fn install(theme: Theme, cx: &mut App) {
     cx.refresh_windows();
 }
 
+/// What an app is opened on: the file it takes, and the desktop action it
+/// was started for, such as the Store's `installed`.
+#[derive(Clone, Debug, Default)]
+pub struct Opening {
+    /// The file or folder, for the apps that open one.
+    pub path: Option<std::path::PathBuf>,
+    /// The `.desktop` action, for the apps that have one.
+    pub action: Option<String>,
+}
+
 /// Runs the app `id` (one of the [`Program`]s) until its window closes.
 ///
 /// # Errors
 ///
 /// Returns an error for an unknown ID without opening anything.
 pub fn run(id: &str) -> Result<(), String> {
-    run_with(id, None)
+    run_with(id, Opening::default())
 }
 
-/// [`run`] on a file, for the apps that open one (the Text Editor).
+/// [`run`] on what the app is `opening`.
 ///
 /// # Errors
 ///
 /// Returns an error for an unknown ID without opening anything.
-pub fn run_with(id: &str, path: Option<std::path::PathBuf>) -> Result<(), String> {
+pub fn run_with(id: &str, opening: Opening) -> Result<(), String> {
     let Some(program) = Program::from_id(id) else {
         return Err(format!("no GPUI app {id}; known: {}", Program::list()));
     };
@@ -70,7 +80,7 @@ pub fn run_with(id: &str, path: Option<std::path::PathBuf>) -> Result<(), String
                 app_id: Some(program.id().to_owned()),
                 ..Default::default()
             };
-            let opened = program.open(options, path.clone(), cx);
+            let opened = program.open(options, opening.clone(), cx);
             if let Err(error) = opened {
                 tracing::error!("opening the {title} window: {error}");
                 cx.quit();
@@ -83,17 +93,16 @@ pub fn run_with(id: &str, path: Option<std::path::PathBuf>) -> Result<(), String
 }
 
 impl Program {
-    /// Opens this program's window with `options`, on `path` for the
-    /// programs that take one.
-    fn open(
-        self,
-        options: WindowOptions,
-        path: Option<std::path::PathBuf>,
-        cx: &mut App,
-    ) -> gpui::Result<()> {
+    /// Opens this program's window with `options`, on what it is
+    /// `opening` for the programs that take something.
+    fn open(self, options: WindowOptions, opening: Opening, cx: &mut App) -> gpui::Result<()> {
         use gpui::AppContext as _;
 
-        use crate::{calculator::Calculator, editor::Editor, files::Files, monitor::Monitor};
+        let Opening { path, action } = opening;
+
+        use crate::{
+            calculator::Calculator, editor::Editor, files::Files, monitor::Monitor, store::Store,
+        };
         match self {
             Self::Editor => cx
                 .open_window(options, |window, cx| {
@@ -103,6 +112,11 @@ impl Program {
             Self::Files => cx
                 .open_window(options, |window, cx| {
                     cx.new(|cx| Files::new(path, window, cx))
+                })
+                .map(drop),
+            Self::Store => cx
+                .open_window(options, |window, cx| {
+                    cx.new(|cx| Store::new(path, action.as_deref(), window, cx))
                 })
                 .map(drop),
             Self::Monitor => cx
