@@ -54,6 +54,8 @@ pub mod frame;
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub mod greeter;
 #[cfg(feature = "gpui")]
+pub mod installer;
+#[cfg(feature = "gpui")]
 pub mod login;
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub mod machines;
@@ -71,6 +73,8 @@ pub mod store;
 pub mod theme;
 #[cfg(feature = "gpui")]
 mod view;
+#[cfg(feature = "gpui")]
+pub mod wizard;
 
 pub use program::Program;
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]

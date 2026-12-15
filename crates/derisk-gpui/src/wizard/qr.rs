@@ -1,0 +1,32 @@
+//! A QR code, for a key or an address to read from another device.
+
+use gpui::{Bounds, IntoElement, Styled, canvas, fill, point, px, rgb, size};
+use qrcode::{Color, QrCode};
+
+/// `code` drawn `side` pixels wide: dark modules on white, with the quiet
+/// zone scanners need, whatever the theme.
+pub fn qr(code: &QrCode, side: f32) -> impl IntoElement {
+    let width = code.width();
+    let modules = code.to_colors();
+    // A quiet zone of one module each side keeps phone cameras happy.
+    let unit = side / (width + 2) as f32;
+    canvas(
+        |_, _, _| (),
+        move |bounds, (), window, _| {
+            window.paint_quad(fill(bounds, rgb(0x00ff_ffff)));
+            for (i, module) in modules.iter().enumerate() {
+                if *module != Color::Dark {
+                    continue;
+                }
+                let (x, y) = ((i % width) as f32 + 1.0, (i / width) as f32 + 1.0);
+                let cell = Bounds::new(
+                    bounds.origin + point(px(x * unit), px(y * unit)),
+                    size(px(unit), px(unit)),
+                );
+                window.paint_quad(fill(cell, rgb(0x0000_0000)));
+            }
+        },
+    )
+    .w(px(side))
+    .h(px(side))
+}

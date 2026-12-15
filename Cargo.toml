@@ -37,8 +37,10 @@ derisk-desktop = { path = "crates/derisk-desktop", version = "0.1.0" }
 derisk-geom = { path = "crates/derisk-geom", version = "0.1.0" }
 derisk-frame = { path = "crates/derisk-frame", version = "0.1.0" }
 derisk-install = { path = "crates/derisk-install", version = "0.1.0" }
+derisk-installer = { path = "crates/derisk-installer", version = "0.1.0" }
 derisk-login = { path = "crates/derisk-login", version = "0.1.0" }
 derisk-motion = { path = "crates/derisk-motion", version = "0.1.0" }
+derisk-report = { path = "crates/derisk-report", version = "0.1.0" }
 derisk-time = { path = "crates/derisk-time", version = "0.1.0" }
 derisk-settings = { path = "crates/derisk-settings", version = "0.1.0" }
 derisk-files = { path = "crates/derisk-files", version = "0.1.0" }

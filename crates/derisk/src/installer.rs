@@ -25,24 +25,18 @@
 //! person approves there the backend files the issue and the page shows its
 //! address.
 
-use std::{
-    io::{BufRead, BufReader, Write},
-    process::{Child, ChildStdin, Command as Process, Stdio},
-    sync::mpsc::{self, Receiver},
-    thread,
-};
-
 use derisk::{
-    install::{self, Disk, Event, Request},
-    report::{self, Report, Reporting},
+    install::{Disk, Event, Request},
+    report::{self, Report, Reporting, ShowReport},
     wifi::{NetworkPage, Wifi},
     wizard::{self, Nav, Next, Page, Row, ScreenLayout},
 };
+use derisk_installer::{Backend, PinChoice};
 use egui::{RichText, Ui};
 use mcsapi::widgets::Theme;
 use mcsapi_components::{Button, ButtonVariant, Progress, Tokens};
 use mcsapi_compositor::{Command, egui};
-use tracing::{error, info};
+use tracing::info;
 
 use crate::wizard_host::{self, Flow};
 
@@ -70,93 +64,6 @@ impl Step {
         Step::Pin,
         Step::Confirm,
     ];
-}
-
-/// The shortest PIN the backend takes (losos-installer's encrypt.rs).
-const MIN_PIN: usize = 6;
-
-/// The PIN page's state.
-#[derive(Default)]
-struct PinChoice {
-    wanted: bool,
-    pin: String,
-    again: String,
-}
-
-impl PinChoice {
-    /// Why the page cannot go on yet, if it cannot.
-    fn problem(&self) -> Option<&'static str> {
-        if !self.wanted {
-            None
-        } else if self.pin.chars().count() < MIN_PIN {
-            Some("The PIN needs at least 6 characters.")
-        } else if self.pin.chars().any(char::is_control) {
-            Some("The PIN cannot hold a line break or a tab.")
-        } else if self.pin != self.again {
-            Some("The two PINs are not the same.")
-        } else {
-            None
-        }
-    }
-
-    /// The PIN to send, when one was asked for.
-    fn chosen(&self) -> Option<String> {
-        (self.wanted && self.problem().is_none()).then(|| self.pin.clone())
-    }
-}
-
-struct Backend {
-    child: Child,
-    stdin: ChildStdin,
-    events: Receiver<Option<Event>>,
-}
-
-impl Backend {
-    fn start(argv: &[String]) -> Result<Self> {
-        let mut child = Process::new(&argv[0])
-            .args(&argv[1..])
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .spawn()
-            .map_err(|e| format!("cannot start {}: {e}", argv[0]))?;
-        let stdin = child.stdin.take().ok_or("no stdin")?;
-        let stdout = child.stdout.take().ok_or("no stdout")?;
-        let (tx, events) = mpsc::channel();
-        thread::spawn(move || {
-            for line in BufReader::new(stdout).lines() {
-                let Ok(line) = line else { break };
-                if let Some(event) = install::parse_event(&line)
-                    && tx.send(Some(event)).is_err()
-                {
-                    return;
-                }
-            }
-            // The backend is gone.
-            let _ = tx.send(None);
-        });
-        Ok(Self {
-            child,
-            stdin,
-            events,
-        })
-    }
-
-    fn send(&mut self, request: &Request) {
-        if let Err(e) = self
-            .stdin
-            .write_all(install::request_line(request).as_bytes())
-            .and_then(|()| self.stdin.flush())
-        {
-            error!("cannot reach the backend: {e}");
-        }
-    }
-}
-
-impl Drop for Backend {
-    fn drop(&mut self) {
-        let _ = self.child.kill();
-        let _ = self.child.wait();
-    }
 }
 
 #[derive(Default)]
@@ -202,7 +109,7 @@ struct Installer {
 
 impl Installer {
     fn poll(&mut self) {
-        while let Ok(event) = self.backend.events.try_recv() {
+        while let Some(event) = self.backend.next() {
             let Some(event) = event else {
                 self.backend_lost = true;
                 continue;
@@ -750,6 +657,9 @@ impl Flow for Installer {
 pub fn run(backend: Vec<String>, size: (i32, i32)) -> Result {
     if backend.is_empty() {
         return Err("derisk installer needs the backend's command after `--`".into());
+    }
+    if let Some(done) = crate::greeter::bare::flow("installer", &[], &backend, Some(size)) {
+        return done;
     }
     let installer = Installer {
         backend: Backend::start(&backend)?,

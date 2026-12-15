@@ -47,12 +47,16 @@ impl compositor::Shell for Bare {
 
 /// Runs `argv` as the only thing on the screen, an overlay over the whole
 /// output, until it exits.
-pub fn run(title: &str, argv: Vec<String>) -> Result {
+pub fn run(title: &str, argv: Vec<String>, size: Option<(i32, i32)>) -> Result {
     let client = RuntimeClient::new(argv, Role::Overlay).ends_session(true);
-    Compositor::new(Bare::default())
+    let mut compositor = Compositor::new(Bare::default())
         .title(title)
-        .runtime(client)
-        .run()?;
+        .runtime(client);
+    // Only set when nested in another session, to try a screen's size.
+    if let Some((width, height)) = size {
+        compositor = compositor.size(width, height);
+    }
+    compositor.run()?;
     Ok(())
 }
 
@@ -60,4 +64,47 @@ pub fn run(title: &str, argv: Vec<String>) -> Result {
 pub fn gpui_beside() -> Option<std::path::PathBuf> {
     let path = std::env::current_exe().ok()?.with_file_name("derisk-gpui");
     path.is_file().then_some(path)
+}
+
+/// Whether a phone's panel is the display: a connected DSI connector. The
+/// egui pages stay there until the GPUI ones can bring up a touch keyboard,
+/// which a phone has no other way to type with.
+pub fn phone_display() -> bool {
+    let Ok(entries) = std::fs::read_dir("/sys/class/drm") else {
+        return false;
+    };
+    entries.flatten().any(|entry| {
+        entry.file_name().to_string_lossy().contains("-DSI-")
+            && std::fs::read_to_string(entry.path().join("status"))
+                .is_ok_and(|status| status.trim() == "connected")
+    })
+}
+
+/// The GPUI client to draw a flow with, unless the egui pages are asked for
+/// (`DERISK_EGUI`) or the display is a phone's.
+pub fn client_for_flow() -> Option<std::path::PathBuf> {
+    if std::env::var_os("DERISK_EGUI").is_some() || phone_display() {
+        return None;
+    }
+    gpui_beside()
+}
+
+/// Draws the flow `subcommand` (`installer`, `setup`) with `derisk-gpui`
+/// when it can, giving how it ended; `None` when the egui pages are to draw
+/// it. `flags` follow the subcommand, and `command`, when there is one, goes
+/// behind `--`.
+pub fn flow(
+    subcommand: &str,
+    flags: &[String],
+    command: &[String],
+    size: Option<(i32, i32)>,
+) -> Option<Result> {
+    let gpui = client_for_flow()?;
+    let mut argv = vec![gpui.to_string_lossy().into_owned(), subcommand.to_owned()];
+    argv.extend(flags.iter().cloned());
+    if !command.is_empty() {
+        argv.push("--".to_owned());
+        argv.extend(command.iter().cloned());
+    }
+    Some(run(&format!("derisk {subcommand}"), argv, size))
 }
