@@ -81,14 +81,6 @@ impl Program {
         matches!(self, Self::Settings)
     }
 
-    /// Whether the shell opens the program as a `derisk-gpui` window. Not
-    /// while a port is unfinished: the in-process app is still the whole
-    /// program until then.
-    #[must_use]
-    pub const fn shipped(self) -> bool {
-        !matches!(self, Self::Settings)
-    }
-
     /// Every ID, comma separated, for messages.
     #[must_use]
     pub fn list() -> String {

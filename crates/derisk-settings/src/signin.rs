@@ -23,7 +23,13 @@ use std::{
 
 use mcsapi_ui::{Theme, egui};
 
-use crate::totp::{self, Secret};
+mod actions;
+pub mod state;
+
+pub(crate) use state::wipe;
+use state::{SigninUi, start_codes, turn_codes_on};
+
+use crate::totp;
 
 /// A command the page runs, with secrets passed in its environment.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -119,7 +125,8 @@ pub const FINGERS: [(&str, &str); 10] = [
     ("left-little-finger", "Left little finger"),
 ];
 
-fn finger_label(name: &str) -> &str {
+/// What finger `name` (as fprintd lists it) is called to the person.
+pub fn finger_label(name: &str) -> &str {
     FINGERS
         .iter()
         .find(|(n, _)| *n == name)
@@ -229,7 +236,7 @@ impl Account {
     }
 }
 
-fn now() -> std::time::Duration {
+pub(crate) fn now() -> std::time::Duration {
     derisk_sys::time::now()
         .duration_since(UNIX_EPOCH)
         .unwrap_or_default()
@@ -393,101 +400,6 @@ fn cancel_questions(pid: u32) {
 /// A browser page runs no commands, so nothing ever asks.
 #[cfg(not(unix))]
 fn cancel_questions(_pid: u32) {}
-
-/// Setting up verification codes: the new secret, until a code from the
-/// app proves it was scanned.
-struct CodeSetup {
-    secret: Secret,
-    qr: Option<qrcode::QrCode>,
-    typed: String,
-}
-
-/// The page's state.
-#[derive(Default)]
-pub(crate) struct SigninUi {
-    loaded: bool,
-    user: String,
-    account: Account,
-    reader: Option<Reader>,
-    codes_on: bool,
-    code_setup: Option<CodeSetup>,
-    /// Recovery codes, shown once after codes are turned on.
-    recovery: Option<Vec<u32>>,
-    finger: usize,
-    current: String,
-    new: String,
-    confirm: String,
-    key_password: String,
-    key_pin: String,
-    running: Option<Running>,
-    status: Option<(String, bool)>,
-}
-
-impl std::fmt::Debug for SigninUi {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        // No secrets in debug output.
-        f.debug_struct("SigninUi")
-            .field("user", &self.user)
-            .field("account", &self.account)
-            .field("reader", &self.reader)
-            .field("codes_on", &self.codes_on)
-            .finish_non_exhaustive()
-    }
-}
-
-/// Empties a field that held a secret, overwriting its bytes first: the
-/// buffer keeps its capacity, so the spaces land where the secret was.
-pub(crate) fn wipe(text: &mut String) {
-    let len = text.len();
-    text.clear();
-    text.extend(std::iter::repeat_n(' ', len));
-    text.clear();
-}
-
-impl SigninUi {
-    /// Reads where everything stands; again after each job.
-    fn load(&mut self) {
-        self.loaded = true;
-        self.user = derisk_sys::env::var("USER").unwrap_or_default();
-        let output = |argv: &[&str]| {
-            Command::new(argv[0])
-                .args(&argv[1..])
-                .stderr(Stdio::null())
-                .output()
-                .map(|out| String::from_utf8_lossy(&out.stdout).into_owned())
-                .unwrap_or_default()
-        };
-        let now_usec = u64::try_from(now().as_micros()).unwrap_or(u64::MAX);
-        self.account = Account::parse(
-            &output(&[
-                "homectl",
-                "inspect",
-                &self.user,
-                "--json=short",
-                "--no-pager",
-            ]),
-            now_usec,
-        );
-        self.reader = Some(parse_fprintd_list(&output(&["fprintd-list", &self.user])));
-        self.codes_on = totp::file_path().is_some_and(derisk_sys::fs::exists);
-    }
-
-    fn run(&mut self, job: Job) {
-        self.status = None;
-        self.running = Some(spawn(job));
-    }
-
-    fn poll(&mut self) {
-        let Some(running) = &mut self.running else {
-            return;
-        };
-        if let Some(result) = running.poll() {
-            self.status = Some(result);
-            self.running = None;
-            self.load();
-        }
-    }
-}
 
 fn hint(ui: &mut egui::Ui, text: &str) {
     ui.label(crate::layout::note(
@@ -724,46 +636,6 @@ fn codes(ui: &mut egui::Ui, state: &mut SigninUi, theme: &Theme) {
         });
     } else if ui.button("Set up codes").clicked() {
         start_codes(state);
-    }
-}
-
-fn turn_codes_on(state: &mut SigninUi, secret: &Secret) {
-    let result = totp::recovery_codes().and_then(|recovery| {
-        let path = totp::file_path().ok_or_else(|| std::io::Error::other("HOME is not set"))?;
-        totp::write_file(&path, &totp::file_text(secret, &recovery))?;
-        Ok(recovery)
-    });
-    match result {
-        Ok(recovery) => {
-            state.recovery = Some(recovery);
-            state.status = Some(("Verification codes are on".into(), false));
-        }
-        Err(e) => state.status = Some((format!("Could not turn codes on: {e}"), true)),
-    }
-    state.code_setup = None;
-    state.codes_on = totp::file_path().is_some_and(derisk_sys::fs::exists);
-}
-
-fn start_codes(state: &mut SigninUi) {
-    match Secret::generate() {
-        Ok(secret) => {
-            let host = derisk_sys::fs::read_to_string("/etc/hostname")
-                .map(|h| h.trim().to_owned())
-                .unwrap_or_default();
-            let issuer = if host.is_empty() {
-                "LosOS".to_owned()
-            } else {
-                format!("LosOS on {host}")
-            };
-            let uri = secret.uri(&state.user, &issuer);
-            let qr = qrcode::QrCode::new(uri.as_bytes()).ok();
-            state.code_setup = Some(CodeSetup {
-                secret,
-                qr,
-                typed: String::new(),
-            });
-        }
-        Err(e) => state.status = Some((format!("No random source: {e}"), true)),
     }
 }
 
