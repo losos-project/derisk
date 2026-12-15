@@ -36,6 +36,14 @@ pub(super) enum Field {
     KeyPin,
     /// A code from the authenticator app.
     Code,
+    /// The full name being edited for someone with an account.
+    Rename,
+    /// The full name, user name, password and its repeat of someone being
+    /// added.
+    NewReal,
+    NewUser,
+    NewPass,
+    NewAgain,
 }
 
 impl Field {
@@ -73,6 +81,9 @@ impl Field {
             Self::Filter => "Filter apps",
             Self::KeyPin => "If it has one",
             Self::Code => "Code from the app",
+            Self::Rename | Self::NewReal => "Full name",
+            Self::NewUser => "User name",
+            Self::NewPass | Self::NewAgain => "",
             Self::Current | Self::New | Self::Again | Self::KeyPassword => "",
         }
     }
@@ -147,6 +158,11 @@ impl Field {
                 | Self::KeyPassword
                 | Self::KeyPin
                 | Self::Code
+                | Self::Rename
+                | Self::NewReal
+                | Self::NewUser
+                | Self::NewPass
+                | Self::NewAgain
         )
     }
 
@@ -160,6 +176,8 @@ impl Field {
                 | Self::Again
                 | Self::KeyPassword
                 | Self::KeyPin
+                | Self::NewPass
+                | Self::NewAgain
         )
     }
 }
