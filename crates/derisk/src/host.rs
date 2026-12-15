@@ -1665,7 +1665,7 @@ impl Session {
                 info!("{} has no action {id:?}", core.id);
                 return;
             }
-            // A GPUI app's action is a page of it, else another window.
+            // A GPUI app's actions open a page, or another window of it.
             if self.spawn_gpui_action(core.id, id) || self.spawn_gpui(core.id, None) {
                 return;
             }

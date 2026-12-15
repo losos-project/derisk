@@ -14,7 +14,7 @@ impl Session {
             return false;
         };
         let ported = derisk_gpui::Program::from_id(id)
-            .is_some_and(|program| path.is_none() || program.opens_files());
+            .is_some_and(|program| program.shipped() && (path.is_none() || program.opens_files()));
         if !ported {
             return false;
         }
@@ -24,20 +24,21 @@ impl Session {
         true
     }
 
-    /// Opens `id`'s desktop action `action` as a `derisk-gpui` window, when
-    /// it is a page of the app (Android's Apps) rather than another window,
-    /// and says whether it did.
+    /// Opens `id` as a `derisk-gpui` window on the page `action` names, for
+    /// the apps whose desktop actions are pages (Settings), and says whether
+    /// it did.
     pub(super) fn spawn_gpui_action(&mut self, id: &str, action: &str) -> bool {
         let Some(gpui) = self.gpui.clone() else {
             return false;
         };
-        if !derisk_gpui::Program::from_id(id).is_some_and(|program| program.has_action(action)) {
+        let ported = derisk_gpui::Program::from_id(id)
+            .is_some_and(|program| program.shipped() && program.takes_action());
+        if !ported {
             return false;
         }
         let argv = [
             gpui.to_string_lossy().into_owned(),
             id.to_owned(),
-            "--action".to_owned(),
             action.to_owned(),
         ];
         self.spawn_command(id, &argv);
