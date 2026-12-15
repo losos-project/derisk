@@ -57,11 +57,11 @@ mod run;
 // browser has none of, so it is not built for the browser demo.
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub mod settings;
+pub mod store;
 #[cfg(feature = "gpui")]
 pub mod theme;
 #[cfg(feature = "gpui")]
 mod view;
-pub mod store;
 
 pub use program::Program;
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
