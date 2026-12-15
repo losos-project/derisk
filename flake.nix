@@ -87,15 +87,12 @@
             libGL
             # The lock screen authenticates through PAM.
             linux-pam
-            # mcsapi-compositor's bare-seat backend: libinput for input, udev
-            # to find the GPU, GBM and libdrm for scanout, libseat for the
-            # seat itself.
+            # The compositor's bare-seat backend.
             libinput
             udev
             libgbm
             libdrm
             seatd
-            # GPUI's font-kit finds and loads the system fonts.
             fontconfig
             freetype
           ];
