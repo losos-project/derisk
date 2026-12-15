@@ -8,6 +8,7 @@ mod bars;
 mod cards;
 mod navigation;
 mod page;
+mod rows;
 
 use gpui::{App, Div, FontWeight, ParentElement, SharedString, Styled, Window, div, px};
 use mcsapi_components_gpui::Tokens;

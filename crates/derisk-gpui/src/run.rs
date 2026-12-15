@@ -20,6 +20,15 @@ pub(crate) fn install(theme: Theme, cx: &mut App) {
     cx.refresh_windows();
 }
 
+/// What a program is asked to open besides its window.
+#[derive(Clone, Debug, Default)]
+pub struct Launch {
+    /// A file or folder, for the programs that take one.
+    pub path: Option<std::path::PathBuf>,
+    /// A desktop action that is a page of the program (`apps`).
+    pub action: Option<String>,
+}
+
 /// Runs the app `id` (one of the [`Program`]s) until its window closes.
 ///
 /// # Errors
@@ -35,6 +44,15 @@ pub fn run(id: &str) -> Result<(), String> {
 ///
 /// Returns an error for an unknown ID without opening anything.
 pub fn run_with(id: &str, path: Option<std::path::PathBuf>) -> Result<(), String> {
+    run_launch(id, Launch { path, action: None })
+}
+
+/// [`run`] with everything the program can be asked to open.
+///
+/// # Errors
+///
+/// Returns an error for an unknown ID without opening anything.
+pub fn run_launch(id: &str, launch: Launch) -> Result<(), String> {
     let Some(program) = Program::from_id(id) else {
         return Err(format!("no GPUI app {id}; known: {}", Program::list()));
     };
@@ -70,7 +88,7 @@ pub fn run_with(id: &str, path: Option<std::path::PathBuf>) -> Result<(), String
                 app_id: Some(program.id().to_owned()),
                 ..Default::default()
             };
-            let opened = program.open(options, path.clone(), cx);
+            let opened = program.open(options, launch.clone(), cx);
             if let Err(error) = opened {
                 tracing::error!("opening the {title} window: {error}");
                 cx.quit();
@@ -83,18 +101,26 @@ pub fn run_with(id: &str, path: Option<std::path::PathBuf>) -> Result<(), String
 }
 
 impl Program {
-    /// Opens this program's window with `options`, on `path` for the
-    /// programs that take one.
-    fn open(
-        self,
-        options: WindowOptions,
-        path: Option<std::path::PathBuf>,
-        cx: &mut App,
-    ) -> gpui::Result<()> {
+    /// Opens this program's window with `options`, on what `launch` names
+    /// for the programs that take it.
+    fn open(self, options: WindowOptions, launch: Launch, cx: &mut App) -> gpui::Result<()> {
         use gpui::AppContext as _;
 
-        use crate::{calculator::Calculator, editor::Editor, files::Files, monitor::Monitor};
+        use crate::{
+            android::Android, calculator::Calculator, editor::Editor, files::Files,
+            machines::Machines, monitor::Monitor,
+        };
+        let path = launch.path;
         match self {
+            Self::Android => cx
+                .open_window(options, |window, cx| {
+                    let apps = launch.action.as_deref() == Some("apps");
+                    cx.new(|cx| Android::new(apps, window, cx))
+                })
+                .map(drop),
+            Self::Machines => cx
+                .open_window(options, |window, cx| cx.new(|cx| Machines::new(window, cx)))
+                .map(drop),
             Self::Editor => cx
                 .open_window(options, |window, cx| {
                     cx.new(|cx| Editor::new(path, window, cx))

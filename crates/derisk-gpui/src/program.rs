@@ -11,13 +11,24 @@ pub enum Program {
     Monitor,
     /// Files.
     Files,
+    /// The Machines app.
+    Machines,
+    /// The Android app.
+    Android,
 }
 
 impl Program {
     /// Every program, in the order they are listed.
     #[must_use]
-    pub const fn all() -> [Self; 4] {
-        [Self::Calculator, Self::Editor, Self::Monitor, Self::Files]
+    pub const fn all() -> [Self; 6] {
+        [
+            Self::Calculator,
+            Self::Editor,
+            Self::Monitor,
+            Self::Files,
+            Self::Machines,
+            Self::Android,
+        ]
     }
 
     /// The program with this app ID, if this crate draws it.
@@ -34,6 +45,8 @@ impl Program {
             Self::Editor => "org.derisk.editor",
             Self::Monitor => "org.derisk.monitor",
             Self::Files => "org.derisk.files",
+            Self::Machines => "org.derisk.machines",
+            Self::Android => "org.derisk.android",
         }
     }
 
@@ -45,6 +58,8 @@ impl Program {
             Self::Editor => "Text Editor",
             Self::Monitor => "System Monitor",
             Self::Files => "Files",
+            Self::Machines => "Machines",
+            Self::Android => "Android",
         }
     }
 
@@ -54,7 +69,7 @@ impl Program {
         match self {
             Self::Calculator => (640.0, 480.0),
             Self::Editor => (900.0, 640.0),
-            Self::Monitor | Self::Files => (960.0, 640.0),
+            Self::Monitor | Self::Files | Self::Machines | Self::Android => (960.0, 640.0),
         }
     }
 
@@ -62,6 +77,13 @@ impl Program {
     #[must_use]
     pub const fn opens_files(self) -> bool {
         matches!(self, Self::Editor | Self::Files)
+    }
+
+    /// The program's desktop action that is another page of it rather than
+    /// another window (`--action apps`), if `action` is one.
+    #[must_use]
+    pub fn has_action(self, action: &str) -> bool {
+        matches!((self, action), (Self::Android, "apps"))
     }
 
     /// Every ID, comma separated, for messages.
@@ -82,5 +104,6 @@ mod tests {
         }
         assert_eq!(Program::from_id("org.derisk.nothing"), None);
         assert!(Program::Editor.opens_files() && !Program::Monitor.opens_files());
+        assert!(Program::Android.has_action("apps") && !Program::Machines.has_action("apps"));
     }
 }

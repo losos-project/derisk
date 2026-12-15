@@ -31,6 +31,8 @@ use std::{path::PathBuf, time::SystemTime};
 use derisk_settings::Settings;
 use mcsapi_theme::{Library, Theme};
 
+#[cfg(feature = "gpui")]
+pub mod android;
 pub mod ask;
 #[cfg(feature = "gpui")]
 pub mod calculator;
@@ -41,6 +43,8 @@ pub mod files;
 #[cfg(feature = "gpui")]
 pub mod frame;
 #[cfg(feature = "gpui")]
+pub mod machines;
+#[cfg(feature = "gpui")]
 pub mod monitor;
 pub mod pick;
 pub mod program;
@@ -49,7 +53,7 @@ mod run;
 
 pub use program::Program;
 #[cfg(feature = "gpui")]
-pub use run::{run, run_with};
+pub use run::{Launch, run, run_launch, run_with};
 
 /// Follows the theme chosen in the settings file.
 #[derive(Debug)]
