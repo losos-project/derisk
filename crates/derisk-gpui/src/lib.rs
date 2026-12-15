@@ -32,7 +32,7 @@ use std::{path::PathBuf, time::SystemTime};
 use derisk_settings::Settings;
 use mcsapi_theme::{Library, Theme};
 
-#[cfg(feature = "gpui")]
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub mod android;
 pub mod ask;
 #[cfg(feature = "gpui")]
@@ -45,7 +45,7 @@ pub mod editor;
 pub mod files;
 #[cfg(feature = "gpui")]
 pub mod frame;
-#[cfg(feature = "gpui")]
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub mod machines;
 #[cfg(feature = "gpui")]
 pub mod monitor;
