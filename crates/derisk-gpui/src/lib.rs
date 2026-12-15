@@ -47,16 +47,23 @@ pub mod frame;
 pub mod monitor;
 pub mod pick;
 pub mod program;
-#[cfg(feature = "gpui")]
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 mod run;
-#[cfg(feature = "gpui")]
+// Its network, sign-in and system pages run the machine's own tools, which a
+// browser has none of, so it is not built for the browser demo.
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub mod settings;
 #[cfg(feature = "gpui")]
+pub mod theme;
+#[cfg(feature = "gpui")]
+mod view;
 pub mod store;
 
 pub use program::Program;
-#[cfg(feature = "gpui")]
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub use run::{run, run_view, run_with};
+#[cfg(feature = "gpui")]
+pub use view::Root;
 
 /// Follows the theme chosen in the settings file.
 #[derive(Debug)]
@@ -92,10 +99,11 @@ impl ThemeWatch {
     /// modification time changes (including when it appears or goes away),
     /// else `None`.
     pub fn poll(&mut self) -> Option<Theme> {
-        let modified = self
-            .path
-            .as_deref()
-            .and_then(|path| std::fs::metadata(path).and_then(|m| m.modified()).ok());
+        let modified = self.path.as_deref().and_then(|path| {
+            derisk_sys::fs::metadata(path)
+                .and_then(|m| m.modified())
+                .ok()
+        });
         if self.modified == Some(modified) {
             return None;
         }

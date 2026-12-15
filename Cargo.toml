@@ -59,6 +59,9 @@ derisk-redact = { path = "crates/derisk-redact", version = "0.1.0" }
 # pins): two GPUIs in one build cannot share a window or an element.
 gpui = { git = "https://github.com/zed-industries/zed", rev = "a84689073d296dfd39987bc7dd478e43ef76d83a", default-features = false, features = ["font-kit", "wayland", "x11"] }
 gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "a84689073d296dfd39987bc7dd478e43ef76d83a", features = ["font-kit", "wayland", "x11"] }
+# The browser platform, without its threads: they need a nightly compiler and
+# a page served with cross-origin isolation, which a static host cannot give.
+gpui_web = { git = "https://github.com/zed-industries/zed", rev = "a84689073d296dfd39987bc7dd478e43ef76d83a", default-features = false }
 eframe = { version = "0.36.2", default-features = false, features = ["default_fonts", "glow", "wayland", "x11"] }
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.145"
