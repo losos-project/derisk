@@ -60,7 +60,7 @@
   "crates/derisk-portal/src/portal.rs": 437,
   "crates/derisk-redact/src/lib.rs": 374,
   "crates/derisk-redact/src/patterns.rs": 568,
-  "crates/derisk-settings/src/backup.rs": 834,
+  "crates/derisk-settings/src/backup.rs": 726,
   "crates/derisk-settings/src/bluetooth.rs": 299,
   "crates/derisk-settings/src/choice.rs": 829,
   "crates/derisk-settings/src/encrypted_dns.rs": 222,

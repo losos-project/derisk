@@ -207,7 +207,7 @@ pub struct SettingsApp {
     bluetooth: bluetooth::state::BluetoothUi,
     profiles: profiles::ProfilesUi,
     system: system::SystemUi,
-    backup: backup::BackupUi,
+    backup: backup::state::BackupUi,
     /// Theme IDs offered on the Appearance page, read once when opened.
     themes: Vec<String>,
     /// Which choice screens are on, read once when opened.
@@ -315,7 +315,7 @@ impl SettingsApp {
             bluetooth: bluetooth::state::BluetoothUi::default(),
             profiles: profiles::ProfilesUi::default(),
             system: system::SystemUi::default(),
-            backup: backup::BackupUi::default(),
+            backup: backup::state::BackupUi::default(),
             saved,
             page: Page::default(),
             status: error.as_ref().map(ToString::to_string),

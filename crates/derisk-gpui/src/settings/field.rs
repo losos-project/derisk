@@ -36,6 +36,11 @@ pub(super) enum Field {
     KeyPin,
     /// A code from the authenticator app.
     Code,
+    /// The LosOS box to back up to.
+    BoxName,
+    /// The name and password for LosOS cloud.
+    CloudName,
+    CloudPassword,
     /// The full name being edited for someone with an account.
     Rename,
     /// The full name, user name, password and its repeat of someone being
@@ -84,6 +89,9 @@ impl Field {
             Self::Rename | Self::NewReal => "Full name",
             Self::NewUser => "User name",
             Self::NewPass | Self::NewAgain => "",
+            Self::BoxName => "mattbox.local",
+            Self::CloudName => "Name",
+            Self::CloudPassword => "Password",
             Self::Current | Self::New | Self::Again | Self::KeyPassword => "",
         }
     }
@@ -159,6 +167,9 @@ impl Field {
                 | Self::KeyPin
                 | Self::Code
                 | Self::Rename
+                | Self::BoxName
+                | Self::CloudName
+                | Self::CloudPassword
                 | Self::NewReal
                 | Self::NewUser
                 | Self::NewPass
@@ -178,6 +189,7 @@ impl Field {
                 | Self::KeyPin
                 | Self::NewPass
                 | Self::NewAgain
+                | Self::CloudPassword
         )
     }
 }
