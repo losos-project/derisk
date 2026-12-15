@@ -1,7 +1,7 @@
 //! The project setup's answers and the prompt they add up to: five questions
 //! about the app a new project builds, kept as plain data ([`AppSetup`]) so
-//! any UI can ask them. The Agent's agent window asks them with mcsapi's egui
-//! components and the editor with GPUI's, both from the same [`SetupForm`].
+//! any UI can ask them. The Agent's window asks them with mcsapi's GPUI
+//! components, from the [`SetupForm`].
 
 use std::path::PathBuf;
 
@@ -42,7 +42,7 @@ impl Default for AppSetup {
 }
 
 /// The languages mcsapi supports an app in. Only Rust gets mcsapi's own
-/// widgets, the Agent's live preview and WASM builds; the rest are themed from the
+/// widgets and WASM builds; the rest are themed from the
 /// outside by x2mcsapi.
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "kebab-case")]
@@ -93,28 +93,28 @@ impl Language {
         match self {
             Self::Rust => {
                 "mcsapi is written in Rust: the app uses its widgets and theme directly, \
-                 shows live in the Agent's preview pane, and builds for WASM."
+                 opens as a window of its own while you work, and can build for WASM."
             }
             Self::TypeScript => {
                 "mcsapi's Node bindings cover desktop policy (workspaces, layouts); the UI is a \
-                 web page that x2mcsapi restyles. No live preview and no WASM build."
+                 web page that x2mcsapi restyles. No WASM build."
             }
             Self::Web => {
-                "x2mcsapi restyles the page from the desktop theme. No mcsapi widgets, no live \
-                 preview, no WASM build."
+                "x2mcsapi restyles the page from the desktop theme. No mcsapi widgets, \
+                 no WASM build."
             }
             Self::CGtk | Self::PythonGtk => {
-                "x2mcsapi restyles GTK from the desktop theme. No mcsapi widgets, no live \
-                 preview, no WASM build."
+                "x2mcsapi restyles GTK from the desktop theme. No mcsapi widgets, \
+                 no WASM build."
             }
             Self::CppQt => {
-                "x2mcsapi restyles Qt Widgets from the desktop theme. No mcsapi widgets, no live \
-                 preview, no WASM build."
+                "x2mcsapi restyles Qt Widgets from the desktop theme. No mcsapi widgets, \
+                 no WASM build."
             }
         }
     }
 
-    /// The Agent's WASM previews are Rust guests of `derisk_agent_preview`.
+    /// Only Rust builds for WASM.
     pub fn builds_wasm(self) -> bool {
         self == Self::Rust
     }
@@ -122,11 +122,11 @@ impl Language {
     pub fn toolkit(self) -> &'static str {
         match self {
             Self::Rust => {
-                "Draw the UI with egui. For the desktop build, make it an mcsapi app: \
-                 `mcsapi_ui::App` with the widgets from `mcsapi-components` \
-                 (both from https://github.com/dasmatus/mcsapi), so it follows the desktop \
-                 theme. Start with the Agent's `preview_new` tool so the app shows in the preview \
-                 pane while you work, and check it with `preview_build` and `preview_status`."
+                "Draw the UI with GPUI, using the widgets from `mcsapi-components-gpui` \
+                 (https://github.com/losos-project/mcsapi), so it follows the desktop theme. \
+                 Start with the Agent's `preview_new` tool, which writes a starter app, and run \
+                 it while you work with `preview_build`, which opens it in a window of its own, \
+                 and `preview_status`."
             }
             Self::TypeScript => {
                 "Run it on Node.js. Use mcsapi's napi-rs bindings (`bindings/node` in \
@@ -197,28 +197,6 @@ impl FlatpakRuntime {
     }
 }
 
-/// What a WASM build of the app is.
-#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "kebab-case")]
-pub enum WasmKind {
-    /// Draws through `derisk_agent_preview::serve`, so the Agent can show it.
-    #[default]
-    Preview,
-    /// A `wasi:cli` command run by any WASI runtime.
-    Command,
-}
-
-impl WasmKind {
-    pub const ALL: [Self; 2] = [Self::Preview, Self::Command];
-
-    pub fn label(self) -> &'static str {
-        match self {
-            Self::Preview => "A window the Agent previews (derisk_agent_preview)",
-            Self::Command => "A command-line program (wasi:cli)",
-        }
-    }
-}
-
 /// A web app manifest's `display`.
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "kebab-case")]
@@ -272,7 +250,6 @@ pub struct Metadata {
     pub flatpak_home: bool,
     pub flatpak_gpu: bool,
     pub flatpak_audio: bool,
-    pub wasm_kind: WasmKind,
     /// The WASM app also runs in a browser as an installable web app.
     pub pwa: bool,
     /// Empty means the display name.
@@ -301,7 +278,6 @@ impl Default for Metadata {
             flatpak_home: false,
             flatpak_gpu: true,
             flatpak_audio: false,
-            wasm_kind: WasmKind::Preview,
             pwa: true,
             pwa_short_name: String::new(),
             pwa_start_url: "/".into(),
@@ -775,18 +751,9 @@ impl AppSetup {
             ));
         }
         if self.wasm {
-            let what = match metadata.wasm_kind {
-                WasmKind::Preview => {
-                    "a window drawn through `derisk_agent_preview::serve`, so the Agent's preview pane \
-                     can run it: build it with `preview_build` and target `wasm`"
-                }
-                WasmKind::Command => {
-                    "a `wasi:cli` command any WASI runtime can run, built with \
-                     `cargo build --target wasm32-wasip2`"
-                }
-            };
             prompt.push_str(&format!(
-                "- **WASM app.** Build `{name}` for `wasm32-wasip2` as {what}. It runs \
+                "- **WASM app.** Build `{name}` for `wasm32-wasip2` as a `wasi:cli` command \
+                 any WASI runtime can run, with `cargo build --target wasm32-wasip2`. It runs \
                  sandboxed with no file or network access, so keep everything it needs in \
                  memory.\n"
             ));
@@ -797,7 +764,7 @@ impl AppSetup {
                      The Agent wrote `{PWA_MANIFEST}` in the app's folder; keep it as it is unless \
                      I ask, and if it is missing, write it with exactly this:\n\n```json\n\
                      {manifest}\n```\n\n  Build a browser version of the same UI with \
-                     eframe for `wasm32-unknown-unknown` (trunk), with an `index.html` that \
+                     GPUI's web platform (`gpui_web`, for `wasm32-unknown-unknown`, with trunk), with an `index.html` that \
                      links the manifest, a service worker that caches the app so it works \
                      offline, and the three icons the manifest names.\n"
                 ));
