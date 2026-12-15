@@ -80,7 +80,7 @@
             }
           ];
 
-          # Linked at build time by Smithay and eframe.
+          # Linked at build time by Smithay, eframe and GPUI.
           buildLibs = with pkgs; [
             libxkbcommon
             wayland
@@ -95,6 +95,9 @@
             libgbm
             libdrm
             seatd
+            # GPUI's font-kit finds and loads the system fonts.
+            fontconfig
+            freetype
           ];
 
           # dlopen'd at run time by winit, Smithay's EGL renderer and eframe.
