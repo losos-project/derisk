@@ -13,18 +13,21 @@ pub enum Program {
     Files,
     /// Settings.
     Settings,
+    /// The Store.
+    Store,
 }
 
 impl Program {
     /// Every program, in the order they are listed.
     #[must_use]
-    pub const fn all() -> [Self; 5] {
+    pub const fn all() -> [Self; 6] {
         [
             Self::Calculator,
             Self::Editor,
             Self::Monitor,
             Self::Files,
             Self::Settings,
+            Self::Store,
         ]
     }
 
@@ -43,6 +46,7 @@ impl Program {
             Self::Monitor => "org.derisk.monitor",
             Self::Files => "org.derisk.files",
             Self::Settings => "org.derisk.settings",
+            Self::Store => "org.derisk.store",
         }
     }
 
@@ -55,6 +59,7 @@ impl Program {
             Self::Monitor => "System Monitor",
             Self::Files => "Files",
             Self::Settings => "Settings",
+            Self::Store => "Store",
         }
     }
 
@@ -65,6 +70,7 @@ impl Program {
             Self::Calculator => (640.0, 480.0),
             Self::Editor => (900.0, 640.0),
             Self::Monitor | Self::Files | Self::Settings => (960.0, 640.0),
+            Self::Store => (1000.0, 680.0),
         }
     }
 
@@ -78,14 +84,14 @@ impl Program {
     /// Whether the program takes a file or folder on its command line.
     #[must_use]
     pub const fn opens_files(self) -> bool {
-        matches!(self, Self::Editor | Self::Files)
+        matches!(self, Self::Editor | Self::Files | Self::Store)
     }
 
     /// Whether the program takes the name of one of its desktop actions on
     /// its command line, to open on the page it names.
     #[must_use]
     pub const fn takes_action(self) -> bool {
-        matches!(self, Self::Settings)
+        matches!(self, Self::Settings | Self::Store)
     }
 
     /// Every ID, comma separated, for messages.
@@ -107,5 +113,6 @@ mod tests {
         assert_eq!(Program::from_id("org.derisk.nothing"), None);
         assert!(Program::Editor.opens_files() && !Program::Monitor.opens_files());
         assert!(Program::Settings.takes_action() && !Program::Files.takes_action());
+        assert!(Program::Store.opens_files() && Program::Store.takes_action());
     }
 }

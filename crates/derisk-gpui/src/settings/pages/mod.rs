@@ -14,7 +14,11 @@ mod flatpak_app;
 mod flatpak_portals;
 mod input;
 mod motion;
+#[cfg(not(target_family = "wasm"))]
 mod network;
+#[cfg(target_family = "wasm")]
+mod network_browser;
+#[cfg(not(target_family = "wasm"))]
 mod network_sections;
 mod notifications;
 mod power;
@@ -39,6 +43,7 @@ mod wallpaper_files;
 use derisk_settings::Page;
 use gpui::{AnyElement, Context};
 
+#[cfg(not(target_family = "wasm"))]
 pub(super) use network::NetworkState;
 pub(super) use power::PowerModes;
 

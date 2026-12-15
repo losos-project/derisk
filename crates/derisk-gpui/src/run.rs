@@ -108,7 +108,43 @@ impl Program {
         path: Option<std::path::PathBuf>,
         cx: &mut App,
     ) -> gpui::Result<()> {
-        cx.open_window(options, |window, cx| self.root(path, window, cx))
-            .map(drop)
+        use gpui::AppContext as _;
+
+        use crate::{
+            calculator::Calculator, editor::Editor, files::Files, monitor::Monitor,
+            settings::SettingsWindow, store::Store,
+        };
+        match self {
+            Self::Editor => cx
+                .open_window(options, |window, cx| {
+                    cx.new(|cx| Editor::new(path, window, cx))
+                })
+                .map(drop),
+            Self::Files => cx
+                .open_window(options, |window, cx| {
+                    cx.new(|cx| Files::new(path, window, cx))
+                })
+                .map(drop),
+            Self::Settings => {
+                let action = path.as_deref().and_then(std::path::Path::to_str);
+                cx.open_window(options, |window, cx| {
+                    cx.new(|cx| SettingsWindow::new(action, window, cx))
+                })
+                .map(drop)
+            }
+            Self::Store => cx
+                .open_window(options, |window, cx| {
+                    cx.new(|cx| Store::new(path, window, cx))
+                })
+                .map(drop),
+            Self::Monitor => cx
+                .open_window(options, |window, cx| cx.new(|cx| Monitor::new(window, cx)))
+                .map(drop),
+            Self::Calculator => cx
+                .open_window(options, |window, cx| {
+                    cx.new(|cx| Calculator::new(window, cx))
+                })
+                .map(drop),
+        }
     }
 }
