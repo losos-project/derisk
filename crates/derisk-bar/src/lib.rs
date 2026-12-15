@@ -1,0 +1,107 @@
+//! What the top bar shows, as the session sends it to the bar panel.
+//!
+//! The bar is a GPUI client the compositor starts as a panel, so it cannot
+//! read the shell's state. It asks for a [`Bar`] over the agent socket
+//! (`{"method":"bar"}`), draws it, and answers a click with an ordinary
+//! `dispatch`. Both sides use these types, so the panel is only a
+//! renderer: the session works out what the bar holds, and a theme or a
+//! different panel can draw it any way it likes.
+
+#![forbid(unsafe_code)]
+#![deny(missing_docs)]
+
+mod chip;
+mod focused;
+mod menu;
+mod press;
+mod tray;
+
+pub use chip::Chip;
+pub use focused::{Focused, Machine};
+pub use menu::{Menu, MenuEntry};
+pub use press::{Drag, Press};
+pub use tray::{Pixels, TrayIcon};
+
+use serde::{Deserialize, Serialize};
+
+/// A battery's charge.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+pub struct Charge {
+    /// Charge, 0 to 100.
+    pub percent: u8,
+    /// Whether it is charging.
+    pub charging: bool,
+}
+
+/// The bar's whole content, at one moment.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Bar {
+    /// Whether the overview is showing.
+    pub overview: bool,
+    /// Whether the command palette is showing.
+    pub palette: bool,
+    /// Whether the bar has a search button (a setting).
+    pub search: bool,
+    /// The focused window, when there is one.
+    pub focused: Option<Focused>,
+    /// The focused window's global menus, left to right, without its app's
+    /// own, which opens from the title.
+    pub menus: Vec<Menu>,
+    /// The focused app's own menu, the one named after it: it opens when
+    /// the title is clicked.
+    pub app_menu: Option<Menu>,
+    /// The time, in the format the person chose.
+    pub time: String,
+    /// The date beside it, when the person wants one.
+    pub date: Option<String>,
+    /// The battery, when there is one and the person wants it shown.
+    pub battery: Option<Charge>,
+    /// What wants a look, left to right.
+    pub chips: Vec<Chip>,
+    /// Whether a touch screen is in use or the on-screen keyboard shows,
+    /// which gives the bar a button for it.
+    pub keyboard_button: bool,
+    /// Whether the on-screen keyboard is showing.
+    pub keyboard: bool,
+    /// Changes whenever a tray item does.
+    pub tray_generation: u64,
+    /// The tray's items, or `None` when `tray_generation` is the one the
+    /// panel asked about, and so it already has them.
+    pub tray: Option<Vec<TrayIcon>>,
+}
+
+impl Bar {
+    /// The request line that asks for the bar, giving the tray generation
+    /// the panel already holds so the session does not send its icons again.
+    #[must_use]
+    pub fn request(tray_generation: Option<u64>) -> String {
+        match tray_generation {
+            Some(generation) => format!(r#"{{"method":"bar","tray":{generation}}}"#),
+            None => r#"{"method":"bar"}"#.to_owned(),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_bar_round_trips_through_json() {
+        let bar = Bar {
+            search: true,
+            time: "12:30".into(),
+            chips: vec![Chip::Failed { count: 2 }, Chip::KeptAwake],
+            tray: Some(vec![]),
+            ..Bar::default()
+        };
+        let text = serde_json::to_string(&bar).unwrap();
+        assert_eq!(serde_json::from_str::<Bar>(&text).unwrap(), bar);
+    }
+
+    #[test]
+    fn the_request_names_the_tray_generation_it_holds() {
+        assert_eq!(Bar::request(None), r#"{"method":"bar"}"#);
+        assert_eq!(Bar::request(Some(4)), r#"{"method":"bar","tray":4}"#);
+    }
+}
