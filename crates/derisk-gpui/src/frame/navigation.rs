@@ -29,9 +29,11 @@ impl Frame {
                 .into_any_element();
         }
         div()
+            .id("navigation-list")
             .flex_none()
             .w(px(220.0))
             .h_full()
+            .overflow_y_scroll()
             .flex()
             .flex_col()
             .gap(px(2.0))
