@@ -1665,8 +1665,8 @@ impl Session {
                 info!("{} has no action {id:?}", core.id);
                 return;
             }
-            // A GPUI app's only action is another window of itself.
-            if self.spawn_gpui(core.id, None) {
+            // A GPUI app's actions open a page, or another window of it.
+            if self.spawn_gpui_action(core.id, id) || self.spawn_gpui(core.id, None) {
                 return;
             }
             if let Ok(mut pending) = self.pending_actions.lock() {
