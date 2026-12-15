@@ -21,6 +21,7 @@ derisk-machines.workspace = true
 derisk-monitor.workspace = true
 derisk-motion.workspace = true
 derisk-report.workspace = true
+derisk-setup.workspace = true
 derisk-settings.workspace = true
 derisk-time.workspace = true
 derisk-store.workspace = true

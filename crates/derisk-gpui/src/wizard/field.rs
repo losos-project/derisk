@@ -55,7 +55,12 @@ impl Field {
 
     /// Empties it.
     pub fn clear<T: 'static>(&self, cx: &mut Context<T>) {
-        self.input.update(cx, |input, cx| input.set_text("", cx));
+        self.set("", cx);
+    }
+
+    /// Replaces what is typed.
+    pub fn set<T: 'static>(&self, text: &str, cx: &mut Context<T>) {
+        self.input.update(cx, |input, cx| input.set_text(text, cx));
     }
 
     /// Puts the cursor in it.

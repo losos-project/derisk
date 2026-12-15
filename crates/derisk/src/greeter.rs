@@ -329,7 +329,7 @@ pub fn run(options: Options) -> Result {
     if let Some(gpui) = bare::gpui_beside() {
         let mut argv = vec![gpui.to_string_lossy().into_owned(), "greeter".to_owned()];
         argv.extend(options.to_args());
-        return bare::run("derisk greeter", argv, None);
+        return bare::run("derisk greeter", argv, None, None);
     }
     let stream = UnixStream::connect(&socket)
         .map_err(|e| format!("cannot reach greetd on {}: {e}", socket.to_string_lossy()))?;

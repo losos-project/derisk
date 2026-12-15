@@ -1,0 +1,16 @@
+[package]
+name = "derisk-setup"
+description = "derisk's first-boot setup: its pages, rules and the commands that save the answers, without a toolkit"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+derisk-install.workspace = true
+# libpwquality is loaded at run time, and systemd-homed's check is asked
+# through it; the unsafe calls are in pwquality.rs and nowhere else.
+libc = "0.2"
+serde_json.workspace = true
+tracing.workspace = true
