@@ -14,7 +14,7 @@ impl Session {
             return false;
         };
         let ported = derisk_gpui::Program::from_id(id)
-            .is_some_and(|program| program.shipped() && (path.is_none() || program.opens_files()));
+            .is_some_and(|program| path.is_none() || program.opens_files());
         if !ported {
             return false;
         }
@@ -31,8 +31,8 @@ impl Session {
         let Some(gpui) = self.gpui.clone() else {
             return false;
         };
-        let ported = derisk_gpui::Program::from_id(id)
-            .is_some_and(|program| program.shipped() && program.takes_action());
+        let ported =
+            derisk_gpui::Program::from_id(id).is_some_and(|program| program.takes_action());
         if !ported {
             return false;
         }

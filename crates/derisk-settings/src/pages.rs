@@ -66,7 +66,7 @@ fn chord_text(keys: Option<Keys>) -> String {
 
 /// Where pictures and videos usually live: the user's Pictures and Videos
 /// folders, and `backgrounds` under each `$XDG_DATA_DIRS` entry.
-fn wallpaper_dirs() -> Vec<PathBuf> {
+pub fn wallpaper_dirs() -> Vec<PathBuf> {
     let mut dirs = Vec::new();
     if let Some(home) = derisk_sys::env::var_os("HOME").map(PathBuf::from) {
         dirs.extend(["Pictures", "Pictures/Wallpapers", "Videos"].map(|d| home.join(d)));

@@ -103,9 +103,29 @@ fn is_picture(path: &Path) -> bool {
         .is_some_and(|e| IMAGE_EXTENSIONS.contains(&e.to_ascii_lowercase().as_str()))
 }
 
+/// A thumbnail as RGBA bytes, without any toolkit's image type.
+#[derive(Clone, Debug)]
+pub struct Thumbnail {
+    /// Four bytes a pixel, rows from the top.
+    pub rgba: Vec<u8>,
+    /// Width and height of the thumbnail in pixels.
+    pub size: [usize; 2],
+    /// Width and height of the source (a video's is the thumbnail's own).
+    pub source: [usize; 2],
+}
+
 /// A thumbnail of a picture, a video, or a folder's first picture, with
 /// the source's size (a video's is the thumbnail's own).
 pub fn thumbnail(path: &Path) -> Option<(ColorImage, [usize; 2])> {
+    let thumb = thumbnail_rgba(path)?;
+    Some((
+        ColorImage::from_rgba_unmultiplied(thumb.size, &thumb.rgba),
+        thumb.source,
+    ))
+}
+
+/// [`thumbnail`] as bytes.
+pub fn thumbnail_rgba(path: &Path) -> Option<Thumbnail> {
     if derisk_sys::fs::is_dir(path) {
         let mut pictures: Vec<PathBuf> = derisk_sys::fs::read_dir(path)
             .ok()?
@@ -114,7 +134,7 @@ pub fn thumbnail(path: &Path) -> Option<(ColorImage, [usize; 2])> {
             .filter(|p| is_picture(p))
             .collect();
         pictures.sort();
-        return thumbnail(pictures.first()?);
+        return thumbnail_rgba(pictures.first()?);
     }
     let image = if is_picture(path) {
         // ImageReader::open, through derisk-sys.
@@ -128,15 +148,13 @@ pub fn thumbnail(path: &Path) -> Option<(ColorImage, [usize; 2])> {
     } else {
         image::load_from_memory_with_format(&video_frame(path)?, image::ImageFormat::Png).ok()?
     };
-    let size = [image.width() as usize, image.height() as usize];
+    let source = [image.width() as usize, image.height() as usize];
     let small = image.thumbnail(THUMB_SIDE, THUMB_SIDE).into_rgba8();
-    Some((
-        ColorImage::from_rgba_unmultiplied(
-            [small.width() as usize, small.height() as usize],
-            small.as_raw(),
-        ),
-        size,
-    ))
+    Some(Thumbnail {
+        size: [small.width() as usize, small.height() as usize],
+        rgba: small.into_raw(),
+        source,
+    })
 }
 
 /// One PNG frame of a video, from a second in (or the first frame of a
