@@ -7,7 +7,7 @@ use tracing_subscriber::EnvFilter;
 /// `derisk-gpui` takes one app ID and, for an app that opens files, a path, or `ask` and a question.
 #[derive(Debug, thiserror::Error, miette::Diagnostic)]
 #[error(
-    "usage: derisk-gpui <app-id> [file] | derisk-gpui ask --title <question> [--subtitle, --body, --grant, --deny, --app, --parent <value>] | derisk-gpui pick color|area --image <png> [--app <name>]"
+    "usage: derisk-gpui <app-id> [file] [--action <name>] | derisk-gpui ask --title <question> [--subtitle, --body, --grant, --deny, --app, --parent <value>] | derisk-gpui pick color|area --image <png> [--app <name>]"
 )]
 #[diagnostic(code(derisk_gpui::usage))]
 struct Usage {
@@ -46,18 +46,25 @@ fn main() -> miette::Result<()> {
             None => std::process::exit(1),
         }
     }
-    let (id, path) = match (args.next(), args.next(), args.next()) {
-        (Some(id), path, None) if !id.starts_with('-') => (id, path.map(std::path::PathBuf::from)),
-        _ => {
-            return Err(Usage {
-                apps: format!("apps: {}", derisk_gpui::Program::list()),
-            }
-            .into());
-        }
+    let usage = || Usage {
+        apps: format!("apps: {}", derisk_gpui::Program::list()),
     };
+    let Some(id) = args.next().filter(|id| !id.starts_with('-')) else {
+        return Err(usage().into());
+    };
+    let mut opening = derisk_gpui::Opening::default();
+    while let Some(arg) = args.next() {
+        match arg.as_str() {
+            "--action" if opening.action.is_none() => opening.action = args.next(),
+            _ if !arg.starts_with('-') && opening.path.is_none() => {
+                opening.path = Some(arg.into());
+            }
+            _ => return Err(usage().into()),
+        }
+    }
     // Accept the .desktop file name too, as `derisk launch` does.
     let id = id.strip_suffix(".desktop").unwrap_or(&id);
-    derisk_gpui::run_with(id, path).map_err(|error| miette::miette!("{error}"))
+    derisk_gpui::run_with(id, opening).map_err(|error| miette::miette!("{error}"))
 }
 
 /// Logs `tracing` events to stderr, which the session's unit or the

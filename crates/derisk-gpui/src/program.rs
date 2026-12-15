@@ -11,13 +11,21 @@ pub enum Program {
     Monitor,
     /// Files.
     Files,
+    /// The Store.
+    Store,
 }
 
 impl Program {
     /// Every program, in the order they are listed.
     #[must_use]
-    pub const fn all() -> [Self; 4] {
-        [Self::Calculator, Self::Editor, Self::Monitor, Self::Files]
+    pub const fn all() -> [Self; 5] {
+        [
+            Self::Calculator,
+            Self::Editor,
+            Self::Monitor,
+            Self::Files,
+            Self::Store,
+        ]
     }
 
     /// The program with this app ID, if this crate draws it.
@@ -34,6 +42,7 @@ impl Program {
             Self::Editor => "org.derisk.editor",
             Self::Monitor => "org.derisk.monitor",
             Self::Files => "org.derisk.files",
+            Self::Store => "org.derisk.store",
         }
     }
 
@@ -45,6 +54,7 @@ impl Program {
             Self::Editor => "Text Editor",
             Self::Monitor => "System Monitor",
             Self::Files => "Files",
+            Self::Store => "Store",
         }
     }
 
@@ -55,13 +65,14 @@ impl Program {
             Self::Calculator => (640.0, 480.0),
             Self::Editor => (900.0, 640.0),
             Self::Monitor | Self::Files => (960.0, 640.0),
+            Self::Store => (1000.0, 680.0),
         }
     }
 
     /// Whether the program takes a file or folder on its command line.
     #[must_use]
     pub const fn opens_files(self) -> bool {
-        matches!(self, Self::Editor | Self::Files)
+        matches!(self, Self::Editor | Self::Files | Self::Store)
     }
 
     /// Every ID, comma separated, for messages.
