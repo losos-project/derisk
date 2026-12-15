@@ -35,7 +35,9 @@ use mcsapi_theme::{Library, Theme};
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub mod android;
 pub mod ask;
-#[cfg(feature = "gpui")]
+// The top bar talks to the compositor over a Unix socket, so it is not part of
+// the browser demo.
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub mod bar;
 #[cfg(feature = "gpui")]
 pub mod calculator;
