@@ -134,3 +134,24 @@ impl SettingsApp {
         &mut self.backup
     }
 }
+
+impl SettingsApp {
+    /// Which choice screens are on.
+    #[must_use]
+    pub fn policy(&self) -> crate::choice::Policy {
+        self.policy
+    }
+
+    /// The choice screens' lists, built when first asked for.
+    pub fn choice_ui(&mut self) -> &mut crate::choice::ChoiceUi {
+        self.choice
+            .get_or_insert_with(crate::choice::ChoiceUi::default)
+    }
+}
+
+impl SettingsApp {
+    /// The System page's state.
+    pub fn system_ui(&mut self) -> &mut crate::system::state::SystemUi {
+        &mut self.system
+    }
+}

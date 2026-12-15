@@ -7,6 +7,7 @@ mod backups;
 mod backups_accounts;
 mod backups_box;
 mod bluetooth;
+mod default_apps;
 mod desktop;
 mod flatpak;
 mod flatpak_app;
@@ -25,6 +26,9 @@ mod shortcuts;
 mod signin;
 mod signin_codes;
 mod signin_keys;
+mod system;
+mod system_boot;
+mod system_reset;
 mod top_bar;
 mod users;
 mod users_add;
@@ -33,13 +37,12 @@ mod wallpaper;
 mod wallpaper_files;
 
 use derisk_settings::Page;
-use gpui::{AnyElement, Context, IntoElement};
+use gpui::{AnyElement, Context};
 
 pub(super) use network::NetworkState;
 pub(super) use power::PowerModes;
 
 use super::SettingsWindow;
-use crate::frame::Frame;
 
 impl SettingsWindow {
     /// The open page's rows.
@@ -61,9 +64,8 @@ impl SettingsWindow {
             Page::SignIn => self.signin(cx),
             Page::Users => self.users(cx),
             Page::Backups => self.backups(cx),
-            Page::DefaultApps | Page::System => {
-                Frame::empty(cx, "Not here yet", "This page is not drawn yet.").into_any_element()
-            }
+            Page::DefaultApps => self.default_apps(cx),
+            Page::System => self.system(cx),
         }
     }
 }
