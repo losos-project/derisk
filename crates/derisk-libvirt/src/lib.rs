@@ -13,6 +13,7 @@
 //! derisk against the C library carries libvirt, and with it, on x86_64,
 //! libvirt's Xen driver and everything that pulls in.
 
+mod transient;
 mod xdr;
 
 use std::{
@@ -23,6 +24,7 @@ use std::{
     sync::Mutex,
 };
 
+pub use transient::Start;
 use xdr::{Decoder, Encoder};
 
 /// The URI of libvirt's system daemon, which is the only one this speaks to.
