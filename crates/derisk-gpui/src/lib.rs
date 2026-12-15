@@ -6,7 +6,8 @@
 //! `derisk-gpui` is installed beside it. GPUI 0.2 can only draw into windows
 //! it opens itself, so the shell's own chrome, which the compositor paints,
 //! is still egui; GPUI panels and overlays run as the compositor's runtime
-//! clients instead (`derisk session --runtime`).
+//! clients instead (`derisk session --runtime`). [`bar`] is the top bar, the
+//! first of them: `--runtime panel:top:32 "derisk-gpui bar"`.
 //!
 //! Apps take their colors, radius and fonts from the desktop theme
 //! (`mcsapi-theme`, chosen in Settings) and follow it while running: when the
@@ -32,6 +33,8 @@ use derisk_settings::Settings;
 use mcsapi_theme::{Library, Theme};
 
 pub mod ask;
+#[cfg(feature = "gpui")]
+pub mod bar;
 #[cfg(feature = "gpui")]
 pub mod calculator;
 #[cfg(feature = "gpui")]
