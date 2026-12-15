@@ -31,7 +31,7 @@ impl SettingsWindow {
         let text = which.initial(&self.app.settings);
         let input = cx.new(|cx| {
             TextInput::new(cx)
-                .masked(which == Field::Passphrase)
+                .masked(which.masked())
                 .placeholder(which.hint())
                 .with_text(text)
         });

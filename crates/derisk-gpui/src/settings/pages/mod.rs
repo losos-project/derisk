@@ -19,6 +19,9 @@ mod privacy;
 mod privacy_edit;
 mod privacy_lists;
 mod shortcuts;
+mod signin;
+mod signin_codes;
+mod signin_keys;
 mod top_bar;
 mod wallpaper;
 mod wallpaper_files;
@@ -49,7 +52,8 @@ impl SettingsWindow {
             Page::Shortcuts => self.shortcuts(cx),
             Page::About => self.about(cx),
             Page::Privacy => self.privacy(cx),
-            Page::SignIn | Page::Users | Page::Backups | Page::DefaultApps | Page::System => {
+            Page::SignIn => self.signin(cx),
+            Page::Users | Page::Backups | Page::DefaultApps | Page::System => {
                 Frame::empty(cx, "Not here yet", "This page is not drawn yet.").into_any_element()
             }
         }

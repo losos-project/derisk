@@ -62,7 +62,7 @@ impl SettingsWindow {
                 let live = this.update(cx, |this, cx| {
                     if matches!(
                         this.app.page,
-                        Page::Network | Page::Bluetooth | Page::Privacy
+                        Page::Network | Page::Bluetooth | Page::Privacy | Page::SignIn
                     ) {
                         cx.notify();
                     }

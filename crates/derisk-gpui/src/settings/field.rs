@@ -27,6 +27,15 @@ pub(super) enum Field {
     NewFolder,
     /// What is typed to narrow the Flatpak app list.
     Filter,
+    /// The password being changed, the new one and its repeat.
+    Current,
+    New,
+    Again,
+    /// The password and PIN asked for before a security key changes.
+    KeyPassword,
+    KeyPin,
+    /// A code from the authenticator app.
+    Code,
 }
 
 impl Field {
@@ -40,11 +49,11 @@ impl Field {
             Self::LockPath => s.wallpaper.lock_screen.display().to_string(),
             Self::Color => s.wallpaper.color.to_hex(),
             Self::Color2 => s.wallpaper.color2.to_hex(),
-            Self::Passphrase | Self::NewApp | Self::NewFolder | Self::Filter => String::new(),
             Self::Chord(shortcut) => s
                 .shortcuts
                 .get(shortcut)
                 .map_or_else(|| "none".to_owned(), |keys| keys.to_string()),
+            _ => String::new(),
         }
     }
 
@@ -62,6 +71,9 @@ impl Field {
             Self::NewApp => "App ID, such as org.mozilla.firefox",
             Self::NewFolder => "Another folder, such as /mnt/data",
             Self::Filter => "Filter apps",
+            Self::KeyPin => "If it has one",
+            Self::Code => "Code from the app",
+            Self::Current | Self::New | Self::Again | Self::KeyPassword => "",
         }
     }
 
@@ -76,7 +88,7 @@ impl Field {
             Self::LockPath => text.is_empty() || PathBuf::from(text).is_absolute(),
             Self::Color | Self::Color2 => Rgb::parse(text).is_some(),
             Self::Chord(_) => Self::chord(text).is_some(),
-            Self::Passphrase | Self::NewApp | Self::NewFolder | Self::Filter => true,
+            _ => true,
         }
     }
 
@@ -117,7 +129,7 @@ impl Field {
                     s.shortcuts.set(shortcut, keys);
                 }
             }
-            Self::Passphrase | Self::NewApp | Self::NewFolder | Self::Filter => {}
+            _ => {}
         }
     }
 
@@ -125,7 +137,29 @@ impl Field {
     const fn scratch(self) -> bool {
         matches!(
             self,
-            Self::Passphrase | Self::NewApp | Self::NewFolder | Self::Filter
+            Self::Passphrase
+                | Self::NewApp
+                | Self::NewFolder
+                | Self::Filter
+                | Self::Current
+                | Self::New
+                | Self::Again
+                | Self::KeyPassword
+                | Self::KeyPin
+                | Self::Code
+        )
+    }
+
+    /// Whether the typing is hidden.
+    pub(super) const fn masked(self) -> bool {
+        matches!(
+            self,
+            Self::Passphrase
+                | Self::Current
+                | Self::New
+                | Self::Again
+                | Self::KeyPassword
+                | Self::KeyPin
         )
     }
 }
