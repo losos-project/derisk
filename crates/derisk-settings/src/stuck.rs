@@ -139,6 +139,7 @@ pub fn report(label: &str, seconds: u64) {
     });
 }
 
+/// Asks the session to show the report of a stuck job: none to ask here.
 #[cfg(target_family = "wasm")]
 pub fn report(_label: &str, _seconds: u64) {}
 
