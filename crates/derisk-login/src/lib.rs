@@ -13,5 +13,6 @@ pub mod backlight;
 pub mod greetd;
 pub mod lock;
 pub mod polkit;
+pub mod session;
 pub mod users;
 pub mod worker;

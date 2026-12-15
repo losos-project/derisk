@@ -11,8 +11,11 @@ repository.workspace = true
 derisk-calculator.workspace = true
 derisk-editor.workspace = true
 derisk-files.workspace = true
+derisk-login.workspace = true
 derisk-monitor.workspace = true
+derisk-motion.workspace = true
 derisk-settings.workspace = true
+derisk-time.workspace = true
 mcsapi-theme.workspace = true
 gpui = { workspace = true, optional = true }
 gpui_platform = { workspace = true, optional = true }
