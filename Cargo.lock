@@ -1942,6 +1942,7 @@ version = "0.1.0"
 dependencies = [
  "crossbeam-channel",
  "derisk-apps",
+ "derisk-bar",
  "derisk-desktop",
  "derisk-geom",
  "derisk-gpui",
@@ -2051,6 +2052,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "derisk-bar"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "derisk-calculator"
 version = "0.1.0"
 dependencies = [
@@ -2119,6 +2128,7 @@ dependencies = [
 name = "derisk-gpui"
 version = "0.1.0"
 dependencies = [
+ "derisk-bar",
  "derisk-calculator",
  "derisk-editor",
  "derisk-files",
@@ -2131,6 +2141,7 @@ dependencies = [
  "mcsapi-theme",
  "mcsapi-ui",
  "miette",
+ "serde_json",
  "thiserror 2.0.21",
  "tracing",
  "tracing-subscriber",

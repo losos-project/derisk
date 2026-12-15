@@ -1,0 +1,58 @@
+//! The small indicators beside the clock.
+
+use serde::{Deserialize, Serialize};
+
+use crate::Machine;
+
+/// One indicator in the bar, in the order the bar shows them.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "chip", rename_all = "snake_case")]
+pub enum Chip {
+    /// A window rang the bell or asked to come forward while the person
+    /// was elsewhere; a click focuses it.
+    Attention {
+        /// The window.
+        window: u64,
+        /// Its app's name.
+        app: String,
+        /// Its title.
+        title: String,
+        /// Its app's icon file, when the icon theme has one.
+        icon: Option<String>,
+    },
+    /// A virtual machine runs; a click opens the Machines app.
+    Machine {
+        /// The machine and its label colour.
+        machine: Machine,
+    },
+    /// An app keeps the screen on.
+    KeptAwake,
+    /// Some user services failed; a click lists them in the palette.
+    Failed {
+        /// How many.
+        count: usize,
+    },
+    /// The agent works on a request, or has answered one.
+    Agent {
+        /// Whether it is working now.
+        working: bool,
+    },
+}
+
+impl Chip {
+    /// The words a screen reader or a tooltip gives it.
+    #[must_use]
+    pub fn label(&self) -> String {
+        match self {
+            Self::Attention { app, title, .. } => format!("{app} wants attention: {title}"),
+            Self::Machine { machine } => format!("{} is running", machine.name),
+            Self::KeptAwake => "An app is keeping the screen on".to_owned(),
+            Self::Failed { count } => {
+                let noun = if *count == 1 { "service" } else { "services" };
+                format!("{count} failed {noun}")
+            }
+            Self::Agent { working: true } => "derisk is working on a request".to_owned(),
+            Self::Agent { working: false } => "Agent activity: open the conversation".to_owned(),
+        }
+    }
+}
