@@ -108,53 +108,7 @@ impl Program {
         path: Option<std::path::PathBuf>,
         cx: &mut App,
     ) -> gpui::Result<()> {
-        use gpui::AppContext as _;
-
-        use crate::{
-            android::Android, calculator::Calculator, editor::Editor, files::Files,
-            machines::Machines, monitor::Monitor, settings::SettingsWindow, store::Store,
-        };
-        match self {
-            Self::Android => {
-                let apps = path.as_deref().and_then(std::path::Path::to_str) == Some("apps");
-                cx.open_window(options, |window, cx| {
-                    cx.new(|cx| Android::new(apps, window, cx))
-                })
-                .map(drop)
-            }
-            Self::Machines => cx
-                .open_window(options, |window, cx| cx.new(|cx| Machines::new(window, cx)))
-                .map(drop),
-            Self::Editor => cx
-                .open_window(options, |window, cx| {
-                    cx.new(|cx| Editor::new(path, window, cx))
-                })
-                .map(drop),
-            Self::Files => cx
-                .open_window(options, |window, cx| {
-                    cx.new(|cx| Files::new(path, window, cx))
-                })
-                .map(drop),
-            Self::Settings => {
-                let action = path.as_deref().and_then(std::path::Path::to_str);
-                cx.open_window(options, |window, cx| {
-                    cx.new(|cx| SettingsWindow::new(action, window, cx))
-                })
-                .map(drop)
-            }
-            Self::Store => cx
-                .open_window(options, |window, cx| {
-                    cx.new(|cx| Store::new(path, window, cx))
-                })
-                .map(drop),
-            Self::Monitor => cx
-                .open_window(options, |window, cx| cx.new(|cx| Monitor::new(window, cx)))
-                .map(drop),
-            Self::Calculator => cx
-                .open_window(options, |window, cx| {
-                    cx.new(|cx| Calculator::new(window, cx))
-                })
-                .map(drop),
-        }
+        cx.open_window(options, |window, cx| self.root(path, window, cx))
+            .map(drop)
     }
 }
