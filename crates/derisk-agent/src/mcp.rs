@@ -59,7 +59,7 @@ fn handle(context: &ToolContext, line: &str) -> Option<Value> {
             "protocolVersion": params["protocolVersion"].as_str().unwrap_or(PROTOCOL_VERSION),
             "capabilities": {"tools": {}},
             "serverInfo": {"name": "derisk-agent", "version": env!("CARGO_PKG_VERSION")},
-            "instructions": "The Agent's desktop tools: build apps into the live preview pane, and use pm, Nix, derisk and the forge.",
+            "instructions": "The Agent's desktop tools: build and run apps, and use pm, Nix, derisk and the forge.",
         }),
         "ping" => json!({}),
         "tools/list" => json!({"tools": tools::definitions()}),
