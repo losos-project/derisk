@@ -98,12 +98,12 @@ pub fn run() {
         .with_assets(Assets::new())
         .run(|cx: &mut App| {
             let mut watch = ThemeWatch::default();
-            crate::run::install(watch.poll().unwrap_or_default(), cx);
+            crate::theme::install(watch.poll().unwrap_or_default(), cx);
             cx.spawn(async move |cx| {
                 loop {
                     cx.background_executor().timer(Duration::from_secs(1)).await;
                     if let Some(theme) = watch.poll() {
-                        cx.update(|cx| crate::run::install(theme, cx));
+                        cx.update(|cx| crate::theme::install(theme, cx));
                     }
                 }
             })
