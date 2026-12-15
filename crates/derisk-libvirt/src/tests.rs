@@ -12,12 +12,12 @@ use std::{
 use super::*;
 
 /// What the fake daemon answers a call with: a body, or libvirt's error.
-type Answer = std::result::Result<Vec<u8>, (i32, &'static str)>;
-type Handler = Box<dyn FnMut(u32, i32, &mut Decoder) -> Answer + Send>;
+pub(crate) type Answer = std::result::Result<Vec<u8>, (i32, &'static str)>;
+pub(crate) type Handler = Box<dyn FnMut(u32, i32, &mut Decoder) -> Answer + Send>;
 
 /// Serves one connection on a socket of its own with `handler`, until the
 /// client hangs up. Returns the socket's path.
-fn daemon(name: &str, mut handler: Handler) -> PathBuf {
+pub(crate) fn daemon(name: &str, mut handler: Handler) -> PathBuf {
     let path = std::env::temp_dir().join(format!("derisk-libvirt-{}-{name}", std::process::id()));
     let _ = std::fs::remove_file(&path);
     let listener = UnixListener::bind(&path).unwrap();
@@ -86,7 +86,7 @@ fn domain() -> Domain {
     }
 }
 
-fn auth_none(proc: i32) -> Option<Answer> {
+pub(crate) fn auth_none(proc: i32) -> Option<Answer> {
     match proc {
         PROC_AUTH_LIST => {
             let mut types = Encoder::default();

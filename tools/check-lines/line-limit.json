@@ -33,7 +33,7 @@
   "crates/derisk-install/src/locale.rs": 353,
   "crates/derisk-install/src/network.rs": 480,
   "crates/derisk-install/src/wifi.rs": 358,
-  "crates/derisk-libvirt/src/lib.rs": 450,
+  "crates/derisk-libvirt/src/lib.rs": 452,
   "crates/derisk-libvirt/src/tests.rs": 436,
   "crates/derisk-libvirt/src/xdr.rs": 230,
   "crates/derisk-login/src/greetd.rs": 842,
