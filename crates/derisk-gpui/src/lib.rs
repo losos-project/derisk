@@ -56,6 +56,8 @@ pub mod greeter;
 #[cfg(feature = "gpui")]
 pub mod installer;
 #[cfg(feature = "gpui")]
+pub mod lock;
+#[cfg(feature = "gpui")]
 pub mod login;
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub mod machines;
