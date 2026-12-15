@@ -2,20 +2,47 @@
 
 mod about;
 mod appearance;
+mod assistant;
+mod backups;
+mod backups_accounts;
+mod backups_box;
+mod bluetooth;
+mod default_apps;
 mod desktop;
+mod flatpak;
+mod flatpak_app;
+mod flatpak_portals;
 mod input;
 mod motion;
+mod network;
+mod network_sections;
 mod notifications;
 mod power;
+mod preview;
+mod privacy;
+mod privacy_edit;
+mod privacy_lists;
+mod shortcuts;
+mod signin;
+mod signin_codes;
+mod signin_keys;
+mod system;
+mod system_boot;
+mod system_reset;
 mod top_bar;
+mod users;
+mod users_add;
+mod users_details;
+mod wallpaper;
+mod wallpaper_files;
 
 use derisk_settings::Page;
-use gpui::{AnyElement, Context, IntoElement};
+use gpui::{AnyElement, Context};
 
+pub(super) use network::NetworkState;
 pub(super) use power::PowerModes;
 
 use super::SettingsWindow;
-use crate::frame::Frame;
 
 impl SettingsWindow {
     /// The open page's rows.
@@ -27,20 +54,18 @@ impl SettingsWindow {
             Page::Input => self.input(cx),
             Page::Notifications => self.notifications(cx),
             Page::Power => self.power(cx),
+            Page::Wallpaper => self.wallpaper(cx),
+            Page::Assistant => self.assistant(cx),
+            Page::Network => self.network(cx),
+            Page::Bluetooth => self.bluetooth(cx),
+            Page::Shortcuts => self.shortcuts(cx),
             Page::About => self.about(cx),
-            Page::Wallpaper
-            | Page::Assistant
-            | Page::Shortcuts
-            | Page::Network
-            | Page::Bluetooth
-            | Page::Privacy
-            | Page::SignIn
-            | Page::Users
-            | Page::Backups
-            | Page::DefaultApps
-            | Page::System => {
-                Frame::empty(cx, "Not here yet", "This page is not drawn yet.").into_any_element()
-            }
+            Page::Privacy => self.privacy(cx),
+            Page::SignIn => self.signin(cx),
+            Page::Users => self.users(cx),
+            Page::Backups => self.backups(cx),
+            Page::DefaultApps => self.default_apps(cx),
+            Page::System => self.system(cx),
         }
     }
 }

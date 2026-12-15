@@ -80,7 +80,9 @@ impl Desktop {
         cx: &mut Context<Self>,
     ) {
         let (origin, size) = Hosted::cascade(program, self.windows.len());
-        let view = self.view(program, path, window, cx);
+        let Some(view) = self.view(program, path, window, cx) else {
+            return;
+        };
         self.next += 1;
         self.windows.push(Hosted {
             id: self.next,

@@ -24,6 +24,41 @@ pub fn run_with(id: &str, path: Option<std::path::PathBuf>) -> Result<(), String
     let Some(program) = Program::from_id(id) else {
         return Err(format!("no GPUI app {id}; known: {}", Program::list()));
     };
+    launch(
+        program.id(),
+        program.title(),
+        program.size(),
+        move |options, cx| program.open(options, path, cx),
+    );
+    Ok(())
+}
+
+/// Runs `view`, built by `build`, as the app `id` in a window of `title`
+/// and `size` until it closes. This is how an app that lives in another
+/// crate (the Agent) gets the same theme, fonts and window handling as the
+/// [`Program`]s.
+pub fn run_view<V: gpui::Render + 'static>(
+    id: &str,
+    title: &str,
+    size: (f32, f32),
+    build: impl FnOnce(&mut gpui::Window, &mut gpui::Context<V>) -> V + 'static,
+) {
+    launch(id, title, size, move |options, cx| {
+        use gpui::AppContext as _;
+        cx.open_window(options, |window, cx| cx.new(|cx| build(window, cx)))
+            .map(drop)
+    });
+}
+
+/// Starts the application, opens the window `open` makes with the desktop
+/// theme following Settings, and returns when the window closes.
+fn launch(
+    id: &str,
+    title: &str,
+    (width, height): (f32, f32),
+    open: impl FnOnce(WindowOptions, &mut App) -> gpui::Result<()> + 'static,
+) {
+    let (id, title) = (id.to_owned(), title.to_owned());
     gpui_platform::application()
         .with_assets(mcsapi_components_gpui::Assets::new())
         .run(move |cx: &mut App| {
@@ -42,22 +77,19 @@ pub fn run_with(id: &str, path: Option<std::path::PathBuf>) -> Result<(), String
                 }
             })
             .detach();
-            let title = program.title();
-            let (width, height) = program.size();
             let bounds = Bounds::centered(None, size(px(width), px(height)), cx);
             let options = WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),
                 titlebar: Some(TitlebarOptions {
-                    title: Some(title.into()),
+                    title: Some(title.clone().into()),
                     ..Default::default()
                 }),
                 // The compositor matches windows to apps (and their .desktop
                 // files) by this.
-                app_id: Some(program.id().to_owned()),
+                app_id: Some(id),
                 ..Default::default()
             };
-            let opened = program.open(options, path.clone(), cx);
-            if let Err(error) = opened {
+            if let Err(error) = open(options, cx) {
                 tracing::error!("opening the {title} window: {error}");
                 cx.quit();
                 return;
@@ -65,7 +97,6 @@ pub fn run_with(id: &str, path: Option<std::path::PathBuf>) -> Result<(), String
             cx.on_window_closed(|cx, _| cx.quit()).detach();
             cx.activate(true);
         });
-    Ok(())
 }
 
 impl Program {

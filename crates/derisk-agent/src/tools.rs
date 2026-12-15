@@ -1,5 +1,5 @@
-//! The tools the Agent gives its agents over MCP: build an app and show it in the
-//! preview pane, and reach the rest of the desktop — pm, derisk, Nix and the
+//! The tools the Agent gives its agents over MCP: build an app and run it from
+//! the Agent's preview tab, and reach the rest of the desktop — pm, derisk, Nix and the
 //! forge — the way a person at this desktop would.
 
 // `derisk-agent mcp` is its own process with no UI thread; blocking on a child here is
@@ -44,7 +44,7 @@ pub fn definitions() -> Value {
     json!([
         {
             "name": "preview_new",
-            "description": "Create a new Rust app that the Agent can show in its preview pane. It draws with egui through derisk_agent_preview::serve and builds for Linux and for wasm32-wasip2. Edit src/main.rs afterwards, then call preview_build.",
+            "description": "Create a new Rust app that draws with GPUI and mcsapi-components-gpui, and opens as a window of its own on the desktop. Edit src/main.rs afterwards, then call preview_build.",
             "inputSchema": {"type": "object", "required": ["dir", "name"], "properties": {
                 "dir": {"type": "string", "description": "Absolute path of the new app's folder; must be empty or not exist yet"},
                 "name": {"type": "string", "description": "Cargo package name, such as todo-app"}
@@ -52,17 +52,16 @@ pub fn definitions() -> Value {
         },
         {
             "name": "preview_build",
-            "description": "Build a preview app with cargo and show it live in the preview pane on the right of the user's Agent window. target 'wasm' builds wasm32-wasip2 and runs it sandboxed with no file or network access; 'native' builds a Linux binary. Returns cargo's errors on failure. The app is saved as an artifact of this project.",
+            "description": "Build an app with cargo and run it: it opens its own window on the desktop, and the preview tab on the right of the user's Agent window shows whether it is running, with Stop and Restart. Returns cargo's errors on failure. The app is saved as an artifact of this project.",
             "inputSchema": {"type": "object", "required": ["dir"], "properties": {
                 "dir": dir,
-                "target": {"enum": ["wasm", "native"], "default": "wasm"},
                 "package": {"type": "string", "description": "Cargo package to build in a workspace"},
                 "title": {"type": "string", "description": "Name for the artifact; defaults to the package"}
             }}
         },
         {
             "name": "preview_status",
-            "description": "What the preview pane is running, how many frames it has drawn, and the last lines it wrote to stderr. Use after preview_build to check the app started.",
+            "description": "Whether the app the preview tab started is still running, for how long, and the last lines it wrote to stderr. Use after preview_build to check the app started.",
             "inputSchema": {"type": "object", "properties": {}}
         },
         {
@@ -145,13 +144,7 @@ fn run(context: &ToolContext, name: &str, arguments: &Value) -> Result<String> {
     };
     match name {
         "preview_new" => scaffold(Path::new(required("dir")?), required("name")?),
-        "preview_build" => preview_build(
-            context,
-            &dir()?,
-            text("target").unwrap_or("wasm"),
-            text("package"),
-            text("title"),
-        ),
+        "preview_build" => preview_build(context, &dir()?, text("package"), text("title")),
         "preview_status" => Ok(control(&json!({"method": "preview_status"}))?.to_string()),
         "artifact_save" => {
             let path = PathBuf::from(required("path")?);
@@ -241,7 +234,6 @@ fn tail(text: &str, lines: usize) -> String {
 fn preview_build(
     context: &ToolContext,
     dir: &Path,
-    target: &str,
     package: Option<&str>,
     title: Option<&str>,
 ) -> Result<String> {
@@ -254,14 +246,6 @@ fn preview_build(
         ])
         .current_dir(dir)
         .stdin(Stdio::null());
-    let wasm = match target {
-        "wasm" => {
-            command.args(["--target", "wasm32-wasip2"]);
-            true
-        }
-        "native" => false,
-        other => return Err(miette!("unknown target {other}; use wasm or native")),
-    };
     if let Some(package) = package {
         command.args(["--package", package]);
     }
@@ -285,18 +269,10 @@ fn preview_build(
         })
         .next()
         .context("cargo built no binary; a preview app needs a [[bin]] or src/main.rs")?;
-    let source = if wasm {
-        PreviewSource::Wasm {
-            component: PathBuf::from(&executable),
-            // Saved with the artifact, so it has to outlive a system update.
-            runner: crate::stable_executable().into_diagnostic()?,
-        }
-    } else {
-        PreviewSource::Native {
-            program: PathBuf::from(&executable),
-            args: Vec::new(),
-            cwd: Some(dir.to_path_buf()),
-        }
+    let source = PreviewSource::Native {
+        program: PathBuf::from(&executable),
+        args: Vec::new(),
+        cwd: Some(dir.to_path_buf()),
     };
     context.store.add_artifact(
         &context.project_id,
@@ -307,30 +283,12 @@ fn preview_build(
         },
     )?;
     let shown = match control(&json!({"method": "preview_run", "source": source})) {
-        Ok(_) => "It is running in the preview pane now; call preview_status to check it drew.",
+        Ok(_) => {
+            "It was started from the Agent's preview tab; call preview_status to check it is running."
+        }
         Err(_) => "The Agent's window is not open, so it was only saved as an artifact.",
     };
     Ok(format!("Built {executable}. {shown}"))
-}
-
-/// The guest half of `derisk_agent_preview`, vendored into each new app so it builds
-/// without a checkout of this repository.
-const GUEST_SOURCE: &str = include_str!("../../derisk-agent-preview/src/lib.rs");
-
-fn guest_source() -> String {
-    let mut lines = GUEST_SOURCE.lines().peekable();
-    let mut kept = String::new();
-    while let Some(line) = lines.next() {
-        // Each host-only item is one `#[cfg(feature = ...)]` line and the item
-        // under it.
-        if line.contains("cfg(feature = \"host\")") || line.contains("cfg(feature = \"wasm\")") {
-            lines.next();
-            continue;
-        }
-        kept.push_str(line);
-        kept.push('\n');
-    }
-    kept
 }
 
 fn scaffold(dir: &Path, name: &str) -> Result<String> {
@@ -346,65 +304,15 @@ fn scaffold(dir: &Path, name: &str) -> Result<String> {
     {
         bail!("`{name}` is not a valid cargo package name");
     }
-    let guest = dir.join("derisk-agent-preview");
     std::fs::create_dir_all(dir.join("src")).into_diagnostic()?;
-    std::fs::create_dir_all(guest.join("src")).into_diagnostic()?;
     std::fs::write(
         dir.join("Cargo.toml"),
-        format!(
-            r#"[package]
-name = "{name}"
-version = "0.1.0"
-edition = "2024"
-
-[dependencies]
-egui = {{ version = "0.36.2", default-features = false, features = ["default_fonts"] }}
-derisk_agent_preview = {{ path = "derisk-agent-preview" }}
-
-# A workspace of its own, so a parent workspace does not claim the app.
-[workspace]
-members = ["derisk-agent-preview"]
-
-[profile.release]
-debug = false
-"#
-        ),
+        include_str!("../templates/app/Cargo.toml").replace("APP_NAME", name),
     )
     .into_diagnostic()?;
-    std::fs::write(
-        guest.join("Cargo.toml"),
-        r#"[package]
-name = "derisk_agent_preview"
-version = "0.1.0"
-edition = "2024"
-
-[lib]
-path = "src/derisk_agent_preview.rs"
-
-[dependencies]
-egui = { version = "0.36.2", default-features = false, features = ["serde"] }
-postcard = { version = "1.1", default-features = false, features = ["use-std"] }
-serde = { version = "1", features = ["derive"] }
-"#,
-    )
-    .into_diagnostic()?;
-    std::fs::write(guest.join("src/derisk_agent_preview.rs"), guest_source()).into_diagnostic()?;
     std::fs::write(
         dir.join("src/main.rs"),
-        format!(
-            r#"//! Drawn by the Agent's preview pane; stdout carries frames, so log to stderr.
-
-fn main() -> std::io::Result<()> {{
-    let mut clicks = 0u32;
-    derisk_agent_preview::serve("{name}", move |ui, theme| {{
-        ui.heading(egui::RichText::new("{name}").color(theme.foreground));
-        if ui.button(format!("Clicked {{clicks}} times")).clicked() {{
-            clicks += 1;
-        }}
-    }})
-}}
-"#
-        ),
+        include_str!("../templates/app/main.rs").replace("APP_NAME", name),
     )
     .into_diagnostic()?;
     std::fs::write(dir.join(".gitignore"), "/target\n").into_diagnostic()?;
@@ -473,15 +381,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn vendored_guest_drops_the_host_and_wasm_modules() {
-        let source = guest_source();
-        assert!(source.contains("pub fn serve("));
-        assert!(!source.contains("mod host"));
-        assert!(!source.contains("pub mod wasm"));
-        assert!(!source.contains("pub use host::"));
-    }
-
-    #[test]
     fn scaffold_refuses_folders_with_files_and_bad_names() -> Result<()> {
         let dir = tempfile::tempdir().into_diagnostic()?;
         std::fs::write(dir.path().join("notes.txt"), "").into_diagnostic()?;
@@ -490,11 +389,10 @@ mod tests {
         scaffold(&dir.path().join("empty"), "empty")?;
         assert!(scaffold(&dir.path().join("x"), "bad name").is_err());
         scaffold(&dir.path().join("app"), "app")?;
-        assert!(
-            dir.path()
-                .join("app/derisk-agent-preview/src/derisk_agent_preview.rs")
-                .exists()
-        );
+        let manifest =
+            std::fs::read_to_string(dir.path().join("app/Cargo.toml")).into_diagnostic()?;
+        assert!(manifest.contains("name = \"app\""));
+        assert!(!manifest.contains("APP_NAME"));
         Ok(())
     }
 

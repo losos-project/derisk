@@ -46,7 +46,9 @@ pub mod pick;
 pub mod program;
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 mod run;
-#[cfg(feature = "gpui")]
+// Its network, sign-in and system pages run the machine's own tools, which a
+// browser has none of, so it is not built for the browser demo.
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub mod settings;
 #[cfg(feature = "gpui")]
 pub mod theme;
@@ -55,7 +57,7 @@ mod view;
 
 pub use program::Program;
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
-pub use run::{run, run_with};
+pub use run::{run, run_view, run_with};
 #[cfg(feature = "gpui")]
 pub use view::Root;
 

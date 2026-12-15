@@ -12,19 +12,22 @@ use crate::Desktop;
 impl Desktop {
     pub(crate) fn top_bar(&self, phone: bool, cx: &mut Context<Self>) -> impl IntoElement {
         let t = Tokens::get(cx);
-        let buttons = Program::all().into_iter().map(|program| {
-            div()
-                .id(program.id())
-                .px(px(10.0))
-                .py(px(5.0))
-                .rounded(t.radius)
-                .cursor_pointer()
-                .hover(move |style| style.bg(t.hover))
-                .child(program.title())
-                .on_click(cx.listener(move |this, _, window, cx| {
-                    this.launch(program, None, window, cx);
-                }))
-        });
+        let buttons = Program::all()
+            .into_iter()
+            .filter(|program| program.in_browser())
+            .map(|program| {
+                div()
+                    .id(program.id())
+                    .px(px(10.0))
+                    .py(px(5.0))
+                    .rounded(t.radius)
+                    .cursor_pointer()
+                    .hover(move |style| style.bg(t.hover))
+                    .child(program.title())
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.launch(program, None, window, cx);
+                    }))
+            });
         div()
             .flex_none()
             .h(Self::BAR)
