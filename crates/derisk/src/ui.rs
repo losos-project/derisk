@@ -20,6 +20,7 @@
 
 use std::{cell::RefCell, collections::HashMap, sync::Arc};
 
+use derisk_login::users::LoginUser;
 use derisk_settings::{BarPosition, Group, Shortcut, Shortcuts, WallpaperKind};
 use egui::{
     Align, Align2, Color32, FontId, Id, Key, Layout, Modifiers, Order, Painter, Pos2, Rect,
@@ -4941,29 +4942,6 @@ pub enum GreeterInput {
     /// Picked someone whose session is running already: go to it, by index
     /// into the greeter's users.
     Switch(usize),
-}
-
-/// Someone the greeter offers to log in.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct LoginUser {
-    /// Their user name, which PAM is asked about.
-    pub name: String,
-    /// Their full name, or empty.
-    pub real_name: String,
-    /// Their running session on this seat, by logind ID: picking them goes
-    /// back to it, where their own lock screen asks for the password.
-    pub session: Option<String>,
-}
-
-impl LoginUser {
-    /// What the list calls them.
-    pub fn display_name(&self) -> &str {
-        if self.real_name.trim().is_empty() {
-            &self.name
-        } else {
-            &self.real_name
-        }
-    }
 }
 
 /// One person in the greeter's list: their initial in a circle, their name,
