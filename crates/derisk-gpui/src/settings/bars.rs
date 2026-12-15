@@ -28,6 +28,7 @@ impl SettingsWindow {
                 .enabled(dirty)
                 .on_click(cx.listener(|this, _, _, cx| {
                     this.app.revert();
+                    this.fields.clear();
                     cx.notify();
                 }))
                 .into_any_element(),

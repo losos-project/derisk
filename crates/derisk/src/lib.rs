@@ -74,6 +74,7 @@
 pub mod action;
 pub mod adaptive;
 pub mod assistant;
+pub mod bar;
 pub mod conversation;
 pub mod effects;
 pub mod familiarity;

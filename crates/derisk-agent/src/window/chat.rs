@@ -1,0 +1,156 @@
+//! The pages for talking to the agent: a new chat, and a chat so far.
+
+use gpui::{
+    AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement,
+    StatefulInteractiveElement as _, Styled as _, div, px,
+};
+use mcsapi_components_gpui::{Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Spinner};
+
+use super::{Agent, Page, fields::Field, nav::Nav};
+use crate::questions::AppSetup;
+
+/// What a new chat suggests asking.
+const IDEAS: [&str; 4] = [
+    "Build a todo app with filters in the preview",
+    "Write a pm build file for ripgrep and explain it",
+    "Snap my terminal left and this window right",
+    "Review the open pull requests",
+];
+
+impl Agent {
+    pub(super) fn new_chat_page(&self, cx: &mut Context<Self>) -> AnyElement {
+        let hint = match self.project() {
+            Some(project) if project.folders.is_empty() => format!(
+                "{} has no folders yet; the agent will work in the Agent's data folder.",
+                project.name
+            ),
+            Some(project) => format!("Working in {}", project.folders[0].display()),
+            None => "Set up a project to start.".to_owned(),
+        };
+        let ideas: Vec<_> = IDEAS
+            .iter()
+            .map(|idea| {
+                Button::new(*idea)
+                    .variant(ButtonVariant::Outline)
+                    .size(ButtonSize::Sm)
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        Field::put(&this.forms.composer, idea, cx);
+                    }))
+            })
+            .collect();
+        div()
+            .size_full()
+            .flex()
+            .flex_col()
+            .items_center()
+            .justify_center()
+            .gap(px(8.0))
+            .child(Nav::heading(cx, "What should we build?"))
+            .child(Nav::note(cx, hint))
+            .child(
+                Button::new("Set up a new app")
+                    .variant(ButtonVariant::Outline)
+                    .size(ButtonSize::Sm)
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.open_setup(AppSetup::default(), None, cx);
+                    })),
+            )
+            .child(
+                div()
+                    .w_full()
+                    .max_w(px(640.0))
+                    .mt(px(16.0))
+                    .flex()
+                    .flex_col()
+                    .gap(px(8.0))
+                    .child(self.composer(false, cx))
+                    .child(div().flex().flex_wrap().gap(px(6.0)).children(ideas)),
+            )
+            .into_any_element()
+    }
+
+    pub(super) fn chat_page(&mut self, id: &str, cx: &mut Context<Self>) -> AnyElement {
+        let Some(chat) = self.chats.iter().find(|chat| chat.id == id).cloned() else {
+            self.page = Page::NewChat;
+            return div().into_any_element();
+        };
+        let busy = self.turns.contains_key(id);
+        let servers = self
+            .servers
+            .get(id)
+            .into_iter()
+            .flatten()
+            .map(|(name, status)| {
+                let variant = if status == "connected" {
+                    BadgeVariant::Secondary
+                } else {
+                    BadgeVariant::Destructive
+                };
+                Badge::new(format!("{name}: {status}")).variant(variant)
+            });
+        let doomed = id.to_owned();
+        let header = div()
+            .flex()
+            .items_center()
+            .gap(px(8.0))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .overflow_hidden()
+                    .whitespace_nowrap()
+                    .text_ellipsis()
+                    .child(Nav::title(cx, chat.title.clone())),
+            )
+            .children(servers)
+            .children((!busy).then(|| {
+                Button::new("Delete")
+                    .variant(ButtonVariant::Ghost)
+                    .size(ButtonSize::Sm)
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        let result = this.store.delete_chat(&doomed);
+                        this.report(result);
+                        this.reload();
+                        this.page = Page::NewChat;
+                        cx.notify();
+                    }))
+            }));
+        let entries = chat
+            .entries
+            .iter()
+            .enumerate()
+            .map(|(index, entry)| entry.show(index, cx));
+        let transcript = div()
+            .id("transcript")
+            .flex_1()
+            .min_h_0()
+            .overflow_y_scroll()
+            .track_scroll(&self.chat_scroll)
+            .child(
+                div()
+                    .max_w(px(760.0))
+                    .flex()
+                    .flex_col()
+                    .gap(px(10.0))
+                    .py(px(8.0))
+                    .children(entries)
+                    .children(busy.then(|| {
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(px(8.0))
+                            .child(Spinner::new().size(14.0))
+                            .child(Nav::note(cx, "Working…"))
+                    })),
+            );
+        div()
+            .size_full()
+            .flex()
+            .flex_col()
+            .gap(px(8.0))
+            .child(header)
+            .child(transcript)
+            .child(self.composer(busy, cx))
+            .into_any_element()
+    }
+}

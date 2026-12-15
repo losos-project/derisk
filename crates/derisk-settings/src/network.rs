@@ -19,11 +19,11 @@ use mcsapi_ui::{Theme, egui};
 /// passphrase.
 #[derive(Default)]
 pub(crate) struct NetworkUi {
-    schizo: crate::schizo::SchizoUi,
+    schizo: crate::schizo::state::SchizoUi,
     wifi: Option<Wifi>,
     picked: Option<Vec<u8>>,
     passphrase: String,
-    encrypted_dns: crate::encrypted_dns::EncryptedDnsUi,
+    encrypted_dns: crate::encrypted_dns::state::EncryptedDnsUi,
 }
 
 impl std::fmt::Debug for NetworkUi {

@@ -18,7 +18,7 @@ use derisk_agent_preview::PreviewSource;
 use miette::{Context as _, IntoDiagnostic as _, Result};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 
-use crate::setup::AppSetup;
+use crate::questions::AppSetup;
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct Project {
@@ -175,7 +175,7 @@ pub struct Artifact {
 pub enum ArtifactKind {
     /// A document, image or any other file the agent produced.
     File { path: PathBuf },
-    /// An app that opens in the preview pane.
+    /// An app the Agent runs from its preview tab.
     App { source: PreviewSource },
 }
 

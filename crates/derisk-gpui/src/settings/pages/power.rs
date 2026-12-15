@@ -3,7 +3,7 @@
 use derisk_settings::{LowPower, profiles};
 use gpui::{AnyElement, Context, Div};
 
-use crate::settings::{SettingsWindow, controls::Dial};
+use crate::settings::{SettingsWindow, dial::Dial};
 
 /// The power mode power-profiles-daemon has, read off the window's thread.
 #[derive(Default)]

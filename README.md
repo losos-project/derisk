@@ -689,7 +689,7 @@ nothing but the workspace at the root:
 | `derisk-machines` | The libvirt machines apps run in (labels, states, starting and stopping them, running programs in them) and the Machines app. |
 | `derisk-apps`, `derisk-gpui`, `derisk-icons`, `derisk-frame` and one crate per app | The core apps, below. |
 | `derisk-terminal` | Terminal, the `derisk-terminal` binary, below. |
-| `derisk-agent`, `derisk-agent-preview` | Agent, the `derisk-agent` binary, and the live previews of the apps it builds, below. |
+| `derisk-agent`, `derisk-agent-preview` | Agent, the `derisk-agent` binary, and the previews of the apps it builds, below. |
 | `derisk-index` | The file index the palette searches files' text in: the `derisk-index` user service and the session's client. |
 | `derisk-redact` | Finds passwords, keys, card numbers and other secrets in a screenshot and blacks them out: OCR, patterns and the desktop's own hints. |
 | `derisk-faces` | Counts the faces in front of the camera for the privacy display: libfacedetection over low-resolution V4L2 frames, kept in memory. The `derisk-faces` binary is the camera side. |
@@ -807,9 +807,9 @@ $ cargo run -p derisk-terminal -- --app-id=org.example.Top --title=top htop
 ### Agent
 
 `derisk-agent` is a window for building software and changing the desktop
-with an agent, its own Wayland client (`org.derisk.agent`). It came from
+with an agent, its own Wayland client (`org.derisk.agent`), drawn with GPUI. It came from
 Sonne, the project's fork of Zed, when Sonne left LosOS: its agent window,
-project setup, skills and live previews moved here, and the editor did not.
+project setup, skills and previews moved here, and the editor did not.
 
 - **Chats** run Claude Code (`claude -p`, or `DERISK_AGENT_CLAUDE`) in a
   project's folders, with the project's instructions, its MCP servers, the
@@ -822,10 +822,10 @@ project setup, skills and live previews moved here, and the editor did not.
 - **Project setup** asks what to build (a WASM app, a palette or overview
   plugin, a pm recipe, ...), writes the starter files, and starts the chat
   with a prompt made of the answers.
-- **Previews**: an app the agent builds draws with egui through
-  `derisk-agent-preview` and shows live in the right-hand pane, a
-  `wasm32-wasip2` one sandboxed with stdio and nothing else
-  (`derisk-agent preview-wasm`).
+- **Previews**: an app the agent builds is a GPUI program (`preview_new`
+  scaffolds one from `crates/derisk-agent/templates/app`). The Preview tab
+  runs it with `derisk-agent-preview` as a window of its own and shows its
+  status and stderr, with Stop and Restart.
 - **Routines** are prompts on a schedule, as systemd user timers that run
   `derisk-agent routine run <id>`.
 - **Ask the agent**: the palette offers requests the built-in assistant
