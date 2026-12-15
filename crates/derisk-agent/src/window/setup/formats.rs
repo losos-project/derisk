@@ -1,0 +1,149 @@
+//! The package step's parts for Flatpak and WASM apps.
+
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
+use mcsapi_components_gpui::{Checkbox, Input, Select};
+
+use super::SetupField;
+use crate::{
+    questions::{FlatpakRuntime, PwaDisplay},
+    window::{Agent, nav::Nav},
+};
+
+impl Agent {
+    pub(super) fn flatpak_rows(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let Some(state) = &self.setup else {
+            return Vec::new();
+        };
+        let metadata = &state.form.setup.metadata;
+        let selected = FlatpakRuntime::ALL
+            .iter()
+            .position(|runtime| *runtime == metadata.flatpak_runtime);
+        let runtime = Select::new(
+            "flatpak-runtime",
+            FlatpakRuntime::ALL.iter().map(|runtime| runtime.id()),
+            selected,
+        )
+        .width(240.0)
+        .on_change(cx.listener(|this, index: &Option<usize>, _, cx| {
+            if let Some(runtime) = index
+                .and_then(|index| FlatpakRuntime::ALL.get(index))
+                .copied()
+            {
+                this.edit_setup(cx, |form| {
+                    form.setup.metadata.flatpak_runtime = runtime;
+                    form.setup.metadata.flatpak_runtime_version = runtime.default_version().into();
+                });
+            }
+        }));
+        let permission = |cx: &mut Context<Self>,
+                          label: &'static str,
+                          on: bool,
+                          set: fn(&mut crate::questions::Metadata, bool)| {
+            Checkbox::new(label, on).label(label).on_change(cx.listener(
+                move |this, value: &bool, _, cx| {
+                    let value = *value;
+                    this.edit_setup(cx, |form| set(&mut form.setup.metadata, value));
+                },
+            ))
+        };
+        let permissions = div()
+            .flex()
+            .flex_col()
+            .gap(px(6.0))
+            .child(permission(cx, "GPU", metadata.flatpak_gpu, |m, on| {
+                m.flatpak_gpu = on
+            }))
+            .child(permission(
+                cx,
+                "Network",
+                metadata.flatpak_network,
+                |m, on| {
+                    m.flatpak_network = on;
+                },
+            ))
+            .child(permission(
+                cx,
+                "Home folder",
+                metadata.flatpak_home,
+                |m, on| {
+                    m.flatpak_home = on;
+                },
+            ))
+            .child(permission(cx, "Audio", metadata.flatpak_audio, |m, on| {
+                m.flatpak_audio = on;
+            }));
+        vec![
+            Nav::subtitle(cx, "Flatpak").into_any_element(),
+            self.text_row(cx, "App ID", SetupField::FlatpakId, 320.0),
+            Self::labelled(
+                cx,
+                "Runtime",
+                div()
+                    .flex()
+                    .gap(px(8.0))
+                    .child(runtime)
+                    .child(self.field_only(SetupField::RuntimeVersion, 80.0)),
+            ),
+            Self::labelled(cx, "Permissions", permissions),
+        ]
+    }
+
+    pub(super) fn field_only(&self, field: SetupField, width: f32) -> AnyElement {
+        match &self.setup {
+            Some(state) => Input::new(state.fields.input(field))
+                .width(width)
+                .into_any_element(),
+            None => div().into_any_element(),
+        }
+    }
+
+    pub(super) fn wasm_rows(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let Some(state) = &self.setup else {
+            return Vec::new();
+        };
+        let metadata = &state.form.setup.metadata;
+        let mut rows = vec![Self::labelled(
+            cx,
+            "Web app",
+            Checkbox::new("pwa", metadata.pwa)
+                .label("Also a PWA, with a web app manifest")
+                .on_change(cx.listener(|this, value: &bool, _, cx| {
+                    let value = *value;
+                    this.edit_setup(cx, |form| form.setup.metadata.pwa = value);
+                })),
+        )];
+        if !metadata.pwa {
+            return rows;
+        }
+        let selected = PwaDisplay::ALL
+            .iter()
+            .position(|display| *display == metadata.pwa_display);
+        let display = Select::new(
+            "pwa-display",
+            PwaDisplay::ALL.iter().map(|display| display.value()),
+            selected,
+        )
+        .width(200.0)
+        .on_change(cx.listener(|this, index: &Option<usize>, _, cx| {
+            if let Some(display) = index.and_then(|index| PwaDisplay::ALL.get(index)).copied() {
+                this.edit_setup(cx, |form| form.setup.metadata.pwa_display = display);
+            }
+        }));
+        rows.push(self.text_row(cx, "Short name", SetupField::PwaShortName, 200.0));
+        rows.push(self.text_row(cx, "Start URL", SetupField::PwaStartUrl, 200.0));
+        rows.push(Self::labelled(cx, "Display", display));
+        rows.push(Self::labelled(
+            cx,
+            "Colours",
+            div()
+                .flex()
+                .items_center()
+                .gap(px(8.0))
+                .child(Nav::small_note(cx, "theme"))
+                .child(self.field_only(SetupField::PwaThemeColor, 90.0))
+                .child(Nav::small_note(cx, "background"))
+                .child(self.field_only(SetupField::PwaBackgroundColor, 90.0)),
+        ));
+        rows
+    }
+}

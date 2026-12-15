@@ -11,23 +11,16 @@ repository.workspace = true
 name = "derisk-agent"
 path = "src/main.rs"
 
-[features]
-default = ["wasm"]
-# Runs wasm32-wasip2 previews in a process of their own; off, the Agent
-# previews native programs only.
-wasm = ["derisk-agent-preview/wasm"]
-
 [dependencies]
 # The desktop's file dialog, for a project's folders (portal.rs), on tokio
 # as zbus is everywhere in the workspace.
 ashpd = { version = "0.14.3", default-features = false, features = ["tokio", "file_chooser"] }
 chrono = { version = "0.4.42", default-features = false, features = ["clock", "serde", "std"] }
-derisk-agent-preview = { path = "../derisk-agent-preview", features = ["host"] }
+derisk-agent-preview.workspace = true
+derisk-gpui = { workspace = true, features = ["gpui"] }
 dirs = "7.0.0"
-eframe.workspace = true
-egui = "0.36.2"
-mcsapi-components.workspace = true
-mcsapi-ui.workspace = true
+gpui.workspace = true
+mcsapi-components-gpui.workspace = true
 miette = { workspace = true, features = ["fancy"] }
 serde.workspace = true
 serde_json.workspace = true
