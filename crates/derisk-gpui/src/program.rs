@@ -11,6 +11,8 @@ pub enum Program {
     Monitor,
     /// Files.
     Files,
+    /// Settings.
+    Settings,
     /// The Machines app.
     Machines,
     /// The Android app.
@@ -20,12 +22,13 @@ pub enum Program {
 impl Program {
     /// Every program, in the order they are listed.
     #[must_use]
-    pub const fn all() -> [Self; 6] {
+    pub const fn all() -> [Self; 7] {
         [
             Self::Calculator,
             Self::Editor,
             Self::Monitor,
             Self::Files,
+            Self::Settings,
             Self::Machines,
             Self::Android,
         ]
@@ -45,6 +48,7 @@ impl Program {
             Self::Editor => "org.derisk.editor",
             Self::Monitor => "org.derisk.monitor",
             Self::Files => "org.derisk.files",
+            Self::Settings => "org.derisk.settings",
             Self::Machines => "org.derisk.machines",
             Self::Android => "org.derisk.android",
         }
@@ -58,6 +62,7 @@ impl Program {
             Self::Editor => "Text Editor",
             Self::Monitor => "System Monitor",
             Self::Files => "Files",
+            Self::Settings => "Settings",
             Self::Machines => "Machines",
             Self::Android => "Android",
         }
@@ -69,7 +74,9 @@ impl Program {
         match self {
             Self::Calculator => (640.0, 480.0),
             Self::Editor => (900.0, 640.0),
-            Self::Monitor | Self::Files | Self::Machines | Self::Android => (960.0, 640.0),
+            Self::Monitor | Self::Files | Self::Settings | Self::Machines | Self::Android => {
+                (960.0, 640.0)
+            }
         }
     }
 
@@ -79,11 +86,19 @@ impl Program {
         matches!(self, Self::Editor | Self::Files)
     }
 
-    /// The program's desktop action that is another page of it rather than
-    /// another window (`--action apps`), if `action` is one.
+    /// Whether the program takes the name of one of its desktop actions on
+    /// its command line, to open on the page it names.
     #[must_use]
-    pub fn has_action(self, action: &str) -> bool {
-        matches!((self, action), (Self::Android, "apps"))
+    pub const fn takes_action(self) -> bool {
+        matches!(self, Self::Settings | Self::Android)
+    }
+
+    /// Whether the shell opens the program as a `derisk-gpui` window. Not
+    /// while a port is unfinished: the in-process app is still the whole
+    /// program until then.
+    #[must_use]
+    pub const fn shipped(self) -> bool {
+        !matches!(self, Self::Settings)
     }
 
     /// Every ID, comma separated, for messages.
@@ -104,6 +119,7 @@ mod tests {
         }
         assert_eq!(Program::from_id("org.derisk.nothing"), None);
         assert!(Program::Editor.opens_files() && !Program::Monitor.opens_files());
-        assert!(Program::Android.has_action("apps") && !Program::Machines.has_action("apps"));
+        assert!(Program::Settings.takes_action() && !Program::Files.takes_action());
+        assert!(Program::Android.takes_action() && !Program::Machines.takes_action());
     }
 }

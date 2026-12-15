@@ -4,10 +4,10 @@ use std::io::IsTerminal;
 
 use tracing_subscriber::EnvFilter;
 
-/// `derisk-gpui` takes one app ID and, for an app that opens files, a path, or `ask` and a question.
+/// `derisk-gpui` takes one app ID and, for an app that opens files, a path (for Settings, a page's action name), or `ask` and a question.
 #[derive(Debug, thiserror::Error, miette::Diagnostic)]
 #[error(
-    "usage: derisk-gpui <app-id> [file | --action <name>] | derisk-gpui ask --title <question> [--subtitle, --body, --grant, --deny, --app, --parent <value>] | derisk-gpui pick color|area --image <png> [--app <name>]"
+    "usage: derisk-gpui <app-id> [file] | derisk-gpui ask --title <question> [--subtitle, --body, --grant, --deny, --app, --parent <value>] | derisk-gpui pick color|area --image <png> [--app <name>]"
 )]
 #[diagnostic(code(derisk_gpui::usage))]
 struct Usage {
@@ -46,19 +46,8 @@ fn main() -> miette::Result<()> {
             None => std::process::exit(1),
         }
     }
-    let (id, launch) = match (args.next(), args.next(), args.next(), args.next()) {
-        (Some(id), flag, action, None)
-            if !id.starts_with('-') && flag.as_deref() == Some("--action") =>
-        {
-            (id, derisk_gpui::Launch { path: None, action })
-        }
-        (Some(id), path, None, None) if !id.starts_with('-') => (
-            id,
-            derisk_gpui::Launch {
-                path: path.map(std::path::PathBuf::from),
-                action: None,
-            },
-        ),
+    let (id, path) = match (args.next(), args.next(), args.next()) {
+        (Some(id), path, None) if !id.starts_with('-') => (id, path.map(std::path::PathBuf::from)),
         _ => {
             return Err(Usage {
                 apps: format!("apps: {}", derisk_gpui::Program::list()),
@@ -68,7 +57,7 @@ fn main() -> miette::Result<()> {
     };
     // Accept the .desktop file name too, as `derisk launch` does.
     let id = id.strip_suffix(".desktop").unwrap_or(&id);
-    derisk_gpui::run_launch(id, launch).map_err(|error| miette::miette!("{error}"))
+    derisk_gpui::run_with(id, path).map_err(|error| miette::miette!("{error}"))
 }
 
 /// Logs `tracing` events to stderr, which the session's unit or the

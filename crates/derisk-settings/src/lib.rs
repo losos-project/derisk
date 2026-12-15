@@ -17,6 +17,7 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+mod access;
 pub mod backup;
 pub mod bluetooth;
 pub mod choice;
@@ -28,8 +29,7 @@ mod layout;
 mod model;
 #[cfg(not(target_family = "wasm"))]
 pub mod network;
-// A browser page has no NetworkManager to talk to, and std there cannot run
-// nmcli.
+// A browser page has no NetworkManager, and std there cannot run nmcli.
 #[cfg(target_family = "wasm")]
 #[path = "network_demo.rs"]
 mod network;
