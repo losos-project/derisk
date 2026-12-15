@@ -29,7 +29,7 @@
       perSystem =
         pkgs:
         let
-          craneLib = crane.mkLib pkgs;
+          craneLib = import ./nix/crane.nix { inherit crane pkgs; };
 
           # Cargo sources plus runtime and test data.
           src = lib.fileset.toSource {

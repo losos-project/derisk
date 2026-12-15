@@ -2096,6 +2096,7 @@ dependencies = [
  "derisk-monitor",
  "derisk-motion",
  "derisk-settings",
+ "derisk-store",
  "derisk-sys",
  "derisk-time",
  "gpui",
@@ -2321,18 +2322,17 @@ dependencies = [
 name = "derisk-web"
 version = "0.1.0"
 dependencies = [
- "derisk-apps",
- "derisk-editor",
  "derisk-files",
+ "derisk-gpui",
  "derisk-settings",
  "derisk-sys",
- "eframe",
+ "gpui",
+ "gpui_web",
  "js-sys",
  "log",
- "mcsapi-runtime",
- "mcsapi-ui",
+ "mcsapi-components-gpui",
+ "mcsapi-theme",
  "wasm-bindgen",
- "wasm-bindgen-futures",
  "web-sys",
 ]
 

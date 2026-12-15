@@ -14,9 +14,11 @@ pub mod appstream;
 pub mod catalog;
 pub mod category;
 pub mod flatpak;
+pub mod model;
 pub mod reviews;
 mod worker;
 
-pub use app::{APP_ID, StoreApp};
+pub use app::{APP_ID, StoreApp, ago, date, link_name, now, open_link};
 pub use catalog::{App, Catalog, News};
 pub use category::Category;
+pub use model::{Page, Said, StoreModel};

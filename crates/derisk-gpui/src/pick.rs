@@ -159,7 +159,7 @@ pub fn area(from: (u32, u32), to: (u32, u32)) -> Answer {
     }
 }
 
-#[cfg(feature = "gpui")]
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 mod window {
     use std::{cell::Cell, rc::Rc};
 
@@ -370,7 +370,7 @@ mod window {
         gpui_platform::application()
             .with_assets(mcsapi_components_gpui::Assets::new())
             .run(move |cx: &mut App| {
-                crate::run::install(ThemeWatch::default().poll().unwrap_or_default(), cx);
+                crate::theme::install(ThemeWatch::default().poll().unwrap_or_default(), cx);
                 let display = cx.primary_display();
                 let bounds = display.map_or_else(
                     || Bounds::new(point(px(0.0), px(0.0)), gpui::size(px(1280.0), px(800.0))),
@@ -410,7 +410,7 @@ mod window {
     }
 }
 
-#[cfg(feature = "gpui")]
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub use window::pick;
 
 #[cfg(test)]
