@@ -95,7 +95,6 @@
   "crates/derisk-terminal/src/input.rs": 324,
   "crates/derisk-terminal/src/pty.rs": 203,
   "crates/derisk-terminal/src/theme.rs": 284,
-  "crates/derisk-web/src/desktop.rs": 238,
   "crates/derisk/src/action.rs": 520,
   "crates/derisk/src/animation.rs": 519,
   "crates/derisk/src/ask.rs": 393,

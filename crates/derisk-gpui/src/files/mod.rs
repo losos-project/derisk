@@ -9,7 +9,7 @@ mod render;
 
 use std::path::PathBuf;
 
-use derisk_files::{Browser, FilesApp};
+use derisk_files::{Browser, FilesApp, Opener};
 use gpui::{AppContext as _, Context, Entity, Focusable as _, Subscription, Window};
 use mcsapi_components_gpui::TextInput;
 
@@ -25,15 +25,26 @@ pub struct Files {
 impl Files {
     /// Files on the folder `dir`, or on the home directory without one.
     pub fn new(dir: Option<PathBuf>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        Self::with_opener(dir, Box::new(derisk_files::xdg_open), window, cx)
+    }
+
+    /// [`Files::new`] that hands the files it opens to `opener`, for a host
+    /// with no `xdg-open`.
+    pub fn with_opener(
+        dir: Option<PathBuf>,
+        opener: Opener,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Self {
         // A file on the command line opens the folder that holds it.
         let dir = dir.map(|dir| match dir.parent() {
-            Some(parent) if dir.is_file() => parent.to_path_buf(),
+            Some(parent) if derisk_sys::fs::is_file(&dir) => parent.to_path_buf(),
             _ => dir,
         });
-        let app = match dir {
-            Some(dir) => FilesApp::new(Browser::new(dir), Box::new(derisk_files::xdg_open)),
-            None => FilesApp::default(),
-        };
+        let dir = dir.unwrap_or_else(|| {
+            derisk_sys::env::var_os("HOME").map_or_else(|| PathBuf::from("/"), PathBuf::from)
+        });
+        let app = FilesApp::new(Browser::new(dir), opener);
         let location = cx.new(|cx| TextInput::new(cx).with_text(app.location.as_str()));
         let filter = cx.new(|cx| TextInput::new(cx).placeholder("Filter"));
         let prompt = cx.new(TextInput::new);

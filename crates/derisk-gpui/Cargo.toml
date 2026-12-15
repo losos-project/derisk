@@ -13,9 +13,9 @@ derisk-editor.workspace = true
 derisk-files.workspace = true
 derisk-monitor.workspace = true
 derisk-settings.workspace = true
+derisk-sys.workspace = true
 mcsapi-theme.workspace = true
 gpui = { workspace = true, optional = true }
-gpui_platform = { workspace = true, optional = true }
 # The picker reads the color under the pointer from the screenshot.
 image = { version = "0.25.10", default-features = false, features = ["png"], optional = true }
 mcsapi-components-gpui = { workspace = true, optional = true }
@@ -25,6 +25,11 @@ tracing.workspace = true
 tracing-subscriber = { workspace = true, optional = true }
 miette = { workspace = true, features = ["fancy"], optional = true }
 thiserror = { workspace = true, optional = true }
+
+# gpui_platform picks Wayland or X11 on Linux; in a browser derisk-web starts
+# the app on gpui_web itself, single-threaded, so this is not built there.
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+gpui_platform = { workspace = true, optional = true }
 
 [features]
 # GPUI needs Wayland, X11 and Vulkan system libraries; off by default like

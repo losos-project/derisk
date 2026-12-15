@@ -79,7 +79,7 @@ impl Question {
     }
 }
 
-#[cfg(feature = "gpui")]
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 mod dialog {
     use std::{cell::Cell, rc::Rc};
 
@@ -150,7 +150,7 @@ mod dialog {
             .with_assets(mcsapi_components_gpui::Assets::new())
             .run(move |cx: &mut App| {
                 mcsapi_components_gpui::bind_text_input_keys(cx);
-                crate::run::install(ThemeWatch::default().poll().unwrap_or_default(), cx);
+                crate::theme::install(ThemeWatch::default().poll().unwrap_or_default(), cx);
                 let title = if question.app.is_empty() {
                     question.title.clone()
                 } else {
@@ -176,7 +176,7 @@ mod dialog {
     }
 }
 
-#[cfg(feature = "gpui")]
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub use dialog::ask;
 
 #[cfg(test)]

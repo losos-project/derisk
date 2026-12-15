@@ -1,0 +1,5 @@
+# getrandom 0.3 (a GPUI dependency) draws on the browser's crypto API, and
+# has to be told so for the wasm32-unknown-unknown target it does not pick on
+# its own. Only that target reads this.
+[target.wasm32-unknown-unknown]
+rustflags = ["--cfg", "getrandom_backend=\"wasm_js\""]
