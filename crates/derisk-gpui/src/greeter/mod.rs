@@ -9,7 +9,7 @@
 mod people;
 mod render;
 mod run;
-mod stage;
+pub(crate) mod stage;
 mod talk;
 
 use std::{sync::mpsc, time::Instant};
