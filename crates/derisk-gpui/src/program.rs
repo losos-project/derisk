@@ -11,13 +11,21 @@ pub enum Program {
     Monitor,
     /// Files.
     Files,
+    /// Settings.
+    Settings,
 }
 
 impl Program {
     /// Every program, in the order they are listed.
     #[must_use]
-    pub const fn all() -> [Self; 4] {
-        [Self::Calculator, Self::Editor, Self::Monitor, Self::Files]
+    pub const fn all() -> [Self; 5] {
+        [
+            Self::Calculator,
+            Self::Editor,
+            Self::Monitor,
+            Self::Files,
+            Self::Settings,
+        ]
     }
 
     /// The program with this app ID, if this crate draws it.
@@ -34,6 +42,7 @@ impl Program {
             Self::Editor => "org.derisk.editor",
             Self::Monitor => "org.derisk.monitor",
             Self::Files => "org.derisk.files",
+            Self::Settings => "org.derisk.settings",
         }
     }
 
@@ -45,6 +54,7 @@ impl Program {
             Self::Editor => "Text Editor",
             Self::Monitor => "System Monitor",
             Self::Files => "Files",
+            Self::Settings => "Settings",
         }
     }
 
@@ -54,7 +64,7 @@ impl Program {
         match self {
             Self::Calculator => (640.0, 480.0),
             Self::Editor => (900.0, 640.0),
-            Self::Monitor | Self::Files => (960.0, 640.0),
+            Self::Monitor | Self::Files | Self::Settings => (960.0, 640.0),
         }
     }
 
@@ -62,6 +72,21 @@ impl Program {
     #[must_use]
     pub const fn opens_files(self) -> bool {
         matches!(self, Self::Editor | Self::Files)
+    }
+
+    /// Whether the program takes the name of one of its desktop actions on
+    /// its command line, to open on the page it names.
+    #[must_use]
+    pub const fn takes_action(self) -> bool {
+        matches!(self, Self::Settings)
+    }
+
+    /// Whether the shell opens the program as a `derisk-gpui` window. Not
+    /// while a port is unfinished: the in-process app is still the whole
+    /// program until then.
+    #[must_use]
+    pub const fn shipped(self) -> bool {
+        !matches!(self, Self::Settings)
     }
 
     /// Every ID, comma separated, for messages.
@@ -82,5 +107,6 @@ mod tests {
         }
         assert_eq!(Program::from_id("org.derisk.nothing"), None);
         assert!(Program::Editor.opens_files() && !Program::Monitor.opens_files());
+        assert!(Program::Settings.takes_action() && !Program::Files.takes_action());
     }
 }

@@ -11,7 +11,7 @@
   "crates/derisk-agent/src/tools.rs": 506,
   "crates/derisk-agent/src/ui.rs": 1954,
   "crates/derisk-android/src/app.rs": 563,
-  "crates/derisk-apps/src/lib.rs": 479,
+  "crates/derisk-apps/src/lib.rs": 456,
   "crates/derisk-calculator/src/lib.rs": 608,
   "crates/derisk-desktop/src/desktop.rs": 498,
   "crates/derisk-editor/src/lib.rs": 578,
