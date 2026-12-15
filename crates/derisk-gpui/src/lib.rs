@@ -47,6 +47,8 @@ pub mod program;
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 mod run;
 #[cfg(feature = "gpui")]
+pub mod settings;
+#[cfg(feature = "gpui")]
 pub mod theme;
 #[cfg(feature = "gpui")]
 mod view;

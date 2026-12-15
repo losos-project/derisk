@@ -14,7 +14,8 @@ pub fn run(id: &str) -> Result<(), String> {
     run_with(id, None)
 }
 
-/// [`run`] on a file, for the apps that open one (the Text Editor).
+/// [`run`] on a file, for the apps that open one (the Text Editor), or on a
+/// page's action name for the apps that take one (Settings).
 ///
 /// # Errors
 ///
