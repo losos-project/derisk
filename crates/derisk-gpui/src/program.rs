@@ -74,11 +74,11 @@ impl Program {
         }
     }
 
-    /// Whether the browser demo can show this program: Settings drives the
-    /// machine's own tools, which a page has none of.
+    /// Whether the browser demo shows this program: the Store installs
+    /// Flatpaks, which a page cannot.
     #[must_use]
     pub const fn in_browser(self) -> bool {
-        !matches!(self, Self::Settings)
+        !matches!(self, Self::Store)
     }
 
     /// Whether the program takes a file or folder on its command line.
