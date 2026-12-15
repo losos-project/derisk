@@ -8,7 +8,9 @@ use gpui::{
     Window, div,
 };
 
-use crate::{Program, calculator::Calculator, editor::Editor, files::Files, monitor::Monitor};
+use crate::{
+    Program, calculator::Calculator, editor::Editor, files::Files, monitor::Monitor, store::Store,
+};
 
 /// A window's root: one program's view, filling it.
 pub struct Root(Option<AnyView>);
@@ -35,6 +37,8 @@ impl Program {
             Self::Calculator => cx.new(|cx| Calculator::new(window, cx)).into(),
             Self::Editor => cx.new(|cx| Editor::new(path, window, cx)).into(),
             Self::Settings => return Self::settings(path, window, cx),
+            Self::Machines | Self::Android => return None,
+            Self::Store => cx.new(|cx| Store::new(path, window, cx)).into(),
             Self::Monitor => cx.new(|cx| Monitor::new(window, cx)).into(),
             Self::Files => match opener {
                 Some(opener) => cx.new(|cx| Files::with_opener(path, opener, window, cx)),

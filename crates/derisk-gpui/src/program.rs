@@ -86,11 +86,11 @@ impl Program {
         }
     }
 
-    /// Whether the browser demo can show this program: Settings drives the
-    /// machine's own tools, which a page has none of.
+    /// Whether the browser demo can show this program: Settings, Machines
+    /// and Android drive the machine's own tools, which a page has none of.
     #[must_use]
     pub const fn in_browser(self) -> bool {
-        !matches!(self, Self::Settings)
+        !matches!(self, Self::Settings | Self::Machines | Self::Android)
     }
 
     /// Whether the program takes a file or folder on its command line.
