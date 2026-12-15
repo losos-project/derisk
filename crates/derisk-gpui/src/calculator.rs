@@ -10,7 +10,7 @@ use gpui::{
 };
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Input, TextInput, Tokens};
 
-use crate::run::DesktopTheme;
+use crate::theme::DesktopTheme;
 
 /// The Calculator window's root view.
 pub struct Calculator {
