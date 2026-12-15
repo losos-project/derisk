@@ -1,0 +1,23 @@
+//! Opening the window.
+
+use miette::Result;
+
+use super::Agent;
+use crate::store::Store;
+
+/// Opens the Agent's window, on a new chat with `ask` typed in when it is
+/// given, and returns when it closes.
+///
+/// # Errors
+///
+/// Returns an error when the Agent's store cannot be opened.
+pub fn run(ask: Option<String>) -> Result<()> {
+    let store = Store::open_default()?;
+    derisk_gpui::run_view(
+        crate::APP_ID,
+        "Agent",
+        (1440.0, 900.0),
+        move |window, cx| Agent::new(store, ask, window, cx),
+    );
+    Ok(())
+}

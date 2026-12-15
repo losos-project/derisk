@@ -17,6 +17,7 @@ It does exactly what `derisk-machines` needs and no more:
 | `virDomainGetXMLDesc`               | `DOMAIN_GET_XML_DESC`              |
 | `virDomainIsActive`                 | `DOMAIN_IS_ACTIVE`                 |
 | `virDomainCreate`                   | `DOMAIN_CREATE`                    |
+| `virDomainCreateXML`                | `DOMAIN_CREATE_XML`                |
 | `virDomainShutdown`                 | `DOMAIN_SHUTDOWN`                  |
 | `virDomainDestroy`                  | `DOMAIN_DESTROY`                   |
 | `virDomainQemuAgentCommand`         | `QEMU_PROC_DOMAIN_AGENT_COMMAND`   |

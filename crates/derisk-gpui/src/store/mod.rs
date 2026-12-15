@@ -40,19 +40,17 @@ pub struct Store {
 
 impl Store {
     /// The store, opened on the `.flatpakref` or `.flatpakrepo` at `file`
-    /// when there is one, or on the installed apps for the `installed`
-    /// action.
-    pub fn new(
-        file: Option<PathBuf>,
-        action: Option<&str>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) -> Self {
+    /// when there is one, or on the installed apps when `file` is the
+    /// desktop action `installed`.
+    pub fn new(file: Option<PathBuf>, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let installed = file
+            .as_deref()
+            .is_some_and(|file| file.as_os_str() == "installed");
         let mut model = match file {
-            Some(file) => StoreModel::open_file(&file),
-            None => StoreModel::new(),
+            Some(file) if !installed => StoreModel::open_file(&file),
+            _ => StoreModel::new(),
         };
-        if action == Some("installed") {
+        if installed {
             model.go(Page::Installed);
         }
         let search = cx.new(|cx| TextInput::new(cx).placeholder("Search Flathub"));

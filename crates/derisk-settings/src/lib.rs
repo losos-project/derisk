@@ -17,29 +17,29 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+mod access;
 pub mod backup;
 pub mod bluetooth;
 pub mod choice;
 #[cfg(not(target_family = "wasm"))]
-mod encrypted_dns;
+pub mod encrypted_dns;
 pub mod familiarity;
 pub mod flatpak;
 mod layout;
 mod model;
 #[cfg(not(target_family = "wasm"))]
 pub mod network;
-// A browser page has no NetworkManager to talk to, and std there cannot run
-// nmcli.
+// A browser page has no NetworkManager, and std there cannot run nmcli.
 #[cfg(target_family = "wasm")]
 #[path = "network_demo.rs"]
 mod network;
 mod pages;
-mod privacy;
+pub mod privacy;
 pub mod profiles;
 #[cfg(not(target_family = "wasm"))]
-mod schizo;
+pub mod schizo;
 mod shortcuts;
-mod signin;
+pub mod signin;
 pub mod stuck;
 pub mod system;
 mod thumbs;
@@ -60,9 +60,9 @@ pub use model::{
     WallpaperKind, Warning, WindowStyle, default_path, machine_name, model_name, model_server_url,
     web_background_url,
 };
-pub use pages::{IMAGE_EXTENSIONS, candidates};
+pub use pages::{IMAGE_EXTENSIONS, candidates, wallpaper_dirs};
 pub use shortcuts::{Chord, Group, KeyName, Keys, Resolved, Shortcut, Shortcuts};
-pub use thumbs::thumbnail;
+pub use thumbs::{Thumbnail, thumbnail, thumbnail_rgba};
 // The installer shows its sign-in code as a QR code drawn the same way.
 pub use signin::qr;
 
@@ -200,14 +200,14 @@ pub struct SettingsApp {
     error: Option<Error>,
     drafts: pages::Drafts,
     thumbs: thumbs::Thumbnails,
-    privacy: privacy::PrivacyUi,
-    signin: signin::SigninUi,
-    users: users::UsersUi,
+    privacy: privacy::state::PrivacyUi,
+    signin: signin::state::SigninUi,
+    users: users::state::UsersUi,
     network: network::NetworkUi,
-    bluetooth: bluetooth::BluetoothUi,
+    bluetooth: bluetooth::state::BluetoothUi,
     profiles: profiles::ProfilesUi,
-    system: system::SystemUi,
-    backup: backup::BackupUi,
+    system: system::state::SystemUi,
+    backup: backup::state::BackupUi,
     /// Theme IDs offered on the Appearance page, read once when opened.
     themes: Vec<String>,
     /// Which choice screens are on, read once when opened.
@@ -258,14 +258,14 @@ impl Default for SettingsApp {
 impl SettingsApp {
     /// Reads Flatpak apps from `dirs` instead of the standard places.
     pub fn with_flatpak_dirs(mut self, dirs: flatpak::Dirs) -> Self {
-        self.privacy = privacy::PrivacyUi::with_dirs(dirs);
+        self.privacy = privacy::state::PrivacyUi::with_dirs(dirs);
         self
     }
 
     /// Looks for Flatpak apps with `find` before this computer's standard
     /// places: derisk-machines finds the machine Flatpak runs in.
     pub fn with_flatpak_finder(mut self, find: flatpak::FindInstallation) -> Self {
-        self.privacy = privacy::PrivacyUi::with_finder(find);
+        self.privacy = privacy::state::PrivacyUi::with_finder(find);
         self
     }
 
@@ -308,14 +308,14 @@ impl SettingsApp {
             settings: saved.clone(),
             drafts: pages::Drafts::new(&saved),
             thumbs: thumbs::Thumbnails::default(),
-            privacy: privacy::PrivacyUi::default(),
-            signin: signin::SigninUi::default(),
-            users: users::UsersUi::default(),
+            privacy: privacy::state::PrivacyUi::default(),
+            signin: signin::state::SigninUi::default(),
+            users: users::state::UsersUi::default(),
             network: network::NetworkUi::default(),
-            bluetooth: bluetooth::BluetoothUi::default(),
+            bluetooth: bluetooth::state::BluetoothUi::default(),
             profiles: profiles::ProfilesUi::default(),
-            system: system::SystemUi::default(),
-            backup: backup::BackupUi::default(),
+            system: system::state::SystemUi::default(),
+            backup: backup::state::BackupUi::default(),
             saved,
             page: Page::default(),
             status: error.as_ref().map(ToString::to_string),
