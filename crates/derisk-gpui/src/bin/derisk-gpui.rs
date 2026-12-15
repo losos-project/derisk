@@ -44,6 +44,10 @@ fn main() -> miette::Result<()> {
         derisk_gpui::bar::run();
         return Ok(());
     }
+    if args.peek().map(String::as_str) == Some("installer") {
+        let backend: Vec<String> = args.skip(1).skip_while(|arg| arg != "--").skip(1).collect();
+        return derisk_gpui::installer::run(&backend).map_err(|error| miette::miette!("{error}"));
+    }
     if args.peek().map(String::as_str) == Some("pick") {
         let pick = derisk_gpui::pick::Pick::from_args(args.skip(1)).map_err(AskUsage)?;
         // The portal reads the answer from stdout and whether there is one

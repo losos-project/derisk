@@ -1,0 +1,90 @@
+//! A labelled text field.
+
+use gpui::{
+    AppContext as _, Context, Div, Entity, IntoElement, ParentElement, Styled, Window, div, px,
+};
+use mcsapi_components_gpui::{Input, TextInput, Textarea, Tokens};
+
+/// A text field and the label over it. The field is an entity that keeps
+/// its text between frames; read it with [`Field::text`].
+#[derive(Clone)]
+pub struct Field {
+    label: String,
+    input: Entity<TextInput>,
+    rows: Option<usize>,
+}
+
+impl Field {
+    /// A field called `label`, masked for a secret, with `placeholder`
+    /// shown while it is empty.
+    pub fn new<T: 'static>(
+        label: impl Into<String>,
+        placeholder: &str,
+        secret: bool,
+        cx: &mut Context<T>,
+    ) -> Self {
+        let placeholder = placeholder.to_owned();
+        Self {
+            label: label.into(),
+            input: cx.new(|cx| TextInput::new(cx).placeholder(placeholder).masked(secret)),
+            rows: None,
+        }
+    }
+
+    /// A field of `rows` lines, for a few sentences.
+    pub fn note<T: 'static>(label: impl Into<String>, rows: usize, cx: &mut Context<T>) -> Self {
+        Self {
+            label: label.into(),
+            input: cx.new(|cx| TextInput::new(cx).multiline(true)),
+            rows: Some(rows),
+        }
+    }
+
+    /// The same field under another label.
+    #[must_use]
+    pub fn labelled(mut self, label: impl Into<String>) -> Self {
+        self.label = label.into();
+        self
+    }
+
+    /// What has been typed.
+    #[must_use]
+    pub fn text<'a>(&'a self, cx: &'a gpui::App) -> &'a str {
+        self.input.read(cx).text()
+    }
+
+    /// Empties it.
+    pub fn clear<T: 'static>(&self, cx: &mut Context<T>) {
+        self.input.update(cx, |input, cx| input.set_text("", cx));
+    }
+
+    /// Puts the cursor in it.
+    pub fn focus(&self, window: &mut Window, cx: &mut gpui::App) {
+        self.input.update(cx, |input, cx| input.focus(window, cx));
+    }
+
+    /// The entity, to watch its edits.
+    #[must_use]
+    pub fn entity(&self) -> &Entity<TextInput> {
+        &self.input
+    }
+
+    /// The label over the field, which takes the width it is given.
+    pub fn element(&self, t: &Tokens) -> Div {
+        div()
+            .flex()
+            .flex_col()
+            .pb(px(10.0))
+            .child(
+                div()
+                    .pb(px(2.0))
+                    .text_size(px(13.0))
+                    .text_color(t.foreground)
+                    .child(self.label.clone()),
+            )
+            .child(match self.rows {
+                Some(rows) => Textarea::new(&self.input).rows(rows).into_any_element(),
+                None => Input::new(&self.input).into_any_element(),
+            })
+    }
+}
