@@ -1,0 +1,131 @@
+//! The Power page.
+
+use derisk_settings::{LowPower, profiles};
+use gpui::{AnyElement, Context, Div};
+
+use crate::settings::{SettingsWindow, controls::Dial};
+
+/// The power mode power-profiles-daemon has, read off the window's thread.
+#[derive(Default)]
+pub struct PowerModes {
+    /// `Some(None)` once read and the daemon is not there.
+    read: Option<Option<profiles::Profiles>>,
+    busy: bool,
+}
+
+impl SettingsWindow {
+    pub(super) fn power(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        if self.power_modes.read.is_none() && !self.power_modes.busy {
+            self.switch_power_mode(None, cx);
+        }
+        let p = self.app.settings.power;
+        let modes: Vec<(LowPower, &str)> = LowPower::ALL
+            .into_iter()
+            .map(|mode| (mode, mode.label()))
+            .collect();
+        let mut rows = vec![
+            self.minutes(cx, "Dim screen after", p.dim_after_min, |s, v| {
+                s.power.dim_after_min = Dial::whole(v);
+            }),
+            self.minutes(cx, "Lock after", p.lock_after_min, |s, v| {
+                s.power.lock_after_min = Dial::whole(v);
+            }),
+            self.minutes(cx, "Suspend after", p.suspend_after_min, |s, v| {
+                s.power.suspend_after_min = Dial::whole(v);
+            }),
+            self.row(
+                "Low power mode",
+                Self::choose(cx, "low-power", &modes, p.low_power, |s, mode| {
+                    s.power.low_power = mode;
+                }),
+            ),
+            self.note_row(
+                cx,
+                "Turns off blur, shadows and animations. Frames stay at 60 per second or more.",
+            ),
+            self.row(
+                "Graphics card",
+                Self::check(cx, "gpu", "Draw the desktop with it", p.gpu_rendering, |s, on| {
+                    s.power.gpu_rendering = on;
+                }),
+            ),
+            self.note_row(
+                cx,
+                "The processor draws by default, which leaves the graphics card free for virtual machines and games. Takes effect at your next sign-in.",
+            ),
+        ];
+        // Without power-profiles-daemon there is nothing to choose, and the
+        // row is left out rather than shown dead.
+        if let Some(Some((profiles, active))) = self.power_modes.read.clone() {
+            rows.push(self.power_mode_row(&profiles, active, cx));
+            rows.push(self.note_row(cx, "Applies at once, to the whole machine."));
+        }
+        Self::rows(rows)
+    }
+
+    /// A slider of minutes, where zero is never.
+    fn minutes(
+        &self,
+        cx: &mut Context<Self>,
+        label: &'static str,
+        value: u16,
+        apply: fn(&mut derisk_settings::Settings, f32),
+    ) -> Div {
+        let dial = Dial::new(label, f32::from(value), 0.0, 240.0)
+            .suffix(" min")
+            .zero("Never");
+        self.row(label, self.dial(cx, dial, apply))
+    }
+
+    fn power_mode_row(
+        &self,
+        profiles: &[String],
+        active: Option<String>,
+        cx: &mut Context<Self>,
+    ) -> Div {
+        let options: Vec<(String, &str)> = profiles
+            .iter()
+            .map(|name| (name.clone(), profiles::label(name)))
+            .collect();
+        let selected = active.and_then(|active| profiles.iter().position(|name| *name == active));
+        let names = profiles.to_vec();
+        let group = mcsapi_components_gpui::ToggleGroup::new(
+            "power-mode",
+            options.iter().map(|(_, label)| (*label).to_owned()),
+            selected,
+        )
+        .enabled(!self.power_modes.busy)
+        .on_select(cx.listener(move |this, pick: &Option<usize>, _, cx| {
+            if let Some(name) = pick.and_then(|index| names.get(index)) {
+                this.switch_power_mode(Some(name.clone()), cx);
+            }
+        }));
+        self.row("Power mode", group)
+    }
+
+    /// Reads the profiles, after switching to `set` if given, off the
+    /// window's thread: `powerprofilesctl` is a program that takes a moment
+    /// to start.
+    fn switch_power_mode(&mut self, set: Option<String>, cx: &mut Context<Self>) {
+        self.power_modes.busy = true;
+        cx.spawn(async move |this, cx| {
+            let read = cx
+                .background_executor()
+                .spawn(async move {
+                    if let Some(profile) = set {
+                        profiles::set(&profile);
+                    }
+                    profiles::read()
+                })
+                .await;
+            this.update(cx, |this, cx| {
+                this.power_modes.read = Some(read);
+                this.power_modes.busy = false;
+                cx.notify();
+            })
+            .ok();
+        })
+        .detach();
+        cx.notify();
+    }
+}

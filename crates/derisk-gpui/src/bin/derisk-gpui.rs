@@ -4,7 +4,7 @@ use std::io::IsTerminal;
 
 use tracing_subscriber::EnvFilter;
 
-/// `derisk-gpui` takes one app ID and, for an app that opens files, a path, or `ask` and a question.
+/// `derisk-gpui` takes one app ID and, for an app that opens files, a path (for Settings, a page's action name), or `ask` and a question.
 #[derive(Debug, thiserror::Error, miette::Diagnostic)]
 #[error(
     "usage: derisk-gpui <app-id> [file] | derisk-gpui ask --title <question> [--subtitle, --body, --grant, --deny, --app, --parent <value>] | derisk-gpui greeter [--user <name>] [--env KEY=VALUE] -- <session command...> | derisk-gpui pick color|area --image <png> [--app <name>]"

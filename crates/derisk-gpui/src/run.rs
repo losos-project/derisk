@@ -29,7 +29,8 @@ pub fn run(id: &str) -> Result<(), String> {
     run_with(id, None)
 }
 
-/// [`run`] on a file, for the apps that open one (the Text Editor).
+/// [`run`] on a file, for the apps that open one (the Text Editor), or on a
+/// page's action name for the apps that take one (Settings).
 ///
 /// # Errors
 ///
@@ -93,7 +94,10 @@ impl Program {
     ) -> gpui::Result<()> {
         use gpui::AppContext as _;
 
-        use crate::{calculator::Calculator, editor::Editor, files::Files, monitor::Monitor};
+        use crate::{
+            calculator::Calculator, editor::Editor, files::Files, monitor::Monitor,
+            settings::SettingsWindow,
+        };
         match self {
             Self::Editor => cx
                 .open_window(options, |window, cx| {
@@ -105,6 +109,13 @@ impl Program {
                     cx.new(|cx| Files::new(path, window, cx))
                 })
                 .map(drop),
+            Self::Settings => {
+                let action = path.as_deref().and_then(std::path::Path::to_str);
+                cx.open_window(options, |window, cx| {
+                    cx.new(|cx| SettingsWindow::new(action, window, cx))
+                })
+                .map(drop)
+            }
             Self::Monitor => cx
                 .open_window(options, |window, cx| cx.new(|cx| Monitor::new(window, cx)))
                 .map(drop),

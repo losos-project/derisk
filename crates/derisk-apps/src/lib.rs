@@ -311,31 +311,8 @@ fn settings() -> derisk_settings::SettingsApp {
 }
 
 fn settings_action(action: &str) -> Option<Box<dyn App>> {
-    use derisk_settings::Page;
-
-    let page = match action {
-        "appearance" => Page::Appearance,
-        "wallpaper" => Page::Wallpaper,
-        "top-bar" => Page::TopBar,
-        "desktop" => Page::Desktop,
-        "assistant" => Page::Assistant,
-        "input" => Page::Input,
-        "shortcuts" => Page::Shortcuts,
-        "network" => Page::Network,
-        "bluetooth" => Page::Bluetooth,
-        "privacy" => Page::Privacy,
-        "sign-in" => Page::SignIn,
-        "users" => Page::Users,
-        "notifications" => Page::Notifications,
-        "power" => Page::Power,
-        "backups" => Page::Backups,
-        "default-apps" => Page::DefaultApps,
-        "system" => Page::System,
-        "about" => Page::About,
-        _ => return None,
-    };
     let mut app = settings();
-    app.page = page;
+    app.page = derisk_settings::Page::from_action(action)?;
     Some(Box::new(app))
 }
 
