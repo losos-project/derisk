@@ -2,7 +2,7 @@
 
 use gpui::{AnyElement, Context};
 
-use crate::settings::{SettingsWindow, controls::Dial};
+use crate::settings::{SettingsWindow, dial::Dial};
 
 impl SettingsWindow {
     pub(super) fn input(&self, cx: &mut Context<Self>) -> AnyElement {

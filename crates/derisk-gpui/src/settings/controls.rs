@@ -1,68 +1,12 @@
 //! What a settings row holds: a control that edits one field of the
 //! settings through a function, so a row says which field and nothing else.
 
-use std::ops::RangeInclusive;
-
 use derisk_settings::Settings as Model;
 use gpui::{AnyElement, Context, Div, IntoElement, ParentElement, SharedString, Styled, div, px};
-use mcsapi_components_gpui::{Checkbox, Select, Slider, ToggleGroup};
+use mcsapi_components_gpui::{Checkbox, Select, ToggleGroup};
 
-use super::SettingsWindow;
+use super::{SettingsWindow, dial::Dial};
 use crate::frame::Frame;
-
-/// A slider's range, step and how its value reads beside it.
-pub(super) struct Dial {
-    id: &'static str,
-    value: f32,
-    range: RangeInclusive<f32>,
-    step: f32,
-    suffix: &'static str,
-    zero: Option<&'static str>,
-}
-
-impl Dial {
-    /// A dial at `value` between `min` and `max`, in whole steps.
-    pub(super) fn new(id: &'static str, value: f32, min: f32, max: f32) -> Self {
-        Self {
-            id,
-            value,
-            range: min..=max,
-            step: 1.0,
-            suffix: "",
-            zero: None,
-        }
-    }
-
-    pub(super) fn step(mut self, step: f32) -> Self {
-        self.step = step;
-        self
-    }
-
-    /// The unit written after the value.
-    pub(super) fn suffix(mut self, suffix: &'static str) -> Self {
-        self.suffix = suffix;
-        self
-    }
-
-    /// What zero is called instead of "0".
-    pub(super) fn zero(mut self, word: &'static str) -> Self {
-        self.zero = Some(word);
-        self
-    }
-
-    /// The value as the row writes it.
-    fn text(&self) -> String {
-        match self.zero {
-            Some(word) if self.value.round() == 0.0 => word.to_owned(),
-            _ => format!("{}{}", (self.value * 100.0).round() / 100.0, self.suffix),
-        }
-    }
-
-    /// A slider's value as the whole number a setting stores.
-    pub(super) fn whole<T: TryFrom<u32> + Default>(value: f32) -> T {
-        T::try_from(value.round().max(0.0) as u32).unwrap_or_default()
-    }
-}
 
 impl SettingsWindow {
     /// A row of `rows`' controls in a card, each as [`Self::row`] draws it.
@@ -181,14 +125,11 @@ impl SettingsWindow {
         apply: fn(&mut Model, f32),
     ) -> Div {
         let width = if self.phone { 140.0 } else { 260.0 };
-        let text = dial.text();
-        let slider = Slider::new(dial.id, dial.value, dial.range)
-            .step(dial.step)
-            .width(width)
-            .on_change(cx.listener(move |this, value: &f32, _, cx| {
-                apply(&mut this.app.settings, *value);
-                cx.notify();
-            }));
+        let (slider, text) = dial.into_parts(width);
+        let slider = slider.on_change(cx.listener(move |this, value: &f32, _, cx| {
+            apply(&mut this.app.settings, *value);
+            cx.notify();
+        }));
         div()
             .flex()
             .items_center()

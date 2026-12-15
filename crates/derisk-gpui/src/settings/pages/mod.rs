@@ -2,12 +2,17 @@
 
 mod about;
 mod appearance;
+mod assistant;
 mod desktop;
 mod input;
 mod motion;
 mod notifications;
 mod power;
+mod preview;
+mod shortcuts;
 mod top_bar;
+mod wallpaper;
+mod wallpaper_files;
 
 use derisk_settings::Page;
 use gpui::{AnyElement, Context, IntoElement};
@@ -27,11 +32,11 @@ impl SettingsWindow {
             Page::Input => self.input(cx),
             Page::Notifications => self.notifications(cx),
             Page::Power => self.power(cx),
+            Page::Wallpaper => self.wallpaper(cx),
+            Page::Assistant => self.assistant(cx),
+            Page::Shortcuts => self.shortcuts(cx),
             Page::About => self.about(cx),
-            Page::Wallpaper
-            | Page::Assistant
-            | Page::Shortcuts
-            | Page::Network
+            Page::Network
             | Page::Bluetooth
             | Page::Privacy
             | Page::SignIn
