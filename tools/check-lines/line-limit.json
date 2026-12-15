@@ -71,7 +71,7 @@
   "crates/derisk-settings/src/pages.rs": 672,
   "crates/derisk-settings/src/privacy.rs": 485,
   "crates/derisk-settings/src/shortcuts.rs": 728,
-  "crates/derisk-settings/src/signin.rs": 906,
+  "crates/derisk-settings/src/signin.rs": 778,
   "crates/derisk-settings/src/system.rs": 693,
   "crates/derisk-settings/src/totp.rs": 266,
   "crates/derisk-settings/src/users.rs": 844,

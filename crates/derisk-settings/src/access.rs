@@ -114,4 +114,9 @@ impl SettingsApp {
     pub fn privacy_ui(&mut self) -> &mut crate::privacy::state::PrivacyUi {
         &mut self.privacy
     }
+
+    /// The Sign-in page's state.
+    pub fn signin_ui(&mut self) -> &mut crate::signin::state::SigninUi {
+        &mut self.signin
+    }
 }

@@ -39,7 +39,7 @@ pub mod profiles;
 #[cfg(not(target_family = "wasm"))]
 pub mod schizo;
 mod shortcuts;
-mod signin;
+pub mod signin;
 pub mod stuck;
 pub mod system;
 mod thumbs;
@@ -201,7 +201,7 @@ pub struct SettingsApp {
     drafts: pages::Drafts,
     thumbs: thumbs::Thumbnails,
     privacy: privacy::state::PrivacyUi,
-    signin: signin::SigninUi,
+    signin: signin::state::SigninUi,
     users: users::UsersUi,
     network: network::NetworkUi,
     bluetooth: bluetooth::state::BluetoothUi,
@@ -309,7 +309,7 @@ impl SettingsApp {
             drafts: pages::Drafts::new(&saved),
             thumbs: thumbs::Thumbnails::default(),
             privacy: privacy::state::PrivacyUi::default(),
-            signin: signin::SigninUi::default(),
+            signin: signin::state::SigninUi::default(),
             users: users::UsersUi::default(),
             network: network::NetworkUi::default(),
             bluetooth: bluetooth::state::BluetoothUi::default(),
