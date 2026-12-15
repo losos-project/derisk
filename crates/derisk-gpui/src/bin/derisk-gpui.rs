@@ -7,7 +7,7 @@ use tracing_subscriber::EnvFilter;
 /// `derisk-gpui` takes one app ID and, for an app that opens files, a path (for Settings, a page's action name), or `ask` and a question.
 #[derive(Debug, thiserror::Error, miette::Diagnostic)]
 #[error(
-    "usage: derisk-gpui <app-id> [file] | derisk-gpui ask --title <question> [--subtitle, --body, --grant, --deny, --app, --parent <value>] | derisk-gpui greeter [--user <name>] [--env KEY=VALUE] -- <session command...> | derisk-gpui pick color|area --image <png> [--app <name>]"
+    "usage: derisk-gpui <app-id> [file] | derisk-gpui ask --title <question> [--subtitle, --body, --grant, --deny, --app, --parent <value>] | derisk-gpui bar | derisk-gpui greeter [--user <name>] [--env KEY=VALUE] -- <session command...> | derisk-gpui pick color|area --image <png> [--app <name>]"
 )]
 #[diagnostic(code(derisk_gpui::usage))]
 struct Usage {
@@ -38,6 +38,11 @@ fn main() -> miette::Result<()> {
         let rest: Vec<String> = args.skip(1).collect();
         let options = derisk_login::session::Options::parse(&rest).map_err(AskUsage)?;
         return derisk_gpui::greeter::run(options).map_err(|error| miette::miette!("{error}"));
+    }
+    if args.peek().map(String::as_str) == Some("bar") {
+        // The top bar, a panel the compositor starts (`session --runtime`).
+        derisk_gpui::bar::run();
+        return Ok(());
     }
     if args.peek().map(String::as_str) == Some("pick") {
         let pick = derisk_gpui::pick::Pick::from_args(args.skip(1)).map_err(AskUsage)?;

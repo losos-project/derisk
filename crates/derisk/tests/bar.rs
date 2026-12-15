@@ -1,0 +1,122 @@
+//! What the GPUI top bar is sent, and what its clicks do.
+
+use derisk::{
+    action::Action,
+    geom::rect,
+    ipc,
+    menu::{Menu, MenuEntry},
+    shell::Shell,
+};
+use derisk_bar::{Bar, Chip, Drag, Press};
+use serde_json::Value;
+
+fn bar_over_the_socket(shell: &mut Shell, tray: Option<u64>) -> Bar {
+    let (reply, _) = ipc::handle_line(shell, &Bar::request(tray));
+    let reply: Value = serde_json::from_str(&reply).unwrap();
+    assert_eq!(reply["ok"], true, "{reply}");
+    serde_json::from_value(reply["result"].clone()).unwrap()
+}
+
+#[test]
+fn an_empty_desktop_has_a_clock_and_no_title() {
+    let mut shell = Shell::new(rect(0, 0, 1280, 800), false);
+    shell.clock.hour = 14;
+    shell.clock.minute = 5;
+    let bar = bar_over_the_socket(&mut shell, None);
+    assert_eq!(bar.time, shell.clock.time_label());
+    assert!(bar.focused.is_none() && bar.menus.is_empty());
+    assert!(bar.tray.is_some_and(|tray| tray.is_empty()));
+}
+
+#[test]
+fn the_focused_window_names_the_title_and_its_buttons() {
+    let mut shell = Shell::new(rect(0, 0, 1280, 800), false);
+    let (window, _) = shell.map_window("org.example.notes", "Shopping list");
+    let bar = shell.bar(Some(shell.tray.generation()));
+    let focused = bar.focused.expect("the new window has focus");
+    assert_eq!(focused.window, window.get());
+    assert_eq!(focused.title, "Shopping list");
+    assert!(focused.machine.is_none());
+    // The tray did not change since the asker's generation: no icons sent.
+    assert!(bar.tray.is_none());
+}
+
+#[test]
+fn an_apps_own_menu_opens_from_the_title_and_the_others_stand_beside_it() {
+    let mut shell = Shell::new(rect(0, 0, 1280, 800), false);
+    let (window, _) = shell.map_window("org.example.notes", "Notes");
+    let menu = |title: &str| Menu {
+        title: title.into(),
+        entries: vec![MenuEntry::item("x", "X")],
+    };
+    shell
+        .menus
+        .register(window.get(), vec![menu("Notes"), menu("File")]);
+    let bar = shell.bar(None);
+    assert_eq!(bar.app_menu.map(|menu| menu.title), Some("Notes".into()));
+    let titles: Vec<_> = bar.menus.iter().map(|menu| menu.title.as_str()).collect();
+    assert_eq!(titles, ["File", "Window"]);
+}
+
+#[test]
+fn failed_services_and_a_kept_awake_screen_show_as_chips() {
+    let mut shell = Shell::new(rect(0, 0, 1280, 800), false);
+    shell.failed_units = vec!["a.service".into(), "b.service".into()];
+    shell.kept_awake = true;
+    let chips = shell.bar(None).chips;
+    assert_eq!(chips, [Chip::KeptAwake, Chip::Failed { count: 2 }]);
+    assert_eq!(chips[1].label(), "2 failed services");
+}
+
+#[test]
+fn a_press_stands_for_the_action_the_old_bar_took() {
+    let mut shell = Shell::new(rect(0, 0, 1280, 800), false);
+    assert_eq!(
+        shell.press(Press::Overview),
+        [Action::Overview { visible: None }]
+    );
+    assert_eq!(
+        shell.press(Press::Close { window: 3 }),
+        [Action::Close { window: Some(3) }]
+    );
+    assert_eq!(
+        shell.press(Press::Tray {
+            id: "net".into(),
+            item: Some("quit".into())
+        }),
+        [Action::ActivateTray {
+            id: "net".into(),
+            item: Some("quit".into())
+        }]
+    );
+}
+
+#[test]
+fn dragging_the_title_moves_the_focused_window() {
+    let mut shell = Shell::new(rect(0, 0, 1280, 800), false);
+    let (window, _) = shell.map_window("org.example.notes", "Notes");
+    let before = shell.placements()[0].frame;
+    let title = |drag, x, y| Press::Title { drag, x, y };
+    assert!(shell.press(title(Drag::Start, 200, 10)).is_empty());
+    shell.press(title(Drag::Move, 400, 300));
+    shell.press(title(Drag::End, 400, 300));
+    let placement = shell
+        .placements()
+        .into_iter()
+        .find(|p| p.window == window)
+        .unwrap();
+    assert_ne!(placement.frame, before, "the window moved");
+}
+
+#[test]
+fn a_press_is_sent_as_one_request_line() {
+    let line = Press::Machines.request();
+    assert_eq!(line, r#"{"method":"press","press":{"press":"machines"}}"#);
+}
+
+#[test]
+fn a_press_needs_a_live_desktop() {
+    let mut shell = Shell::new(rect(0, 0, 1280, 800), false);
+    let (reply, _) = ipc::handle_line(&mut shell, &Press::Overview.request());
+    assert!(reply.contains("needs a live desktop"), "{reply}");
+}

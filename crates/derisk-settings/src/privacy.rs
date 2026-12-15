@@ -11,140 +11,17 @@
 //! the machine Flatpak runs in, which answers a moment later and is asked
 //! again every frame until it has.
 
-use std::collections::BTreeMap;
-
 use mcsapi_ui::{Theme, egui};
 
+mod masters;
+pub mod state;
+
+use state::{PrivacyUi, WAITING};
+
 use crate::{
-    flatpak::{
-        self, App, Context, Dirs, FindInstallation, Grant, Installation, PERMISSIONS, Portal, Scan,
-    },
+    flatpak::{self, Context, Grant, PERMISSIONS, Portal},
     model::{FileSearch, Privacy, PrivacyDisplay},
 };
-
-/// An app's portal permissions, or why they can't be read, by app ID.
-type PortalState = (String, Result<BTreeMap<Portal, bool>, String>);
-
-/// How often the page looks again at an installation that is still
-/// answering.
-const WAITING: std::time::Duration = std::time::Duration::from_millis(250);
-
-/// Privacy page state: the scanned apps and what is selected.
-#[derive(Debug, Default)]
-pub(crate) struct PrivacyUi {
-    installation: Option<Box<dyn Installation>>,
-    find: Option<FindInstallation>,
-    apps: Option<Vec<App>>,
-    /// Why there are no apps to show yet, and whether starting the
-    /// installation's machine would help.
-    notice: Option<(String, bool)>,
-    global: Context,
-    selected: Option<String>,
-    filter: String,
-    /// The selected app's portal permissions, or why they can't be read.
-    portals: Option<PortalState>,
-    status: Option<String>,
-    /// The app ID being typed for the privacy display's list.
-    new_app: String,
-    /// The folder being typed for file search.
-    new_folder: String,
-}
-
-impl PrivacyUi {
-    /// Uses `dirs` instead of the standard Flatpak locations (for tests).
-    pub(crate) fn with_dirs(dirs: Dirs) -> Self {
-        Self {
-            installation: Some(Box::new(dirs)),
-            ..Self::default()
-        }
-    }
-
-    /// Looks for Flatpak's apps with `find` first.
-    pub(crate) fn with_finder(find: FindInstallation) -> Self {
-        Self {
-            find: Some(find),
-            ..Self::default()
-        }
-    }
-
-    pub(crate) fn select(&mut self, id: &str) {
-        self.selected = Some(id.to_owned());
-    }
-
-    /// Reads the apps, or looks whether they are known yet. `again` looks
-    /// afresh, for the installation too: a machine made since the page
-    /// opened is found then.
-    fn scan(&mut self, again: bool) {
-        if (again || self.installation.is_none())
-            && let Some(found) = self.find.and_then(|find| find())
-        {
-            let same = self
-                .installation
-                .as_ref()
-                .is_some_and(|i| i.machine() == found.machine());
-            if !same {
-                self.installation = Some(found);
-            }
-        }
-        if self.installation.is_none() {
-            self.installation = Dirs::standard().map(|d| Box::new(d) as Box<dyn Installation>);
-        }
-        let Some(installation) = &mut self.installation else {
-            self.apps = Some(Vec::new());
-            return;
-        };
-        match installation.scan(again) {
-            Scan::Apps { apps, global } => {
-                self.global = global;
-                self.apps = Some(apps);
-                self.notice = None;
-            }
-            Scan::Waiting(line) => {
-                self.apps = None;
-                self.notice = Some((line, false));
-            }
-            Scan::Unavailable { reason, startable } => {
-                self.apps = None;
-                self.notice = Some((reason, startable));
-            }
-        }
-    }
-
-    /// Denies, or forgets, a device for every Flatpak app after its master
-    /// switch changed. Returns a line for the status bar.
-    pub(crate) fn apply_masters(&mut self, before: &Privacy, after: &Privacy) -> Option<String> {
-        let changed: Vec<(Portal, bool)> = [
-            (Portal::Location, before.location, after.location),
-            (Portal::Camera, before.camera, after.camera),
-            (Portal::Microphone, before.microphone, after.microphone),
-        ]
-        .into_iter()
-        .filter(|(_, b, a)| b != a)
-        .map(|(p, _, a)| (p, a))
-        .collect();
-        if changed.is_empty() {
-            return None;
-        }
-        self.scan(false);
-        let apps = self.apps.clone().unwrap_or_default();
-        let mut failed = self.notice.as_ref().map(|(why, _)| why.clone());
-        if let Some(installation) = &mut self.installation {
-            for app in &apps {
-                for (portal, on) in &changed {
-                    let result = installation.set_portal(&app.id, *portal, (!on).then_some(false));
-                    if let Err(e) = result {
-                        failed.get_or_insert(e);
-                    }
-                }
-            }
-        }
-        self.portals = None;
-        Some(match failed {
-            Some(e) => format!("Saved, but Flatpak apps were not updated: {e}"),
-            _ => format!("Saved; {} Flatpak app(s) updated", apps.len()),
-        })
-    }
-}
 
 fn hint(ui: &mut egui::Ui, text: &str) {
     ui.label(crate::layout::note(

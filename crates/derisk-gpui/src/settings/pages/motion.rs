@@ -8,7 +8,7 @@ use mcsapi_components_gpui::{Button, ButtonVariant};
 
 use crate::{
     frame::Frame,
-    settings::{SettingsWindow, controls::Dial},
+    settings::{SettingsWindow, dial::Dial},
 };
 
 impl SettingsWindow {

@@ -108,3 +108,50 @@ impl Page {
         }
     }
 }
+
+impl SettingsApp {
+    /// The Privacy page's Flatpak state.
+    pub fn privacy_ui(&mut self) -> &mut crate::privacy::state::PrivacyUi {
+        &mut self.privacy
+    }
+
+    /// The Sign-in page's state.
+    pub fn signin_ui(&mut self) -> &mut crate::signin::state::SigninUi {
+        &mut self.signin
+    }
+}
+
+impl SettingsApp {
+    /// The Users page's state.
+    pub fn users_ui(&mut self) -> &mut crate::users::state::UsersUi {
+        &mut self.users
+    }
+}
+
+impl SettingsApp {
+    /// The Backups page's state.
+    pub fn backup_ui(&mut self) -> &mut crate::backup::state::BackupUi {
+        &mut self.backup
+    }
+}
+
+impl SettingsApp {
+    /// Which choice screens are on.
+    #[must_use]
+    pub fn policy(&self) -> crate::choice::Policy {
+        self.policy
+    }
+
+    /// The choice screens' lists, built when first asked for.
+    pub fn choice_ui(&mut self) -> &mut crate::choice::ChoiceUi {
+        self.choice
+            .get_or_insert_with(crate::choice::ChoiceUi::default)
+    }
+}
+
+impl SettingsApp {
+    /// The System page's state.
+    pub fn system_ui(&mut self) -> &mut crate::system::state::SystemUi {
+        &mut self.system
+    }
+}
