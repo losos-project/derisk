@@ -34,7 +34,7 @@ pub mod network;
 #[path = "network_demo.rs"]
 mod network;
 mod pages;
-mod privacy;
+pub mod privacy;
 pub mod profiles;
 #[cfg(not(target_family = "wasm"))]
 pub mod schizo;
@@ -200,7 +200,7 @@ pub struct SettingsApp {
     error: Option<Error>,
     drafts: pages::Drafts,
     thumbs: thumbs::Thumbnails,
-    privacy: privacy::PrivacyUi,
+    privacy: privacy::state::PrivacyUi,
     signin: signin::SigninUi,
     users: users::UsersUi,
     network: network::NetworkUi,
@@ -258,14 +258,14 @@ impl Default for SettingsApp {
 impl SettingsApp {
     /// Reads Flatpak apps from `dirs` instead of the standard places.
     pub fn with_flatpak_dirs(mut self, dirs: flatpak::Dirs) -> Self {
-        self.privacy = privacy::PrivacyUi::with_dirs(dirs);
+        self.privacy = privacy::state::PrivacyUi::with_dirs(dirs);
         self
     }
 
     /// Looks for Flatpak apps with `find` before this computer's standard
     /// places: derisk-machines finds the machine Flatpak runs in.
     pub fn with_flatpak_finder(mut self, find: flatpak::FindInstallation) -> Self {
-        self.privacy = privacy::PrivacyUi::with_finder(find);
+        self.privacy = privacy::state::PrivacyUi::with_finder(find);
         self
     }
 
@@ -308,7 +308,7 @@ impl SettingsApp {
             settings: saved.clone(),
             drafts: pages::Drafts::new(&saved),
             thumbs: thumbs::Thumbnails::default(),
-            privacy: privacy::PrivacyUi::default(),
+            privacy: privacy::state::PrivacyUi::default(),
             signin: signin::SigninUi::default(),
             users: users::UsersUi::default(),
             network: network::NetworkUi::default(),

@@ -5,7 +5,7 @@ use gpui::{AnyElement, Context, Div, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::Input;
 
 use super::preview::colour;
-use crate::settings::{SettingsWindow, fields::Field};
+use crate::settings::{SettingsWindow, field::Field};
 
 impl SettingsWindow {
     pub(super) fn wallpaper(&mut self, cx: &mut Context<Self>) -> AnyElement {

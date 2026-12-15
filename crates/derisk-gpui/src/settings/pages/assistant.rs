@@ -5,7 +5,7 @@ use derisk_settings::AssistantPrefs;
 use gpui::{AnyElement, Context, Div};
 use mcsapi_components_gpui::{Button, ButtonVariant};
 
-use crate::settings::{SettingsWindow, fields::Field};
+use crate::settings::{SettingsWindow, field::Field};
 
 impl SettingsWindow {
     pub(super) fn assistant(&mut self, cx: &mut Context<Self>) -> AnyElement {

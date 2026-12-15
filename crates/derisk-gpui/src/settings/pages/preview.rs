@@ -148,7 +148,7 @@ impl SettingsWindow {
             .on_click(cx.listener(move |this, _, _, cx| {
                 this.app.settings.wallpaper.path.clone_from(&picked);
                 this.type_into(
-                    super::super::fields::Field::Path,
+                    super::super::field::Field::Path,
                     picked.display().to_string(),
                     cx,
                 );

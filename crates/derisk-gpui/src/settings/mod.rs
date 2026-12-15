@@ -6,6 +6,7 @@
 mod bars;
 mod controls;
 mod dial;
+mod field;
 mod fields;
 mod pages;
 mod render;
@@ -59,7 +60,10 @@ impl SettingsWindow {
                     .timer(std::time::Duration::from_millis(500))
                     .await;
                 let live = this.update(cx, |this, cx| {
-                    if matches!(this.app.page, Page::Network | Page::Bluetooth) {
+                    if matches!(
+                        this.app.page,
+                        Page::Network | Page::Bluetooth | Page::Privacy
+                    ) {
                         cx.notify();
                     }
                 });
