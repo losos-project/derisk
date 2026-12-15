@@ -29,7 +29,7 @@
       perSystem =
         pkgs:
         let
-          craneLib = crane.mkLib pkgs;
+          craneLib = import ./nix/crane.nix { inherit crane pkgs; };
 
           # Cargo sources plus runtime and test data.
           src = lib.fileset.toSource {
@@ -80,21 +80,21 @@
             }
           ];
 
-          # Linked at build time by Smithay and eframe.
+          # Linked at build time by Smithay, eframe and GPUI.
           buildLibs = with pkgs; [
             libxkbcommon
             wayland
             libGL
             # The lock screen authenticates through PAM.
             linux-pam
-            # mcsapi-compositor's bare-seat backend: libinput for input, udev
-            # to find the GPU, GBM and libdrm for scanout, libseat for the
-            # seat itself.
+            # The compositor's bare-seat backend.
             libinput
             udev
             libgbm
             libdrm
             seatd
+            fontconfig
+            freetype
           ];
 
           # dlopen'd at run time by winit, Smithay's EGL renderer and eframe.

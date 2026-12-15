@@ -1,0 +1,18 @@
+[package]
+name = "APP_NAME"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+# The GPUI that mcsapi-components-gpui is built on; two GPUIs in one build
+# cannot share a window.
+gpui = { git = "https://github.com/zed-industries/zed", rev = "a84689073d296dfd39987bc7dd478e43ef76d83a", default-features = false, features = ["font-kit", "wayland", "x11"] }
+gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "a84689073d296dfd39987bc7dd478e43ef76d83a", features = ["font-kit", "wayland", "x11"] }
+mcsapi-components-gpui = { git = "https://github.com/losos-project/mcsapi", features = ["gpui"] }
+mcsapi-theme = { git = "https://github.com/losos-project/mcsapi" }
+
+# A workspace of its own, so a parent workspace does not claim the app.
+[workspace]
+
+[profile.release]
+debug = false

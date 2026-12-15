@@ -6,7 +6,8 @@
 //! `derisk-gpui` is installed beside it. GPUI 0.2 can only draw into windows
 //! it opens itself, so the shell's own chrome, which the compositor paints,
 //! is still egui; GPUI panels and overlays run as the compositor's runtime
-//! clients instead (`derisk session --runtime`).
+//! clients instead (`derisk session --runtime`). [`bar`] is the top bar, the
+//! first of them: `--runtime panel:top:32 "derisk-gpui bar"`.
 //!
 //! Apps take their colors, radius and fonts from the desktop theme
 //! (`mcsapi-theme`, chosen in Settings) and follow it while running: when the
@@ -35,6 +36,8 @@ use mcsapi_theme::{Library, Theme};
 pub mod android;
 pub mod ask;
 #[cfg(feature = "gpui")]
+pub mod bar;
+#[cfg(feature = "gpui")]
 pub mod calculator;
 #[cfg(feature = "gpui")]
 pub mod editor;
@@ -48,14 +51,23 @@ pub mod machines;
 pub mod monitor;
 pub mod pick;
 pub mod program;
-#[cfg(feature = "gpui")]
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 mod run;
-#[cfg(feature = "gpui")]
+// Its network, sign-in and system pages run the machine's own tools, which a
+// browser has none of, so it is not built for the browser demo.
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub mod settings;
+#[cfg(feature = "gpui")]
+pub mod theme;
+#[cfg(feature = "gpui")]
+mod view;
+pub mod store;
 
 pub use program::Program;
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
+pub use run::{run, run_view, run_with};
 #[cfg(feature = "gpui")]
-pub use run::{run, run_with};
+pub use view::Root;
 
 /// Follows the theme chosen in the settings file.
 #[derive(Debug)]
@@ -91,10 +103,11 @@ impl ThemeWatch {
     /// modification time changes (including when it appears or goes away),
     /// else `None`.
     pub fn poll(&mut self) -> Option<Theme> {
-        let modified = self
-            .path
-            .as_deref()
-            .and_then(|path| std::fs::metadata(path).and_then(|m| m.modified()).ok());
+        let modified = self.path.as_deref().and_then(|path| {
+            derisk_sys::fs::metadata(path)
+                .and_then(|m| m.modified())
+                .ok()
+        });
         if self.modified == Some(modified) {
             return None;
         }

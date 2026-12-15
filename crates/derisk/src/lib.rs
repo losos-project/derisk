@@ -76,6 +76,7 @@ pub mod adaptive;
 pub mod animation;
 pub mod assistant;
 pub mod backlight;
+pub mod bar;
 pub mod conversation;
 pub mod effects;
 pub mod familiarity;

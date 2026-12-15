@@ -1,0 +1,97 @@
+//! What the threads tell the store, taken in between frames.
+
+use mcsapi_ui::egui::ColorImage;
+
+use super::{Said, StoreModel};
+use crate::{app::now, worker::Event};
+
+/// An icon the thread decoded, by its file: its picture, or `None`.
+pub type IconEvent = (String, Option<ColorImage>);
+
+impl StoreModel {
+    /// Takes in everything the threads sent since the last call, and
+    /// returns whether there was anything, with the icons among it for the
+    /// window to turn into pictures.
+    pub fn receive(&mut self) -> (bool, Vec<IconEvent>) {
+        let events: Vec<Event> = self.worker.events().collect();
+        let any = !events.is_empty();
+        let mut icons = Vec::new();
+        for event in events {
+            match event {
+                Event::Place(place) => self.place = Some(place),
+                Event::Doing(doing) => {
+                    self.doing = Some(doing);
+                    self.progress = None;
+                    self.line.clear();
+                }
+                Event::Catalog(Ok(catalog)) => {
+                    self.catalog_error = None;
+                    self.results = None;
+                    self.feed = catalog
+                        .news(now(), |_| true)
+                        .into_iter()
+                        .map(|news| news.app.id().to_owned())
+                        .collect();
+                    self.catalog = Some(catalog);
+                }
+                Event::Catalog(Err(error)) => self.catalog_error = Some(error),
+                Event::Installed(installed) => {
+                    self.installed = installed.into_iter().map(|i| (i.id.clone(), i)).collect();
+                }
+                Event::Updates(updates) => self.updates = updates.unwrap_or_default(),
+                Event::Idle => {
+                    self.doing = None;
+                    self.progress = None;
+                }
+                Event::Line { line, progress } => {
+                    self.line = line;
+                    if progress.is_some() {
+                        self.progress = progress;
+                    }
+                }
+                Event::Done(done) => {
+                    self.doing = None;
+                    self.progress = None;
+                    self.status = match done {
+                        Ok(message) if message.is_empty() => None,
+                        done => Some(done),
+                    };
+                }
+                Event::Icon { file, image } => icons.push((file, image)),
+                Event::Reviews { id, reviews } => {
+                    let said = match reviews {
+                        Ok(reviews) => Said::Ready(reviews),
+                        Err(error) => Said::Failed(error),
+                    };
+                    self.said.insert(id, said);
+                }
+            }
+        }
+        (any, icons)
+    }
+
+    /// Asks the icon thread for `file` at `size` the first time, and says
+    /// whether it did.
+    pub fn ask_icon(&mut self, file: &str, size: u32) -> bool {
+        if self.icons_asked.contains(file) || !self.worker.icon(file, size) {
+            return false;
+        }
+        self.icons_asked.insert(file.to_owned());
+        true
+    }
+
+    /// Asks for app `id`'s ratings and reviews the first time; they are in
+    /// `said` when they arrive.
+    pub fn ask_reviews(&mut self, id: &str) {
+        if !self.said.contains_key(id) && self.worker.reviews(id) {
+            self.said.insert(id.to_owned(), Said::Asked);
+        }
+    }
+
+    /// Whether the threads still owe an answer, so the window should look
+    /// again soon.
+    #[must_use]
+    pub fn waiting(&self) -> bool {
+        self.doing.is_some() || self.said.values().any(|said| matches!(said, Said::Asked))
+    }
+}
