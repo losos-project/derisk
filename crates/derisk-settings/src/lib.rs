@@ -22,7 +22,7 @@ pub mod backup;
 pub mod bluetooth;
 pub mod choice;
 #[cfg(not(target_family = "wasm"))]
-mod encrypted_dns;
+pub mod encrypted_dns;
 pub mod familiarity;
 pub mod flatpak;
 mod layout;
@@ -37,7 +37,7 @@ mod pages;
 mod privacy;
 pub mod profiles;
 #[cfg(not(target_family = "wasm"))]
-mod schizo;
+pub mod schizo;
 mod shortcuts;
 mod signin;
 pub mod stuck;
@@ -204,7 +204,7 @@ pub struct SettingsApp {
     signin: signin::SigninUi,
     users: users::UsersUi,
     network: network::NetworkUi,
-    bluetooth: bluetooth::BluetoothUi,
+    bluetooth: bluetooth::state::BluetoothUi,
     profiles: profiles::ProfilesUi,
     system: system::SystemUi,
     backup: backup::BackupUi,
@@ -312,7 +312,7 @@ impl SettingsApp {
             signin: signin::SigninUi::default(),
             users: users::UsersUi::default(),
             network: network::NetworkUi::default(),
-            bluetooth: bluetooth::BluetoothUi::default(),
+            bluetooth: bluetooth::state::BluetoothUi::default(),
             profiles: profiles::ProfilesUi::default(),
             system: system::SystemUi::default(),
             backup: backup::BackupUi::default(),

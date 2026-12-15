@@ -9,14 +9,17 @@ mod dial;
 mod fields;
 mod pages;
 mod render;
+mod sections;
 mod sidebar;
 mod thumbs;
 
 use derisk_settings::{Page, SettingsApp, WallpaperKind};
 use gpui::{Context, Window};
 
+use derisk_settings::bluetooth::state::BluetoothUi;
 use fields::Fields;
-use pages::PowerModes;
+use pages::{NetworkState, PowerModes};
+use sections::Work;
 use thumbs::Thumbs;
 
 /// The Settings window's root view.
@@ -27,6 +30,9 @@ pub struct SettingsWindow {
     power_modes: PowerModes,
     fields: Fields,
     thumbs: Thumbs,
+    network: NetworkState,
+    bluetooth: BluetoothUi,
+    work: Work,
     /// The files and folders offered for the wallpaper kind, listed when
     /// first shown.
     found: Option<(WallpaperKind, Vec<std::path::PathBuf>)>,
@@ -46,12 +52,32 @@ impl SettingsWindow {
             this.update(cx, |this, cx| this.show_error(cx)).ok();
         })
         .detach();
+        // Pages that wait on a worker thread need redrawing to see its answer.
+        cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor()
+                    .timer(std::time::Duration::from_millis(500))
+                    .await;
+                let live = this.update(cx, |this, cx| {
+                    if matches!(this.app.page, Page::Network | Page::Bluetooth) {
+                        cx.notify();
+                    }
+                });
+                if live.is_err() {
+                    break;
+                }
+            }
+        })
+        .detach();
         Self {
             app,
             phone: false,
             power_modes: PowerModes::default(),
             fields: Fields::default(),
             thumbs: Thumbs::default(),
+            network: NetworkState::default(),
+            bluetooth: BluetoothUi::default(),
+            work: Work::default(),
             found: None,
         }
     }

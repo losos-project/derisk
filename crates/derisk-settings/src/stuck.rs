@@ -108,9 +108,20 @@ fn ask_can_report(ctx: egui::Context, answer: egui::Id) {
 #[cfg(target_family = "wasm")]
 fn ask_can_report(_ctx: egui::Context, _answer: egui::Id) {}
 
+/// Whether the session sends reports. It asks over the agent socket, so
+/// call it off the UI thread.
+#[must_use]
+#[cfg(not(target_family = "wasm"))]
+pub fn can_report() -> bool {
+    agent::call(&serde_json::json!({"method": "state"}))
+        .ok()
+        .and_then(|state| state["can_report"].as_bool())
+        .unwrap_or(false)
+}
+
 /// Asks the session to show the report of `label`, `seconds` in.
 #[cfg(not(target_family = "wasm"))]
-fn report(label: &str, seconds: u64) {
+pub fn report(label: &str, seconds: u64) {
     let request = serde_json::json!({
         "method": "dispatch",
         "actions": [{
@@ -129,7 +140,14 @@ fn report(label: &str, seconds: u64) {
 }
 
 #[cfg(target_family = "wasm")]
-fn report(_label: &str, _seconds: u64) {}
+pub fn report(_label: &str, _seconds: u64) {}
+
+/// A browser page has no session to ask.
+#[must_use]
+#[cfg(target_family = "wasm")]
+pub fn can_report() -> bool {
+    false
+}
 
 /// The session's agent socket, from a thread.
 #[cfg(not(target_family = "wasm"))]

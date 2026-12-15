@@ -23,6 +23,8 @@ pub(super) enum Field {
     Color,
     Color2,
     Chord(Shortcut),
+    /// The Wi-Fi passphrase, which is never a setting.
+    Passphrase,
 }
 
 impl Field {
@@ -36,6 +38,7 @@ impl Field {
             Self::LockPath => s.wallpaper.lock_screen.display().to_string(),
             Self::Color => s.wallpaper.color.to_hex(),
             Self::Color2 => s.wallpaper.color2.to_hex(),
+            Self::Passphrase => String::new(),
             Self::Chord(shortcut) => s
                 .shortcuts
                 .get(shortcut)
@@ -53,6 +56,7 @@ impl Field {
             Self::LockPath => "Empty for derisk's gradient",
             Self::Color | Self::Color2 => "#1f2937",
             Self::Chord(_) => "none",
+            Self::Passphrase => "Passphrase",
         }
     }
 
@@ -67,6 +71,7 @@ impl Field {
             Self::LockPath => text.is_empty() || PathBuf::from(text).is_absolute(),
             Self::Color | Self::Color2 => Rgb::parse(text).is_some(),
             Self::Chord(_) => Self::chord(text).is_some(),
+            Self::Passphrase => true,
         }
     }
 
@@ -90,7 +95,7 @@ impl Field {
 
     /// Puts `text` in the setting, if it is valid.
     fn apply(self, s: &mut Model, text: &str) {
-        if !self.valid(text) {
+        if !self.valid(text) || self == Self::Passphrase {
             return;
         }
         let text = text.trim();
@@ -107,6 +112,7 @@ impl Field {
                     s.shortcuts.set(shortcut, keys);
                 }
             }
+            Self::Passphrase => {}
         }
     }
 }
@@ -133,7 +139,12 @@ impl SettingsWindow {
             return input.clone();
         }
         let text = which.initial(&self.app.settings);
-        let input = cx.new(|cx| TextInput::new(cx).placeholder(which.hint()).with_text(text));
+        let input = cx.new(|cx| {
+            TextInput::new(cx)
+                .masked(which == Field::Passphrase)
+                .placeholder(which.hint())
+                .with_text(text)
+        });
         let subscription = cx.observe(&input, move |this: &mut Self, input, cx| {
             let text = input.read(cx).text().to_owned();
             which.apply(&mut this.app.settings, &text);
@@ -177,5 +188,12 @@ impl SettingsWindow {
     pub(super) fn typed_valid(&mut self, which: Field, cx: &mut Context<Self>) -> bool {
         let text = self.typed(which, cx);
         which.valid(&text)
+    }
+}
+
+impl SettingsWindow {
+    /// What is typed in `which` now, without making the field.
+    pub(super) fn typed_now(&mut self, which: Field, cx: &mut Context<Self>) -> String {
+        self.typed(which, cx)
     }
 }

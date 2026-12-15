@@ -12,15 +12,14 @@
 //! speakers, mice and controllers, which pair with "just works", pair
 //! here, and a keyboard that asks for a typed passkey does not yet.
 
-use std::{
-    process::{Command, Stdio},
-    sync::mpsc,
-};
-
 use mcsapi_ui::{Theme, egui};
 
+pub mod state;
+
+use state::BluetoothUi;
+
 /// How long a command may wait for bluetoothd, in seconds.
-const WAIT: &str = "5";
+pub(crate) const WAIT: &str = "5";
 /// How long a scan looks for devices, in seconds.
 const SCAN: &str = "10";
 /// How long pairing may take, in seconds: the device may need its own
@@ -115,7 +114,7 @@ pub struct Job {
     pub steps: Vec<Vec<String>>,
 }
 
-fn bluetoothctl(timeout: &str, args: &[&str]) -> Vec<String> {
+pub(crate) fn bluetoothctl(timeout: &str, args: &[&str]) -> Vec<String> {
     ["bluetoothctl", "--timeout", timeout]
         .into_iter()
         .chain(args.iter().copied())
@@ -182,105 +181,6 @@ pub fn forget(device: &Device) -> Job {
     Job {
         label: format!("Forgetting {}", device.name),
         steps: vec![bluetoothctl(WAIT, &["remove", &device.address])],
-    }
-}
-
-/// What the page last read.
-#[derive(Clone, Debug, Default, Eq, PartialEq)]
-struct Snapshot {
-    /// `None` without an adapter, or without bluetoothd.
-    adapter: Option<Adapter>,
-    devices: Vec<Device>,
-}
-
-fn output(argv: &[String]) -> Result<String, String> {
-    let out = Command::new(&argv[0])
-        .args(&argv[1..])
-        .stdin(Stdio::null())
-        .stderr(Stdio::null())
-        .output()
-        .map_err(|e| format!("cannot run {}: {e}", argv[0]))?;
-    let text = String::from_utf8_lossy(&out.stdout).into_owned();
-    if out.status.success() {
-        Ok(text)
-    } else {
-        // bluetoothctl says why on its last line, such as "Failed to pair:
-        // org.bluez.Error.AuthenticationFailed".
-        Err(text
-            .lines()
-            .rev()
-            .find(|l| !l.trim().is_empty())
-            .map_or_else(|| format!("{} failed", argv[0]), |l| l.trim().to_owned()))
-    }
-}
-
-fn read() -> Snapshot {
-    let list = |args: &[&str]| output(&bluetoothctl(WAIT, args)).unwrap_or_default();
-    let adapter = parse_show(&list(&["show"]));
-    if adapter.is_none() {
-        return Snapshot::default();
-    }
-    Snapshot {
-        adapter,
-        devices: merge(
-            &list(&["devices"]),
-            &list(&["devices", "Paired"]),
-            &list(&["devices", "Connected"]),
-        ),
-    }
-}
-
-enum Event {
-    Read(Snapshot),
-    Done(Result<(), String>),
-}
-
-/// The page's state.
-#[derive(Debug, Default)]
-pub(crate) struct BluetoothUi {
-    snapshot: Option<Snapshot>,
-    reading: Option<mpsc::Receiver<Event>>,
-    running: Option<(String, mpsc::Receiver<Event>)>,
-    status: Option<String>,
-}
-
-impl BluetoothUi {
-    fn refresh(&mut self) {
-        let (tx, rx) = mpsc::channel();
-        derisk_sys::thread::detach(move || {
-            let _ = tx.send(Event::Read(read()));
-        });
-        self.reading = Some(rx);
-    }
-
-    fn run(&mut self, job: Job) {
-        let (tx, rx) = mpsc::channel();
-        let label = job.label.clone();
-        derisk_sys::thread::detach(move || {
-            let done = job.steps.iter().try_for_each(|argv| output(argv).map(drop));
-            let _ = tx.send(Event::Done(done));
-        });
-        self.status = None;
-        self.running = Some((label, rx));
-    }
-
-    fn poll(&mut self) {
-        if let Some(rx) = &self.reading
-            && let Ok(Event::Read(snapshot)) = rx.try_recv()
-        {
-            self.snapshot = Some(snapshot);
-            self.reading = None;
-        }
-        if let Some((label, rx)) = &self.running
-            && let Ok(Event::Done(result)) = rx.try_recv()
-        {
-            self.status = match result {
-                Ok(()) => None,
-                Err(e) => Some(format!("{label}: {e}")),
-            };
-            self.running = None;
-            self.refresh();
-        }
     }
 }
 
