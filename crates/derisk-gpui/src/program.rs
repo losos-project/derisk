@@ -17,12 +17,14 @@ pub enum Program {
     Machines,
     /// The Android app.
     Android,
+    /// The Store.
+    Store,
 }
 
 impl Program {
     /// Every program, in the order they are listed.
     #[must_use]
-    pub const fn all() -> [Self; 7] {
+    pub const fn all() -> [Self; 8] {
         [
             Self::Calculator,
             Self::Editor,
@@ -31,6 +33,7 @@ impl Program {
             Self::Settings,
             Self::Machines,
             Self::Android,
+            Self::Store,
         ]
     }
 
@@ -51,6 +54,7 @@ impl Program {
             Self::Settings => "org.derisk.settings",
             Self::Machines => "org.derisk.machines",
             Self::Android => "org.derisk.android",
+            Self::Store => "org.derisk.store",
         }
     }
 
@@ -65,6 +69,7 @@ impl Program {
             Self::Settings => "Settings",
             Self::Machines => "Machines",
             Self::Android => "Android",
+            Self::Store => "Store",
         }
     }
 
@@ -77,20 +82,28 @@ impl Program {
             Self::Monitor | Self::Files | Self::Settings | Self::Machines | Self::Android => {
                 (960.0, 640.0)
             }
+            Self::Store => (1000.0, 680.0),
         }
+    }
+
+    /// Whether the browser demo can show this program: Settings drives the
+    /// machine's own tools, which a page has none of.
+    #[must_use]
+    pub const fn in_browser(self) -> bool {
+        !matches!(self, Self::Settings)
     }
 
     /// Whether the program takes a file or folder on its command line.
     #[must_use]
     pub const fn opens_files(self) -> bool {
-        matches!(self, Self::Editor | Self::Files)
+        matches!(self, Self::Editor | Self::Files | Self::Store)
     }
 
     /// Whether the program takes the name of one of its desktop actions on
     /// its command line, to open on the page it names.
     #[must_use]
     pub const fn takes_action(self) -> bool {
-        matches!(self, Self::Settings | Self::Android)
+        matches!(self, Self::Settings | Self::Android | Self::Store)
     }
 
     /// Whether the shell opens the program as a `derisk-gpui` window. Not
@@ -121,5 +134,6 @@ mod tests {
         assert!(Program::Editor.opens_files() && !Program::Monitor.opens_files());
         assert!(Program::Settings.takes_action() && !Program::Files.takes_action());
         assert!(Program::Android.takes_action() && !Program::Machines.takes_action());
+        assert!(Program::Store.opens_files() && Program::Store.takes_action());
     }
 }

@@ -19,12 +19,15 @@
 //! and homed refuses to remove a home area that is open. Someone signed in
 //! behind Switch user is signed out first, on purpose and with a warning.
 
-use std::process::{Command, Stdio};
-
 use derisk_install::account;
 use mcsapi_ui::{Theme, egui};
 
-use crate::signin::{self, Job, Running};
+mod actions;
+pub mod state;
+
+use state::UsersUi;
+
+use crate::signin::{self, Job};
 
 /// Asks homed's password quality check whether it would take a new password
 /// (`password`, for `user`), and says why not. The Settings library cannot
@@ -351,96 +354,10 @@ impl NewPerson {
         None
     }
 
-    fn wipe(&mut self) {
+    pub(crate) fn wipe(&mut self) {
         signin::wipe(&mut self.password);
         signin::wipe(&mut self.confirm);
         *self = Self::default();
-    }
-}
-
-/// The page's state.
-#[derive(Debug, Default)]
-pub(crate) struct UsersUi {
-    loaded: bool,
-    /// Read the list again before the next frame: someone may have signed
-    /// in or out since, which decides whether they can be removed.
-    stale: bool,
-    /// Who is using Settings.
-    me: String,
-    people: Vec<Person>,
-    /// The person whose details are open, by user name.
-    open: Option<String>,
-    /// Their full name as typed.
-    real_name: String,
-    /// Whether "Remove" was pressed once, waiting for the second press.
-    confirm_remove: bool,
-    /// The add form, while it is open.
-    adding: Option<NewPerson>,
-    /// The password the quality check last judged, so it runs once per
-    /// change rather than every frame.
-    checked: Option<(String, String)>,
-    running: Option<Running>,
-    status: Option<(String, bool)>,
-}
-
-impl UsersUi {
-    /// Reads who has an account; again after each change.
-    fn load(&mut self) {
-        self.loaded = true;
-        self.me = derisk_sys::env::var("USER").unwrap_or_default();
-        let json = Command::new("userdbctl")
-            .args([
-                "user",
-                "--disposition=regular",
-                "--json=short",
-                "--no-pager",
-            ])
-            .stderr(Stdio::null())
-            .output()
-            .map(|out| String::from_utf8_lossy(&out.stdout).into_owned())
-            .unwrap_or_default();
-        let groups = derisk_sys::fs::read_to_string("/etc/group").unwrap_or_default();
-        let wheel: Vec<String> = group_members(&groups, ADMIN_GROUP)
-            .map(str::to_owned)
-            .collect();
-        self.people = parse_people(&json, &wheel);
-    }
-
-    fn run(&mut self, job: Job) {
-        self.status = None;
-        self.confirm_remove = false;
-        self.running = Some(signin::spawn(job));
-    }
-
-    fn poll(&mut self) {
-        let Some(running) = &mut self.running else {
-            return;
-        };
-        if let Some(result) = running.poll() {
-            self.status = Some(result);
-            self.running = None;
-            self.load();
-        }
-    }
-
-    /// Asks the quality check about the new password when it changed.
-    fn check_password(&mut self) {
-        let Some(new) = &mut self.adding else {
-            return;
-        };
-        let key = (new.password.clone(), new.user_name.clone());
-        if self.checked.as_ref() == Some(&key) {
-            return;
-        }
-        new.weakness = PASSWORD_CHECK
-            .get()
-            .filter(|_| !new.password.is_empty())
-            .and_then(|check| check(&new.password, &new.user_name))
-            .map(|why| account::sentence(&why));
-        if let Some((old, _)) = &mut self.checked {
-            signin::wipe(old);
-        }
-        self.checked = Some(key);
     }
 }
 

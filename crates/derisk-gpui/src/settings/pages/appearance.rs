@@ -7,7 +7,7 @@ use gpui::{
 };
 use mcsapi_components_gpui::Tokens;
 
-use crate::settings::{SettingsWindow, controls::Dial};
+use crate::settings::{SettingsWindow, dial::Dial};
 
 impl SettingsWindow {
     pub(super) fn appearance(&mut self, cx: &mut Context<Self>) -> AnyElement {

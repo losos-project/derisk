@@ -1,0 +1,50 @@
+//! Tests of the session host.
+
+use super::*;
+
+#[test]
+fn retry_sleep_ends_early_when_stopped() {
+    let stopping = AtomicBool::new(true);
+    let start = Instant::now();
+    assert!(!sleep_unless_stopped(Duration::from_secs(30), &stopping));
+    assert!(start.elapsed() < Duration::from_secs(1));
+}
+
+#[test]
+fn retry_sleep_goes_on_when_not_stopped() {
+    let stopping = AtomicBool::new(false);
+    assert!(sleep_unless_stopped(Duration::from_millis(150), &stopping));
+}
+
+#[test]
+fn runtime_roles_parse() {
+    assert_eq!(parse_role("app"), Ok(Role::App));
+    assert_eq!(parse_role("overlay"), Ok(Role::Overlay));
+    assert_eq!(
+        parse_role("panel:bottom:48"),
+        Ok(Role::Panel {
+            edge: compositor::Edge::Bottom,
+            size: 48,
+            keyboard: false,
+        })
+    );
+    assert_eq!(
+        parse_role("panel:left:64:keyboard"),
+        Ok(Role::Panel {
+            edge: compositor::Edge::Left,
+            size: 64,
+            keyboard: true,
+        })
+    );
+    for bad in [
+        "",
+        "panel",
+        "panel:top",
+        "panel:up:32",
+        "panel:top:0",
+        "overlay:x",
+        "app:top:3",
+    ] {
+        assert!(parse_role(bad).is_err(), "{bad}");
+    }
+}

@@ -15,7 +15,7 @@ use mcsapi_components_gpui::Tokens;
 
 pub use page::Page;
 
-use crate::run::DesktopTheme;
+use crate::theme::DesktopTheme;
 
 /// How wide a page's column may grow, or where a window counts as a phone.
 #[derive(Clone, Copy, Debug)]

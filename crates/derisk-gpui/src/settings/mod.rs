@@ -5,14 +5,26 @@
 
 mod bars;
 mod controls;
+mod dial;
+mod field;
+mod field_kind;
+mod fields;
 mod pages;
 mod render;
+mod sections;
 mod sidebar;
+mod thumbs;
 
-use derisk_settings::{Page, SettingsApp};
+use derisk_settings::{Page, SettingsApp, WallpaperKind};
 use gpui::{Context, Window};
 
+use derisk_settings::bluetooth::state::BluetoothUi;
+use fields::Fields;
+#[cfg(not(target_family = "wasm"))]
+use pages::NetworkState;
 use pages::PowerModes;
+use sections::Work;
+use thumbs::Thumbs;
 
 /// The Settings window's root view.
 pub struct SettingsWindow {
@@ -20,6 +32,15 @@ pub struct SettingsWindow {
     /// Whether the window is as narrow as a phone's, as of the last frame.
     phone: bool,
     power_modes: PowerModes,
+    fields: Fields,
+    thumbs: Thumbs,
+    #[cfg(not(target_family = "wasm"))]
+    network: NetworkState,
+    bluetooth: BluetoothUi,
+    work: Work,
+    /// The files and folders offered for the wallpaper kind, listed when
+    /// first shown.
+    found: Option<(WallpaperKind, Vec<std::path::PathBuf>)>,
 }
 
 impl SettingsWindow {
@@ -36,10 +57,41 @@ impl SettingsWindow {
             this.update(cx, |this, cx| this.show_error(cx)).ok();
         })
         .detach();
+        // Pages that wait on a worker thread need redrawing to see its answer.
+        cx.spawn(async move |this, cx| {
+            loop {
+                cx.background_executor()
+                    .timer(std::time::Duration::from_millis(500))
+                    .await;
+                let live = this.update(cx, |this, cx| {
+                    if matches!(
+                        this.app.page,
+                        Page::Network
+                            | Page::Bluetooth
+                            | Page::Privacy
+                            | Page::SignIn
+                            | Page::Users
+                    ) {
+                        cx.notify();
+                    }
+                });
+                if live.is_err() {
+                    break;
+                }
+            }
+        })
+        .detach();
         Self {
             app,
             phone: false,
             power_modes: PowerModes::default(),
+            fields: Fields::default(),
+            thumbs: Thumbs::default(),
+            #[cfg(not(target_family = "wasm"))]
+            network: NetworkState::default(),
+            bluetooth: BluetoothUi::default(),
+            work: Work::default(),
+            found: None,
         }
     }
 }
