@@ -5,7 +5,7 @@ use derisk_settings::{WallpaperKind, candidates, wallpaper_dirs};
 use gpui::{Context, Div, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, ButtonVariant};
 
-use crate::settings::{SettingsWindow, dial::Dial, fields::Field};
+use crate::settings::{SettingsWindow, dial::Dial, field::Field};
 
 /// The longest a slideshow waits, in minutes.
 const LONGEST: f32 = 1440.0;

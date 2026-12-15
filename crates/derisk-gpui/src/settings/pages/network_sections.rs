@@ -13,7 +13,7 @@ use mcsapi_components_gpui::{
 
 use crate::{
     frame::Frame,
-    settings::{SettingsWindow, fields::Field},
+    settings::{SettingsWindow, field::Field},
 };
 
 impl SettingsWindow {
@@ -132,7 +132,7 @@ impl SettingsWindow {
                     .size(ButtonSize::Sm)
                     .enabled(!joining)
                     .on_click(cx.listener(move |this, _, _, cx| {
-                        let passphrase = this.typed_now(Field::Passphrase, cx);
+                        let passphrase = this.typed(Field::Passphrase, cx);
                         if let Some(wifi) = &this.network.wifi {
                             wifi.join(join.clone(), passphrase);
                         }

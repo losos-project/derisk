@@ -108,3 +108,10 @@ impl Page {
         }
     }
 }
+
+impl SettingsApp {
+    /// The Privacy page's Flatpak state.
+    pub fn privacy_ui(&mut self) -> &mut crate::privacy::state::PrivacyUi {
+        &mut self.privacy
+    }
+}

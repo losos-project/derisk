@@ -125,7 +125,7 @@ impl SettingsWindow {
                     .on_click(cx.listener(move |this, _, _, cx| {
                         this.network.picked = Some(ssid.clone());
                         this.type_into(
-                            crate::settings::fields::Field::Passphrase,
+                            crate::settings::field::Field::Passphrase,
                             String::new(),
                             cx,
                         );

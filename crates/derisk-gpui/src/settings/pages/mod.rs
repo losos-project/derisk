@@ -5,6 +5,9 @@ mod appearance;
 mod assistant;
 mod bluetooth;
 mod desktop;
+mod flatpak;
+mod flatpak_app;
+mod flatpak_portals;
 mod input;
 mod motion;
 mod network;
@@ -12,6 +15,9 @@ mod network_sections;
 mod notifications;
 mod power;
 mod preview;
+mod privacy;
+mod privacy_edit;
+mod privacy_lists;
 mod shortcuts;
 mod top_bar;
 mod wallpaper;
@@ -42,12 +48,8 @@ impl SettingsWindow {
             Page::Bluetooth => self.bluetooth(cx),
             Page::Shortcuts => self.shortcuts(cx),
             Page::About => self.about(cx),
-            Page::Privacy
-            | Page::SignIn
-            | Page::Users
-            | Page::Backups
-            | Page::DefaultApps
-            | Page::System => {
+            Page::Privacy => self.privacy(cx),
+            Page::SignIn | Page::Users | Page::Backups | Page::DefaultApps | Page::System => {
                 Frame::empty(cx, "Not here yet", "This page is not drawn yet.").into_any_element()
             }
         }

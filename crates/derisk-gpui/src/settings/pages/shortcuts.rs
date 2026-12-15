@@ -4,7 +4,7 @@ use derisk_settings::{Group, Shortcut};
 use gpui::{AnyElement, Context, Div, FontWeight, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Input, Tokens};
 
-use crate::settings::{SettingsWindow, fields::Field};
+use crate::settings::{SettingsWindow, field::Field};
 
 impl SettingsWindow {
     pub(super) fn shortcuts(&mut self, cx: &mut Context<Self>) -> AnyElement {
