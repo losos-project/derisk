@@ -25,10 +25,20 @@ impl Fields {
 impl SettingsWindow {
     /// The field `which`, made on first use with the setting's text.
     pub(super) fn field(&mut self, which: Field, cx: &mut Context<Self>) -> Entity<TextInput> {
+        let text = which.initial(&self.app.settings);
+        self.field_from(which, text, cx)
+    }
+
+    /// The field `which`, made on first use with `text`.
+    pub(super) fn field_from(
+        &mut self,
+        which: Field,
+        text: String,
+        cx: &mut Context<Self>,
+    ) -> Entity<TextInput> {
         if let Some(input) = self.fields.made.get(&which) {
             return input.clone();
         }
-        let text = which.initial(&self.app.settings);
         let input = cx.new(|cx| {
             TextInput::new(cx)
                 .masked(which.masked())

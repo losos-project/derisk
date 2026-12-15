@@ -127,3 +127,10 @@ impl SettingsApp {
         &mut self.users
     }
 }
+
+impl SettingsApp {
+    /// The Backups page's state.
+    pub fn backup_ui(&mut self) -> &mut crate::backup::state::BackupUi {
+        &mut self.backup
+    }
+}

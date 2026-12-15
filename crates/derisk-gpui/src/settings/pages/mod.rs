@@ -3,6 +3,9 @@
 mod about;
 mod appearance;
 mod assistant;
+mod backups;
+mod backups_accounts;
+mod backups_box;
 mod bluetooth;
 mod desktop;
 mod flatpak;
@@ -57,7 +60,8 @@ impl SettingsWindow {
             Page::Privacy => self.privacy(cx),
             Page::SignIn => self.signin(cx),
             Page::Users => self.users(cx),
-            Page::Backups | Page::DefaultApps | Page::System => {
+            Page::Backups => self.backups(cx),
+            Page::DefaultApps | Page::System => {
                 Frame::empty(cx, "Not here yet", "This page is not drawn yet.").into_any_element()
             }
         }
