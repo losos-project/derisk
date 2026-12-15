@@ -2119,9 +2119,12 @@ dependencies = [
 name = "derisk-gpui"
 version = "0.1.0"
 dependencies = [
+ "derisk-android",
  "derisk-calculator",
  "derisk-editor",
  "derisk-files",
+ "derisk-icons",
+ "derisk-machines",
  "derisk-monitor",
  "derisk-settings",
  "gpui",

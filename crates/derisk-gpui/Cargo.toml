@@ -8,9 +8,12 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+derisk-android.workspace = true
 derisk-calculator.workspace = true
 derisk-editor.workspace = true
 derisk-files.workspace = true
+derisk-icons.workspace = true
+derisk-machines.workspace = true
 derisk-monitor.workspace = true
 derisk-settings.workspace = true
 mcsapi-theme.workspace = true
