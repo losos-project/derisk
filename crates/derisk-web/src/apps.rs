@@ -19,7 +19,7 @@ impl Desktop {
         path: Option<PathBuf>,
         window: &mut Window,
         cx: &mut Context<Self>,
-    ) -> Option<AnyView> {
+    ) -> AnyView {
         let requests = Rc::clone(&self.requests);
         let opener = Box::new(move |file: &std::path::Path| {
             requests.borrow_mut().push(file.to_owned());
