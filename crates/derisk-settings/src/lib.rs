@@ -60,9 +60,9 @@ pub use model::{
     WallpaperKind, Warning, WindowStyle, default_path, machine_name, model_name, model_server_url,
     web_background_url,
 };
-pub use pages::{IMAGE_EXTENSIONS, candidates};
+pub use pages::{IMAGE_EXTENSIONS, candidates, wallpaper_dirs};
 pub use shortcuts::{Chord, Group, KeyName, Keys, Resolved, Shortcut, Shortcuts};
-pub use thumbs::thumbnail;
+pub use thumbs::{Thumbnail, thumbnail, thumbnail_rgba};
 // The installer shows its sign-in code as a QR code drawn the same way.
 pub use signin::qr;
 

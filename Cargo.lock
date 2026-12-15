@@ -2124,6 +2124,7 @@ dependencies = [
  "derisk-files",
  "derisk-monitor",
  "derisk-settings",
+ "derisk-sys",
  "gpui",
  "gpui_platform",
  "image",

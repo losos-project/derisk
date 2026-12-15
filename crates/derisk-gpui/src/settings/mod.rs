@@ -5,14 +5,19 @@
 
 mod bars;
 mod controls;
+mod dial;
+mod fields;
 mod pages;
 mod render;
 mod sidebar;
+mod thumbs;
 
-use derisk_settings::{Page, SettingsApp};
+use derisk_settings::{Page, SettingsApp, WallpaperKind};
 use gpui::{Context, Window};
 
+use fields::Fields;
 use pages::PowerModes;
+use thumbs::Thumbs;
 
 /// The Settings window's root view.
 pub struct SettingsWindow {
@@ -20,6 +25,11 @@ pub struct SettingsWindow {
     /// Whether the window is as narrow as a phone's, as of the last frame.
     phone: bool,
     power_modes: PowerModes,
+    fields: Fields,
+    thumbs: Thumbs,
+    /// The files and folders offered for the wallpaper kind, listed when
+    /// first shown.
+    found: Option<(WallpaperKind, Vec<std::path::PathBuf>)>,
 }
 
 impl SettingsWindow {
@@ -40,6 +50,9 @@ impl SettingsWindow {
             app,
             phone: false,
             power_modes: PowerModes::default(),
+            fields: Fields::default(),
+            thumbs: Thumbs::default(),
+            found: None,
         }
     }
 }
