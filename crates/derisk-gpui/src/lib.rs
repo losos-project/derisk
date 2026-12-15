@@ -51,6 +51,8 @@ pub mod program;
 mod run;
 #[cfg(feature = "gpui")]
 pub mod settings;
+#[cfg(feature = "gpui")]
+pub mod store;
 
 pub use program::Program;
 #[cfg(feature = "gpui")]
