@@ -2092,6 +2092,7 @@ dependencies = [
  "derisk-install",
  "derisk-monitor",
  "derisk-settings",
+ "derisk-store",
  "derisk-sys",
  "gpui",
  "gpui_platform",

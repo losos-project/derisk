@@ -127,7 +127,7 @@ impl Program {
 
         use crate::{
             calculator::Calculator, editor::Editor, files::Files, monitor::Monitor,
-            settings::SettingsWindow,
+            settings::SettingsWindow, store::Store,
         };
         match self {
             Self::Editor => cx
@@ -147,6 +147,11 @@ impl Program {
                 })
                 .map(drop)
             }
+            Self::Store => cx
+                .open_window(options, |window, cx| {
+                    cx.new(|cx| Store::new(path, window, cx))
+                })
+                .map(drop),
             Self::Monitor => cx
                 .open_window(options, |window, cx| cx.new(|cx| Monitor::new(window, cx)))
                 .map(drop),
