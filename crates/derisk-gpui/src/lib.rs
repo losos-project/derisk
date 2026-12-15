@@ -12,7 +12,9 @@
 //! (`mcsapi-theme`, chosen in Settings) and follow it while running: when the
 //! settings file changes they re-read it and redraw.
 //!
-//! Ported so far: the [`Program`]s. The others still run in-process with egui.
+//! Ported so far: the [`Program`]s, and the login screen ([`greeter`]), which
+//! `derisk greeter` runs as an overlay client of a bare compositor. The others
+//! still run in-process with egui.
 //!
 //! [`ask`] is the portal's consent dialog, run as `derisk-gpui ask` so the
 //! portal can show it from its D-Bus service by spawning a process, and
@@ -40,6 +42,10 @@ pub mod editor;
 pub mod files;
 #[cfg(feature = "gpui")]
 pub mod frame;
+#[cfg(feature = "gpui")]
+pub mod greeter;
+#[cfg(feature = "gpui")]
+pub mod login;
 #[cfg(feature = "gpui")]
 pub mod monitor;
 pub mod pick;
