@@ -20,6 +20,7 @@ pub(super) enum Field {
     Color2,
     Chord(Shortcut),
     /// The Wi-Fi passphrase, which is never a setting.
+    #[cfg(not(target_family = "wasm"))]
     Passphrase,
     /// What is typed to be added to the privacy display's apps.
     NewApp,
@@ -80,6 +81,7 @@ impl Field {
             Self::LockPath => "Empty for derisk's gradient",
             Self::Color | Self::Color2 => "#1f2937",
             Self::Chord(_) => "none",
+            #[cfg(not(target_family = "wasm"))]
             Self::Passphrase => "Passphrase",
             Self::NewApp => "App ID, such as org.mozilla.firefox",
             Self::NewFolder => "Another folder, such as /mnt/data",
@@ -150,46 +152,5 @@ impl Field {
             }
             _ => {}
         }
-    }
-
-    /// Whether the text is only typed, never a setting.
-    const fn scratch(self) -> bool {
-        matches!(
-            self,
-            Self::Passphrase
-                | Self::NewApp
-                | Self::NewFolder
-                | Self::Filter
-                | Self::Current
-                | Self::New
-                | Self::Again
-                | Self::KeyPassword
-                | Self::KeyPin
-                | Self::Code
-                | Self::Rename
-                | Self::BoxName
-                | Self::CloudName
-                | Self::CloudPassword
-                | Self::NewReal
-                | Self::NewUser
-                | Self::NewPass
-                | Self::NewAgain
-        )
-    }
-
-    /// Whether the typing is hidden.
-    pub(super) const fn masked(self) -> bool {
-        matches!(
-            self,
-            Self::Passphrase
-                | Self::Current
-                | Self::New
-                | Self::Again
-                | Self::KeyPassword
-                | Self::KeyPin
-                | Self::NewPass
-                | Self::NewAgain
-                | Self::CloudPassword
-        )
     }
 }

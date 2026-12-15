@@ -2,23 +2,8 @@
 
 use std::time::Duration;
 
-use gpui::{App, Bounds, Global, TitlebarOptions, WindowBounds, WindowOptions, px, size};
-use mcsapi_components_gpui::Tokens;
-use mcsapi_theme::Theme;
-
-use crate::{Program, ThemeWatch};
-
-/// The desktop theme the windows draw with, beside the component [`Tokens`]
-/// derived from it: views read fonts from here.
-pub struct DesktopTheme(pub Theme);
-
-impl Global for DesktopTheme {}
-
-pub(crate) fn install(theme: Theme, cx: &mut App) {
-    Tokens::from_spec(&theme).install(cx);
-    cx.set_global(DesktopTheme(theme));
-    cx.refresh_windows();
-}
+use crate::{Program, ThemeWatch, theme::install};
+use gpui::{App, Bounds, TitlebarOptions, WindowBounds, WindowOptions, px, size};
 
 /// Runs the app `id` (one of the [`Program`]s) until its window closes.
 ///
@@ -127,7 +112,7 @@ impl Program {
 
         use crate::{
             calculator::Calculator, editor::Editor, files::Files, monitor::Monitor,
-            settings::SettingsWindow,
+            settings::SettingsWindow, store::Store,
         };
         match self {
             Self::Editor => cx
@@ -147,6 +132,11 @@ impl Program {
                 })
                 .map(drop)
             }
+            Self::Store => cx
+                .open_window(options, |window, cx| {
+                    cx.new(|cx| Store::new(path, window, cx))
+                })
+                .map(drop),
             Self::Monitor => cx
                 .open_window(options, |window, cx| cx.new(|cx| Monitor::new(window, cx)))
                 .map(drop),

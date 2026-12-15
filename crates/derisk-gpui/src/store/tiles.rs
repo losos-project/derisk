@@ -1,0 +1,146 @@
+//! The tiles pages are made of: an app, a category, and the grid of apps.
+
+use std::ops::Range;
+
+use derisk_store::{App, Category, Page};
+use gpui::{
+    AnyElement, Context, Div, FontWeight, InteractiveElement as _, IntoElement, ParentElement,
+    SharedString, Stateful, StatefulInteractiveElement as _, Styled, Window, div, px, uniform_list,
+};
+use mcsapi_components_gpui::Tokens;
+
+use super::Store;
+use crate::frame::Frame;
+
+impl Store {
+    /// The least width of an app's tile.
+    const TILE_WIDTH: f32 = 280.0;
+    /// The height of an app's tile.
+    const TILE_HEIGHT: f32 = 76.0;
+
+    /// A card that opens `page` when clicked, and takes the hover colour.
+    pub(super) fn tappable(cx: &mut Context<Self>, id: SharedString, page: Page) -> Stateful<Div> {
+        let hover = Tokens::get(cx).hover;
+        Frame::card(cx)
+            .id(id)
+            .cursor_pointer()
+            .hover(move |style| style.bg(hover))
+            .on_click(cx.listener(move |this, _, _, cx| this.go(page.clone(), cx)))
+    }
+
+    /// An app's tile: icon, name, summary and what is true of it.
+    pub(super) fn tile(
+        &mut self,
+        list: &str,
+        app: &App,
+        width: f32,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let mut marks = Vec::new();
+        if self.model.updates.iter().any(|id| id == app.id()) {
+            marks.push("Update ready");
+        } else if self.model.installed.contains_key(app.id()) {
+            marks.push("Installed");
+        }
+        if app.component.verified {
+            marks.push("✔ Verified");
+        }
+        let icon = self.icon(app, 48.0, cx);
+        let text = div()
+            .flex_1()
+            .min_w_0()
+            .flex()
+            .flex_col()
+            .gap(px(2.0))
+            .child(
+                div()
+                    .truncate()
+                    .font_weight(FontWeight::SEMIBOLD)
+                    .child(app.component.name.clone()),
+            )
+            .child(Frame::note(cx, app.component.summary.clone()).truncate())
+            .children((!marks.is_empty()).then(|| Frame::note(cx, marks.join(" · ")).truncate()));
+        Self::tappable(
+            cx,
+            Self::key(&["tile", list, app.id()]),
+            Page::App(app.id().to_owned()),
+        )
+        .w(px(width))
+        .h(px(Self::TILE_HEIGHT))
+        .flex()
+        .items_center()
+        .gap(px(12.0))
+        .px(px(12.0))
+        .child(icon)
+        .child(text)
+        .into_any_element()
+    }
+
+    /// A category's tile: its name and how many apps it holds.
+    pub(super) fn category_tile(
+        category: Category,
+        count: usize,
+        width: f32,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        Self::tappable(
+            cx,
+            Self::key(&["category", category.name()]),
+            Page::Category(category, None),
+        )
+        .w(px(width))
+        .h(px(56.0))
+        .px(px(14.0))
+        .flex()
+        .flex_col()
+        .justify_center()
+        .child(
+            div()
+                .truncate()
+                .font_weight(FontWeight::SEMIBOLD)
+                .child(category.name()),
+        )
+        .child(Frame::note(cx, Self::apps(count)))
+        .into_any_element()
+    }
+
+    /// Tiles for the apps `ids` in as many columns as fit, only the rows in
+    /// view laid out, so a category of a thousand apps scrolls as smoothly
+    /// as one of ten.
+    pub(super) fn grid(
+        list: SharedString,
+        ids: Vec<String>,
+        phone: bool,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let (columns, width) = Self::columns(window, phone, Self::TILE_WIDTH, u8::MAX);
+        let rows = ids.len().div_ceil(columns);
+        let name = list.clone();
+        uniform_list(
+            list,
+            rows,
+            cx.processor(move |this: &mut Self, range: Range<usize>, _, cx| {
+                let Some(catalog) = this.model.catalog.clone() else {
+                    return Vec::new();
+                };
+                range
+                    .map(|row| {
+                        let tiles: Vec<AnyElement> = ids
+                            .iter()
+                            .skip(row * columns)
+                            .take(columns)
+                            .filter_map(|id| catalog.get(id))
+                            .map(|app| this.tile(&name, app, width, cx))
+                            .collect();
+                        div()
+                            .pb(px(Self::GAP))
+                            .child(div().flex().gap(px(Self::GAP)).children(tiles))
+                    })
+                    .collect()
+            }),
+        )
+        .flex_1()
+        .into_any_element()
+    }
+}
