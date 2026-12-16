@@ -1,0 +1,191 @@
+//! What the Machines app knows and does, whichever toolkit draws it: the
+//! machines, the page shown, the form, and the orders under way.
+
+use derisk_sys::time::Instant;
+
+use crate::{
+    Machine, NewMachine,
+    setup::{self, Plugin, Template},
+};
+
+#[cfg(not(target_arch = "wasm32"))]
+use crate::worker::Worker;
+
+/// How many of pm's lines the app keeps to show while it works.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) const LOG_LINES: usize = 200;
+
+/// An action that loses something, waiting for the person to say yes.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum Confirm {
+    /// Force this machine off.
+    ForceOff(String),
+    /// Remove this machine and its disk.
+    Remove(String),
+}
+
+/// Something the person asks a machine to do.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Act {
+    /// Start it.
+    Start,
+    /// Ask it to shut down.
+    ShutDown,
+    /// Cut its power.
+    ForceOff,
+    /// Remove it and its disk.
+    Remove,
+}
+
+/// The Machines app's state and the thread that talks to libvirt.
+pub struct MachinesModel {
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) worker: Worker,
+    /// The machines as last read.
+    pub machines: Vec<Machine>,
+    /// Why libvirt cannot be reached, while it cannot.
+    pub unavailable: Option<String>,
+    /// The machine the person picked.
+    pub selected: Option<String>,
+    /// What the worker is doing for the person, while it is.
+    pub busy: Option<String>,
+    /// pm's lines while it works.
+    pub log: Vec<String>,
+    /// How the last order ended.
+    pub status: Option<Result<String, String>>,
+    /// A question waiting for a yes.
+    pub confirm: Option<Confirm>,
+    /// The new-machine form, while it is open.
+    pub form: Option<NewMachine>,
+    /// What machines can be made from.
+    pub templates: Vec<Template>,
+    /// Whether pm's libvirt plugin is set up.
+    pub plugin: Plugin,
+    looked: Option<Instant>,
+    /// The machine apps open in by default, as the settings file says;
+    /// empty for this computer.
+    pub open_apps_in: String,
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) asked: std::collections::HashMap<String, (Instant, Option<crate::orders::AppList>)>,
+}
+
+impl std::fmt::Debug for MachinesModel {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("MachinesModel")
+            .field("machines", &self.machines)
+            .field("busy", &self.busy)
+            .finish_non_exhaustive()
+    }
+}
+
+impl Default for MachinesModel {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl MachinesModel {
+    /// Starts watching libvirt's machines.
+    #[must_use]
+    pub fn new() -> Self {
+        let mut model = Self {
+            #[cfg(not(target_arch = "wasm32"))]
+            worker: Worker::start(),
+            machines: Vec::new(),
+            #[cfg(not(target_arch = "wasm32"))]
+            unavailable: None,
+            #[cfg(target_arch = "wasm32")]
+            unavailable: Some(
+                "Machines run under libvirt on the computer itself, which this demo in a \
+                 browser does not have."
+                    .into(),
+            ),
+            selected: None,
+            busy: None,
+            log: Vec::new(),
+            status: None,
+            confirm: None,
+            form: None,
+            templates: Vec::new(),
+            plugin: Plugin::NotShipped,
+            looked: None,
+            open_apps_in: String::new(),
+            #[cfg(not(target_arch = "wasm32"))]
+            asked: std::collections::HashMap::new(),
+        };
+        model.look();
+        model
+    }
+
+    /// Reads the templates and the plugin's state again: both change only
+    /// when the OS updates or the person sets pm up, so not every frame.
+    pub fn look(&mut self) {
+        let dirs = setup::data_dirs();
+        self.templates = setup::templates(&dirs);
+        self.plugin =
+            setup::plugin_dir().map_or(Plugin::NotShipped, |mine| Plugin::find(&dirs, &mine));
+        self.open_apps_in = derisk_settings::default_path()
+            .and_then(|path| derisk_settings::Settings::load(&path).ok())
+            .map(|(settings, _)| settings.machines.open_apps_in)
+            .unwrap_or_default();
+        self.looked = Some(Instant::now());
+    }
+
+    /// Looks again when it has been a while.
+    pub fn look_if_stale(&mut self) {
+        let stale = self
+            .looked
+            .is_none_or(|at| at.elapsed() >= std::time::Duration::from_secs(10));
+        if stale {
+            self.look();
+        }
+    }
+
+    /// How soon to look again: pm's lines move while it works; otherwise
+    /// the list changes at most as often as the worker reads it.
+    #[must_use]
+    pub fn refresh_after(&self) -> std::time::Duration {
+        std::time::Duration::from_millis(if self.busy.is_some() { 250 } else { 1000 })
+    }
+
+    /// The machine shown: the one picked, else the first.
+    #[must_use]
+    pub fn shown(&self) -> Option<Machine> {
+        self.selected
+            .as_ref()
+            .and_then(|name| self.machines.iter().find(|m| &m.name == name))
+            .or_else(|| self.machines.first())
+            .cloned()
+    }
+
+    /// Whether a machine can be made now: nothing else under way, a
+    /// template to make it from, and pm able to.
+    #[must_use]
+    pub fn can_create(&self) -> bool {
+        self.busy.is_none()
+            && self.unavailable.is_none()
+            && !self.templates.is_empty()
+            && matches!(self.plugin, Plugin::Ready | Plugin::NotShipped)
+    }
+
+    /// Whether the sidebar has anything to list: a machine, or New machine.
+    #[must_use]
+    pub fn has_sidebar(&self) -> bool {
+        !self.machines.is_empty() || self.form.is_some() || self.can_create()
+    }
+
+    /// Opens the new-machine form.
+    pub fn open_form(&mut self) {
+        self.form = Some(NewMachine::new(&self.machines));
+    }
+
+    /// What the machines are doing, in words rather than pm's lines.
+    #[must_use]
+    pub fn count_text(&self) -> String {
+        match self.machines.len() {
+            0 => "No machines yet".to_owned(),
+            1 => "1 machine".to_owned(),
+            n => format!("{n} machines"),
+        }
+    }
+}

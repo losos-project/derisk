@@ -1,0 +1,187 @@
+//! The model's dealings with its thread: orders out, events in.
+
+use crate::{Machine, MachinesModel, model::Act};
+
+#[cfg(not(target_arch = "wasm32"))]
+use crate::{
+    GuestApp, State,
+    worker::{Create, Event, Order},
+};
+#[cfg(not(target_arch = "wasm32"))]
+use derisk_sys::time::Instant;
+
+/// A machine's answer to which apps it has.
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) type AppList = Result<Vec<GuestApp>, String>;
+
+/// What a running machine says of its apps, as the page needs it.
+#[cfg(not(target_arch = "wasm32"))]
+#[derive(Clone, Debug)]
+pub enum Apps {
+    /// The machine is not running.
+    NotRunning,
+    /// Asked, no answer yet (or the machine is still booting).
+    Asking,
+    /// It has none to show.
+    Empty,
+    /// The apps it can open.
+    Some(Vec<GuestApp>),
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl MachinesModel {
+    /// Takes in what the thread has said since the last call.
+    pub fn receive(&mut self) {
+        let events: Vec<Event> = self.worker.events().collect();
+        for event in events {
+            match event {
+                Event::Machines(machines) => {
+                    self.unavailable = None;
+                    if let Some(name) = &self.selected
+                        && machines.iter().all(|m| &m.name != name)
+                    {
+                        self.selected = None;
+                    }
+                    self.machines = machines;
+                }
+                Event::Unavailable(why) => self.unavailable = Some(why),
+                Event::Line(line) => {
+                    if self.log.len() == crate::model::LOG_LINES {
+                        self.log.remove(0);
+                    }
+                    self.log.push(line);
+                }
+                Event::Done(done) => {
+                    self.busy = None;
+                    self.status = Some(done);
+                    self.look();
+                }
+                Event::Apps { machine, apps } => {
+                    if let Some(entry) = self.asked.get_mut(&machine) {
+                        entry.1 = Some(apps);
+                    }
+                }
+            }
+        }
+        // A stopped machine's list may be different when it starts again
+        // (the person installed something in it).
+        let machines = &self.machines;
+        self.asked.retain(|name, _| {
+            machines
+                .iter()
+                .any(|m| &m.name == name && m.state.is_active())
+        });
+    }
+
+    fn order(&mut self, doing: String, order: Order) {
+        if self.worker.send(order) {
+            self.busy = Some(doing);
+            self.status = None;
+            self.log.clear();
+        } else {
+            self.status = Some(Err("The machines thread is not answering".into()));
+        }
+    }
+
+    /// Does `act` to `machine`.
+    pub fn act(&mut self, act: Act, machine: &Machine) {
+        let name = machine.name.clone();
+        let (doing, order) = match act {
+            Act::Start => (format!("Starting {name}"), Order::Start(name)),
+            Act::ShutDown => (format!("Shutting {name} down"), Order::ShutDown(name)),
+            Act::ForceOff => (format!("Forcing {name} off"), Order::ForceOff(name)),
+            Act::Remove => (format!("Removing {name}"), Order::Remove(name)),
+        };
+        self.order(doing, order);
+    }
+
+    /// Makes the machine the open form describes, and closes the form.
+    pub fn create(&mut self) {
+        let Some(form) = self.form.take() else {
+            return;
+        };
+        let Some(template) = self.templates.get(form.template) else {
+            return;
+        };
+        let image = template.path.clone();
+        self.selected = Some(form.name.clone());
+        self.order(
+            format!("Making {}", form.name),
+            Order::Create(Create {
+                name: form.name,
+                image,
+                label: form.label,
+                memory_mib: form.memory_mib,
+                cpus: form.cpus,
+                disk_gib: form.disk_gib,
+            }),
+        );
+    }
+
+    /// Copies pm's libvirt plugin to the person's directory and signs it.
+    pub fn set_up_plugin(&mut self) {
+        if let Some((shipped, installed)) = self.plugin.paths() {
+            let (shipped, installed) = (shipped.to_owned(), installed.to_owned());
+            self.order(
+                "Setting pm up".into(),
+                Order::SetUpPlugin { shipped, installed },
+            );
+        }
+    }
+
+    /// Opens `app` in `machine`, starting it first if it is off.
+    pub fn open_app(&mut self, machine: &str, app: GuestApp) {
+        self.order(
+            format!("Opening {} in {machine}", app.name),
+            Order::Open {
+                machine: machine.to_owned(),
+                app,
+            },
+        );
+    }
+
+    /// The running machine's apps. A machine is asked for its list once it
+    /// runs; one that does not answer (it is still booting) is asked again
+    /// a little later.
+    pub fn apps_of(&mut self, machine: &Machine) -> Apps {
+        if machine.state != State::Running {
+            return Apps::NotRunning;
+        }
+        let stale = |asked: &Instant, answer: &Option<AppList>| match answer {
+            Some(Err(_)) => asked.elapsed() >= std::time::Duration::from_secs(5),
+            _ => false,
+        };
+        let ask = self
+            .asked
+            .get(&machine.name)
+            .is_none_or(|(asked, answer)| stale(asked, answer));
+        if ask && self.worker.send(Order::Apps(machine.name.clone())) {
+            self.asked
+                .insert(machine.name.clone(), (Instant::now(), None));
+        }
+        match self.asked.get(&machine.name).and_then(|(_, a)| a.as_ref()) {
+            None | Some(Err(_)) => Apps::Asking,
+            Some(Ok(apps)) if apps.is_empty() => Apps::Empty,
+            Some(Ok(apps)) => Apps::Some(apps.clone()),
+        }
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
+impl MachinesModel {
+    /// Takes in what the thread has said: nothing in a browser.
+    pub fn receive(&mut self) {}
+
+    /// Does `act` to `machine`: nothing in a browser.
+    pub fn act(&mut self, act: Act, machine: &Machine) {
+        let _ = (act, machine);
+    }
+
+    /// Makes the machine the form describes: nothing in a browser.
+    pub fn create(&mut self) {
+        self.form = None;
+    }
+
+    /// Sets pm up: nothing in a browser.
+    pub fn set_up_plugin(&mut self) {}
+}

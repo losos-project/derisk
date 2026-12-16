@@ -32,6 +32,8 @@ use std::{path::PathBuf, time::SystemTime};
 use derisk_settings::Settings;
 use mcsapi_theme::{Library, Theme};
 
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
+pub mod android;
 pub mod ask;
 // The top bar talks to the compositor over a Unix socket, so it is not part of
 // the browser demo.
@@ -45,6 +47,8 @@ pub mod editor;
 pub mod files;
 #[cfg(feature = "gpui")]
 pub mod frame;
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
+pub mod machines;
 #[cfg(feature = "gpui")]
 pub mod monitor;
 pub mod pick;
