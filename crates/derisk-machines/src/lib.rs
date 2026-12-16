@@ -19,9 +19,11 @@
 //!   and makes sure each one is known by the machine it came from.
 //! - [`flatpak`] (not on wasm32) is the machine Flatpak runs in, as
 //!   Settings' Privacy page reads and changes its apps' permissions.
-//! - [`MachinesApp`] is the Machines core app (`org.derisk.machines`): the
-//!   list, with buttons to make machines through `pm machine create`, start,
-//!   shut down, force off and remove them, and to set pm's libvirt plugin up.
+//! - [`MachinesModel`] is the Machines core app (`org.derisk.machines`)
+//!   whichever toolkit draws it: the list, the form, and orders to make
+//!   machines through `pm machine create`, start, shut down, force off and
+//!   remove them, and to set pm's libvirt plugin up. [`MachinesApp`] is its
+//!   egui view.
 //!
 //! The label and template live in the domain's `<metadata>` under
 //! [`METADATA_NAMESPACE`], where pm's libvirt plugin writes them. A domain
@@ -32,8 +34,12 @@
 #![deny(missing_docs)]
 
 mod app;
+mod form;
 mod label;
 mod machine;
+pub mod model;
+mod open_in;
+mod orders;
 pub mod setup;
 
 #[cfg(not(target_arch = "wasm32"))]
@@ -48,8 +54,13 @@ mod hypervisor;
 mod worker;
 
 pub use app::{APP_ID, MachinesApp, colour};
+pub use form::NewMachine;
 pub use label::{Label, UnknownLabel};
 pub use machine::{Machine, State, TemplateRef};
+pub use model::{Act, Confirm, MachinesModel};
+pub use open_in::{made_from, open_apps_note, removable, remove_note};
+#[cfg(not(target_arch = "wasm32"))]
+pub use orders::Apps;
 
 #[cfg(not(target_arch = "wasm32"))]
 pub use guest::{GUEST_RUN, GuestApp, list_apps, parse_apps, template_apps};
