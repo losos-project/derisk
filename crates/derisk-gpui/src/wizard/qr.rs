@@ -8,8 +8,8 @@ use qrcode::{Color, QrCode};
 pub fn qr(code: &QrCode, side: f32) -> impl IntoElement {
     let width = code.width();
     let modules = code.to_colors();
-    // A quiet zone of one module each side keeps phone cameras happy.
-    let unit = side / (width + 2) as f32;
+    // The quiet zone egui leaves, four modules each side, which cameras like.
+    let unit = side / (width + 8) as f32;
     canvas(
         |_, _, _| (),
         move |bounds, (), window, _| {
@@ -18,7 +18,7 @@ pub fn qr(code: &QrCode, side: f32) -> impl IntoElement {
                 if *module != Color::Dark {
                     continue;
                 }
-                let (x, y) = ((i % width) as f32 + 1.0, (i / width) as f32 + 1.0);
+                let (x, y) = ((i % width) as f32 + 4.0, (i / width) as f32 + 4.0);
                 let cell = Bounds::new(
                     bounds.origin + point(px(x * unit), px(y * unit)),
                     size(px(unit), px(unit)),

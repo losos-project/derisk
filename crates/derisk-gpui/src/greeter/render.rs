@@ -66,7 +66,11 @@ impl Greeter {
         let field = div()
             .relative()
             .w_full()
-            .child(Input::new(&self.field).width(LoginLook::column_width()))
+            .child(
+                Input::new(&self.field)
+                    .padding(10.0, 7.0)
+                    .width(LoginLook::column_width()),
+            )
             .child(self.probe.element());
         let (text, error) = match self.login.notice() {
             Some(notice) => (notice.text.clone(), notice.error),

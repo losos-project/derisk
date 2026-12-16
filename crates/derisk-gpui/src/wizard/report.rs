@@ -35,11 +35,11 @@ impl ReportPage {
                         div()
                             .font_family(mono)
                             .text_size(px(32.0))
-                            .font_weight(FontWeight::BOLD)
+                            .font_weight(FontWeight::MEDIUM)
                             .child(code.clone()),
                     );
                 if let Some(code_qr) = code_qr {
-                    page = page.child(qr(code_qr, 168.0));
+                    page = page.child(qr(code_qr, 200.0));
                 }
                 return page.child(busy("The report is sent as soon as you approve it there."));
             }
@@ -54,10 +54,10 @@ impl ReportPage {
                     "Reported. Thank you: the developers can see what went wrong."
                 };
                 page = page
-                    .child(div().font_weight(FontWeight::BOLD).child(said))
+                    .child(div().font_weight(FontWeight::MEDIUM).child(said))
                     .child(div().font_family(mono).child(url.clone()));
                 if let Some(url_qr) = url_qr {
-                    page = page.child(qr(url_qr, 168.0));
+                    page = page.child(qr(url_qr, 200.0));
                 }
                 return page;
             }
@@ -82,7 +82,7 @@ impl ReportPage {
                     .flex()
                     .flex_col()
                     .gap(px(4.0))
-                    .child(div().font_weight(FontWeight::BOLD).child(title.clone()))
+                    .child(div().font_weight(FontWeight::MEDIUM).child(title.clone()))
                     .child(
                         div()
                             .font_family(Frame::monospace(cx).0)

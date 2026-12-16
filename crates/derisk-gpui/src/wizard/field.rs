@@ -1,7 +1,8 @@
 //! A labelled text field.
 
 use gpui::{
-    AppContext as _, Context, Div, Entity, IntoElement, ParentElement, Styled, Window, div, px,
+    AppContext as _, Context, Div, Entity, FontWeight, IntoElement, ParentElement, Styled, Window,
+    div, px,
 };
 use mcsapi_components_gpui::{Input, TextInput, Textarea, Tokens};
 
@@ -15,6 +16,12 @@ pub struct Field {
 }
 
 impl Field {
+    /// Room under the field, as egui's `add_space(10)`: a [`Stack`](super::Stack)
+    /// adds the gap between items.
+    const AFTER: f32 = 10.0;
+    /// Room under the label: egui's `add_space(2)` and its item gap.
+    const LABEL_GAP: f32 = 5.0;
+
     /// A field called `label`, masked for a secret, with `placeholder`
     /// shown while it is empty.
     pub fn new<T: 'static>(
@@ -79,11 +86,12 @@ impl Field {
         div()
             .flex()
             .flex_col()
-            .pb(px(10.0))
+            .pb(px(Self::AFTER))
             .child(
                 div()
-                    .pb(px(2.0))
-                    .text_size(px(13.0))
+                    .pb(px(Self::LABEL_GAP))
+                    .text_size(px(12.0))
+                    .font_weight(FontWeight::MEDIUM)
                     .text_color(t.foreground)
                     .child(self.label.clone()),
             )
