@@ -98,6 +98,7 @@ use serde_json::{Value, json};
 
 use crate::computer;
 
+mod chrome_bar;
 mod gpui;
 mod lock;
 
@@ -297,6 +298,8 @@ pub struct Session {
     synced_icons: Option<(String, String)>,
     /// `derisk-gpui`, when installed: see [`gpui_apps`].
     gpui: Option<PathBuf>,
+    /// The top bar GPUI draws inside the compositor.
+    bar: chrome_bar::Layer,
     /// The output's size, and the strips runtime panels cover in it.
     output: (i32, i32),
     reserved: Reserved,
@@ -637,6 +640,7 @@ impl Session {
             theme_env: Vec::new(),
             synced_icons: None,
             gpui: gpui_apps(),
+            bar: chrome_bar::Layer::default(),
             output: (w, h),
             reserved: Reserved::default(),
             lock: LockScreen::default(),
@@ -1609,21 +1613,6 @@ impl Session {
         }
     }
 
-    /// Shows the shell the output without the strips runtime panels cover.
-    fn apply_output(&mut self) {
-        let (w, h) = self.output;
-        let area = self
-            .reserved
-            .shrink(mcsapi::Geometry::new((0, 0).into(), (w, h).into()));
-        self.shell.set_output(
-            rect(area.loc.x, area.loc.y, area.size.w, area.size.h),
-            false,
-        );
-        self.phone.store(self.shell.is_phone(), Ordering::Relaxed);
-        // A panel along the top edge is the top bar: the shell draws none.
-        self.shell.external_bar = self.reserved.top > 0 && !self.shell.is_phone();
-    }
-
     /// The installed app a desktop file ID names. One installed since the
     /// apps were last read (the palette reads them again only as it opens)
     /// is not among them, and its ID would run as a command that does not
@@ -2246,11 +2235,16 @@ impl compositor::Shell for Session {
         }
     }
 
+    fn gpui_pictures(&mut self, pictures: &compositor::GpuiPictures) {
+        self.bar_pictures(pictures);
+    }
+
     fn chrome_wants_pointer(&self, (x, y): (i32, i32)) -> bool {
         let inside = |g: mcsapi::Geometry| {
             x >= g.loc.x && y >= g.loc.y && x < g.loc.x + g.size.w && y < g.loc.y + g.size.h
         };
         self.lock.is_locked()
+            || self.bar_wants_pointer((x, y))
             || self.dialog_open()
             || self.shell.overview_visible()
             || self.shell.palette_visible()
@@ -2567,6 +2561,7 @@ impl compositor::Shell for Session {
         }
         let actions = self.ui.show(ui, &self.shell, elapsed_ms);
         self.dispatch(actions);
+        self.bar_chrome(ui);
         // Dragging the focused window's title in the top bar moves the
         // window, as dragging its title bar did. The press is the bar's, so
         // the drag arrives from egui rather than the compositor's pointer.
@@ -3057,10 +3052,12 @@ pub fn run(options: Options) -> Result {
         fonts,
     };
     let (w, h) = options.size;
+    let bar = session.bar.app();
     let mut compositor = Compositor::new(session)
         .title("derisk")
         .size(w, h)
-        .apps(apps);
+        .apps(apps)
+        .gpui(bar);
     // The processor draws unless the person asked for the graphics card in
     // Settings (Power), or the environment's `MCSAPI_RENDERER` says so.
     if gpu_rendering() {
@@ -3069,6 +3066,7 @@ pub fn run(options: Options) -> Result {
     // One remote for everything: each call to `remote()` replaces the
     // compositor's job channel, which would disconnect the earlier handles.
     let remote = compositor.remote();
+    chrome_bar::Layer::attach(&remote);
     if let Some(path) = agent_socket(options.socket, remote.clone())? {
         info!("agent protocol on {}", path.display());
     }

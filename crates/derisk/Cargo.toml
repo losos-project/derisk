@@ -90,6 +90,8 @@ mcsapi-hardened-malloc = { workspace = true, optional = true }
 host = [
     "dep:derisk-apps",
     "dep:derisk-gpui",
+    "derisk-gpui?/gpui",
+    "mcsapi-compositor/gpui",
     "dep:libc",
     "dep:mcsapi-compositor",
     # The display manager starts the login screen and the session on the
