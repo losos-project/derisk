@@ -5,7 +5,7 @@ use gpui::{Context, Div, IntoElement, ParentElement, Render, Styled, Subscriptio
 use mcsapi_components_gpui::Input;
 
 use super::{Greeter, stage::Stage};
-use crate::{login::LoginLook, run::DesktopTheme};
+use crate::{login::LoginLook, theme::DesktopTheme};
 
 impl Greeter {
     /// Enter sends what was typed, and Escape goes back to the name. The

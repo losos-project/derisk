@@ -14,17 +14,23 @@
 //!   JSON ([`Status::parse`]).
 //! - [`AndroidApp`] is one of the Pixel's apps from the list it keeps,
 //!   `apps.tsv` beside the apps' icons ([`read_apps`]).
-//! - [`AndroidSupport`] is the app the person sees.
+//! - [`AndroidModel`] is everything the app knows and does, whichever toolkit
+//!   draws it, and [`AndroidSupport`] is its egui view.
 
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+mod act;
 mod app;
+mod listing;
+pub mod model;
 mod pixel;
 #[cfg(not(target_arch = "wasm32"))]
 mod worker;
 
+pub use act::Act;
 pub use app::{APP_ID, AndroidSupport};
+pub use model::{AndroidModel, Page};
 pub use pixel::{AndroidApp, State, Status, data_dir, parse_apps, read_apps};
 
 /// The program the OS ships that does everything this app asks for.

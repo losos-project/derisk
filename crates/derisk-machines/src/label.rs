@@ -49,6 +49,16 @@ impl Label {
         self == Label::Red
     }
 
+    /// The name with a capital first letter, as it reads on its own.
+    pub fn title(self) -> String {
+        let name = self.name();
+        let mut chars = name.chars();
+        chars
+            .next()
+            .map(|first| first.to_uppercase().chain(chars).collect())
+            .unwrap_or_default()
+    }
+
     /// The name pm and the domain's metadata use.
     pub fn name(self) -> &'static str {
         match self {

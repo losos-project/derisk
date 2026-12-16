@@ -34,8 +34,12 @@ use std::{path::PathBuf, time::SystemTime};
 use derisk_settings::Settings;
 use mcsapi_theme::{Library, Theme};
 
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
+pub mod android;
 pub mod ask;
-#[cfg(feature = "gpui")]
+// The top bar talks to the compositor over a Unix socket, so it is not part of
+// the browser demo.
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub mod bar;
 #[cfg(feature = "gpui")]
 pub mod calculator;
@@ -45,25 +49,28 @@ pub mod editor;
 pub mod files;
 #[cfg(feature = "gpui")]
 pub mod frame;
-#[cfg(feature = "gpui")]
+// The greeter talks to the compositor over a Unix socket, so it is not part of
+// the browser demo.
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub mod greeter;
 #[cfg(feature = "gpui")]
 pub mod login;
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
+pub mod machines;
 #[cfg(feature = "gpui")]
 pub mod monitor;
 pub mod pick;
 pub mod program;
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 mod run;
-// Its network, sign-in and system pages run the machine's own tools, which a
-// browser has none of, so it is not built for the browser demo.
-#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
+#[cfg(feature = "gpui")]
 pub mod settings;
+#[cfg(feature = "gpui")]
+pub mod store;
 #[cfg(feature = "gpui")]
 pub mod theme;
 #[cfg(feature = "gpui")]
 mod view;
-pub mod store;
 
 pub use program::Program;
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
