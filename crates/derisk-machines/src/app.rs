@@ -11,7 +11,6 @@ use crate::{
     Label, Machine, MachinesModel,
     model::{Act, Confirm},
     open_in::{made_from, open_apps_note, removable, remove_note},
-    setup::Plugin,
 };
 
 /// The app's ID.
@@ -91,7 +90,7 @@ impl MachinesApp {
     }
 
     /// What the machines are doing along the bottom, in words rather than
-    /// pm's lines, with New machine at its right.
+    /// The program's lines, with New machine at its right.
     fn action_bar(&mut self, ui: &mut egui::Ui, tokens: &Tokens) {
         let can_create = self.model.can_create() && self.model.form.is_none();
         let mut new = false;
@@ -103,7 +102,7 @@ impl MachinesApp {
                     .on_disabled_hover_text(if self.model.templates.is_empty() {
                         "This system has no templates to make a machine from"
                     } else {
-                        "Set pm up for machines first, or wait for what is under way"
+                        "Wait for what is under way first"
                     })
                     .clicked();
                 if self.model.status.is_some() && self.model.busy.is_none() {
@@ -115,7 +114,7 @@ impl MachinesApp {
                     if let Some(busy) = &self.model.busy {
                         ui.spinner();
                         ui.label(busy);
-                        // pm's latest line, quietly, so a slow step shows
+                        // Its latest line, quietly, so a slow step shows
                         // it moves without the bar reading like a log.
                         if let Some(line) = self.model.log.last() {
                             ui.add(egui::Label::new(derisk_frame::note(tokens, line)).truncate());
@@ -151,38 +150,6 @@ impl MachinesApp {
         }
         if new {
             self.model.open_form();
-        }
-    }
-
-    /// Setting pm's libvirt plugin up, as a card over the page while it
-    /// is not.
-    fn plugin_card(&mut self, ui: &mut egui::Ui, tokens: &Tokens) {
-        if self.model.plugin.paths().is_none() {
-            return;
-        }
-        let text = match self.model.plugin {
-            Plugin::Outdated { .. } => {
-                "An update brought a new version of pm's libvirt plugin. Set it up again to \
-                 sign the new one with your key."
-            }
-            _ => {
-                "pm makes and removes machines through its libvirt plugin, which it runs only \
-                 once you have signed it with your own key. Setting it up copies the plugin \
-                 into your pm plugins and signs it, making you a key if you have none."
-            }
-        };
-        let idle = self.model.busy.is_none();
-        let mut set_up = false;
-        derisk_frame::card(ui, tokens, |ui| {
-            ui.label(egui::RichText::new("Set pm up for machines").strong());
-            ui.label(derisk_frame::note(tokens, text));
-            set_up = ui
-                .add(Button::new("Set up pm for machines").enabled(idle))
-                .clicked();
-        });
-        ui.add_space(8.0);
-        if set_up {
-            self.model.set_up_plugin();
         }
     }
 
@@ -247,7 +214,6 @@ impl MachinesApp {
             });
             return;
         }
-        self.plugin_card(ui, tokens);
         self.confirmation(ui, tokens);
         if self.model.form.is_some() {
             return self.form(ui, tokens);
