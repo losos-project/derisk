@@ -49,13 +49,14 @@ pub mod editor;
 pub mod files;
 #[cfg(feature = "gpui")]
 pub mod frame;
-// The greeter talks to the compositor over a Unix socket, so it is not part of
-// the browser demo.
+// The greeter, the lock screen, the installer and the first-boot setup talk to
+// the system (a Unix socket, PAM, the disks), so they are not part of the
+// browser demo.
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub mod greeter;
-#[cfg(feature = "gpui")]
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub mod installer;
-#[cfg(feature = "gpui")]
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub mod lock;
 #[cfg(feature = "gpui")]
 pub mod login;
@@ -69,15 +70,15 @@ pub mod program;
 mod run;
 #[cfg(feature = "gpui")]
 pub mod settings;
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
+pub mod setup;
 #[cfg(feature = "gpui")]
 pub mod store;
 #[cfg(feature = "gpui")]
 pub mod theme;
 #[cfg(feature = "gpui")]
 mod view;
-#[cfg(feature = "gpui")]
-pub mod setup;
-#[cfg(feature = "gpui")]
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub mod wizard;
 
 pub use program::Program;

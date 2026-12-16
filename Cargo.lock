@@ -154,7 +154,7 @@ dependencies = [
  "libc",
  "log",
  "miow",
- "parking_lot",
+ "parking_lot 0.12.5",
  "piper",
  "polling",
  "regex-automata",
@@ -274,7 +274,7 @@ dependencies = [
  "objc2-core-foundation",
  "objc2-core-graphics",
  "objc2-foundation 0.3.2",
- "parking_lot",
+ "parking_lot 0.12.5",
  "percent-encoding",
  "windows-sys 0.61.2",
  "x11rb",
@@ -1913,12 +1913,15 @@ dependencies = [
  "derisk-icons",
  "derisk-index",
  "derisk-install",
+ "derisk-installer",
  "derisk-login",
  "derisk-machines",
  "derisk-motion",
  "derisk-plugin",
  "derisk-redact",
+ "derisk-report",
  "derisk-settings",
+ "derisk-setup",
  "derisk-time",
  "image",
  "libc",
@@ -2094,11 +2097,14 @@ dependencies = [
  "derisk-files",
  "derisk-icons",
  "derisk-install",
+ "derisk-installer",
  "derisk-login",
  "derisk-machines",
  "derisk-monitor",
  "derisk-motion",
+ "derisk-report",
  "derisk-settings",
+ "derisk-setup",
  "derisk-store",
  "derisk-sys",
  "derisk-time",
@@ -2109,6 +2115,7 @@ dependencies = [
  "mcsapi-theme",
  "mcsapi-ui",
  "miette",
+ "qrcode",
  "serde_json",
  "thiserror 2.0.21",
  "tracing",
@@ -2148,6 +2155,16 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "derisk-installer"
+version = "0.1.0"
+dependencies = [
+ "derisk-install",
+ "derisk-report",
+ "qrcode",
+ "tracing",
 ]
 
 [[package]]
@@ -2245,6 +2262,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "derisk-report"
+version = "0.1.0"
+dependencies = [
+ "qrcode",
+ "serde",
+ "serde_json",
+ "tracing",
+]
+
+[[package]]
 name = "derisk-settings"
 version = "0.1.0"
 dependencies = [
@@ -2260,6 +2287,16 @@ dependencies = [
  "qrcode",
  "serde_json",
  "sha1",
+]
+
+[[package]]
+name = "derisk-setup"
+version = "0.1.0"
+dependencies = [
+ "derisk-install",
+ "libc",
+ "serde_json",
+ "tracing",
 ]
 
 [[package]]
@@ -2625,7 +2662,7 @@ dependencies = [
  "objc2 0.6.5",
  "objc2-app-kit 0.3.2",
  "objc2-foundation 0.3.2",
- "parking_lot",
+ "parking_lot 0.12.5",
  "percent-encoding",
  "profiling",
  "raw-window-handle",
@@ -2819,7 +2856,7 @@ dependencies = [
  "harfrust 0.12.0",
  "log",
  "nohash-hasher",
- "parking_lot",
+ "parking_lot 0.12.5",
  "profiling",
  "self_cell",
  "skrifa 0.44.0",
@@ -3644,7 +3681,7 @@ dependencies = [
  "objc2-core-foundation",
  "objc2-core-video",
  "parking",
- "parking_lot",
+ "parking_lot 0.12.5",
  "pin-project",
  "pollster 0.4.0",
  "postage",
@@ -3704,7 +3741,7 @@ dependencies = [
  "objc2 0.6.5",
  "objc2-foundation 0.3.2",
  "objc2-quartz-core 0.3.2",
- "parking_lot",
+ "parking_lot 0.12.5",
 ]
 
 [[package]]
@@ -3732,7 +3769,7 @@ dependencies = [
  "notify-rust",
  "oo7",
  "open",
- "parking_lot",
+ "parking_lot 0.12.5",
  "raw-window-handle",
  "smallvec",
  "smol",
@@ -3785,7 +3822,7 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "objc2-screen-capture-kit",
  "objc2-user-notifications 0.3.2",
- "parking_lot",
+ "parking_lot 0.12.5",
  "pathfinder_geometry",
  "raw-window-handle",
  "scheduler",
@@ -3854,7 +3891,7 @@ dependencies = [
  "http_client",
  "js-sys",
  "log",
- "parking_lot",
+ "parking_lot 0.12.5",
  "raw-window-handle",
  "scheduler",
  "smallvec",
@@ -3883,7 +3920,7 @@ dependencies = [
  "gpui_util",
  "itertools 0.14.0",
  "log",
- "parking_lot",
+ "parking_lot 0.12.5",
  "profiling",
  "raw-window-handle",
  "smallvec",
@@ -3912,7 +3949,7 @@ dependencies = [
  "image",
  "itertools 0.14.0",
  "log",
- "parking_lot",
+ "parking_lot 0.12.5",
  "rand 0.9.5",
  "raw-window-handle",
  "scheduler",
@@ -4137,7 +4174,7 @@ dependencies = [
  "http",
  "http-body",
  "log",
- "parking_lot",
+ "parking_lot 0.12.5",
  "serde",
  "serde_json",
  "serde_urlencoded",
@@ -4872,6 +4909,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "lock_api"
+version = "0.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "65d91b22da179613dcf4d6ec8349563f52a363f6849e03b00dd0a185ec4a59af"
+dependencies = [
+ "scopeguard",
+]
+
+[[package]]
 name = "log"
 version = "0.4.35"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5017,7 +5063,7 @@ dependencies = [
 [[package]]
 name = "mcsapi"
 version = "0.1.0"
-source = "git+https://github.com/dasmatus/mcsapi#91472f25ac4a239bcf886c8c20a1149439fc57b6"
+source = "git+https://github.com/dasmatus/mcsapi?branch=claude%2Fproject-thread-5t9y0u#711ed01bfa6c90a6c6a7e6a19bed07c91ae0d076"
 dependencies = [
  "egui",
  "gpui",
@@ -5031,17 +5077,17 @@ dependencies = [
 [[package]]
 name = "mcsapi-components"
 version = "0.1.0"
-source = "git+https://github.com/dasmatus/mcsapi#91472f25ac4a239bcf886c8c20a1149439fc57b6"
+source = "git+https://github.com/dasmatus/mcsapi?branch=claude%2Fproject-thread-5t9y0u#711ed01bfa6c90a6c6a7e6a19bed07c91ae0d076"
 dependencies = [
  "egui",
- "fontdb 0.23.0",
+ "fontdb 0.24.0",
  "mcsapi-ui",
 ]
 
 [[package]]
 name = "mcsapi-components-gpui"
 version = "0.1.0"
-source = "git+https://github.com/dasmatus/mcsapi#91472f25ac4a239bcf886c8c20a1149439fc57b6"
+source = "git+https://github.com/dasmatus/mcsapi?branch=claude%2Fproject-thread-5t9y0u#711ed01bfa6c90a6c6a7e6a19bed07c91ae0d076"
 dependencies = [
  "gpui",
  "libc",
@@ -5057,7 +5103,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-compositor"
 version = "0.1.0"
-source = "git+https://github.com/dasmatus/mcsapi#91472f25ac4a239bcf886c8c20a1149439fc57b6"
+source = "git+https://github.com/dasmatus/mcsapi?branch=claude%2Fproject-thread-5t9y0u#711ed01bfa6c90a6c6a7e6a19bed07c91ae0d076"
 dependencies = [
  "accesskit",
  "accesskit_unix",
@@ -5075,12 +5121,12 @@ dependencies = [
 [[package]]
 name = "mcsapi-hardened-malloc"
 version = "0.1.0"
-source = "git+https://github.com/dasmatus/mcsapi#91472f25ac4a239bcf886c8c20a1149439fc57b6"
+source = "git+https://github.com/dasmatus/mcsapi?branch=claude%2Fproject-thread-5t9y0u#711ed01bfa6c90a6c6a7e6a19bed07c91ae0d076"
 
 [[package]]
 name = "mcsapi-runtime"
 version = "0.1.0"
-source = "git+https://github.com/dasmatus/mcsapi#91472f25ac4a239bcf886c8c20a1149439fc57b6"
+source = "git+https://github.com/dasmatus/mcsapi?branch=claude%2Fproject-thread-5t9y0u#711ed01bfa6c90a6c6a7e6a19bed07c91ae0d076"
 dependencies = [
  "miette",
  "thiserror 2.0.21",
@@ -5089,7 +5135,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-theme"
 version = "0.1.0"
-source = "git+https://github.com/dasmatus/mcsapi#91472f25ac4a239bcf886c8c20a1149439fc57b6"
+source = "git+https://github.com/dasmatus/mcsapi?branch=claude%2Fproject-thread-5t9y0u#711ed01bfa6c90a6c6a7e6a19bed07c91ae0d076"
 dependencies = [
  "miette",
  "thiserror 2.0.21",
@@ -5098,7 +5144,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-ui"
 version = "0.1.0"
-source = "git+https://github.com/dasmatus/mcsapi#91472f25ac4a239bcf886c8c20a1149439fc57b6"
+source = "git+https://github.com/dasmatus/mcsapi?branch=claude%2Fproject-thread-5t9y0u#711ed01bfa6c90a6c6a7e6a19bed07c91ae0d076"
 dependencies = [
  "egui",
  "mcsapi",
@@ -5108,20 +5154,20 @@ dependencies = [
 [[package]]
 name = "mcsapi-zed-component"
 version = "0.1.0"
-source = "git+https://github.com/dasmatus/mcsapi#91472f25ac4a239bcf886c8c20a1149439fc57b6"
+source = "git+https://github.com/dasmatus/mcsapi?branch=claude%2Fproject-thread-5t9y0u#711ed01bfa6c90a6c6a7e6a19bed07c91ae0d076"
 dependencies = [
  "collections",
  "gpui",
  "inventory",
  "mcsapi-zed-theme",
- "parking_lot",
+ "parking_lot 0.13.0",
  "strum",
 ]
 
 [[package]]
 name = "mcsapi-zed-icons"
 version = "0.1.0"
-source = "git+https://github.com/dasmatus/mcsapi#91472f25ac4a239bcf886c8c20a1149439fc57b6"
+source = "git+https://github.com/dasmatus/mcsapi?branch=claude%2Fproject-thread-5t9y0u#711ed01bfa6c90a6c6a7e6a19bed07c91ae0d076"
 dependencies = [
  "serde",
  "strum",
@@ -5130,7 +5176,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-zed-menu"
 version = "0.1.0"
-source = "git+https://github.com/dasmatus/mcsapi#91472f25ac4a239bcf886c8c20a1149439fc57b6"
+source = "git+https://github.com/dasmatus/mcsapi?branch=claude%2Fproject-thread-5t9y0u#711ed01bfa6c90a6c6a7e6a19bed07c91ae0d076"
 dependencies = [
  "gpui",
 ]
@@ -5138,7 +5184,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-zed-theme"
 version = "0.1.0"
-source = "git+https://github.com/dasmatus/mcsapi#91472f25ac4a239bcf886c8c20a1149439fc57b6"
+source = "git+https://github.com/dasmatus/mcsapi?branch=claude%2Fproject-thread-5t9y0u#711ed01bfa6c90a6c6a7e6a19bed07c91ae0d076"
 dependencies = [
  "anyhow",
  "gpui",
@@ -5154,7 +5200,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-zed-ui"
 version = "0.1.0"
-source = "git+https://github.com/dasmatus/mcsapi#91472f25ac4a239bcf886c8c20a1149439fc57b6"
+source = "git+https://github.com/dasmatus/mcsapi?branch=claude%2Fproject-thread-5t9y0u#711ed01bfa6c90a6c6a7e6a19bed07c91ae0d076"
 dependencies = [
  "chrono",
  "documented",
@@ -5179,7 +5225,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-zed-ui-macros"
 version = "0.1.0"
-source = "git+https://github.com/dasmatus/mcsapi#91472f25ac4a239bcf886c8c20a1149439fc57b6"
+source = "git+https://github.com/dasmatus/mcsapi?branch=claude%2Fproject-thread-5t9y0u#711ed01bfa6c90a6c6a7e6a19bed07c91ae0d076"
 dependencies = [
  "quote",
  "syn 3.0.10",
@@ -6439,8 +6485,18 @@ version = "0.12.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "93857453250e3077bd71ff98b6a65ea6621a19bb0f559a85248955ac12c45a1a"
 dependencies = [
- "lock_api",
- "parking_lot_core",
+ "lock_api 0.4.14",
+ "parking_lot_core 0.9.12",
+]
+
+[[package]]
+name = "parking_lot"
+version = "0.13.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a9cf937ca4e1d0b7578784559063422fc39ae7c5a00f02471f2614d5486fd226"
+dependencies = [
+ "lock_api 0.5.0",
+ "parking_lot_core 0.10.0",
 ]
 
 [[package]]
@@ -6452,6 +6508,18 @@ dependencies = [
  "cfg-if",
  "libc",
  "redox_syscall 0.5.18",
+ "smallvec",
+ "windows-link 0.2.1",
+]
+
+[[package]]
+name = "parking_lot_core"
+version = "0.10.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9cfff060068cc18aa7815010fcaf80c68c7fb9e85fc7f5c0f9bf142c21d19826"
+dependencies = [
+ "libc",
+ "redox_syscall 0.9.5",
  "smallvec",
  "windows-link 0.2.1",
 ]
@@ -6728,7 +6796,7 @@ dependencies = [
  "crossbeam-queue",
  "futures",
  "log",
- "parking_lot",
+ "parking_lot 0.12.5",
  "pin-project",
  "pollster 0.2.5",
  "static_assertions",
@@ -7609,7 +7677,7 @@ dependencies = [
  "chrono",
  "flume",
  "futures",
- "parking_lot",
+ "parking_lot 0.12.5",
  "rand 0.9.5",
  "wasm_thread",
  "web-time",
@@ -8227,7 +8295,7 @@ version = "0.9.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3763264f6b73151db08c50ff20d7d8a0b8796e021cdea7ceedad07b80155fa0e"
 dependencies = [
- "lock_api",
+ "lock_api 0.4.14",
 ]
 
 [[package]]
@@ -8236,7 +8304,7 @@ version = "0.10.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "023a211cb3138dbc438680b32560ad89f699977624c9f8dbb95a47d5b4c07dd3"
 dependencies = [
- "lock_api",
+ "lock_api 0.4.14",
 ]
 
 [[package]]
@@ -10221,7 +10289,7 @@ dependencies = [
  "js-sys",
  "log",
  "naga 29.0.4",
- "parking_lot",
+ "parking_lot 0.12.5",
  "portable-atomic",
  "profiling",
  "raw-window-handle",
@@ -10281,7 +10349,7 @@ dependencies = [
  "log",
  "naga 29.0.4",
  "once_cell",
- "parking_lot",
+ "parking_lot 0.12.5",
  "portable-atomic",
  "profiling",
  "raw-window-handle",
@@ -10316,7 +10384,7 @@ dependencies = [
  "naga 30.0.2",
  "naga-types",
  "once_cell",
- "parking_lot",
+ "parking_lot 0.12.5",
  "portable-atomic",
  "profiling",
  "raw-window-handle",
@@ -10408,7 +10476,7 @@ dependencies = [
  "objc2-quartz-core 0.3.2",
  "once_cell",
  "ordered-float",
- "parking_lot",
+ "parking_lot 0.12.5",
  "portable-atomic",
  "portable-atomic-util",
  "profiling",
@@ -10644,7 +10712,7 @@ version = "1.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3a4df73e95feddb9ec1a7e9c2ca6323b8c97d5eeeff78d28f1eccdf19c882b24"
 dependencies = [
- "parking_lot",
+ "parking_lot 0.12.5",
  "rayon",
  "thiserror 2.0.21",
  "windows 0.61.3",

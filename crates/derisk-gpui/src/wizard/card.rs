@@ -6,7 +6,7 @@ use gpui::{
 };
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Tokens};
 
-use crate::{frame::Frame, login::Wallpaper, run::DesktopTheme};
+use crate::{frame::Frame, login::Wallpaper, theme::DesktopTheme};
 
 type Handler = Box<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
 
