@@ -21,7 +21,7 @@ pub fn run(dry_run: bool, keymap: Option<PathBuf>) {
             mcsapi_components_gpui::bind_text_input_keys(cx);
             // No session yet, so no settings to follow: the default theme,
             // as the desktop it sets up.
-            crate::run::install(Theme::default(), cx);
+            crate::theme::install(Theme::default(), cx);
             let Some((state, keymap)) = parts.take() else {
                 return;
             };

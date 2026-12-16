@@ -26,7 +26,7 @@ pub fn run(backend: &[String]) -> Result<(), String> {
             mcsapi_components_gpui::bind_text_input_keys(cx);
             // No session yet, so no settings to follow: the default theme,
             // as the desktop it sets up.
-            crate::run::install(Theme::default(), cx);
+            crate::theme::install(Theme::default(), cx);
             let Some(backend) = parts.take() else {
                 return;
             };

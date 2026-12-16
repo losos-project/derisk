@@ -77,7 +77,7 @@ pub fn run(options: Options) {
         .run(move |cx: &mut App| {
             mcsapi_components_gpui::bind_text_input_keys(cx);
             // The person's own theme: this runs as them.
-            crate::run::install(ThemeWatch::default().poll().unwrap_or_default(), cx);
+            crate::theme::install(ThemeWatch::default().poll().unwrap_or_default(), cx);
             let Some(options) = options.take() else {
                 return;
             };
