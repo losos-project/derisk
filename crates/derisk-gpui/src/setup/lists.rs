@@ -6,7 +6,7 @@ use gpui::{Context, Div, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::Tokens;
 
 use super::SetupView;
-use crate::wizard::{Row, Rows, busy, notice, steps};
+use crate::wizard::{Row, Rows, Stack, busy, notice, steps};
 
 impl SetupView {
     /// Brings the current choice of the list at `which` into view the first
@@ -84,6 +84,7 @@ impl SetupView {
             .size_full()
             .flex()
             .flex_col()
+            .gap(px(3.0))
             .child(self.layout_try.element(&t))
             .child(self.layout_search.element(&t))
             .child(
@@ -128,6 +129,7 @@ impl SetupView {
             .size_full()
             .flex()
             .flex_col()
+            .gap(px(3.0))
             .child(self.zone_search.element(&t))
             .child(
                 Rows::new("zones", rows, selected, &self.scrolls[2])
@@ -148,23 +150,21 @@ impl SetupView {
         let Some(applying) = &self.state.applying else {
             return div().child(busy("Starting…"));
         };
-        let mut page = div().flex().flex_col().gap(px(8.0)).child(steps(
+        let mut page = Stack::new().item(steps(
             &t,
             applying.tasks.iter().map(|t| t.label),
             applying.current,
             applying.failed,
         ));
         if let Some(error) = &applying.error {
-            page = page.child(notice(&t, error.clone(), true));
+            page = page.item(notice(&t, error.clone(), true));
         }
         if applying.done {
-            page = page.child(
-                div()
-                    .font_weight(gpui::FontWeight::BOLD)
-                    .child("All set. Continue to your desktop."),
-            );
+            page = page
+                .space(8.0)
+                .item(div().child("All set. Continue to your desktop."));
         }
         debug_assert_eq!(self.state.step, Step::Applying);
-        page
+        page.into_div()
     }
 }
