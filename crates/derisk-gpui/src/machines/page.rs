@@ -57,9 +57,7 @@ impl Machines {
 
     /// The page: a machine, or what to do without one.
     pub(super) fn machine_page(&mut self, phone: bool, cx: &mut Context<Self>) -> AnyElement {
-        let column = Frame::column("machines-page")
-            .children(self.plugin_card(cx))
-            .children(self.confirmation(cx));
+        let column = Frame::column("machines-page").children(self.confirmation(cx));
         let Some(machine) = self.model.shown() else {
             return column.child(self.no_machines(phone, cx)).into_any_element();
         };

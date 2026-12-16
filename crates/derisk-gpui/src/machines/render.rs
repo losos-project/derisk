@@ -133,39 +133,4 @@ impl Machines {
         );
         Frame::action_bar(cx, status, buttons).into_any_element()
     }
-
-    /// Setting pm's libvirt plugin up, as a card over the page while it
-    /// is not.
-    pub(super) fn plugin_card(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
-        self.model.plugin.paths()?;
-        let text = if matches!(
-            self.model.plugin,
-            derisk_machines::setup::Plugin::Outdated { .. }
-        ) {
-            "An update brought a new version of pm's libvirt plugin. Set it up again to sign \
-             the new one with your key."
-        } else {
-            "pm makes and removes machines through its libvirt plugin, which it runs only once \
-             you have signed it with your own key. Setting it up copies the plugin into your \
-             pm plugins and signs it, making you a key if you have none."
-        };
-        let body = Frame::body()
-            .child(
-                div()
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .child("Set pm up for machines"),
-            )
-            .child(Frame::note(cx, text))
-            .child(
-                div().pt(px(4.0)).flex().child(
-                    Button::new("Set up pm for machines")
-                        .enabled(self.model.busy.is_none())
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.model.set_up_plugin();
-                            cx.notify();
-                        })),
-                ),
-            );
-        Some(Frame::card(cx).child(body).into_any_element())
-    }
 }

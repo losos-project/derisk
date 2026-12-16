@@ -118,17 +118,6 @@ impl MachinesModel {
         );
     }
 
-    /// Copies pm's libvirt plugin to the person's directory and signs it.
-    pub fn set_up_plugin(&mut self) {
-        if let Some((shipped, installed)) = self.plugin.paths() {
-            let (shipped, installed) = (shipped.to_owned(), installed.to_owned());
-            self.order(
-                "Setting pm up".into(),
-                Order::SetUpPlugin { shipped, installed },
-            );
-        }
-    }
-
     /// Opens `app` in `machine`, starting it first if it is off.
     pub fn open_app(&mut self, machine: &str, app: GuestApp) {
         self.order(
@@ -181,7 +170,4 @@ impl MachinesModel {
     pub fn create(&mut self) {
         self.form = None;
     }
-
-    /// Sets pm up: nothing in a browser.
-    pub fn set_up_plugin(&mut self) {}
 }

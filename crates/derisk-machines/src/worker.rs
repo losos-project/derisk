@@ -1,9 +1,9 @@
-//! The Machines app's thread: everything that talks to libvirt or runs pm.
+//! The Machines app's thread: everything that talks to libvirt or runs `losos-machine`.
 //!
 //! The app is drawn on the compositor's thread, between every other
 //! window's frames, so nothing it does there may wait. libvirt answers on a
 //! local socket but can take seconds (a polkit prompt, a machine slow to
-//! shut down), and `pm machine create` uploads a template of gigabytes. So
+//! shut down), and `losos-machine create` uploads a template of gigabytes. So
 //! the app hands orders to this thread and reads its events each frame.
 
 use std::{
@@ -15,10 +15,10 @@ use std::{
 
 use crossbeam_channel::{Receiver, Sender, bounded, select};
 
-use crate::{Hypervisor, Label, Machine, URI};
+use crate::{Hypervisor, Label, Machine};
 
 /// How often the list is read again when nothing has been asked of the
-/// thread, so a machine started from virsh or pm shows up.
+/// thread, so a machine started from virsh or the command line shows up.
 const REFRESH: Duration = Duration::from_secs(2);
 
 /// What the app asks for.
@@ -36,15 +36,9 @@ pub(crate) enum Order {
         machine: String,
         app: crate::GuestApp,
     },
-    /// Copy the OS's libvirt plugin into the person's plugin directory and
-    /// sign it with their own key.
-    SetUpPlugin {
-        shipped: PathBuf,
-        installed: PathBuf,
-    },
 }
 
-/// `pm machine create`'s arguments.
+/// `losos-machine create`'s arguments.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) struct Create {
     pub name: String,
@@ -56,10 +50,9 @@ pub(crate) struct Create {
 }
 
 impl Create {
-    /// The pm command line, after `pm`.
+    /// The `losos-machine` command line, after the program.
     pub fn args(&self) -> Vec<String> {
         vec![
-            "machine".into(),
             "create".into(),
             self.name.clone(),
             "--image".into(),
@@ -83,7 +76,7 @@ pub(crate) enum Event {
     Machines(Vec<Machine>),
     /// libvirt cannot be reached, and why.
     Unavailable(String),
-    /// A line of what pm is printing.
+    /// A line of what losos-machine is printing.
     Line(String),
     /// An order finished: what to tell the person, or what went wrong.
     Done(Result<String, String>),
@@ -200,11 +193,11 @@ fn carry_out(
             .map(|()| format!("Forced {name} off"))
             .map_err(|e| e.to_string()),
         Order::Create(create) => {
-            pm(&create.args(), events)?;
+            machine_tool(&create.args(), events)?;
             Ok(format!("Made {}", create.name))
         }
         Order::Remove(name) => {
-            pm(&["machine".into(), "remove".into(), name.clone()], events)?;
+            machine_tool(&["remove".into(), name.clone()], events)?;
             Ok(format!("Removed {name}"))
         }
         Order::Open { machine, app } => changing_connection(changing)?
@@ -213,10 +206,6 @@ fn carry_out(
             .map_err(|e| e.to_string()),
         // `run` answers it with Event::Apps before it would come here.
         Order::Apps(machine) => Err(format!("listing {machine}'s apps is not an action")),
-        Order::SetUpPlugin { shipped, installed } => {
-            set_up_plugin(&shipped, &installed, events)?;
-            Ok("pm can manage machines now".into())
-        }
     }
 }
 
@@ -228,34 +217,11 @@ fn changing_connection(slot: &mut Option<Hypervisor>) -> Result<&Hypervisor, Str
     Ok(slot.as_ref().expect("opened above"))
 }
 
-/// Copies the OS's plugin in and signs it with `pm sign`, which makes the
-/// person a key and trusts it the first time.
-fn set_up_plugin(
-    shipped: &std::path::Path,
-    installed: &std::path::Path,
-    events: &Sender<Event>,
-) -> Result<(), String> {
-    let dir = installed
-        .parent()
-        .ok_or_else(|| format!("{} has no directory", installed.display()))?;
-    std::fs::create_dir_all(dir).map_err(|e| format!("cannot make {}: {e}", dir.display()))?;
-    // A copy, not a link: the signature covers these bytes, and an update
-    // that changed the file under a link would leave pm refusing it.
-    std::fs::copy(shipped, installed)
-        .map_err(|e| format!("cannot copy {}: {e}", shipped.display()))?;
-    pm(&["sign".into(), installed.display().to_string()], events)
-}
-
-/// Runs pm with `args`, sending each line it prints, and fails with its
-/// last line of complaint when it fails.
-fn pm(args: &[String], events: &Sender<Event>) -> Result<(), String> {
-    let mut child = Command::new("pm")
+/// Runs `losos-machine` with `args`, sending each line it prints, and fails
+/// with its last line of complaint when it fails.
+fn machine_tool(args: &[String], events: &Sender<Event>) -> Result<(), String> {
+    let mut child = Command::new("losos-machine")
         .args(args)
-        // virsh, which pm's plugin runs, connects where this says. LosOS
-        // makes it the default for everyone; saying so here keeps a person
-        // whose environment says otherwise from making machines the
-        // desktop cannot see.
-        .env("LIBVIRT_DEFAULT_URI", URI)
         // Its lines are shown as they are, in the app rather than a
         // terminal: without this its log lines carry colour escapes.
         .env("NO_COLOR", "1")
@@ -263,7 +229,7 @@ fn pm(args: &[String], events: &Sender<Event>) -> Result<(), String> {
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .map_err(|e| format!("cannot run pm: {e}"))?;
+        .map_err(|e| format!("cannot run losos-machine: {e}"))?;
     let (stdout, stderr) = (child.stdout.take(), child.stderr.take());
     let (lines_tx, lines) = bounded::<(bool, String)>(64);
     let mut complaints = Vec::new();
@@ -291,17 +257,17 @@ fn pm(args: &[String], events: &Sender<Event>) -> Result<(), String> {
             let _ = events.send(Event::Line(line));
         }
     });
-    let status = child.wait().map_err(|e| format!("pm: {e}"))?;
+    let status = child.wait().map_err(|e| format!("losos-machine: {e}"))?;
     if status.success() {
         Ok(())
     } else {
-        Err(complaint(&complaints).unwrap_or_else(|| format!("pm failed ({status})")))
+        Err(complaint(&complaints).unwrap_or_else(|| format!("losos-machine failed ({status})")))
     }
 }
 
-/// The line of pm's standard error that says what went wrong: miette
-/// marks the report's message with `×` (or `Error:` without its graphical
-/// theme); a warning pm logged on the way is not it.
+/// The line of `losos-machine`'s standard error that says what went wrong:
+/// miette marks the report's message with `×` (or `Error:` without its
+/// graphical theme); a warning it logged on the way is not it.
 fn complaint(stderr: &[String]) -> Option<String> {
     stderr
         .iter()
@@ -321,13 +287,13 @@ mod tests {
     #[test]
     fn complaints() {
         let stderr = [
-            "WARN generated a new signing key".to_owned(),
-            "  × no plugin manages machines here, so pm cannot create work".to_owned(),
-            "  help: see plugins/README.md".to_owned(),
+            "WARN a warning on the way".to_owned(),
+            "  × there is no machine called work".to_owned(),
+            "  help: `losos-machine list` lists them".to_owned(),
         ];
         assert_eq!(
             complaint(&stderr).as_deref(),
-            Some("no plugin manages machines here, so pm cannot create work")
+            Some("there is no machine called work")
         );
         assert_eq!(
             complaint(&["Error: virsh failed".to_owned()]).as_deref(),
