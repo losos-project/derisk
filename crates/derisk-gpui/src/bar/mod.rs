@@ -9,12 +9,16 @@
 //! state: it asks for what to show ([`derisk_bar::Bar`]), polls for changes,
 //! and tells the session what was clicked ([`derisk_bar::Press`]).
 
+mod glyph;
 mod left;
 mod link;
+mod look;
 mod menu;
 mod parts;
 mod render;
 mod right;
+mod spots;
+mod title;
 mod tray;
 mod wire;
 
@@ -37,7 +41,11 @@ pub struct Bar {
     link: Arc<dyn Wire>,
     bar: derisk_bar::Bar,
     icons: tray::Icons,
+    glyphs: glyph::Glyphs,
+    spots: spots::Spots,
     dragging: bool,
+    /// Where the title was pressed, to tell a click from a drag.
+    pressed: Option<gpui::Point<gpui::Pixels>>,
 }
 
 impl Bar {
@@ -68,7 +76,10 @@ impl Bar {
             link,
             bar: derisk_bar::Bar::default(),
             icons: tray::Icons::default(),
+            glyphs: glyph::Glyphs::default(),
+            spots: spots::Spots::default(),
             dragging: false,
+            pressed: None,
         }
     }
 
@@ -121,7 +132,7 @@ pub fn start(wire: Arc<dyn Wire>) -> impl FnOnce(&mut App) + Send + 'static {
         let options = WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(bounds)),
             titlebar: None,
-            window_background: WindowBackgroundAppearance::Opaque,
+            window_background: WindowBackgroundAppearance::Transparent,
             window_decorations: Some(WindowDecorations::Client),
             is_movable: false,
             is_resizable: false,

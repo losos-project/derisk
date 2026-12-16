@@ -1,64 +1,49 @@
-//! The bar's right side: what wants a look, the tray, the battery and the
-//! clock.
+//! The bar's right side, as egui laid it out from the right edge: the clock,
+//! the battery, what wants a look, the keyboard button and the tray.
 
 use derisk_bar::{Chip, Press};
 use gpui::{
     AnyElement, Context, InteractiveElement as _, IntoElement, MouseButton, MouseDownEvent,
     ParentElement, SharedString, StatefulInteractiveElement as _, Styled, div, img, px,
 };
-use mcsapi_components_gpui::ui::{Icon, IconName, IconSize};
 
-use super::{Bar, menu::Owner, parts::Parts};
+use super::{
+    Bar,
+    look::Look,
+    menu::Owner,
+    parts::{dot, flat},
+};
 
 impl Bar {
-    pub(super) fn right(&self, parts: &Parts, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn right(&self, look: &Look, cx: &mut Context<Self>) -> AnyElement {
+        let keyboard = self.bar.keyboard_button.then(|| {
+            let color = if self.bar.keyboard {
+                look.accent
+            } else {
+                look.ink
+            };
+            flat("keyboard")
+                .child(self.glyphs.show("input-keyboard", 16.0, color))
+                .on_click(cx.listener(|this, _, _, cx| this.press(Press::Keyboard, cx)))
+        });
+        // The chips are in the order egui added them from the right edge.
         let chips = self
             .bar
             .chips
             .iter()
             .enumerate()
-            .map(|(index, chip)| Self::chip(parts, index, chip, cx))
+            .rev()
+            .map(|(index, chip)| self.chip(look, index, chip, cx))
             .collect::<Vec<_>>();
-        let tray = self.icons.items().iter().map(|item| {
-            let id = item.id.clone();
-            let slot = parts.slot(SharedString::from(format!("tray-{}", item.id)));
-            let slot = match self.icons.get(&item.id) {
-                Some(picture) => slot.child(img(picture).size(px(18.0))),
-                None => slot.child(Icon::new(IconName::Circle).size(IconSize::Small)),
-            };
-            let menu = item.menu.clone();
-            let owner = id.clone();
-            slot.on_click(cx.listener(move |this, _, _, cx| {
-                this.press(
-                    Press::Tray {
-                        id: id.clone(),
-                        item: None,
-                    },
-                    cx,
-                );
-            }))
-            .on_mouse_down(
-                MouseButton::Right,
-                cx.listener(move |this, event: &MouseDownEvent, window, cx| {
-                    this.open_menu(
-                        Owner::Tray(owner.clone()),
-                        menu.clone(),
-                        event.position,
-                        window,
-                        cx,
-                    );
-                }),
-            )
-        });
-        let tray = tray.collect::<Vec<_>>();
-        let keyboard = self.bar.keyboard_button.then(|| {
-            parts
-                .tool("keyboard", IconName::Keyboard)
-                .on_click(cx.listener(|this, _, _, cx| this.press(Press::Keyboard, cx)))
-        });
         let battery = self.bar.battery.map(|charge| {
-            let suffix = if charge.charging { " ⚡" } else { "" };
-            div().child(format!("{}%{suffix}", charge.percent))
+            let name = derisk_icons::battery(charge.percent, charge.charging);
+            div()
+                .flex_none()
+                .flex()
+                .items_center()
+                .gap(px(3.0))
+                .child(self.glyphs.show(&name, 16.0, look.ink))
+                .child(format!("{}%", charge.percent))
         });
         let clock = match &self.bar.date {
             Some(date) => format!("{date}  {}", self.bar.time),
@@ -66,56 +51,111 @@ impl Bar {
         };
         div()
             .flex_none()
+            .h_full()
             .flex()
             .items_center()
-            .gap(px(8.0))
-            .children(chips)
+            .gap(px(12.0))
+            .children(self.tray(look, cx))
             .children(keyboard)
-            .children(tray)
+            .children(chips)
             .children(battery)
-            .child(div().child(clock))
+            .child(div().flex_none().child(clock))
             .into_any_element()
     }
 
-    fn chip(parts: &Parts, index: usize, chip: &Chip, cx: &mut Context<Self>) -> AnyElement {
+    /// The tray's icons, in order, each as wide as the bar's icons.
+    fn tray(&self, look: &Look, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let side = look.tray();
+        self.icons
+            .items()
+            .iter()
+            .map(|item| {
+                let id = item.id.clone();
+                let owner = item.id.clone();
+                let menu = item.menu.clone();
+                let slot = flat(SharedString::from(format!("tray-{}", item.id)));
+                let slot = match self.icons.get(&item.id) {
+                    Some(picture) => slot.child(img(picture).size(px(side))),
+                    None => slot.child(self.glyphs.show("dialog-information", side, look.ink)),
+                };
+                slot.on_click(cx.listener(move |this, _, _, cx| {
+                    this.press(
+                        Press::Tray {
+                            id: id.clone(),
+                            item: None,
+                        },
+                        cx,
+                    );
+                }))
+                .on_mouse_down(
+                    MouseButton::Right,
+                    cx.listener(move |this, event: &MouseDownEvent, window, cx| {
+                        let owner = Owner::Tray(owner.clone());
+                        let at = gpui::Bounds::new(event.position, gpui::size(px(0.0), px(0.0)));
+                        this.open_menu(owner, menu.clone(), at, window, cx);
+                    }),
+                )
+                .into_any_element()
+            })
+            .collect()
+    }
+
+    /// One indicator, drawn as egui drew it: a 14 pixel icon, the count
+    /// after it, and nothing around them.
+    fn chip(&self, look: &Look, index: usize, chip: &Chip, cx: &mut Context<Self>) -> AnyElement {
         let id = SharedString::from(format!("chip-{index}"));
+        let counted = |icon: &str, color, count: Option<usize>| {
+            flat(id.clone())
+                .gap(px(4.0))
+                .text_color(color)
+                .child(self.glyphs.show(icon, 14.0, color))
+                .children(count.map(|count| count.to_string()))
+        };
         match chip {
             Chip::Attention { window, icon, .. } => {
                 let window = *window;
-                let icon = match icon {
-                    Some(path) => Icon::from_path(SharedString::from(path.clone())),
-                    None => Icon::new(IconName::Bell),
-                };
-                parts
-                    .slot(id)
-                    .child(icon.size(IconSize::Small))
+                let side = 18.0;
+                let picture = icon.as_ref().map_or_else(
+                    || self.glyphs.show("dialog-information", 16.0, look.ink),
+                    |path| {
+                        img(std::path::PathBuf::from(path))
+                            .flex_none()
+                            .size(px(16.0))
+                            .into_any_element()
+                    },
+                );
+                flat(id)
+                    .relative()
+                    .size(px(side))
+                    .justify_center()
+                    .child(
+                        div()
+                            .absolute()
+                            .top(px(side / 2.0 - side * 0.65))
+                            .left(px(side / 2.0 - side * 0.65))
+                            .size(px(side * 1.3))
+                            .rounded_full()
+                            .border_2()
+                            .border_color(look.accent),
+                    )
+                    .child(picture)
                     .on_click(cx.listener(move |this, _, _, cx| {
                         this.press(Press::Focus { window }, cx);
                     }))
                     .into_any_element()
             }
-            Chip::Machine { machine } => parts
-                .dot(id, machine.rgb)
+            Chip::Machine { machine } => dot(id, machine.rgb, look)
                 .on_click(cx.listener(|this, _, _, cx| this.press(Press::Machines, cx)))
                 .into_any_element(),
-            Chip::KeptAwake => parts
-                .slot(id)
-                .child(Icon::new(IconName::Screen).size(IconSize::Small))
-                .into_any_element(),
-            Chip::Failed { count } => parts
-                .slot(id)
-                .w_auto()
-                .px(px(6.0))
-                .gap(px(4.0))
-                .child(Icon::new(IconName::Warning).size(IconSize::Small))
-                .child(count.to_string())
+            Chip::KeptAwake => counted("video-display", look.ink, None).into_any_element(),
+            Chip::Failed { count } => counted("dialog-warning", look.ink, Some(*count))
                 .on_click(cx.listener(|this, _, _, cx| this.press(Press::Palette, cx)))
                 .into_any_element(),
-            Chip::Agent { .. } => parts
-                .slot(id)
-                .child(Icon::new(IconName::Sparkle).size(IconSize::Small))
-                .on_click(cx.listener(|this, _, _, cx| this.press(Press::Palette, cx)))
-                .into_any_element(),
+            Chip::Agent { unseen, .. } => {
+                counted("tool-magic", look.accent, Some(*unseen).filter(|n| *n > 0))
+                    .on_click(cx.listener(|this, _, _, cx| this.press(Press::Palette, cx)))
+                    .into_any_element()
+            }
         }
     }
 }

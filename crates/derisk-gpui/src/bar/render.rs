@@ -1,27 +1,20 @@
 //! Putting the bar together.
 
 use derisk_bar::{Drag, Press};
-use gpui::DispatchPhase;
 use gpui::{
-    Context, IntoElement, MouseMoveEvent, MouseUpEvent, ParentElement, Render, Styled, Window,
-    canvas, div, px,
+    Context, DispatchPhase, IntoElement, MouseMoveEvent, MouseUpEvent, ParentElement, Render,
+    Styled, Window, canvas, div, px,
 };
-use mcsapi_components_gpui::Tokens;
 
-use super::{Bar, parts::Parts};
-use crate::frame::Frame;
+use super::{Bar, look::Look, spots::TITLE};
+
+/// How far, in pixels, a press on the title may move and still be a click.
+const CLICK: f32 = 4.0;
 
 impl Render for Bar {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let tokens = Tokens::get(cx);
-        let parts = Parts { tokens };
-        // Lifted to the surface colour while a window has focus, as the
-        // shell's own bar was, since windows draw no title bars.
-        let fill = if self.bar.focused.is_some() {
-            tokens.card
-        } else {
-            tokens.background
-        };
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let size = window.viewport_size();
+        let look = Look::new(self.bar.focused.is_some(), f32::from(size.height), cx);
         let view = cx.entity();
         // The drag goes on after the pointer leaves the bar, so it is
         // followed here, over the whole window, not on the title.
@@ -29,44 +22,74 @@ impl Render for Bar {
             |_, _, _| (),
             move |_, (), window, _| {
                 let moved = view.clone();
-                window.on_mouse_event(move |event: &MouseMoveEvent, phase, _, cx| {
+                window.on_mouse_event(move |event: &MouseMoveEvent, phase, window, cx| {
                     if phase == DispatchPhase::Bubble {
                         let (x, y) = Self::whole(event.position);
-                        moved.update(cx, |this, cx| this.drag(Drag::Move, x, y, cx));
+                        moved.update(cx, |this, cx| this.drag(Drag::Move, (x, y), window, cx));
                     }
                 });
                 let released = view.clone();
-                window.on_mouse_event(move |event: &MouseUpEvent, phase, _, cx| {
+                window.on_mouse_event(move |event: &MouseUpEvent, phase, window, cx| {
                     if phase == DispatchPhase::Bubble {
                         let (x, y) = Self::whole(event.position);
-                        released.update(cx, |this, cx| this.drag(Drag::End, x, y, cx));
+                        released.update(cx, |this, cx| {
+                            this.click(event.position, window, cx);
+                            this.drag(Drag::End, (x, y), window, cx);
+                        });
                     }
                 });
             },
         )
         .absolute()
         .size_full();
-        Frame::root(cx)
-            .bg(fill)
+        div()
+            .size_full()
+            .flex()
             .flex_row()
             .items_center()
-            .gap(px(12.0))
             .px(px(10.0))
-            .text_size(px(13.0))
+            .bg(look.fill)
+            .text_color(look.ink)
+            .font_family(look.font.clone())
+            .text_size(px(look.size))
             .child(follow)
-            .child(self.left(&parts, cx))
+            .child(self.left(&look, f32::from(size.width), cx))
             .child(div().flex_1())
-            .child(self.right(&parts, cx))
+            .child(self.right(&look, cx))
     }
 }
 
 impl Bar {
     /// Follows a drag of the title: a step of it, if one is on.
-    fn drag(&mut self, drag: Drag, x: i32, y: i32, cx: &mut Context<Self>) {
+    fn drag(&mut self, drag: Drag, at: (i32, i32), _: &Window, cx: &mut Context<Self>) {
         if !self.dragging {
             return;
         }
         self.dragging = drag != Drag::End;
+        let (x, y) = at;
         self.press(Press::Title { drag, x, y }, cx);
+    }
+
+    /// A press on the title that did not move is a click: it opens the
+    /// app's menu, which the window's title names.
+    fn click(&mut self, at: gpui::Point<gpui::Pixels>, window: &Window, cx: &mut Context<Self>) {
+        let Some(from) = self.pressed.take().filter(|_| self.dragging) else {
+            return;
+        };
+        let moved = f32::from(at.x - from.x).hypot(f32::from(at.y - from.y));
+        let (Some(menu), Some(focused)) = (self.bar.app_menu.clone(), self.bar.focused.as_ref())
+        else {
+            return;
+        };
+        if moved < CLICK {
+            let owner = super::menu::Owner::Window(focused.window);
+            // Under the title as egui had it: the bar's padding above and below.
+            let title = self.spots.bounds(TITLE);
+            let anchor = gpui::Bounds::new(
+                gpui::point(title.left(), title.top() + px(2.0)),
+                gpui::size(title.size.width, title.size.height - px(4.0)),
+            );
+            self.open_menu(owner, menu.entries, anchor, window, cx);
+        }
     }
 }

@@ -1,0 +1,79 @@
+//! What the bar draws with: the colours and sizes of the egui bar it
+//! replaces, taken from the same desktop theme.
+
+use gpui::{App, Hsla, Rgba, SharedString};
+use mcsapi_theme::{Color, Scheme};
+
+use crate::theme::DesktopTheme;
+
+/// The bar's colours, font and height at one moment.
+#[derive(Clone)]
+pub struct Look {
+    /// The bar's fill: the surface colour while a window has focus, since
+    /// windows draw no title bars, else the background.
+    pub fill: Hsla,
+    /// Text and icons.
+    pub ink: Hsla,
+    /// The focused window's title: egui's strong text.
+    pub strong: Hsla,
+    /// The accent: the agent's chip, the keyboard button, rings.
+    pub accent: Hsla,
+    /// A menu's button.
+    pub menu: Hsla,
+    /// A menu's button under the pointer.
+    pub hover: Hsla,
+    /// The interface font.
+    pub font: SharedString,
+    /// Text size.
+    pub size: f32,
+    /// How tall the bar is.
+    pub height: f32,
+}
+
+impl Look {
+    /// The look for a bar `height` tall, with a window focused or not.
+    pub fn new(focused: bool, height: f32, cx: &App) -> Self {
+        let theme = cx
+            .try_global::<DesktopTheme>()
+            .map(|theme| theme.0.clone())
+            .unwrap_or_default();
+        let palette = theme.palette;
+        let (strong, menu, hover) = match theme.scheme {
+            Scheme::Dark => (255, 60, 70),
+            Scheme::Light => (0, 230, 220),
+        };
+        let grey = |level: u8| Self::hsla(Color::rgb(level, level, level));
+        Self {
+            fill: Self::hsla(if focused {
+                palette.surface
+            } else {
+                palette.background
+            }),
+            ink: Self::hsla(palette.foreground),
+            strong: grey(strong),
+            accent: Self::hsla(palette.accent),
+            menu: grey(menu),
+            hover: grey(hover),
+            font: theme.fonts.sans.into(),
+            size: theme.fonts.size,
+            height,
+        }
+    }
+
+    /// A theme colour as GPUI's.
+    pub fn hsla(color: Color) -> Hsla {
+        let [r, g, b, a] = color.to_f32();
+        Rgba { r, g, b, a }.into()
+    }
+
+    /// The side of the focused window's icon: seven tenths of the room the
+    /// bar leaves between its two pixels of padding.
+    pub fn app_icon(&self) -> f32 {
+        ((self.height - 4.0) * 0.7).round()
+    }
+
+    /// The side of a tray icon.
+    pub fn tray(&self) -> f32 {
+        (self.height * 0.6).round()
+    }
+}
