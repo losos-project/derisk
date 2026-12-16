@@ -13,6 +13,10 @@ pub enum Program {
     Files,
     /// Settings.
     Settings,
+    /// The Machines app.
+    Machines,
+    /// The Android app.
+    Android,
     /// The Store.
     Store,
 }
@@ -20,13 +24,15 @@ pub enum Program {
 impl Program {
     /// Every program, in the order they are listed.
     #[must_use]
-    pub const fn all() -> [Self; 6] {
+    pub const fn all() -> [Self; 8] {
         [
             Self::Calculator,
             Self::Editor,
             Self::Monitor,
             Self::Files,
             Self::Settings,
+            Self::Machines,
+            Self::Android,
             Self::Store,
         ]
     }
@@ -46,6 +52,8 @@ impl Program {
             Self::Monitor => "org.derisk.monitor",
             Self::Files => "org.derisk.files",
             Self::Settings => "org.derisk.settings",
+            Self::Machines => "org.derisk.machines",
+            Self::Android => "org.derisk.android",
             Self::Store => "org.derisk.store",
         }
     }
@@ -59,6 +67,8 @@ impl Program {
             Self::Monitor => "System Monitor",
             Self::Files => "Files",
             Self::Settings => "Settings",
+            Self::Machines => "Machines",
+            Self::Android => "Android",
             Self::Store => "Store",
         }
     }
@@ -69,16 +79,19 @@ impl Program {
         match self {
             Self::Calculator => (640.0, 480.0),
             Self::Editor => (900.0, 640.0),
-            Self::Monitor | Self::Files | Self::Settings => (960.0, 640.0),
+            Self::Monitor | Self::Files | Self::Settings | Self::Machines | Self::Android => {
+                (960.0, 640.0)
+            }
             Self::Store => (1000.0, 680.0),
         }
     }
 
-    /// Whether the browser demo can show this program: Settings drives the
-    /// machine's own tools, which a page has none of.
+    /// Whether the browser demo shows this program: the Store installs
+    /// Flatpaks, and Machines and Android drive the machine's own tools,
+    /// which a page has none of.
     #[must_use]
     pub const fn in_browser(self) -> bool {
-        !matches!(self, Self::Settings)
+        !matches!(self, Self::Store | Self::Machines | Self::Android)
     }
 
     /// Whether the program takes a file or folder on its command line.
@@ -91,7 +104,15 @@ impl Program {
     /// its command line, to open on the page it names.
     #[must_use]
     pub const fn takes_action(self) -> bool {
-        matches!(self, Self::Settings | Self::Store)
+        matches!(self, Self::Settings | Self::Android | Self::Store)
+    }
+
+    /// Whether the shell opens the program as a `derisk-gpui` window. Not
+    /// while a port is unfinished: the in-process app is still the whole
+    /// program until then.
+    #[must_use]
+    pub const fn shipped(self) -> bool {
+        !matches!(self, Self::Settings)
     }
 
     /// Every ID, comma separated, for messages.
@@ -113,6 +134,7 @@ mod tests {
         assert_eq!(Program::from_id("org.derisk.nothing"), None);
         assert!(Program::Editor.opens_files() && !Program::Monitor.opens_files());
         assert!(Program::Settings.takes_action() && !Program::Files.takes_action());
+        assert!(Program::Android.takes_action() && !Program::Machines.takes_action());
         assert!(Program::Store.opens_files() && Program::Store.takes_action());
     }
 }

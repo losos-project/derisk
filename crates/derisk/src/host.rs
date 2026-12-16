@@ -1578,13 +1578,13 @@ impl Session {
     /// that is installed, any other core app in-process.
     fn launch(&mut self, app: &str) {
         let id = derisk_apps::find(app).map(|core| core.id);
-        if id.is_some_and(|id| self.spawn_gpui(id, None)) {
-            return;
-        }
         // Hidden machines mean no way to the Machines app: not by shortcut,
         // not by the palette, not by the top bar.
         if id == Some(derisk_apps::MACHINES) && !self.settings.current().machines.show {
             warn!("the Machines app is hidden; Settings shows it");
+            return;
+        }
+        if id.is_some_and(|id| self.spawn_gpui(id, None)) {
             return;
         }
         // Settings may send apps to a machine. Not derisk's own, which only

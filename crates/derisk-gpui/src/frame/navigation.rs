@@ -56,11 +56,21 @@ impl Frame {
     /// open and the hover colour under the pointer. Add `on_click` to it.
     #[must_use]
     pub fn nav_entry(cx: &App, id: impl Into<ElementId>, label: &str, open: bool) -> Stateful<Div> {
+        Self::nav_item(cx, id, open).child(label.to_owned())
+    }
+
+    /// [`Frame::nav_entry`] without its text, for an entry that draws its
+    /// own, such as a machine with the colour of its label beside it.
+    #[must_use]
+    pub fn nav_item(cx: &App, id: impl Into<ElementId>, open: bool) -> Stateful<Div> {
         let t = Tokens::get(cx);
         let hover = t.hover;
         div()
             .id(id)
             .flex_none()
+            .flex()
+            .items_center()
+            .gap(px(8.0))
             .px(px(10.0))
             .py(px(6.0))
             .rounded(t.radius)
@@ -70,6 +80,5 @@ impl Frame {
                 |entry| entry.bg(Self::tint(t.primary)),
                 move |entry| entry.hover(move |style| style.bg(hover)),
             )
-            .child(label.to_owned())
     }
 }

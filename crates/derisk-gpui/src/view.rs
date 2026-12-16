@@ -8,53 +8,69 @@ use gpui::{
     Window, div,
 };
 
-use crate::{Program, calculator::Calculator, editor::Editor, files::Files, monitor::Monitor};
+use crate::{
+    Program, calculator::Calculator, editor::Editor, files::Files, monitor::Monitor,
+    settings::SettingsWindow, store::Store,
+};
+#[cfg(not(target_family = "wasm"))]
+use crate::{android::Android, machines::Machines};
+
+/// What a program the browser cannot run shows if it is opened anyway.
+#[cfg(target_family = "wasm")]
+struct Unavailable;
+
+#[cfg(target_family = "wasm")]
+impl Render for Unavailable {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().size_full().child("Not available in the browser.")
+    }
+}
 
 /// A window's root: one program's view, filling it.
-pub struct Root(Option<AnyView>);
+pub struct Root(AnyView);
 
 impl Render for Root {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        div().size_full().children(self.0.clone())
+        div().size_full().child(self.0.clone())
     }
 }
 
 impl Program {
     /// This program's view, on `path` for the programs that take one.
     /// Files hands the files it opens to `opener`, and runs `xdg-open`
-    /// without one. A program the browser cannot run
-    /// ([`Program::in_browser`]) has no view there.
+    /// without one.
     pub fn view(
         self,
         path: Option<PathBuf>,
         opener: Option<Opener>,
         window: &mut Window,
         cx: &mut App,
-    ) -> Option<AnyView> {
-        let view: AnyView = match self {
+    ) -> AnyView {
+        match self {
             Self::Calculator => cx.new(|cx| Calculator::new(window, cx)).into(),
             Self::Editor => cx.new(|cx| Editor::new(path, window, cx)).into(),
-            Self::Settings => return Self::settings(path, window, cx),
+            #[cfg(not(target_family = "wasm"))]
+            Self::Android => {
+                let apps = path.as_deref().and_then(std::path::Path::to_str) == Some("apps");
+                cx.new(|cx| Android::new(apps, window, cx)).into()
+            }
+            #[cfg(not(target_family = "wasm"))]
+            Self::Machines => cx.new(|cx| Machines::new(window, cx)).into(),
+            // They drive the machine's own tools, which a page has none of.
+            #[cfg(target_family = "wasm")]
+            Self::Android | Self::Machines => cx.new(|_| Unavailable).into(),
+            Self::Settings => {
+                let action = path.as_deref().and_then(std::path::Path::to_str);
+                cx.new(|cx| SettingsWindow::new(action, window, cx)).into()
+            }
+            Self::Store => cx.new(|cx| Store::new(path, window, cx)).into(),
             Self::Monitor => cx.new(|cx| Monitor::new(window, cx)).into(),
             Self::Files => match opener {
                 Some(opener) => cx.new(|cx| Files::with_opener(path, opener, window, cx)),
                 None => cx.new(|cx| Files::new(path, window, cx)),
             }
             .into(),
-        };
-        Some(view)
-    }
-
-    #[cfg(not(target_family = "wasm"))]
-    fn settings(path: Option<PathBuf>, window: &mut Window, cx: &mut App) -> Option<AnyView> {
-        use crate::settings::SettingsWindow;
-        let action = path.as_deref().and_then(std::path::Path::to_str);
-        Some(cx.new(|cx| SettingsWindow::new(action, window, cx)).into())
-    }
-
-    #[cfg(target_family = "wasm")]
-    fn settings(_: Option<PathBuf>, _: &mut Window, _: &mut App) -> Option<AnyView> {
-        None
+        }
     }
 
     /// [`Program::view`] as the root of a new window.

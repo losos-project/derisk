@@ -6,7 +6,7 @@ use derisk_time::Clock;
 use gpui::{App, Div, FontWeight, IntoElement, ParentElement, SharedString, Styled, div, px};
 use mcsapi_components_gpui::Tokens;
 
-use crate::{frame::Frame, run::DesktopTheme};
+use crate::{frame::Frame, theme::DesktopTheme};
 
 use super::Wallpaper;
 

@@ -54,7 +54,7 @@ pub fn run(options: Options) -> Result<(), String> {
         .run(move |cx: &mut App| {
             mcsapi_components_gpui::bind_text_input_keys(cx);
             // Nobody has logged in, so there are no settings to follow.
-            crate::run::install(Theme::default(), cx);
+            crate::theme::install(Theme::default(), cx);
             let Some((login, users, auto_submit, channels)) = parts.take() else {
                 return;
             };
