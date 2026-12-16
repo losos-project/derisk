@@ -19,7 +19,7 @@
 //! person cannot opt out of the policy by editing their own record.
 //!
 //! ```
-//! use derisk::password_age::PasswordAge;
+//! use derisk_setup::password_age::PasswordAge;
 //!
 //! let age = PasswordAge::parse("password.max_age_days = 90\npassword.warn_days = 7\n");
 //! assert_eq!(
