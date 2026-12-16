@@ -2,8 +2,8 @@
 
 use derisk_machines::Machine;
 use gpui::{
-    AnyElement, Context, FontWeight, IntoElement, ParentElement, Render, SharedString,
-    StatefulInteractiveElement as _, Styled, Window, div, px,
+    AnyElement, Context, IntoElement, ParentElement, Render, SharedString,
+    StatefulInteractiveElement as _, Styled, Window, div,
 };
 use mcsapi_components_gpui::{Button, ButtonVariant, Spinner, Tokens};
 
