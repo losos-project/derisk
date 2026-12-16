@@ -1,0 +1,79 @@
+//! The lock screen and the login screen draw the same thing: the theme's
+//! background over the whole output, the clock and the date, and a centred
+//! column below them that the screen fills.
+
+use derisk_time::Clock;
+use gpui::{App, Div, FontWeight, IntoElement, ParentElement, SharedString, Styled, div, px};
+use mcsapi_components_gpui::Tokens;
+
+use crate::{frame::Frame, theme::DesktopTheme};
+
+use super::Wallpaper;
+
+/// The pieces of the shared look.
+#[derive(Clone, Copy, Debug)]
+pub struct LoginLook;
+
+impl LoginLook {
+    /// How wide the column under the clock is.
+    const COLUMN: f32 = 320.0;
+
+    /// The whole screen: the clock, the date and `column` under them.
+    #[must_use]
+    pub fn screen(cx: &App, clock: &Clock, column: impl IntoElement) -> Div {
+        let screen = Frame::root(cx).relative().items_center().justify_center();
+        let screen = match cx.try_global::<DesktopTheme>() {
+            Some(theme) => screen.child(Wallpaper::element(&theme.0)),
+            None => screen,
+        };
+        screen.child(
+            div()
+                .w(px(Self::COLUMN))
+                .flex()
+                .flex_col()
+                .items_center()
+                .child(
+                    div()
+                        .text_size(px(64.0))
+                        .font_weight(FontWeight::NORMAL)
+                        .child(clock.time_label()),
+                )
+                .child(div().text_size(px(18.0)).child(clock.date_label()))
+                .child(div().h(px(32.0)))
+                .child(column),
+        )
+    }
+
+    /// The width a field in the column takes.
+    #[must_use]
+    pub const fn column_width() -> f32 {
+        Self::COLUMN
+    }
+
+    /// Who is logging in, above the field.
+    #[must_use]
+    pub fn who(name: impl Into<SharedString>) -> Div {
+        div()
+            .text_size(px(20.0))
+            .font_weight(FontWeight::MEDIUM)
+            .pb(px(8.0))
+            .child(name.into())
+    }
+
+    /// The line under the field, red when it reports a failure.
+    #[must_use]
+    pub fn status(cx: &App, text: impl Into<SharedString>, error: bool) -> Div {
+        let t = Tokens::get(cx);
+        let color = if error {
+            t.destructive
+        } else {
+            t.muted_foreground
+        };
+        div()
+            .pt(px(8.0))
+            .min_h(px(24.0))
+            .text_center()
+            .text_color(color)
+            .child(text.into())
+    }
+}

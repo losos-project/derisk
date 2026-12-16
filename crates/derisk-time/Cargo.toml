@@ -1,0 +1,11 @@
+[package]
+name = "derisk-time"
+description = "A dependency-free civil clock and the time zone files it reads"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+serde.workspace = true
