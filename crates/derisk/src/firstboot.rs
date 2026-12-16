@@ -6,16 +6,12 @@
 //! keyboard layout, a time zone, a network and the first account (see
 //! [`derisk::setup`]), saves them through localectl, timedatectl and homectl,
 //! and exits. The display manager then logs that account straight in with
-//! the password it was just given ([`crate::first_login`]); every later
+//! the password it was just given ([`derisk_setup::first_login`]); every later
 //! login goes through the login screen.
 
 use std::{
-    io::Read,
-    os::unix::net::UnixDatagram,
-    process::{Command as Process, Stdio},
     sync::mpsc::{self, Receiver},
     thread,
-    time::Duration,
 };
 
 use derisk::{
@@ -29,10 +25,7 @@ use mcsapi::widgets::Theme;
 use mcsapi_compositor::{Command, egui};
 use tracing::{info, warn};
 
-use crate::{
-    first_login, pwquality,
-    wizard_host::{self, Flow},
-};
+use crate::wizard_host::{self, Flow};
 
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
@@ -93,7 +86,7 @@ struct Setup {
     account: Account,
     /// homed's password check, to say a weak password is weak before the
     /// account is made; `None` where libpwquality is missing.
-    quality: Option<pwquality::Checker>,
+    quality: Option<derisk_setup::pwquality::Checker>,
     /// The password and user name `account.weakness` was worked out for.
     judged: (String, String),
     account_error: Option<mcsapi_ui::Error>,
@@ -135,7 +128,7 @@ impl Setup {
             wifi: Wifi::start(!dry_run),
             network: NetworkPage::default(),
             account: Account::default(),
-            quality: pwquality::Checker::load(),
+            quality: derisk_setup::pwquality::Checker::load(),
             judged: Default::default(),
             account_error: None,
             applying: None,
@@ -182,7 +175,7 @@ impl Setup {
                     std::thread::sleep(std::time::Duration::from_millis(600));
                     continue;
                 }
-                if let Err(e) = execute(task) {
+                if let Err(e) = derisk_setup::apply::execute(task) {
                     let _ = tx.send(Progress::Failed(i, e));
                     return;
                 }
@@ -206,11 +199,11 @@ impl Setup {
     /// manager takes it however long "All set" stayed on screen. Without it
     /// the login screen simply asks.
     fn leave_login(&self) {
-        let path = std::path::Path::new(first_login::PATH);
+        let path = std::path::Path::new(derisk_setup::first_login::PATH);
         // One left behind by a setup that crashed is not this account's.
         let _ = std::fs::remove_file(path);
         if let Err(error) =
-            first_login::write(path, &self.account.user_name, &self.account.password)
+            derisk_setup::first_login::write(path, &self.account.user_name, &self.account.password)
         {
             warn!(%error, "cannot leave the first login to the display manager");
         }
@@ -490,98 +483,22 @@ impl Flow for Setup {
     }
 }
 
-/// How often a running task is checked for a password question.
-const ASK_POLL: Duration = Duration::from_millis(200);
-
-/// Runs one task, returning what it said on failure. A task that stops to
-/// ask for a password is answered "cancel" ([`cancel_questions`]), so it
-/// fails with its reason instead of waiting for an answer nobody can give.
-/// The display manager runs its homectl update through this too.
-pub(crate) fn execute(task: &Task) -> std::result::Result<(), String> {
-    let mut child = Process::new(&task.argv[0])
-        .args(&task.argv[1..])
-        .envs(task.env.iter().map(|(k, v)| (k, v)))
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|e| format!("{}: {e}", task.argv[0]))?;
-    let pid = child.id();
-    let mut stderr = child.stderr.take();
-    let (status, said) = thread::scope(|scope| {
-        // Read as it comes, so a chatty task never blocks on a full pipe
-        // while this thread waits for it.
-        let reader = scope.spawn(move || {
-            let mut said = String::new();
-            if let Some(stderr) = &mut stderr {
-                let _ = stderr.read_to_string(&mut said);
-            }
-            said
-        });
-        let status = loop {
-            match child.try_wait() {
-                Ok(Some(status)) => break Ok(status),
-                Ok(None) => {}
-                Err(e) => break Err(e),
-            }
-            cancel_questions(pid);
-            thread::sleep(ASK_POLL);
-        };
-        (status, reader.join().unwrap_or_default())
-    });
-    let status = status.map_err(|e| format!("{}: {e}", task.argv[0]))?;
-    if status.success() {
-        return Ok(());
-    }
-    Err(setup::task_failure(&said)
-        .map(str::to_owned)
-        .unwrap_or_else(|| format!("{} failed ({status})", task.argv[0])))
-}
-
-/// Answers "cancel" to every password question process `pid` is waiting
-/// on (see [`setup::ask_socket`] for why homectl asks one).
-fn cancel_questions(pid: u32) {
-    let Ok(dir) = std::fs::read_dir(setup::ASK_PASSWORD_DIR) else {
-        return;
-    };
-    for entry in dir.flatten() {
-        if !entry.file_name().as_encoded_bytes().starts_with(b"ask.") {
-            continue;
-        }
-        let Ok(ask) = std::fs::read_to_string(entry.path()) else {
-            continue;
-        };
-        if let Some(socket) = setup::ask_socket(&ask, pid) {
-            warn!(pid, "a task asked for a password; cancelling it");
-            if let Err(error) =
-                UnixDatagram::unbound().and_then(|s| s.send_to(setup::ASK_CANCEL, &socket))
-            {
-                warn!(%error, "cannot cancel the password question");
-            }
-        }
-    }
-}
-
-/// Whether a regular user exists, by userdb (which includes homed's).
-fn configured() -> bool {
-    Process::new("userdbctl")
-        .args([
-            "user",
-            "--disposition=regular",
-            "--json=short",
-            "--no-pager",
-        ])
-        .stderr(Stdio::null())
-        .output()
-        .map(|o| setup::has_regular_users(&String::from_utf8_lossy(&o.stdout)))
-        .unwrap_or(false)
-}
-
 /// Runs the setup, or returns at once when there is nothing to set up.
 pub fn run(options: Options) -> Result {
-    if !options.force && configured() {
+    if !options.force && derisk_setup::apply::configured() {
         info!("a regular user exists; nothing to set up");
         return Ok(());
+    }
+    let flags: Vec<String> = options
+        .dry_run
+        .then(|| "--dry-run".to_owned())
+        .into_iter()
+        .collect();
+    let socket = crate::greeter::bare::keymap_socket();
+    if let Some(done) =
+        crate::greeter::bare::flow("setup", &flags, &[], Some(options.size), Some(&socket))
+    {
+        return done;
     }
     wizard_host::run(Setup::new(options.dry_run), "derisk setup", options.size)
 }

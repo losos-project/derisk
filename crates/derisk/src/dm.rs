@@ -59,7 +59,7 @@ use derisk::{
 use tracing::{error, info};
 
 use crate::{
-    first_login, firstboot, greeter as greeter_command,
+    greeter as greeter_command,
     pam::{self, Auth, Pam},
 };
 
@@ -324,7 +324,7 @@ fn round(
 /// screen, so a homed home area is unlocked as usual, with the session the
 /// greeter would have started. Anything less, and the login screen asks.
 fn first_login(options: &Options, vt: u32) -> Option<Pending> {
-    let ticket = first_login::take(Path::new(first_login::PATH), 0)?;
+    let ticket = derisk_setup::first_login::take(Path::new(derisk_setup::first_login::PATH), 0)?;
     let Some((cmd, env)) = greeter_command::session_of(&options.greeter) else {
         error!("first-boot setup left a login, but the greeter's command names no session");
         return None;
@@ -373,7 +373,7 @@ struct Scripted {
 }
 
 impl Scripted {
-    fn new(ticket: &first_login::Ticket) -> Self {
+    fn new(ticket: &derisk_setup::first_login::Ticket) -> Self {
         Self {
             user: ticket.user.clone(),
             password: Some(ticket.password().to_owned()),
@@ -531,7 +531,7 @@ fn apply_password_age(user: &str) {
         argv,
         env: Vec::new(),
     };
-    match firstboot::execute(&task) {
+    match derisk_setup::apply::execute(&task) {
         Ok(()) => info!("applied the password age policy"),
         Err(reason) => error!("homectl update for the password age policy failed: {reason}"),
     }
@@ -1016,8 +1016,8 @@ mod tests {
     fn a_ticket_answers_the_password_once_and_nothing_else() {
         let path = std::env::temp_dir().join(format!("derisk-dm-ticket-{}", std::process::id()));
         let _ = fs::remove_file(&path);
-        first_login::write(&path, "ada", "correct horse").unwrap();
-        let ticket = first_login::take(&path, unsafe { libc::geteuid() }).unwrap();
+        derisk_setup::first_login::write(&path, "ada", "correct horse").unwrap();
+        let ticket = derisk_setup::first_login::take(&path, unsafe { libc::geteuid() }).unwrap();
         let mut channel = Scripted::new(&ticket);
         let mut ask = |kind, text: &str| {
             let message = Response::AuthMessage {

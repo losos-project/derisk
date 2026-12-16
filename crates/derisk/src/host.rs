@@ -48,7 +48,7 @@ use derisk::{
     effects::{Effects, SettingsWatch},
     familiarity::Familiarity,
     geom::{inset, rect},
-    greetd::{Login, Phase, Request},
+    greetd::{Phase, Request},
     idle::{self, Event as IdleEvent},
     ipc::{self, LiveRequest},
     keyboard::{Output as Typed, Predictor},
@@ -82,7 +82,8 @@ use crate::{
     file_search::FileSearch,
     focus::Focus,
     machines::{self, MachineDisplays},
-    notifications, pam, polkit_agent, power, unlock,
+    notifications, pam, polkit_agent, power,
+    unlock::{self, drive},
 };
 use mcsapi_compositor::{
     self as compositor, AppId, Apps, Blur, Capture, ClientRequest, Command, Compositor, Edges,
@@ -99,6 +100,7 @@ use crate::computer;
 
 mod chrome_bar;
 mod gpui;
+mod lock;
 
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
@@ -327,6 +329,8 @@ pub struct Session {
     /// Whether a screen locker other than derisk's own (swaylock, through
     /// `ext_session_lock_v1`) has the session locked.
     locked_elsewhere: bool,
+    /// The lock screen is `derisk-gpui lock`, which asks PAM itself.
+    gpui_lock: bool,
     /// Virtual machines and the sockets their windows come in through.
     machines: Option<MachineDisplays>,
     /// power-profiles-daemon's profiles, offered in the palette.
@@ -651,6 +655,7 @@ impl Session {
             power: derisk_settings::Settings::default().power,
             idle_started: None,
             locked_elsewhere: false,
+            gpui_lock: false,
             machines: MachineDisplays::start(),
             power_modes: power::PowerModes::default(),
             file_search: FileSearch::start(),
@@ -688,23 +693,9 @@ impl Session {
             );
             return;
         }
-        let Some((first, reader)) = self.lock.lock(&self.user, unlock::fingerprint_offered())
-        else {
-            return;
-        };
-        // PAM starts asking at once, so the field shows what this stack
-        // wants (a password, or a security key's PIN) and the reader is
-        // already listening before anything is typed.
-        self.auth = None;
-        self.send_auth(first);
-        self.reader = reader.and_then(|request| {
-            let reader = unlock::start(pam::FINGERPRINT_SERVICE)?;
-            reader.send(request);
-            Some(reader)
-        });
-        self.shell.pointer_up();
-        self.set_locked_hint(true);
-        info!("screen locked");
+        if !self.lock_with_gpui() {
+            self.lock_with_egui();
+        }
     }
 
     /// Sends the field's next request, starting its conversation first if
@@ -1919,6 +1910,10 @@ impl Session {
 }
 
 impl compositor::Shell for Session {
+    fn runtime_exited(&mut self, argv: &[String], success: bool) {
+        self.lock_exited(argv, success);
+    }
+
     fn map_window(&mut self, app_id: &str, title: &str) -> WindowId {
         let (id, effects) = self.shell.map_window(app_id, title);
         self.perform(effects);
@@ -2315,6 +2310,9 @@ impl compositor::Shell for Session {
         // client.
         if self.lock.is_locked() {
             self.super_tap.cancel();
+            if self.gpui_lock {
+                return KeyRoute::Client;
+            }
             if key.pressed {
                 self.wake_reader();
             }
@@ -2533,6 +2531,9 @@ impl compositor::Shell for Session {
 
     fn chrome(&mut self, ui: &mut egui::Ui, elapsed_ms: u32) {
         install_fonts(ui.ctx(), &self.fonts);
+        if self.gpui_lock {
+            return;
+        }
         if self.lock.is_locked() {
             self.poll_unlock();
         }
@@ -3121,33 +3122,6 @@ pub fn run(options: Options) -> Result {
     result?;
     systemd::notify_stopping();
     Ok(())
-}
-
-/// Feeds `login` what its conversation answered and sends what it asks
-/// next. A conversation whose process is gone is dropped, and `login` told,
-/// so its next request starts a fresh one.
-fn drive(conversation: &mut Option<unlock::Conversation>, login: &mut Login) {
-    let Some(conv) = conversation.as_ref() else {
-        return;
-    };
-    while let Some(answer) = conv.poll() {
-        match answer {
-            Ok(response) => {
-                if let Some(next) = login.respond(response)
-                    && !conv.send(next)
-                {
-                    login.disconnected("derisk auth stopped");
-                    *conversation = None;
-                    return;
-                }
-            }
-            Err(e) => {
-                login.disconnected(&e.to_string());
-                *conversation = None;
-                return;
-            }
-        }
-    }
 }
 
 /// Locks the screen whenever logind sends this session `Lock`, until the
