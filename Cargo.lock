@@ -1915,9 +1915,11 @@ dependencies = [
  "derisk-install",
  "derisk-login",
  "derisk-machines",
+ "derisk-motion",
  "derisk-plugin",
  "derisk-redact",
  "derisk-settings",
+ "derisk-time",
  "image",
  "libc",
  "mcsapi",
@@ -2092,11 +2094,14 @@ dependencies = [
  "derisk-files",
  "derisk-icons",
  "derisk-install",
+ "derisk-login",
  "derisk-machines",
  "derisk-monitor",
+ "derisk-motion",
  "derisk-settings",
  "derisk-store",
  "derisk-sys",
+ "derisk-time",
  "gpui",
  "gpui_platform",
  "image",
@@ -2188,6 +2193,10 @@ dependencies = [
  "mcsapi-components",
  "mcsapi-ui",
 ]
+
+[[package]]
+name = "derisk-motion"
+version = "0.1.0"
 
 [[package]]
 name = "derisk-palette-sdk"
@@ -2303,6 +2312,13 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "winit",
+]
+
+[[package]]
+name = "derisk-time"
+version = "0.1.0"
+dependencies = [
+ "serde",
 ]
 
 [[package]]

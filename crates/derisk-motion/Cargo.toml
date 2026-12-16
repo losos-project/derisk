@@ -1,0 +1,8 @@
+[package]
+name = "derisk-motion"
+description = "The desktop's motion: easing curves and the startup and login timelines"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true

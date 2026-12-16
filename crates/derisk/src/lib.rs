@@ -73,9 +73,7 @@
 
 pub mod action;
 pub mod adaptive;
-pub mod animation;
 pub mod assistant;
-pub mod backlight;
 pub mod bar;
 pub mod conversation;
 pub mod effects;
@@ -102,7 +100,6 @@ pub mod setup;
 pub mod shell;
 pub mod systemd;
 pub mod theme;
-pub mod time;
 pub mod tray;
 pub mod tutorial;
 pub mod ui;
@@ -122,7 +119,10 @@ pub use derisk_geom::snap;
 pub use derisk_install::install;
 pub use derisk_install::locale;
 pub use derisk_install::network;
+pub use derisk_login::backlight;
 pub use derisk_login::greetd;
 pub use derisk_login::lock;
 pub use derisk_login::polkit;
+pub use derisk_motion as animation;
+pub use derisk_time as time;
 pub use mcsapi;

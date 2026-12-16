@@ -15,7 +15,6 @@
 //! a slow PAM module never stalls a frame.
 
 use std::{
-    io::{Read, Write},
     os::unix::net::UnixStream,
     sync::mpsc,
     thread,
@@ -25,9 +24,13 @@ use std::{
 use derisk::{
     animation::LoginAnimation,
     backlight::{self, PasswordDim},
-    greetd::{self, Login, Phase, Request, Response},
+    greetd::{Login, Phase, Request, Response},
     time::Clock,
-    ui::{GreeterInput, LoginUser, paint_login, paint_startup, paint_wallpaper, show_greeter},
+    ui::{GreeterInput, paint_login, paint_startup, paint_wallpaper, show_greeter},
+};
+use derisk_login::{
+    users::{LoginUser, regular_users},
+    worker::spawn_worker,
 };
 use mcsapi::WindowId;
 use mcsapi_compositor::{
@@ -35,62 +38,11 @@ use mcsapi_compositor::{
 };
 use tracing::{error, info};
 
+mod bare;
+
+pub use derisk_login::session::{Options, session_env, session_of};
+
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
-
-/// What `derisk greeter` was asked to do.
-#[derive(Debug, Default)]
-pub struct Options {
-    /// Who to fill in. Empty: the only regular user, if there is one.
-    pub user: Option<String>,
-    /// The session greetd starts, as a command line.
-    pub command: Vec<String>,
-    /// Extra `KEY=VALUE` pairs for the session's environment.
-    pub env: Vec<String>,
-}
-
-impl Options {
-    /// Reads `derisk greeter`'s arguments (what follows `greeter`).
-    pub fn parse(args: &[String]) -> std::result::Result<Self, String> {
-        let mut options = Self::default();
-        let mut it = args.iter();
-        while let Some(arg) = it.next() {
-            match arg.as_str() {
-                "--user" => options.user = Some(it.next().ok_or("--user needs a name")?.clone()),
-                "--env" => {
-                    let pair = it.next().ok_or("--env needs KEY=VALUE")?;
-                    if !pair.contains('=') {
-                        return Err("--env needs KEY=VALUE".into());
-                    }
-                    options.env.push(pair.clone());
-                }
-                "--" => {
-                    options.command = it.cloned().collect();
-                    break;
-                }
-                other => return Err(format!("unknown greeter option: {other}")),
-            }
-        }
-        Ok(options)
-    }
-}
-
-/// The session a greeter run as `greeter` (its whole command line, `derisk
-/// greeter ... -- <session>`) would start, with its environment: what the
-/// display manager starts itself when it logs someone in without one.
-pub fn session_of(greeter: &[String]) -> Option<(Vec<String>, Vec<String>)> {
-    let at = greeter.iter().position(|arg| arg == "greeter")?;
-    let options = Options::parse(&greeter[at + 1..]).ok()?;
-    (!options.command.is_empty()).then(|| (options.command, session_env(options.env)))
-}
-
-/// The session's environment unless `--env` overrides a key: a Wayland
-/// session of the derisk desktop, for pam_systemd's session type and for
-/// portals and toolkits choosing a backend.
-const SESSION_ENV: [&str; 3] = [
-    "XDG_SESSION_TYPE=wayland",
-    "XDG_SESSION_DESKTOP=derisk",
-    "XDG_CURRENT_DESKTOP=derisk",
-];
 
 struct Greeter {
     login: Login,
@@ -366,149 +318,6 @@ impl compositor::Shell for Greeter {
     }
 }
 
-/// Carries requests to greetd and its answers back, one at a time, until
-/// either side hangs up. The lock screen uses it too, with a `derisk auth`
-/// process's pipes in place of greetd's socket.
-pub(crate) fn spawn_worker(
-    mut stream: impl Read + Write + Send + 'static,
-) -> (
-    mpsc::Sender<Request>,
-    mpsc::Receiver<std::io::Result<Response>>,
-) {
-    let (to_greetd, requests) = mpsc::channel::<Request>();
-    let (answers, from_greetd) = mpsc::channel();
-    thread::spawn(move || {
-        let mut started = false;
-        for request in requests {
-            let starting = matches!(request, Request::StartSession { .. });
-            let result = greetd::write_request(&mut stream, &request)
-                .and_then(|()| greetd::read_response(&mut stream));
-            started |= starting && matches!(result, Ok(Response::Success));
-            let failed = result.is_err();
-            if answers.send(result).is_err() || failed {
-                return;
-            }
-        }
-        // The greeter is exiting without starting a session: leave greetd
-        // with no half-authenticated session behind. After a start there is
-        // nothing to cancel, and greetd is waiting for this exit to run it.
-        if !started {
-            let _ = greetd::write_request(&mut stream, &Request::CancelSession);
-            let _ = greetd::read_response(&mut stream);
-        }
-    });
-    (to_greetd, from_greetd)
-}
-
-/// Regular users, from userdb (which includes systemd-homed's) and then
-/// /etc/passwd, sorted and without repeats, each with their running session
-/// on this seat if they have one.
-fn regular_users() -> Vec<LoginUser> {
-    let output = |program: &str, args: &[&str]| {
-        std::process::Command::new(program)
-            .args(args)
-            .stderr(std::process::Stdio::null())
-            .output()
-            .map(|out| String::from_utf8_lossy(&out.stdout).into_owned())
-            .unwrap_or_default()
-    };
-    let mut users: Vec<LoginUser> = userdb_users(&output(
-        "userdbctl",
-        &[
-            "user",
-            "--disposition=regular",
-            "--json=short",
-            "--no-pager",
-        ],
-    ))
-    .collect();
-    if let Ok(passwd) = std::fs::read_to_string("/etc/passwd") {
-        users.extend(passwd_users(&passwd));
-    }
-    // userdb comes first, so its record (with the full name) is the one
-    // kept when /etc/passwd lists the same person.
-    users.sort_by(|a, b| a.name.cmp(&b.name));
-    users.dedup_by(|later, first| later.name == first.name);
-    let sessions = output("loginctl", &["list-sessions", "--json=short", "--no-pager"]);
-    for (name, id) in seat_sessions(&sessions) {
-        if let Some(user) = users.iter_mut().find(|u| u.name == name) {
-            user.session.get_or_insert(id);
-        }
-    }
-    users
-}
-
-/// People in `userdbctl user --json=short` output: one JSON object per
-/// record, possibly with RS separators.
-fn userdb_users(json: &str) -> impl Iterator<Item = LoginUser> {
-    let text = json.replace('\u{1e}', "\n");
-    let records: Vec<serde_json::Value> = serde_json::Deserializer::from_str(&text)
-        .into_iter::<serde_json::Value>()
-        .map_while(std::result::Result::ok)
-        .collect();
-    records.into_iter().filter_map(|record| {
-        Some(LoginUser {
-            name: record.get("userName")?.as_str()?.to_owned(),
-            real_name: record
-                .get("realName")
-                .and_then(|n| n.as_str())
-                .unwrap_or_default()
-                .to_owned(),
-            session: None,
-        })
-    })
-}
-
-/// Users in /etc/passwd in the regular UID range (1000–60000, systemd's and
-/// most distributions') that have a login shell, with the full name from
-/// the comment field.
-fn passwd_users(passwd: &str) -> impl Iterator<Item = LoginUser> + '_ {
-    passwd.lines().filter_map(|line| {
-        let fields: Vec<&str> = line.split(':').collect();
-        let uid: u32 = fields.get(2)?.parse().ok()?;
-        let shell = fields.get(6)?;
-        let login = !shell.ends_with("/nologin") && !shell.ends_with("/false");
-        ((1000..=60000).contains(&uid) && login).then(|| LoginUser {
-            name: fields[0].to_owned(),
-            real_name: fields
-                .get(4)
-                .and_then(|gecos| gecos.split(',').next())
-                .unwrap_or_default()
-                .to_owned(),
-            session: None,
-        })
-    })
-}
-
-/// The user sessions on seat0 in `loginctl list-sessions --json=short`
-/// output, as (user, session ID): the desktops someone left running, which
-/// the greeter goes back to rather than starting a second one.
-fn seat_sessions(json: &str) -> impl Iterator<Item = (String, String)> {
-    let list: Vec<serde_json::Value> = serde_json::from_str(json).unwrap_or_default();
-    list.into_iter().filter_map(|session| {
-        let text = |key: &str| session.get(key)?.as_str().map(str::to_owned);
-        let ours = text("class").as_deref() == Some("user")
-            && text("seat").as_deref() == Some("seat0")
-            // A session logind is closing (its user logged out) is not
-            // one to go back to.
-            && text("state").as_deref() != Some("closing");
-        ours.then(|| Some((text("user")?, text("session")?)))
-            .flatten()
-    })
-}
-
-/// `env` with `defaults` added for every key it does not set.
-fn session_env(env: Vec<String>) -> Vec<String> {
-    let key = |pair: &str| pair.split('=').next().unwrap_or_default().to_owned();
-    let mut out = env;
-    for default in SESSION_ENV {
-        if !out.iter().any(|pair| key(pair) == key(default)) {
-            out.push(default.to_owned());
-        }
-    }
-    out
-}
-
 /// Runs the greeter until greetd has a session to start, or is gone.
 pub fn run(options: Options) -> Result {
     if options.command.is_empty() {
@@ -516,6 +325,12 @@ pub fn run(options: Options) -> Result {
     }
     let socket = std::env::var_os("GREETD_SOCK")
         .ok_or("GREETD_SOCK is not set; derisk greeter runs under greetd")?;
+    // The GPUI login screen, when it is installed: it talks to greetd itself.
+    if let Some(gpui) = bare::gpui_beside() {
+        let mut argv = vec![gpui.to_string_lossy().into_owned(), "greeter".to_owned()];
+        argv.extend(options.to_args());
+        return bare::run("derisk greeter", argv);
+    }
     let stream = UnixStream::connect(&socket)
         .map_err(|e| format!("cannot reach greetd on {}: {e}", socket.to_string_lossy()))?;
     let (to_greetd, from_greetd) = spawn_worker(stream);
@@ -550,73 +365,4 @@ pub fn run(options: Options) -> Result {
     };
     Compositor::new(greeter).title("derisk greeter").run()?;
     Ok(())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn passwd_offers_people_not_services() {
-        let passwd = "root:x:0:0::/root:/bin/sh\n\
-                      greeter:x:996:996::/var/empty:/bin/sh\n\
-                      alice:x:1000:100::/home/alice:/bin/bash\n\
-                      backup:x:1001:1001::/:/usr/sbin/nologin\n\
-                      nobody:x:65534:65534::/:/bin/false\n";
-        let users: Vec<_> = passwd_users(passwd).collect();
-        assert_eq!(users.len(), 1);
-        assert_eq!(users[0].name, "alice");
-    }
-
-    #[test]
-    fn full_names_come_from_userdb_and_passwd() {
-        let userdb = "\u{1e}{\"userName\":\"ada\",\"realName\":\"Ada Lovelace\"}\n\
-                      \u{1e}{\"userName\":\"bob\"}\n";
-        let users: Vec<_> = userdb_users(userdb).collect();
-        assert_eq!(users[0].display_name(), "Ada Lovelace");
-        assert_eq!(users[1].display_name(), "bob");
-        let passwd = "carol:x:1000:100:Carol Danvers,,,:/home/carol:/bin/bash\n";
-        assert_eq!(
-            passwd_users(passwd).next().unwrap().real_name,
-            "Carol Danvers"
-        );
-    }
-
-    #[test]
-    fn running_desktops_are_the_seats_user_sessions() {
-        // systemd 261's `loginctl list-sessions --json=short`.
-        let json = r#"[
-            {"session":"2","uid":1000,"user":"ada","seat":"seat0","leader":901,"class":"user","tty":"tty1","idle":true,"since":null,"state":"active"},
-            {"session":"c1","uid":994,"user":"derisk-greeter","seat":"seat0","leader":950,"class":"greeter","tty":"tty2","idle":false,"since":null,"state":"online"},
-            {"session":"4","uid":1001,"user":"bob","seat":null,"leader":990,"class":"user","tty":"pts/0","idle":false,"since":null,"state":"active"},
-            {"session":"5","uid":1002,"user":"carol","seat":"seat0","leader":991,"class":"user","tty":"tty3","idle":false,"since":null,"state":"closing"}
-        ]"#;
-        assert_eq!(
-            seat_sessions(json).collect::<Vec<_>>(),
-            [("ada".to_owned(), "2".to_owned())]
-        );
-        assert_eq!(seat_sessions("").count(), 0);
-    }
-
-    #[test]
-    fn session_env_keeps_overrides() {
-        let env = session_env(vec!["XDG_CURRENT_DESKTOP=other".into()]);
-        assert!(env.contains(&"XDG_CURRENT_DESKTOP=other".to_owned()));
-        assert!(!env.contains(&"XDG_CURRENT_DESKTOP=derisk".to_owned()));
-        assert!(env.contains(&"XDG_SESSION_TYPE=wayland".to_owned()));
-    }
-
-    #[test]
-    fn the_display_manager_finds_the_session_in_the_greeters_command() {
-        let argv = |s: &str| s.split(' ').map(str::to_owned).collect::<Vec<_>>();
-        let (cmd, env) = session_of(&argv(
-            "/bin/derisk greeter --env XDG_CURRENT_DESKTOP=x -- /bin/derisk session --execute",
-        ))
-        .unwrap();
-        assert_eq!(cmd, ["/bin/derisk", "session", "--execute"]);
-        assert!(env.contains(&"XDG_CURRENT_DESKTOP=x".to_owned()));
-        assert!(env.contains(&"XDG_SESSION_TYPE=wayland".to_owned()));
-        assert!(session_of(&argv("/bin/derisk greeter")).is_none());
-        assert!(session_of(&argv("/bin/other -- session")).is_none());
-    }
 }
