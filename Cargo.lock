@@ -5208,7 +5208,7 @@ dependencies = [
 [[package]]
 name = "mcsapi"
 version = "0.1.0"
-source = "git+https://github.com/dasmatus/mcsapi#5a60ebede90bc91d68ca97ff439b586b2fe0fdc9"
+source = "git+https://github.com/dasmatus/mcsapi?branch=claude%2Fproject-thread-fx3rmq#03004df303643ed0e9714e7053dd3698ab813b0d"
 dependencies = [
  "egui",
  "gpui",
@@ -5222,7 +5222,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-components"
 version = "0.1.0"
-source = "git+https://github.com/dasmatus/mcsapi#5a60ebede90bc91d68ca97ff439b586b2fe0fdc9"
+source = "git+https://github.com/dasmatus/mcsapi?branch=claude%2Fproject-thread-fx3rmq#03004df303643ed0e9714e7053dd3698ab813b0d"
 dependencies = [
  "egui",
  "fontdb 0.24.0",
@@ -5232,7 +5232,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-components-gpui"
 version = "0.1.0"
-source = "git+https://github.com/dasmatus/mcsapi#5a60ebede90bc91d68ca97ff439b586b2fe0fdc9"
+source = "git+https://github.com/dasmatus/mcsapi?branch=claude%2Fproject-thread-fx3rmq#03004df303643ed0e9714e7053dd3698ab813b0d"
 dependencies = [
  "gpui",
  "libc",
@@ -5248,7 +5248,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-compositor"
 version = "0.1.0"
-source = "git+https://github.com/dasmatus/mcsapi#5a60ebede90bc91d68ca97ff439b586b2fe0fdc9"
+source = "git+https://github.com/dasmatus/mcsapi?branch=claude%2Fproject-thread-fx3rmq#03004df303643ed0e9714e7053dd3698ab813b0d"
 dependencies = [
  "accesskit",
  "accesskit_unix",
@@ -5267,12 +5267,12 @@ dependencies = [
 [[package]]
 name = "mcsapi-hardened-malloc"
 version = "0.1.0"
-source = "git+https://github.com/dasmatus/mcsapi#5a60ebede90bc91d68ca97ff439b586b2fe0fdc9"
+source = "git+https://github.com/dasmatus/mcsapi?branch=claude%2Fproject-thread-fx3rmq#03004df303643ed0e9714e7053dd3698ab813b0d"
 
 [[package]]
 name = "mcsapi-runtime"
 version = "0.1.0"
-source = "git+https://github.com/dasmatus/mcsapi#5a60ebede90bc91d68ca97ff439b586b2fe0fdc9"
+source = "git+https://github.com/dasmatus/mcsapi?branch=claude%2Fproject-thread-fx3rmq#03004df303643ed0e9714e7053dd3698ab813b0d"
 dependencies = [
  "miette",
  "thiserror 2.0.21",
@@ -5281,7 +5281,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-theme"
 version = "0.1.0"
-source = "git+https://github.com/dasmatus/mcsapi#5a60ebede90bc91d68ca97ff439b586b2fe0fdc9"
+source = "git+https://github.com/dasmatus/mcsapi?branch=claude%2Fproject-thread-fx3rmq#03004df303643ed0e9714e7053dd3698ab813b0d"
 dependencies = [
  "miette",
  "thiserror 2.0.21",
@@ -5290,7 +5290,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-ui"
 version = "0.1.0"
-source = "git+https://github.com/dasmatus/mcsapi#5a60ebede90bc91d68ca97ff439b586b2fe0fdc9"
+source = "git+https://github.com/dasmatus/mcsapi?branch=claude%2Fproject-thread-fx3rmq#03004df303643ed0e9714e7053dd3698ab813b0d"
 dependencies = [
  "egui",
  "mcsapi",
@@ -5300,7 +5300,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-zed-component"
 version = "0.1.0"
-source = "git+https://github.com/dasmatus/mcsapi#5a60ebede90bc91d68ca97ff439b586b2fe0fdc9"
+source = "git+https://github.com/dasmatus/mcsapi?branch=claude%2Fproject-thread-fx3rmq#03004df303643ed0e9714e7053dd3698ab813b0d"
 dependencies = [
  "collections",
  "gpui",
@@ -5313,7 +5313,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-zed-icons"
 version = "0.1.0"
-source = "git+https://github.com/dasmatus/mcsapi#5a60ebede90bc91d68ca97ff439b586b2fe0fdc9"
+source = "git+https://github.com/dasmatus/mcsapi?branch=claude%2Fproject-thread-fx3rmq#03004df303643ed0e9714e7053dd3698ab813b0d"
 dependencies = [
  "serde",
  "strum",
@@ -5322,7 +5322,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-zed-menu"
 version = "0.1.0"
-source = "git+https://github.com/dasmatus/mcsapi#5a60ebede90bc91d68ca97ff439b586b2fe0fdc9"
+source = "git+https://github.com/dasmatus/mcsapi?branch=claude%2Fproject-thread-fx3rmq#03004df303643ed0e9714e7053dd3698ab813b0d"
 dependencies = [
  "gpui",
 ]
@@ -5330,7 +5330,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-zed-theme"
 version = "0.1.0"
-source = "git+https://github.com/dasmatus/mcsapi#5a60ebede90bc91d68ca97ff439b586b2fe0fdc9"
+source = "git+https://github.com/dasmatus/mcsapi?branch=claude%2Fproject-thread-fx3rmq#03004df303643ed0e9714e7053dd3698ab813b0d"
 dependencies = [
  "anyhow",
  "gpui",
@@ -5346,7 +5346,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-zed-ui"
 version = "0.1.0"
-source = "git+https://github.com/dasmatus/mcsapi#5a60ebede90bc91d68ca97ff439b586b2fe0fdc9"
+source = "git+https://github.com/dasmatus/mcsapi?branch=claude%2Fproject-thread-fx3rmq#03004df303643ed0e9714e7053dd3698ab813b0d"
 dependencies = [
  "chrono",
  "documented",
@@ -5371,7 +5371,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-zed-ui-macros"
 version = "0.1.0"
-source = "git+https://github.com/dasmatus/mcsapi#5a60ebede90bc91d68ca97ff439b586b2fe0fdc9"
+source = "git+https://github.com/dasmatus/mcsapi?branch=claude%2Fproject-thread-fx3rmq#03004df303643ed0e9714e7053dd3698ab813b0d"
 dependencies = [
  "quote",
  "syn 3.0.10",
@@ -8441,7 +8441,7 @@ dependencies = [
 [[package]]
 name = "smithay-gpui"
 version = "0.1.0"
-source = "git+https://github.com/dasmatus/mcsapi#5a60ebede90bc91d68ca97ff439b586b2fe0fdc9"
+source = "git+https://github.com/dasmatus/mcsapi?branch=claude%2Fproject-thread-fx3rmq#03004df303643ed0e9714e7053dd3698ab813b0d"
 dependencies = [
  "anyhow",
  "futures",
