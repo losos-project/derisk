@@ -1,10 +1,13 @@
-//! The top bar as a GPUI panel.
+//! The top bar as a GPUI app.
 //!
-//! `derisk session --runtime panel:top:32 "derisk-gpui bar"` starts it; the
-//! compositor keeps windows out of its strip, and the shell stops drawing
-//! its own bar. The panel owns nothing of the desktop's state: it asks the
-//! session for what to show ([`derisk_bar::Bar`]), polls for changes, and
-//! tells the session what was clicked ([`derisk_bar::Press`]).
+//! The session draws it itself: it starts [`start`] inside its compositor
+//! (`mcsapi-compositor`'s `Compositor::gpui`), hands it a [`Wire`] onto its own
+//! state, and paints the windows the app draws. [`run`] is the same bar as a
+//! process of its own, for `derisk session --runtime panel:top:32 "derisk-gpui
+//! bar"`: the compositor keeps windows out of its strip, and the shell stops
+//! drawing its own bar. Either way the bar owns nothing of the desktop's
+//! state: it asks for what to show ([`derisk_bar::Bar`]), polls for changes,
+//! and tells the session what was clicked ([`derisk_bar::Press`]).
 
 mod left;
 mod link;
@@ -13,6 +16,7 @@ mod parts;
 mod render;
 mod right;
 mod tray;
+mod wire;
 
 use std::{sync::Arc, time::Duration};
 
@@ -21,28 +25,23 @@ use gpui::{
     App, AppContext as _, Bounds, Context, WindowBackgroundAppearance, WindowBounds,
     WindowDecorations, WindowOptions, point, px, size,
 };
-use mcsapi_components_gpui::Assets;
+pub use mcsapi_components_gpui::Assets;
 
 use crate::ThemeWatch;
 use link::Link;
 pub use parts::HEIGHT;
-
-/// How often the panel asks the session what changed. The clock and the
-/// focus are the quickest things, and a quarter of a second is quick enough
-/// to read as instant for both.
-const POLL: Duration = Duration::from_millis(250);
+pub use wire::Wire;
 
 /// The bar's window root.
 pub struct Bar {
-    link: Arc<Link>,
+    link: Arc<dyn Wire>,
     bar: derisk_bar::Bar,
     icons: tray::Icons,
     dragging: bool,
 }
 
 impl Bar {
-    fn new(cx: &mut Context<Self>) -> Self {
-        let link = Arc::new(Link::new());
+    fn new(link: Arc<dyn Wire>, cx: &mut Context<Self>) -> Self {
         let poll = Arc::clone(&link);
         cx.spawn(async move |this, cx| {
             loop {
@@ -52,14 +51,16 @@ impl Bar {
                 let link = Arc::clone(&poll);
                 let fresh = cx
                     .background_executor()
-                    .spawn(async move { link.bar(held) })
+                    .spawn(async move {
+                        link.wait();
+                        link.bar(held)
+                    })
                     .await;
                 if let Some(bar) = fresh
                     && this.update(cx, |this, cx| this.show(bar, cx)).is_err()
                 {
                     return;
                 }
-                cx.background_executor().timer(POLL).await;
             }
         })
         .detach();
@@ -92,41 +93,53 @@ impl Bar {
     }
 }
 
-/// Runs the bar until the session ends.
+/// Runs the bar as a process of its own until the session ends.
 pub fn run() {
     gpui_platform::application()
         .with_assets(Assets::new())
-        .run(|cx: &mut App| {
-            let mut watch = ThemeWatch::default();
-            crate::theme::install(watch.poll().unwrap_or_default(), cx);
-            cx.spawn(async move |cx| {
-                loop {
-                    cx.background_executor().timer(Duration::from_secs(1)).await;
-                    if let Some(theme) = watch.poll() {
-                        cx.update(|cx| crate::theme::install(theme, cx));
-                    }
+        .run(start(Arc::new(Link::new())));
+}
+
+/// What starts the bar on `wire`: for a GPUI app that something else runs,
+/// like the compositor's own, which gives it the assets ([`Assets`]) too.
+pub fn start(wire: Arc<dyn Wire>) -> impl FnOnce(&mut App) + Send + 'static {
+    move |cx| {
+        let mut watch = ThemeWatch::default();
+        crate::theme::install(watch.poll().unwrap_or_default(), cx);
+        cx.spawn(async move |cx| {
+            loop {
+                cx.background_executor().timer(Duration::from_secs(1)).await;
+                if let Some(theme) = watch.poll() {
+                    cx.update(|cx| crate::theme::install(theme, cx));
                 }
-            })
-            .detach();
-            // The compositor sizes a panel to its strip; this is only what
-            // the window asks for before it does.
-            let bounds = Bounds::new(point(px(0.0), px(0.0)), size(px(1280.0), px(HEIGHT)));
-            let options = WindowOptions {
-                window_bounds: Some(WindowBounds::Windowed(bounds)),
-                titlebar: None,
-                window_background: WindowBackgroundAppearance::Opaque,
-                window_decorations: Some(WindowDecorations::Client),
-                is_movable: false,
-                is_resizable: false,
-                focus: false,
-                app_id: Some("org.derisk.bar".to_owned()),
-                ..Default::default()
-            };
-            if let Err(error) = cx.open_window(options, |_, cx| cx.new(Bar::new)) {
-                tracing::error!("opening the bar: {error}");
-                cx.quit();
-                return;
             }
-            cx.on_window_closed(|cx, _| cx.quit()).detach();
-        });
+        })
+        .detach();
+        // The compositor sizes the window to its strip; this is only what
+        // it asks for before that.
+        let bounds = Bounds::new(point(px(0.0), px(0.0)), size(px(1280.0), px(HEIGHT)));
+        let options = WindowOptions {
+            window_bounds: Some(WindowBounds::Windowed(bounds)),
+            titlebar: None,
+            window_background: WindowBackgroundAppearance::Opaque,
+            window_decorations: Some(WindowDecorations::Client),
+            is_movable: false,
+            is_resizable: false,
+            focus: false,
+            app_id: Some("org.derisk.bar".to_owned()),
+            ..Default::default()
+        };
+        if let Err(error) = cx.open_window(options, |_, cx| cx.new(|cx| Bar::new(wire, cx))) {
+            tracing::error!("opening the bar: {error}");
+            cx.quit();
+            return;
+        }
+        cx.on_window_closed(|cx, _| {
+            // A menu closing is not the bar closing.
+            if cx.windows().is_empty() {
+                cx.quit();
+            }
+        })
+        .detach();
+    }
 }

@@ -400,6 +400,8 @@ pub struct ShellUi {
     title_drags: Vec<TitleDrag>,
     /// Where the top bar's search button was drawn last frame.
     search_rect: Option<Rect>,
+    /// Where the search button is when GPUI draws the bar instead.
+    gpui_search: Option<Rect>,
     /// Where the top bar's overview button and the focused window's
     /// buttons and title were drawn last frame, for the tour to point at.
     overview_rect: Option<Rect>,
@@ -668,6 +670,7 @@ impl ShellUi {
             title_drags: Vec::new(),
             focus_bar: false,
             search_rect: None,
+            gpui_search: None,
             overview_rect: None,
             controls_rect: None,
             tutorial_step: 0,
@@ -853,6 +856,12 @@ impl ShellUi {
     /// while auto-hide keeps it off screen. Hosts give it the pointer there.
     pub fn bar_rect(&self) -> Option<Rect> {
         self.bar_rect
+    }
+
+    /// Says where the search button is in a bar GPUI draws, which the
+    /// startup animation and the tour point at.
+    pub fn set_gpui_search(&mut self, rect: Option<Rect>) {
+        self.gpui_search = rect;
     }
 
     /// The drags of the focused window's title in the top bar since the
@@ -1576,7 +1585,7 @@ impl ShellUi {
             self.bar_rect = None;
             self.overview_rect = None;
             self.controls_rect = None;
-            self.search_rect = None;
+            self.search_rect = self.gpui_search;
             return;
         }
         let home = to_rect(shell.bar_area());

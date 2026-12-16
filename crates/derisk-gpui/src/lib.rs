@@ -4,10 +4,10 @@
 //! window, so the compositor manages it like any other client, and nothing
 //! here draws with egui. `derisk session` opens the ported apps this way when
 //! `derisk-gpui` is installed beside it. GPUI 0.2 can only draw into windows
-//! it opens itself, so the shell's own chrome, which the compositor paints,
-//! is still egui; GPUI panels and overlays run as the compositor's runtime
-//! clients instead (`derisk session --runtime`). [`bar`] is the top bar, the
-//! first of them: `--runtime panel:top:32 "derisk-gpui bar"`.
+//! it opens itself, the rest of the shell's chrome, which the compositor
+//! paints, is still egui. [`bar`] is the top bar, which the session runs
+//! inside its compositor (`smithay-gpui`, drawing offscreen), or as a runtime
+//! client: `--runtime panel:top:32 "derisk-gpui bar"`.
 //!
 //! Apps take their colors, radius and fonts from the desktop theme
 //! (`mcsapi-theme`, chosen in Settings) and follow it while running: when the
