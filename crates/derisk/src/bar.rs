@@ -108,7 +108,7 @@ impl Shell {
             .chain((!self.failed_units.is_empty()).then_some(Chip::Failed {
                 count: self.failed_units.len(),
             }))
-            .chain(working.then_some(Chip::Agent { working }))
+            .chain(working.then_some(Chip::Agent { working, unseen: 0 }))
             .collect()
     }
 

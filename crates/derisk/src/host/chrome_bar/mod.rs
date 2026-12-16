@@ -12,10 +12,10 @@ mod paint;
 
 use std::sync::Arc;
 
-use derisk_gpui::bar::{self, Assets, HEIGHT};
+use derisk_gpui::bar::{self, Assets};
 use mcsapi_compositor::{
     GpuiApp, Remote, Reserved,
-    egui::{self, Rect, pos2},
+    egui::{self, pos2},
     smithay_gpui::{Handle, WindowId},
 };
 
@@ -23,14 +23,6 @@ use crate::host::Session;
 use derisk_settings::BarPosition;
 pub(super) use feed::Feed;
 use input::{Placed, Router};
-
-/// Where the search button sits in the GPUI bar, for the startup animation to
-/// fold into: after the overview button, which has the bar's padding before
-/// it and a gap after it.
-const SEARCH: Rect = Rect {
-    min: pos2(44.0, 3.0),
-    max: pos2(70.0, 29.0),
-};
 
 /// The session's part of the GPUI bar.
 #[derive(Default)]
@@ -40,8 +32,8 @@ pub(super) struct Layer {
     placed: Vec<Placed>,
     textures: Vec<(WindowId, egui::TextureId)>,
     router: Router,
-    /// The output width and scale the bar was last told to draw at.
-    sized: Option<(i32, u32)>,
+    /// The output width, bar height and scale the bar was last told to draw at.
+    sized: Option<(i32, i32, u32)>,
     /// Whether the strip is reserved, as of the last frame.
     reserved: bool,
 }
@@ -69,9 +61,18 @@ impl Session {
             && !prefs.autohide
     }
 
+    /// How tall the bar is: the profile's, as the shell's own was.
+    pub(super) fn bar_height(&self) -> i32 {
+        self.shell.profile().top_bar
+    }
+
     /// The strips runtime panels cover, and the GPUI bar's.
     pub(super) fn reserved_with_bar(&self) -> Reserved {
-        let strip = if self.gpui_bar() { HEIGHT as i32 } else { 0 };
+        let strip = if self.gpui_bar() {
+            self.bar_height()
+        } else {
+            0
+        };
         Reserved {
             top: self.reserved.top + strip,
             ..self.reserved
