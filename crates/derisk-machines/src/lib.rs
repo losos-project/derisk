@@ -2,7 +2,7 @@
 //!
 //! On LosOS the apps a person works in run in virtual machines, and libvirt's
 //! system daemon (`qemu:///system`) is the one place those machines are
-//! defined: pm creates them (`pm machine create`), and derisk, virsh and
+//! defined: `losos-machine create` makes them, and derisk, virsh and
 //! virt-manager all see the same list. This crate is derisk's side of that.
 //!
 //! - [`Machine`] is one libvirt domain as derisk shows it: its name, its
@@ -21,12 +21,11 @@
 //!   Settings' Privacy page reads and changes its apps' permissions.
 //! - [`MachinesModel`] is the Machines core app (`org.derisk.machines`)
 //!   whichever toolkit draws it: the list, the form, and orders to make
-//!   machines through `pm machine create`, start, shut down, force off and
-//!   remove them, and to set pm's libvirt plugin up. [`MachinesApp`] is its
-//!   egui view.
+//!   machines through `losos-machine create`, start, shut down, force off and
+//!   remove them. [`MachinesApp`] is its egui view.
 //!
 //! The label and template live in the domain's `<metadata>` under
-//! [`METADATA_NAMESPACE`], where pm's libvirt plugin writes them. A domain
+//! [`METADATA_NAMESPACE`], where `losos-machine` writes them. A domain
 //! made some other way (virt-manager, a hand-written XML) is still a
 //! machine; it is gray and has no template.
 
@@ -71,9 +70,9 @@ pub use hypervisor::{Exit, Hypervisor, Program, watch};
 /// only one that can give a guest a vsock device.
 pub const URI: &str = "qemu:///system";
 
-/// The XML namespace of pm's `<metadata>` on a machine's domain. pm's libvirt
-/// plugin (losos-project/pm, `plugins/libvirt/src/machines.rs`) writes it;
-/// this crate reads it. A change here is a change there.
+/// The XML namespace of the `<metadata>` on a machine's domain. `losos-machine`
+/// (losos-project/desktop, `src/losos-machine`) writes it; this crate reads
+/// it. A change here is a change there.
 pub const METADATA_NAMESPACE: &str = "https://losos-project.github.io/xmlns/pm-machine/1";
 
 /// The `wp_security_context_v1` sandbox engine of a Wayland socket that
@@ -103,7 +102,7 @@ pub enum Error {
     #[error("there is no machine called {0}")]
     #[diagnostic(
         code(derisk::machines::no_machine),
-        help("`pm machine list` lists them")
+        help("`losos-machine list` lists them")
     )]
     NoMachine(String),
     /// libvirt handed back a definition this crate cannot read.

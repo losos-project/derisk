@@ -5,13 +5,13 @@ use derisk_sys::time::Instant;
 
 use crate::{
     Machine, NewMachine,
-    setup::{self, Plugin, Template},
+    setup::{self, Template},
 };
 
 #[cfg(not(target_arch = "wasm32"))]
 use crate::worker::Worker;
 
-/// How many of pm's lines the app keeps to show while it works.
+/// How many of the program's lines the app keeps to show while it works.
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) const LOG_LINES: usize = 200;
 
@@ -49,7 +49,7 @@ pub struct MachinesModel {
     pub selected: Option<String>,
     /// What the worker is doing for the person, while it is.
     pub busy: Option<String>,
-    /// pm's lines while it works.
+    /// The program's lines while it works.
     pub log: Vec<String>,
     /// How the last order ended.
     pub status: Option<Result<String, String>>,
@@ -59,8 +59,6 @@ pub struct MachinesModel {
     pub form: Option<NewMachine>,
     /// What machines can be made from.
     pub templates: Vec<Template>,
-    /// Whether pm's libvirt plugin is set up.
-    pub plugin: Plugin,
     looked: Option<Instant>,
     /// The machine apps open in by default, as the settings file says;
     /// empty for this computer.
@@ -107,7 +105,6 @@ impl MachinesModel {
             confirm: None,
             form: None,
             templates: Vec::new(),
-            plugin: Plugin::NotShipped,
             looked: None,
             open_apps_in: String::new(),
             #[cfg(not(target_arch = "wasm32"))]
@@ -117,13 +114,11 @@ impl MachinesModel {
         model
     }
 
-    /// Reads the templates and the plugin's state again: both change only
-    /// when the OS updates or the person sets pm up, so not every frame.
+    /// Reads the templates again: they change only when the OS updates, so
+    /// not every frame.
     pub fn look(&mut self) {
         let dirs = setup::data_dirs();
         self.templates = setup::templates(&dirs);
-        self.plugin =
-            setup::plugin_dir().map_or(Plugin::NotShipped, |mine| Plugin::find(&dirs, &mine));
         self.open_apps_in = derisk_settings::default_path()
             .and_then(|path| derisk_settings::Settings::load(&path).ok())
             .map(|(settings, _)| settings.machines.open_apps_in)
@@ -141,7 +136,7 @@ impl MachinesModel {
         }
     }
 
-    /// How soon to look again: pm's lines move while it works; otherwise
+    /// How soon to look again: its lines move while it works; otherwise
     /// the list changes at most as often as the worker reads it.
     #[must_use]
     pub fn refresh_after(&self) -> std::time::Duration {
@@ -159,13 +154,10 @@ impl MachinesModel {
     }
 
     /// Whether a machine can be made now: nothing else under way, a
-    /// template to make it from, and pm able to.
+    /// template to make it from.
     #[must_use]
     pub fn can_create(&self) -> bool {
-        self.busy.is_none()
-            && self.unavailable.is_none()
-            && !self.templates.is_empty()
-            && matches!(self.plugin, Plugin::Ready | Plugin::NotShipped)
+        self.busy.is_none() && self.unavailable.is_none() && !self.templates.is_empty()
     }
 
     /// Whether the sidebar has anything to list: a machine, or New machine.
@@ -179,7 +171,7 @@ impl MachinesModel {
         self.form = Some(NewMachine::new(&self.machines));
     }
 
-    /// What the machines are doing, in words rather than pm's lines.
+    /// What the machines are doing, in words rather than its lines.
     #[must_use]
     pub fn count_text(&self) -> String {
         match self.machines.len() {
