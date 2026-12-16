@@ -18,8 +18,6 @@ mod dm;
 #[cfg(feature = "host")]
 mod file_search;
 #[cfg(feature = "host")]
-mod first_login;
-#[cfg(feature = "host")]
 mod firstboot;
 #[cfg(feature = "host")]
 mod focus;
@@ -39,8 +37,6 @@ mod pam;
 mod polkit_agent;
 #[cfg(feature = "host")]
 mod power;
-#[cfg(feature = "host")]
-mod pwquality;
 #[cfg(feature = "host")]
 mod unlock;
 #[cfg(feature = "host")]
@@ -318,7 +314,7 @@ fn session(args: &[String]) -> Result {
     // person's password while it is typed, and makes the account under the
     // password age policy, as first-boot setup does.
     derisk_settings::users::set_password_check(|password, user| {
-        pwquality::Checker::load()?.weakness(password, user)
+        derisk_setup::pwquality::Checker::load()?.weakness(password, user)
     });
     derisk_settings::users::set_password_age(|| {
         derisk::password_age::PasswordAge::system()

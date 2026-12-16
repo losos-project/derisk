@@ -1,0 +1,14 @@
+[package]
+name = "derisk-installer"
+description = "The pages, choices and backend of derisk's installer, without drawing them"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+derisk-install.workspace = true
+derisk-report.workspace = true
+qrcode = { version = "0.15", default-features = false }
+tracing.workspace = true

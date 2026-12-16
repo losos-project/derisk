@@ -23,13 +23,7 @@ use std::{
 use derisk::greetd::{self, AuthMessageType, Request, Response};
 use tracing::info;
 
-/// The PAM service the lock screen authenticates against.
-pub const SERVICE: &str = "derisk";
-
-/// The PAM service the lock screen listens to the fingerprint reader
-/// through, beside [`SERVICE`]. The lock screen offers the reader only when
-/// the system installed this service (`/etc/pam.d/derisk-fingerprint`).
-pub const FINGERPRINT_SERVICE: &str = "derisk-fingerprint";
+pub use derisk_login::conversation::{FINGERPRINT_SERVICE, SERVICE};
 
 pub(crate) const PAM_SUCCESS: c_int = 0;
 pub(crate) const PAM_BUF_ERR: c_int = 5;

@@ -10,8 +10,10 @@
 #![deny(missing_docs)]
 
 pub mod backlight;
+pub mod conversation;
 pub mod greetd;
 pub mod lock;
+mod lock_external;
 pub mod polkit;
 pub mod session;
 pub mod users;

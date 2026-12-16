@@ -91,7 +91,7 @@ pub mod motion;
 pub mod notification_stack;
 pub mod overview;
 pub mod palette;
-pub mod password_age;
+pub use derisk_setup::password_age;
 pub mod plugins;
 pub mod privacy;
 pub mod privacy_display;

@@ -1,0 +1,14 @@
+[package]
+name = "derisk-report"
+description = "A problem report's state and the reporter's protocol, without drawing it"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+qrcode = { version = "0.15", default-features = false }
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
