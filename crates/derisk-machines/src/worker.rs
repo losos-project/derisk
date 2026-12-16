@@ -315,7 +315,7 @@ mod tests {
         };
         assert_eq!(
             create.args().join(" "),
-            "machine create work \
+            "create work \
              --image /run/current-system/sw/share/losos/machines/losos-guest.qcow2 \
              --label blue --memory 4096 --cpus 4 --disk 64"
         );
