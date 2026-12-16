@@ -9,11 +9,11 @@ use gpui::{
 };
 use mcsapi_components_gpui::Tokens;
 
-use super::{super::link::Link, Owner};
+use super::{super::wire::Wire, Owner};
 
 /// The popup's root: a column of the menu's entries.
 pub struct MenuView {
-    pub(super) link: Arc<Link>,
+    pub(super) link: Arc<dyn Wire>,
     pub(super) owner: Owner,
     pub(super) entries: Vec<MenuEntry>,
 }

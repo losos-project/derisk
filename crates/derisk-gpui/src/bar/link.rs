@@ -10,6 +10,8 @@ use std::{
 use derisk_bar::{Bar, Press};
 use serde_json::Value;
 
+use super::wire::Wire;
+
 /// A connection to the running session. It is shared between the polling
 /// task and the clicks, which take turns on it.
 pub struct Link {
@@ -26,18 +28,6 @@ impl Link {
             stream: Mutex::new(None),
             path: dir.unwrap_or_default().join("derisk/agent.sock"),
         }
-    }
-
-    /// The bar now, or `None` when the session cannot be reached. `tray` is
-    /// the tray generation the caller holds.
-    pub fn bar(&self, tray: Option<u64>) -> Option<Bar> {
-        let reply = self.ask(&Bar::request(tray))?;
-        serde_json::from_value(reply).ok()
-    }
-
-    /// Tells the session what the person did.
-    pub fn press(&self, press: &Press) {
-        self.ask(&press.request());
     }
 
     /// Sends one request line and returns the `result` of its reply. A
@@ -64,6 +54,17 @@ impl Link {
         let mut reply = String::new();
         (stream.read_line(&mut reply).ok()? > 0).then_some(())?;
         serde_json::from_str(&reply).ok()
+    }
+}
+
+impl Wire for Link {
+    fn bar(&self, tray: Option<u64>) -> Option<Bar> {
+        let reply = self.ask(&Bar::request(tray))?;
+        serde_json::from_value(reply).ok()
+    }
+
+    fn press(&self, press: &Press) {
+        self.ask(&press.request());
     }
 }
 
