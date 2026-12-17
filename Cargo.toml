@@ -99,9 +99,9 @@ wit-component = "0.264.0"
 # The plugins' side of the WIT, in plugins/palette/sdk and
 # plugins/widgets/sdk.
 wit-bindgen = { version = "0.64.0", default-features = false, features = ["macros", "realloc"] }
-# Signatures on plugins a person installs: pm's detached ed25519 `.sig`
-# format and trust store, so `pm sign` signs a derisk plugin too.
-pm-signing = { git = "https://github.com/losos-project/pm" }
+# Signatures on plugins a person installs: detached ed25519 `.sig` files,
+# in derisk-plugin's `signing` module.
+ring = "0.17.14"
 
 # One codegen unit and fat LTO across every crate, mcsapi included: release
 # builds are the ones that ship, so they trade build time for inlining across

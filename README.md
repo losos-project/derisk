@@ -108,8 +108,7 @@ The bundled plugins are in `plugins/palette/` and `plugins/widgets/`, one
 crate each, built by `derisk-plugin`'s build script (`rustup target add
 wasm32-unknown-unknown`).
 
-Both kinds run the way [pm](https://github.com/losos-project/pm) runs its
-own plugins: in derisk's process, with no WASI, only a one-way log (and,
+Both kinds run confined: in derisk's process, with no WASI, only a one-way log (and,
 for the palette, the built-in assistant) to call, a fuel budget per call,
 capped memory, and a fresh instance every time. A plugin's manifest names
 the parts of the desktop it may see (one that does not ask for files never
@@ -123,7 +122,8 @@ Besides the bundled ones, derisk loads plugins from
 `derisk/palette-plugins/*.wasm` and `derisk/widget-plugins/*.wasm` under
 `$XDG_DATA_DIRS` when root owns them and nobody else can write them, and
 from the same folders under `$XDG_DATA_HOME` when each carries a detached
-`.sig` (pm's format: `pm sign plugin.wasm`) from a key in
+`.sig` (`derisk-sign plugin.wasm` makes it, and trusts your key the first
+time) from a key in
 `$XDG_CONFIG_HOME/derisk/trusted/`. A plugin cannot take a name already
 loaded for its kind. The palette's interface is `derisk:palette@0.2.0`
 since the view grew the file index's matches; a plugin built against
@@ -723,7 +723,7 @@ theme's tokens, so a theme restyles them together.
 | Text Editor | `derisk-editor` | UTF-8 files up to 8 MiB, atomic saves that keep permissions, find and replace, line/column, unsaved-change prompts. |
 | System Monitor | `derisk-monitor` | CPU graph, memory, swap, load, uptime, and a sortable, filterable process table with End process, from `/proc`. |
 | Calculator | `derisk-calculator` | Expressions with precedence, `^`, `%`, functions, `pi`, `e`, `ans`, and history. |
-| Machines | `derisk-machines` | Hidden unless `machines.show` is on (Settings, System). The libvirt machines apps run in, each in its label's colour: make one from a template the OS ships (through `pm machine create`), start, shut down, force off and remove them, open the apps a machine has, choose the machine apps you launch open in (`machines.open_apps_in` in `settings.conf`; derisk's own apps stay on the host), and set pm's libvirt plugin up with your own key. |
+| Machines | `derisk-machines` | Hidden unless `machines.show` is on (Settings, System). The libvirt machines apps run in, each in its label's colour: make one from a template the OS ships (through `losos-machine create`), start, shut down, force off and remove them, open the apps a machine has, choose the machine apps you launch open in (`machines.open_apps_in` in `settings.conf`; derisk's own apps stay on the host). |
 | Store | `derisk-store` | Flathub's apps, sorted into categories and their sections from everything their AppStream data says (categories, additional categories, keywords, name and summary), searched, and installed, updated, opened and removed through flatpak: in the `flatpak` machine when libvirt has one, on the computer itself otherwise. The front page leads with the updates waiting, your apps' release notes and then the newest release notes on Flathub. |
 | Android | `derisk-android` | A person's own virtual Pixel, and its apps each opened as a window of their own (`org.derisk.android`). The Pixel itself is the OS's: LosOS's `android-app-support` downloads Google's Android Emulator and Android with Google Play, makes a Pixel 10 Pro of them, runs it as the person's user unit and opens each app on a display of the Pixel's own through scrcpy. This crate asks it for status (`android-app-support status`) and the app list. |
 
@@ -813,14 +813,14 @@ project setup, skills and previews moved here, and the editor did not.
 
 - **Chats** run Claude Code (`claude -p`, or `DERISK_AGENT_CLAUDE`) in a
   project's folders, with the project's instructions, its MCP servers, the
-  Agent's own tools (`derisk-agent mcp`: previews, pm, Nix, derisk, the
+  Agent's own tools (`derisk-agent mcp`: previews, Nix, derisk, the
   forge) and `derisk mcp`. Projects, chats, routines and artifacts are JSON
   under `$XDG_DATA_HOME/derisk-agent`.
 - **Skills**: create-skill, customize-desktop and reduce-online-fingerprint
   are compiled in and handed to each turn as a Claude Code plugin
   (`--plugin-dir`), listed as `derisk:<name>`.
 - **Project setup** asks what to build (a WASM app, a palette or overview
-  plugin, a pm recipe, ...), writes the starter files, and starts the chat
+  plugin, a Flatpak, ...), writes the starter files, and starts the chat
   with a prompt made of the answers.
 - **Previews**: an app the agent builds is a GPUI program (`preview_new`
   scaffolds one from `crates/derisk-agent/templates/app`). The Preview tab
@@ -910,7 +910,7 @@ is edited once published (`.github/release`).
 `lockfiles.yml` moves every lockfile to what its manifest allows each Monday
 at 03:00 UTC, in one commit pushed straight to the default branch, where
 CI checks it as any other push. The
-mcsapi and pm crates, which come by git, move to their repositories' newest
+mcsapi crates, which come by git, move to their repositories' newest
 weekly releases rather than their default branches, and never backwards.
 
 ## License

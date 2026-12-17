@@ -50,13 +50,6 @@ impl Agent {
         let options = [
             self.kind_option(
                 cx,
-                "A LosOS app",
-                "The agent writes a pm recipe (build.rhai) for it.",
-                setup.losos,
-                |setup, on| setup.losos = on,
-            ),
-            self.kind_option(
-                cx,
                 "A Flatpak",
                 "The agent writes a flatpak-builder manifest, installable from Bazaar.",
                 setup.flatpak,
