@@ -1,181 +1,125 @@
 //! The bar's left side: the overview and search, then the focused window's
-//! buttons and title.
+//! buttons and title, then its menus.
 
-use derisk_bar::{Drag, Focused, Press};
+use derisk_bar::{Focused, Press};
 use gpui::{
     AnyElement, Context, InteractiveElement as _, IntoElement, MouseButton, MouseDownEvent,
     ParentElement, SharedString, StatefulInteractiveElement as _, Styled, div, px,
 };
-use mcsapi_components_gpui::ui::{Icon, IconName, IconSize};
 
-use super::{Bar, menu::Owner, parts::Parts};
+use super::{Bar, look::Look, menu::Owner, parts::flat};
 
 impl Bar {
-    pub(super) fn left(&self, parts: &Parts, cx: &mut Context<Self>) -> AnyElement {
-        let mut left = div()
+    pub(super) fn left(&self, look: &Look, width: f32, cx: &mut Context<Self>) -> AnyElement {
+        let overview = flat("overview")
+            .child(self.glyphs.show("view-app-grid", 16.0, look.ink))
+            .on_click(cx.listener(|this, _, _, cx| this.press(Press::Overview, cx)));
+        // The search button wears a ring while nothing has the keyboard.
+        let ring = self.bar.focused.is_none() && !self.bar.palette;
+        let search = self.bar.search.then(|| {
+            flat("search")
+                .relative()
+                .child(self.glyphs.show("system-search", 16.0, look.ink))
+                .children(ring.then(|| {
+                    div()
+                        .absolute()
+                        .top(px(-3.0))
+                        .left(px(-3.0))
+                        .size(px(22.0))
+                        .rounded_full()
+                        .border(px(2.5))
+                        .border_color(look.accent)
+                }))
+                .on_click(cx.listener(|this, _, _, cx| this.press(Press::Search, cx)))
+        });
+        div()
             .flex_none()
+            .h_full()
             .flex()
             .items_center()
-            .gap(px(8.0))
-            .child(
-                parts
-                    .tool("overview", IconName::Blocks)
-                    .on_click(cx.listener(|this, _, _, cx| this.press(Press::Overview, cx))),
+            .gap(px(12.0))
+            .child(overview)
+            .children(search)
+            .children(
+                self.bar
+                    .focused
+                    .as_ref()
+                    .map(|focused| self.controls(focused, look, width, cx)),
             )
-            .children(self.bar.search.then(|| {
-                parts
-                    .tool("search", IconName::MagnifyingGlass)
-                    .on_click(cx.listener(|this, _, _, cx| this.press(Press::Search, cx)))
-            }));
-        if let Some(focused) = &self.bar.focused {
-            left = left.child(Self::controls(parts, focused, cx));
-        }
-        let owner = self.bar.focused.as_ref().map(|focused| focused.window);
-        let app_menu = self.bar.app_menu.clone().zip(owner).map(|(menu, window)| {
-            parts.tool("app-menu", IconName::ChevronDown).on_mouse_down(
-                MouseButton::Left,
-                cx.listener(move |this, event: &MouseDownEvent, window_, cx| {
-                    this.open_menu(
-                        Owner::Window(window),
-                        menu.entries.clone(),
-                        event.position,
-                        window_,
-                        cx,
-                    );
-                }),
-            )
-        });
-        let menus = self
-            .bar
-            .menus
-            .iter()
-            .enumerate()
-            .filter_map(|(index, menu)| {
-                let window = owner?;
-                let entries = menu.entries.clone();
-                Some(
-                    div()
-                        .id(SharedString::from(format!("menu-{index}")))
-                        .flex_none()
-                        .px(px(8.0))
-                        .h(px(26.0))
-                        .flex()
-                        .items_center()
-                        .rounded(parts.tokens.radius)
-                        .cursor_pointer()
-                        .hover({
-                            let hover = parts.tokens.hover;
-                            move |style| style.bg(hover)
-                        })
-                        .child(menu.title.clone())
-                        .on_mouse_down(
-                            MouseButton::Left,
-                            cx.listener(move |this, event: &MouseDownEvent, window_, cx| {
-                                this.open_menu(
-                                    Owner::Window(window),
-                                    entries.clone(),
-                                    event.position,
-                                    window_,
-                                    cx,
-                                );
-                            }),
-                        ),
-                )
-            });
-        left.children(app_menu)
-            .children(menus.collect::<Vec<_>>())
             .into_any_element()
     }
 
     /// Close, Minimize and Maximize, in that order, then what is shown of
-    /// the window: its icon and its title, which moves it when dragged and
-    /// maximizes it on a double click.
-    fn controls(parts: &Parts, focused: &Focused, cx: &mut Context<Self>) -> AnyElement {
+    /// the window, which moves it when dragged, opens its app's menu when
+    /// clicked and maximizes it on a double click, then its menus.
+    fn controls(
+        &self,
+        focused: &Focused,
+        look: &Look,
+        width: f32,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let window = focused.window;
-        let button = |id: &'static str, icon: IconName, press: Press, cx: &mut Context<Self>| {
-            parts
-                .tool(id, icon)
+        let button = |id: &'static str, icon: &str, press: Press, cx: &mut Context<Self>| {
+            flat(id)
+                .child(self.glyphs.show(icon, 14.0, look.ink))
                 .on_click(cx.listener(move |this, _, _, cx| this.press(press.clone(), cx)))
         };
-        let machine = focused
-            .machine
-            .as_ref()
-            .map(|machine| Parts::pill(machine.name.clone(), machine.rgb));
-        let icon = focused
-            .icon
-            .as_ref()
-            .map(|path| Icon::from_path(SharedString::from(path.clone())).size(IconSize::Small));
-        let title = div()
-            .id("title")
-            .flex_1()
-            .min_w_0()
-            .h_full()
-            .flex()
-            .items_center()
-            .gap(px(6.0))
-            .cursor_grab()
-            .children(icon)
-            .children(machine)
-            .child(
-                div()
-                    .overflow_hidden()
-                    .whitespace_nowrap()
-                    .font_weight(gpui::FontWeight::SEMIBOLD)
-                    .child(focused.title.clone()),
-            )
-            .on_mouse_down(
-                MouseButton::Left,
-                cx.listener(move |this, event: &MouseDownEvent, _, cx| {
-                    if event.click_count >= 2 {
-                        this.press(Press::Maximize { window }, cx);
-                        return;
-                    }
-                    this.dragging = true;
-                    let (x, y) = Self::whole(event.position);
-                    this.press(
-                        Press::Title {
-                            drag: Drag::Start,
-                            x,
-                            y,
-                        },
-                        cx,
-                    );
-                }),
-            );
-        div()
-            .min_w_0()
+        let buttons = div()
+            .flex_none()
             .flex()
             .items_center()
             .gap(px(4.0))
-            .child(button(
-                "close",
-                IconName::GenericClose,
-                Press::Close { window },
-                cx,
-            ))
+            .child(button("close", "window-close", Press::Close { window }, cx))
             .child(button(
                 "minimize",
-                IconName::GenericMinimize,
+                "window-minimize",
                 Press::Minimize { window },
                 cx,
             ))
             .child(button(
                 "maximize",
-                IconName::GenericMaximize,
+                "window-maximize",
                 Press::Maximize { window },
                 cx,
-            ))
-            .child(div().w(px(4.0)))
-            .child(title)
+            ));
+        let menus = self.bar.menus.iter().enumerate().map(|(index, menu)| {
+            let entries = menu.entries.clone();
+            div()
+                .id(SharedString::from(format!("menu-{index}")))
+                .flex_none()
+                .relative()
+                .ml(px(if index == 0 { 6.0 } else { 12.0 }))
+                .h(px(18.0))
+                .px(px(4.0))
+                .flex()
+                .items_center()
+                .rounded(px(2.0))
+                .bg(look.menu)
+                .cursor_pointer()
+                .hover({
+                    let hover = look.hover;
+                    move |style| style.bg(hover)
+                })
+                .child(self.spots.track(index))
+                .child(menu.title.clone())
+                .on_mouse_down(
+                    MouseButton::Left,
+                    cx.listener(move |this, _: &MouseDownEvent, window_, cx| {
+                        let at = this.spots.bounds(index);
+                        this.open_menu(Owner::Window(window), entries.clone(), at, window_, cx);
+                    }),
+                )
+        });
+        let menus = menus.collect::<Vec<_>>();
+        div()
+            .flex_none()
+            .h_full()
+            .flex()
+            .items_center()
+            .child(buttons)
+            .child(self.title(focused, look, width, cx))
+            .children(menus)
             .into_any_element()
-    }
-
-    /// A position in the window, as the whole pixels the session takes.
-    /// The panel is at the screen's top left, so they are screen positions.
-    pub(super) fn whole(position: gpui::Point<gpui::Pixels>) -> (i32, i32) {
-        (
-            f32::from(position.x).round() as i32,
-            f32::from(position.y).round() as i32,
-        )
     }
 }

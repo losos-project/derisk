@@ -71,6 +71,23 @@ pub struct Bar {
 }
 
 impl Bar {
+    /// Sets how many of the agent's answers are unseen. The agent's chip
+    /// shows them even when the agent is idle, so it is added if need be.
+    pub fn agent_unseen(&mut self, count: usize) {
+        let chip = self.chips.iter_mut().find_map(|chip| match chip {
+            Chip::Agent { unseen, .. } => Some(unseen),
+            _ => None,
+        });
+        match chip {
+            Some(unseen) => *unseen = count,
+            None if count > 0 => self.chips.push(Chip::Agent {
+                working: false,
+                unseen: count,
+            }),
+            None => {}
+        }
+    }
+
     /// The request line that asks for the bar, giving the tray generation
     /// the panel already holds so the session does not send its icons again.
     #[must_use]
@@ -97,6 +114,33 @@ mod tests {
         };
         let text = serde_json::to_string(&bar).unwrap();
         assert_eq!(serde_json::from_str::<Bar>(&text).unwrap(), bar);
+    }
+
+    #[test]
+    fn unseen_answers_show_the_agents_chip_even_when_it_is_idle() {
+        let mut bar = Bar::default();
+        bar.agent_unseen(0);
+        assert!(bar.chips.is_empty());
+        bar.agent_unseen(2);
+        assert_eq!(
+            bar.chips,
+            [Chip::Agent {
+                working: false,
+                unseen: 2
+            }]
+        );
+        bar.chips = vec![Chip::Agent {
+            working: true,
+            unseen: 0,
+        }];
+        bar.agent_unseen(1);
+        assert_eq!(
+            bar.chips,
+            [Chip::Agent {
+                working: true,
+                unseen: 1
+            }]
+        );
     }
 
     #[test]

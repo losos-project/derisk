@@ -36,6 +36,9 @@ pub enum Chip {
     Agent {
         /// Whether it is working now.
         working: bool,
+        /// How many of its answers the person has not looked at yet.
+        #[serde(default)]
+        unseen: usize,
     },
 }
 
@@ -51,8 +54,10 @@ impl Chip {
                 let noun = if *count == 1 { "service" } else { "services" };
                 format!("{count} failed {noun}")
             }
-            Self::Agent { working: true } => "derisk is working on a request".to_owned(),
-            Self::Agent { working: false } => "Agent activity: open the conversation".to_owned(),
+            Self::Agent { working: true, .. } => "derisk is working on a request".to_owned(),
+            Self::Agent { working: false, .. } => {
+                "Agent activity: open the conversation".to_owned()
+            }
         }
     }
 }
