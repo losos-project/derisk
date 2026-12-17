@@ -19,9 +19,8 @@
 //!   and folders only root can write, as an OS image installs them.
 //! - **Installed by the person** ([`Plugins::load_signed`]): the same
 //!   folders under `$XDG_DATA_HOME`, each file with a detached `.sig` from a
-//!   key in `$XDG_CONFIG_HOME/derisk/trusted/`. The signature format and
-//!   trust store are pm's (`pm-signing`), so `pm sign` signs a derisk
-//!   plugin, and the same key can be trusted in both.
+//!   key in `$XDG_CONFIG_HOME/derisk/trusted/`. `derisk-sign` makes the
+//!   signature and trusts the person's own key.
 //!
 //! A plugin may not take a name already loaded for its kind, so nothing
 //! installed later can stand in for a bundled plugin.
@@ -33,6 +32,7 @@ mod bundled {
 }
 pub mod engine;
 pub mod palette;
+mod signing;
 pub mod widget;
 mod wit;
 
@@ -43,9 +43,8 @@ use std::{
 };
 
 use miette::{IntoDiagnostic as _, Result, WrapErr as _, miette};
-use pm_signing::Signature;
-pub use pm_signing::TrustStore;
 use serde_json::Value;
+pub use signing::{Locations, Signature, SigningKey, TrustStore};
 use tracing::{debug, info, warn};
 use wasmtime::{
     Store,
@@ -438,19 +437,17 @@ fn verify(path: &Path, bytes: &[u8], trust: &TrustStore) -> Result<()> {
         .into_diagnostic()
         .wrap_err_with(|| {
             format!(
-                "it has no signature at {}; sign it with `pm sign {}` and trust the key in \
+                "it has no signature at {}; sign it with `derisk-sign {}`; it trusts the key in \
              $XDG_CONFIG_HOME/{TRUST_DIR}",
                 sig.display(),
                 path.display()
             )
         })?;
-    Signature::from_yaml(&text)?.verify(bytes, trust)
+    Signature::from_text(&text)?.verify(bytes, trust)
 }
 
 #[cfg(test)]
 mod tests {
-    use pm_signing::SigningKey;
-
     use super::*;
 
     fn no_assistant(_: &str) -> std::result::Result<Vec<String>, String> {
@@ -479,7 +476,7 @@ mod tests {
         assert!(unsigned.contains("no signature"), "{unsigned}");
 
         let key = SigningKey::load_or_create(&dir.join("key")).unwrap();
-        let signature = Signature::create(&key, web).to_yaml().unwrap();
+        let signature = Signature::create(&key, web).to_text();
         fs::write(plugins_dir.join("web.wasm.sig"), &signature).unwrap();
         let untrusted = refused(&mut plugins, &trust);
         assert!(!untrusted.contains("already loaded"), "{untrusted}");
@@ -511,7 +508,7 @@ mod tests {
             .find(|(n, _)| *n == "clock")
             .unwrap();
         fs::write(dir.join("clock.wasm"), clock).unwrap();
-        let signature = Signature::create(&key, clock).to_yaml().unwrap();
+        let signature = Signature::create(&key, clock).to_text();
         fs::write(dir.join("clock.wasm.sig"), &signature).unwrap();
 
         let mut plugins = palette::Plugins::bundled(no_assistant).unwrap();

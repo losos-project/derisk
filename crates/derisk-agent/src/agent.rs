@@ -35,9 +35,8 @@ Read cargo's errors from preview_build, fix them and build again until it runs, 
 then check it with preview_status. Log to stderr: the Agent shows its last \
 lines.
 
-LosOS is a NixOS system whose desktop is derisk and whose system manager is \
-pm. Use nix_build and nix_eval for the LosOS flake and Nix packages, pm_explain \
-and pm_build for pm build files, and derisk_state, derisk_tools and \
+LosOS is a NixOS system whose desktop is derisk. Use nix_build and nix_eval \
+for the LosOS flake and Nix packages, and derisk_state, derisk_tools and \
 derisk_dispatch, or the derisk server's tools, to see and arrange the user's \
 desktop. The derisk skills (customize-desktop, create-skill, \
 reduce-online-fingerprint) say how to restyle the desktop, write new skills \
