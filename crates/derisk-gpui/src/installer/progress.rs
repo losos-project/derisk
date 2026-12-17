@@ -1,24 +1,27 @@
 //! The install page: the steps, how far, the recovery key and the output.
 
 use derisk_installer::Step;
-use gpui::{Context, Div, FontWeight, IntoElement, ParentElement, Styled, div, px};
+use gpui::{
+    AnyElement, Context, Div, FontWeight, InteractiveElement as _, IntoElement, ParentElement,
+    StatefulInteractiveElement as _, Styled, div, px,
+};
 use mcsapi_components_gpui::{Button, ButtonVariant, Checkbox, Progress, Tokens};
 
 use super::InstallerView;
 use crate::{
     frame::Frame,
-    wizard::{busy, notice, qr, scrolling, steps},
+    wizard::{Stack, busy, notice, qr, scrolling, steps},
 };
 
 impl InstallerView {
     pub(super) fn installing_page(&mut self, cx: &mut Context<Self>) -> Div {
         let t = Tokens::get(cx);
         let install = &self.state.install;
-        let mut page = div().size_full().flex().flex_col().gap(px(8.0));
+        let mut page = Stack::new();
         if install.labels.is_empty() {
-            page = page.child(busy("Starting…"));
+            page = page.item(busy("Starting…"));
         } else if !install.showing_key() {
-            page = page.child(steps(
+            page = page.item(steps(
                 &t,
                 install.labels.iter().map(String::as_str),
                 install.current,
@@ -29,76 +32,88 @@ impl InstallerView {
             && !install.done
             && !install.failed
         {
-            page = page.child(Progress::new(fraction));
+            page = page.item(Progress::new(fraction)).space(8.0);
         }
         if let Some(message) = &install.error {
-            page = page.child(notice(&t, message.clone(), true));
+            page = page.item(notice(&t, message.clone(), true));
         }
         if install.done && !install.failed {
-            page = page.child(
-                div()
-                    .font_weight(FontWeight::BOLD)
-                    .child("Installed. Remove the installer's medium, then restart."),
-            );
+            page = page
+                .item(div().child("Installed. Remove the installer's medium, then restart."))
+                .space(8.0);
         }
+        let mut column = div().size_full().flex().flex_col().gap(px(3.0));
+        column = column.child(page.into_div());
         if install.recovery.is_some() {
-            page = page.child(self.recovery_key(cx));
+            column = column.child(self.recovery_key(cx));
         }
-        page = page.child(self.details_toggle(cx));
+        column = column.child(self.details_toggle(cx));
         if self.state.install.show_log || self.state.install.failed {
-            page = page.child(self.log(cx));
+            column = column.child(self.log(cx));
         }
         debug_assert_eq!(self.state.step, Step::Installing);
-        page
+        column
     }
 
     /// The key, its QR code, the notice and the box under them, scrolling on
     /// a screen too short for all four so the box is never out of reach and
     /// Restart never stuck.
-    fn recovery_key(&self, cx: &mut Context<Self>) -> impl IntoElement {
+    fn recovery_key(&self, cx: &mut Context<Self>) -> AnyElement {
         let t = Tokens::get(cx);
         let (mono, _) = Frame::monospace(cx);
         let Some((key, code)) = &self.state.install.recovery else {
-            return div();
+            return div().into_any_element();
         };
-        let mut body = div()
-            .flex()
-            .flex_col()
-            .gap(px(8.0))
-            .child(
+        let mut body = Stack::new()
+            .item(
                 div()
-                    .text_size(px(13.0))
-                    .font_weight(FontWeight::BOLD)
+                    .text_size(px(12.0))
+                    .font_weight(FontWeight::MEDIUM)
                     .child("Recovery key"),
             )
-            .child(
-                div()
-                    .font_family(mono)
-                    .text_size(px(16.0))
-                    .child(key.clone()),
-            );
+            .item(Self::key_lines(key, mono, t.foreground));
         if let Some(code) = code {
-            body = body.child(qr(code, 168.0));
+            body = body.item(qr(code, 200.0));
         }
         let kept = self.state.install.recovery_kept;
         body = body
-            .child(notice(
+            .item(notice(
                 &t,
                 "Write this down or scan it, and keep it apart from the computer. It unlocks the system's data without the PIN, and it is not shown again.",
                 false,
             ))
-            .child(
-                Checkbox::new("recovery-kept", kept)
-                    .label("I have kept the recovery key")
-                    .on_change(cx.listener(|this, on: &bool, _, cx| {
-                        this.state.install.recovery_kept = *on;
-                        cx.notify();
-                    })),
-            );
+            .item(
+                div().flex().child(
+                    Checkbox::new("recovery-kept", kept)
+                        .label("I have kept the recovery key")
+                        .on_change(cx.listener(|this, on: &bool, _, cx| {
+                            this.state.install.recovery_kept = *on;
+                            cx.notify();
+                        })),
+                ),
+            )
+            .space(8.0);
         div()
-            .flex_1()
+            .id("recovery-key")
+            .flex_shrink(1.0)
             .min_h(px(120.0))
-            .child(scrolling("recovery-key", body))
+            .overflow_y_scroll()
+            .child(body.into_div())
+            .into_any_element()
+    }
+
+    /// The key as egui wraps it, after a hyphen, which GPUI does not.
+    fn key_lines(key: &str, mono: gpui::SharedString, color: gpui::Hsla) -> Div {
+        let mut lines = div()
+            .flex()
+            .flex_wrap()
+            .font_family(mono)
+            .text_size(px(16.0))
+            .text_color(color);
+        for part in key.split_inclusive('-') {
+            lines = lines.child(part.to_owned());
+        }
+        lines
     }
 
     fn details_toggle(&self, cx: &mut Context<Self>) -> Div {
@@ -107,7 +122,7 @@ impl InstallerView {
         } else {
             "Show details"
         };
-        div().child(
+        div().flex().child(
             Button::new(label)
                 .id("install-details")
                 .variant(ButtonVariant::Ghost)

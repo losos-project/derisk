@@ -6,18 +6,20 @@ use gpui::{Context, Div, FontWeight, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, ButtonVariant, Checkbox, Tokens};
 
 use super::InstallerView;
-use crate::wizard::{Row, Rows, busy, notice, scrolling};
+use crate::wizard::{Row, Rows, Stack, busy, notice, scrolling};
 
 impl InstallerView {
     pub(super) fn welcome(&mut self, cx: &mut Context<Self>) -> Div {
         let t = Tokens::get(cx);
         let state = &self.state;
-        let mut page = div().flex().flex_col().gap(px(8.0)).child(format!(
-            "This installs {} onto a disk of this computer, replacing everything on it.",
-            state.name
-        ));
+        let mut page = Stack::new()
+            .item(format!(
+                "This installs {} onto a disk of this computer, replacing everything on it.",
+                state.name
+            ))
+            .space(8.0);
         if let Some(release) = &state.release {
-            page = page.child(notice(
+            page = page.item(notice(
                 &t,
                 format!(
                     "The release in {release} is checked and installed from the medium, so no network is needed."
@@ -25,7 +27,7 @@ impl InstallerView {
                 false,
             ));
         } else if let Some(source) = &state.source {
-            page = page.child(notice(
+            page = page.item(notice(
                 &t,
                 format!(
                     "The newest release is downloaded from {source} while it installs, so this needs a network."
@@ -35,10 +37,10 @@ impl InstallerView {
         }
         if state.live {
             page = page
-                .child(div().pt(px(12.0)).child(
-                    "You can try the desktop in an ephemeral session first. Nothing is written to any disk on this computer.",
-                ))
-                .child(
+                .space(12.0)
+                .item("You can try the desktop in an ephemeral session first. Nothing is written to any disk on this computer.")
+                .space(8.0)
+                .item(
                     div().flex().child(
                         Button::new("Try LosOS Desktop")
                             .id("try-live")
@@ -50,18 +52,18 @@ impl InstallerView {
                 );
         }
         if state.backend_lost {
-            page = page.child(notice(
+            page = page.space(8.0).item(notice(
                 &t,
                 "The installer's backend stopped. Restart the computer to try again.",
                 true,
             ));
         }
-        scrolling("welcome", page)
+        scrolling("welcome", page.into_div())
     }
 
     pub(super) fn disk_page(&mut self, cx: &mut Context<Self>) -> Div {
         let t = Tokens::get(cx);
-        let mut page = div().size_full().flex().flex_col().gap(px(8.0));
+        let mut page = div().size_full().flex().flex_col().gap(px(3.0));
         if let Some(message) = &self.state.error {
             page = page.child(notice(&t, message.clone(), true));
         }
@@ -105,39 +107,40 @@ impl InstallerView {
     pub(super) fn pin_page(&mut self, cx: &mut Context<Self>) -> Div {
         let t = Tokens::get(cx);
         let wanted = self.state.pin.wanted;
-        let mut page = div()
-            .flex()
-            .flex_col()
-            .gap(px(8.0))
-            .child(
-                Checkbox::new("pin-wanted", wanted)
-                    .label("Ask for a PIN at startup")
-                    .on_change(cx.listener(|this, on: &bool, _, cx| {
-                        this.state.pin.wanted = *on;
-                        cx.notify();
-                    })),
+        let mut page = Stack::new()
+            .item(
+                div().flex().child(
+                    Checkbox::new("pin-wanted", wanted)
+                        .label("Ask for a PIN at startup")
+                        .on_change(cx.listener(|this, on: &bool, _, cx| {
+                            this.state.pin.wanted = *on;
+                            cx.notify();
+                        })),
+                ),
             )
-            .child(
+            .space(4.0)
+            .item(
                 div().text_color(t.muted_foreground).child(
                     "The system's data is encrypted, and this computer's security chip unlocks it only once the PIN is typed. Someone who takes the computer or its disk cannot read it without the PIN. Each person's own files are encrypted with their password either way.",
                 ),
-            );
+            )
+            .space(12.0);
         if wanted {
             page = page
-                .child(div().pt(px(8.0)).child(self.pin.element(&t)))
-                .child(self.pin_again.element(&t));
+                .item(self.pin.element(&t))
+                .item(self.pin_again.element(&t));
             if !self.state.pin.again.is_empty()
                 && let Some(problem) = self.state.pin.problem()
             {
-                page = page.child(notice(&t, problem, true));
+                page = page.item(notice(&t, problem, true));
             }
-            page = page.child(notice(
+            page = page.item(notice(
                 &t,
                 "A recovery key is shown once the install is done. Keep it somewhere safe: it is the only way in if the PIN is forgotten.",
                 false,
             ));
         }
-        scrolling("pin", page)
+        scrolling("pin", page.into_div())
     }
 
     pub(super) fn confirm_page(&mut self, cx: &mut Context<Self>) -> Div {
@@ -145,30 +148,27 @@ impl InstallerView {
         let Some(disk) = self.state.chosen() else {
             return div();
         };
-        let mut page = div()
-            .flex()
-            .flex_col()
-            .gap(px(8.0))
-            .child(
+        let mut page = Stack::new()
+            .item(
                 div()
                     .text_size(px(18.0))
-                    .font_weight(FontWeight::BOLD)
+                    .font_weight(FontWeight::MEDIUM)
                     .child(format!("{} ({})", disk.title(), disk.size_text())),
             )
-            .child(div().text_color(t.muted_foreground).child(disk.path.clone()))
-            .child(div().h(px(4.0)))
-            .child(notice(
+            .item(div().text_color(t.muted_foreground).child(disk.path.clone()))
+            .space(12.0)
+            .item(notice(
                 &t,
                 "Everything on this disk will be erased: every partition, every file and any other system on it.",
                 true,
             ));
         if self.state.pin.chosen().is_some() {
-            page = page.child(notice(
+            page = page.space(8.0).item(notice(
                 &t,
                 "The system's data will be encrypted, and the computer will ask for the PIN at every start.",
                 false,
             ));
         }
-        page
+        page.into_div()
     }
 }
