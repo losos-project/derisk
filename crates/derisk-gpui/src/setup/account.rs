@@ -1,11 +1,11 @@
 //! The account page: four fields, and what they say about the account.
 
 use derisk_setup::Setup;
-use gpui::{Context, Div, Entity, ParentElement, Styled, div, px};
+use gpui::{Context, Div, Entity};
 use mcsapi_components_gpui::{TextInput, Tokens};
 
 use super::SetupView;
-use crate::wizard::{Field, notice, scrolling};
+use crate::wizard::{Field, Stack, notice, scrolling};
 
 /// The account's fields.
 pub struct Fields {
@@ -61,23 +61,23 @@ impl Fields {
     /// The page.
     pub fn page(&self, state: &Setup, cx: &Context<SetupView>) -> Div {
         let t = Tokens::get(cx);
-        let mut page = div().flex().flex_col();
+        let mut page = Stack::new();
         if let Some(message) = &state.account_error {
-            page = page.child(notice(&t, message.clone(), true));
+            page = page.item(notice(&t, message.clone(), true));
         }
         page = page
-            .child(self.real_name.element(&t))
-            .child(self.user_name.element(&t))
-            .child(self.password.element(&t))
-            .child(self.confirm.element(&t));
+            .item(self.real_name.element(&t))
+            .item(self.user_name.element(&t))
+            .item(self.password.element(&t))
+            .item(self.confirm.element(&t));
         // Only once there is something to judge: an empty form is not an
         // error.
         if let Some(problem) = state.account.problem()
             && !state.account.real_name.is_empty()
             && !state.account.password.is_empty()
         {
-            page = page.child(notice(&t, problem, false)).pb(px(4.0));
+            page = page.item(notice(&t, problem, false));
         }
-        scrolling("account", page)
+        scrolling("account", page.into_div())
     }
 }

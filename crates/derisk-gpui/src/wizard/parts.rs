@@ -1,20 +1,21 @@
 //! The small pieces of a page: a notice, work in progress, the steps.
 
 use gpui::{
-    Div, ElementId, FontWeight, InteractiveElement as _, IntoElement, ParentElement, SharedString,
+    Div, ElementId, InteractiveElement as _, IntoElement, ParentElement, SharedString,
     StatefulInteractiveElement as _, Styled, div, px,
 };
 use mcsapi_components_gpui::{Alert, AlertVariant, Spinner, Tokens};
 
+use super::Stack;
+
 /// An error, or a note, under the controls.
 pub fn notice(t: &Tokens, text: impl Into<SharedString>, error: bool) -> Div {
     let text = text.into();
-    let line = if error {
+    if error {
         div().child(Alert::new(text).variant(AlertVariant::Destructive))
     } else {
         div().text_color(t.muted_foreground).child(text)
-    };
-    line.py(px(4.0))
+    }
 }
 
 /// A spinner with a line beside it, for work in progress.
@@ -22,7 +23,7 @@ pub fn busy(text: impl Into<SharedString>) -> Div {
     div()
         .flex()
         .items_center()
-        .gap(px(8.0))
+        .gap(px(6.0))
         .child(Spinner::new().size(18.0))
         .child(text.into())
 }
@@ -35,7 +36,7 @@ pub fn steps<'a>(
     current: usize,
     failed: bool,
 ) -> Div {
-    let mut list = div().flex().flex_col().gap(px(6.0));
+    let mut list = Stack::new();
     for (i, label) in labels.into_iter().enumerate() {
         let mark: gpui::AnyElement = if i == current && !failed {
             Spinner::new().size(16.0).into_any_element()
@@ -50,20 +51,24 @@ pub fn steps<'a>(
             div()
                 .w(px(16.0))
                 .text_color(color)
-                .font_weight(FontWeight::MEDIUM)
                 .child(mark)
                 .into_any_element()
         };
         let text = div().child(label.to_owned());
-        list = list.child(div().flex().items_center().gap(px(8.0)).child(mark).child(
-            if i > current {
+        let row = div()
+            .flex()
+            .items_center()
+            .min_h(px(18.0))
+            .gap(px(16.0))
+            .child(mark)
+            .child(if i > current {
                 text.text_color(t.muted_foreground)
             } else {
                 text
-            },
-        ));
+            });
+        list = list.item(row).space(6.0);
     }
-    list
+    list.into_div()
 }
 
 /// `content` in a column that scrolls when it is taller than the room.
