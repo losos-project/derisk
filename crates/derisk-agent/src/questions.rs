@@ -960,6 +960,7 @@ mod tests {
     #[test]
     fn pwa_colours_must_be_hex() {
         let mut setup = todo();
+        setup.flatpak = false;
         setup.wasm = true;
         setup.metadata.pwa_theme_color = "navy".into();
         assert!(
@@ -975,8 +976,8 @@ mod tests {
     #[test]
     fn prompt_leaves_out_kinds_not_picked() {
         let prompt = todo().prompt();
-        assert!(prompt.contains("LosOS app"));
-        assert!(!prompt.contains("Flatpak"));
+        assert!(prompt.contains("Flatpak"));
+        assert!(!prompt.contains("LosOS app"));
         assert!(!prompt.contains("WASM"));
     }
 
