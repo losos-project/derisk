@@ -57,6 +57,7 @@ impl Shown {
         let hint = self.hint.clone();
         cx.new(move |cx| {
             let mut input = TextInput::new(cx)
+                .text_size(18.0)
                 .placeholder(hint)
                 .masked(masked)
                 .with_text(text);

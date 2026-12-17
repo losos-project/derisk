@@ -9,16 +9,20 @@
 
 mod card;
 mod field;
+mod forward;
 mod network;
 mod parts;
 mod qr;
 mod report;
 mod rows;
+mod stack;
 
-pub use card::{Card, Forward};
+pub use card::Card;
 pub use field::Field;
+pub use forward::Forward;
 pub use network::NetworkView;
 pub use parts::{busy, notice, scrolling, steps};
 pub use qr::qr;
 pub use report::ReportPage;
 pub use rows::{Row, Rows};
+pub use stack::Stack;

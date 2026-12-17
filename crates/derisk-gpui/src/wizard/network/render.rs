@@ -8,7 +8,7 @@ use gpui::{
 use mcsapi_components_gpui::{Button, ButtonVariant, Spinner, Tokens};
 
 use super::NetworkView;
-use crate::wizard::{Row, Rows, busy, notice};
+use crate::wizard::{Row, Rows, Stack, busy, notice};
 
 impl NetworkView {
     /// Signal strength, 0 to 100, as one to four bars, where nmcli's own
@@ -53,31 +53,34 @@ impl NetworkView {
         cx: &mut Context<Self>,
     ) -> gpui::Div {
         let t = Tokens::get(cx);
-        let mut controls = div().flex().flex_col().pb(px(8.0));
+        let mut controls = Stack::new();
         // A network joined before is joined with the passphrase it was
         // saved with.
         if network.security.needs_passphrase() && status.saved(&network.ssid).is_none() {
             let mut field = self.passphrase.clone();
             field = field.labelled(format!("Passphrase for {}", network.name()));
-            controls = controls.child(field.element(&t));
+            controls = controls.item(field.element(&t));
         }
         let joining = status.joining.is_some();
         let snapshot = status.clone();
-        controls.child(
-            div()
-                .flex()
-                .items_center()
-                .gap(px(8.0))
-                .child(
-                    Button::new("Join")
-                        .id("wifi-join")
-                        .enabled(!joining)
-                        .on_click(cx.listener(move |this, _, _, cx| this.join(&snapshot, cx))),
-                )
-                .when_some(joining.then_some("Joining…"), |row, text| {
-                    row.child(busy(text))
-                }),
-        )
+        controls
+            .item(
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(8.0))
+                    .child(
+                        Button::new("Join")
+                            .id("wifi-join")
+                            .enabled(!joining)
+                            .on_click(cx.listener(move |this, _, _, cx| this.join(&snapshot, cx))),
+                    )
+                    .when_some(joining.then_some("Joining…"), |row, text| {
+                        row.child(busy(text))
+                    }),
+            )
+            .space(8.0)
+            .into_div()
     }
 }
 
@@ -85,10 +88,10 @@ impl Render for NetworkView {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let t = Tokens::get(cx);
         let status = self.wifi.status();
-        let mut page = div().size_full().flex().flex_col();
-        page = page.child(
+        let page = div().size_full().flex().flex_col().gap(px(3.0));
+        let mut top = Stack::new().item(
             div()
-                .font_weight(gpui::FontWeight::BOLD)
+                .font_weight(gpui::FontWeight::MEDIUM)
                 .child(Self::headline(&status)),
         );
         for port in &status.wired {
@@ -98,24 +101,25 @@ impl Render for NetworkView {
             } else {
                 t.muted_foreground
             };
-            page = page.child(div().text_size(px(13.0)).text_color(color).child(line));
+            top = top.item(div().text_size(px(12.0)).text_color(color).child(line));
         }
-        page = page.child(div().h(px(8.0)));
+        top = top.space(8.0);
         if let Some(message) = &status.message {
-            page = page
-                .child(notice(&t, message.clone(), true))
-                .child(div().h(px(8.0)));
+            top = top.item(notice(&t, message.clone(), true)).space(8.0);
         }
         if status.interface.is_none() {
-            return page.child(notice(&t, Self::without_wifi(&status), false));
+            return page.child(
+                top.item(notice(&t, Self::without_wifi(&status), false))
+                    .into_div(),
+            );
         }
         if !status.wifi_ready {
-            return page.child(busy("Starting Wi-Fi…"));
+            return page.child(top.item(busy("Starting Wi-Fi…")).into_div());
         }
         // The passphrase for the network picked, above the list so the
         // keyboard does not cover it.
         if let Some(network) = self.picked_network(&status) {
-            page = page.child(self.picked_controls(&network, &status, cx));
+            top = top.item(self.picked_controls(&network, &status, cx));
         }
         let scanning = if status.scanning {
             div().child(Spinner::new())
@@ -128,19 +132,20 @@ impl Render for NetworkView {
                     .on_click(move |_, _, _| wifi.scan()),
             )
         };
-        page = page.child(
-            div()
-                .flex()
-                .items_center()
-                .justify_between()
-                .pb(px(4.0))
-                .child(
-                    div()
-                        .font_weight(gpui::FontWeight::BOLD)
-                        .child("Wi-Fi networks"),
-                )
-                .child(scanning),
-        );
+        top = top
+            .item(
+                div()
+                    .flex()
+                    .items_center()
+                    .justify_between()
+                    .child(
+                        div()
+                            .font_weight(gpui::FontWeight::MEDIUM)
+                            .child("Wi-Fi networks"),
+                    )
+                    .child(scanning),
+            )
+            .space(4.0);
         let selected = self
             .picked
             .as_ref()
@@ -158,7 +163,7 @@ impl Render for NetworkView {
             .collect();
         let this = cx.entity().downgrade();
         let seen = status.clone();
-        page.child(
+        page.child(top.into_div()).child(
             Rows::new("wifi", rows, selected, &self.scroll)
                 .on_pick(move |index, _, cx| {
                     let _ = this.update(cx, |this, cx| this.pick(index, &seen, cx));
