@@ -2,44 +2,16 @@
 
 use gpui::{
     App, ClickEvent, Div, FontWeight, IntoElement, ParentElement, Styled, Window, div,
-    prelude::FluentBuilder as _, px,
+    prelude::FluentBuilder as _, px, relative,
 };
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Tokens};
 
-use crate::{frame::Frame, login::Wallpaper, theme::DesktopTheme};
-
-type Handler = Box<dyn Fn(&ClickEvent, &mut Window, &mut App)>;
-
-/// The forward button: Next, Install, Restart.
-pub struct Forward {
-    label: String,
-    enabled: bool,
-    destructive: bool,
-    on_click: Handler,
-}
-
-impl Forward {
-    /// A button called `label` that runs `on_click`.
-    pub fn new(
-        label: impl Into<String>,
-        enabled: bool,
-        on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,
-    ) -> Self {
-        Self {
-            label: label.into(),
-            enabled,
-            destructive: false,
-            on_click: Box::new(on_click),
-        }
-    }
-
-    /// Draws it in the destructive colour, for what cannot be undone.
-    #[must_use]
-    pub fn destructive(mut self, destructive: bool) -> Self {
-        self.destructive = destructive;
-        self
-    }
-}
+use super::forward::{Forward, Handler};
+use crate::{
+    frame::Frame,
+    login::{LoginLook, Wallpaper},
+    theme::DesktopTheme,
+};
 
 /// One page: what the header and footer say, and the body between them.
 #[must_use = "turn it into an element with `element`"]
@@ -91,7 +63,11 @@ impl Card {
         let t = Tokens::get(cx);
         let size = window.viewport_size();
         let phone = size.width.min(size.height) < px(600.0);
-        let screen = Frame::root(cx).relative().items_center().justify_center();
+        let screen = Frame::root(cx)
+            .relative()
+            .items_center()
+            .justify_center()
+            .line_height(relative(LoginLook::LEADING));
         let screen = match cx.try_global::<DesktopTheme>() {
             Some(theme) => screen.child(Wallpaper::element(&theme.0)),
             None => screen,
@@ -100,7 +76,7 @@ impl Card {
             .flex()
             .flex_col()
             .bg(t.card)
-            .p(px(if phone { 16.0 } else { 32.0 }))
+            .p(px(if phone { 16.0 } else { 31.0 }))
             .when(phone, |card| card.size_full())
             .when(!phone, |card| {
                 card.w(px(Self::WIDTH))
@@ -127,16 +103,19 @@ impl Card {
     }
 
     fn header(&self, t: &Tokens, phone: bool) -> Div {
-        let mut header = div().flex().flex_col().pb(px(20.0));
+        let mut header = div().flex().flex_col().pb(px(20.0 + 3.0));
         if let Some((index, count)) = self.dots {
-            let mut dots = div().flex().gap(px(4.0)).pb(px(16.0));
+            let mut dots = div().flex().pb(px(16.0 + 3.0));
             for i in 0..count {
+                // Each dot has a 20-wide slot, the current one a longer dot.
                 dots = dots.child(
-                    div()
-                        .h(px(8.0))
-                        .w(px(if i == index { 16.0 } else { 8.0 }))
-                        .rounded_full()
-                        .bg(if i <= index { t.primary } else { t.muted }),
+                    div().w(px(20.0)).child(
+                        div()
+                            .h(px(8.0))
+                            .w(px(if i == index { 16.0 } else { 8.0 }))
+                            .rounded_full()
+                            .bg(if i <= index { t.primary } else { t.muted }),
+                    ),
                 );
             }
             header = header.child(dots);
@@ -145,12 +124,12 @@ impl Card {
             .child(
                 div()
                     .text_size(px(if phone { 24.0 } else { 28.0 }))
-                    .font_weight(FontWeight::BOLD)
+                    .font_weight(FontWeight::MEDIUM)
                     .child(self.title.clone()),
             )
             .child(
                 div()
-                    .pt(px(4.0))
+                    .pt(px(4.0 + 3.0))
                     .text_color(t.muted_foreground)
                     .child(self.subtitle.clone()),
             )

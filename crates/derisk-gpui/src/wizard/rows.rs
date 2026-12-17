@@ -92,13 +92,22 @@ impl Rows {
         })
         .track_scroll(&scroll)
         .size_full();
+        // The frame is drawn over the rows, as egui strokes it, so they start
+        // at its edge.
         div()
+            .relative()
             .flex_1()
             .min_h(px(120.0))
-            .border_1()
-            .border_color(t.border)
-            .rounded(t.radius)
+            .pt(px(1.0))
             .child(list)
+            .child(
+                div()
+                    .absolute()
+                    .size_full()
+                    .border_1()
+                    .border_color(t.border)
+                    .rounded(t.radius),
+            )
     }
 
     fn row(
@@ -111,12 +120,8 @@ impl Rows {
     ) -> AnyElement {
         let on_pick = on_pick.clone();
         let hover = t.hover;
-        div()
-            .id(ElementId::NamedInteger(id.clone(), index as u64))
-            .w_full()
-            .h(px(Self::HEIGHT))
-            .mx(px(4.0))
-            .my(px(2.0))
+        let inner = div()
+            .size_full()
             .px(px(12.0))
             .flex()
             .items_center()
@@ -128,14 +133,21 @@ impl Rows {
                     .border_color(t.primary)
             })
             .when(!selected, |row| row.hover(move |row| row.bg(hover)))
-            .on_click(move |_, window, cx| on_pick(index, window, cx))
             .child(div().child(item.title.clone()))
             .child(
                 div()
-                    .text_size(px(13.0))
+                    .text_size(px(12.0))
                     .text_color(t.muted_foreground)
                     .child(item.detail.clone()),
-            )
+            );
+        div()
+            .id(ElementId::NamedInteger(id.clone(), index as u64))
+            .w_full()
+            .h(px(Self::HEIGHT))
+            .px(px(4.0))
+            .py(px(2.0))
+            .on_click(move |_, window, cx| on_pick(index, window, cx))
+            .child(inner)
             .into_any_element()
     }
 }

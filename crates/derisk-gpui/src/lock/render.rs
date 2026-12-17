@@ -40,14 +40,16 @@ impl LockView {
             .items_center()
             .child(LoginLook::who(self.user.clone()))
             .child(
-                div()
-                    .w_full()
-                    .child(Input::new(&self.field).width(LoginLook::column_width())),
+                div().w_full().child(
+                    Input::new(&self.field)
+                        .padding(10.0, 7.0)
+                        .width(LoginLook::column_width()),
+                ),
             )
             .child(LoginLook::status(cx, text.to_owned(), error));
         if self.switch {
             column = column.child(
-                div().pt(px(16.0)).child(
+                div().pt(px(16.0 + 3.0)).child(
                     Button::new("Switch user")
                         .id("switch-user")
                         .variant(ButtonVariant::Secondary)
