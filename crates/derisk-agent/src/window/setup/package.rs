@@ -68,10 +68,6 @@ impl Agent {
             self.text_row(cx, "Homepage", SetupField::Homepage, 480.0),
             self.text_row(cx, "Folder", SetupField::Folder, 480.0),
         ];
-        if setup.losos {
-            rows.push(Nav::subtitle(cx, "pm").into_any_element());
-            rows.push(self.text_row(cx, "Dependencies", SetupField::PmDependencies, 480.0));
-        }
         if setup.flatpak {
             rows.extend(self.flatpak_rows(cx));
         }

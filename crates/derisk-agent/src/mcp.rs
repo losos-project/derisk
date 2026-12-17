@@ -59,7 +59,7 @@ fn handle(context: &ToolContext, line: &str) -> Option<Value> {
             "protocolVersion": params["protocolVersion"].as_str().unwrap_or(PROTOCOL_VERSION),
             "capabilities": {"tools": {}},
             "serverInfo": {"name": "derisk-agent", "version": env!("CARGO_PKG_VERSION")},
-            "instructions": "The Agent's desktop tools: build and run apps, and use pm, Nix, derisk and the forge.",
+            "instructions": "The Agent's desktop tools: build and run apps, and use Nix, derisk and the forge.",
         }),
         "ping" => json!({}),
         "tools/list" => json!({"tools": tools::definitions()}),
@@ -388,7 +388,7 @@ mod tests {
             .iter()
             .map(|tool| tool["name"].as_str().expect("name").to_owned())
             .collect();
-        for expected in ["preview_build", "pm_build", "derisk_dispatch", "nix_build"] {
+        for expected in ["preview_build", "derisk_dispatch", "nix_build"] {
             assert!(
                 names.iter().any(|name| name == expected),
                 "{expected} listed"

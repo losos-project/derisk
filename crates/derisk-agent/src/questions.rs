@@ -12,8 +12,6 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
 pub struct AppSetup {
-    /// A LosOS app: one pm recipe, `build.rhai`.
-    pub losos: bool,
     pub flatpak: bool,
     pub wasm: bool,
     /// A plugin for derisk's command palette, from [`PluginTemplate::Palette`].
@@ -29,8 +27,7 @@ pub struct AppSetup {
 impl Default for AppSetup {
     fn default() -> Self {
         Self {
-            losos: true,
-            flatpak: false,
+            flatpak: true,
             wasm: false,
             palette_plugin: false,
             widget_plugin: false,
@@ -232,7 +229,7 @@ pub const PWA_MANIFEST: &str = "manifest.webmanifest";
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
 pub struct Metadata {
-    /// The package name every format shares: cargo, pm and the WASM component.
+    /// The package name every format shares: cargo and the WASM component.
     pub name: String,
     pub display_name: String,
     pub summary: String,
@@ -241,8 +238,6 @@ pub struct Metadata {
     pub homepage: String,
     /// Where the app's source goes; empty means `~/src/<name>`.
     pub folder: String,
-    /// pm packages the recipe depends on, comma separated.
-    pub pm_dependencies: String,
     pub flatpak_id: String,
     pub flatpak_runtime: FlatpakRuntime,
     pub flatpak_runtime_version: String,
@@ -270,7 +265,6 @@ impl Default for Metadata {
             license: "AGPL-3.0-or-later".into(),
             homepage: String::new(),
             folder: String::new(),
-            pm_dependencies: String::new(),
             flatpak_id: String::new(),
             flatpak_runtime: FlatpakRuntime::Freedesktop,
             flatpak_runtime_version: FlatpakRuntime::Freedesktop.default_version().into(),
@@ -419,7 +413,7 @@ impl AppSetup {
     /// The first thing wrong with the answers up to and including `step`, said
     /// so the user knows what to change.
     pub fn problem(&self, step: usize) -> Option<String> {
-        if !self.losos && !self.flatpak && !self.wasm && self.plugins().next().is_none() {
+        if !self.flatpak && !self.wasm && self.plugins().next().is_none() {
             return Some("Pick at least one kind of app.".into());
         }
         if step < 1 {
@@ -572,9 +566,6 @@ impl AppSetup {
     /// What every later chat in the project is told about the app.
     pub fn instructions(&self) -> String {
         let mut kinds = Vec::new();
-        if self.losos {
-            kinds.push("a LosOS app with a pm recipe".to_owned());
-        }
         if self.flatpak {
             kinds.push(format!("a Flatpak ({})", self.metadata.flatpak_id.trim()));
         }
@@ -691,32 +682,6 @@ impl AppSetup {
         prompt.push('\n');
 
         prompt.push_str("## Packaging\n\n");
-        if self.losos {
-            let dependencies: Vec<String> = metadata
-                .pm_dependencies
-                .split(',')
-                .map(str::trim)
-                .filter(|dependency| !dependency.is_empty())
-                .map(|dependency| format!("\"{dependency}\""))
-                .collect();
-            prompt.push_str(&format!(
-                "- **LosOS app.** Write a pm recipe, `build.rhai`, in the app's folder. Recipes \
-                 are Rhai scripts that call `package(#{{ ... }})` once:\n\n\
-                 ```rhai\n\
-                 package(#{{\n    name: \"{name}\",\n    version: \"{version}\",\n    \
-                 dependencies: [{}],\n    steps: [\n        \
-                 step(Build, \"compile\", [/* compile the app */]),\n        \
-                 step(Install, \"stage\", [/* install under /dest/usr */]),\n    ],\n}});\n\
-                 ```\n\n  \
-                 A dependency is the path of the other package's `build.rhai`, so find where \
-                 each one's recipe lives. The `Install` step puts the app under `/dest/usr` \
-                 (`usr/bin/{name}`, plus a `.desktop` file and icon under `usr/share`). pm runs \
-                 each step in a jail with no shell, `/nix/store` read-only and network only for \
-                 recipes that need it, so add `--offline` wherever a step can work without it. \
-                 Check the recipe with `pm_explain`, then build it with `pm_build`.\n",
-                dependencies.join(", "),
-            ));
-        }
         if self.flatpak {
             let runtime = metadata.flatpak_runtime;
             let id = metadata.flatpak_id.trim();
@@ -788,8 +753,7 @@ impl AppSetup {
                  (`cargo install wasm-tools` if it is missing). Never build it for \
                  `wasm32-wasip2`: derisk gives plugins no WASI and refuses one that imports \
                  it. To install it, copy `{name}.wasm` to `~/.local/share/{}/`, sign it there \
-                 with `pm sign`, and trust the key once with `pm trust {name}.wasm.sig \
-                 --trust-dir ~/.config/derisk/trusted`; derisk loads it the next time the \
+                 with `derisk-sign {name}.wasm`, which trusts the key the first time; derisk loads it the next time the \
                  session starts.\n",
                 capitalized(plugin.name()),
                 plugin.wit(),
@@ -811,7 +775,7 @@ fn is_hex_color(text: &str) -> bool {
         .is_some_and(|hex| hex.len() == 6 && hex.chars().all(|c| c.is_ascii_hexdigit()))
 }
 
-/// Dotted numbers such as `0.1.0`, the versions pm, cargo and Flatpak all accept.
+/// Dotted numbers such as `0.1.0`, the versions cargo and Flatpak all accept.
 fn is_version(version: &str) -> bool {
     version
         .trim()
@@ -900,7 +864,7 @@ mod tests {
     #[test]
     fn each_step_names_what_is_missing() {
         let mut setup = AppSetup {
-            losos: false,
+            flatpak: false,
             ..AppSetup::default()
         };
         assert!(setup.problem(0).is_some());
@@ -959,15 +923,11 @@ mod tests {
         setup.wasm = true;
         setup.metadata.flatpak_id = "org.example.TodoApp".into();
         setup.metadata.flatpak_network = true;
-        setup.metadata.pm_dependencies = "ripgrep, fd".into();
         setup.metadata.summary = "Keeps track of things".into();
         let prompt = setup.prompt();
         assert!(prompt.contains("Build a new app, Todo App, in /tmp/todo-app."));
         assert!(prompt.contains("A todo list."));
         assert!(prompt.contains("Write it in Rust."));
-        assert!(prompt.contains("`build.rhai`"));
-        assert!(prompt.contains("version: \"0.1.0\""));
-        assert!(prompt.contains("dependencies: [\"ripgrep\", \"fd\"]"));
         assert!(prompt.contains("`org.example.TodoApp.yml`"));
         assert!(prompt.contains("`--share=network`"));
         assert!(!prompt.contains("--filesystem=home"));
@@ -1000,6 +960,7 @@ mod tests {
     #[test]
     fn pwa_colours_must_be_hex() {
         let mut setup = todo();
+        setup.flatpak = false;
         setup.wasm = true;
         setup.metadata.pwa_theme_color = "navy".into();
         assert!(
@@ -1015,8 +976,8 @@ mod tests {
     #[test]
     fn prompt_leaves_out_kinds_not_picked() {
         let prompt = todo().prompt();
-        assert!(prompt.contains("LosOS app"));
-        assert!(!prompt.contains("Flatpak"));
+        assert!(prompt.contains("Flatpak"));
+        assert!(!prompt.contains("LosOS app"));
         assert!(!prompt.contains("WASM"));
     }
 
@@ -1040,14 +1001,14 @@ mod tests {
         assert_eq!(
             setup.instructions(),
             "This project builds Todo App (package `todo-app`), in /tmp/todo-app, written in \
-             Rust. It ships as a LosOS app with a pm recipe and a Flatpak (org.example.TodoApp)."
+             Rust. It ships as a Flatpak (org.example.TodoApp)."
         );
     }
 
     #[test]
     fn a_plugin_is_enough_and_needs_rust_and_a_short_name() {
         let mut setup = AppSetup {
-            losos: false,
+            flatpak: false,
             ..todo()
         };
         assert!(setup.problem(0).is_some());
@@ -1120,7 +1081,7 @@ mod tests {
     #[test]
     fn old_projects_without_a_setup_still_load() -> miette::Result<()> {
         let setup: AppSetup = serde_json::from_str(r#"{"flatpak": true}"#).into_diagnostic()?;
-        assert!(setup.losos && setup.flatpak);
+        assert!(setup.flatpak);
         assert_eq!(setup.metadata.version, "0.1.0");
         Ok(())
     }

@@ -1,6 +1,6 @@
 [package]
 name = "derisk-machines"
-description = "The libvirt machines pm creates, as derisk shows and drives them, and the Machines app"
+description = "The libvirt machines losos-machine creates, as derisk shows and drives them, and the Machines app"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

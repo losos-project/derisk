@@ -1,5 +1,5 @@
 //! The tools the Agent gives its agents over MCP: build an app and run it from
-//! the Agent's preview tab, and reach the rest of the desktop — pm, derisk, Nix and the
+//! the Agent's preview tab, and reach the rest of the desktop — derisk, Nix and the
 //! forge — the way a person at this desktop would.
 
 // `derisk-agent mcp` is its own process with no UI thread; blocking on a child here is
@@ -70,16 +70,6 @@ pub fn definitions() -> Value {
             "inputSchema": {"type": "object", "required": ["path", "title"], "properties": {
                 "path": {"type": "string"}, "title": {"type": "string"}
             }}
-        },
-        {
-            "name": "pm_explain",
-            "description": "Ask pm, LosOS's system manager, which grants and fingerprints a pm build file needs, without running it.",
-            "inputSchema": {"type": "object", "required": ["build_file"], "properties": {"build_file": {"type": "string"}}}
-        },
-        {
-            "name": "pm_build",
-            "description": "Build a pm build file into a signed .cpkg in pm's sandbox. Network is granted per build file; a step that passes --offline gets none.",
-            "inputSchema": {"type": "object", "required": ["build_file"], "properties": {"build_file": {"type": "string"}}}
         },
         {
             "name": "nix_build",
@@ -160,16 +150,6 @@ fn run(context: &ToolContext, name: &str, arguments: &Value) -> Result<String> {
             control(&json!({"method": "store_changed"})).ok();
             Ok(format!("saved artifact {}", artifact.title))
         }
-        "pm_explain" => command_output(
-            Command::new("pm")
-                .arg("explain")
-                .arg(required("build_file")?),
-            "pm",
-        ),
-        "pm_build" => command_output(
-            Command::new("pm").arg("build").arg(required("build_file")?),
-            "pm",
-        ),
         "nix_build" => command_output(
             Command::new("nix")
                 .args([

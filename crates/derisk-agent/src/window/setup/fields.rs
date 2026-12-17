@@ -15,7 +15,6 @@ pub(in crate::window) enum SetupField {
     License,
     Homepage,
     Folder,
-    PmDependencies,
     FlatpakId,
     RuntimeVersion,
     PwaShortName,
@@ -27,7 +26,7 @@ pub(in crate::window) enum SetupField {
 }
 
 impl SetupField {
-    pub(in crate::window) const ALL: [Self; 16] = [
+    pub(in crate::window) const ALL: [Self; 15] = [
         Self::Name,
         Self::DisplayName,
         Self::Summary,
@@ -35,7 +34,6 @@ impl SetupField {
         Self::License,
         Self::Homepage,
         Self::Folder,
-        Self::PmDependencies,
         Self::FlatpakId,
         Self::RuntimeVersion,
         Self::PwaShortName,
@@ -54,7 +52,6 @@ impl SetupField {
             Self::License => "SPDX expression",
             Self::Homepage => "https://…",
             Self::Folder => "Where the app's folder goes",
-            Self::PmDependencies => "pm packages, comma separated",
             Self::FlatpakId => "org.example.TodoApp",
             Self::PwaShortName => "Todo",
             Self::Description => "A todo list with due dates, filtered by done, today and overdue…",
@@ -76,7 +73,6 @@ impl SetupField {
             Self::License => &metadata.license,
             Self::Homepage => &metadata.homepage,
             Self::Folder => &metadata.folder,
-            Self::PmDependencies => &metadata.pm_dependencies,
             Self::FlatpakId => &metadata.flatpak_id,
             Self::RuntimeVersion => &metadata.flatpak_runtime_version,
             Self::PwaShortName => &metadata.pwa_short_name,
@@ -98,7 +94,6 @@ impl SetupField {
             Self::License => metadata.license = text,
             Self::Homepage => metadata.homepage = text,
             Self::Folder => metadata.folder = text,
-            Self::PmDependencies => metadata.pm_dependencies = text,
             Self::FlatpakId => metadata.flatpak_id = text,
             Self::RuntimeVersion => metadata.flatpak_runtime_version = text,
             Self::PwaShortName => metadata.pwa_short_name = text,
