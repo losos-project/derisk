@@ -8,10 +8,7 @@ use mcsapi_compositor::{
 
 use crate::host::Session;
 
-use super::{
-    HEIGHT, SEARCH,
-    input::{Placed, Pointer, Tell},
-};
+use super::input::{Placed, Pointer, Tell};
 
 impl Session {
     /// Keeps what the bar app drew, to paint it.
@@ -23,7 +20,10 @@ impl Session {
         let mut placed: Vec<Placed> = Vec::new();
         for picture in windows {
             let origin = match picture.popup {
-                None => pos2(0.0, 0.0),
+                None => self
+                    .ui
+                    .gpui_bar_picture()
+                    .map_or(pos2(0.0, 0.0), |(rect, _)| rect.min),
                 Some(popup) => {
                     let Some(parent) = placed.iter().find(|w| w.window == popup.parent) else {
                         continue;
@@ -54,20 +54,28 @@ impl Session {
             self.bar.reserved = active;
             self.apply_output();
         }
-        self.ui.set_gpui_search(active.then_some(SEARCH));
+        let strip = Rect::from_min_size(
+            pos2(0.0, 0.0),
+            egui::vec2(self.output.0 as f32, self.bar_height() as f32),
+        );
+        self.ui.set_gpui_bar(active.then_some(strip));
         if !active {
             self.bar.placed.clear();
             return;
         }
         let held = self.bar.feed.tray_generation();
-        self.bar.feed.store(self.shell.bar(Some(held)));
+        let mut bar = self.shell.bar(Some(held));
+        bar.agent_unseen(self.ui.agent_unseen(&self.shell));
+        self.bar.feed.store(bar);
         self.bar_resize(ui.ctx().pixels_per_point());
-        for placed in &self.bar.placed {
+        let tint = self.ui.gpui_bar_picture().map(|(_, tint)| tint);
+        for (index, placed) in self.bar.placed.iter().enumerate() {
             let full = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
             if let Some((_, texture)) = self.bar.textures.iter().find(|(w, _)| *w == placed.window)
             {
-                ui.painter()
-                    .image(*texture, placed.rect, full, egui::Color32::WHITE);
+                // The bar's own window fades with the bar; its menus do not.
+                let tint = tint.filter(|_| index == 0).unwrap_or(egui::Color32::WHITE);
+                ui.painter().image(*texture, placed.rect, full, tint);
             }
         }
         let pointer = ui.input(Self::bar_pointer);
@@ -84,7 +92,7 @@ impl Session {
 
     /// Makes the bar's window as wide as the output, at its scale.
     fn bar_resize(&mut self, scale: f32) {
-        let key = (self.output.0, scale.to_bits());
+        let key = (self.output.0, self.bar_height(), scale.to_bits());
         let (Some(handle), Some(root)) = (&self.bar.handle, self.bar.placed.first()) else {
             return;
         };
@@ -93,7 +101,7 @@ impl Session {
             handle.send(Request::Resize {
                 window: root.window,
                 width: self.output.0 as f32,
-                height: HEIGHT,
+                height: self.bar_height() as f32,
                 scale,
             });
         }
