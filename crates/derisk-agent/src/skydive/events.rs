@@ -1,0 +1,68 @@
+//! Asynchronous Skydive IPC event types and screenshot frames.
+
+use derisk_skydive::{PromptSource, SkydiveMode};
+use serde_json::Value;
+
+/// A redacted, overlay-free desktop screenshot returned by `derisk`.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ScreenshotFrame {
+    /// Logical width in pixels.
+    pub width: u32,
+    /// Logical height in pixels.
+    pub height: u32,
+    /// Base64-encoded PNG bytes.
+    pub png_base64: String,
+}
+
+/// Asynchronous Skydive events pushed by `derisk` over the live socket.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum SkydiveEvent {
+    /// Skydive activated in `mode`.
+    Started {
+        /// Active mode.
+        mode: SkydiveMode,
+    },
+    /// Skydive halted (Double-Esc, Stop button, hotkey, or API).
+    Stopped {
+        /// Reason identifier.
+        reason: String,
+    },
+    /// User submitted a new prompt from the floating pill or voice.
+    UserPrompt {
+        /// Prompt text.
+        text: String,
+        /// Input source.
+        source: PromptSource,
+    },
+    /// User toggled Act vs. Guide mode in the floating pill.
+    ModeChanged {
+        /// New active mode.
+        mode: SkydiveMode,
+    },
+}
+
+impl SkydiveEvent {
+    /// Parses a JSON-line event pushed by `derisk`.
+    #[must_use]
+    pub fn from_json(value: &Value) -> Option<Self> {
+        match value.get("event")?.as_str()? {
+            "skydive_started" => Some(Self::Started {
+                mode: serde_json::from_value(value.get("mode")?.clone()).ok()?,
+            }),
+            "skydive_stopped" => Some(Self::Stopped {
+                reason: value.get("reason")?.as_str()?.to_owned(),
+            }),
+            "skydive_user_prompt" => Some(Self::UserPrompt {
+                text: value.get("text")?.as_str()?.to_owned(),
+                source: value
+                    .get("source")
+                    .and_then(|v| serde_json::from_value(v.clone()).ok())
+                    .unwrap_or(PromptSource::Text),
+            }),
+            "skydive_mode_changed" => Some(Self::ModeChanged {
+                mode: serde_json::from_value(value.get("mode")?.clone()).ok()?,
+            }),
+            _ => None,
+        }
+    }
+}

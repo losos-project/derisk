@@ -25,6 +25,7 @@ mod portal;
 pub mod questions;
 pub mod routines;
 pub mod skills;
+pub mod skydive;
 pub mod store;
 pub mod tools;
 pub mod window;
