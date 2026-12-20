@@ -1,0 +1,31 @@
+[package]
+name = "derisk-skydive"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Skydive annotation canvas and floating control pill overlay"
+
+[features]
+default = []
+gpui = [
+    "dep:gpui",
+    "dep:mcsapi-components-gpui",
+    "mcsapi-components-gpui/gpui",
+    "dep:tracing",
+]
+
+[dependencies]
+derisk-geom.workspace = true
+gpui = { workspace = true, optional = true }
+mcsapi-components-gpui = { workspace = true, optional = true }
+serde.workspace = true
+tracing = { workspace = true, optional = true }
+
+[dev-dependencies]
+serde_json.workspace = true
+smithay-gpui = { workspace = true, features = ["gpui"] }
+
+[[test]]
+name = "offscreen"
+required-features = ["gpui"]
+

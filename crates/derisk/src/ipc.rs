@@ -63,8 +63,13 @@
 //! [`crate::systemd::effect_argv`].
 
 mod live;
+mod skydive;
 
 pub use live::{ElementAction, InputEvent, MouseButton, TreeNode};
+pub use skydive::{
+    LiveRequest, live_request, skydive_mode_changed_event, skydive_started_event,
+    skydive_stopped_event, skydive_user_prompt_event,
+};
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -142,99 +147,6 @@ pub enum Request {
         #[serde(default)]
         tray: Option<u64>,
     },
-}
-
-/// Requests that need the compositor, answered only by a live session.
-#[derive(Clone, Debug, Deserialize)]
-#[serde(tag = "method", rename_all = "snake_case")]
-pub enum LiveRequest {
-    /// The accessibility tree of the chrome and visible windows.
-    Tree {
-        /// Only this window's part.
-        #[serde(default)]
-        window: Option<u64>,
-    },
-    /// Elements whose role and name match (case-insensitive substring of
-    /// the name, exact role).
-    Find {
-        /// Role, such as `button`, `text_input` or `check_box`.
-        #[serde(default)]
-        role: Option<String>,
-        /// Part of the name.
-        #[serde(default)]
-        name: Option<String>,
-        /// Only in this window.
-        #[serde(default)]
-        window: Option<u64>,
-    },
-    /// Perform an action on an element, as a screen reader would.
-    Act {
-        /// Element ID from `tree` or `find`.
-        element: u64,
-        /// What to do.
-        action: ElementAction,
-        /// New text for `set_value`.
-        #[serde(default)]
-        value: Option<String>,
-    },
-    /// A PNG of the whole screen, written to a private file, with its
-    /// secrets blacked out unless the person switched that off.
-    Screenshot {
-        /// Also return the PNG inline, base64-encoded.
-        #[serde(default)]
-        inline: bool,
-    },
-    /// Inject pointer and keyboard input.
-    Input {
-        /// Events, applied in order.
-        events: Vec<InputEvent>,
-    },
-    /// Publish accessibility nodes for a window drawn out of process (a
-    /// GPUI app, say), so screen readers and agents see inside it. Actions
-    /// on them arrive on this connection as `{"event":"action",...}` lines.
-    /// Registering again replaces the nodes; closing the connection drops
-    /// them.
-    RegisterTree {
-        /// The window the nodes belong to.
-        window: u64,
-        /// The nodes; those no other node lists as a child are its top.
-        nodes: Vec<TreeNode>,
-    },
-    /// Ask the person to pick one of `options`; the answer is the one they
-    /// picked, an error if they cancelled.
-    Choose {
-        /// What the choice is for.
-        #[serde(default)]
-        title: Option<String>,
-        /// What to choose from, answered as given.
-        options: Vec<String>,
-    },
-    /// Something the person did on the top bar, which the GPUI bar sends.
-    Press {
-        /// What they did.
-        press: derisk_bar::Press,
-    },
-}
-
-/// Parses a [`LiveRequest`], if `line` is one.
-pub fn live_request(line: &str) -> Option<Result<LiveRequest, String>> {
-    let method = serde_json::from_str::<Value>(line)
-        .ok()?
-        .get("method")?
-        .as_str()?
-        .to_owned();
-    const LIVE: [&str; 8] = [
-        "tree",
-        "find",
-        "act",
-        "screenshot",
-        "input",
-        "register_tree",
-        "choose",
-        "press",
-    ];
-    LIVE.contains(&method.as_str())
-        .then(|| serde_json::from_str::<LiveRequest>(line).map_err(|e| format!("bad request: {e}")))
 }
 
 /// What `tree` and `find` say about the text they return.
