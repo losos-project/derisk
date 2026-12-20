@@ -9,6 +9,7 @@ repository.workspace = true
 
 [dependencies]
 derisk-bar.workspace = true
+derisk-skydive.workspace = true
 derisk-desktop.workspace = true
 derisk-geom.workspace = true
 derisk-install.workspace = true
@@ -91,6 +92,7 @@ host = [
     "dep:derisk-apps",
     "dep:derisk-gpui",
     "derisk-gpui?/gpui",
+    "derisk-skydive/gpui",
     "mcsapi-compositor/gpui",
     "dep:libc",
     "dep:mcsapi-compositor",

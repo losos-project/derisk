@@ -1,0 +1,149 @@
+//! Root GPUI view and compositor entrypoint for the Skydive overlay.
+
+use std::sync::Arc;
+
+use gpui::{
+    App, AppContext as _, Bounds, Context, FocusHandle, Focusable, InteractiveElement, IntoElement,
+    KeyDownEvent, ParentElement, Render, Styled, Window, WindowBackgroundAppearance, WindowBounds,
+    WindowDecorations, WindowOptions, div, point, px, rgb, size,
+};
+
+use crate::{PromptSource, SkydiveAction, SkydiveUiState, Wire, canvas, pill};
+
+/// Chroma-key colour painted on the root backdrop; `smithay-gpui` turns every
+/// pixel matching pixel (0, 0) fully transparent (`[0, 0, 0, 0]`).
+const TRANSPARENT_KEY: u32 = 0x010203;
+
+/// Topmost GPUI overlay view combining the click-through annotation canvas and
+/// the floating interactive control pill.
+pub struct SkydiveOverlay {
+    wire: Arc<dyn Wire>,
+    state: SkydiveUiState,
+    draft: String,
+    focus: FocusHandle,
+}
+
+impl SkydiveOverlay {
+    fn new(wire: Arc<dyn Wire>, cx: &mut Context<Self>) -> Self {
+        let state = wire.state();
+        let poll = Arc::clone(&wire);
+        cx.spawn(async move |this, cx| {
+            loop {
+                let link = Arc::clone(&poll);
+                let fresh = cx
+                    .background_executor()
+                    .spawn(async move {
+                        link.wait();
+                        link.state()
+                    })
+                    .await;
+                if this
+                    .update(cx, |this, cx| {
+                        if this.state != fresh {
+                            this.state = fresh;
+                            cx.notify();
+                        }
+                    })
+                    .is_err()
+                {
+                    return;
+                }
+            }
+        })
+        .detach();
+        Self {
+            wire,
+            state,
+            draft: String::new(),
+            focus: cx.focus_handle(),
+        }
+    }
+
+    pub(crate) fn dispatch(&self, action: SkydiveAction, cx: &mut Context<Self>) {
+        let wire = Arc::clone(&self.wire);
+        cx.background_executor()
+            .spawn(async move { wire.action(action) })
+            .detach();
+    }
+
+    fn on_key_down(&mut self, event: &KeyDownEvent, _window: &mut Window, cx: &mut Context<Self>) {
+        match event.keystroke.key.as_str() {
+            "enter" => {
+                let text = self.draft.trim().to_owned();
+                if !text.is_empty() {
+                    self.draft.clear();
+                    self.dispatch(
+                        SkydiveAction::SubmitPrompt {
+                            text,
+                            source: PromptSource::Text,
+                        },
+                        cx,
+                    );
+                    cx.notify();
+                }
+            }
+            "backspace" => {
+                if self.draft.pop().is_some() {
+                    cx.notify();
+                }
+            }
+            _ => {
+                if let Some(ch) = &event.keystroke.key_char
+                    && !event.keystroke.modifiers.control
+                    && !event.keystroke.modifiers.alt
+                    && !event.keystroke.modifiers.platform
+                {
+                    self.draft.push_str(ch);
+                    cx.notify();
+                }
+            }
+        }
+    }
+}
+
+impl Focusable for SkydiveOverlay {
+    fn focus_handle(&self, _cx: &App) -> FocusHandle {
+        self.focus.clone()
+    }
+}
+
+impl Render for SkydiveOverlay {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        let mut root = div()
+            .size_full()
+            .relative()
+            .bg(rgb(TRANSPARENT_KEY))
+            .track_focus(&self.focus)
+            .on_key_down(cx.listener(Self::on_key_down));
+
+        if self.state.active {
+            root = root.child(canvas::render(&self.state)).child(pill::render(
+                &self.state,
+                &self.draft,
+                cx,
+            ));
+        }
+        root
+    }
+}
+
+/// Entrypoint for `mcsapi_compositor::Compositor::skydive_overlay`.
+pub fn start(wire: Arc<dyn Wire>) -> impl FnOnce(&mut App) + Send + 'static {
+    move |cx: &mut App| {
+        let initial = wire.state();
+        let (w, h) = (
+            initial.output_size.0.max(320) as f32,
+            initial.output_size.1.max(200) as f32,
+        );
+        let options = WindowOptions {
+            window_bounds: Some(WindowBounds::Windowed(Bounds::new(
+                point(px(0.0), px(0.0)),
+                size(px(w), px(h)),
+            ))),
+            window_decorations: Some(WindowDecorations::Client),
+            window_background: WindowBackgroundAppearance::Transparent,
+            ..WindowOptions::default()
+        };
+        let _ = cx.open_window(options, |_, cx| cx.new(|cx| SkydiveOverlay::new(wire, cx)));
+    }
+}

@@ -1,0 +1,25 @@
+//! GPUI click-through annotation overlay and floating control pill for
+//! real-time desktop computer use.
+
+mod clamp;
+mod primitives;
+mod state;
+mod wire;
+
+#[cfg(feature = "gpui")]
+mod canvas;
+#[cfg(feature = "gpui")]
+mod pill;
+#[cfg(feature = "gpui")]
+mod shapes;
+#[cfg(feature = "gpui")]
+mod view;
+
+pub use primitives::{OverlayPrimitive, Rgba, SkydiveMode};
+pub use state::{PromptSource, SkydiveAction, SkydiveUiState};
+pub use wire::Wire;
+
+#[cfg(feature = "gpui")]
+pub use mcsapi_components_gpui::Assets;
+#[cfg(feature = "gpui")]
+pub use view::{SkydiveOverlay, start};

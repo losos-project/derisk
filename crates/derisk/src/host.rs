@@ -101,6 +101,7 @@ use crate::computer;
 mod chrome_bar;
 mod gpui;
 mod lock;
+mod skydive;
 
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
@@ -300,6 +301,7 @@ pub struct Session {
     gpui: Option<PathBuf>,
     /// The top bar GPUI draws inside the compositor.
     bar: chrome_bar::Layer,
+    skydive: skydive::Layer,
     /// The output's size, and the strips runtime panels cover in it.
     output: (i32, i32),
     reserved: Reserved,
@@ -641,6 +643,7 @@ impl Session {
             synced_icons: None,
             gpui: gpui_apps(),
             bar: chrome_bar::Layer::default(),
+            skydive: skydive::Layer::default(),
             output: (w, h),
             reserved: Reserved::default(),
             lock: LockScreen::default(),
@@ -1303,6 +1306,9 @@ impl Session {
                 action,
                 value,
             } => {
+                if !self.skydive_allows_input() {
+                    return respond(Err("synthetic input is disabled in guide mode".to_owned()));
+                }
                 self.commands.push(Command::Act {
                     element,
                     action: computer::element_action(action),
@@ -1310,18 +1316,34 @@ impl Session {
                 });
                 respond(Ok(json!({"queued": true})));
             }
-            LiveRequest::Screenshot { inline } => {
-                let request = self.capture();
+            LiveRequest::Screenshot {
+                inline,
+                exclude_overlay,
+            } => {
+                let request = self.skydive_capture(exclude_overlay);
                 self.shots.insert(request, (reply, inline));
             }
-            LiveRequest::Input { events } => match computer::inputs(&events) {
-                Ok(inputs) => {
-                    let n = inputs.len();
-                    self.commands.extend(inputs.into_iter().map(Command::Input));
-                    respond(Ok(json!({"queued": n})));
+            LiveRequest::Input { events } => {
+                if !self.skydive_allows_input() {
+                    return respond(Err("synthetic input is disabled in guide mode".to_owned()));
                 }
-                Err(e) => respond(Err(e)),
-            },
+                match computer::inputs(&events) {
+                    Ok(inputs) => {
+                        let n = inputs.len();
+                        self.commands.extend(inputs.into_iter().map(Command::Input));
+                        respond(Ok(json!({"queued": n})));
+                    }
+                    Err(e) => respond(Err(e)),
+                }
+            }
+            other @ (LiveRequest::SkydiveStart { .. }
+            | LiveRequest::SkydiveStop
+            | LiveRequest::OverlaySet { .. }
+            | LiveRequest::OverlayClear) => {
+                if let Some(value) = self.handle_skydive_live(other) {
+                    respond(Ok(value));
+                }
+            }
             LiveRequest::Choose { title, options } => {
                 if options.is_empty() {
                     return respond(Err("nothing to choose from".to_owned()));
@@ -1390,22 +1412,6 @@ impl Session {
             info!("action failed: {e}");
         }
         self.palette_opened();
-    }
-
-    /// Asks for a capture of the screen and returns its request number.
-    /// When screenshots are redacted the accessibility tree is asked for
-    /// first, in the same frame, for where the password fields are.
-    fn capture(&mut self) -> u64 {
-        if self.settings.current().privacy.redact_screenshots {
-            self.requests += 1;
-            let tree = self.requests;
-            self.commands.push(Command::Describe(tree));
-            self.redact_trees.insert(tree, tree + 1);
-            self.redact_hints.insert(tree + 1, Vec::new());
-        }
-        self.requests += 1;
-        self.commands.push(Command::Capture(self.requests));
-        self.requests
     }
 
     /// Tells the person where each screenshot they took landed.
@@ -2758,6 +2764,12 @@ impl compositor::Shell for Session {
         let _ = reply.send(json!({"ok": true, "result": result}).to_string());
     }
 
+    fn skydive_started(&mut self) {
+        self.on_skydive_started();
+    }
+    fn skydive_stopped(&mut self, reason: mcsapi_compositor::StopReason) {
+        self.on_skydive_stopped(reason);
+    }
     fn captured(&mut self, request: u64, frame: std::result::Result<Capture, String>) {
         // Hints are in logical coordinates, the capture in pixels.
         let scale = match (&frame, self.output.0) {
@@ -3053,11 +3065,20 @@ pub fn run(options: Options) -> Result {
     };
     let (w, h) = options.size;
     let bar = session.bar.app();
+    let skydive_app = session.skydive.app();
+    let skydive_mods = mcsapi_compositor::Modifiers {
+        logo: true,
+        shift: true,
+        ctrl: false,
+        alt: false,
+    };
     let mut compositor = Compositor::new(session)
         .title("derisk")
         .size(w, h)
         .apps(apps)
-        .gpui(bar);
+        .gpui(bar)
+        .skydive_overlay(skydive_app)
+        .skydive_hotkey(mcsapi_compositor::Keysym::space, skydive_mods);
     // The processor draws unless the person asked for the graphics card in
     // Settings (Power), or the environment's `MCSAPI_RENDERER` says so.
     if gpu_rendering() {
@@ -3067,6 +3088,7 @@ pub fn run(options: Options) -> Result {
     // compositor's job channel, which would disconnect the earlier handles.
     let remote = compositor.remote();
     chrome_bar::Layer::attach(&remote);
+    skydive::Layer::attach(&remote);
     if let Some(path) = agent_socket(options.socket, remote.clone())? {
         info!("agent protocol on {}", path.display());
     }
