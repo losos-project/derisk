@@ -14,7 +14,7 @@
 
 use std::{cell::RefCell, collections::HashMap, sync::Arc};
 
-use derisk_settings::{BarPosition, Group, Shortcut, Shortcuts};
+use derisk_settings::{BarPosition, Shortcut, Shortcuts};
 use egui::{
     Align, Align2, Color32, FontId, Id, Key, Layout, Modifiers, Order, Painter, Pos2, Rect,
     RichText, Sense, Stroke, StrokeKind, TextureHandle, TextureId, TextureOptions, Ui, UiBuilder,
@@ -39,7 +39,7 @@ use crate::{
     overview::{Battery, OverviewLayout, fit, grid, miniature, row},
     prompt::Prompt,
     shell::{DropTarget, Shell, WindowPlacement},
-    tutorial,
+    tutorial::Target,
     widgets::Board,
 };
 use derisk_plugin::widget::{Card, Emphasis, Inline, Part, Text, Tone};
@@ -241,48 +241,6 @@ fn card<R>(ui: &mut Ui, theme: &Theme, add: impl FnOnce(&mut Ui) -> R) -> R {
         .inner
 }
 
-/// The keys that may follow a multi-key shortcut's first chords, in a card
-/// at the bottom of the screen, as Emacs' which-key and Zed show them.
-fn key_hint(ui: &Ui, theme: &Theme, shell: &Shell, hint: &KeyHint) {
-    let output = to_rect(shell.output());
-    let muted = theme.foreground.gamma_multiply(0.6);
-    egui::Area::new(Id::new("derisk-key-hint"))
-        .order(Order::Tooltip)
-        .interactable(false)
-        .anchor(Align2::CENTER_BOTTOM, vec2(0.0, -(output.height() * 0.08)))
-        .show(ui.ctx(), |ui| {
-            ui.set_max_width(320.0);
-            card(ui, theme, |ui| {
-                ui.horizontal(|ui| {
-                    ui.label(RichText::new(&hint.typed).monospace().strong());
-                    ui.label(RichText::new("then").color(muted));
-                });
-                ui.add_space(4.0);
-                for (keys, label) in &hint.next {
-                    key_row(ui, theme, 96.0, keys, label);
-                }
-                ui.add_space(4.0);
-                ui.label(RichText::new("Esc to cancel").small().color(muted));
-            });
-        });
-}
-
-/// One shortcut in a list: its keys in a column of `width`, then what
-/// they do.
-fn key_row(ui: &mut Ui, theme: &Theme, width: f32, keys: &str, label: &str) {
-    ui.horizontal(|ui| {
-        ui.allocate_ui_with_layout(
-            vec2(width, 18.0),
-            Layout::left_to_right(Align::Center),
-            |ui| {
-                ui.set_min_width(width);
-                ui.label(RichText::new(keys).monospace().color(theme.accent));
-            },
-        );
-        ui.label(label);
-    });
-}
-
 /// What every window on screen shows, for the overview's cards to draw
 /// instead of an icon. The compositor host hands it over each frame the
 /// overview is open (mcsapi-compositor's `WindowPictures`).
@@ -291,15 +249,6 @@ pub struct WindowPictures {
     pub texture: TextureId,
     /// Where an area of the screen (logical) lies in the texture.
     pub uv: Box<dyn Fn(Rect) -> Rect>,
-}
-
-/// What may follow the chords of a multi-key shortcut typed so far.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct KeyHint {
-    /// The chords pressed so far, as written in Settings.
-    pub typed: String,
-    /// Each way to go on: the keys left to press, and what they do.
-    pub next: Vec<(String, &'static str)>,
 }
 
 /// Persistent UI state for the shell chrome.
@@ -337,8 +286,6 @@ pub struct ShellUi {
     shut: bool,
     /// What the windows show, while the host provides it.
     pub window_pictures: Option<WindowPictures>,
-    /// A multi-key shortcut under way, set by the host.
-    pub key_hint: Option<KeyHint>,
     /// The shortcuts as bound, for the list Super+/ shows; set by the host.
     pub shortcuts: Shortcuts,
     /// How many times as fast as the film the chrome moves, set by the host
@@ -387,8 +334,6 @@ pub struct ShellUi {
     controls_rect: Option<Rect>,
     /// The tour's card on screen, and whether the tour showed last frame
     /// (opening it again starts from the first card).
-    tutorial_step: usize,
-    tutorial_open: bool,
     /// Move keyboard focus into the top bar next frame (Super+B).
     focus_bar: bool,
     /// Decoded app icons by theme name or path, `None` when the theme has
@@ -446,7 +391,6 @@ impl ShellUi {
             shutting: None,
             shut: false,
             window_pictures: None,
-            key_hint: None,
             shortcuts: Shortcuts::default(),
             motion_speed: 1.0,
             overview_drag: None,
@@ -471,8 +415,6 @@ impl ShellUi {
             gpui_bar: gpui_bar::GpuiBar::default(),
             overview_rect: None,
             controls_rect: None,
-            tutorial_step: 0,
-            tutorial_open: false,
             icons: RefCell::default(),
             relay: None,
             // What is focused already is ringed from the start.
@@ -836,6 +778,19 @@ impl ShellUi {
         self.search_rect
     }
 
+    /// What a step of the tour points at.
+    #[must_use]
+    pub fn tour_target(&self, target: Target) -> Option<Rect> {
+        match target {
+            Target::Nothing => return None,
+            Target::TopBar => None,
+            Target::WindowControls => self.controls_rect,
+            Target::Search => self.search_rect,
+            Target::Overview => self.overview_rect,
+        }
+        .or(self.bar_rect)
+    }
+
     /// The dot a finished request folded the palette into carries the
     /// result to the focused window, as the film's does: it waits where the
     /// palette was, flies along an arc to the window's top-left corner
@@ -913,19 +868,6 @@ impl ShellUi {
             self.grow(ui, shell);
         }
         self.top_bar(ui, shell, frame, &mut actions);
-        if shell.shortcut_help_visible() {
-            self.shortcut_help(ui, shell, &mut actions);
-        }
-        if shell.tutorial_visible() && frame.done {
-            if !self.tutorial_open {
-                self.tutorial_step = 0;
-            }
-            self.tutorial(ui, shell, &mut actions);
-        }
-        self.tutorial_open = shell.tutorial_visible();
-        if let Some(hint) = &self.key_hint {
-            key_hint(ui, &self.theme, shell, hint);
-        }
         self.on_screen_keyboard(ui, shell);
         if !frame.done {
             let painter = ui.ctx().layer_painter(egui::LayerId::new(
@@ -1022,219 +964,6 @@ impl ShellUi {
         let teal = ((pressed - 0.7) / 0.3).clamp(0.0, 1.0);
         let fill = self.theme.surface.lerp_to_gamma(self.theme.accent, teal);
         painter.rect_filled(bar, SHUT_LINE / 2.0 * pressed, fill.gamma_multiply(faded));
-    }
-
-    /// Every shortcut as bound, grouped, over a dimmed screen (Super+/).
-    /// Escape or a click outside closes it.
-    fn shortcut_help(&mut self, ui: &mut Ui, shell: &Shell, actions: &mut Vec<Action>) {
-        let screen = to_rect(shell.output());
-        let dim = ui.interact(screen, Id::new("derisk-shortcut-help-dim"), Sense::click());
-        ui.ctx()
-            .layer_painter(egui::LayerId::new(
-                Order::Foreground,
-                Id::new("derisk-shortcut-help-dim"),
-            ))
-            .rect_filled(screen, 0, Color32::from_black_alpha(120));
-        let mut close = dim.clicked();
-        let columns = if screen.width() < 900.0 { 1 } else { 2 };
-        let width = (screen.width() - 48.0).min(if columns == 1 { 460.0 } else { 860.0 });
-        let fixed = [
-            ("Super+1…9", "Go to a workspace"),
-            ("Super+Shift+1…9", "Move the window to a workspace"),
-            ("Super+Ctrl+Left / Right", "Previous or next workspace"),
-            ("Super+Ctrl+Shift+Left / Right", "Take the window along"),
-            ("Super+arrows", "Snap, maximize or minimize"),
-            ("Alt+Tab", "Switch windows"),
-            ("Alt+F4", "Close window"),
-            ("Super+B", "Move into the top bar"),
-        ];
-        egui::Area::new(Id::new("derisk-shortcut-help"))
-            .order(Order::Tooltip)
-            .anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0))
-            .show(ui.ctx(), |ui| {
-                card(ui, &self.theme, |ui| {
-                    ui.set_width(width);
-                    ui.ctx().accesskit_node_builder(ui.unique_id(), |node| {
-                        node.set_role(Role::Dialog);
-                        node.set_label("Keyboard shortcuts");
-                    });
-                    ui.horizontal(|ui| {
-                        ui.label(RichText::new("Keyboard shortcuts").size(18.0).strong());
-                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            close |= ui.button("Close").clicked();
-                        });
-                    });
-                    ui.label(
-                        RichText::new(
-                            "Keys separated by a space are pressed one after the other. \
-                             Change them in Settings, Shortcuts.",
-                        )
-                        .color(self.theme.foreground.gamma_multiply(0.6)),
-                    );
-                    ui.add_space(8.0);
-                    let theme = self.theme;
-                    let row = |ui: &mut Ui, keys: &str, label: &str| {
-                        key_row(ui, &theme, 200.0, keys, label);
-                    };
-                    egui::ScrollArea::vertical()
-                        .max_height(screen.height() - 160.0)
-                        .show(ui, |ui| {
-                            ui.columns(columns, |cols| {
-                                for (i, group) in Group::ALL.into_iter().enumerate() {
-                                    let ui = &mut cols[i * columns / Group::ALL.len()];
-                                    ui.label(RichText::new(group.label()).strong());
-                                    for (shortcut, keys) in self.shortcuts.bound() {
-                                        if shortcut.group() == group {
-                                            row(ui, &keys.to_string(), shortcut.label());
-                                        }
-                                    }
-                                    if group == Group::Windows {
-                                        for (keys, label) in fixed {
-                                            row(ui, keys, label);
-                                        }
-                                    }
-                                    ui.add_space(10.0);
-                                }
-                            });
-                        });
-                });
-            });
-        if close {
-            actions.push(Action::ShortcutHelp {
-                visible: Some(false),
-            });
-        }
-    }
-
-    /// The tour of the desktop: one card at a time, pointing at the part of
-    /// the desktop it is about with a ring, over a dimmed screen. The arrow
-    /// keys and Enter step through it; Escape or Skip ends it.
-    fn tutorial(&mut self, ui: &mut Ui, shell: &Shell, actions: &mut Vec<Action>) {
-        let steps = tutorial::STEPS;
-        self.tutorial_step = self.tutorial_step.min(steps.len() - 1);
-        let step = steps[self.tutorial_step];
-        let screen = to_rect(shell.output());
-        let target = match step.target {
-            tutorial::Target::Nothing => None,
-            tutorial::Target::TopBar => self.bar_rect,
-            tutorial::Target::WindowControls => self.controls_rect.or(self.bar_rect),
-            tutorial::Target::Search => self.search_rect.or(self.bar_rect),
-            tutorial::Target::Overview => self.overview_rect.or(self.bar_rect),
-        }
-        .map(|r| r.expand(4.0).intersect(screen));
-
-        // The screen dims around what the card is about, and a click
-        // anywhere but the card does nothing: the tour has the pointer.
-        let _ = ui.interact(screen, Id::new("derisk-tutorial-dim"), Sense::click());
-        let painter = ui.ctx().layer_painter(egui::LayerId::new(
-            Order::Foreground,
-            Id::new("derisk-tutorial-dim"),
-        ));
-        let shade = Color32::from_black_alpha(150);
-        match target {
-            Some(t) => {
-                for r in [
-                    Rect::from_x_y_ranges(screen.x_range(), screen.top()..=t.top()),
-                    Rect::from_x_y_ranges(screen.x_range(), t.bottom()..=screen.bottom()),
-                    Rect::from_x_y_ranges(screen.left()..=t.left(), t.y_range()),
-                    Rect::from_x_y_ranges(t.right()..=screen.right(), t.y_range()),
-                ] {
-                    painter.rect_filled(r, 0, shade);
-                }
-                painter.rect_stroke(
-                    t,
-                    6,
-                    Stroke::new(FOCUS_RING, self.theme.accent),
-                    StrokeKind::Outside,
-                );
-            }
-            None => {
-                painter.rect_filled(screen, 0, shade);
-            }
-        }
-
-        // The card sits below what it points at, or above a target at the
-        // bottom edge, or in the middle when it points at nothing.
-        let width = (screen.width() - 32.0).min(380.0);
-        let (anchor, offset) = match target {
-            Some(t) if t.center().y < screen.center().y => {
-                let x = t.center().x.clamp(
-                    screen.left() + 16.0 + width / 2.0,
-                    screen.right() - 16.0 - width / 2.0,
-                );
-                (
-                    Align2::CENTER_TOP,
-                    vec2(x - screen.center().x, t.bottom() + 16.0),
-                )
-            }
-            Some(t) => (
-                Align2::CENTER_BOTTOM,
-                vec2(0.0, t.top() - 16.0 - screen.bottom()),
-            ),
-            None => (Align2::CENTER_CENTER, vec2(0.0, 0.0)),
-        };
-        let last = self.tutorial_step + 1 == steps.len();
-        let (mut back, mut next, mut skip) = (false, false, false);
-        egui::Area::new(Id::new("derisk-tutorial"))
-            .order(Order::Tooltip)
-            .anchor(anchor, offset)
-            .show(ui.ctx(), |ui| {
-                // Before the card, which takes all the width it is given.
-                ui.set_max_width(width);
-                card(ui, &self.theme, |ui| {
-                    ui.ctx().accesskit_node_builder(ui.unique_id(), |node| {
-                        node.set_role(Role::Dialog);
-                        node.set_label(step.title);
-                    });
-                    ui.label(
-                        RichText::new(format!("{} of {}", self.tutorial_step + 1, steps.len()))
-                            .small()
-                            .color(self.theme.foreground.gamma_multiply(0.6)),
-                    );
-                    ui.label(RichText::new(step.title).size(18.0).strong());
-                    ui.add_space(4.0);
-                    ui.label(step.body);
-                    ui.add_space(12.0);
-                    ui.horizontal(|ui| {
-                        if !last {
-                            skip = ui.button("Skip tour").clicked();
-                        }
-                        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            let label = if last { "Done" } else { "Next" };
-                            let primary = ui.add(
-                                egui::Button::new(
-                                    RichText::new(label).color(on(self.theme.accent)),
-                                )
-                                .fill(self.theme.accent),
-                            );
-                            next = primary.clicked();
-                            if self.tutorial_step > 0 {
-                                back = ui.button("Back").clicked();
-                            }
-                        });
-                    });
-                });
-            });
-        let (forward, backward) = ui.ctx().input(|i| {
-            (
-                i.key_pressed(Key::ArrowRight) || i.key_pressed(Key::Enter),
-                i.key_pressed(Key::ArrowLeft),
-            )
-        });
-        if next || forward {
-            if last {
-                skip = true;
-            } else {
-                self.tutorial_step += 1;
-            }
-        } else if (back || backward) && self.tutorial_step > 0 {
-            self.tutorial_step -= 1;
-        }
-        if skip {
-            actions.push(Action::Tutorial {
-                visible: Some(false),
-            });
-        }
     }
 
     fn drag_preview(&self, ui: &Ui, shell: &Shell) {

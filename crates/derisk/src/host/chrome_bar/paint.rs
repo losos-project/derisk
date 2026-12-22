@@ -80,8 +80,8 @@ impl Session {
                 ui.painter().image(*texture, placed.rect, full, tint);
             }
         }
-        // A dialog over the desktop has the pointer.
-        let pointer = if self.sheet_up() {
+        // A dialog or a guide over the desktop has the pointer.
+        let pointer = if self.sheet_up() || self.guide_up() {
             Pointer::default()
         } else {
             ui.input(Pointer::of)

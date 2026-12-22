@@ -57,6 +57,8 @@ pub mod glyph;
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub mod greeter;
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
+pub mod guide;
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub mod installer;
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub mod lock;

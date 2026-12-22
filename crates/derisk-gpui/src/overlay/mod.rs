@@ -1,5 +1,5 @@
 //! Windows the GPUI app inside the session's compositor draws over the
-//! desktop: the dialogs, the notifications and the command palette.
+//! desktop: the dialogs, the notifications, the command palette and the guides.
 //!
 //! The session says what to show through a [`Caller`] and hears what the
 //! person did through the callback it gave. It finds the window by its title,

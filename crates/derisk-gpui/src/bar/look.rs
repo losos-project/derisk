@@ -16,6 +16,10 @@ pub struct Look {
     pub ink: Hsla,
     /// The focused window's title: egui's strong text.
     pub strong: Hsla,
+    /// Plain text on a card.
+    pub quiet: Hsla,
+    /// Text on a button.
+    pub button: Hsla,
     /// The accent: the agent's chip, the keyboard button, rings.
     pub accent: Hsla,
     /// A menu's button.
@@ -38,9 +42,9 @@ impl Look {
             .map(|theme| theme.0.clone())
             .unwrap_or_default();
         let palette = theme.palette;
-        let (strong, menu, hover) = match theme.scheme {
-            Scheme::Dark => (255, 60, 70),
-            Scheme::Light => (0, 230, 220),
+        let (strong, button, quiet, menu, hover) = match theme.scheme {
+            Scheme::Dark => (255, 180, 140, 60, 70),
+            Scheme::Light => (0, 60, 80, 230, 220),
         };
         let grey = |level: u8| Self::hsla(Color::rgb(level, level, level));
         Self {
@@ -51,6 +55,8 @@ impl Look {
             }),
             ink: Self::hsla(palette.foreground),
             strong: grey(strong),
+            quiet: grey(quiet),
+            button: grey(button),
             accent: Self::hsla(palette.accent),
             menu: grey(menu),
             hover: grey(hover),
@@ -77,6 +83,14 @@ impl Look {
             a: ink.a,
         }
         .into()
+    }
+
+    /// Text on the accent: black or white, whichever reads better.
+    pub fn on_accent(&self) -> Hsla {
+        let Rgba { r, g, b, .. } = Rgba::from(self.accent);
+        // Rec. 709 luma, near enough for picking between two colours.
+        let bright = 0.2126 * r + 0.7152 * g + 0.0722 * b > 140.0 / 255.0;
+        if bright { gpui::black() } else { gpui::white() }
     }
 
     /// The side of the focused window's icon: seven tenths of the room the

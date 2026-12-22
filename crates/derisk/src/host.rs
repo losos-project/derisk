@@ -61,7 +61,7 @@ use derisk::{
     systemd::{self, SessionOp},
     time::Clock,
     tutorial,
-    ui::{KeyHint, ShellUi, TitleDragPhase, WindowPictures},
+    ui::{ShellUi, TitleDragPhase, WindowPictures},
     wallpaper::{self, Visibility, WallpaperPainter},
     widgets,
     window_motion::{Shown, WindowMotion},
@@ -93,6 +93,7 @@ use crate::computer;
 mod cards;
 mod chrome_bar;
 mod gpui;
+mod guide;
 mod lock;
 mod overlay;
 mod prompt;
@@ -284,6 +285,7 @@ pub struct Session {
     sheet: sheet::Layer,
     cards: cards::Layer,
     palette: prompt::Layer,
+    guide: guide::Layer,
     skydive: skydive::Layer,
     /// The output's size, and the strips runtime panels cover in it.
     output: (i32, i32),
@@ -597,6 +599,7 @@ impl Session {
             sheet: sheet::Layer::default(),
             cards: cards::Layer::default(),
             palette: prompt::Layer::default(),
+            guide: guide::Layer::default(),
             skydive: skydive::Layer::default(),
             output: (w, h),
             reserved: Reserved::default(),
@@ -1241,27 +1244,7 @@ impl Session {
     /// Forgets a multi-key shortcut typed so far, and its hint.
     fn cancel_sequence(&mut self) {
         self.sequence.cancel();
-        self.show_sequence();
-    }
-
-    /// Shows what may follow the chords typed so far, or nothing.
-    fn show_sequence(&mut self) {
-        let typed = self.sequence.typed();
-        self.ui.key_hint = (!typed.is_empty()).then(|| KeyHint {
-            typed: typed
-                .iter()
-                .map(ToString::to_string)
-                .collect::<Vec<_>>()
-                .join(" "),
-            next: self
-                .shortcuts
-                .continuations(typed)
-                .map(|(shortcut, rest)| {
-                    let keys = rest.iter().map(ToString::to_string).collect::<Vec<_>>();
-                    (keys.join(" "), shortcut.label())
-                })
-                .collect(),
-        });
+        self.guide_hint();
     }
 
     /// Re-indexes home on a background thread each time the palette opens,
@@ -2029,6 +2012,8 @@ impl compositor::Shell for Session {
         self.sheet.link.keep(pictures);
         self.cards.link.keep(pictures);
         self.palette.link.keep(pictures);
+        self.guide.link.keep(pictures);
+        self.guide.hints.keep(pictures);
     }
 
     fn chrome_wants_pointer(&self, (x, y): (i32, i32)) -> bool {
@@ -2041,7 +2026,7 @@ impl compositor::Shell for Session {
             || self.shell.overview_visible()
             || self.shell.palette_visible()
             || self.shell.pending_confirmation().is_some()
-            || self.shell.tutorial_visible()
+            || self.guide_up()
             || self.shell.privacy_cover == Some(CoverArea::Screen)
             || self
                 .ui
@@ -2162,7 +2147,7 @@ impl compositor::Shell for Session {
                     self.swallowed.remove(0);
                 }
                 self.swallowed.push(key.sym);
-                self.show_sequence();
+                self.guide_hint();
             }
             match step {
                 Step::Action(action) => {
@@ -2173,24 +2158,8 @@ impl compositor::Shell for Session {
                 Step::Unbound => {}
             }
         }
-        // The tour takes the keys: arrows and Enter step through it.
-        if self.shell.tutorial_visible() {
-            if key.pressed && key.sym == Keysym::Escape {
-                self.dispatch(vec![Action::Tutorial {
-                    visible: Some(false),
-                }]);
-                return KeyRoute::Consume;
-            }
-            return KeyRoute::Chrome;
-        }
-        if self.shell.shortcut_help_visible() {
-            if key.pressed && key.sym == Keysym::Escape {
-                self.dispatch(vec![Action::ShortcutHelp {
-                    visible: Some(false),
-                }]);
-                return KeyRoute::Consume;
-            }
-            return KeyRoute::Chrome;
+        if let Some(route) = self.guide_key(key) {
+            return route;
         }
         if self.shell.palette_visible() {
             if key.pressed && key.sym == Keysym::Escape {
@@ -2319,6 +2288,7 @@ impl compositor::Shell for Session {
         self.dispatch(actions);
         self.bar_chrome(ui);
         self.palette_chrome(ui);
+        self.guide_chrome(ui);
         // Dragging the focused window's title in the top bar moves the
         // window, as dragging its title bar did. The press is the bar's, so
         // the drag arrives from egui rather than the compositor's pointer.
@@ -2712,6 +2682,8 @@ pub fn run(options: Options) -> Result {
     let overlays = vec![
         session.cards.link.app(Session::cards_reply),
         session.palette.link.app(Session::palette_reply),
+        session.guide.link.app(Session::guide_reply),
+        session.guide.hints.app(|_, ()| {}),
         session.sheet.link.app(Session::sheet_reply),
     ];
     let bar = session.bar.app(overlays);
@@ -2741,6 +2713,7 @@ pub fn run(options: Options) -> Result {
     remote.run(move |session: &mut Session| {
         session.cards.link.attach(answers.clone());
         session.palette.link.attach(answers.clone());
+        session.guide.link.attach(answers.clone());
         session.sheet.link.attach(answers);
     });
     skydive::Layer::attach(&remote);
