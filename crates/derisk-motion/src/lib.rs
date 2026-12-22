@@ -4,8 +4,8 @@
 //! video), so the desktop moves the way the film shows it. The film runs at
 //! 60 fps; a length written `f(n)` is n of its frames.
 //!
-//! Timelines are pure functions of elapsed time, so any renderer (egui, a
-//! GLES pass in the compositor, a test) can sample them.
+//! Timelines are pure functions of elapsed time, so any renderer (GPUI,
+//! the compositor, a test) can sample them.
 
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]

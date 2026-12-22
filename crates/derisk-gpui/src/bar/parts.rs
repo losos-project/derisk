@@ -23,9 +23,13 @@ fn label(rgb: [u8; 3]) -> Rgba {
 }
 
 /// A button with no frame: its caller adds what it holds and its click.
-pub fn flat(id: impl Into<ElementId>) -> Stateful<Div> {
+pub fn flat(id: impl Into<ElementId>, look: &Look) -> Stateful<Div> {
+    let focused = look.hover;
     div()
         .id(id)
+        .tab_index(0)
+        .rounded(px(2.0))
+        .focus_visible(move |style| style.bg(focused))
         .flex_none()
         .flex()
         .items_center()
@@ -60,12 +64,16 @@ pub fn pill(name: impl Into<SharedString>, rgb: [u8; 3]) -> Div {
 pub fn dot(id: impl Into<ElementId>, rgb: [u8; 3], look: &Look) -> Stateful<Div> {
     let mut ring = look.ink;
     ring.a *= 0.5;
-    flat(id).w(px(12.0)).h(px(18.0)).justify_center().child(
-        div()
-            .size(px(11.0))
-            .rounded_full()
-            .bg(label(rgb))
-            .border_1()
-            .border_color(ring),
-    )
+    flat(id, look)
+        .w(px(12.0))
+        .h(px(18.0))
+        .justify_center()
+        .child(
+            div()
+                .size(px(11.0))
+                .rounded_full()
+                .bg(label(rgb))
+                .border_1()
+                .border_color(ring),
+        )
 }

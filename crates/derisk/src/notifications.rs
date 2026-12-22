@@ -8,7 +8,7 @@
 //! button, updated in place. Without a server those calls fail and the app
 //! shows nothing. `derisk session --execute` owns the name and draws each
 //! notification as a card over the desktop ([`derisk::notification_stack`]
-//! holds them, [`derisk::ui::ShellUi::show_notifications`] draws them).
+//! holds them, `host::cards` draws them).
 //!
 //! It never takes the name from a server already running (a mako or dunst
 //! the person started): it logs that and leaves notifications to it.

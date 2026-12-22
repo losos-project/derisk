@@ -8,7 +8,7 @@ use qrcode::{Color, QrCode};
 pub fn qr(code: &QrCode, side: f32) -> impl IntoElement {
     let width = code.width();
     let modules = code.to_colors();
-    // The quiet zone egui leaves, four modules each side, which cameras like.
+    // The quiet zone, four modules each side, which cameras like.
     let unit = side / (width + 8) as f32;
     canvas(
         |_, _, _| (),

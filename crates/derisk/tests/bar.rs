@@ -5,9 +5,10 @@ use derisk::{
     geom::rect,
     ipc,
     menu::{Menu, MenuEntry},
-    shell::Shell,
+    shell::{Shell, WindowMachine},
 };
 use derisk_bar::{Bar, Chip, Drag, Press};
+use derisk_machines::Label;
 use serde_json::Value;
 
 fn bar_over_the_socket(shell: &mut Shell, tray: Option<u64>) -> Bar {
@@ -119,4 +120,26 @@ fn a_press_needs_a_live_desktop() {
     let mut shell = Shell::new(rect(0, 0, 1280, 800), false);
     let (reply, _) = ipc::handle_line(&mut shell, &Press::Overview.request());
     assert!(reply.contains("needs a live desktop"), "{reply}");
+}
+
+#[test]
+fn a_machines_window_leads_with_its_label_and_running_ones_show_as_chips() {
+    let mut shell = Shell::new(rect(0, 0, 1280, 800), false);
+    let (window, _) = shell.map_window("editor", "notes.md");
+    let machine = WindowMachine {
+        name: "work".into(),
+        label: Label::Blue,
+    };
+    assert!(shell.bar(None).chips.is_empty());
+    shell.set_window_machine(window, machine.clone()).unwrap();
+    shell.machines = vec![machine];
+    let bar = shell.bar(None);
+    let focused = bar.focused.unwrap();
+    assert_eq!(focused.title, "notes.md");
+    assert_eq!(focused.machine.unwrap().name, "work");
+    let [Chip::Machine { machine }] = &bar.chips[..] else {
+        panic!("{:?}", bar.chips);
+    };
+    let blue = derisk::icons::machine_colour(Label::Blue);
+    assert_eq!(machine.rgb, [blue.r(), blue.g(), blue.b()]);
 }

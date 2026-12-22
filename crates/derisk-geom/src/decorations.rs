@@ -24,6 +24,6 @@ impl Button {
 // metrics per form factor. derisk draws no headers any more: the top bar
 // carries the focused window's buttons and title, tinted in its machine's
 // colour, so every window gets its full frame for content. Windows move
-// with Super+drag or by dragging the title in the top bar, and the bar's
-// egui counts the double click that maximizes, so the click tracker that
-// did went with it.
+// with Super+drag or by dragging the title in the top bar, and GPUI
+// counts the double click that maximizes, so the click tracker that did
+// went with it.

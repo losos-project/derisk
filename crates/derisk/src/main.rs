@@ -67,7 +67,7 @@ use derisk::{
     tray::Pixmap,
     ui::ShellUi,
 };
-use mcsapi::{WindowId, toolkit::egui};
+use mcsapi_canvas::{Canvas, Input, Order, Pos2, Rect, Vec2};
 use tracing::{info, warn};
 use tracing_subscriber::{EnvFilter, layer::SubscriberExt, util::SubscriberInitExt};
 
@@ -665,24 +665,18 @@ fn demo() -> Result {
     shell.apply(Action::Overview {
         visible: Some(true),
     })?;
-    let ctx = egui::Context::default();
-    let input = egui::RawInput {
-        screen_rect: Some(egui::Rect::from_min_size(
-            egui::Pos2::ZERO,
-            egui::vec2(1920.0, 1080.0),
-        )),
-        ..Default::default()
+    let input = Input {
+        screen: Rect::from_min_size(Pos2::ZERO, Vec2::new(1920.0, 1080.0)),
+        ..Input::default()
     };
-    let mut output = ctx.run_ui(input, |root| {
-        ui.paint_decorations(root.painter(), &shell);
-        ui.show(root, &shell, 5_000);
+    let output = Canvas::default().run(input, |canvas| {
+        ui.paint_decorations(&canvas.painter(Order::Background), &shell);
+        ui.show(canvas, &shell, 5_000);
     });
     println!(
-        "\nrendered window borders, top bar and overview widgets: {} shapes",
+        "\nrendered window borders and top bar: {} shapes",
         output.shapes.len()
     );
-    // Headless: there is no renderer to upload the tray textures to.
-    output.textures_delta.clear();
     Ok(())
 }
 
@@ -731,7 +725,7 @@ impl Host {
                 self.shell.map_window(app, app);
             }
             Effect::Close { window } => {
-                if let Some(id) = WindowId::new(*window) {
+                if let Some(id) = mcsapi::WindowId::new(*window) {
                     let _ = self.shell.unmap_window(id);
                 }
             }

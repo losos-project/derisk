@@ -1,7 +1,6 @@
 //! What the top bar shows, worked out for the GPUI bar panel.
 //!
-//! The egui bar reads the shell as it draws. The panel is another process,
-//! so it asks (`{"method":"bar"}`) and gets a [`derisk_bar::Bar`]: the same
+//! The panel is another process, so it asks (`{"method":"bar"}`) and gets a [`derisk_bar::Bar`]: the same
 //! things, already decided, down to which of the indicators show.
 
 mod press;

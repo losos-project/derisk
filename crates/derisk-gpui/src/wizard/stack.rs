@@ -1,16 +1,16 @@
-//! A column that spaces its items as the egui pages did.
+//! A column of a page's items.
 
 use gpui::{AnyElement, Div, IntoElement, ParentElement, Styled, div, px};
 
-/// A column of items, 3 px apart, where [`Stack::space`] is egui's
-/// `add_space`: room under the item it follows, besides that gap.
+/// A column of items, 3 px apart, where [`Stack::space`] adds
+/// room under the item it follows, besides that gap.
 #[derive(Default)]
 pub struct Stack {
     items: Vec<(AnyElement, f32)>,
 }
 
 impl Stack {
-    /// What egui puts under every widget before the next one.
+    /// Under every item, before the next one.
     const ITEM_GAP: f32 = 3.0;
 
     /// An empty column.

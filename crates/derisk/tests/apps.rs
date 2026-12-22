@@ -119,18 +119,15 @@ fn icons_come_from_the_set_theme_then_hicolor_then_other_themes_then_pixmaps() {
     );
 
     // Decoded no bigger than asked, in both formats.
-    assert_eq!(icons::load(&big, 64).unwrap().size, [64, 64]);
+    assert_eq!(icons::load(&big, 64).unwrap().dimensions(), (64, 64));
     let blue = icons::load(&svg, 64).unwrap();
-    assert_eq!(blue.size, [64, 64]);
-    assert_eq!(
-        blue.pixels[0],
-        mcsapi::toolkit::egui::Color32::from_rgb(0, 0, 255)
-    );
+    assert_eq!(blue.dimensions(), (64, 64));
+    assert_eq!(blue.get_pixel(0, 0).0, [0, 0, 255, 255]);
     fs::remove_dir_all(&root).unwrap();
 }
 
 #[test]
-fn action_icons_come_from_papirus_as_greyscale_masks() {
+fn action_icons_come_from_papirus() {
     let root = std::env::temp_dir().join(format!("derisk-papirus-{}", std::process::id()));
     let _ = fs::remove_dir_all(&root);
     let write = |rel: &str| {
@@ -200,10 +197,6 @@ fn action_icons_come_from_papirus_as_greyscale_masks() {
     )
     .unwrap();
     assert_eq!(icons::theme_chain("Breeze", &roots).len(), 6);
-
-    // A red icon becomes a white mask, tinted when painted.
-    let mask = icons::load_mask(&symbolic, 16).unwrap();
-    assert_eq!(mask.pixels[0], mcsapi::toolkit::egui::Color32::WHITE);
 
     // Without the theme each icon still has a glyph.
     assert_eq!(icons::glyph("system-lock-screen"), "🔒");

@@ -11,7 +11,7 @@ impl Shell {
         let action = match press {
             Press::Overview => Action::Overview { visible: None },
             Press::Search => Action::Palette { visible: None },
-            Press::Palette => Action::Palette {
+            Press::Failed | Press::Agent => Action::Palette {
                 visible: Some(true),
             },
             Press::Keyboard => Action::Keyboard { visible: None },

@@ -23,7 +23,7 @@ pub fn busy(text: impl Into<SharedString>) -> Div {
     div()
         .flex()
         .items_center()
-        .gap(px(6.0))
+        .gap(px(14.0))
         .child(Spinner::new().size(18.0))
         .child(text.into())
 }

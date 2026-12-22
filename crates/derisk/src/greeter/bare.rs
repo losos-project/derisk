@@ -6,7 +6,7 @@
 //! ends the session when it exits. Anything else that connects is given an ID
 //! and never placed, so it is never drawn and never focused.
 
-use mcsapi::{WindowId, widgets::Theme};
+use mcsapi::WindowId;
 use std::{
     io::{BufRead, BufReader},
     os::unix::{fs::PermissionsExt, net::UnixListener},
@@ -43,10 +43,6 @@ impl compositor::Shell for Bare {
 
     fn placements(&self) -> Vec<Placement> {
         Vec::new()
-    }
-
-    fn theme(&self) -> Theme {
-        Theme::default()
     }
 
     /// The overlay asks for its own frames; nothing here changes on its own.

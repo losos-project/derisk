@@ -20,10 +20,9 @@ pub struct LoginLook;
 impl LoginLook {
     /// How wide the column under the clock is.
     const COLUMN: f32 = 320.0;
-    /// How tall a line is, in its font size: egui's rows under this font,
-    /// so the screens keep the layout they had.
+    /// How tall a line is, in its font size.
     pub const LEADING: f32 = 1.21;
-    /// What egui puts between two widgets.
+    /// Between any two things.
     const GAP: f32 = 3.0;
 
     /// The whole screen: the clock, the date and `column` under them, over

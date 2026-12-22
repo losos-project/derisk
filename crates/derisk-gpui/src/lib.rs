@@ -41,6 +41,12 @@ pub mod ask;
 pub mod bar;
 #[cfg(feature = "gpui")]
 pub mod calculator;
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
+pub mod caption;
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
+pub mod cards;
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
+pub mod cover;
 #[cfg(feature = "gpui")]
 pub mod editor;
 #[cfg(feature = "gpui")]
@@ -55,6 +61,10 @@ pub mod glyph;
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub mod greeter;
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
+pub mod guide;
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
+pub mod icon;
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub mod installer;
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub mod lock;
@@ -64,6 +74,13 @@ pub mod login;
 pub mod machines;
 #[cfg(feature = "gpui")]
 pub mod monitor;
+// What the session draws inside its compositor.
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
+pub mod osk;
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
+pub mod overlay;
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
+pub mod palette;
 pub mod pick;
 pub mod program;
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
@@ -72,12 +89,20 @@ mod run;
 pub mod settings;
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub mod setup;
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
+pub mod sheet;
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
+pub mod sketch;
 #[cfg(feature = "gpui")]
 pub mod store;
 #[cfg(feature = "gpui")]
 pub mod theme;
 #[cfg(feature = "gpui")]
 mod view;
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
+mod walk;
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
+pub mod widgets;
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub mod wizard;
 

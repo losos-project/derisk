@@ -14,7 +14,7 @@
 //! - [`desktop`]: installed apps and their actions from `.desktop` files.
 //! - [`apps`] and [`icons`]: app names and icon theme icons for app IDs.
 //! - [`menu`]: the global menu.
-//! - [`palette`]: the command palette (Super+Space), the center of the
+//! - [`palette`] and [`prompt`]: the command palette (Super+Space), the center of the
 //!   workflow: apps, windows, commands, settings and files in one search,
 //!   with the assistant as the fallback.
 //! - [`tray`]: monochrome system tray icons.
@@ -38,7 +38,7 @@
 //!   session, through swayidle.
 //! - [`systemd`]: apps as transient units, sd_notify, socket activation,
 //!   journald, logind session actions and focus-aware resource weights.
-//! - [`ui`]: egui rendering of all shell surfaces.
+//! - [`ui`]: what the shell paints itself.
 //! - [`privacy`]: forgetting recent files and emptying old trash.
 //! - [`report`]: offering to report a window that stopped responding, a
 //!   failed service or an action that never finished as an issue, and the
@@ -93,6 +93,7 @@ pub use derisk_setup::password_age;
 pub mod plugins;
 pub mod privacy;
 pub mod privacy_display;
+pub mod prompt;
 pub mod report;
 pub mod setup;
 pub mod shell;

@@ -24,6 +24,7 @@ derisk-time.workspace = true
 derisk-store.workspace = true
 derisk-sys.workspace = true
 mcsapi-theme.workspace = true
+async-channel = { workspace = true, optional = true }
 gpui = { workspace = true, optional = true }
 # The picker reads the color under the pointer from the screenshot.
 image = { version = "0.25.10", default-features = false, features = ["png"], optional = true }
@@ -49,6 +50,7 @@ gpui_platform = { workspace = true, optional = true }
 # GPUI needs Wayland, X11 and Vulkan system libraries; off by default like
 # mcsapi's own `gpui` feature, so the workspace builds without them.
 gpui = [
+    "dep:async-channel",
     "dep:gpui",
     "dep:image",
     "dep:gpui_platform",

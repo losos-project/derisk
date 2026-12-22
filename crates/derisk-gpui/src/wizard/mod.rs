@@ -2,7 +2,7 @@
 //! over the desktop's wallpaper with the page's dots, title and subtitle
 //! above, its body in the middle and Back and the forward button under it.
 //!
-//! The kit is views' building blocks, as the egui `wizard` module was: a
+//! The kit is views' building blocks: a
 //! [`Card`] for the frame, [`Rows`] for a list to pick from, [`Field`] for
 //! a labelled text field, and the small [`parts`] (a notice, a spinner with
 //! a line, the steps of work in progress).

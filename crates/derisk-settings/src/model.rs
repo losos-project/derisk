@@ -5,10 +5,7 @@ use std::{
 
 use derisk_sys::fs;
 
-use mcsapi_ui::{
-    Theme,
-    egui::{Color32, Rect, pos2, vec2},
-};
+use mcsapi_canvas::{Color32, Pos2, Rect, Theme, Vec2};
 
 use crate::shortcuts::Shortcuts;
 
@@ -59,8 +56,7 @@ impl Accent {
 
     /// The accent's color.
     pub fn color(self) -> Color32 {
-        let c = self.spec_color();
-        Color32::from_rgba_unmultiplied(c.r, c.g, c.b, c.a)
+        self.spec_color().into()
     }
 }
 
@@ -290,7 +286,7 @@ impl Rgb {
         format!("#{:02x}{:02x}{:02x}", self.0, self.1, self.2)
     }
 
-    /// The color for egui.
+    /// The color to paint with.
     pub const fn color(self) -> Color32 {
         Color32::from_rgb(self.0, self.1, self.2)
     }
@@ -383,7 +379,7 @@ impl Fit {
     /// the part of the texture to sample (in 0–1 texture coordinates; above 1
     /// repeats, for tiling).
     pub fn place(self, size: [usize; 2], screen: Rect) -> (Rect, Rect) {
-        let full = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
+        let full = Rect::WHOLE;
         let (w, h) = (size[0].max(1) as f32, size[1].max(1) as f32);
         match self {
             Fit::Stretch => (screen, full),
@@ -391,27 +387,30 @@ impl Fit {
                 // Sample the centered part of the picture with the screen's shape.
                 let scale = (screen.width() / w).max(screen.height() / h);
                 let (uw, uh) = (screen.width() / (w * scale), screen.height() / (h * scale));
-                let uv = Rect::from_center_size(pos2(0.5, 0.5), vec2(uw, uh));
+                let uv = Rect::from_center_size(Pos2::new(0.5, 0.5), Vec2::new(uw, uh));
                 (screen, uv)
             }
             Fit::Fit => {
                 let scale = (screen.width() / w).min(screen.height() / h);
                 (
-                    Rect::from_center_size(screen.center(), vec2(w * scale, h * scale)),
+                    Rect::from_center_size(screen.center(), Vec2::new(w * scale, h * scale)),
                     full,
                 )
             }
             Fit::Center => {
                 // Actual size, cropped to the screen when larger.
-                let shown = vec2(w.min(screen.width()), h.min(screen.height()));
-                let uv = Rect::from_center_size(pos2(0.5, 0.5), vec2(shown.x / w, shown.y / h));
+                let shown = Vec2::new(w.min(screen.width()), h.min(screen.height()));
+                let uv = Rect::from_center_size(
+                    Pos2::new(0.5, 0.5),
+                    Vec2::new(shown.x / w, shown.y / h),
+                );
                 (Rect::from_center_size(screen.center(), shown), uv)
             }
             Fit::Tile => (
                 screen,
                 Rect::from_min_size(
-                    pos2(0.0, 0.0),
-                    vec2(screen.width() / w, screen.height() / h),
+                    Pos2::new(0.0, 0.0),
+                    Vec2::new(screen.width() / w, screen.height() / h),
                 ),
             ),
         }

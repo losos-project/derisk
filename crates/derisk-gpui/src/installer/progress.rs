@@ -102,7 +102,7 @@ impl InstallerView {
             .into_any_element()
     }
 
-    /// The key as egui wraps it, after a hyphen, which GPUI does not.
+    /// The key wrapped after a hyphen, which GPUI does not do.
     fn key_lines(key: &str, mono: gpui::SharedString, color: gpui::Hsla) -> Div {
         let mut lines = div()
             .flex()

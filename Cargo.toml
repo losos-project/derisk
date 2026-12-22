@@ -22,17 +22,18 @@ license = "GPL-3.0-only"
 repository = "https://github.com/losos-project/derisk"
 
 [workspace.dependencies]
+# Hands the session's dialogs to the GPUI app that draws them.
+async-channel = "2.5"
 # Every mcsapi crate comes from the same mcsapi revision so the apps and the
 # compositor share one mcsapi-ui; `cargo update -p mcsapi` moves them together.
-mcsapi = { git = "https://github.com/dasmatus/mcsapi" }
-mcsapi-ui = { git = "https://github.com/dasmatus/mcsapi" }
-mcsapi-runtime = { git = "https://github.com/dasmatus/mcsapi" }
-mcsapi-theme = { git = "https://github.com/dasmatus/mcsapi" }
-mcsapi-components = { git = "https://github.com/dasmatus/mcsapi" }
-mcsapi-components-gpui = { git = "https://github.com/dasmatus/mcsapi" }
-mcsapi-compositor = { git = "https://github.com/dasmatus/mcsapi" }
-mcsapi-hardened-malloc = { git = "https://github.com/dasmatus/mcsapi" }
-smithay-gpui = { git = "https://github.com/dasmatus/mcsapi" }
+mcsapi = { git = "https://github.com/losos-project/mcsapi" }
+mcsapi-ui = { git = "https://github.com/losos-project/mcsapi" }
+mcsapi-theme = { git = "https://github.com/losos-project/mcsapi" }
+mcsapi-canvas = { git = "https://github.com/losos-project/mcsapi" }
+mcsapi-components-gpui = { git = "https://github.com/losos-project/mcsapi" }
+mcsapi-compositor = { git = "https://github.com/losos-project/mcsapi" }
+mcsapi-hardened-malloc = { git = "https://github.com/losos-project/mcsapi" }
+smithay-gpui = { git = "https://github.com/losos-project/mcsapi" }
 derisk-skydive = { path = "crates/derisk-skydive", version = "0.1.0" }
 derisk-bar = { path = "crates/derisk-bar", version = "0.1.0" }
 derisk-desktop = { path = "crates/derisk-desktop", version = "0.1.0" }
@@ -181,15 +182,3 @@ gpui_macros = { git = "https://github.com/zed-industries/zed", rev = "a84689073d
 gpui_util = { git = "https://github.com/zed-industries/zed", rev = "a84689073d296dfd39987bc7dd478e43ef76d83a" }
 refineable = { git = "https://github.com/zed-industries/zed", rev = "a84689073d296dfd39987bc7dd478e43ef76d83a" }
 syntax_theme = { git = "https://github.com/zed-industries/zed", rev = "a84689073d296dfd39987bc7dd478e43ef76d83a" }
-
-# Stacked on losos-project/mcsapi#120 until merged to main.
-[patch."https://github.com/dasmatus/mcsapi"]
-mcsapi = { git = "https://github.com/losos-project/mcsapi", branch = "feat/skydive-compositor-overlay" }
-mcsapi-ui = { git = "https://github.com/losos-project/mcsapi", branch = "feat/skydive-compositor-overlay" }
-mcsapi-runtime = { git = "https://github.com/losos-project/mcsapi", branch = "feat/skydive-compositor-overlay" }
-mcsapi-theme = { git = "https://github.com/losos-project/mcsapi", branch = "feat/skydive-compositor-overlay" }
-mcsapi-components = { git = "https://github.com/losos-project/mcsapi", branch = "feat/skydive-compositor-overlay" }
-mcsapi-components-gpui = { git = "https://github.com/losos-project/mcsapi", branch = "feat/skydive-compositor-overlay" }
-mcsapi-compositor = { git = "https://github.com/losos-project/mcsapi", branch = "feat/skydive-compositor-overlay" }
-mcsapi-hardened-malloc = { git = "https://github.com/losos-project/mcsapi", branch = "feat/skydive-compositor-overlay" }
-smithay-gpui = { git = "https://github.com/losos-project/mcsapi", branch = "feat/skydive-compositor-overlay" }

@@ -49,22 +49,19 @@ use derisk::{
     geom::{inset, rect},
     idle::{self, Event as IdleEvent},
     ipc::{self, LiveRequest},
-    keyboard::{Output as Typed, Predictor},
+    keyboard::Predictor,
     keys::{Key, Mods, Sequence, Step, SuperTap},
     model,
     overview::Battery,
     palette, privacy,
     privacy_display::{self, Area as CoverArea, PrivacyDisplay, Report as FacesReport},
-    report::{self, Problem, ReportDialog, Reporter},
+    report::{self, Problem, Reported, Reporter},
     shell::{Mode, PointerOutcome, Shell, WindowMachine},
     snap::{Direction, SnapZone},
     systemd::{self, SessionOp},
     time::Clock,
     tutorial,
-    ui::{
-        ChoiceInput, HungInput, KeyHint, PolkitInput, ShellUi, TitleDragPhase, WindowPictures,
-        show_choice, show_hung, show_polkit,
-    },
+    ui::ShellUi,
     wallpaper::{self, Visibility, WallpaperPainter},
     widgets,
     window_motion::{Shown, WindowMotion},
@@ -82,21 +79,32 @@ use crate::{
     notifications, pam, polkit_agent, power,
 };
 use mcsapi_compositor::{
-    self as compositor, Blur, Capture, ClientRequest, Command, Compositor, Edges, Input, KeyInput,
-    KeyRoute, Keysym, Modifiers, Motion, OutputTiming, Placement, Press, Remote, Renderer,
-    Reserved, Role, RuntimeClient, TextField, Theme, WindowHint, WorkspaceInfo,
+    self as compositor, Blur, Capture, ClientRequest, Command, Compositor, Edges, KeyInput,
+    KeyRoute, Keysym, Motion, OutputTiming, Placement, Press, Remote, Renderer, Reserved, Role,
+    RuntimeClient, TextField, WindowHint, WorkspaceInfo,
     a11y::{Snapshot, Subtree},
     accesskit::{self, NodeId},
-    egui,
+    canvas::{Canvas, Painter, Pos2, Rect, Theme},
 };
 use serde_json::{Value, json};
 
 use crate::computer;
 
+mod board;
+mod caption;
+mod cards;
 mod chrome_bar;
+mod cover;
 mod gpui;
+mod guide;
+mod icons;
 mod lock;
+mod osk;
+mod overlay;
+mod prompt;
+mod sheet;
 mod skydive;
+mod stage;
 
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
@@ -222,9 +230,6 @@ pub struct Session {
     model: Option<model::Config>,
     /// The language model's thread ([`ask`]), once the compositor runs.
     asking: Option<ask::Asking>,
-    /// The theme's font families: egui draws only its own fonts until
-    /// they are installed in its context.
-    fonts: mcsapi_ui::theme::Fonts,
     /// Where the on-screen keyboard keeps the words it learned, and when it
     /// last wrote them.
     words: Option<PathBuf>,
@@ -280,6 +285,16 @@ pub struct Session {
     synced_icons: Option<(String, String)>,
     /// The top bar GPUI draws inside the compositor.
     bar: chrome_bar::Layer,
+    sheet: sheet::Layer,
+    cards: cards::Layer,
+    palette: prompt::Layer,
+    cover: cover::Layer,
+    caption: caption::Layer,
+    guide: guide::Layer,
+    osk: osk::Layer,
+    board: board::Layer,
+    icons: icons::Icons,
+    stage: stage::Layer,
     skydive: skydive::Layer,
     /// The output's size, and the strips runtime panels cover in it.
     output: (i32, i32),
@@ -327,7 +342,7 @@ pub struct Session {
     /// first; the first one not waited for has its card on screen.
     hung: Vec<Hung>,
     /// The report on screen, while there is one.
-    report: Option<ReportDialog>,
+    report: Option<Reported>,
     /// Where reports go, once the reporter said at startup (see
     /// [`report::probe`]).
     reports_to: mpsc::Receiver<Option<String>>,
@@ -352,8 +367,6 @@ const UNRESPONSIVE_AFTER: Duration = Duration::from_secs(5);
 struct Choice {
     title: String,
     options: Vec<String>,
-    /// The highlighted option.
-    picked: usize,
     /// Where the answer goes, as an agent protocol response line.
     reply: mpsc::Sender<String>,
 }
@@ -518,16 +531,7 @@ impl Session {
         let installed = installed_apps();
         // The keyboard predicts app names too, below words the person used.
         let words = Predictor::default_path();
-        if let Some(path) = &words {
-            ui.keyboard.predictor.load(path);
-        }
-        ui.keyboard.predictor.add_vocabulary(
-            core_apps
-                .iter()
-                .chain(&installed)
-                .flat_map(|e| e.name.split_whitespace()),
-            200,
-        );
+        let osk = osk::Layer::new(core_apps.iter().chain(&installed));
         ui.palette.apps = palette_apps(&core_apps, &installed, false);
         let session_id = systemd::session_id();
         let session_path = session_id
@@ -568,7 +572,6 @@ impl Session {
             settings: SettingsWatch::new(derisk_settings::default_path()),
             model: None,
             asking: None,
-            fonts: mcsapi_ui::theme::Fonts::default(),
             words,
             tutorial_mark: tutorial::mark_path(),
             tutorial_checked: false,
@@ -592,6 +595,16 @@ impl Session {
             theme_env: Vec::new(),
             synced_icons: None,
             bar: chrome_bar::Layer::default(),
+            sheet: sheet::Layer::default(),
+            cards: cards::Layer::default(),
+            palette: prompt::Layer::default(),
+            cover: cover::Layer::default(),
+            caption: caption::Layer::default(),
+            guide: guide::Layer::default(),
+            osk,
+            board: board::Layer::default(),
+            icons: icons::Icons::default(),
+            stage: stage::Layer::default(),
             skydive: skydive::Layer::default(),
             output: (w, h),
             reserved: Reserved::default(),
@@ -731,9 +744,7 @@ impl Session {
             // The lock screen's process turns it down for its own field.
             shown: !self.polkit.is_empty() || covered_dim,
             typed: covered_dim
-                || dialogs
-                    .clone()
-                    .any(|d| d.secret() && d.editable() && !d.answer.is_empty()),
+                || (self.sheet.typing() && dialogs.clone().any(|d| d.secret() && d.editable())),
             checking: dialogs.clone().any(|d| d.ask().is_some() && !d.editable()),
         };
         if let Some((name, level)) = self.password_dim.update(field, Instant::now())
@@ -757,9 +768,6 @@ impl Session {
                 self.privacy_display.camera_stopped();
                 self.faces = None;
             }
-        }
-        if self.ui.take_show_anyway() {
-            self.privacy_display.show_anyway();
         }
         let locked = self.lock.is_locked();
         let focused = self
@@ -831,75 +839,6 @@ impl Session {
         &mut self.notifications
     }
 
-    /// Draws apps' notifications and acts on what the person did to them.
-    /// Do not disturb is read every frame, so turning it on in Settings
-    /// hides the banners at once.
-    fn show_notifications(&mut self, ui: &mut egui::Ui) {
-        let quiet = self.settings.current().notifications.do_not_disturb;
-        let input = self
-            .ui
-            .show_notifications(ui, &self.shell, self.notifications.stack(), quiet);
-        let now = Instant::now();
-        for input in input {
-            self.notifications.input(input, now);
-        }
-    }
-
-    /// Draws the first of polkit's requests over the desktop and sends on
-    /// what the person did. Only real input counts: an agent driving the
-    /// desktop must not authenticate for the person (the shell marks
-    /// synthetic input), though it may cancel.
-    fn show_polkit(&mut self, ui: &mut egui::Ui) {
-        let Some(prompt) = self.polkit.first_mut() else {
-            return;
-        };
-        let theme = self.ui.theme;
-        let input = show_polkit(ui, &mut prompt.dialog, &self.shell, &theme);
-        let synthetic = self.shell.synthetic_input();
-        let reply = match input {
-            PolkitInput::None => None,
-            PolkitInput::Cancel => Some(polkit_agent::Reply::Cancel),
-            _ if synthetic => None,
-            PolkitInput::Submit => prompt.dialog.submit().map(polkit_agent::Reply::Answer),
-            PolkitInput::Choose(index) => prompt
-                .dialog
-                .choose(index)
-                .then_some(polkit_agent::Reply::Identity(index)),
-        };
-        if let Some(reply) = reply
-            && prompt.replies.send(reply).is_err()
-        {
-            // Its request already ended; the dialog goes with it.
-            self.polkit.remove(0);
-        }
-    }
-
-    /// Draws the first choice waiting and answers it once the person picks
-    /// or cancels. Only real input picks: an agent must not share the
-    /// screen for the person, though it may cancel.
-    fn show_choice(&mut self, ui: &mut egui::Ui) {
-        let Some(choice) = self.choices.first_mut() else {
-            return;
-        };
-        let theme = self.ui.theme;
-        let input = show_choice(
-            ui,
-            &choice.title,
-            &choice.options,
-            &mut choice.picked,
-            &self.shell,
-            &theme,
-        );
-        let answer = match input {
-            ChoiceInput::None => return,
-            ChoiceInput::Pick(_) if self.shell.synthetic_input() => return,
-            ChoiceInput::Pick(index) => json!({"ok": true, "result": choice.options[index]}),
-            ChoiceInput::Cancel => json!({"ok": false, "error": "cancelled"}),
-        };
-        let _ = choice.reply.send(answer.to_string());
-        self.choices.remove(0);
-    }
-
     /// Whether a dialog over the desktop takes the pointer and the keys:
     /// polkit's, a choice, a report, or a hung window's card.
     fn dialog_open(&self) -> bool {
@@ -907,53 +846,6 @@ impl Session {
             || !self.choices.is_empty()
             || self.report.is_some()
             || self.hung.iter().any(|h| !h.waiting)
-    }
-
-    /// Draws the report on screen, else the card of the first window that
-    /// stopped responding and nobody chose to wait for.
-    fn show_report(&mut self, ui: &mut egui::Ui) {
-        let width = 560.0_f32.min(self.output.0 as f32 - 80.0);
-        if let Some(dialog) = &mut self.report {
-            if !dialog.show(ui, width) {
-                self.report = None;
-            }
-            return;
-        }
-        let Some(i) = self.hung.iter().position(|h| !h.waiting) else {
-            return;
-        };
-        let window = self.hung[i].window;
-        let Some((app, _)) = self.shell.window_label(window) else {
-            self.hung.remove(i);
-            return;
-        };
-        let app = app.to_owned();
-        let name = self.shell.apps.look(&app).name.into_owned();
-        let pid = self.pids.get(&window).copied();
-        match show_hung(ui, &name, pid.is_some(), self.shell.can_report, &self.shell) {
-            HungInput::None => {}
-            HungInput::Wait => self.hung[i].waiting = true,
-            // Only real input ends a process: an agent may wait or report,
-            // not throw away what the person has not saved.
-            HungInput::ForceQuit if self.shell.synthetic_input() => {}
-            HungInput::ForceQuit => {
-                self.hung[i].waiting = true;
-                if let Some(pid) = pid {
-                    force_quit(pid);
-                }
-            }
-            HungInput::Report => {
-                self.hung[i].waiting = true;
-                self.open_report(
-                    Problem::NotResponding {
-                        app,
-                        pid: None,
-                        seconds: 0,
-                    },
-                    Some(window),
-                );
-            }
-        }
     }
 
     /// Shows the report of `problem`, written by the reporter. For a window
@@ -981,7 +873,7 @@ impl Session {
         };
         match Reporter::start(&report::command(), &problem) {
             Ok(reporter) => {
-                self.report = Some(ReportDialog {
+                self.report = Some(Reported {
                     summary: problem.summary(&name),
                     reporter,
                 });
@@ -1003,8 +895,7 @@ impl Session {
             );
         }
         self.ui.theme = Theme::from(&theme);
-        self.ui.tokens = mcsapi_components::Tokens::from_spec(&theme);
-        self.fonts = theme.fonts.clone();
+        self.ui.tokens = theme.tokens();
         // The chrome and the core apps share this process, so they all
         // draw from the icon theme the theme names.
         derisk::icons::set_theme(&theme.icons.theme);
@@ -1248,7 +1139,6 @@ impl Session {
                 self.choices.push(Choice {
                     title: title.unwrap_or_else(|| "Share your screen".to_owned()),
                     options,
-                    picked: 0,
                     reply,
                 });
             }
@@ -1291,10 +1181,6 @@ impl Session {
         self.shell.palette_sources.disown(conn);
         self.listeners.remove(&conn);
     }
-
-    // Each window's title-bar buttons were accessibility nodes here, since
-    // the shell painted them itself. The buttons are in the top bar now,
-    // which is egui and names its own.
 
     /// Applies actions from any source and carries out their effects.
     fn dispatch(&mut self, actions: Vec<Action>) {
@@ -1345,27 +1231,7 @@ impl Session {
     /// Forgets a multi-key shortcut typed so far, and its hint.
     fn cancel_sequence(&mut self) {
         self.sequence.cancel();
-        self.show_sequence();
-    }
-
-    /// Shows what may follow the chords typed so far, or nothing.
-    fn show_sequence(&mut self) {
-        let typed = self.sequence.typed();
-        self.ui.key_hint = (!typed.is_empty()).then(|| KeyHint {
-            typed: typed
-                .iter()
-                .map(ToString::to_string)
-                .collect::<Vec<_>>()
-                .join(" "),
-            next: self
-                .shortcuts
-                .continuations(typed)
-                .map(|(shortcut, rest)| {
-                    let keys = rest.iter().map(ToString::to_string).collect::<Vec<_>>();
-                    (keys.join(" "), shortcut.label())
-                })
-                .collect(),
-        });
+        self.guide_hint();
     }
 
     /// Re-indexes home on a background thread each time the palette opens,
@@ -2076,7 +1942,6 @@ impl compositor::Shell for Session {
             self.shell.effects = Effects::from_settings(&settings);
             self.shell.set_gaps(settings.desktop.gaps);
             self.shortcuts = settings.shortcuts;
-            self.ui.shortcuts = settings.shortcuts;
             self.ui.palette.apps =
                 palette_apps(&self.core_apps, &self.installed, settings.machines.show);
             self.power = settings.power;
@@ -2117,12 +1982,12 @@ impl compositor::Shell for Session {
             }
         }
         // Learned words reach the disk at most twice a minute.
-        if self.ui.keyboard.predictor.is_dirty()
+        if self.osk.words().is_dirty()
             && self.words_saved.elapsed() >= Duration::from_secs(30)
             && let Some(path) = &self.words
         {
             self.words_saved = Instant::now();
-            if let Err(e) = self.ui.keyboard.predictor.save(path) {
+            if let Err(e) = self.osk.words().save(path) {
                 warn!("{}: {e}", path.display());
             }
         }
@@ -2130,6 +1995,7 @@ impl compositor::Shell for Session {
 
     fn gpui_pictures(&mut self, pictures: &compositor::GpuiPictures) {
         self.bar_pictures(pictures);
+        self.keep_overlays(pictures);
     }
 
     fn chrome_wants_pointer(&self, (x, y): (i32, i32)) -> bool {
@@ -2142,12 +2008,8 @@ impl compositor::Shell for Session {
             || self.shell.overview_visible()
             || self.shell.palette_visible()
             || self.shell.pending_confirmation().is_some()
-            || self.shell.tutorial_visible()
+            || self.guide_up()
             || self.shell.privacy_cover == Some(CoverArea::Screen)
-            || self
-                .ui
-                .bar_rect()
-                .is_some_and(|r| r.contains(egui::pos2(x as f32, y as f32)))
             // The on-screen keyboard floats over windows, so taps on it must
             // not fall through to the one underneath.
             || self.shell.keyboard_area().is_some_and(inside)
@@ -2158,7 +2020,7 @@ impl compositor::Shell for Session {
                 .ui
                 .notification_rects()
                 .iter()
-                .any(|r| r.contains(egui::pos2(x as f32, y as f32)))
+                .any(|r| r.contains(Pos2::new(x as f32, y as f32)))
             || !self.startup_done()
     }
 
@@ -2205,7 +2067,7 @@ impl compositor::Shell for Session {
         // card, so Enter answers it.
         if self.dialog_open() {
             self.super_tap.cancel();
-            return KeyRoute::Chrome;
+            return self.sheet_key(key);
         }
         let is_super = matches!(key.sym, Keysym::Super_L | Keysym::Super_R);
         if self.super_tap.key(is_super, key.pressed) {
@@ -2229,17 +2091,13 @@ impl compositor::Shell for Session {
         }
         // The confirmation dialog takes every key until it is answered.
         if self.shell.pending_confirmation().is_some() {
-            if key.pressed && key.sym == Keysym::Escape {
-                self.dispatch(vec![Action::Confirm { accept: false }]);
-                return KeyRoute::Consume;
-            }
-            return KeyRoute::Chrome;
+            return self.sheet_key(key);
         }
         // Super+B moves keyboard focus into the top bar; Tab and Shift+Tab
         // walk it, Escape hands the keyboard back to the window.
         if key.mods.logo && !key.mods.ctrl && !key.mods.alt && key.sym == Keysym::b {
             if key.pressed {
-                self.ui.focus_top_bar();
+                self.bar_focus();
             }
             return KeyRoute::Consume;
         }
@@ -2263,7 +2121,7 @@ impl compositor::Shell for Session {
                     self.swallowed.remove(0);
                 }
                 self.swallowed.push(key.sym);
-                self.show_sequence();
+                self.guide_hint();
             }
             match step {
                 Step::Action(action) => {
@@ -2274,24 +2132,8 @@ impl compositor::Shell for Session {
                 Step::Unbound => {}
             }
         }
-        // The tour takes the keys: arrows and Enter step through it.
-        if self.shell.tutorial_visible() {
-            if key.pressed && key.sym == Keysym::Escape {
-                self.dispatch(vec![Action::Tutorial {
-                    visible: Some(false),
-                }]);
-                return KeyRoute::Consume;
-            }
-            return KeyRoute::Chrome;
-        }
-        if self.shell.shortcut_help_visible() {
-            if key.pressed && key.sym == Keysym::Escape {
-                self.dispatch(vec![Action::ShortcutHelp {
-                    visible: Some(false),
-                }]);
-                return KeyRoute::Consume;
-            }
-            return KeyRoute::Chrome;
+        if let Some(route) = self.guide_key(key) {
+            return route;
         }
         if self.shell.palette_visible() {
             if key.pressed && key.sym == Keysym::Escape {
@@ -2300,21 +2142,30 @@ impl compositor::Shell for Session {
                 }]);
                 return KeyRoute::Consume;
             }
-            return KeyRoute::Chrome;
+            return self.palette_key(key);
+        }
+        if self.bar_key(key) {
+            return KeyRoute::Consume;
+        }
+        let overview = self.shell.overview_visible();
+        if overview && (self.widgets_key(key) || self.stage_key(key)) {
+            return KeyRoute::Consume;
         }
         // With no window to type into, the search button has the focus (the
-        // startup's dot lands there): typing opens the palette with it.
-        if self.shell.focused().is_none()
-            && !self.shell.overview_visible()
+        // startup's dot lands there): typing opens the palette with it. The
+        // overview is the same, since the assistant lives in the palette.
+        if (overview || self.shell.focused().is_none())
             && key.pressed
             && !key.mods.ctrl
             && !key.mods.alt
-            && key.text.is_some_and(|c| !c.is_control())
+            && key
+                .text
+                .is_some_and(|c| !(c.is_control() || overview && c.is_whitespace()))
         {
             self.dispatch(vec![Action::Palette {
                 visible: Some(true),
             }]);
-            return KeyRoute::Chrome;
+            return self.palette_key(key);
         }
         if self.shell.overview_visible() {
             if key.pressed && key.sym == Keysym::Escape {
@@ -2342,7 +2193,7 @@ impl compositor::Shell for Session {
         self.dispatch(vec![action]);
     }
 
-    /// The chrome asks egui for the frames its own motion needs; this adds
+    /// The chrome asks the canvas for the frames its own motion needs; this adds
     /// the ones for what the tick polled, so a still desktop draws once a
     /// minute for the clock rather than every refresh.
     fn needs_frame(&mut self) -> bool {
@@ -2368,11 +2219,7 @@ impl compositor::Shell for Session {
         std::mem::take(&mut self.redraw) || changed
     }
 
-    fn theme(&self) -> Theme {
-        self.ui.theme
-    }
-
-    fn paint_background(&mut self, painter: &egui::Painter, screen: egui::Rect) {
+    fn paint_background(&mut self, painter: &Painter, screen: Rect) {
         let look = self.shell.look();
         let seen = Visibility {
             // Tiled windows leave gaps between them; strips that thin aren't
@@ -2388,7 +2235,7 @@ impl compositor::Shell for Session {
         self.wallpaper.paint(painter, screen, &self.ui.theme, seen);
     }
 
-    fn paint_decoration(&mut self, painter: &egui::Painter, placement: &Placement) {
+    fn paint_decoration(&mut self, painter: &Painter, placement: &Placement) {
         if let Some(p) = self
             .shell
             .placements()
@@ -2399,108 +2246,35 @@ impl compositor::Shell for Session {
         }
     }
 
+    fn paint_agent_label(&mut self, painter: &Painter, at: Pos2, label: &str) {
+        self.caption(painter, at, label);
+    }
+
     fn wants_window_pictures(&self) -> bool {
         // The overview's cards show what each window holds.
         self.shell.overview_visible() && !self.lock.is_locked()
     }
 
     fn window_pictures(&mut self, pictures: Option<compositor::WindowPictures>) {
-        self.ui.window_pictures = pictures.map(|p| WindowPictures {
-            texture: p.texture,
-            uv: Box::new(move |area| p.uv(area)),
-        });
+        self.stage.pictures = pictures;
     }
 
-    fn chrome(&mut self, ui: &mut egui::Ui, elapsed_ms: u32) {
-        mcsapi_components::install_fonts(ui.ctx(), &self.fonts);
+    fn chrome(&mut self, canvas: &Canvas, elapsed_ms: u32) {
         if self.lock.is_locked() {
             return;
         }
-        let actions = self.ui.show(ui, &self.shell, elapsed_ms);
-        self.dispatch(actions);
-        self.bar_chrome(ui);
-        // Dragging the focused window's title in the top bar moves the
-        // window, as dragging its title bar did. The press is the bar's, so
-        // the drag arrives from egui rather than the compositor's pointer.
-        for drag in self.ui.take_title_drags() {
-            let at = (drag.at.x.round() as i32, drag.at.y.round() as i32);
-            match drag.phase {
-                TitleDragPhase::Start => self.shell.grab_title(at),
-                TitleDragPhase::Move => {
-                    self.shell.pointer_motion(at);
-                }
-                TitleDragPhase::End => {
-                    self.shell.pointer_up();
-                }
-            }
-        }
-        self.show_notifications(ui);
-        self.show_polkit(ui);
-        if self.polkit.is_empty() {
-            self.show_choice(ui);
-        }
-        if self.polkit.is_empty() && self.choices.is_empty() {
-            self.show_report(ui);
-        }
-        self.ui.show_privacy_cover(ui, &self.shell);
-        // What the on-screen keyboard typed for windows goes to the focused
-        // one. It goes through the same synthetic-input path agents use, so
-        // the keyboard can't confirm what only a direct tap may (the
-        // power-off dialog).
-        for typed in self.ui.take_window_input() {
-            let key = |sym| Input::Key {
-                sym,
-                mods: Modifiers::default(),
-            };
-            self.commands.push(Command::Input(match typed {
-                Typed::Text(text) => Input::Text(text),
-                Typed::Backspace => key(Keysym::BackSpace),
-                Typed::Enter => key(Keysym::Return),
-            }));
-        }
-        // Requests typed in the palette; their progress shows in its
-        // conversation.
-        for ask in self.ui.take_asks() {
-            // What the rules don't follow goes to the model, when there is
-            // one; the rules' "I don't know how" otherwise.
-            if let Some(config) = self.model.clone()
-                && derisk::assistant::interpret(&ask.text).is_err()
-            {
-                self.ask_model(&ask.text, config);
-                continue;
-            }
-            let outcome = self.shell.ask(&ask.text, Source::User, ask.confirmed);
-            self.perform(outcome.effects);
-            if let Err(e) = outcome.result {
-                info!("request failed: {e}");
-            }
-        }
-        // Allowing a step the model asked about, or stopping it, only
-        // counts from the person: an agent's injected click on Allow would
-        // let the model approve itself.
-        let (answers, stop) = self.ui.take_model_answers();
-        if let Some(asking) = &self.asking
-            && !self.shell.untrusted()
-        {
-            if stop {
-                asking.stop();
-            }
-            for allow in answers {
-                asking.answer(allow);
-            }
-        }
-        // A window picked in the overview grows out of its card. Worked out
-        // again now, so it is never drawn at its frame first.
-        if let Some((window, card)) = self.ui.take_picked() {
-            let card = rect(
-                card.left().round() as i32,
-                card.top().round() as i32,
-                card.width().round() as i32,
-                card.height().round() as i32,
-            );
-            self.window_motion.grow(window, card, self.motion_now());
-            self.move_windows();
-        }
+        self.ui.begin(canvas, &self.shell);
+        self.stage_chrome(canvas);
+        self.ui.show(canvas, &self.shell, elapsed_ms);
+        self.widgets_chrome(canvas);
+        self.bar_chrome(canvas);
+        self.palette_chrome(canvas);
+        self.guide_chrome(canvas);
+        self.cards_chrome(canvas);
+        self.sheet_chrome(canvas);
+        self.cover_chrome(canvas);
+        self.osk_chrome(canvas);
+        self.ui.show_last(canvas, &self.shell);
         self.palette_opened();
     }
 
@@ -2790,9 +2564,7 @@ impl compositor::Shell for Session {
     /// hardware keyboard is the one in use, so it only stops learning words
     /// typed into password fields.
     fn text_input(&mut self, field: Option<TextField>) {
-        self.ui
-            .keyboard
-            .set_learning(!field.is_some_and(|f| f.password));
+        self.osk.learns(!field.is_some_and(|f| f.password));
         if !self.shell.profile().touch {
             return;
         }
@@ -2834,13 +2606,14 @@ fn gpu_rendering() -> bool {
 
 /// Runs the session until the window is closed.
 pub fn run(options: Options) -> Result {
-    let session = Session::new(&options);
+    let mut session = Session::new(&options);
     let lock_path = session.session_path.clone();
     if options.execute {
         let _ = systemd::run(&systemd::stop_headless_agent_argv());
     }
     let (w, h) = options.size;
-    let bar = session.bar.app();
+    let overlays = session.overlays();
+    let bar = session.bar.app(overlays);
     let skydive_app = session.skydive.app();
     let skydive_mods = mcsapi_compositor::Modifiers {
         logo: true,
@@ -2863,6 +2636,8 @@ pub fn run(options: Options) -> Result {
     // compositor's job channel, which would disconnect the earlier handles.
     let remote = compositor.remote();
     chrome_bar::Layer::attach(&remote);
+    let answers = remote.clone();
+    remote.run(move |session: &mut Session| session.attach_overlays(&answers));
     skydive::Layer::attach(&remote);
     if let Some(path) = agent_socket(options.socket, remote.clone())? {
         info!("agent protocol on {}", path.display());

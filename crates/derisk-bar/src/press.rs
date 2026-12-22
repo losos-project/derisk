@@ -48,8 +48,10 @@ pub enum Press {
     },
     /// Open the Machines app.
     Machines,
-    /// Open the palette on the conversation or the failed services.
-    Palette,
+    /// Open the palette on the failed services.
+    Failed,
+    /// Open the palette on the conversation with the agent.
+    Agent,
     /// Activate a tray item, or one entry of its menu.
     Tray {
         /// The item.
