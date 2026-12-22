@@ -52,10 +52,15 @@ impl SheetView {
                 .child(Gap::Text.over(Self::status(field, t)));
         }
         if let Some(paper) = &sheet.paper {
-            let page = ReportPage::element(&paper.0, &self.note, cx);
+            let look = Look::new(true, 0.0, cx);
+            let page = ReportPage {
+                strong: look.strong,
+                filled: false,
+            };
+            let page = page.element(&paper.0, &self.note, cx);
             // Its text scrolls; the other pages are as tall as they are.
             let page = div()
-                .text_color(Look::new(true, 0.0, cx).quiet)
+                .text_color(look.quiet)
                 .when(sheet.noted(), |div| div.h(px(Self::PAPER)))
                 .child(page);
             body = body.child(Gap::Options.over(page));

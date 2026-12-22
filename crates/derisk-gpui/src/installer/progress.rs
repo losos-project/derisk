@@ -10,7 +10,7 @@ use mcsapi_components_gpui::{Button, ButtonVariant, Checkbox, Progress, Tokens};
 use super::InstallerView;
 use crate::{
     frame::Frame,
-    wizard::{Stack, busy, notice, qr, scrolling, steps},
+    wizard::{Stack, alarm, busy, notice, qr, steps},
 };
 
 impl InstallerView {
@@ -35,7 +35,7 @@ impl InstallerView {
             page = page.item(Progress::new(fraction)).space(8.0);
         }
         if let Some(message) = &install.error {
-            page = page.item(notice(&t, message.clone(), true));
+            page = page.item(alarm(&t, message.clone()));
         }
         if install.done && !install.failed {
             page = page
@@ -47,9 +47,13 @@ impl InstallerView {
         if install.recovery.is_some() {
             column = column.child(self.recovery_key(cx));
         }
-        column = column.child(self.details_toggle(cx));
-        if self.state.install.show_log || self.state.install.failed {
-            column = column.child(self.log(cx));
+        let failed = self.state.install.failed;
+        if !failed {
+            column = column.child(self.details_toggle(cx));
+        }
+        if self.state.install.show_log || failed {
+            // It is what says why, so a failure shows it unasked.
+            column = column.child(self.log.view(&self.state.install.log, cx));
         }
         debug_assert_eq!(self.state.step, Step::Installing);
         column
@@ -71,17 +75,16 @@ impl InstallerView {
                     .font_weight(FontWeight::MEDIUM)
                     .child("Recovery key"),
             )
-            .item(Self::key_lines(key, mono, t.foreground));
+            .item(Self::key_lines(key, mono, t.foreground))
+            .space(5.0);
         if let Some(code) = code {
-            body = body.item(qr(code, 200.0));
+            body = body.item(qr(code, 150.0)).space(7.0);
         }
         let kept = self.state.install.recovery_kept;
         body = body
             .item(notice(
                 &t,
-                "Write this down or scan it, and keep it apart from the computer. It unlocks the system's data without the PIN, and it is not shown again.",
-                false,
-            ))
+                "Write this down or scan it, and keep it apart from the computer. It unlocks the system's data without the PIN, and it is not shown again."))
             .item(
                 div().flex().child(
                     Checkbox::new("recovery-kept", kept)
@@ -130,22 +133,6 @@ impl InstallerView {
                     this.state.install.show_log = !this.state.install.show_log;
                     cx.notify();
                 })),
-        )
-    }
-
-    /// Shown by itself after a failure: it is what says why.
-    fn log(&self, cx: &mut Context<Self>) -> Div {
-        let t = Tokens::get(cx);
-        let (mono, _) = Frame::monospace(cx);
-        let mut lines = div().flex().flex_col();
-        for line in &self.state.install.log {
-            lines = lines.child(div().child(line.clone()));
-        }
-        div().flex_1().min_h(px(80.0)).child(
-            scrolling("install-log", lines)
-                .font_family(mono)
-                .text_size(px(12.0))
-                .text_color(t.muted_foreground),
         )
     }
 }

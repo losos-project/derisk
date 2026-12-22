@@ -1,21 +1,28 @@
 //! The small pieces of a page: a notice, work in progress, the steps.
 
 use gpui::{
-    Div, ElementId, InteractiveElement as _, IntoElement, ParentElement, SharedString,
+    Div, ElementId, FontWeight, InteractiveElement as _, IntoElement, ParentElement, SharedString,
     StatefulInteractiveElement as _, Styled, div, px,
 };
-use mcsapi_components_gpui::{Alert, AlertVariant, Spinner, Tokens};
+use mcsapi_components_gpui::{Spinner, Tokens};
 
 use super::Stack;
 
-/// An error, or a note, under the controls.
-pub fn notice(t: &Tokens, text: impl Into<SharedString>, error: bool) -> Div {
-    let text = text.into();
-    if error {
-        div().child(Alert::new(text).variant(AlertVariant::Destructive))
-    } else {
-        div().text_color(t.muted_foreground).child(text)
-    }
+/// A note under the controls.
+pub fn notice(t: &Tokens, text: impl Into<SharedString>) -> Div {
+    div().text_color(t.muted_foreground).child(text.into())
+}
+
+/// An error, filled so it is read on any picture.
+pub fn alarm(t: &Tokens, text: impl Into<SharedString>) -> Div {
+    div()
+        .px(px(16.0))
+        .py(px(12.0))
+        .rounded(t.radius)
+        .bg(t.destructive)
+        .text_color(t.destructive_foreground)
+        .font_weight(FontWeight::MEDIUM)
+        .child(text.into())
 }
 
 /// A spinner with a line beside it, for work in progress.
@@ -42,9 +49,9 @@ pub fn steps<'a>(
             Spinner::new().size(16.0).into_any_element()
         } else {
             let (mark, color) = if i < current {
-                ("✔", t.primary)
+                ("✔", t.foreground)
             } else if i == current {
-                ("✖", t.destructive)
+                ("✖", t.foreground)
             } else {
                 ("○", t.muted_foreground)
             };

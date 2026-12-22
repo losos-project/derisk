@@ -5,29 +5,35 @@
 //! [`derisk_installer::Installer`]'s; this draws them and moves the buttons'
 //! presses to it.
 
+mod log;
 mod pages;
 mod progress;
 mod render;
 mod run;
+mod story;
 
 use std::{sync::Arc, time::Duration};
 
 use derisk_install::wifi::Wifi;
 use derisk_installer::{Backend, Installer, Nav};
+use derisk_scene::Flow;
 use gpui::{Context, Entity, Subscription, UniformListScrollHandle, Window};
 
 pub use run::run;
 
-use crate::wizard::{Field, NetworkView};
+use crate::wizard::{Field, NetworkView, Stage};
+use log::Log;
 
 /// The installer's root view.
 pub struct InstallerView {
     state: Installer,
+    stage: Stage,
     network: Entity<NetworkView>,
     pin: Field,
     pin_again: Field,
     note: Field,
     disks: UniformListScrollHandle,
+    log: Log,
     keys: Option<Subscription>,
 }
 
@@ -42,11 +48,13 @@ impl InstallerView {
         let wifi = Arc::new(Wifi::start(false));
         let mut view = Self {
             state: Installer::new(backend, wifi.clone()),
+            stage: Stage::new(Flow::Install),
             network: NetworkView::new(wifi, cx),
             pin: Field::new("PIN", "At least 6 characters", true, cx),
             pin_again: Field::new("PIN again", "", true, cx),
             note: Field::note("What were you doing? (optional)", 2, cx),
             disks: UniformListScrollHandle::new(),
+            log: Log::default(),
             keys: None,
         };
         view.watch_keys(cx);

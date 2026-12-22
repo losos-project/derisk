@@ -6,7 +6,7 @@ use gpui::{Context, Div, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::Tokens;
 
 use super::SetupView;
-use crate::wizard::{Row, Rows, Stack, busy, notice, steps};
+use crate::wizard::{Row, Rows, Stack, alarm, busy, notice, steps};
 
 impl SetupView {
     /// Brings the current choice of the list at `which` into view the first
@@ -25,11 +25,7 @@ impl SetupView {
     pub(super) fn language_page(&mut self, cx: &mut Context<Self>) -> Div {
         let t = Tokens::get(cx);
         if self.state.languages.is_empty() {
-            return div().child(notice(
-                &t,
-                "No languages are installed; English it is.",
-                false,
-            ));
+            return div().child(notice(&t, "No languages are installed; English it is."));
         }
         let rows = self
             .state
@@ -39,7 +35,7 @@ impl SetupView {
             .collect();
         self.bring_into_view(0, String::new(), self.state.language);
         let this = cx.entity().downgrade();
-        div().size_full().flex().child(
+        div().flex().flex_col().min_h_0().child(
             Rows::new("languages", rows, self.state.language, &self.scrolls[0])
                 .on_pick(move |i, _, cx| {
                     let _ = this.update(cx, |this, cx| {
@@ -57,7 +53,6 @@ impl SetupView {
             return div().child(notice(
                 &t,
                 "No keyboard layouts were found; the current one stays.",
-                false,
             ));
         }
         let search = self.layout_search.text(cx).to_owned();
@@ -157,12 +152,7 @@ impl SetupView {
             applying.failed,
         ));
         if let Some(error) = &applying.error {
-            page = page.item(notice(&t, error.clone(), true));
-        }
-        if applying.done {
-            page = page
-                .space(8.0)
-                .item(div().child("All set. Continue to your desktop."));
+            page = page.item(alarm(&t, error.clone()));
         }
         debug_assert_eq!(self.state.step, Step::Applying);
         page.into_div()

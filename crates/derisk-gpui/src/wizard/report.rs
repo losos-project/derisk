@@ -2,15 +2,20 @@
 //! person's own words, and then shows the sign-in code and the issue.
 
 use derisk_report::{Report, Reporting};
-use gpui::{App, Div, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::Tokens;
+use gpui::{App, Div, Hsla, ParentElement, Styled, div, px};
+use mcsapi_components_gpui::{Alert, AlertVariant, Tokens};
 
-use super::{Field, busy, notice, qr, scrolling};
-use crate::{bar::look::Look, frame::Frame};
+use super::{Field, alarm, busy, notice, qr, scrolling};
+use crate::frame::Frame;
 
 /// The report page's body.
 #[derive(Clone, Copy, Debug)]
-pub struct ReportPage;
+pub struct ReportPage {
+    /// The colour of what is read first.
+    pub strong: Hsla,
+    /// Whether an error is filled, for a page on a picture.
+    pub filled: bool,
+}
 
 impl ReportPage {
     /// The size of what is read first, and of the rest.
@@ -21,10 +26,10 @@ impl ReportPage {
 
     /// What `report` shows for where it is; `note` is the person's field.
     #[must_use]
-    pub fn element(report: &Report, note: &Field, cx: &App) -> Div {
+    pub fn element(self, report: &Report, note: &Field, cx: &App) -> Div {
         let t = Tokens::get(cx);
         let (mono, _) = Frame::monospace(cx);
-        let strong = Look::new(true, 0.0, cx).strong;
+        let strong = self.strong;
         let mut page = div()
             .size_full()
             .flex()
@@ -79,8 +84,13 @@ impl ReportPage {
                 return page;
             }
             Reporting::Failed(message) => {
-                let notice = notice(&t, message.clone(), true);
-                page = page.child(div().text_size(px(Self::BODY)).child(notice));
+                let error = if self.filled {
+                    alarm(&t, message.clone())
+                } else {
+                    let error = Alert::new(message.clone());
+                    div().child(error.variant(AlertVariant::Destructive))
+                };
+                page = page.child(div().text_size(px(Self::BODY)).child(error));
             }
             Reporting::Ready => {}
         }
@@ -92,7 +102,6 @@ impl ReportPage {
             format!(
                 "This opens an issue in {repository} on GitHub with the text below. It is public, so MAC and IP addresses are left out. Nothing is sent until you sign in to GitHub and approve it."
             ),
-            false,
         )))
         .child(note.element(&t))
         .child(

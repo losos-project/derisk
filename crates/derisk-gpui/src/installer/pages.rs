@@ -6,34 +6,25 @@ use gpui::{Context, Div, FontWeight, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, ButtonVariant, Checkbox, Tokens};
 
 use super::InstallerView;
-use crate::wizard::{Row, Rows, Stack, busy, notice, scrolling};
+use crate::wizard::{Row, Rows, Stack, alarm, busy, notice, scrolling};
 
 impl InstallerView {
     pub(super) fn welcome(&mut self, cx: &mut Context<Self>) -> Div {
         let t = Tokens::get(cx);
         let state = &self.state;
-        let mut page = Stack::new()
-            .item(format!(
-                "This installs {} onto a disk of this computer, replacing everything on it.",
-                state.name
-            ))
-            .space(8.0);
+        let mut page = Stack::new();
         if let Some(release) = &state.release {
             page = page.item(notice(
                 &t,
                 format!(
                     "The release in {release} is checked and installed from the medium, so no network is needed."
-                ),
-                false,
-            ));
+                )));
         } else if let Some(source) = &state.source {
             page = page.item(notice(
                 &t,
                 format!(
                     "The newest release is downloaded from {source} while it installs, so this needs a network."
-                ),
-                false,
-            ));
+                )));
         }
         if state.live {
             page = page
@@ -52,10 +43,9 @@ impl InstallerView {
                 );
         }
         if state.backend_lost {
-            page = page.space(8.0).item(notice(
+            page = page.space(8.0).item(alarm(
                 &t,
                 "The installer's backend stopped. Restart the computer to try again.",
-                true,
             ));
         }
         scrolling("welcome", page.into_div())
@@ -63,19 +53,17 @@ impl InstallerView {
 
     pub(super) fn disk_page(&mut self, cx: &mut Context<Self>) -> Div {
         let t = Tokens::get(cx);
-        let mut page = div().size_full().flex().flex_col().gap(px(3.0));
+        let mut page = div().flex().flex_col().min_h_0().gap(px(8.0));
         if let Some(message) = &self.state.error {
-            page = page.child(notice(&t, message.clone(), true));
+            page = page.child(alarm(&t, message.clone()));
         }
         let Some(disks) = &self.state.disks else {
             return page.child(busy("Looking for disks…"));
         };
         if disks.is_empty() {
-            return page.child(notice(
+            return page.child(alarm(
                 &t,
-                "No disk was found to install onto. The one this installer started from is not offered.",
-                true,
-            ));
+                "No disk was found to install onto. The one this installer started from is not offered."));
         }
         let rows = disks
             .iter()
@@ -132,13 +120,11 @@ impl InstallerView {
             if !self.state.pin.again.is_empty()
                 && let Some(problem) = self.state.pin.problem()
             {
-                page = page.item(notice(&t, problem, true));
+                page = page.item(alarm(&t, problem));
             }
             page = page.item(notice(
                 &t,
-                "A recovery key is shown once the install is done. Keep it somewhere safe: it is the only way in if the PIN is forgotten.",
-                false,
-            ));
+                "A recovery key is shown once the install is done. Keep it somewhere safe: it is the only way in if the PIN is forgotten."));
         }
         scrolling("pin", page.into_div())
     }
@@ -157,17 +143,13 @@ impl InstallerView {
             )
             .item(div().text_color(t.muted_foreground).child(disk.path.clone()))
             .space(12.0)
-            .item(notice(
+            .item(alarm(
                 &t,
-                "Everything on this disk will be erased: every partition, every file and any other system on it.",
-                true,
-            ));
+                "Everything on this disk will be erased: every partition, every file and any other system on it."));
         if self.state.pin.chosen().is_some() {
             page = page.space(8.0).item(notice(
                 &t,
-                "The system's data will be encrypted, and the computer will ask for the PIN at every start.",
-                false,
-            ));
+                "The system's data will be encrypted, and the computer will ask for the PIN at every start."));
         }
         page.into_div()
     }

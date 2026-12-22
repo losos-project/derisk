@@ -2155,6 +2155,7 @@ dependencies = [
  "derisk-monitor",
  "derisk-motion",
  "derisk-report",
+ "derisk-scene",
  "derisk-settings",
  "derisk-setup",
  "derisk-store",
@@ -2312,6 +2313,13 @@ dependencies = [
  "serde",
  "serde_json",
  "tracing",
+]
+
+[[package]]
+name = "derisk-scene"
+version = "0.1.0"
+dependencies = [
+ "image",
 ]
 
 [[package]]
