@@ -2148,11 +2148,6 @@ impl compositor::Shell for Session {
                 .ui
                 .bar_rect()
                 .is_some_and(|r| r.contains(egui::pos2(x as f32, y as f32)))
-            // Below the work area on a phone: the navigation bar.
-            || (self.shell.is_phone() && {
-                let area = self.shell.work_area();
-                y >= area.loc.y + area.size.h
-            })
             // The on-screen keyboard floats over windows, so taps on it must
             // not fall through to the one underneath.
             || self.shell.keyboard_area().is_some_and(inside)
@@ -2791,14 +2786,14 @@ impl compositor::Shell for Session {
     }
 
     /// A GTK or Qt app's text field took or lost focus. On a touchscreen the
-    /// keyboard comes up for it, the way a phone's does; with a pointer the
+    /// keyboard comes up for it; with a pointer the
     /// hardware keyboard is the one in use, so it only stops learning words
     /// typed into password fields.
     fn text_input(&mut self, field: Option<TextField>) {
         self.ui
             .keyboard
             .set_learning(!field.is_some_and(|f| f.password));
-        if !self.shell.is_phone() && !self.shell.profile().touch {
+        if !self.shell.profile().touch {
             return;
         }
         let show = match field {

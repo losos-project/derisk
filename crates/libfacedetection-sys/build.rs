@@ -1,15 +1,13 @@
 //! Compiles the vendored libfacedetection and generates its bindings.
 //!
 //! The library is three C++ files and needs nothing but a C++ compiler.
-//! Its SIMD paths are picked here: NEON on aarch64, where every CPU has it,
-//! and plain C++ on x86_64, since AVX2 is not on every PC the image boots
-//! and a few small frames a second need no more.
+//! It is built as plain C++, without its SIMD paths, since AVX2 is not on
+//! every PC the image boots and a few small frames a second need no more.
 
 use std::{env, path::PathBuf};
 
 fn main() {
     let vendor = PathBuf::from("vendor");
-    let arch = env::var("CARGO_CFG_TARGET_ARCH").unwrap_or_default();
     let mut build = cc::Build::new();
     build
         .cpp(true)
@@ -26,9 +24,6 @@ fn main() {
         // Upstream's own warnings, not ours to fix in a copy.
         .warnings(false)
         .opt_level(3);
-    if arch == "aarch64" {
-        build.define("_ENABLE_NEON", None);
-    }
     build.compile("facedetection");
 
     // Only the entry point and its buffer sizes: the header's inline

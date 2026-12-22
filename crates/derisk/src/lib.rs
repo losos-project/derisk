@@ -8,8 +8,7 @@
 //!   Windows-style dragging with edge/corner snapping and Snap Assist.
 //! - [`decorations`]: the window buttons the top bar shows for the
 //!   focused window.
-//! - [`adaptive`]: phone/tablet/desktop profiles and learned app suggestions.
-//! - [`mobile`]: the touch navigation bar and edge swipes on phones.
+//! - [`adaptive`]: tablet/desktop profiles and learned app suggestions.
 //! - [`keyboard`]: the on-screen keyboard and its word prediction.
 //! - [`overview`]: the overview grid and its widgets.
 //! - [`desktop`]: installed apps and their actions from `.desktop` files.
@@ -85,7 +84,6 @@ pub mod keyboard;
 pub mod keys;
 pub mod mcp;
 pub mod menu;
-pub mod mobile;
 pub mod model;
 pub mod motion;
 pub mod notification_stack;

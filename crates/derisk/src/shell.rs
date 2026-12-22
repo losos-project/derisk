@@ -21,7 +21,6 @@ use crate::{
     geom::{Point, Rect, centered, contains, gap_insets, inset_sides, rect},
     keyboard,
     menu::{self, GlobalMenu},
-    mobile::NavBar,
     overview::Battery,
     report,
     snap::{Nudge, SnapZone, zone_at},
@@ -504,10 +503,7 @@ impl Shell {
     }
 
     fn apply_gaps(&mut self) {
-        // A phone shows one window at a time, so it has none to separate.
-        if let Some(gaps) = self.gaps
-            && !self.is_phone()
-        {
+        if let Some(gaps) = self.gaps {
             self.profile.gap = gaps;
         }
     }
@@ -534,29 +530,20 @@ impl Shell {
 
     /// Where the top bar is drawn: along the top or bottom edge, as set in
     /// [`Effects::top_bar`]. An auto-hidden bar is drawn here while revealed.
-    /// A phone's status bar is always along the top, since the navigation
-    /// bar holds the bottom edge.
     pub fn bar_area(&self) -> Geometry {
         let o = self.output;
         let bar = self.profile.top_bar.min(o.size.h - 1);
         match self.effects.top_bar.position {
-            _ if self.is_phone() => rect(o.loc.x, o.loc.y, o.size.w, bar),
             BarPosition::Top => rect(o.loc.x, o.loc.y, o.size.w, bar),
             BarPosition::Bottom => rect(o.loc.x, o.loc.y + o.size.h - bar, o.size.w, bar),
         }
     }
 
     /// The output minus the top bar. An auto-hidden bar slides over windows
-    /// instead of taking room from them. Phones also lose the navigation bar
-    /// and keep their status bar shown. The on-screen keyboard takes no room
+    /// instead of taking room from them. The on-screen keyboard takes no room
     /// here: it floats over windows (see [`Shell::keyboard_area`]).
     pub fn work_area(&self) -> Geometry {
         let o = self.output;
-        if self.is_phone() {
-            let bar = self.profile.top_bar.min(o.size.h - 1);
-            let nav = self.profile.nav_bar.min(o.size.h - bar - 1).max(0);
-            return rect(o.loc.x, o.loc.y + bar, o.size.w, o.size.h - bar - nav);
-        }
         if self.effects.top_bar.autohide || self.external_bar {
             return o;
         }
@@ -566,13 +553,6 @@ impl Shell {
             BarPosition::Bottom => o.loc.y,
         };
         rect(o.loc.x, y, o.size.w, o.size.h - bar)
-    }
-
-    /// The touch navigation bar (zero height except on phones).
-    pub fn nav_bar(&self) -> NavBar {
-        NavBar {
-            height: self.profile.nav_bar,
-        }
     }
 
     /// The underlying mcsapi policy (workspaces, focus, layout).
@@ -708,22 +688,19 @@ impl Shell {
     }
 
     /// Where the on-screen keyboard is drawn while it shows: along the bottom
-    /// edge, above a phone's navigation bar or a top bar moved to the bottom.
+    /// edge, above a top bar moved to the bottom.
     ///
     /// It is an overlay, not part of the layout: it covers whatever windows
     /// are under it, and only the focused window moves out from under it
-    /// (see [`Shell::placements`]), the way a phone resizes the app being
-    /// typed in. Other windows keep their places, so showing the keyboard
-    /// never reshuffles the desktop. On a wide screen it stays phone-sized
-    /// rather than stretching keys across the whole output.
+    /// (see [`Shell::placements`]). Other windows keep their places, so
+    /// showing the keyboard never reshuffles the desktop. On a desktop its
+    /// width is capped rather than stretching keys across the whole output.
     pub fn keyboard_area(&self) -> Option<Geometry> {
         if !self.keyboard {
             return None;
         }
         let o = self.output;
-        let below = if self.is_phone() {
-            self.profile.nav_bar
-        } else if self.effects.top_bar.position == BarPosition::Bottom
+        let below = if self.effects.top_bar.position == BarPosition::Bottom
             && !self.effects.top_bar.autohide
         {
             self.bar_area().size.h
@@ -807,11 +784,10 @@ impl Shell {
         // beside two halves filled the work area behind them and showed only
         // as the gaps between them: Settings opened from the palette that
         // way looked like a sliver. Over snapped windows it floats instead,
-        // drawn on top and centred. A phone snaps nothing.
-        let over_snapped = !self.is_phone()
-            && self.desktop.active().windows().any(|w| {
-                !self.is_minimized(w) && matches!(self.windows[&w].mode, Mode::Snapped { .. })
-            });
+        // drawn on top and centred.
+        let over_snapped = self.desktop.active().windows().any(|w| {
+            !self.is_minimized(w) && matches!(self.windows[&w].mode, Mode::Snapped { .. })
+        });
         let mode = if over_snapped {
             Mode::Floating {
                 frame: self.default_float().into(),
@@ -1382,11 +1358,6 @@ impl Shell {
             Action::Palette { visible } => {
                 self.palette = visible.unwrap_or(!self.palette);
                 self.drag = None;
-                // The palette's search field is the one to type in on a
-                // phone: bring the keyboard up with it, and down again after.
-                if self.is_phone() {
-                    self.keyboard = self.palette;
-                }
             }
             Action::Keyboard { visible } => {
                 self.keyboard = visible.unwrap_or(!self.keyboard);
@@ -1406,9 +1377,6 @@ impl Shell {
                     self.palette = false;
                     self.overview = false;
                     self.shortcut_help = false;
-                    if self.is_phone() {
-                        self.keyboard = false;
-                    }
                 } else {
                     return Ok(vec![Effect::TutorialSeen]);
                 }
@@ -1753,19 +1721,6 @@ impl Shell {
             .collect();
         let ((area_before, area_after), (tile_before, tile_after)) = gap_insets(gap);
         let tile_area = inset_sides(area, area_before, area_after);
-        // Phones are monocle whatever the workspace's layout and the
-        // window's mode: the topmost window fills the work area, floating
-        // and snapped ones included, since there is no room to show two.
-        if self.is_phone() {
-            return self
-                .stack
-                .iter()
-                .rev()
-                .find(|w| members.contains(w) && visible(w))
-                .map(|&w| place(w, tile_area))
-                .into_iter()
-                .collect();
-        }
         let topmost_tiled = self.stack.iter().rev().find(|w| tiled.contains(w)).copied();
         let layout = ws.layout();
         let mut out: Vec<WindowPlacement> = match layout.arrange(tile_area, tiled.iter().copied()) {
@@ -1825,9 +1780,7 @@ impl Shell {
                 effects: Vec::new(),
             });
         }
-        // A phone's one window fills the screen: there is nowhere to move
-        // it to.
-        if self.move_modifier && !self.is_phone() {
+        if self.move_modifier {
             self.arm_drag(window, hit.frame, point);
             return Ok(PointerOutcome::Handled {
                 effects: Vec::new(),
@@ -1848,9 +1801,6 @@ impl Shell {
     /// `point`, which then moves with [`Shell::pointer_motion`] as dragging
     /// its title bar did.
     pub fn grab_title(&mut self, point: Point) {
-        if self.is_phone() {
-            return;
-        }
         if let Some(window) = self.focused()
             && let Some(frame) = self.frame_of(window)
         {
@@ -1983,11 +1933,6 @@ impl Shell {
             .find(|ws| ws.id() == workspace)
             .map(|ws| ws.windows().collect())
             .unwrap_or_default()
-    }
-
-    /// Whether the device is a phone-sized screen.
-    pub fn is_phone(&self) -> bool {
-        self.profile.form_factor == FormFactor::Phone
     }
 }
 

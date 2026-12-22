@@ -15,7 +15,7 @@ use std::path::PathBuf;
 pub enum Target {
     /// Nothing: the card stands alone in the middle of the screen.
     Nothing,
-    /// The whole top bar (the status bar on a phone).
+    /// The whole top bar.
     TopBar,
     /// The focused window's buttons and title in the top bar; the whole
     /// bar while no window has the focus.
@@ -24,8 +24,6 @@ pub enum Target {
     Search,
     /// The overview button.
     Overview,
-    /// A phone's navigation bar.
-    NavBar,
 }
 
 /// One card of the tour.
@@ -39,7 +37,8 @@ pub struct Step {
     pub target: Target,
 }
 
-const DESKTOP: &[Step] = &[
+/// The tour's steps, in order.
+pub const STEPS: &[Step] = &[
     Step {
         title: "Welcome to LosOS",
         body: "This short tour shows where things are. Use the arrow keys or \
@@ -94,38 +93,6 @@ const DESKTOP: &[Step] = &[
     },
 ];
 
-const PHONE: &[Step] = &[
-    Step {
-        title: "Welcome to LosOS",
-        body: "This short tour shows where things are. You can take it \
-               again from Apps whenever you like.",
-        target: Target::Nothing,
-    },
-    Step {
-        title: "The status bar",
-        body: "It shows the time and names the app on screen. An app from a \
-               virtual machine colours it with its machine's label.",
-        target: Target::TopBar,
-    },
-    Step {
-        title: "Getting around",
-        body: "Back goes back, Home shows your open apps and widgets, Apps \
-               lists every app and searches, and the last button brings up \
-               the keyboard.",
-        target: Target::NavBar,
-    },
-    Step {
-        title: "You're all set",
-        body: "Settings changes the look and more.",
-        target: Target::Nothing,
-    },
-];
-
-/// The tour's steps, in order, for a phone or a bigger screen.
-pub fn steps(phone: bool) -> &'static [Step] {
-    if phone { PHONE } else { DESKTOP }
-}
-
 /// Where finishing the tour leaves its mark:
 /// `$XDG_STATE_HOME/derisk/tutorial-seen`, falling back to
 /// `~/.local/state`. `None` with neither set.
@@ -146,21 +113,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn both_tours_start_with_a_welcome_and_end_on_nothing() {
-        for phone in [false, true] {
-            let steps = steps(phone);
-            assert!(steps.len() >= 3);
-            assert_eq!(steps[0].title, "Welcome to LosOS");
-            assert_eq!(steps.last().unwrap().target, Target::Nothing);
-        }
-    }
-
-    #[test]
-    fn a_phone_tour_points_at_nothing_a_phone_lacks() {
-        assert!(steps(true).iter().all(|s| !matches!(
-            s.target,
-            Target::WindowControls | Target::Search | Target::Overview
-        )));
-        assert!(steps(false).iter().all(|s| s.target != Target::NavBar));
+    fn the_tour_starts_with_a_welcome_and_ends_on_nothing() {
+        assert!(STEPS.len() >= 3);
+        assert_eq!(STEPS[0].title, "Welcome to LosOS");
+        assert_eq!(STEPS.last().unwrap().target, Target::Nothing);
     }
 }

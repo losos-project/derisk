@@ -65,7 +65,7 @@ impl Progress {
     }
 
     /// Whether the key is what the page has room for: every step is ticked
-    /// by then, and on a phone the key would not fit beside them.
+    /// by then, and on a small screen the key would not fit beside them.
     #[must_use]
     pub fn showing_key(&self) -> bool {
         self.done && self.recovery.is_some()

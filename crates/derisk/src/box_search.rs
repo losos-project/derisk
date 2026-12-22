@@ -4,22 +4,17 @@
 //! the bundled `boxes` plugin turns into palette rows.
 //!
 //! `losos-boxes` and `losos`, the boxes' client with its tokens, are LosOS
-//! Desktop's (`docs/losos-boxes.md` there, "In the command palette"). On a
-//! PC they live in the LosOS boxes machine, the machine made from the
+//! Desktop's (`docs/losos-boxes.md` there, "In the command palette"). They
+//! live in the LosOS boxes machine, the machine made from the
 //! [`TEMPLATE`] template, and not on the host: the search runs there
 //! through the guest agent, as [`IN_MACHINE`], and only while the machine
-//! runs. A phone has no machines, and its session has `losos-boxes` on
-//! `PATH`. Anywhere else there is no box to search, and nothing is asked.
+//! runs. Anywhere else there is no box to search, and nothing is asked.
 //!
 //! A search takes a second or two, a box's round trip and its own search,
 //! so only one is under way at a time, and the text typed meanwhile is
 //! asked next.
 
-use std::{
-    io::Read,
-    process::{Command, Stdio},
-    time::{Duration, Instant},
-};
+use std::time::Duration;
 
 use crossbeam_channel::{Receiver, Sender, TrySendError, bounded};
 use derisk_machines::{Hypervisor, Program, State};
@@ -103,24 +98,13 @@ impl BoxSearch {
     }
 }
 
-/// Where a search runs.
-enum Place {
-    /// In this running machine, through its guest agent.
-    Machine(String),
-    /// Here, in the session: a phone's.
-    Session,
-}
-
-/// The searching thread: one search at a time, wherever `losos-boxes` is
-/// for that search.
+/// The searching thread: one search at a time, in the LosOS boxes machine
+/// running for that search.
 fn search(queries: &Receiver<String>, found: &Sender<(String, Vec<Value>)>) {
     let mut hypervisor: Option<Hypervisor> = None;
     for text in queries {
-        let hits = match (place(&mut hypervisor), &hypervisor) {
-            (Some(Place::Machine(machine)), Some(hypervisor)) => {
-                in_machine(hypervisor, &machine, &text)
-            }
-            (Some(Place::Session), _) => in_session(&text),
+        let hits = match (boxes_machine(&mut hypervisor), &hypervisor) {
+            (Some(machine), Some(hypervisor)) => in_machine(hypervisor, &machine, &text),
             _ => Ok(Vec::new()),
         }
         .unwrap_or_else(|e| {
@@ -133,10 +117,9 @@ fn search(queries: &Receiver<String>, found: &Sender<(String, Vec<Value>)>) {
     }
 }
 
-/// Where `losos-boxes` is now: a running LosOS boxes machine, or else this
-/// session's `PATH`. A machine that is off is not started for a search,
-/// and a host with machines has no `losos-boxes` of its own.
-fn place(hypervisor: &mut Option<Hypervisor>) -> Option<Place> {
+/// The LosOS boxes machine that is running now, if one is. A machine that is
+/// off is not started for a search.
+fn boxes_machine(hypervisor: &mut Option<Hypervisor>) -> Option<String> {
     if hypervisor.is_none() {
         *hypervisor = Hypervisor::open().ok();
     }
@@ -152,7 +135,7 @@ fn place(hypervisor: &mut Option<Hypervisor>) -> Option<Place> {
         })
     });
     match listed {
-        Some(Ok(running)) => return running.map(Place::Machine),
+        Some(Ok(running)) => return running,
         // libvirtd went away; opened again for the next search.
         Some(Err(e)) => {
             debug!(error = %e, "libvirt did not list the machines");
@@ -160,7 +143,7 @@ fn place(hypervisor: &mut Option<Hypervisor>) -> Option<Place> {
         }
         None => {}
     }
-    on_path("losos-boxes").then_some(Place::Session)
+    None
 }
 
 /// Runs the search in the LosOS boxes machine.
@@ -181,47 +164,10 @@ fn in_machine(hypervisor: &Hypervisor, machine: &str, text: &str) -> Result<Vec<
     hits(&exit.stdout)
 }
 
-/// Runs the search in this session, given up on after [`WAIT`].
-fn in_session(text: &str) -> Result<Vec<Value>, String> {
-    let mut child = Command::new("losos-boxes")
-        .args(["search", text])
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()
-        .map_err(|e| e.to_string())?;
-    let deadline = Instant::now() + WAIT;
-    loop {
-        if let Some(status) = child.try_wait().map_err(|e| e.to_string())? {
-            let mut out = Vec::new();
-            if let Some(mut stdout) = child.stdout.take() {
-                stdout.read_to_end(&mut out).map_err(|e| e.to_string())?;
-            }
-            return if status.success() {
-                hits(&out)
-            } else {
-                Err(format!("losos-boxes search exited with {status}"))
-            };
-        }
-        if Instant::now() >= deadline {
-            let _ = child.kill();
-            let _ = child.wait();
-            return Err("losos-boxes search did not finish".into());
-        }
-        std::thread::sleep(Duration::from_millis(50));
-    }
-}
-
 /// The rows in `losos-boxes search`'s output, `{"hits": [...]}`.
 fn hits(out: &[u8]) -> Result<Vec<Value>, String> {
     let printed: Value = serde_json::from_slice(out).map_err(|e| e.to_string())?;
     Ok(printed["hits"].as_array().cloned().unwrap_or_default())
-}
-
-/// Whether `program` is in a folder on `PATH`.
-fn on_path(program: &str) -> bool {
-    std::env::var_os("PATH")
-        .is_some_and(|path| std::env::split_paths(&path).any(|dir| dir.join(program).is_file()))
 }
 
 #[cfg(test)]

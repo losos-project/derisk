@@ -120,21 +120,6 @@ fn a_dragged_window_stays_below_the_top_bar() {
 }
 
 #[test]
-fn phones_have_no_window_to_move() {
-    let mut phone = Shell::new(rect(0, 0, 392, 872), true);
-    let (a, _) = phone.map_window("a", "A");
-    phone.set_move_modifier(true);
-    let f = frame_of(&phone, a);
-    assert!(matches!(
-        phone.pointer_down((f.loc.x + 10, f.loc.y + 10), 0).unwrap(),
-        PointerOutcome::Client { .. }
-    ));
-    phone.grab_title((100, 10));
-    phone.pointer_motion((200, 400));
-    assert_eq!(phone.pointer_up(), None);
-}
-
-#[test]
 fn small_drags_and_client_clicks_do_not_move_windows() {
     let mut shell = desktop();
     let (a, _) = shell.map_window("a", "A");
@@ -371,28 +356,6 @@ fn the_gap_setting_moves_tiles_and_snapped_halves() {
     assert_eq!(left.loc.x - area.loc.x, 7);
     assert_eq!(right.loc.x - (left.loc.x + left.size.w), 7);
     assert_eq!(area.loc.x + area.size.w - (right.loc.x + right.size.w), 7);
-}
-
-#[test]
-fn phones_keep_no_gaps_whatever_the_setting() {
-    let mut shell = Shell::new(rect(0, 0, 400, 800), true);
-    shell.set_gaps(16);
-    let (a, _) = shell.map_window("a", "A");
-    assert_eq!(frame_of(&shell, a), shell.work_area());
-    // Turning the phone into a desktop picks the setting up.
-    shell.set_output(rect(0, 0, 1920, 1080), false);
-    assert_eq!(shell.profile().gap, 16);
-}
-
-#[test]
-fn phones_use_monocle_without_gaps() {
-    let mut shell = Shell::new(rect(0, 0, 400, 800), true);
-    assert!(shell.is_phone());
-    let (_, _) = shell.map_window("a", "A");
-    let (b, _) = shell.map_window("b", "B");
-    let visible = shell.placements();
-    assert_eq!(visible.len(), 1);
-    assert_eq!(visible[0].window, b);
 }
 
 #[test]

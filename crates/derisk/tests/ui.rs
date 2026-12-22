@@ -37,7 +37,7 @@ fn frame(
 
 #[test]
 fn renders_every_form_factor_with_and_without_overview() {
-    for (w, h, touch) in [(1920, 1080, false), (1280, 800, true), (400, 800, true)] {
+    for (w, h, touch) in [(1920, 1080, false), (1280, 800, true), (1024, 576, false)] {
         let mut shell = Shell::new(rect(0, 0, w, h), touch);
         shell.map_window("editor", "notes.md");
         shell.map_window("terminal", "sh");
@@ -541,7 +541,7 @@ fn drag_to_slot_with(
     let size = (1920.0, 1080.0);
     let mut ui = ShellUi::new(shell, false);
     let ctx = egui::Context::default();
-    let layout = OverviewLayout::new(shell.work_area(), shell.profile().form_factor);
+    let layout = OverviewLayout::new(shell.work_area());
     let active = shell.workspaces()[shell.active_workspace() as usize - 1];
     let windows = shell.windows_on(active);
     let cell = grid(windows.len(), layout.windows, 24).next().unwrap();
@@ -723,131 +723,17 @@ fn touch(
 }
 
 #[test]
-fn phones_get_a_navigation_bar_below_the_work_area() {
-    let phone = Shell::new(rect(0, 0, 392, 872), true);
-    let nav = phone.nav_bar().area(phone.output());
-    assert!(nav.size.h >= derisk::mobile::TOUCH_TARGET);
-    let area = phone.work_area();
-    assert_eq!(area.loc.y + area.size.h, nav.loc.y);
-
-    // The desktop layout is unchanged above the breakpoint.
-    let desktop = Shell::new(rect(0, 0, 1920, 1080), false);
-    assert_eq!(desktop.nav_bar().height, 0);
-    let area = desktop.work_area();
-    assert_eq!(area.loc.y + area.size.h, 1080);
-}
-
-#[test]
-fn navigation_bar_buttons_and_swipes() {
-    let size = (392.0, 872.0);
-    let mut shell = Shell::new(rect(0, 0, 392, 872), true);
-    shell.map_window("editor", "notes.md");
-    shell.map_window("terminal", "sh");
-    let mut ui = ShellUi::new(&shell, true);
-    let ctx = egui::Context::default();
-    frame(&ctx, &mut ui, &shell, size, vec![], 5000);
-    let buttons = shell.nav_bar().buttons(shell.output());
-    let center = |i: usize| to_rect(buttons[i].1).center();
-
-    // Back with nothing open switches to the previous app.
-    let actions = touch(&ctx, &mut ui, &shell, size, center(0), &[]);
-    assert_eq!(actions, vec![Action::FocusPrevious]);
-    // Home opens the overview, Apps the palette.
-    let actions = touch(&ctx, &mut ui, &shell, size, center(1), &[]);
-    assert_eq!(actions, vec![Action::Overview { visible: None }]);
-    let actions = touch(&ctx, &mut ui, &shell, size, center(2), &[]);
-    assert_eq!(actions, vec![Action::Palette { visible: None }]);
-
-    // A swipe up that starts on a button goes home and is not a tap.
-    let from = center(0);
-    let path: Vec<_> = (1..=6)
-        .map(|i| from - egui::vec2(0.0, 30.0 * i as f32))
-        .collect();
-    let actions = touch(&ctx, &mut ui, &shell, size, from, &path);
-    assert_eq!(
-        actions,
-        vec![Action::Overview {
-            visible: Some(true)
-        }]
-    );
-    // Sideways along the bar switches apps.
-    let from = center(1);
-    let path: Vec<_> = (1..=5)
-        .map(|i| from + egui::vec2(25.0 * i as f32, 0.0))
-        .collect();
-    let actions = touch(&ctx, &mut ui, &shell, size, from, &path);
-    assert_eq!(actions, vec![Action::FocusNext]);
-}
-
-#[test]
-fn navigation_bar_stays_usable_over_the_palette() {
-    let size = (392.0, 872.0);
-    let mut shell = Shell::new(rect(0, 0, 392, 872), true);
-    shell.map_window("editor", "notes.md");
-    shell.apply(Action::Palette { visible: None }).unwrap();
-    let mut ui = ShellUi::new(&shell, true);
-    let ctx = egui::Context::default();
-    frame(&ctx, &mut ui, &shell, size, vec![], 5000);
-    let home = to_rect(shell.nav_bar().buttons(shell.output())[1].1).center();
-    let actions = touch(&ctx, &mut ui, &shell, size, home, &[]);
-    assert_eq!(
-        actions,
-        vec![
-            Action::Palette {
-                visible: Some(false)
-            },
-            Action::Overview {
-                visible: Some(true)
-            }
-        ]
-    );
-}
-
-#[test]
-fn phones_show_one_window_without_a_title_bar() {
-    let mut phone = Shell::new(rect(0, 0, 392, 872), true);
-    let (a, _) = phone.map_window("a", "A");
-    let (b, _) = phone.map_window("b", "B");
-    // Even a floating window, or a workspace switched to tall, fills the
-    // work area alone.
-    phone
-        .apply(Action::Float {
-            window: Some(a.get()),
-        })
-        .unwrap();
-    phone
-        .apply(Action::SetLayout {
-            layout: derisk::action::LayoutKind::Tall,
-        })
-        .unwrap();
-    phone.apply(Action::Focus { window: a.get() }).unwrap();
-    let placements = phone.placements();
-    assert_eq!(placements.len(), 1);
-    assert_eq!(placements[0].window, a);
-    assert_eq!(placements[0].frame, phone.work_area());
-    assert_eq!(placements[0].client, phone.work_area());
-    phone.apply(Action::Focus { window: b.get() }).unwrap();
-    assert_eq!(phone.placements()[0].window, b);
-}
-
-#[test]
 fn the_keyboard_types_into_the_palette_and_completes_words() {
     use derisk::keyboard::{self, Key, Keyboard};
-    let size = (392.0, 872.0);
-    let mut shell = Shell::new(rect(0, 0, 392, 872), true);
+    let size = (1280.0, 800.0);
+    let mut shell = Shell::new(rect(0, 0, 1280, 800), true);
     shell.apply(Action::Palette { visible: None }).unwrap();
+    shell.apply(Action::Keyboard { visible: None }).unwrap();
     let mut ui = ShellUi::new(&shell, true);
     let ctx = egui::Context::default();
     frame(&ctx, &mut ui, &shell, size, vec![], 5000);
-    // Opening the palette brings the keyboard up above the navigation bar.
-    assert!(shell.keyboard_visible());
-    let nav = shell.nav_bar().area(shell.output());
-    let area = rect(
-        nav.loc.x,
-        nav.loc.y - keyboard::HEIGHT,
-        nav.size.w,
-        keyboard::HEIGHT,
-    );
+    // It runs along the bottom edge of a tablet, the palette above it.
+    let area = rect(0, 800 - keyboard::HEIGHT, 1280, keyboard::HEIGHT);
     assert_eq!(shell.keyboard_area(), Some(area));
     let keys: Vec<_> = ui.keyboard.keys(area).collect();
     let at = |k: Key| to_rect(keys.iter().find(|(key, _)| *key == k).unwrap().1).center();
@@ -866,32 +752,25 @@ fn the_keyboard_types_into_the_palette_and_completes_words() {
 }
 
 #[test]
-fn the_keyboard_button_types_into_the_focused_window() {
+fn the_keyboard_types_into_the_focused_window() {
     use derisk::keyboard::{self, Key, Output};
-    let size = (392.0, 872.0);
-    let mut shell = Shell::new(rect(0, 0, 392, 872), true);
+    let size = (1280.0, 800.0);
+    let mut shell = Shell::new(rect(0, 0, 1280, 800), true);
     shell.map_window("editor", "notes.md");
     let mut ui = ShellUi::new(&shell, true);
     let ctx = egui::Context::default();
     frame(&ctx, &mut ui, &shell, size, vec![], 5000);
     assert!(!shell.keyboard_visible());
-    let button = to_rect(shell.nav_bar().buttons(shell.output())[3].1).center();
-    let outcome = shell.run(touch(&ctx, &mut ui, &shell, size, button, &[]));
-    assert!(outcome.result.is_ok());
+    shell.apply(Action::Keyboard { visible: None }).unwrap();
+    frame(&ctx, &mut ui, &shell, size, vec![], 5000);
     assert!(shell.keyboard_visible());
     // It floats over the app, which shrinks to stay above it; the work area
     // itself is unchanged.
     let work = shell.work_area();
-    assert_eq!(work.size.h, 872 - 32 - 56);
+    assert_eq!(work.size.h, 800 - 32);
     let app = shell.placements()[0].frame;
     assert_eq!(app.size.h, work.size.h - keyboard::HEIGHT);
-    let nav = shell.nav_bar().area(shell.output());
-    let area = rect(
-        nav.loc.x,
-        nav.loc.y - keyboard::HEIGHT,
-        nav.size.w,
-        keyboard::HEIGHT,
-    );
+    let area = rect(0, 800 - keyboard::HEIGHT, 1280, keyboard::HEIGHT);
     let keys: Vec<_> = ui.keyboard.keys(area).collect();
     let at = |k: Key| to_rect(keys.iter().find(|(key, _)| *key == k).unwrap().1).center();
     touch(&ctx, &mut ui, &shell, size, at(Key::Char('h')), &[]);
@@ -918,7 +797,7 @@ fn the_keyboard_floats_over_desktop_windows_and_only_the_focused_one_moves() {
     assert_eq!(shell.keyboard_area(), None);
     shell.apply(Action::Keyboard { visible: None }).unwrap();
     let area = shell.keyboard_area().unwrap();
-    // Phone-sized on a wide screen, centered along the bottom edge.
+    // Capped on a wide screen, centered along the bottom edge.
     assert_eq!(area.size.w, KEYBOARD_MAX_WIDTH);
     assert_eq!(area.size.h, keyboard::HEIGHT);
     assert_eq!(area.loc.x, (1920 - KEYBOARD_MAX_WIDTH) / 2);
@@ -1104,11 +983,6 @@ fn the_focused_window_is_ringed_in_the_accent() {
         .apply(Action::ToggleMaximize { window: None })
         .unwrap();
     assert!(focus_rings(&shell).is_empty());
-
-    // Nor on a phone, where apps have no frame.
-    let mut phone = Shell::new(rect(0, 0, 392, 872), true);
-    phone.map_window("editor", "Untitled");
-    assert!(focus_rings(&phone).is_empty());
 }
 
 /// How many of the overview's window cards are drawn from the windows'
@@ -1343,7 +1217,7 @@ fn the_overview_rises_in_and_a_picked_card_grows_into_its_window() {
 
 #[test]
 fn the_keyboard_rises_and_a_typed_key_glows() {
-    let mut shell = Shell::new(rect(0, 0, 392, 872), true);
+    let mut shell = Shell::new(rect(0, 0, 1280, 800), true);
     shell.map_window("editor", "Untitled");
     shell
         .apply(Action::Keyboard {

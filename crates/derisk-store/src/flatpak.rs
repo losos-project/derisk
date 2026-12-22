@@ -1,11 +1,10 @@
 //! Where flatpak runs for the store, and what it answers.
 //!
-//! On a PC the Flatpak apps live in a machine of their own, made from
-//! losos-desktop's `losos-flatpak` template, so the store runs flatpak there
+//! On LosOS Desktop the Flatpak apps live in a machine of their own, made
+//! from its `losos-flatpak` template, so the store runs flatpak there
 //! through the machine's guest agent and reads Flathub's catalogue from the
-//! machine's disk. A
-//! phone, which has no machines, keeps Flatpak on itself, and so does any
-//! computer without that machine. Both are a [`Flatpak`].
+//! machine's disk. A computer without that machine keeps Flatpak on itself.
+//! Both are a [`Flatpak`].
 
 use std::{
     io::Read,
@@ -209,7 +208,7 @@ impl Flatpak for Local {
     }
 
     fn installations(&self) -> Vec<String> {
-        // A person without the system remote (a phone set up by hand) may
+        // A person without the system remote (a computer set up by hand) may
         // have Flathub for themselves only.
         let mut all = vec!["/var/lib/flatpak".to_owned()];
         if let Ok(home) = derisk_sys::env::var("HOME") {
