@@ -248,8 +248,10 @@ connection, and they disappear when it disconnects.
 
 ### Accessibility
 
-- One accessibility tree for the top bar, overview, palette, dialogs and
-  the built-in apps (roles, names, states, focus), on AT-SPI.
+- One accessibility tree for the top bar and its menus, the overview, the
+  palette, notifications, dialogs and the built-in apps (roles, names,
+  states, focus), on AT-SPI. A password field is in it, what is typed there
+  is not.
 - Every control is reachable by keyboard and the focused one has a ring
   in the accent colour. Super+B moves focus to the top bar; Tab and
   Shift+Tab move through it, Enter or Space activate, Escape gives focus

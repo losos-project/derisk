@@ -7,6 +7,7 @@ use crate::{
     frame::Frame,
     login::LoginLook,
     overlay::{Answers, Fit, Overlay, Title},
+    say::Reads,
 };
 
 /// The window's root.
@@ -50,7 +51,7 @@ impl Render for CaptionView {
             .px(px(5.0))
             .py(px(2.0))
             .whitespace_nowrap()
-            .child(said)
+            .child(div().reads("said", said))
             .child(Fit::around(0.0, move || Self::title(&words)));
         Frame::root(cx)
             .items_start()

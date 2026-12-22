@@ -13,6 +13,7 @@ use super::{
     menu::Owner,
     parts::{dot, flat},
 };
+use crate::say::Reads;
 
 impl Bar {
     pub(super) fn right(&self, look: &Look, cx: &mut Context<Self>) -> AnyElement {
@@ -22,7 +23,7 @@ impl Bar {
             } else {
                 look.ink
             };
-            flat("keyboard", look)
+            flat("keyboard", "On-screen keyboard", look)
                 .child(self.glyphs.show("input-keyboard", 16.0, color))
                 .on_click(cx.listener(|this, _, _, cx| this.press(Press::Keyboard, cx)))
         });
@@ -43,7 +44,7 @@ impl Bar {
                 .items_center()
                 .gap(px(3.0))
                 .child(self.glyphs.show(&name, 16.0, look.ink))
-                .child(format!("{}%", charge.percent))
+                .child(div().reads("battery", format!("{}%", charge.percent)))
         });
         let clock = match &self.bar.date {
             Some(date) => format!("{date}  {}", self.bar.time),
@@ -59,7 +60,7 @@ impl Bar {
             .children(keyboard)
             .children(chips)
             .children(battery)
-            .child(div().flex_none().child(clock))
+            .child(div().flex_none().reads("clock", clock))
             .into_any_element()
     }
 
@@ -73,7 +74,11 @@ impl Bar {
                 let id = item.id.clone();
                 let owner = item.id.clone();
                 let menu = item.menu.clone();
-                let slot = flat(SharedString::from(format!("tray-{}", item.id)), look);
+                let slot = flat(
+                    SharedString::from(format!("tray-{}", item.id)),
+                    item.title.clone(),
+                    look,
+                );
                 let slot = match self.icons.get(&item.id) {
                     Some(picture) => slot.child(img(picture).size(px(side))),
                     None => slot.child(self.glyphs.show("dialog-information", side, look.ink)),
@@ -104,8 +109,9 @@ impl Bar {
     /// after it, and nothing around them.
     fn chip(&self, look: &Look, index: usize, chip: &Chip, cx: &mut Context<Self>) -> AnyElement {
         let id = SharedString::from(format!("chip-{index}"));
+        let name = chip.label();
         let counted = |icon: &str, color, count: Option<usize>| {
-            flat(id.clone(), look)
+            flat(id.clone(), name.clone(), look)
                 .gap(px(4.0))
                 .text_color(color)
                 .child(self.glyphs.show(icon, 14.0, color))
@@ -124,7 +130,7 @@ impl Bar {
                             .into_any_element()
                     },
                 );
-                flat(id, look)
+                flat(id, name, look)
                     .relative()
                     .size(px(side))
                     .justify_center()
@@ -144,7 +150,7 @@ impl Bar {
                     }))
                     .into_any_element()
             }
-            Chip::Machine { machine } => dot(id, machine.rgb, look)
+            Chip::Machine { machine } => dot(id, name, machine.rgb, look)
                 .on_click(cx.listener(|this, _, _, cx| this.press(Press::Machines, cx)))
                 .into_any_element(),
             Chip::KeptAwake => counted("video-display", look.ink, None).into_any_element(),

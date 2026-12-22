@@ -6,8 +6,8 @@ use std::sync::Arc;
 use derisk_bar::MenuEntry;
 use gpui::{
     AnyElement, AnyWindowHandle, AppContext as _, Context, InteractiveElement as _, IntoElement,
-    ParentElement, Render, SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled,
-    Subscription, Window, div, px,
+    ParentElement, Render, Role, SharedString, StatefulInteractiveElement as _, StyleRefinement,
+    Styled, Subscription, Window, div, px,
 };
 
 use super::{
@@ -15,7 +15,10 @@ use super::{
     look::MenuLook,
     measure::{GAP, MARGIN, PAD, ROW, SEPARATOR},
 };
-use crate::bar::{look::Look, spots::Spots, wire::Wire};
+use crate::{
+    bar::{look::Look, spots::Spots, wire::Wire},
+    say::Named,
+};
 
 /// The popup's root: a column of the menu's entries.
 pub struct MenuView {
@@ -61,7 +64,10 @@ impl MenuView {
             MenuEntry::Submenu { label, entries } => {
                 let entries = entries.clone();
                 let keyed = entries.clone();
-                base.cursor_pointer()
+                let open = matches!(self.child, Some((row, _)) if row == index);
+                base.named(Role::MenuItem, label.clone())
+                    .aria_expanded(open)
+                    .cursor_pointer()
                     .tab_index(0)
                     .focus_visible(picked)
                     .on_click(cx.listener(move |this, _, window, cx| {
@@ -84,7 +90,8 @@ impl MenuView {
                 enabled,
             } => {
                 let (id, enabled) = (id.clone(), *enabled);
-                let row = base.child(label.clone()).children(
+                let row = base.named(Role::MenuItem, label.clone());
+                let row = row.child(label.clone()).children(
                     shortcut
                         .clone()
                         .map(|keys| div().text_color(colours.weak).child(keys)),
@@ -121,6 +128,8 @@ impl Render for MenuView {
         let entries = self.entries.clone();
         let colours = self.colours;
         div()
+            .id("menu")
+            .named(Role::Menu, "Menu")
             .size_full()
             .p(px(MARGIN))
             .bg(colours.fill)
