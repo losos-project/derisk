@@ -5,10 +5,7 @@ use std::path::Path;
 use mcsapi::Geometry;
 use serde::{Deserialize, Serialize};
 
-use crate::{
-    adaptive::FormFactor,
-    geom::{centered, inset, rect},
-};
+use crate::geom::{centered, inset, rect};
 
 // The overview's widgets used to be a fixed enum drawn here (Clock,
 // Calendar, Battery, Suggestions, Notes, Units). Each is now a widget plugin
@@ -22,40 +19,22 @@ pub struct OverviewLayout {
     pub workspaces: Geometry,
     /// Window grid.
     pub windows: Geometry,
-    /// Widget column (or stack on phones).
+    /// Widget column.
     pub widgets: Geometry,
 }
 
 impl OverviewLayout {
-    /// Splits `area` for the form factor.
-    pub fn new(area: Geometry, form_factor: FormFactor) -> Self {
+    /// Splits `area`.
+    pub fn new(area: Geometry) -> Self {
         let area = inset(area, 16);
         let (x, y, w, h) = (area.loc.x, area.loc.y, area.size.w, area.size.h);
-        match form_factor {
-            FormFactor::Phone => {
-                let widgets_h = h * 2 / 5;
-                let strip = 56.min(h / 6);
-                Self {
-                    widgets: rect(x, y, w, widgets_h),
-                    windows: rect(
-                        x,
-                        y + widgets_h + 12,
-                        w,
-                        (h - widgets_h - strip - 24).max(1),
-                    ),
-                    workspaces: rect(x, y + h - strip, w, strip),
-                }
-            }
-            FormFactor::Tablet | FormFactor::Desktop => {
-                let widgets_w = 320.min(w / 3);
-                let strip = 110.min(h / 6);
-                let main_w = w - widgets_w - 16;
-                Self {
-                    workspaces: rect(x, y, main_w, strip),
-                    windows: rect(x, y + strip + 16, main_w, (h - strip - 16).max(1)),
-                    widgets: rect(x + main_w + 16, y, widgets_w, h),
-                }
-            }
+        let widgets_w = 320.min(w / 3);
+        let strip = 110.min(h / 6);
+        let main_w = w - widgets_w - 16;
+        Self {
+            workspaces: rect(x, y, main_w, strip),
+            windows: rect(x, y + strip + 16, main_w, (h - strip - 16).max(1)),
+            widgets: rect(x + main_w + 16, y, widgets_w, h),
         }
     }
 }

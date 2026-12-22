@@ -16,8 +16,6 @@ pub const DEFAULT_GAP: i32 = 5;
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum FormFactor {
-    /// Small portrait/landscape screens: one window at a time.
-    Phone,
     /// Medium or touch-first screens: larger targets.
     Tablet,
     /// Pointer-first screens.
@@ -32,14 +30,10 @@ pub struct Profile {
     /// Default tiling layout for workspaces.
     pub layout: Layout,
     /// Gap between tiles, in logical pixels. Settings' `desktop.gaps`
-    /// replaces it on every profile but a phone's (see
-    /// [`crate::shell::Shell::set_gaps`]).
+    /// replaces it (see [`crate::shell::Shell::set_gaps`]).
     pub gap: i32,
     /// Height of the top bar (global menu, tray, clock).
     pub top_bar: i32,
-    /// Height of the touch navigation bar along the bottom edge (see
-    /// [`crate::mobile`]); 0 where there is none.
-    pub nav_bar: i32,
     /// Snap trigger distances.
     pub snap: SnapConfig,
     /// Whether the primary input is touch.
@@ -50,9 +44,7 @@ impl Profile {
     /// Picks metrics for an output of `width`×`height` logical pixels.
     pub fn detect(width: i32, height: i32, touch: bool) -> Self {
         let short = width.min(height);
-        let form_factor = if short < 600 {
-            FormFactor::Phone
-        } else if touch && (short < 900 || width < 1600) {
+        let form_factor = if touch && (short < 900 || width < 1600) {
             // Only a touchscreen earns the larger targets. A 1280×800 or
             // 1366×768 laptop driven by a pointer used to land here too and
             // lost a title bar's worth of every window to finger-sized chrome.
@@ -61,24 +53,11 @@ impl Profile {
             FormFactor::Desktop
         };
         match form_factor {
-            FormFactor::Phone => Self {
-                form_factor,
-                layout: Layout::Monocle,
-                gap: 0,
-                top_bar: 32,
-                nav_bar: 56,
-                snap: SnapConfig {
-                    edge: 24,
-                    corner: 0,
-                },
-                touch,
-            },
             FormFactor::Tablet => Self {
                 form_factor,
                 layout: Layout::Spiral,
                 gap: DEFAULT_GAP,
                 top_bar: 32,
-                nav_bar: 0,
                 snap: SnapConfig {
                     edge: 24,
                     corner: 128,
@@ -90,7 +69,6 @@ impl Profile {
                 layout: Layout::Spiral,
                 gap: DEFAULT_GAP,
                 top_bar: 28,
-                nav_bar: 0,
                 snap: SnapConfig::default(),
                 touch,
             },

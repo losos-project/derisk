@@ -6,7 +6,7 @@
 //! down from the first character of a password until the field has stayed
 //! empty for [`HOLD`] or the prompt is gone, then put it back where it was.
 //! The panel's own light is what changes, so only a display with a
-//! backlight (`/sys/class/backlight`, as laptops and phones have) dims; on
+//! backlight (`/sys/class/backlight`, as laptops have) dims; on
 //! one without, such as a desktop's monitor, nothing happens.
 //!
 //! The brightness goes through logind's `SetBrightness` on the caller's own
