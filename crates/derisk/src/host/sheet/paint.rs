@@ -57,11 +57,13 @@ impl Session {
         let Some((_, window, rect)) = placed else {
             return;
         };
-        let pointer = if self.shell.synthetic_input() {
+        let mut pointer = if self.shell.synthetic_input() {
             Pointer::default()
         } else {
             ui.input(Pointer::of)
         };
+        // A tap on the on-screen keyboard is not one on what it covers.
+        pointer.at = pointer.at.filter(|at| !self.osk_has(*at));
         let placed = Placed {
             window,
             rect,

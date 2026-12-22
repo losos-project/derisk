@@ -70,6 +70,8 @@ pub mod machines;
 pub mod monitor;
 // What the session draws inside its compositor.
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
+pub mod osk;
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub mod overlay;
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub mod palette;

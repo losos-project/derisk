@@ -6,10 +6,7 @@ use derisk::{
     palette::{Category, Entry},
     ui::to_rect,
 };
-use derisk_gpui::{
-    overlay::Pace,
-    palette::{Body, Chat, Icon, Mark, Palette, Row, Step, Turn},
-};
+use derisk_gpui::palette::{Body, Chat, Icon, Mark, Palette, Row, Step, Turn};
 
 use crate::host::Session;
 
@@ -45,10 +42,7 @@ impl Session {
             revision: prompt.revision(),
             query: prompt.query().to_owned(),
             width: (to_rect(self.shell.output()).width() - 32.0).clamp(240.0, 680.0),
-            pace: Pace {
-                speed: self.ui.motion_speed,
-                still: self.ui.startup.reduced_motion,
-            },
+            pace: self.pace(),
             body,
             message: prompt.message().map(str::to_owned),
         }

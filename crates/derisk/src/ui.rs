@@ -33,7 +33,7 @@ use crate::{
     effects::{BlurArea, Look},
     geom::inset,
     icons,
-    keyboard::{Key as OskKey, Keyboard, Output as OskOutput, Shift},
+    keyboard::Output as OskOutput,
     menu::{Menu, MenuEntry},
     motion,
     overview::{Battery, OverviewLayout, fit, grid, miniature, row},
@@ -305,17 +305,8 @@ pub struct ShellUi {
     startup_ms: u32,
     look: Look,
     blurs: Vec<BlurArea>,
-    /// The on-screen keyboard.
-    pub keyboard: Keyboard,
-    /// Whether the keyboard showed last frame, to start it fresh each time
-    /// it comes up.
-    keyboard_shown: bool,
     /// Keyboard output for the chrome's own text fields, fed in next frame.
     chrome_input: Vec<egui::Event>,
-    /// Keyboard output for the focused window, for the host to deliver.
-    window_input: Vec<OskOutput>,
-    /// When a held Backspace repeats next.
-    backspace_repeat: Option<f64>,
     /// How far an auto-hidden top bar is revealed, 0 (hidden) to 1.
     bar_shown: f32,
     /// Where the top bar took the pointer in the last frame; `None` while it
@@ -402,11 +393,7 @@ impl ShellUi {
             startup_ms: 0,
             look: shell.look(),
             blurs: Vec::new(),
-            keyboard: Keyboard::new(),
-            keyboard_shown: false,
             chrome_input: Vec::new(),
-            window_input: Vec::new(),
-            backspace_repeat: None,
             bar_shown: 1.0,
             bar_rect: None,
             title_drags: Vec::new(),
@@ -586,10 +573,13 @@ impl ShellUi {
         );
     }
 
-    /// What the on-screen keyboard typed for the focused window since the
-    /// last call (text for the chrome's own fields goes there directly).
-    pub fn take_window_input(&mut self) -> Vec<OskOutput> {
-        std::mem::take(&mut self.window_input)
+    /// Types what the on-screen keyboard did into the overview, next frame.
+    pub fn type_in_overview(&mut self, typed: OskOutput) {
+        self.chrome_input.push(match typed {
+            OskOutput::Text(text) => egui::Event::Text(text),
+            OskOutput::Backspace => key_event(Key::Backspace),
+            OskOutput::Enter => key_event(Key::Enter),
+        });
     }
 
     /// Where the top bar was drawn by the last [`ShellUi::show`]; `None`
@@ -845,12 +835,6 @@ impl ShellUi {
             let events = std::mem::take(&mut self.chrome_input);
             ui.ctx().input_mut(|i| i.events.extend(events));
         }
-        if shell.keyboard_visible() != self.keyboard_shown
-            || shell.palette_visible() != self.palette.is_open()
-        {
-            self.keyboard_shown = shell.keyboard_visible();
-            self.keyboard.reset();
-        }
         self.palette.follow(shell);
         self.relay(ui, shell);
         if !shell.overview_visible() {
@@ -868,7 +852,6 @@ impl ShellUi {
             self.grow(ui, shell);
         }
         self.top_bar(ui, shell, frame, &mut actions);
-        self.on_screen_keyboard(ui, shell);
         if !frame.done {
             let painter = ui.ctx().layer_painter(egui::LayerId::new(
                 Order::Foreground,
@@ -1338,72 +1321,6 @@ impl ShellUi {
         ui.spacing_mut().item_spacing.x = 12.0;
     }
 
-    /// The on-screen keyboard, floating over the bottom of the screen (see
-    /// [`Shell::keyboard_area`]): a strip of word suggestions and four rows of keys (see [`crate::keyboard`]). Output
-    /// goes to the chrome while the palette or overview is up, and to the
-    /// focused window otherwise.
-    fn on_screen_keyboard(&mut self, ui: &mut Ui, shell: &Shell) {
-        let Some(area) = shell.keyboard_area() else {
-            self.backspace_repeat = None;
-            return;
-        };
-        // It rises from the bottom edge as the film's does (24 frames,
-        // expo-out); the windows above make room on the same curve.
-        let risen = motion::appear(ui.ctx(), Id::new("derisk-osk-rise"), 0.0, f(24), ease::OUT);
-        let area = Geometry::new(
-            (
-                area.loc.x,
-                area.loc.y + (area.size.h as f32 * (1.0 - risen)).round() as i32,
-            )
-                .into(),
-            area.size,
-        );
-        let r = to_rect(area);
-        // A layer of its own in the tooltip order puts the keyboard above
-        // everything else the chrome draws, the palette and dialogs
-        // included, for drawing and for taps alike. The chrome itself is
-        // drawn above every window, so nothing an app shows covers it.
-        // A plain Ui rather than an Area: a new Area spends its first frame
-        // measuring itself unseen, which would swallow the first tap.
-        let id = Id::new("derisk-osk");
-        let mut keys = Ui::new(
-            ui.ctx().clone(),
-            id,
-            egui::UiBuilder::new()
-                .layer_id(egui::LayerId::new(Order::Tooltip, id))
-                .max_rect(r),
-        );
-        // Taps between keys stop here instead of reaching what is drawn
-        // under the keyboard.
-        keys.interact(r, id.with("backdrop"), Sense::click());
-        self.keyboard_keys(&mut keys, shell, area);
-    }
-
-    fn keyboard_keys(&mut self, ui: &mut Ui, shell: &Shell, area: Geometry) {
-        let out = keyboard_keys(
-            ui,
-            &mut self.keyboard,
-            area,
-            &self.theme,
-            &mut self.backspace_repeat,
-        );
-        if out.is_empty() {
-            return;
-        }
-        if shell.overview_visible() && !shell.palette_visible() {
-            self.chrome_input.extend(out.into_iter().map(|o| match o {
-                OskOutput::Text(text) => egui::Event::Text(text),
-                OskOutput::Backspace => key_event(Key::Backspace),
-                OskOutput::Enter => key_event(Key::Enter),
-            }));
-            ui.ctx().request_repaint();
-        } else {
-            self.window_input.extend(out);
-        }
-    }
-
-    /// Failed units and agent activity, as buttons that open the palette on
-    /// them.
     /// The top bar's on-screen keyboard toggle, on touchscreens (the
     /// keyboard is in the palette everywhere else) and while it shows, so it
     /// can always be put away the way it came up.
@@ -1432,6 +1349,8 @@ impl ShellUi {
         }
     }
 
+    /// Failed units and agent activity, as buttons that open the palette on
+    /// them.
     fn indicators(&mut self, ui: &mut Ui, shell: &Shell, actions: &mut Vec<Action>) {
         // Windows that rang the bell or asked to come forward while the
         // person was elsewhere: their app's icon, ringed, until focused.
@@ -2416,158 +2335,6 @@ fn entries(
             }
         }
     }
-}
-
-/// Draws the on-screen keyboard's suggestion strip and keys into `area` and
-/// returns what was typed this frame. The shell's floating keyboard and the
-/// setup screens (see [`crate::wizard`]) both draw it with this.
-/// `backspace_repeat` holds when a held Backspace next repeats.
-pub fn keyboard_keys(
-    ui: &mut Ui,
-    keyboard: &mut Keyboard,
-    area: Geometry,
-    theme: &Theme,
-    backspace_repeat: &mut Option<f64>,
-) -> Vec<OskOutput> {
-    let r = to_rect(area);
-    // Opaque, so nothing reads through the keys.
-    ui.painter().rect_filled(r, 0, theme.surface);
-    ui.painter()
-        .hline(r.x_range(), r.top(), Stroke::new(1.0, theme.border));
-    let mut out = Vec::new();
-
-    let suggestions = keyboard.suggestions();
-    for (i, cell) in Keyboard::suggestion_cells(area).into_iter().enumerate() {
-        let cell = to_rect(cell);
-        if i > 0 {
-            ui.painter().vline(
-                cell.left(),
-                cell.y_range().shrink(10.0),
-                Stroke::new(1.0, theme.border),
-            );
-        }
-        let Some(word) = suggestions.get(i) else {
-            continue;
-        };
-        let response = ui.interact(cell, Id::new(("derisk-osk-suggestion", i)), Sense::click());
-        response.widget_info(|| {
-            egui::WidgetInfo::labeled(
-                egui::WidgetType::Button,
-                true,
-                format!("Suggestion: {word}"),
-            )
-        });
-        if response.is_pointer_button_down_on() {
-            ui.painter()
-                .rect_filled(cell.shrink(3.0), 8, theme.accent.gamma_multiply(0.2));
-        }
-        ui.painter().text(
-            cell.center(),
-            Align2::CENTER_CENTER,
-            elide(word, cell.width() - 12.0, 16.0),
-            FontId::proportional(16.0),
-            theme.foreground,
-        );
-        if response.clicked() {
-            out.extend(keyboard.choose(word));
-        }
-    }
-
-    let now = ui.input(|i| i.time);
-    let mut backspace_down = false;
-    for (key, cell) in keyboard.keys(area) {
-        let cell = to_rect(cell).shrink2(vec2(2.5, 4.0));
-        let response = ui.interact(cell, Id::new(("derisk-osk-key", key)), Sense::click());
-        response
-            .widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, key.name()));
-        let down = response.is_pointer_button_down_on();
-        // A typed key glows in the accent and cools over 9 frames, as the
-        // film's do.
-        let hot_id = Id::new(("derisk-osk-hot", key));
-        if response.clicked() {
-            let now = motion::now(ui.ctx());
-            ui.ctx().data_mut(|d| d.insert_temp(hot_id, now));
-        }
-        let heat = ui
-            .ctx()
-            .data(|d| d.get_temp::<f64>(hot_id))
-            .filter(|_| motion::enabled(ui.ctx()))
-            .map_or(0.0, |at| {
-                (1.0 - (motion::now(ui.ctx()) - at) as f32 / f(9)).max(0.0)
-            });
-        if heat > 0.0 {
-            ui.ctx().request_repaint();
-        }
-        let modifier = !matches!(key, OskKey::Char(_) | OskKey::Space);
-        let lit = matches!(key, OskKey::Shift) && keyboard.shift() != Shift::Off;
-        let fill = if down {
-            theme.accent.gamma_multiply(0.35)
-        } else if lit {
-            // Caps Lock reads stronger than a one-letter Shift.
-            theme
-                .accent
-                .gamma_multiply(if keyboard.shift() == Shift::Lock {
-                    0.55
-                } else {
-                    0.25
-                })
-        } else if modifier {
-            theme.border.gamma_multiply(0.45)
-        } else {
-            theme.background
-        };
-        let fill = fill.lerp_to_gamma(theme.accent, heat);
-        ui.painter().rect_filled(cell, 6, fill);
-        let size = if matches!(key, OskKey::Char(_)) {
-            20.0
-        } else {
-            15.0
-        };
-        let color = if heat > 0.5 {
-            theme.background
-        } else if lit {
-            theme.accent
-        } else {
-            theme.foreground
-        };
-        match key.icon() {
-            Some(icon) => icons::paint(
-                ui.painter(),
-                Rect::from_center_size(cell.center(), vec2(20.0, 20.0)),
-                icon,
-                color,
-            ),
-            None => {
-                ui.painter().text(
-                    cell.center(),
-                    Align2::CENTER_CENTER,
-                    key.label(keyboard),
-                    FontId::proportional(size),
-                    color,
-                );
-            }
-        }
-        // Holding Backspace repeats it, after a pause, like a hardware key.
-        if key == OskKey::Backspace && down {
-            backspace_down = true;
-            match *backspace_repeat {
-                None => *backspace_repeat = Some(now + 0.45),
-                Some(at) if now >= at => {
-                    out.extend(keyboard.press(key));
-                    *backspace_repeat = Some(now + 0.06);
-                }
-                Some(_) => {}
-            }
-            ui.ctx().request_repaint();
-        }
-        if response.clicked() {
-            out.extend(keyboard.press(key));
-        }
-    }
-    if !backspace_down {
-        *backspace_repeat = None;
-    }
-    out
 }
 
 /// Paints the desktop wallpaper: a vertical gradient with a soft accent glow

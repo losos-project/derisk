@@ -81,12 +81,17 @@ impl Motion {
 
     /// How far along something is that began at `since` and takes `ms`.
     pub(crate) fn since(&mut self, since: f64, ms: f32, ease: Ease) -> f32 {
+        ease.at(self.even(since, ms))
+    }
+
+    /// The same at an even speed.
+    pub(crate) fn even(&mut self, since: f64, ms: f32) -> f32 {
         if self.still {
             return 1.0;
         }
         let t = ((self.now - since) as f32 / ms).clamp(0.0, 1.0);
         self.moving |= t < 1.0;
-        ease.at(t)
+        t
     }
 
     /// How far `key` has appeared, `delay` after it was first shown.

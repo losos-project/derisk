@@ -1,10 +1,9 @@
 //! The on-screen keyboard: its keys, shift and symbol pages, and word
 //! prediction.
 //!
-//! A touchscreen PC may have no hardware keyboard at hand, so the shell
-//! draws one along the bottom edge (see [`crate::ui`]). This module decides what each key
-//! types and which words to suggest, without a toolkit, so it can be tested
-//! headless and drawn by egui today or gpui later.
+//! A touchscreen PC may have no hardware keyboard at hand, so the session
+//! draws one along the bottom edge. This module decides what each key types
+//! and which words to suggest, without a toolkit, so it is tested headless.
 //!
 //! Prediction learns from what is typed: words already used, and the word
 //! that usually follows the previous one, rank above the built-in list.
@@ -18,6 +17,9 @@ use std::{
 use mcsapi::Geometry;
 
 use crate::geom::rect;
+
+mod touch;
+pub use touch::{Finger, Target, Touch};
 
 /// Height of one row of keys, in logical pixels.
 pub const ROW_HEIGHT: i32 = 48;
@@ -58,14 +60,12 @@ impl Key {
         }
     }
 
-    /// What the key shows, given the keyboard's state: its text, or for a
-    /// key with an [`icon`](Self::icon) the glyph standing in for it.
+    /// What the key shows, given the keyboard's state, unless it has an
+    /// [`icon`](Self::icon).
     pub fn label(self, keyboard: &Keyboard) -> String {
         match self {
             Self::Char(c) => keyboard.shifted(c).to_string(),
-            Self::Shift | Self::Backspace => {
-                crate::icons::glyph(self.icon().unwrap_or_default()).into()
-            }
+            Self::Shift | Self::Backspace => String::new(),
             Self::Page => match keyboard.page {
                 Page::Letters => "?123".into(),
                 Page::Symbols => "ABC".into(),

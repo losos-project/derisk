@@ -4,7 +4,7 @@ mod keys;
 
 use std::sync::{Arc, OnceLock};
 
-use derisk_gpui::overlay::{Caller, Overlay, Server, Start, Title};
+use derisk_gpui::overlay::{Caller, Overlay, Pace, Server, Start, Title};
 use mcsapi_compositor::{
     GpuiPicture, GpuiPictures, Remote,
     smithay_gpui::{Handle, Input, Request},
@@ -113,6 +113,16 @@ where
             if let Tell::Input(window, input) = tell {
                 handle.send(Request::Input { window, input });
             }
+        }
+    }
+}
+
+impl Session {
+    /// How fast things in the windows move.
+    pub(super) fn pace(&self) -> Pace {
+        Pace {
+            speed: self.ui.motion_speed,
+            still: self.ui.startup.reduced_motion,
         }
     }
 }

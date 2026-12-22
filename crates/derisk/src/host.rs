@@ -49,7 +49,7 @@ use derisk::{
     geom::{inset, rect},
     idle::{self, Event as IdleEvent},
     ipc::{self, LiveRequest},
-    keyboard::{Output as Typed, Predictor},
+    keyboard::Predictor,
     keys::{Key, Mods, Sequence, Step, SuperTap},
     model,
     overview::Battery,
@@ -79,9 +79,9 @@ use crate::{
     notifications, pam, polkit_agent, power,
 };
 use mcsapi_compositor::{
-    self as compositor, Blur, Capture, ClientRequest, Command, Compositor, Edges, Input, KeyInput,
-    KeyRoute, Keysym, Modifiers, Motion, OutputTiming, Placement, Press, Remote, Renderer,
-    Reserved, Role, RuntimeClient, TextField, Theme, WindowHint, WorkspaceInfo,
+    self as compositor, Blur, Capture, ClientRequest, Command, Compositor, Edges, KeyInput,
+    KeyRoute, Keysym, Motion, OutputTiming, Placement, Press, Remote, Renderer, Reserved, Role,
+    RuntimeClient, TextField, Theme, WindowHint, WorkspaceInfo,
     a11y::{Snapshot, Subtree},
     accesskit::{self, NodeId},
     egui,
@@ -95,6 +95,7 @@ mod chrome_bar;
 mod gpui;
 mod guide;
 mod lock;
+mod osk;
 mod overlay;
 mod prompt;
 mod sheet;
@@ -286,6 +287,7 @@ pub struct Session {
     cards: cards::Layer,
     palette: prompt::Layer,
     guide: guide::Layer,
+    osk: osk::Layer,
     skydive: skydive::Layer,
     /// The output's size, and the strips runtime panels cover in it.
     output: (i32, i32),
@@ -522,16 +524,7 @@ impl Session {
         let installed = installed_apps();
         // The keyboard predicts app names too, below words the person used.
         let words = Predictor::default_path();
-        if let Some(path) = &words {
-            ui.keyboard.predictor.load(path);
-        }
-        ui.keyboard.predictor.add_vocabulary(
-            core_apps
-                .iter()
-                .chain(&installed)
-                .flat_map(|e| e.name.split_whitespace()),
-            200,
-        );
+        let osk = osk::Layer::new(core_apps.iter().chain(&installed));
         ui.palette.apps = palette_apps(&core_apps, &installed, false);
         let session_id = systemd::session_id();
         let session_path = session_id
@@ -600,6 +593,7 @@ impl Session {
             cards: cards::Layer::default(),
             palette: prompt::Layer::default(),
             guide: guide::Layer::default(),
+            osk,
             skydive: skydive::Layer::default(),
             output: (w, h),
             reserved: Reserved::default(),
@@ -1996,12 +1990,12 @@ impl compositor::Shell for Session {
             }
         }
         // Learned words reach the disk at most twice a minute.
-        if self.ui.keyboard.predictor.is_dirty()
+        if self.osk.words().is_dirty()
             && self.words_saved.elapsed() >= Duration::from_secs(30)
             && let Some(path) = &self.words
         {
             self.words_saved = Instant::now();
-            if let Err(e) = self.ui.keyboard.predictor.save(path) {
+            if let Err(e) = self.osk.words().save(path) {
                 warn!("{}: {e}", path.display());
             }
         }
@@ -2014,6 +2008,7 @@ impl compositor::Shell for Session {
         self.palette.link.keep(pictures);
         self.guide.link.keep(pictures);
         self.guide.hints.keep(pictures);
+        self.osk.link.keep(pictures);
     }
 
     fn chrome_wants_pointer(&self, (x, y): (i32, i32)) -> bool {
@@ -2310,24 +2305,7 @@ impl compositor::Shell for Session {
             self.show_report(ui);
         }
         self.ui.show_privacy_cover(ui, &self.shell);
-        // What the on-screen keyboard typed for windows goes to the focused
-        // one. It goes through the same synthetic-input path agents use, so
-        // the keyboard can't confirm what only a direct tap may (the
-        // power-off dialog).
-        for typed in self.ui.take_window_input() {
-            if self.sheet_typed(&typed) || self.palette_typed(&typed) {
-                continue;
-            }
-            let key = |sym| Input::Key {
-                sym,
-                mods: Modifiers::default(),
-            };
-            self.commands.push(Command::Input(match typed {
-                Typed::Text(text) => Input::Text(text),
-                Typed::Backspace => key(Keysym::BackSpace),
-                Typed::Enter => key(Keysym::Return),
-            }));
-        }
+        self.osk_chrome(ui);
         // A window picked in the overview grows out of its card. Worked out
         // again now, so it is never drawn at its frame first.
         if let Some((window, card)) = self.ui.take_picked() {
@@ -2629,9 +2607,7 @@ impl compositor::Shell for Session {
     /// hardware keyboard is the one in use, so it only stops learning words
     /// typed into password fields.
     fn text_input(&mut self, field: Option<TextField>) {
-        self.ui
-            .keyboard
-            .set_learning(!field.is_some_and(|f| f.password));
+        self.osk.learns(!field.is_some_and(|f| f.password));
         if !self.shell.profile().touch {
             return;
         }
@@ -2684,6 +2660,7 @@ pub fn run(options: Options) -> Result {
         session.palette.link.app(Session::palette_reply),
         session.guide.link.app(Session::guide_reply),
         session.guide.hints.app(|_, ()| {}),
+        session.osk.link.app(|_, ()| {}),
         session.sheet.link.app(Session::sheet_reply),
     ];
     let bar = session.bar.app(overlays);
