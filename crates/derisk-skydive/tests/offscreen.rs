@@ -4,7 +4,7 @@
 
 use std::{
     sync::{Arc, Mutex},
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 use derisk_skydive::{
@@ -40,23 +40,28 @@ impl Wire for TestWire {
     }
 }
 
+/// How long a step may take. A busy CI runner has needed over five seconds to
+/// start the software renderer and draw the first frame.
+fn deadline() -> Instant {
+    Instant::now() + Duration::from_mins(1)
+}
+
+/// Ticks until the first picture arrives. Ends early if the app's thread dies.
 fn next_frame(runtime: &Runtime) -> (WindowId, Frame) {
+    let deadline = deadline();
     let mut opened = None;
-    for _ in 0..1000 {
-        for event in runtime.events() {
-            match event {
-                Event::Opened { window, .. } => {
-                    opened = Some(window);
-                    runtime.send(Request::Tick);
-                }
-                Event::FrameWanted(_) => runtime.send(Request::Tick),
-                Event::Frame { window, frame } => return (opened.unwrap_or(window), frame),
-                _ => {}
+    while let Some(event) = runtime.wait(deadline.saturating_duration_since(Instant::now())) {
+        match event {
+            Event::Opened { window, .. } => {
+                opened = Some(window);
+                runtime.send(Request::Tick);
             }
+            Event::FrameWanted(_) => runtime.send(Request::Tick),
+            Event::Frame { window, frame } => return (opened.unwrap_or(window), frame),
+            _ => {}
         }
-        std::thread::sleep(Duration::from_millis(5));
     }
-    panic!("timed out waiting for offscreen Skydive GPUI frame");
+    panic!("no offscreen Skydive GPUI frame: the app's thread died or took over a minute");
 }
 
 #[test]
@@ -169,7 +174,8 @@ fn offscreen_skydive_overlay_draws_transparent_canvas_and_handles_stop_click() {
     });
     runtime.send(Request::Tick);
 
-    for _ in 0..80 {
+    let deadline = deadline();
+    while Instant::now() < deadline {
         if wire
             .actions
             .lock()
