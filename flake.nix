@@ -167,10 +167,11 @@
             }
           ) variants;
 
-          # Binaries find the GL, Wayland and X11 libraries they dlopen.
+          # Binaries find the GL, Wayland and X11 libraries they dlopen. A link
+          # leads to another package, whose own build has done this.
           withRuntimeRpath = ''
             for bin in $out/bin/*; do
-              patchelf --add-rpath ${lib.makeLibraryPath runtimeLibs} "$bin"
+              [ -L "$bin" ] || patchelf --add-rpath ${lib.makeLibraryPath runtimeLibs} "$bin"
             done
           '';
 
