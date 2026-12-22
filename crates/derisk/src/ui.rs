@@ -7,10 +7,8 @@
 //! 2. Client surfaces, at [`crate::shell::WindowPlacement::client`].
 //! 3. [`ShellUi::show`] above them: top bar with global menu and tray, snap
 //!    preview and Snap Assist, the overview with widgets, the command
-//!    palette, and the startup animation. On phones the top bar becomes a
-//!    status bar and a navigation bar runs along the bottom edge (see
-//!    [`crate::mobile`]). While the screen is locked, [`show_lock`] draws
-//!    the lock screen instead, over the whole output, and [`show_polkit`]
+//!    palette, and the startup animation. While the screen is locked,
+//!    [`show_lock`] draws the lock screen instead, over the whole output, and [`show_polkit`]
 //!    draws polkit's authentication dialog over everything else.
 //!    [`ShellUi::show_notifications`] draws apps' notifications as cards in
 //!    the top-right corner, above the bars and below the palette.
@@ -47,7 +45,6 @@ use crate::{
     keyboard::{Key as OskKey, Keyboard, Output as OskOutput, Shift},
     lock::LockScreen,
     menu::{Menu, MenuEntry},
-    mobile::{self, NavState},
     motion,
     notification_stack::{DEFAULT_ACTION, Notification, Stack},
     overview::{Battery, OverviewLayout, fit, grid, miniature, row},
@@ -375,11 +372,7 @@ pub struct ShellUi {
     startup_ms: u32,
     look: Look,
     blurs: Vec<BlurArea>,
-    /// Whether the touch-sized style is applied to the egui context.
-    touch_style: bool,
-    /// Where a drag on the navigation bar started.
-    swipe_from: Option<Pos2>,
-    /// The on-screen keyboard (phones only).
+    /// The on-screen keyboard.
     pub keyboard: Keyboard,
     /// Whether the keyboard showed last frame, to start it fresh each time
     /// it comes up.
@@ -543,41 +536,6 @@ fn key_event(key: Key) -> egui::Event {
 const PALETTE_ROWS: usize = 9;
 const PALETTE_ROW_HEIGHT: f32 = 40.0;
 
-/// Sizes egui's own widgets (buttons, check boxes, text fields, menus) for
-/// fingers on phones, and back to egui's defaults elsewhere. Used for the
-/// chrome and for the in-process apps. Does nothing when already applied,
-/// so it can run every frame.
-pub fn set_touch_style(ctx: &egui::Context, touch: bool) {
-    let default = egui::style::Spacing::default();
-    let target = mobile::TOUCH_TARGET as f32;
-    let current = ctx.global_style().spacing.interact_size;
-    if current
-        == if touch {
-            vec2(target, target)
-        } else {
-            default.interact_size
-        }
-    {
-        return;
-    }
-    ctx.all_styles_mut(|style| {
-        let spacing = &mut style.spacing;
-        if touch {
-            spacing.interact_size = vec2(target, target);
-            spacing.button_padding = vec2(12.0, 8.0);
-            spacing.item_spacing = vec2(10.0, 8.0);
-            spacing.icon_width = 22.0;
-            spacing.icon_width_inner = 12.0;
-        } else {
-            spacing.interact_size = default.interact_size;
-            spacing.button_padding = default.button_padding;
-            spacing.item_spacing = default.item_spacing;
-            spacing.icon_width = default.icon_width;
-            spacing.icon_width_inner = default.icon_width_inner;
-        }
-    });
-}
-
 fn limit_palette_hits(entries: &[Entry], hits: &[usize], limit: usize) -> Vec<usize> {
     if hits.len() <= limit {
         return hits.to_vec();
@@ -658,8 +616,6 @@ impl ShellUi {
             startup_ms: 0,
             look: shell.look(),
             blurs: Vec::new(),
-            touch_style: false,
-            swipe_from: None,
             keyboard: Keyboard::new(),
             keyboard_shown: false,
             chrome_input: Vec::new(),
@@ -934,10 +890,9 @@ impl ShellUi {
     /// bar shows the focused window's title and buttons. So the border is
     /// drawn just outside the frame, where the surface cannot cover it.
     pub fn paint_decoration(&self, painter: &Painter, shell: &Shell, p: &WindowPlacement) {
-        // A phone's one window fills the screen and needs no border; nor
-        // does a window that fills the work area, which would only frame
-        // the screen.
-        if shell.is_phone() || p.frame == shell.work_area() {
+        // A window that fills the work area needs no border, which would
+        // only frame the screen.
+        if p.frame == shell.work_area() {
             return;
         }
         let theme = &self.theme;
@@ -979,8 +934,8 @@ impl ShellUi {
     /// Rings the focused window in the accent, just outside its frame.
     ///
     /// The ring is chrome, drawn above every surface, under the bars and
-    /// the palette, so a window above never hides which one has focus. Phones and a
-    /// window filling the work area have no frame to ring.
+    /// the palette, so a window above never hides which one has focus. A
+    /// window filling the work area has no frame to ring.
     ///
     /// When focus moves to another window its ring traces itself in, as
     /// the film's does: clockwise from the top-left corner, 40 frames,
@@ -1064,11 +1019,6 @@ impl ShellUi {
         self.startup_clock.set_speed(self.motion_speed);
         self.startup_ms = self.startup_clock.at(f64::from(elapsed_ms)) as u32;
         let frame = self.startup_frame(self.startup_ms);
-        let phone = shell.is_phone();
-        if phone != self.touch_style {
-            set_touch_style(ui.ctx(), phone);
-            self.touch_style = phone;
-        }
         // What the on-screen keyboard typed last frame reaches the chrome's
         // text fields as if typed on a hardware keyboard.
         if !self.chrome_input.is_empty() {
@@ -1096,12 +1046,7 @@ impl ShellUi {
             self.pressed = None;
             self.grow(ui, shell);
         }
-        if phone {
-            self.status_bar(ui, shell, frame, &mut actions);
-            self.nav_bar(ui, shell, frame, &mut actions);
-        } else {
-            self.top_bar(ui, shell, frame, &mut actions);
-        }
+        self.top_bar(ui, shell, frame, &mut actions);
         if shell.palette_visible() {
             self.palette(ui, shell, &mut actions);
         }
@@ -1378,21 +1323,16 @@ impl ShellUi {
     /// the desktop it is about with a ring, over a dimmed screen. The arrow
     /// keys and Enter step through it; Escape or Skip ends it.
     fn tutorial(&mut self, ui: &mut Ui, shell: &Shell, actions: &mut Vec<Action>) {
-        let steps = tutorial::steps(shell.is_phone());
+        let steps = tutorial::STEPS;
         self.tutorial_step = self.tutorial_step.min(steps.len() - 1);
         let step = steps[self.tutorial_step];
         let screen = to_rect(shell.output());
-        let nav = {
-            let area = to_rect(shell.work_area());
-            Rect::from_x_y_ranges(screen.x_range(), area.bottom()..=screen.bottom())
-        };
         let target = match step.target {
             tutorial::Target::Nothing => None,
             tutorial::Target::TopBar => self.bar_rect,
             tutorial::Target::WindowControls => self.controls_rect.or(self.bar_rect),
             tutorial::Target::Search => self.search_rect.or(self.bar_rect),
             tutorial::Target::Overview => self.overview_rect.or(self.bar_rect),
-            tutorial::Target::NavBar => Some(nav).filter(|r| r.height() > 0.0),
         }
         .map(|r| r.expand(4.0).intersect(screen));
 
@@ -1882,163 +1822,6 @@ impl ShellUi {
         ui.spacing_mut().item_spacing.x = 12.0;
     }
 
-    /// The phone's top bar: a status bar with the time, the focused app and
-    /// the indicators. The overview and search buttons move to the
-    /// navigation bar within reach of the thumb, and the global menus, which
-    /// have no room here, stay reachable as palette commands.
-    fn status_bar(
-        &mut self,
-        ui: &mut Ui,
-        shell: &Shell,
-        frame: StartupFrame,
-        actions: &mut Vec<Action>,
-    ) {
-        let output = to_rect(shell.output());
-        let height = shell.profile().top_bar as f32;
-        let bar = Rect::from_min_size(
-            output.min + vec2(0.0, frame.bar_offset),
-            vec2(output.width(), height),
-        );
-        // Never auto-hidden: the clock and indicators stay in reach.
-        self.bar_rect = Some(bar);
-        let opacity = frame.shell_opacity.max(0.0);
-        self.frost(bar, 0, self.look.top_bar * opacity);
-        ui.painter().rect_filled(
-            bar,
-            0,
-            self.theme
-                .background
-                .gamma_multiply(self.look.top_bar * opacity),
-        );
-        ui.scope_builder(
-            UiBuilder::new()
-                .id_salt("derisk-status-bar")
-                .max_rect(bar.shrink2(vec2(12.0, 0.0)))
-                .layout(Layout::left_to_right(Align::Center)),
-            |ui| {
-                ui.visuals_mut().override_text_color = Some(self.theme.foreground);
-                ui.spacing_mut().item_spacing.x = 10.0;
-                ui.label(RichText::new(shell.clock.time_label()).strong());
-                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                    if let Some(b) = shell.battery {
-                        battery(ui, b, self.theme.foreground);
-                    }
-                    self.indicators(ui, shell, actions);
-                    self.tray_icons(ui, shell, height, actions);
-                });
-            },
-        );
-        // The app on screen, centred, as its title bar would name it on a
-        // desktop: its icon and name (phones have no title bars).
-        if let Some(w) = shell.focused() {
-            let (app, title) = shell.window_label(w).unwrap_or_default();
-            let look = shell.apps.look(app);
-            let name = if !look.name.is_empty() {
-                &look.name[..]
-            } else if app.contains('.') && !title.is_empty() {
-                title
-            } else {
-                app
-            };
-            self.paint_icon_label(
-                ui.painter(),
-                bar.center(),
-                bar.width() * 0.4,
-                &look,
-                name,
-                14.0,
-                self.theme.foreground,
-            );
-        }
-    }
-
-    /// The phone's navigation bar along the bottom edge: Back, Home and
-    /// Apps, each a third of the width, plus swipes that start on it (up for
-    /// home, sideways to switch apps). See [`crate::mobile`].
-    fn nav_bar(
-        &mut self,
-        ui: &mut Ui,
-        shell: &Shell,
-        frame: StartupFrame,
-        actions: &mut Vec<Action>,
-    ) {
-        let nav = shell.nav_bar();
-        let output = shell.output();
-        let area = to_rect(nav.area(output));
-        if area.height() <= 0.0 {
-            return;
-        }
-        // The bar slides in from below as the top bar slides in from above.
-        let area = area.translate(vec2(0.0, -frame.bar_offset));
-        let opacity = frame.shell_opacity.max(0.0);
-        self.frost(area, 0, self.look.top_bar * opacity);
-        ui.painter().rect_filled(
-            area,
-            0,
-            self.theme
-                .background
-                .gamma_multiply(self.look.top_bar * opacity),
-        );
-        let state = NavState {
-            overview: shell.overview_visible(),
-            palette: shell.palette_visible(),
-        };
-        // Added first, so the buttons on top keep their taps and this only
-        // gets the drags they don't sense.
-        let swipe = ui.interact(area, Id::new("derisk-nav-swipe"), Sense::drag());
-        swipe.widget_info(|| {
-            egui::WidgetInfo::labeled(
-                egui::WidgetType::Other,
-                true,
-                "Navigation bar: swipe up for home, sideways to switch apps",
-            )
-        });
-        if swipe.drag_started() {
-            self.swipe_from = ui.input(|i| i.pointer.press_origin());
-        }
-        if swipe.drag_stopped() {
-            let end = ui.input(|i| i.pointer.latest_pos());
-            if let (Some(from), Some(to)) = (self.swipe_from.take(), end) {
-                let d = to - from;
-                if let Some(s) = mobile::swipe(d.x, d.y) {
-                    actions.extend(mobile::swiped(s, state));
-                }
-            }
-        }
-        for (button, cell) in nav.buttons(output) {
-            let r = to_rect(cell).translate(vec2(0.0, -frame.bar_offset));
-            // Named for screen readers, but no hover tooltip: a finger lifted
-            // off the button would leave one hanging over the bar.
-            let response = ui.interact(r, Id::new(("derisk-nav", button.label())), Sense::click());
-            response.widget_info(|| {
-                egui::WidgetInfo::labeled(egui::WidgetType::Button, true, button.label())
-            });
-            let active = match button {
-                mobile::NavButton::Back => false,
-                mobile::NavButton::Home => state.overview,
-                mobile::NavButton::Apps => state.palette,
-                mobile::NavButton::Keyboard => shell.keyboard_visible(),
-            };
-            if response.is_pointer_button_down_on() {
-                ui.painter()
-                    .rect_filled(r.shrink(4.0), 12, self.theme.accent.gamma_multiply(0.18));
-            }
-            icons::paint(
-                ui.painter(),
-                Rect::from_center_size(r.center(), vec2(22.0, 22.0)),
-                button.icon(),
-                if active {
-                    self.theme.accent
-                } else {
-                    self.theme.foreground
-                },
-            );
-            if response.clicked() {
-                actions.extend(mobile::tap(button, state));
-            }
-        }
-    }
-
     /// The on-screen keyboard, floating over the bottom of the screen (see
     /// [`Shell::keyboard_area`]): a strip of word suggestions and four rows of keys (see [`crate::keyboard`]). Output
     /// goes to the chrome while the palette or overview is up, and to the
@@ -2104,11 +1887,10 @@ impl ShellUi {
     }
 
     /// Failed units and agent activity, as buttons that open the palette on
-    /// them. Shared by the desktop top bar and the phone status bar.
+    /// them.
     /// The top bar's on-screen keyboard toggle, on touchscreens (the
     /// keyboard is in the palette everywhere else) and while it shows, so it
-    /// can always be put away the way it came up. Phones have theirs on the
-    /// navigation bar.
+    /// can always be put away the way it came up.
     fn keyboard_button(&mut self, ui: &mut Ui, shell: &Shell, actions: &mut Vec<Action>) {
         if !shell.profile().touch && !shell.keyboard_visible() {
             return;
@@ -2348,7 +2130,7 @@ impl ShellUi {
                 .background
                 .gamma_multiply(self.look.overview * backdrop),
         );
-        let layout = OverviewLayout::new(area, shell.profile().form_factor);
+        let layout = OverviewLayout::new(area);
 
         // Workspace strip, Mission Control style: one cell per open workspace,
         // then a "+" slot that opens a new one. Windows dragged from the grid
@@ -2608,49 +2390,7 @@ impl ShellUi {
             } else {
                 self.paint_window_card(&painter, r, &look, title);
             }
-            // Without title bars, a phone closes apps from here: a close
-            // button on each card, a full touch target in its corner.
-            let mut closed = false;
-            if shell.is_phone() {
-                let size = mobile::TOUCH_TARGET as f32;
-                let close = Rect::from_min_size(r.right_top() - vec2(size, 0.0), vec2(size, size));
-                let hit = ui.interact(
-                    close,
-                    Id::new(("derisk-win-close", w.get())),
-                    Sense::click(),
-                );
-                hit.widget_info(|| {
-                    egui::WidgetInfo::labeled(
-                        egui::WidgetType::Button,
-                        true,
-                        format!("Close {}", look.name),
-                    )
-                });
-                painter.circle_filled(
-                    close.center(),
-                    14.0,
-                    button_color(Button::Close).gamma_multiply(
-                        if hit.is_pointer_button_down_on() {
-                            0.7
-                        } else {
-                            1.0
-                        },
-                    ),
-                );
-                icons::paint(
-                    &painter,
-                    Rect::from_center_size(close.center(), vec2(16.0, 16.0)),
-                    "window-close",
-                    Color32::WHITE,
-                );
-                if hit.clicked() {
-                    actions.push(Action::Close {
-                        window: Some(w.get()),
-                    });
-                    closed = true;
-                }
-            }
-            if response.clicked() && !closed {
+            if response.clicked() {
                 // It grows into the window (see `grow`).
                 if !minimized {
                     self.picked = Some((*w, placed));
@@ -2950,12 +2690,6 @@ impl ShellUi {
     /// assistant as fallback, and the agent conversation (chat view).
     fn palette(&mut self, ui: &mut Ui, shell: &Shell, actions: &mut Vec<Action>) {
         let theme = self.theme;
-        // A phone's palette runs down to the keyboard; elsewhere the keyboard
-        // floats over the bottom of the screen, clear of the palette.
-        let keyboard = shell
-            .keyboard_area()
-            .filter(|_| shell.is_phone())
-            .map_or(0.0, |k| k.size.h as f32);
         let state = &mut self.palette;
         let mut cursor_to_end = false;
         if !state.open {
@@ -3062,12 +2796,7 @@ impl ShellUi {
             return;
         }
 
-        let phone = shell.is_phone();
-        // The navigation bar and the keyboard stay above the backdrop on
-        // phones, so Back, Home and typing keep working with the palette open.
-        let nav = shell.profile().nav_bar as f32 + keyboard;
         let screen = to_rect(shell.output());
-        let dimmed = Rect::from_min_max(screen.min, screen.max - vec2(0.0, nav));
         // It grows out of the search button as the film's does: the card
         // morphs from the button to its own place (52 frames, expo-out) and
         // its contents fade in over the last 16.
@@ -3128,9 +2857,9 @@ impl ShellUi {
         // Dim the desktop; clicking it closes the palette.
         let backdrop = egui::Area::new(Id::new("derisk-palette-backdrop"))
             .order(Order::Middle)
-            .fixed_pos(dimmed.min)
+            .fixed_pos(screen.min)
             .show(ui.ctx(), |ui| {
-                let (r, response) = ui.allocate_exact_size(dimmed.size(), Sense::click());
+                let (r, response) = ui.allocate_exact_size(screen.size(), Sense::click());
                 ui.painter().rect_filled(
                     r,
                     0,
@@ -3146,25 +2875,10 @@ impl ShellUi {
             return;
         }
 
-        let width = (screen.width() - if phone { 16.0 } else { 32.0 }).clamp(240.0, 680.0);
+        let width = (screen.width() - 32.0).clamp(240.0, 680.0);
         let bar = shell.profile().top_bar as f32;
-        // A phone has no height to spare: the palette starts under the status
-        // bar and its list runs down to just above the navigation bar.
-        let top = if phone {
-            screen.top() + bar + 8.0
-        } else {
-            screen.top() + (screen.height() * 0.14).max(bar + 16.0)
-        };
-        let row_height = if phone {
-            mobile::TOUCH_TARGET as f32
-        } else {
-            PALETTE_ROW_HEIGHT
-        };
-        let list_height = if phone {
-            (dimmed.bottom() - top - 96.0).max(row_height * 3.0)
-        } else {
-            PALETTE_ROWS as f32 * PALETTE_ROW_HEIGHT + 40.0
-        };
+        let top = screen.top() + (screen.height() * 0.14).max(bar + 16.0);
+        let list_height = PALETTE_ROWS as f32 * PALETTE_ROW_HEIGHT + 40.0;
         let mut chosen = (enter && !state.chat).then_some(state.selected);
         let mut new_conversation = false;
         let mut model_pressed = ModelPressed::default();
@@ -3375,7 +3089,7 @@ impl ShellUi {
                                                     &self.icons,
                                                     entry,
                                                     i == selected,
-                                                    row_height,
+                                                    PALETTE_ROW_HEIGHT,
                                                     shift,
                                                 )
                                             })
@@ -3392,10 +3106,6 @@ impl ShellUi {
                         if let Some(message) = &state.message {
                             ui.add_space(6.0);
                             ui.label(RichText::new(message).color(theme.accent));
-                        }
-                        // Keyboard hints mean nothing without a keyboard.
-                        if phone {
-                            return;
                         }
                         ui.add_space(4.0);
                         ui.label(
@@ -3592,8 +3302,8 @@ impl ShellUi {
     /// Draws the notifications [`Stack::shown`] picks as a column of cards,
     /// newest on top, in the output's top-right corner under the top bar
     /// (at the very top when the bar runs along the bottom), and returns
-    /// what the person did to them. On a phone the cards span the screen
-    /// but for a margin. With `do_not_disturb`, only the persistent ones.
+    /// what the person did to them. With `do_not_disturb`, only the
+    /// persistent ones.
     ///
     /// A new card fades in from the screen's edge and the ones under it
     /// glide down to make room; one an app replaces in place keeps its id,
@@ -3615,13 +3325,9 @@ impl ShellUi {
         self.tokens.install(&ctx);
         let output = to_rect(shell.output());
         let bar = to_rect(shell.bar_area());
-        let top_bar = shell.is_phone() || shell.effects.top_bar.position == BarPosition::Top;
+        let top_bar = shell.effects.top_bar.position == BarPosition::Top;
         let mut y = if top_bar { bar.bottom() } else { output.top() } + NOTIFICATION_MARGIN;
-        let width = if shell.is_phone() {
-            output.width() - 2.0 * NOTIFICATION_MARGIN
-        } else {
-            NOTIFICATION_WIDTH.min(output.width() - 2.0 * NOTIFICATION_MARGIN)
-        };
+        let width = NOTIFICATION_WIDTH.min(output.width() - 2.0 * NOTIFICATION_MARGIN);
         let left = output.right() - NOTIFICATION_MARGIN - width;
         let pointer = ctx.pointer_hover_pos();
         for n in stack.shown(do_not_disturb) {
@@ -3869,7 +3575,7 @@ impl ShellUi {
     }
 }
 
-/// How wide a notification card is off a phone.
+/// How wide a notification card is.
 const NOTIFICATION_WIDTH: f32 = 360.0;
 
 /// The space between the cards and the screen's edges and bars.
@@ -3896,12 +3602,9 @@ pub enum NotificationInput {
     Hover(u32),
 }
 
-/// The focused window, when it has a frame to ring: not on a phone, and
-/// not filling the work area.
+/// The focused window, when it has a frame to ring: not filling the
+/// work area.
 fn ringed(shell: &Shell) -> Option<WindowPlacement> {
-    if shell.is_phone() {
-        return None;
-    }
     shell
         .placements()
         .into_iter()
@@ -4712,8 +4415,8 @@ pub fn show_polkit(
         DialogAction::new("Cancel", ActionRole::Cancel),
         DialogAction::new("Authenticate", ActionRole::Default),
     ];
-    // A phone is narrower than the dialog: its frame and 16 points of
-    // margin either side.
+    // On a narrow output: the dialog's frame and 16 points of margin either
+    // side.
     let width = 400.0_f32.min(to_rect(shell.output()).width() - 80.0);
     let answer = NativeDialog::new("derisk-polkit", &mut open, "Authentication required")
         .width(width)

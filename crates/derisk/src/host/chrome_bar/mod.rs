@@ -3,7 +3,7 @@
 //! The session starts the bar app itself (`Compositor::gpui`), so there is no
 //! process to poll: each frame the session says what the bar shows
 //! ([`Feed`]), paints the bar's picture and the menus it opened, and passes
-//! the pointer on. A phone, an auto-hidden bar or a bar along the bottom edge
+//! the pointer on. An auto-hidden bar or a bar along the bottom edge
 //! keep the egui bar, and so does a session with a runtime panel on the top.
 
 mod feed;
@@ -55,10 +55,7 @@ impl Session {
     /// Whether the bar is GPUI's, on this output and with these settings.
     fn gpui_bar(&self) -> bool {
         let prefs = self.shell.effects.top_bar;
-        !self.shell.is_phone()
-            && self.reserved.top == 0
-            && prefs.position == BarPosition::Top
-            && !prefs.autohide
+        self.reserved.top == 0 && prefs.position == BarPosition::Top && !prefs.autohide
     }
 
     /// How tall the bar is: the profile's, as the shell's own was.
@@ -89,10 +86,8 @@ impl Session {
             super::rect(area.loc.x, area.loc.y, area.size.w, area.size.h),
             false,
         );
-        self.phone
-            .store(self.shell.is_phone(), std::sync::atomic::Ordering::Relaxed);
         // A strip along the top edge is the top bar: the shell draws none.
-        self.shell.external_bar = reserved.top > 0 && !self.shell.is_phone();
+        self.shell.external_bar = reserved.top > 0;
     }
 
     /// Whether the pointer at `at` belongs to the GPUI bar.

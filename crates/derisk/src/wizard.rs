@@ -8,9 +8,8 @@
 //! and radii from the theme's design tokens. So restyling the components, or
 //! the theme, restyles the installer and setup with the rest of the desktop.
 //!
-//! On a phone the card takes the whole screen, controls are finger-sized
-//! (see [`crate::ui::set_touch_style`]) and the on-screen keyboard comes up
-//! under it while a field has focus; [`screen_layout`] says where each goes.
+//! The on-screen keyboard comes up under the card; [`screen_layout`] says
+//! where each goes.
 
 use egui::{
     Align, Align2, Color32, CornerRadius, FontId, Id, Layout, Rect, RichText, ScrollArea, Sense,
@@ -28,15 +27,14 @@ use crate::{
     ui::{keyboard_keys, paint_wallpaper},
 };
 
-/// The card's width on screens wider than a phone.
+/// The card's width on screens wider than it.
 const CARD_WIDTH: f32 = 600.0;
 /// The card's height on screens taller than it needs.
 const CARD_HEIGHT: f32 = 640.0;
-/// Space around the card on screens wider than a phone.
+/// Space around the card.
 const MARGIN: f32 = 24.0;
-/// A list row's height, with a pointer and on a phone.
+/// A list row's height.
 const ROW: f32 = 40.0;
-const ROW_TOUCH: f32 = 52.0;
 
 /// Where the card and the on-screen keyboard go on an output.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -45,40 +43,27 @@ pub struct ScreenLayout {
     pub card: Rect,
     /// The on-screen keyboard, when it shows.
     pub keyboard: Option<Geometry>,
-    /// Whether this is a phone: full-screen card, finger-sized controls.
-    pub phone: bool,
 }
 
-/// Lays out an output of `size` logical pixels. A short side under 600 is a
-/// phone, as derisk decides everywhere (see [`crate::adaptive`]). The
-/// keyboard, when `keyboard` is set, takes the bottom of the screen and the
+/// Lays out an output of `size` logical pixels. The keyboard, when `keyboard` is set, takes the bottom of the screen and the
 /// card shrinks to sit above it.
 pub fn screen_layout(size: (i32, i32), keyboard: bool) -> ScreenLayout {
     let (w, h) = size;
-    let phone = w.min(h) < 600;
     let keyboard = keyboard.then(|| {
         let height = keyboard::HEIGHT.min(h);
-        let width = if phone { w } else { w.min(900) };
+        let width = w.min(900);
         rect((w - width) / 2, h - height, width, height)
     });
     let above = keyboard.map_or(h, |k| k.loc.y) as f32;
-    let card = if phone {
-        Rect::from_min_size(egui::Pos2::ZERO, vec2(w as f32, above))
-    } else {
-        let width = CARD_WIDTH.min(w as f32 - 2.0 * MARGIN);
-        let height = CARD_HEIGHT.min(above - 2.0 * MARGIN).max(200.0);
-        // Centered on the whole screen, unless the keyboard pushes it up.
-        let top = ((h as f32 - height) / 2.0).min(above - MARGIN - height);
-        Rect::from_min_size(
-            egui::pos2((w as f32 - width) / 2.0, top.max(0.0)),
-            vec2(width, height),
-        )
-    };
-    ScreenLayout {
-        card,
-        keyboard,
-        phone,
-    }
+    let width = CARD_WIDTH.min(w as f32 - 2.0 * MARGIN);
+    let height = CARD_HEIGHT.min(above - 2.0 * MARGIN).max(200.0);
+    // Centered on the whole screen, unless the keyboard pushes it up.
+    let top = ((h as f32 - height) / 2.0).min(above - MARGIN - height);
+    let card = Rect::from_min_size(
+        egui::pos2((w as f32 - width) / 2.0, top.max(0.0)),
+        vec2(width, height),
+    );
+    ScreenLayout { card, keyboard }
 }
 
 /// One page's frame: what the header and footer say.
@@ -153,19 +138,12 @@ pub fn page(
     let tokens = Tokens::from_theme(theme);
     tokens.install(ui.ctx());
     let card = layout.card;
-    let radius = if layout.phone {
-        CornerRadius::ZERO
-    } else {
-        tokens.card_radius()
-    };
+    let radius = tokens.card_radius();
     ui.painter().rect_filled(card, radius, tokens.card);
-    if !layout.phone {
-        ui.painter()
-            .rect_stroke(card, radius, tokens.border_stroke(), StrokeKind::Inside);
-    }
-    let margin = if layout.phone { 16.0 } else { 32.0 };
-    let inner = card.shrink(margin);
-    let footer_height = if layout.phone { ROW_TOUCH } else { 40.0 };
+    ui.painter()
+        .rect_stroke(card, radius, tokens.border_stroke(), StrokeKind::Inside);
+    let inner = card.shrink(32.0);
+    let footer_height = 40.0;
 
     let mut nav = Nav::None;
     let mut child = ui.new_child(
@@ -184,7 +162,7 @@ pub fn page(
     }
     ui.label(
         RichText::new(page.title)
-            .font(FontId::proportional(if layout.phone { 24.0 } else { 28.0 }))
+            .font(FontId::proportional(28.0))
             .strong()
             .color(tokens.foreground),
     );
@@ -222,11 +200,7 @@ pub fn page(
             .max_rect(footer)
             .layout(Layout::right_to_left(Align::Center)),
     );
-    let size = if layout.phone {
-        ButtonSize::Lg
-    } else {
-        ButtonSize::Default
-    };
+    let size = ButtonSize::Default;
     if let Some(next) = page.next {
         let variant = if next.destructive {
             ButtonVariant::Destructive
@@ -377,8 +351,7 @@ pub fn list(
     row: impl Fn(usize) -> Row,
 ) -> Option<usize> {
     let tokens = Tokens::current(ui.ctx());
-    let touch = ui.spacing().interact_size.y >= 40.0;
-    let height = if touch { ROW_TOUCH } else { ROW };
+    let height = ROW;
     let frame = ui.available_rect_before_wrap();
     ui.painter().rect_stroke(
         frame,
@@ -516,9 +489,9 @@ impl ScreenKeyboard {
     }
 
     /// Follows egui's focus: the field with it is the one to type into, and
-    /// stays so while the keyboard itself is being tapped. Returns whether
-    /// a field wants the keyboard. Call before drawing the page.
-    pub fn follow_focus(&mut self, ctx: &egui::Context) -> bool {
+    /// stays so while the keyboard itself is being tapped. Call
+    /// before drawing the page.
+    pub fn follow_focus(&mut self, ctx: &egui::Context) {
         if ctx.egui_wants_keyboard_input() {
             self.target = ctx.memory(|m| m.focused());
         } else if self.touched {
@@ -528,7 +501,6 @@ impl ScreenKeyboard {
         } else {
             self.target = None;
         }
-        self.target.is_some()
     }
 
     /// Hands last frame's keys to egui. Call before drawing the page.

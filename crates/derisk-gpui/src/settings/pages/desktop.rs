@@ -43,7 +43,6 @@ impl SettingsWindow {
                     "profile",
                     &[
                         (Profile::Automatic, "Automatic"),
-                        (Profile::Phone, "Phone"),
                         (Profile::Tablet, "Tablet"),
                         (Profile::Desktop, "Desktop"),
                     ],

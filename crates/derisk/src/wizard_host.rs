@@ -8,10 +8,7 @@
 
 use std::time::Duration;
 
-use derisk::{
-    ui::set_touch_style,
-    wizard::{self, ScreenKeyboard, ScreenLayout},
-};
+use derisk::wizard::{self, ScreenKeyboard, ScreenLayout};
 use mcsapi::{WindowId, widgets::Theme};
 use mcsapi_compositor::{
     self as compositor, Command, Compositor, KeyInput, KeyRoute, OutputTiming, Placement, Press,
@@ -38,10 +35,8 @@ struct Host<F> {
     output: (i32, i32),
     theme: Theme,
     keyboard: ScreenKeyboard,
-    /// Whether the keyboard was asked for by hand, on a screen that is not
-    /// a phone's; a phone's comes up by itself for a focused field.
+    /// Whether the keyboard was asked for, with the button in the corner.
     keyboard_toggled: bool,
-    phone_style: Option<bool>,
     next_window: u64,
     commands: Vec<Command>,
 }
@@ -104,24 +99,15 @@ impl<F: Flow> compositor::Shell for Host<F> {
         let ctx = ui.ctx().clone();
         // In the default theme's letters, as the desktop it sets up.
         mcsapi_components::install_fonts(&ctx, &mcsapi_ui::theme::Fonts::default());
-        let phone = wizard::screen_layout(self.output, false).phone;
-        if self.phone_style != Some(phone) {
-            set_touch_style(&ctx, phone);
-            self.phone_style = Some(phone);
-        }
         self.keyboard.deliver(&ctx);
-        // A phone's keyboard follows the focused field, as on any phone;
-        // elsewhere the hardware keyboard is the one in use, and the button
-        // in the corner brings this one up for a touchscreen without one.
-        let typing = self.keyboard.follow_focus(&ctx);
-        let show_keyboard = (phone && typing) || self.keyboard_toggled;
-        let layout = wizard::screen_layout(self.output, show_keyboard);
+        // The hardware keyboard is the one in use, and the button in the
+        // corner brings this one up for a touchscreen without one.
+        self.keyboard.follow_focus(&ctx);
+        let layout = wizard::screen_layout(self.output, self.keyboard_toggled);
 
         wizard::background(ui, screen, &self.theme);
         self.flow.show(ui, &layout, &self.theme, &mut self.commands);
-        if !phone {
-            self.keyboard_button(ui, screen);
-        }
+        self.keyboard_button(ui, screen);
         if let Some(area) = layout.keyboard {
             self.keyboard.show(ui, area, &self.theme);
         } else {
@@ -158,7 +144,7 @@ impl<F: Flow> Host<F> {
 }
 
 /// Runs `flow` until it queues `Command::Quit`. `size` is the window's when
-/// nested in another session, for trying the pages at a phone's size.
+/// nested in another session, for trying the pages at another size.
 pub fn run(flow: impl Flow, title: &str, size: (i32, i32)) -> Result {
     let host = Host {
         flow,
@@ -166,7 +152,6 @@ pub fn run(flow: impl Flow, title: &str, size: (i32, i32)) -> Result {
         theme: Theme::default(),
         keyboard: ScreenKeyboard::new(),
         keyboard_toggled: false,
-        phone_style: None,
         next_window: 0,
         commands: Vec::new(),
     };

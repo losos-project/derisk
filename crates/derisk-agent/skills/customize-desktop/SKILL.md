@@ -107,7 +107,7 @@ photos in `~/Pictures`.
 | `desktop.layout` | `tall`, `monocle` (`tall`) | saved only |
 | `desktop.gaps` | 0 to 64 pixels (`8`) | saved only |
 | `desktop.workspaces` | 1 to 9 (`9`) | saved only |
-| `desktop.profile` | `automatic`, `phone`, `tablet`, `desktop` (`automatic`) | saved only |
+| `desktop.profile` | `automatic`, `tablet`, `desktop` (`automatic`) | saved only |
 | `shortcut.<id>` | a chord such as `Super+Shift+M`, or `none` to turn it off | yes |
 
 Shortcut IDs and their defaults: `palette` (Super+Space), `overview`
@@ -344,7 +344,7 @@ keys = {
     "desktop.layout": ("tall", enum("tall", "monocle")),
     "desktop.gaps": ("8", number(0, 64)),
     "desktop.workspaces": ("9", number(1, 9)),
-    "desktop.profile": ("automatic", enum("automatic", "phone", "tablet", "desktop")),
+    "desktop.profile": ("automatic", enum("automatic", "tablet", "desktop")),
     "top_bar.position": ("top", enum("top", "bottom")),
     "top_bar.autohide": ("false", boolean),
     "top_bar.search": ("true", boolean),

@@ -367,7 +367,7 @@ impl Installer {
     fn installing_page(&mut self, ui: &mut Ui) {
         let install = &mut self.install;
         // Once the key is there the steps are all ticked, and the key needs
-        // the room more: on a phone it would not fit beside them.
+        // the room more: on a small screen it would not fit beside them.
         let showing_key = install.done && install.recovery.is_some();
         let labels: Vec<&str> = install.labels.iter().map(String::as_str).collect();
         if labels.is_empty() {

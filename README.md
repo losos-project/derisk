@@ -13,7 +13,7 @@ derisk takes the good parts from many desktops:
 | Global menu in the top bar (app menus + a Window menu) | macOS, KDE |
 | Overview with workspaces, an exposé grid and widgets (clock, suggestions, failed units, calendar, battery, notes) | GNOME, iPadOS |
 | Monochrome systray icons recolored to the theme | macOS, GNOME |
-| Adaptive profiles: phone (monocle, no gaps), tablet, desktop | mobile shells |
+| Adaptive profiles: desktop, and tablet for touchscreens | iPadOS |
 | App suggestions learned from when you launch apps | Android, iOS |
 | Startup animation: logo pops in, ring sweeps, then blooms into the desktop (cross-fade with reduced motion) | — |
 | Command palette (Super+Space) for apps, app actions, windows, commands, system actions and files, hosting the agent conversation | Raycast, Spotlight, VS Code |
@@ -60,9 +60,9 @@ everything. Type to search, in a single ranked list:
   (`budget.md  mattbox · LosOS Cloud › Documents · the rent is due`). A
   cloud file opens its folder in LosOS Cloud and a line in Git opens the
   file there, in the default browser. LosOS Desktop's `losos-boxes search`
-  asks the boxes, in the LosOS boxes machine on a PC and only while it
-  runs, or in the session on a phone; it never asks for the keyring's
-  password, and without it there are no such rows
+  asks the boxes, in the LosOS boxes machine and only while it runs; it
+  never asks for the keyring's password, and without it there are no such
+  rows
   (`crates/derisk/src/box_search.rs`, `plugins/palette/boxes`).
 
 Anything else goes to the assistant: `open firefox and snap it left`,
@@ -599,9 +599,8 @@ Install `crates/derisk-portal/data/portal/derisk.portal` to `share/xdg-desktop-p
 
 `derisk installer` and `derisk setup` run on the bare seat like the login
 screen, as root, and draw one card of pages over the wallpaper with mcsapi's
-components (`mcsapi-components`), so restyling those restyles both. On a
-phone the card fills the screen and the on-screen keyboard comes up under a
-focused field; elsewhere the keyboard button in the corner brings it up.
+components (`mcsapi-components`), so restyling those restyles both. The
+keyboard button in the corner brings up the on-screen keyboard.
 
 ```console
 $ derisk setup [--force] [--dry-run] [--size WxH]
@@ -706,14 +705,14 @@ The four shell crates have nothing of the shell's above them, so they build
 and test without egui or the compositor; `derisk` re-exports each of their
 modules at the path it had before (`derisk::geom`, `derisk::install`, ...).
 The rest of the shell stays one crate because its modules use one another
-in a cycle (the shell's model, its egui drawing and the phone UI). A bare
+in a cycle (the shell's model and its egui drawing). A bare
 `cargo build` or `cargo test` at the root covers `derisk` and those four
 crates; `--workspace` adds the apps, the portal and GPUI.
 
 The core apps live under `crates/` too. Each app is an `mcsapi_ui::App` with its logic
 in a UI-free model and its own tests, and has an ID under `org.derisk.*`. Every app draws
 in `derisk-frame`, the frame Settings was built in: pages in a sidebar (tabs
-on a phone), a header, cards, and an action bar, all coloured from the
+in a narrow window), a header, cards, and an action bar, all coloured from the
 theme's tokens, so a theme restyles them together.
 
 | App | Crate | What it does |

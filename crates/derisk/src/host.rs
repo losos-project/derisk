@@ -66,7 +66,7 @@ use derisk::{
     tutorial,
     ui::{
         ChoiceInput, HungInput, KeyHint, LockInput, PolkitInput, ShellUi, TitleDragPhase,
-        WindowPictures, set_touch_style, show_choice, show_hung, show_lock, show_polkit,
+        WindowPictures, show_choice, show_hung, show_lock, show_polkit,
     },
     wallpaper::{self, Visibility, WallpaperPainter},
     widgets,
@@ -236,9 +236,6 @@ pub struct Session {
     model: Option<model::Config>,
     /// The language model's thread ([`ask`]), once the compositor runs.
     asking: Option<ask::Asking>,
-    /// Whether the output is phone-sized, shared with [`CoreApps`] so the
-    /// apps get touch-sized widgets too.
-    phone: Arc<AtomicBool>,
     /// The theme's font families, shared with [`CoreApps`]: egui draws
     /// only its own fonts until they are installed in each context.
     fonts: Arc<Mutex<mcsapi_ui::theme::Fonts>>,
@@ -554,12 +551,10 @@ impl Session {
     fn new(
         options: &Options,
         pending_actions: PendingActions,
-        phone: Arc<AtomicBool>,
         fonts: Arc<Mutex<mcsapi_ui::theme::Fonts>>,
     ) -> Self {
         let (w, h) = options.size;
         let mut shell = Shell::new(rect(0, 0, w, h), false);
-        phone.store(shell.is_phone(), Ordering::Relaxed);
         let mut ui = ShellUi::new(&shell, options.reduced_motion);
         let core_apps = core_desktop_entries();
         let installed = installed_apps();
@@ -616,7 +611,6 @@ impl Session {
             settings: SettingsWatch::new(derisk_settings::default_path()),
             model: None,
             asking: None,
-            phone,
             fonts,
             words,
             tutorial_mark: tutorial::mark_path(),
@@ -2261,11 +2255,6 @@ impl compositor::Shell for Session {
                 .ui
                 .bar_rect()
                 .is_some_and(|r| r.contains(egui::pos2(x as f32, y as f32)))
-            // Below the work area on a phone: the navigation bar.
-            || (self.shell.is_phone() && {
-                let area = self.shell.work_area();
-                y >= area.loc.y + area.size.h
-            })
             // The on-screen keyboard floats over windows, so taps on it must
             // not fall through to the one underneath.
             || self.shell.keyboard_area().is_some_and(inside)
@@ -2932,14 +2921,14 @@ impl compositor::Shell for Session {
     }
 
     /// A GTK or Qt app's text field took or lost focus. On a touchscreen the
-    /// keyboard comes up for it, the way a phone's does; with a pointer the
+    /// keyboard comes up for it; with a pointer the
     /// hardware keyboard is the one in use, so it only stops learning words
     /// typed into password fields.
     fn text_input(&mut self, field: Option<TextField>) {
         self.ui
             .keyboard
             .set_learning(!field.is_some_and(|f| f.password));
-        if !self.shell.is_phone() && !self.shell.profile().touch {
+        if !self.shell.profile().touch {
             return;
         }
         let show = match field {
@@ -2963,7 +2952,6 @@ impl compositor::Shell for Session {
 struct CoreApps {
     session: derisk_apps::Session,
     pending_actions: PendingActions,
-    phone: Arc<AtomicBool>,
     fonts: Arc<Mutex<mcsapi_ui::theme::Fonts>>,
 }
 
@@ -3011,7 +2999,6 @@ impl Apps for CoreApps {
 
     fn prepare(&mut self, ctx: &egui::Context, theme: &Theme) {
         ctx.set_visuals(derisk_apps::visuals(theme));
-        set_touch_style(ctx, self.phone.load(Ordering::Relaxed));
         install_fonts(ctx, &self.fonts);
     }
 }
@@ -3045,14 +3032,8 @@ fn gpu_rendering() -> bool {
 /// Runs the session until the window is closed.
 pub fn run(options: Options) -> Result {
     let pending_actions = PendingActions::default();
-    let phone = Arc::new(AtomicBool::new(false));
     let fonts = Arc::default();
-    let session = Session::new(
-        &options,
-        pending_actions.clone(),
-        phone.clone(),
-        Arc::clone(&fonts),
-    );
+    let session = Session::new(&options, pending_actions.clone(), Arc::clone(&fonts));
     let lock_path = session.session_path.clone();
     if options.execute {
         let _ = systemd::run(&systemd::stop_headless_agent_argv());
@@ -3060,7 +3041,6 @@ pub fn run(options: Options) -> Result {
     let apps = CoreApps {
         session: derisk_apps::Session::new()?,
         pending_actions: pending_actions.clone(),
-        phone,
         fonts,
     };
     let (w, h) = options.size;

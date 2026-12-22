@@ -631,7 +631,6 @@ impl SettingsApp {
                         .show_ui(ui, |ui| {
                             for profile in [
                                 Profile::Automatic,
-                                Profile::Phone,
                                 Profile::Tablet,
                                 Profile::Desktop,
                             ] {
@@ -744,7 +743,6 @@ impl SettingsApp {
 fn profile_label(profile: Profile) -> &'static str {
     match profile {
         Profile::Automatic => "Automatic",
-        Profile::Phone => "Phone",
         Profile::Tablet => "Tablet",
         Profile::Desktop => "Desktop",
     }
