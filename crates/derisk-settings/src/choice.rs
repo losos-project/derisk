@@ -15,8 +15,7 @@
 //! ```
 //!
 //! Once on, the screens open at login until the person has chosen, and stay
-//! under Settings, Default apps. [`browser_page`] and [`search_page`] are
-//! plain egui functions so a first-boot setup can show them as its own steps.
+//! under Settings, Default apps.
 //! Neither screen has a preselected or highlighted option, and both list
 //! their options in a new random order each time they are built, which is
 //! what a fair choice screen has to do.
@@ -44,8 +43,6 @@ use std::{
 };
 
 use derisk_sys::fs;
-
-use mcsapi_ui::{Theme, egui};
 
 use crate::model::Defaults;
 
@@ -572,128 +569,6 @@ impl Drop for ChoiceUi {
     fn drop(&mut self) {
         if let Some(mut install) = self.install.take() {
             std::thread::spawn(move || install.child.wait());
-        }
-    }
-}
-
-/// An app's full-color icon from the icon theme, decoded once per context.
-/// A browser not installed yet usually has none, and gets an empty square.
-fn app_icon(ctx: &egui::Context, name: &str) -> Option<egui::TextureHandle> {
-    if name.is_empty() {
-        return None;
-    }
-    let id = egui::Id::new(("derisk-choice-icon", name));
-    if let Some(cached) = ctx.data(|d| d.get_temp::<Option<egui::TextureHandle>>(id)) {
-        return cached;
-    }
-    let texture = derisk_icons::find(name, 48)
-        .and_then(|path| derisk_icons::load(&path, 48))
-        .map(|image| {
-            ctx.load_texture(
-                format!("derisk-choice-icon:{name}"),
-                image,
-                Default::default(),
-            )
-        });
-    ctx.data_mut(|d| d.insert_temp(id, texture.clone()));
-    texture
-}
-
-/// One option: a radio row with a name, a line under it and an icon, the
-/// same size for every option so none stands out.
-fn option_row(
-    ui: &mut egui::Ui,
-    selected: bool,
-    icon: &str,
-    name: &str,
-    detail: &str,
-) -> egui::Response {
-    ui.horizontal(|ui| {
-        let (rect, _) = ui.allocate_exact_size(egui::vec2(24.0, 24.0), egui::Sense::hover());
-        if let Some(texture) = app_icon(ui.ctx(), icon) {
-            ui.painter().image(
-                texture.id(),
-                rect,
-                egui::Rect::from_min_max(egui::Pos2::ZERO, egui::pos2(1.0, 1.0)),
-                egui::Color32::WHITE,
-            );
-        }
-        let response = ui.radio(selected, name);
-        ui.label(crate::layout::note(
-            &mcsapi_components::Tokens::current(ui.ctx()),
-            detail,
-        ));
-        response
-    })
-    .inner
-}
-
-/// The browser choice screen. Writes the choice to `defaults.browser`; the
-/// caller saves it and calls [`apply_browser`] (Settings does both on Save).
-pub fn browser_page(
-    ui: &mut egui::Ui,
-    defaults: &mut Defaults,
-    state: &mut ChoiceUi,
-    theme: &Theme,
-) {
-    if let Some(id) = state.poll() {
-        defaults.browser = id;
-    }
-    ui.label("Choose the browser that opens links. You can change it later in Settings.");
-    ui.add_space(8.0);
-    let installing = state.installing();
-    let mut install = None;
-    for browser in &state.browsers {
-        let selected = defaults.browser == browser.id;
-        let detail = match browser.flathub {
-            None => "Installed",
-            Some(id) if Some(id) == installing => "Installing…",
-            Some(_) => "From Flathub",
-        };
-        let enabled = browser.installed() || installing.is_none();
-        let clicked = ui
-            .add_enabled_ui(enabled, |ui| {
-                option_row(ui, selected, &browser.icon, &browser.name, detail).clicked()
-            })
-            .inner;
-        if clicked {
-            match browser.flathub {
-                None => defaults.browser.clone_from(&browser.id),
-                Some(id) => install = Some(id),
-            }
-        }
-    }
-    if let Some(id) = install {
-        state.install(id, false);
-    }
-    if let Some(status) = &state.status {
-        ui.add_space(8.0);
-        ui.label(egui::RichText::new(status).color(theme.accent));
-    }
-    if state.install.is_some() {
-        ui.ctx()
-            .request_repaint_after(std::time::Duration::from_millis(500));
-    }
-}
-
-/// The search engine choice screen. Writes the choice to `defaults.search`.
-pub fn search_page(
-    ui: &mut egui::Ui,
-    defaults: &mut Defaults,
-    state: &mut ChoiceUi,
-    // Taken as browser_page takes it, so both screens are drawn alike; the
-    // colours come from the installed tokens.
-    _theme: &Theme,
-) {
-    ui.label(
-        "Choose the search engine the command palette sends web searches to. \
-         You can change it later in Settings.",
-    );
-    ui.add_space(8.0);
-    for &engine in &state.engines {
-        let selected = defaults.search == Some(engine);
-        if option_row(ui, selected, "", engine.name(), engine.summary()).clicked() {
-            defaults.search = Some(engine);
         }
     }
 }

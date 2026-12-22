@@ -37,10 +37,6 @@ mod pam;
 mod polkit_agent;
 #[cfg(feature = "host")]
 mod power;
-#[cfg(feature = "host")]
-mod unlock;
-#[cfg(feature = "host")]
-mod wizard_host;
 
 use std::{
     io::{self, BufRead, BufReader, IsTerminal, Write},

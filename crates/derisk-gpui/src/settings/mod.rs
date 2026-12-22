@@ -47,7 +47,12 @@ impl SettingsWindow {
     /// Settings on the page for desktop action `action` (`privacy`, `power`,
     /// ...), or on Appearance without one.
     pub fn new(action: Option<&str>, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let mut app = SettingsApp::default();
+        let app = SettingsApp::default();
+        // Its Privacy page reads Flatpak's apps from the machine they run in
+        // when there is one, and this computer's own otherwise.
+        #[cfg(not(target_family = "wasm"))]
+        let app = app.with_flatpak_finder(derisk_machines::flatpak::find);
+        let mut app = app;
         if let Some(page) = action.and_then(Page::from_action) {
             app.page = page;
         }

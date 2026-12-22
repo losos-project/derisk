@@ -1,6 +1,6 @@
 //! The compositor under a screen that a GPUI client draws and owns: a shell
 //! with no windows and no chrome, straight on the seat with nothing to nest
-//! in (the login screen, the lock-less installer and first-boot setup).
+//! in (the login screen, the installer and first-boot setup).
 //!
 //! The client is a runtime overlay (see [`mcsapi_compositor::Role`]) that
 //! ends the session when it exits. Anything else that connects is given an ID
@@ -61,12 +61,7 @@ impl compositor::Shell for Bare {
 
 /// Runs `argv` as the only thing on the screen, an overlay over the whole
 /// output, until it exits.
-pub fn run(
-    title: &str,
-    argv: Vec<String>,
-    size: Option<(i32, i32)>,
-    keymap: Option<&Path>,
-) -> Result {
+fn run(title: &str, argv: Vec<String>, size: Option<(i32, i32)>, keymap: Option<&Path>) -> Result {
     let client = RuntimeClient::new(argv, Role::Overlay).ends_session(true);
     let mut compositor = Compositor::new(Bare::default())
         .title(title)
@@ -131,41 +126,24 @@ pub fn gpui_beside() -> Option<std::path::PathBuf> {
     path.is_file().then_some(path)
 }
 
-/// Whether a phone's panel is the display: a connected DSI connector. The
-/// egui pages stay there until the GPUI ones can bring up a touch keyboard,
-/// which a phone has no other way to type with.
-pub fn phone_display() -> bool {
-    let Ok(entries) = std::fs::read_dir("/sys/class/drm") else {
-        return false;
-    };
-    entries.flatten().any(|entry| {
-        entry.file_name().to_string_lossy().contains("-DSI-")
-            && std::fs::read_to_string(entry.path().join("status"))
-                .is_ok_and(|status| status.trim() == "connected")
-    })
-}
-
-/// The GPUI client to draw a flow with, unless the egui pages are asked for
-/// (`DERISK_EGUI`) or the display is a phone's.
-pub fn client_for_flow() -> Option<std::path::PathBuf> {
-    if std::env::var_os("DERISK_EGUI").is_some() || phone_display() {
-        return None;
-    }
-    gpui_beside()
-}
-
-/// Draws the flow `subcommand` (`installer`, `setup`) with `derisk-gpui`
-/// when it can, giving how it ended; `None` when the egui pages are to draw
-/// it. `flags` follow the subcommand, and `command`, when there is one, goes
-/// behind `--`.
+/// Draws the flow `subcommand` (`installer`, `setup`, `greeter`) with
+/// `derisk-gpui` until it ends. `flags` follow the subcommand, and
+/// `command`, when there is one, goes behind `--`.
+///
+/// # Errors
+///
+/// When `derisk-gpui` is not installed beside this executable, or the
+/// compositor cannot run.
 pub fn flow(
     subcommand: &str,
     flags: &[String],
     command: &[String],
     size: Option<(i32, i32)>,
     keymap: Option<&Path>,
-) -> Option<Result> {
-    let gpui = client_for_flow()?;
+) -> Result {
+    let gpui = gpui_beside().ok_or_else(|| {
+        format!("derisk {subcommand} needs derisk-gpui, which is not installed beside derisk")
+    })?;
     let mut argv = vec![gpui.to_string_lossy().into_owned(), subcommand.to_owned()];
     argv.extend(flags.iter().cloned());
     if let Some(path) = keymap {
@@ -178,5 +156,5 @@ pub fn flow(
         argv.push("--".to_owned());
         argv.extend(command.iter().cloned());
     }
-    Some(run(&format!("derisk {subcommand}"), argv, size, keymap))
+    run(&format!("derisk {subcommand}"), argv, size, keymap)
 }

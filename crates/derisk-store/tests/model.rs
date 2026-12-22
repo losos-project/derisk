@@ -88,6 +88,15 @@ fn loads_pages_and_orders_without_a_window() {
     assert_eq!(model.name("org.example.Chess"), "Chess");
     assert_eq!(model.name("org.example.Nothing"), "org.example.Nothing");
 
+    {
+        let ran = fake.ran.lock().unwrap();
+        assert_eq!(
+            ran[0],
+            "list --app --columns=application,version,branch,origin,installation"
+        );
+        assert_eq!(ran[1], "remote-ls --updates --app --columns=application");
+    }
+
     // Pages stack up Back; sections replace each other.
     model.go(Page::Category(Category::Games, None));
     model.go(Page::App("org.example.Chess".into()));

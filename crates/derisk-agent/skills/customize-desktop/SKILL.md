@@ -123,13 +123,12 @@ clash with `desk.py show` and tell the user.
 
 - **Live** keys change the screen within about a second.
 - **Saved only** keys are kept, and the Settings app shows them, but the
-  derisk session in this release does not act on them yet: `text_scale` is
-  applied only by the `derisk-preview` developer window, and the tiling layout, gaps, workspace
+  derisk session in this release does not act on them yet: `text_scale`, the tiling layout, gaps, workspace
   count and profile come from the screen size. Set them if the user wants,
   and say they will not see a difference yet.
 - **Fonts** (theme file `[fonts]`) reach GTK apps opened afterwards, GPUI
   apps such as the Calculator, and everything that reads `theme.json`.
-  derisk's own top bar, overview and built-in egui apps draw with their
+  derisk's own top bar and overview draw with their
   embedded font and keep its size, so "a bigger font" does not enlarge the
   shell itself in this release. Say so.
 - **Icon and cursor themes** apply to the shell and its apps at once, and to
