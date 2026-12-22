@@ -60,6 +60,7 @@ pub mod glyph;
 // browser demo.
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub mod greeter;
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub mod guide;
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub mod icon;
