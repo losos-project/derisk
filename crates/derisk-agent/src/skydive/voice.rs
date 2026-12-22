@@ -1,12 +1,12 @@
-//! Local Whisper STT client, strictly-local endpoint resolution, and
-//! on-demand PipeWire `pw-record` capture bridging utterances to Skydive events.
+//! Local Whisper STT client and strictly-local endpoint resolution.
 
 use std::time::Duration;
 
 use serde_json::Value;
 
 use crate::skydive::{
-    endpoint::{InferenceSource, is_local_or_private_url},
+    endpoint::InferenceSource,
+    local::LocalHttp,
     vad::{SAMPLE_RATE, encode_wav_pcm16},
 };
 
@@ -85,7 +85,7 @@ where
     F: FnMut(&str) -> bool,
 {
     if let Some(box_url) = &config.box_url {
-        if !is_local_or_private_url(box_url) {
+        if !LocalHttp::reaches(box_url) {
             return Err(format!(
                 "refusing non-local LosOS Box STT endpoint: {box_url}"
             ));
@@ -99,7 +99,7 @@ where
             });
         }
     }
-    if !is_local_or_private_url(&config.local_url) {
+    if !LocalHttp::reaches(&config.local_url) {
         return Err(format!(
             "refusing non-local STT endpoint: {}",
             config.local_url
@@ -142,21 +142,21 @@ impl VoiceTranscriber for LocalWhisperClient {
     fn transcribe_pcm16(&self, samples: &[i16]) -> Result<String, String> {
         let wav = encode_wav_pcm16(samples, SAMPLE_RATE);
         let boundary = "----deriskSkydiveVoiceBoundary";
-        let mut body = Vec::with_capacity(wav.len() + 256);
-        body.extend_from_slice(
-            format!(
-                "--{boundary}\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\n{}\r\n                 --{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"audio.wav\"\r\n                 Content-Type: audio/wav\r\n\r\n",
-                self.endpoint.model
-            )
-            .as_bytes(),
-        );
+        let form = [
+            format!("--{boundary}"),
+            "Content-Disposition: form-data; name=\"model\"".to_owned(),
+            String::new(),
+            self.endpoint.model.clone(),
+            format!("--{boundary}"),
+            "Content-Disposition: form-data; name=\"file\"; filename=\"audio.wav\"".to_owned(),
+            "Content-Type: audio/wav".to_owned(),
+            "\r\n".to_owned(),
+        ];
+        let mut body = form.join("\r\n").into_bytes();
         body.extend_from_slice(&wav);
         body.extend_from_slice(format!("\r\n--{boundary}--\r\n").as_bytes());
 
-        let agent = ureq::Agent::config_builder()
-            .timeout_global(Some(self.timeout))
-            .build()
-            .new_agent();
+        let agent = LocalHttp::client(self.timeout);
         let mut req = agent.post(&self.endpoint.url).header(
             "Content-Type",
             &format!("multipart/form-data; boundary={boundary}"),
@@ -166,16 +166,18 @@ impl VoiceTranscriber for LocalWhisperClient {
         }
         let mut resp = req
             .send(body.as_slice())
-            .map_err(|e| format!("local Whisper request to {} failed: {e}", self.endpoint.url))?;
+            .map_err(|e| format!("No speech recognition at {}: {e}", self.endpoint.url))?;
+        if !resp.status().is_success() {
+            return Err(format!("Speech recognition answered {}", resp.status()));
+        }
         let parsed: Value = resp
             .body_mut()
             .read_json()
             .map_err(|e| format!("local Whisper returned invalid JSON: {e}"))?;
-        Ok(parsed
-            .get("text")
-            .and_then(Value::as_str)
-            .unwrap_or("")
-            .trim()
-            .to_owned())
+        let text = parsed.get("text").and_then(Value::as_str);
+        let text = text.unwrap_or_default().trim();
+        // Whisper describes what is no speech: [BLANK_AUDIO], (music).
+        let sound = text.starts_with(['[', '(']) && text.ends_with([']', ')']);
+        Ok(if sound { "" } else { text }.to_owned())
     }
 }

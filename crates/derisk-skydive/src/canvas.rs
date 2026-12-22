@@ -2,10 +2,10 @@
 
 use gpui::{AnyElement, Div, IntoElement, ParentElement, Styled, div, px, rgba};
 
+use crate::shapes::{label_beside, render_arrow, render_spotlight, render_text_card};
 use crate::{OverlayPrimitive, Rgba, SkydiveUiState};
 
 /// Converts an 8-bit [`Rgba`] to GPUI's packed `0xRRGGBBAA` colour.
-use crate::shapes::{label_chip, render_arrow, render_spotlight, render_text_card};
 pub(crate) fn gpui_rgba(c: Rgba) -> gpui::Rgba {
     let packed =
         (u32::from(c.r) << 24) | (u32::from(c.g) << 16) | (u32::from(c.b) << 8) | u32::from(c.a);
@@ -18,7 +18,6 @@ pub(crate) fn render(state: &SkydiveUiState) -> Div {
     let mut layer = div().absolute().inset_0().size_full();
 
     if state.active {
-        // Inset by 2 px so pixel (0, 0) preserves the transparent backdrop key.
         layer = layer.child(
             div()
                 .absolute()
@@ -128,7 +127,7 @@ fn render_circle(x: f32, y: f32, radius: f32, color: Rgba, label: Option<&str>) 
         .border_2()
         .border_color(gpui_rgba(color));
     if let Some(text) = label.filter(|s| !s.is_empty()) {
-        node = node.child(label_chip(text, color));
+        node = node.child(label_beside(text, color, y - radius, d));
     }
     node.into_any_element()
 }
@@ -153,7 +152,7 @@ fn render_rect(
         .border_2()
         .border_color(gpui_rgba(color));
     if let Some(text) = label.filter(|s| !s.is_empty()) {
-        node = node.child(label_chip(text, color));
+        node = node.child(label_beside(text, color, y, height));
     }
     node.into_any_element()
 }

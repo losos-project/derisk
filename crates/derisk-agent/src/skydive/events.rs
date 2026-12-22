@@ -10,8 +10,24 @@ pub struct ScreenshotFrame {
     pub width: u32,
     /// Logical height in pixels.
     pub height: u32,
-    /// Base64-encoded PNG bytes.
+    /// Base64-encoded PNG bytes, of a picture that may be smaller.
     pub png_base64: String,
+}
+
+impl ScreenshotFrame {
+    /// The widest picture worth asking for: models see little more in a
+    /// bigger one and take far longer over it.
+    pub const WIDEST: u32 = 1280;
+
+    /// Reads `derisk`'s reply to a `screenshot` request.
+    pub(super) fn from_json(shot: &Value) -> Option<Self> {
+        let side = |key: &str| shot[key].as_u64()?.try_into().ok();
+        Some(Self {
+            width: side("width")?,
+            height: side("height")?,
+            png_base64: shot["png_base64"].as_str()?.to_owned(),
+        })
+    }
 }
 
 /// Asynchronous Skydive events pushed by `derisk` over the live socket.
@@ -39,6 +55,16 @@ pub enum SkydiveEvent {
         /// New active mode.
         mode: SkydiveMode,
     },
+    /// User toggled the microphone in the floating pill.
+    Microphone {
+        /// Whether it is on now.
+        listening: bool,
+    },
+    /// The microphone cannot be listened to.
+    MicrophoneFailed {
+        /// Why.
+        message: String,
+    },
 }
 
 impl SkydiveEvent {
@@ -58,6 +84,9 @@ impl SkydiveEvent {
                     .get("source")
                     .and_then(|v| serde_json::from_value(v.clone()).ok())
                     .unwrap_or(PromptSource::Text),
+            }),
+            "skydive_microphone" => Some(Self::Microphone {
+                listening: value.get("listening")?.as_bool()?,
             }),
             "skydive_mode_changed" => Some(Self::ModeChanged {
                 mode: serde_json::from_value(value.get("mode")?.clone()).ok()?,

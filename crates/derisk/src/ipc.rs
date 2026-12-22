@@ -67,8 +67,8 @@ mod skydive;
 
 pub use live::{ElementAction, InputEvent, MouseButton, TreeNode};
 pub use skydive::{
-    LiveRequest, live_request, skydive_mode_changed_event, skydive_started_event,
-    skydive_stopped_event, skydive_user_prompt_event,
+    LiveRequest, live_request, skydive_microphone_event, skydive_mode_changed_event,
+    skydive_started_event, skydive_stopped_event, skydive_user_prompt_event,
 };
 
 use serde::{Deserialize, Serialize};

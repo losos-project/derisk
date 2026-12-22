@@ -1,6 +1,7 @@
 //! Compositor-side feed and layer handle for the Skydive GPUI overlay.
 
 use std::{
+    path::PathBuf,
     sync::{Arc, Condvar, Mutex},
     time::Duration,
 };
@@ -8,13 +9,16 @@ use std::{
 use derisk_skydive::{SkydiveAction, SkydiveUiState, Wire};
 use mcsapi_compositor::{GpuiApp, Remote, StopReason};
 
-use super::super::Session;
+use super::{super::Session, agent::Agent};
 
 /// Compositor-side state and GPUI wire for the Skydive overlay.
 #[derive(Default)]
 pub(crate) struct Layer {
     pub(super) feed: Arc<Feed>,
     pub(super) state: SkydiveUiState,
+    pub(super) agent: Agent,
+    /// Where the agent finds the session's agent protocol.
+    pub(super) socket: Option<PathBuf>,
 }
 
 impl Layer {
@@ -23,10 +27,14 @@ impl Layer {
         GpuiApp::new(derisk_skydive::start(self.feed.clone())).assets(derisk_skydive::Assets::new())
     }
 
-    /// Connects interactive overlay clicks and prompts back to the session.
-    pub(crate) fn attach(remote: &Remote<Session>) {
+    /// Connects interactive overlay clicks and prompts back to the session,
+    /// whose agent protocol is on `socket`.
+    pub(crate) fn attach(remote: &Remote<Session>, socket: Option<PathBuf>) {
         let target = remote.clone();
-        remote.run(move |session: &mut Session| session.skydive.feed.connect(target));
+        remote.run(move |session: &mut Session| {
+            session.skydive.feed.connect(target);
+            session.skydive.socket = socket;
+        });
     }
 }
 

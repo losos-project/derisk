@@ -6,7 +6,10 @@ use std::time::Duration;
 use derisk_skydive::SkydiveMode;
 use serde_json::{Value, json};
 
-use crate::skydive::{endpoint::LocalEndpoint, parse::parse_steps, protocol::SkydiveStep};
+use crate::skydive::{
+    endpoint::LocalEndpoint, local::LocalHttp, models::Models, parse::parse_steps, plan::Plan,
+    protocol::SkydiveStep, screen::Screen,
+};
 
 /// One desktop observation handed to the local vision-language model.
 #[derive(Clone, Debug)]
@@ -29,6 +32,10 @@ pub struct Observation {
 
 /// Interface for a vision-language planner that returns structured next steps.
 pub trait VlmClient {
+    /// Gets the model ready, calling `say` with how that goes.
+    fn prepare(&self, _say: &dyn Fn(&str)) -> Result<(), String> {
+        Ok(())
+    }
     /// Requests the next structured steps for `observation`.
     fn next_steps(&self, observation: &Observation) -> Result<Vec<SkydiveStep>, String>;
 }
@@ -41,12 +48,16 @@ pub struct OpenAiCompatVlm {
 }
 
 impl OpenAiCompatVlm {
-    /// Builds a client for `endpoint` with a 60-second inference timeout.
+    /// The longest reply asked for. A model that rambles would not end.
+    const MAX_TOKENS: u32 = 800;
+
+    /// Builds a client for `endpoint` that waits five minutes for a reply: a
+    /// computer without a graphics card needs one or two to read a screen.
     #[must_use]
     pub fn new(endpoint: LocalEndpoint) -> Self {
         Self {
             endpoint,
-            timeout: Duration::from_secs(60),
+            timeout: Duration::from_mins(5),
         }
     }
 
@@ -59,71 +70,59 @@ impl OpenAiCompatVlm {
     /// Builds the OpenAI-compatible multimodal `/chat/completions` JSON body.
     #[must_use]
     pub fn build_payload(&self, obs: &Observation) -> Value {
-        let mode_rule = match obs.mode {
-            SkydiveMode::Act => {
-                "Mode: ACT. Return overlay_set, overlay_clear, click, type, scroll, key, act, or done."
-            }
-            SkydiveMode::Guide => {
-                "Mode: GUIDE. Never inject input. Only return overlay_set, overlay_clear, or done."
-            }
-        };
-        let system = format!(
-            "Control a LosOS desktop via JSON steps using {{\"step\":\"click\"|\"type\"|\"scroll\"|\"key\"|\"act\"|\"overlay_set\"|\"overlay_clear\"|\"done\",...}}. {mode_rule}"
-        );
-        let history = if obs.history.is_empty() {
-            "(none)".to_owned()
-        } else {
-            obs.history.join("\n")
-        };
-        let user_text = format!(
-            "Goal: {}\nScreen: {}x{}\nPrevious steps:\n{}\nAccessKit tree:\n{}",
-            obs.goal, obs.width, obs.height, history, obs.tree_summary
-        );
+        let plan = Plan(obs);
+        let picture = format!("data:image/png;base64,{}", obs.screenshot_png_base64);
         json!({
             "model": self.endpoint.model,
             "temperature": 0.1,
+            "max_tokens": Self::MAX_TOKENS,
+            "response_format": plan.format(),
             "messages": [
-                {"role": "system", "content": system},
-                {
-                    "role": "user",
-                    "content": [
-                        {
-                            "type": "image_url",
-                            "image_url": {
-                                "url": format!("data:image/png;base64,{}", obs.screenshot_png_base64)
-                            }
-                        },
-                        {"type": "text", "text": user_text}
-                    ]
-                }
-            ]
+                {"role": "system", "content": plan.system()},
+                {"role": "user", "content": [
+                    {"type": "image_url", "image_url": {"url": picture}},
+                    {"type": "text", "text": plan.user()},
+                ]},
+            ],
         })
+    }
+
+    fn ask(&self, body: &Value) -> Result<String, String> {
+        let base = &self.endpoint.base_url;
+        let mut request = LocalHttp::client(self.timeout).post(&format!("{base}/chat/completions"));
+        if let Some(key) = &self.endpoint.api_key {
+            request = request.header("Authorization", &format!("Bearer {key}"));
+        }
+        let mut response = request
+            .send_json(body)
+            .map_err(|e| format!("The model at {base} did not answer: {e}"))?;
+        let reply: Value = response
+            .body_mut()
+            .read_json()
+            .map_err(|e| format!("The model at {base} answered something odd: {e}"))?;
+        reply
+            .pointer("/choices/0/message/content")
+            .and_then(Value::as_str)
+            .map(str::to_owned)
+            .ok_or_else(|| {
+                let why = reply.pointer("/error/message").and_then(Value::as_str);
+                format!("The model at {base} failed: {}", why.unwrap_or("no reply"))
+            })
     }
 }
 
 impl VlmClient for OpenAiCompatVlm {
+    fn prepare(&self, say: &dyn Fn(&str)) -> Result<(), String> {
+        Models(&self.endpoint).fetch(say)
+    }
+
     fn next_steps(&self, observation: &Observation) -> Result<Vec<SkydiveStep>, String> {
-        let url = format!("{}/chat/completions", self.endpoint.base_url);
-        let agent = ureq::Agent::config_builder()
-            .timeout_global(Some(self.timeout))
-            .build()
-            .new_agent();
-        let mut req = agent.post(&url);
-        if let Some(key) = &self.endpoint.api_key {
-            req = req.header("Authorization", &format!("Bearer {key}"));
-        }
+        let screen = Screen {
+            width: observation.width,
+            height: observation.height,
+        };
         let body = self.build_payload(observation);
-        let mut response = req
-            .send_json(&body)
-            .map_err(|e| format!("local VLM request to {url} failed: {e}"))?;
-        let parsed: Value = response
-            .body_mut()
-            .read_json()
-            .map_err(|e| format!("local VLM returned invalid JSON: {e}"))?;
-        let content = parsed
-            .pointer("/choices/0/message/content")
-            .and_then(Value::as_str)
-            .ok_or_else(|| "local VLM response missing choices[0].message.content".to_owned())?;
-        parse_steps(content)
+        // A server that ignores `response_format` may need a second try.
+        parse_steps(&self.ask(&body)?, screen).or_else(|_| parse_steps(&self.ask(&body)?, screen))
     }
 }

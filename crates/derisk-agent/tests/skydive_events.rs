@@ -1,8 +1,8 @@
 use std::sync::{Arc, Mutex};
 
 use derisk_agent::skydive::{
-    DesktopClient, LoopConfig, LoopOutcome, Observation, ScreenshotFrame, SkydiveEvent,
-    SkydiveRunner, SkydiveStep, VlmClient,
+    DesktopClient, DesktopError, LoopConfig, LoopOutcome, Observation, ScreenshotFrame,
+    SkydiveEvent, SkydiveRunner, SkydiveStep, VlmClient,
 };
 use derisk_skydive::{OverlayPrimitive, PromptSource, Rgba, SkydiveMode};
 use serde_json::{Value, json};
@@ -29,37 +29,33 @@ impl FakeDesktop {
 }
 
 impl DesktopClient for FakeDesktop {
-    fn skydive_start(&self, mode: SkydiveMode) -> Result<(), String> {
-        self.record(format!("start:{mode:?}"));
+    fn status(&self, text: &str, _: Option<bool>) -> Result<(), DesktopError> {
+        self.record(format!("status:{text}"));
         Ok(())
     }
-    fn skydive_stop(&self) -> Result<(), String> {
-        self.record("stop");
-        Ok(())
-    }
-    fn overlay_set(&self, p: Vec<OverlayPrimitive>) -> Result<(), String> {
+    fn overlay_set(&self, p: Vec<OverlayPrimitive>) -> Result<(), DesktopError> {
         self.record(format!("overlay_set:{}", p.len()));
         Ok(())
     }
-    fn overlay_clear(&self) -> Result<(), String> {
+    fn overlay_clear(&self) -> Result<(), DesktopError> {
         self.record("overlay_clear");
         Ok(())
     }
-    fn screenshot_clean(&self) -> Result<ScreenshotFrame, String> {
+    fn screenshot_clean(&self) -> Result<ScreenshotFrame, DesktopError> {
         Ok(ScreenshotFrame {
             width: 1280,
             height: 800,
             png_base64: "AA==".into(),
         })
     }
-    fn tree(&self) -> Result<Value, String> {
+    fn tree(&self) -> Result<Value, DesktopError> {
         Ok(json!({"nodes": []}))
     }
-    fn input(&self, _: Vec<Value>) -> Result<(), String> {
+    fn input(&self, _: Vec<Value>) -> Result<(), DesktopError> {
         self.record("input");
         Ok(())
     }
-    fn act(&self, _: u64, _: &str, _: Option<&str>) -> Result<(), String> {
+    fn act(&self, _: u64, _: &str, _: Option<&str>) -> Result<(), DesktopError> {
         self.record("act");
         Ok(())
     }
@@ -112,7 +108,7 @@ fn guide_mode_blocks_input_and_act_and_only_draws_annotations() {
         mode: SkydiveMode::Guide,
         ..LoopConfig::default()
     };
-    let mut runner = SkydiveRunner::new(desktop.clone(), vlm, cfg);
+    let mut runner = SkydiveRunner::new(&desktop, vlm, cfg);
     assert_eq!(
         runner.run("Help me save").unwrap(),
         LoopOutcome::Completed {
@@ -157,7 +153,7 @@ fn user_prompt_interrupts_in_flight_step_and_switches_goal() {
             }])
         }
     });
-    let mut runner = SkydiveRunner::new(desktop.clone(), vlm, LoopConfig::default());
+    let mut runner = SkydiveRunner::new(&desktop, vlm, LoopConfig::default());
     assert_eq!(
         runner.run("Old goal").unwrap(),
         LoopOutcome::Completed {
@@ -184,7 +180,7 @@ fn skydive_stopped_event_halts_loop_immediately() {
             note: None,
         }])
     });
-    let mut runner = SkydiveRunner::new(desktop.clone(), vlm, LoopConfig::default());
+    let mut runner = SkydiveRunner::new(&desktop, vlm, LoopConfig::default());
     assert_eq!(
         runner.run("Do something").unwrap(),
         LoopOutcome::Stopped {

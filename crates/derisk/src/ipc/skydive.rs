@@ -44,6 +44,10 @@ pub enum LiveRequest {
         /// Also return the PNG inline, base64-encoded.
         #[serde(default)]
         inline: bool,
+        /// The widest that inline PNG may be, for a model that sees no more
+        /// detail; the file keeps every pixel.
+        #[serde(default)]
+        fit: Option<u32>,
         /// Exclude the Skydive overlay and agent cursor from the capture.
         /// Defaults to `true` while Skydive is active.
         #[serde(default)]
@@ -80,6 +84,17 @@ pub enum LiveRequest {
         #[serde(default)]
         mode: SkydiveMode,
     },
+    /// Be Skydive's agent: this connection hears the `skydive_*` events and
+    /// may use the desktop only while Skydive runs, in `act` mode.
+    SkydiveSubscribe,
+    /// Say in the control pill what Skydive's agent is doing.
+    SkydiveStatus {
+        /// The line to show.
+        text: String,
+        /// Whether the microphone is on, when the agent turned it off.
+        #[serde(default)]
+        listening: Option<bool>,
+    },
     /// Immediately stop an active Skydive session and clear overlays.
     SkydiveStop,
     /// Replace the click-through Skydive overlay annotations.
@@ -98,7 +113,7 @@ pub fn live_request(line: &str) -> Option<Result<LiveRequest, String>> {
         .get("method")?
         .as_str()?
         .to_owned();
-    const LIVE: [&str; 12] = [
+    const LIVE: [&str; 14] = [
         "tree",
         "find",
         "act",
@@ -108,6 +123,8 @@ pub fn live_request(line: &str) -> Option<Result<LiveRequest, String>> {
         "choose",
         "press",
         "skydive_start",
+        "skydive_subscribe",
+        "skydive_status",
         "skydive_stop",
         "overlay_set",
         "overlay_clear",
@@ -138,4 +155,10 @@ pub fn skydive_user_prompt_event(text: &str, source: PromptSource) -> Value {
 #[must_use]
 pub fn skydive_mode_changed_event(mode: SkydiveMode) -> Value {
     json!({"event": "skydive_mode_changed", "mode": mode})
+}
+
+/// Formats a `skydive_microphone` event line.
+#[must_use]
+pub fn skydive_microphone_event(listening: bool) -> Value {
+    json!({"event": "skydive_microphone", "listening": listening})
 }

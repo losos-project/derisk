@@ -1,54 +1,79 @@
 //! Live IPC client speaking JSON-lines over `derisk`'s agent socket.
 
 use std::{
+    fmt,
     io::{BufRead as _, BufReader, Write as _},
     os::unix::net::UnixStream,
     path::{Path, PathBuf},
-    sync::mpsc,
+    sync::{Mutex, PoisonError, mpsc},
     time::Duration,
 };
 
-use derisk_skydive::{OverlayPrimitive, SkydiveMode};
+use derisk_skydive::OverlayPrimitive;
 use serde_json::{Value, json};
 
-pub use crate::skydive::events::{ScreenshotFrame, SkydiveEvent};
+use crate::skydive::{
+    desktop::{DesktopClient, DesktopError},
+    events::{ScreenshotFrame, SkydiveEvent},
+    microphone::Microphone,
+};
 
-/// Desktop control surface used by `SkydiveRunner`.
-pub trait DesktopClient {
-    /// Activates Skydive in `mode`.
-    fn skydive_start(&self, mode: SkydiveMode) -> Result<(), String>;
-    /// Immediately stops Skydive and clears overlays.
-    fn skydive_stop(&self) -> Result<(), String>;
-    /// Replaces visible overlay annotations.
-    fn overlay_set(&self, primitives: Vec<OverlayPrimitive>) -> Result<(), String>;
-    /// Clears all overlay annotations.
-    fn overlay_clear(&self) -> Result<(), String>;
-    /// Captures a redacted screenshot with `exclude_overlay: true`.
-    fn screenshot_clean(&self) -> Result<ScreenshotFrame, String>;
-    /// Fetches the current AccessKit accessibility tree.
-    fn tree(&self) -> Result<Value, String>;
-    /// Injects synthetic pointer/keyboard events.
-    fn input(&self, events: Vec<Value>) -> Result<(), String>;
-    /// Performs an AccessKit element action.
-    fn act(&self, element: u64, action: &str, value: Option<&str>) -> Result<(), String>;
-    /// Drains any pending asynchronous Skydive events.
-    fn poll_events(&self) -> Vec<SkydiveEvent>;
+/// Live client for `$XDG_RUNTIME_DIR/derisk/agent.sock`, on one connection:
+/// derisk knows Skydive's agent by it, and cuts it off with it.
+pub struct UnixDesktopClient {
+    link: Mutex<Link>,
+    events: Mutex<mpsc::Receiver<SkydiveEvent>>,
 }
 
-/// Live Unix-socket client for `$XDG_RUNTIME_DIR/derisk/agent.sock`.
-pub struct UnixDesktopClient {
-    socket_path: PathBuf,
-    events: Option<mpsc::Receiver<SkydiveEvent>>,
+struct Link {
+    stream: UnixStream,
+    replies: mpsc::Receiver<Value>,
 }
 
 impl UnixDesktopClient {
-    /// Creates a client bound to `socket_path`.
-    #[must_use]
-    pub fn new(socket_path: PathBuf) -> Self {
-        Self {
-            socket_path,
-            events: None,
+    /// Longer than reading every word on a big screen takes, which derisk
+    /// does to black the secrets out.
+    const PATIENCE: Duration = Duration::from_mins(2);
+
+    /// Connects to the session whose agent protocol is on `socket`. The
+    /// microphone follows the person's button in the pill from here on.
+    pub fn connect(socket: &Path) -> Result<Self, DesktopError> {
+        let gone = |e| DesktopError::Gone(format!("connecting to {}: {e}", socket.display()));
+        let stream = UnixStream::connect(socket).map_err(gone)?;
+        let reader = stream.try_clone().map_err(gone)?;
+        let (reply, replies) = mpsc::channel();
+        let (event, events) = mpsc::channel();
+        std::thread::spawn(move || Self::listen(reader, &reply, &event));
+        Ok(Self {
+            link: Mutex::new(Link { stream, replies }),
+            events: Mutex::new(events),
+        })
+    }
+
+    /// Hands on what derisk says until it hangs up.
+    fn listen(
+        stream: UnixStream,
+        replies: &mpsc::Sender<Value>,
+        events: &mpsc::Sender<SkydiveEvent>,
+    ) {
+        let mut microphone = Microphone::new(events.clone());
+        for line in BufReader::new(stream).lines().map_while(Result::ok) {
+            let Ok(said) = serde_json::from_str::<Value>(&line) else {
+                continue;
+            };
+            if said.get("event").is_none() {
+                let _ = replies.send(said);
+                continue;
+            }
+            match SkydiveEvent::from_json(&said) {
+                Some(SkydiveEvent::Microphone { listening }) => microphone.listen(listening),
+                Some(event) => drop(events.send(event)),
+                None => {}
+            }
         }
+        let _ = events.send(SkydiveEvent::Stopped {
+            reason: "disconnected".to_owned(),
+        });
     }
 
     /// Resolves the default `$XDG_RUNTIME_DIR/derisk/agent.sock` path.
@@ -58,104 +83,85 @@ impl UnixDesktopClient {
         Ok(PathBuf::from(dir).join("derisk").join("agent.sock"))
     }
 
-    /// Attaches an event receiver channel.
-    #[must_use]
-    pub fn with_events(mut self, receiver: mpsc::Receiver<SkydiveEvent>) -> Self {
-        self.events = Some(receiver);
-        self
+    /// Sends one JSON-line request and returns `result` on `ok: true`.
+    pub fn call(&self, request: &Value) -> Result<Value, DesktopError> {
+        let gone = |e: &dyn fmt::Display| DesktopError::Gone(format!("derisk is gone: {e}"));
+        let mut link = self.link.lock().unwrap_or_else(PoisonError::into_inner);
+        let line = format!("{request}\n");
+        link.stream
+            .write_all(line.as_bytes())
+            .map_err(|e| gone(&e))?;
+        let reply = link.replies.recv_timeout(Self::PATIENCE).map_err(|e| {
+            // A reply that comes after all would be taken for the next one's.
+            let _ = link.stream.shutdown(std::net::Shutdown::Both);
+            gone(&e)
+        })?;
+        if reply["ok"] == true {
+            return Ok(reply.get("result").cloned().unwrap_or_default());
+        }
+        let why = reply["error"].as_str().unwrap_or("unknown IPC error");
+        Err(DesktopError::Refused(why.to_owned()))
     }
 
-    /// Sends one JSON-line request and returns `result` on `ok: true`.
-    pub fn call(&self, request: &Value) -> Result<Value, String> {
-        send_line(&self.socket_path, request)
+    /// Becomes Skydive's agent, and says how things stand: the `mode`, and
+    /// what the person `asked` already.
+    pub fn subscribe(&self) -> Result<Value, DesktopError> {
+        self.call(&json!({"method": "skydive_subscribe"}))
+    }
+
+    /// Waits for the next event. After the last one derisk is gone.
+    pub fn next_event(&self) -> Option<SkydiveEvent> {
+        let events = self.events.lock().unwrap_or_else(PoisonError::into_inner);
+        events.recv().ok()
     }
 }
 
-fn send_line(path: &Path, request: &Value) -> Result<Value, String> {
-    let mut stream =
-        UnixStream::connect(path).map_err(|e| format!("connecting to {}: {e}", path.display()))?;
-    stream.set_read_timeout(Some(Duration::from_secs(15))).ok();
-    stream.set_write_timeout(Some(Duration::from_secs(5))).ok();
-    let line = format!("{request}\n");
-    stream
-        .write_all(line.as_bytes())
-        .map_err(|e| format!("writing IPC request: {e}"))?;
-    let mut reply = String::new();
-    BufReader::new(stream)
-        .read_line(&mut reply)
-        .map_err(|e| format!("reading IPC reply: {e}"))?;
-    let parsed: Value =
-        serde_json::from_str(&reply).map_err(|e| format!("bad IPC JSON reply: {e}"))?;
-    if parsed.get("ok").and_then(Value::as_bool) == Some(true) {
-        Ok(parsed.get("result").cloned().unwrap_or(Value::Null))
-    } else {
-        let msg = parsed
-            .get("error")
-            .and_then(Value::as_str)
-            .unwrap_or("unknown IPC error");
-        Err(msg.to_owned())
+impl Drop for UnixDesktopClient {
+    /// Hangs up, which also ends the thread that listens.
+    fn drop(&mut self) {
+        let link = self.link.get_mut().unwrap_or_else(PoisonError::into_inner);
+        let _ = link.stream.shutdown(std::net::Shutdown::Both);
     }
 }
 
 impl DesktopClient for UnixDesktopClient {
-    fn skydive_start(&self, mode: SkydiveMode) -> Result<(), String> {
-        self.call(&json!({"method": "skydive_start", "mode": mode}))?;
-        Ok(())
+    fn status(&self, text: &str, listening: Option<bool>) -> Result<(), DesktopError> {
+        let request = json!({"method": "skydive_status", "text": text, "listening": listening});
+        self.call(&request).map(drop)
     }
-    fn skydive_stop(&self) -> Result<(), String> {
-        self.call(&json!({"method": "skydive_stop"}))?;
-        Ok(())
+    fn overlay_set(&self, primitives: Vec<OverlayPrimitive>) -> Result<(), DesktopError> {
+        self.call(&json!({"method": "overlay_set", "primitives": primitives}))
+            .map(drop)
     }
-    fn overlay_set(&self, primitives: Vec<OverlayPrimitive>) -> Result<(), String> {
-        self.call(&json!({"method": "overlay_set", "primitives": primitives}))?;
-        Ok(())
+    fn overlay_clear(&self) -> Result<(), DesktopError> {
+        self.call(&json!({"method": "overlay_clear"})).map(drop)
     }
-    fn overlay_clear(&self) -> Result<(), String> {
-        self.call(&json!({"method": "overlay_clear"}))?;
-        Ok(())
-    }
-    fn screenshot_clean(&self) -> Result<ScreenshotFrame, String> {
-        let res = self.call(&json!({
+    fn screenshot_clean(&self) -> Result<ScreenshotFrame, DesktopError> {
+        let shot = self.call(&json!({
             "method": "screenshot",
             "inline": true,
+            "fit": ScreenshotFrame::WIDEST,
             "exclude_overlay": true
         }))?;
-        let png_base64 = res
-            .get("png_base64")
-            .and_then(Value::as_str)
-            .ok_or_else(|| "screenshot reply missing png_base64".to_owned())?
-            .to_owned();
-        let width = res.get("width").and_then(Value::as_u64).unwrap_or(1280) as u32;
-        let height = res.get("height").and_then(Value::as_u64).unwrap_or(800) as u32;
-        Ok(ScreenshotFrame {
-            width,
-            height,
-            png_base64,
-        })
+        ScreenshotFrame::from_json(&shot)
+            .ok_or_else(|| DesktopError::Refused("the screenshot has no picture".to_owned()))
     }
-    fn tree(&self) -> Result<Value, String> {
+    fn tree(&self) -> Result<Value, DesktopError> {
         self.call(&json!({"method": "tree"}))
     }
-    fn input(&self, events: Vec<Value>) -> Result<(), String> {
-        self.call(&json!({"method": "input", "events": events}))?;
-        Ok(())
+    fn input(&self, events: Vec<Value>) -> Result<(), DesktopError> {
+        self.call(&json!({"method": "input", "events": events}))
+            .map(drop)
     }
-    fn act(&self, element: u64, action: &str, value: Option<&str>) -> Result<(), String> {
-        let mut req = json!({"method": "act", "element": element, "action": action});
-        if let Some(val) = value {
-            req["value"] = json!(val);
+    fn act(&self, element: u64, action: &str, value: Option<&str>) -> Result<(), DesktopError> {
+        let mut request = json!({"method": "act", "element": element, "action": action});
+        if let Some(value) = value {
+            request["value"] = json!(value);
         }
-        self.call(&req)?;
-        Ok(())
+        self.call(&request).map(drop)
     }
     fn poll_events(&self) -> Vec<SkydiveEvent> {
-        let Some(rx) = &self.events else {
-            return Vec::new();
-        };
-        let mut out = Vec::new();
-        while let Ok(ev) = rx.try_recv() {
-            out.push(ev);
-        }
-        out
+        let events = self.events.lock().unwrap_or_else(PoisonError::into_inner);
+        events.try_iter().collect()
     }
 }
