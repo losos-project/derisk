@@ -20,9 +20,9 @@
 //! - [`flatpak`] (not on wasm32) is the machine Flatpak runs in, as
 //!   Settings' Privacy page reads and changes its apps' permissions.
 //! - [`MachinesModel`] is the Machines core app (`org.derisk.machines`)
-//!   whichever toolkit draws it: the list, the form, and orders to make
+//!   as `derisk-gpui` draws it: the list, the form, and orders to make
 //!   machines through `losos-machine create`, start, shut down, force off and
-//!   remove them. [`MachinesApp`] is its egui view.
+//!   remove them.
 //!
 //! The label and template live in the domain's `<metadata>` under
 //! [`METADATA_NAMESPACE`], where `losos-machine` writes them. A domain
@@ -32,7 +32,6 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
-mod app;
 mod form;
 mod label;
 mod machine;
@@ -52,7 +51,6 @@ mod hypervisor;
 #[cfg(not(target_arch = "wasm32"))]
 mod worker;
 
-pub use app::{APP_ID, MachinesApp, colour};
 pub use form::NewMachine;
 pub use label::{Label, UnknownLabel};
 pub use machine::{Machine, State, TemplateRef};
@@ -65,6 +63,9 @@ pub use orders::Apps;
 pub use guest::{GUEST_RUN, GuestApp, list_apps, parse_apps, template_apps};
 #[cfg(not(target_arch = "wasm32"))]
 pub use hypervisor::{Exit, Hypervisor, Program, watch};
+
+/// The app's ID.
+pub const APP_ID: &str = "org.derisk.machines";
 
 /// The libvirt connection every part of LosOS uses: the system daemon, the
 /// only one that can give a guest a vsock device.

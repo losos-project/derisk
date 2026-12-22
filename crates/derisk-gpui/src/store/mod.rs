@@ -26,6 +26,7 @@ use derisk_store::{Page, StoreModel};
 use gpui::{AppContext as _, Context, Entity, Subscription, Window};
 use mcsapi_components_gpui::TextInput;
 
+use crate::glyph::Glyphs;
 use icons::IconCache;
 
 /// The Store window's root view.
@@ -33,6 +34,7 @@ pub struct Store {
     model: StoreModel,
     search: Entity<TextInput>,
     icons: IconCache,
+    glyphs: Glyphs,
     /// Apps whose earlier releases are unfolded.
     earlier: HashSet<String>,
     _search: Subscription,
@@ -73,6 +75,7 @@ impl Store {
             model,
             search,
             icons: IconCache::default(),
+            glyphs: Glyphs::default(),
             earlier: HashSet::new(),
             _search: subscription,
         }
@@ -83,7 +86,7 @@ impl Store {
     fn take_in(&mut self, cx: &mut Context<Self>) -> Duration {
         let (any, icons) = self.model.receive();
         for (file, image) in icons {
-            self.icons.insert(file, image.as_ref());
+            self.icons.insert(file, image);
         }
         if any || self.model.waiting() {
             cx.notify();

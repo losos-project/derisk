@@ -1,7 +1,6 @@
 use std::{fs, os::unix::fs::PermissionsExt, path::PathBuf};
 
 use derisk_editor::{Document, EditorApp, MAX_FILE_SIZE};
-use mcsapi_ui::{Theme, egui, run_frame};
 
 fn temp_dir(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("derisk-editor-{name}-{}", std::process::id()));
@@ -102,15 +101,6 @@ fn app_saves_to_the_location_field() {
     app.save();
     assert_eq!(fs::read_to_string(&path).unwrap(), "draft");
     assert_eq!(app.document.path(), Some(path.as_path()));
-    let context = egui::Context::default();
-    let mut output = run_frame(
-        &mut app,
-        &context,
-        egui::RawInput::default(),
-        &Theme::default(),
-    );
-    assert!(!output.shapes.is_empty());
-    output.textures_delta.clear();
     let mut untitled = EditorApp::new();
     untitled.save();
     assert!(untitled.status().unwrap().starts_with("Could not save"));

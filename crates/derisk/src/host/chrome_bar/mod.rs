@@ -89,8 +89,6 @@ impl Session {
             super::rect(area.loc.x, area.loc.y, area.size.w, area.size.h),
             false,
         );
-        self.phone
-            .store(self.shell.is_phone(), std::sync::atomic::Ordering::Relaxed);
         // A strip along the top edge is the top bar: the shell draws none.
         self.shell.external_bar = reserved.top > 0 && !self.shell.is_phone();
     }

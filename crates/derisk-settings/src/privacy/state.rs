@@ -22,14 +22,9 @@ pub struct PrivacyUi {
     pub(crate) notice: Option<(String, bool)>,
     pub(crate) global: Context,
     pub(crate) selected: Option<String>,
-    pub(crate) filter: String,
     /// The selected app's portal permissions, or why they can't be read.
     pub(crate) portals: Option<PortalState>,
     pub(crate) status: Option<String>,
-    /// The app ID being typed for the privacy display's list.
-    pub(crate) new_app: String,
-    /// The folder being typed for file search.
-    pub(crate) new_folder: String,
 }
 
 impl PrivacyUi {

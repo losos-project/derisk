@@ -14,14 +14,13 @@
 //!   JSON ([`Status::parse`]).
 //! - [`AndroidApp`] is one of the Pixel's apps from the list it keeps,
 //!   `apps.tsv` beside the apps' icons ([`read_apps`]).
-//! - [`AndroidModel`] is everything the app knows and does, whichever toolkit
-//!   draws it, and [`AndroidSupport`] is its egui view.
+//! - [`AndroidModel`] is everything the app knows and does, which
+//!   `derisk-gpui` draws.
 
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
 mod act;
-mod app;
 mod listing;
 pub mod model;
 mod pixel;
@@ -29,9 +28,11 @@ mod pixel;
 mod worker;
 
 pub use act::Act;
-pub use app::{APP_ID, AndroidSupport};
 pub use model::{AndroidModel, Page};
 pub use pixel::{AndroidApp, State, Status, data_dir, parse_apps, read_apps};
+
+/// The app's ID.
+pub const APP_ID: &str = "org.derisk.android";
 
 /// The program the OS ships that does everything this app asks for.
 pub const COMMAND: &str = "android-app-support";
