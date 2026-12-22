@@ -153,12 +153,13 @@
                 }
               );
               # With the OCR models, so derisk-redact's test reads a real
-              # screenshot instead of skipping, and Mesa's software Vulkan,
-              # so derisk-skydive's test can draw its overlay.
+              # screenshot instead of skipping, and Mesa's software Vulkan
+              # and a font, so derisk-skydive's test can draw its overlay.
               "test-${name}" = craneLib.cargoTest (
                 args
                 // {
                   DERISK_OCR_MODELS = ocrModels;
+                  FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
                   LD_LIBRARY_PATH = lib.makeLibraryPath (runtimeLibs ++ [ pkgs.vulkan-loader ]);
                   VK_DRIVER_FILES = "${pkgs.mesa}/share/vulkan/icd.d/lvp_icd.${pkgs.stdenv.hostPlatform.parsed.cpu.name}.json";
                 }
