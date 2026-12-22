@@ -99,7 +99,6 @@ impl<V: Overlay> Server<V> {
     }
 
     /// Starts answering the session, inside its GPUI app.
-    #[must_use]
     pub fn start(self) -> Start {
         Box::new(|cx| {
             mcsapi_components_gpui::bind_text_input_keys(cx);
