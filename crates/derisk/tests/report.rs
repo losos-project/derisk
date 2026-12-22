@@ -122,8 +122,7 @@ read -r line
     wait(&mut reporter, Report::can_send);
     let (_, title, _) = reporter.report.written.clone().unwrap();
     assert_eq!(title, "foo.service failed");
-    reporter.report.note = "it broke".into();
-    reporter.send();
+    reporter.send("it broke");
     wait(&mut reporter, Report::sent);
     let Reporting::Sent { url, existing, .. } = &reporter.report.state else {
         unreachable!()

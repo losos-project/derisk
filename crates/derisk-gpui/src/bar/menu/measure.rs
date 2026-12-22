@@ -1,5 +1,5 @@
-//! How big a menu is: its rows' text measured as it will be drawn, laid out
-//! as egui laid its menus out.
+//! How big a menu is: its rows' text measured as it will be drawn, and
+//! laid out.
 
 use derisk_bar::MenuEntry;
 use gpui::{SharedString, TextRun, Window, px};

@@ -4,7 +4,7 @@ use derisk_settings::choice::{Policy, SearchEngine};
 use derisk_settings::{
     Accent, ColorScheme, Layout, LowPower, Page, Profile, Settings, SettingsApp, Vrr,
 };
-use mcsapi_ui::Theme;
+use mcsapi_canvas::Theme;
 
 fn temp_dir(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("derisk-settings-{name}-{}", std::process::id()));

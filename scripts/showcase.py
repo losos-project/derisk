@@ -138,7 +138,7 @@ def main():
         time.sleep(2.5)
 
         # 2. Agent-first: from the terminal, ask the session for the Files app
-        #    (an in-process mcsapi-runtime app) on the right half.
+        #    (an app in a process of its own) on the right half.
         type_text("derisk do open files and snap it right\n")
         wait_for(lambda: len(windows()) == 2)
         time.sleep(1.5)

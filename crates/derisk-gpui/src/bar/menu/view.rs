@@ -6,7 +6,8 @@ use std::sync::Arc;
 use derisk_bar::MenuEntry;
 use gpui::{
     AnyElement, AnyWindowHandle, AppContext as _, Context, InteractiveElement as _, IntoElement,
-    ParentElement, Render, SharedString, StatefulInteractiveElement as _, Styled, Window, div, px,
+    ParentElement, Render, SharedString, StatefulInteractiveElement as _, StyleRefinement, Styled,
+    Subscription, Window, div, px,
 };
 
 use super::{
@@ -28,6 +29,8 @@ pub struct MenuView {
     /// The submenu that is open, and which row opened it.
     pub(super) child: Option<(usize, AnyWindowHandle)>,
     pub(super) spots: Spots,
+    /// The keys that walk it.
+    pub(super) _walk: Subscription,
 }
 
 impl MenuView {
@@ -47,6 +50,8 @@ impl MenuView {
             .gap(px(10.0))
             .text_color(colours.ink)
             .child(self.spots.track(index));
+        let picked =
+            move |style: StyleRefinement| style.bg(colours.hover).text_color(colours.hover_ink);
         match entry {
             MenuEntry::Separator => div()
                 .h(px(SEPARATOR))
@@ -55,8 +60,14 @@ impl MenuView {
                 .into_any_element(),
             MenuEntry::Submenu { label, entries } => {
                 let entries = entries.clone();
+                let keyed = entries.clone();
                 base.cursor_pointer()
-                    .hover(move |style| style.bg(colours.hover).text_color(colours.hover_ink))
+                    .tab_index(0)
+                    .focus_visible(picked)
+                    .on_click(cx.listener(move |this, _, window, cx| {
+                        this.open_child(index, keyed.clone(), window, cx);
+                    }))
+                    .hover(picked)
                     .child(label.clone())
                     .child(div().text_color(colours.weak).child("▸"))
                     .on_hover(cx.listener(move |this, hovered: &bool, window, cx| {
@@ -82,7 +93,9 @@ impl MenuView {
                     return row.text_color(colours.weak).into_any_element();
                 }
                 row.cursor_pointer()
-                    .hover(move |style| style.bg(colours.hover).text_color(colours.hover_ink))
+                    .tab_index(0)
+                    .focus_visible(picked)
+                    .hover(picked)
                     .on_hover(cx.listener(move |this, hovered: &bool, window, cx| {
                         if *hovered {
                             this.close_child(window, cx);

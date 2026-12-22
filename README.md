@@ -599,7 +599,7 @@ Install `crates/derisk-portal/data/portal/derisk.portal` to `share/xdg-desktop-p
 
 `derisk installer` and `derisk setup` run on the bare seat like the login
 screen, as root, and draw one card of pages over the wallpaper with mcsapi's
-components (`mcsapi-components`), so restyling those restyles both. The
+components (`mcsapi-components-gpui`), so restyling those restyles both. The
 keyboard button in the corner brings up the on-screen keyboard.
 
 ```console
@@ -702,10 +702,10 @@ workspace's `[workspace.dependencies]`, so any crate can move to a
 repository of its own.
 
 The four shell crates have nothing of the shell's above them, so they build
-and test without egui or the compositor; `derisk` re-exports each of their
+and test without the compositor; `derisk` re-exports each of their
 modules at the path it had before (`derisk::geom`, `derisk::install`, ...).
 The rest of the shell stays one crate because its modules use one another
-in a cycle (the shell's model and its egui drawing). A bare
+in a cycle (the shell's model and its drawing). A bare
 `cargo build` or `cargo test` at the root covers `derisk` and those four
 crates; `--workspace` adds the apps, the portal and GPUI.
 
@@ -742,8 +742,11 @@ $ cargo run -p derisk-gpui --features gpui -- org.derisk.calculator
 $ cargo run -p derisk-gpui --features gpui -- org.derisk.editor notes.txt
 ```
 
-The overview, palette, notifications and window decorations are still egui,
-drawn by the compositor. GPUI panels and overlays run as the compositor's runtime clients: it starts
+The top bar, the overview, the palette, the dialogs and the notifications are
+GPUI windows inside the compositor. The shell paints what is around them on
+mcsapi's canvas: borders, shadows, the wallpaper and the startup animation.
+
+GPUI panels and overlays run as the compositor's runtime clients: it starts
 them on a private connection and places their windows by the role given on
 the command line, which a client cannot choose for itself. Panels keep
 windows out of their strip; an overlay covers the screen and takes every key.

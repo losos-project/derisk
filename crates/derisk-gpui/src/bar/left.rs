@@ -3,21 +3,21 @@
 
 use derisk_bar::{Focused, Press};
 use gpui::{
-    AnyElement, Context, InteractiveElement as _, IntoElement, MouseButton, MouseDownEvent,
-    ParentElement, SharedString, StatefulInteractiveElement as _, Styled, div, px,
+    AnyElement, ClickEvent, Context, InteractiveElement as _, IntoElement, MouseButton,
+    MouseDownEvent, ParentElement, SharedString, StatefulInteractiveElement as _, Styled, div, px,
 };
 
 use super::{Bar, look::Look, menu::Owner, parts::flat};
 
 impl Bar {
     pub(super) fn left(&self, look: &Look, width: f32, cx: &mut Context<Self>) -> AnyElement {
-        let overview = flat("overview")
+        let overview = flat("overview", look)
             .child(self.glyphs.show("view-app-grid", 16.0, look.ink))
             .on_click(cx.listener(|this, _, _, cx| this.press(Press::Overview, cx)));
         // The search button wears a ring while nothing has the keyboard.
         let ring = self.bar.focused.is_none() && !self.bar.palette;
         let search = self.bar.search.then(|| {
-            flat("search")
+            flat("search", look)
                 .relative()
                 .child(self.glyphs.show("system-search", 16.0, look.ink))
                 .children(ring.then(|| {
@@ -61,7 +61,7 @@ impl Bar {
     ) -> AnyElement {
         let window = focused.window;
         let button = |id: &'static str, icon: &str, press: Press, cx: &mut Context<Self>| {
-            flat(id)
+            flat(id, look)
                 .child(self.glyphs.show(icon, 14.0, look.ink))
                 .on_click(cx.listener(move |this, _, _, cx| this.press(press.clone(), cx)))
         };
@@ -85,6 +85,8 @@ impl Bar {
             ));
         let menus = self.bar.menus.iter().enumerate().map(|(index, menu)| {
             let entries = menu.entries.clone();
+            let keyed = entries.clone();
+            let focused = look.hover;
             div()
                 .id(SharedString::from(format!("menu-{index}")))
                 .flex_none()
@@ -97,6 +99,8 @@ impl Bar {
                 .rounded(px(2.0))
                 .bg(look.menu)
                 .cursor_pointer()
+                .tab_index(0)
+                .focus_visible(move |style| style.bg(focused))
                 .hover({
                     let hover = look.hover;
                     move |style| style.bg(hover)
@@ -110,6 +114,13 @@ impl Bar {
                         this.open_menu(Owner::Window(window), entries.clone(), at, window_, cx);
                     }),
                 )
+                .on_click(cx.listener(move |this, event: &ClickEvent, window_, cx| {
+                    // The mouse opened it as it went down.
+                    if event.is_keyboard() {
+                        let at = this.spots.bounds(index);
+                        this.open_menu(Owner::Window(window), keyed.clone(), at, window_, cx);
+                    }
+                }))
         });
         let menus = menus.collect::<Vec<_>>();
         div()

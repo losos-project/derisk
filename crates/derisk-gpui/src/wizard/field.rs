@@ -16,10 +16,10 @@ pub struct Field {
 }
 
 impl Field {
-    /// Room under the field, as egui's `add_space(10)`: a [`Stack`](super::Stack)
+    /// Room under the field: a [`Stack`](super::Stack)
     /// adds the gap between items.
     const AFTER: f32 = 10.0;
-    /// Room under the label: egui's `add_space(2)` and its item gap.
+    /// Room under the label: 2, and the gap between items.
     const LABEL_GAP: f32 = 5.0;
 
     /// A field called `label`, masked for a secret, with `placeholder`

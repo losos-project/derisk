@@ -1,7 +1,7 @@
 //! A submenu: a menu of its own, opened beside the row that names it.
 
 use gpui::{
-    AppContext as _, Bounds, Context, Window,
+    AnyWindowHandle, App, AppContext as _, Bounds, Context, Window,
     popup::{PopupAnchor, PopupGravity},
 };
 
@@ -17,7 +17,12 @@ impl MenuView {
         window: &Window,
         cx: &mut Context<Self>,
     ) {
-        if self.child.is_some_and(|(open, _)| open == index) {
+        // Escape may have closed it since.
+        let there = |open: AnyWindowHandle, cx: &mut App| open.update(cx, |_, _, _| ()).is_ok();
+        if self
+            .child
+            .is_some_and(|(row, open)| row == index && there(open, cx))
+        {
             return;
         }
         self.close_child(window, cx);

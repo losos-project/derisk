@@ -33,9 +33,8 @@ pub struct Language {
 
 /// Native names, by locale without its encoding. These are the languages
 /// LosOS installs locales for; anything else installed still shows, under
-/// its code. Japanese, Korean and Chinese are named in English: egui's
-/// built-in fonts have no CJK glyphs, and the setup runs before any other
-/// font could be chosen.
+/// its code. Japanese, Korean and Chinese are named in English: the setup
+/// runs before a font with their glyphs could be chosen.
 const NAMES: &[(&str, &str)] = &[
     ("cs_CZ", "Čeština"),
     ("da_DK", "Dansk"),

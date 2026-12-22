@@ -1,4 +1,4 @@
-//! The bar's right side, as egui laid it out from the right edge: the clock,
+//! The bar's right side, laid out from the right edge: the clock,
 //! the battery, what wants a look, the keyboard button and the tray.
 
 use derisk_bar::{Chip, Press};
@@ -22,11 +22,11 @@ impl Bar {
             } else {
                 look.ink
             };
-            flat("keyboard")
+            flat("keyboard", look)
                 .child(self.glyphs.show("input-keyboard", 16.0, color))
                 .on_click(cx.listener(|this, _, _, cx| this.press(Press::Keyboard, cx)))
         });
-        // The chips are in the order egui added them from the right edge.
+        // The chips are in order from the right edge.
         let chips = self
             .bar
             .chips
@@ -73,7 +73,7 @@ impl Bar {
                 let id = item.id.clone();
                 let owner = item.id.clone();
                 let menu = item.menu.clone();
-                let slot = flat(SharedString::from(format!("tray-{}", item.id)));
+                let slot = flat(SharedString::from(format!("tray-{}", item.id)), look);
                 let slot = match self.icons.get(&item.id) {
                     Some(picture) => slot.child(img(picture).size(px(side))),
                     None => slot.child(self.glyphs.show("dialog-information", side, look.ink)),
@@ -100,12 +100,12 @@ impl Bar {
             .collect()
     }
 
-    /// One indicator, drawn as egui drew it: a 14 pixel icon, the count
+    /// One indicator: a 14 pixel icon, the count
     /// after it, and nothing around them.
     fn chip(&self, look: &Look, index: usize, chip: &Chip, cx: &mut Context<Self>) -> AnyElement {
         let id = SharedString::from(format!("chip-{index}"));
         let counted = |icon: &str, color, count: Option<usize>| {
-            flat(id.clone())
+            flat(id.clone(), look)
                 .gap(px(4.0))
                 .text_color(color)
                 .child(self.glyphs.show(icon, 14.0, color))
@@ -124,7 +124,7 @@ impl Bar {
                             .into_any_element()
                     },
                 );
-                flat(id)
+                flat(id, look)
                     .relative()
                     .size(px(side))
                     .justify_center()
@@ -149,11 +149,11 @@ impl Bar {
                 .into_any_element(),
             Chip::KeptAwake => counted("video-display", look.ink, None).into_any_element(),
             Chip::Failed { count } => counted("dialog-warning", look.ink, Some(*count))
-                .on_click(cx.listener(|this, _, _, cx| this.press(Press::Palette, cx)))
+                .on_click(cx.listener(|this, _, _, cx| this.press(Press::Failed, cx)))
                 .into_any_element(),
             Chip::Agent { unseen, .. } => {
                 counted("tool-magic", look.accent, Some(*unseen).filter(|n| *n > 0))
-                    .on_click(cx.listener(|this, _, _, cx| this.press(Press::Palette, cx)))
+                    .on_click(cx.listener(|this, _, _, cx| this.press(Press::Agent, cx)))
                     .into_any_element()
             }
         }

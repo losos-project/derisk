@@ -92,7 +92,7 @@ impl Rows {
         })
         .track_scroll(&scroll)
         .size_full();
-        // The frame is drawn over the rows, as egui strokes it, so they start
+        // The frame is drawn over the rows, so they start
         // at its edge.
         div()
             .relative()
