@@ -7,7 +7,6 @@ use derisk::{
     locale::{self, Keyboard},
     password_age::PasswordAge,
     setup::{self, Account, Choices, Step},
-    wizard,
 };
 
 #[test]
@@ -434,26 +433,6 @@ fn a_report_round_trips() {
             message: "declined".into()
         })
     );
-}
-
-#[test]
-fn pages_fill_a_phone_and_float_on_a_desktop() {
-    let phone = wizard::screen_layout((392, 872), false);
-    assert!(phone.phone);
-    assert_eq!(phone.card.width(), 392.0);
-    assert_eq!(phone.card.height(), 872.0);
-    let typing = wizard::screen_layout((392, 872), true);
-    let keyboard = typing.keyboard.expect("a keyboard");
-    assert_eq!(keyboard.loc.y + keyboard.size.h, 872);
-    assert_eq!(typing.card.bottom(), keyboard.loc.y as f32);
-
-    let desktop = wizard::screen_layout((1920, 1080), false);
-    assert!(!desktop.phone);
-    assert!(desktop.card.width() <= 600.0);
-    assert!((desktop.card.center().x - 960.0).abs() < 1.0);
-    let typing = wizard::screen_layout((1920, 1080), true);
-    let keyboard = typing.keyboard.expect("a keyboard");
-    assert!(typing.card.bottom() <= keyboard.loc.y as f32);
 }
 
 #[test]

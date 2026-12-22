@@ -18,9 +18,10 @@ impl Frame {
     ) -> Div {
         let t = Tokens::get(cx);
         let description = description.into();
+        // Narrower than this beside the title, the buttons go under it.
         let text = div()
             .flex_1()
-            .min_w_0()
+            .min_w(px(if phone { 0.0 } else { 220.0 }))
             .flex()
             .flex_col()
             .gap(px(2.0))
@@ -54,6 +55,7 @@ impl Frame {
         } else {
             div()
                 .flex()
+                .flex_wrap()
                 .items_center()
                 .gap(px(12.0))
                 .child(text)

@@ -8,12 +8,9 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
-derisk-frame.workspace = true
-derisk-icons.workspace = true
 derisk-sys.workspace = true
 # Wallpaper thumbnails, in the formats the session decodes.
 image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp"] }
-mcsapi-components.workspace = true
 mcsapi-theme.workspace = true
 mcsapi-ui.workspace = true
 # The Sign-in page: verification codes are TOTP (HMAC-SHA1, RFC 6238), set

@@ -37,7 +37,6 @@ derisk-skydive = { path = "crates/derisk-skydive", version = "0.1.0" }
 derisk-bar = { path = "crates/derisk-bar", version = "0.1.0" }
 derisk-desktop = { path = "crates/derisk-desktop", version = "0.1.0" }
 derisk-geom = { path = "crates/derisk-geom", version = "0.1.0" }
-derisk-frame = { path = "crates/derisk-frame", version = "0.1.0" }
 derisk-install = { path = "crates/derisk-install", version = "0.1.0" }
 derisk-installer = { path = "crates/derisk-installer", version = "0.1.0" }
 derisk-login = { path = "crates/derisk-login", version = "0.1.0" }
@@ -69,7 +68,6 @@ gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "a8468907
 # The browser platform, without its threads: they need a nightly compiler and
 # a page served with cross-origin isolation, which a static host cannot give.
 gpui_web = { git = "https://github.com/zed-industries/zed", rev = "a84689073d296dfd39987bc7dd478e43ef76d83a", default-features = false }
-eframe = { version = "0.36.2", default-features = false, features = ["default_fonts", "glow", "wayland", "x11"] }
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.145"
 # Diagnostics go out as `tracing` events; only the binaries install a

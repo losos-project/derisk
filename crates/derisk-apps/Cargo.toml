@@ -1,6 +1,6 @@
 [package]
 name = "derisk-apps"
-description = "The derisk core apps, registered with mcsapi-runtime and ready for a host to launch"
+description = "The derisk core apps: names, icons and .desktop files for a launcher"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -9,33 +9,5 @@ repository.workspace = true
 
 [dependencies]
 derisk-android.workspace = true
-derisk-calculator.workspace = true
-derisk-editor.workspace = true
-derisk-files.workspace = true
 derisk-machines.workspace = true
-derisk-monitor.workspace = true
-derisk-settings.workspace = true
 derisk-store.workspace = true
-derisk-sys.workspace = true
-mcsapi-runtime.workspace = true
-mcsapi-ui.workspace = true
-eframe = { workspace = true, optional = true }
-# Only the `derisk-preview` binary installs a subscriber and prints reports.
-tracing-subscriber = { workspace = true, optional = true }
-miette = { workspace = true, features = ["fancy"], optional = true }
-thiserror = { workspace = true, optional = true }
-
-[features]
-# A desktop window that runs the apps through eframe, for trying them out
-# before a compositor host exists. Off by default to keep CI free of windowing
-# dependencies.
-preview = [
-    "dep:eframe",
-    "dep:miette",
-    "dep:thiserror",
-    "dep:tracing-subscriber",
-]
-
-[[bin]]
-name = "derisk-preview"
-required-features = ["preview"]

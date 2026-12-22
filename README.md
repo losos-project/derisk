@@ -651,8 +651,8 @@ windows in the headless shell. With `--execute`, effects run through systemd
   implemented on mcsapi's `mcsapi-compositor` (Smithay, winit backend, GLES
   renderer). The host manages xdg-shell toplevels and popups (asking them for
   server-side decorations, so they draw no header of their own), input and
-  outputs, and runs the `derisk-apps` core apps in
-  process next to Wayland clients; derisk supplies window placement, keys,
+  outputs; derisk's core apps are `derisk-gpui`
+  windows, Wayland clients like any other; derisk supplies window placement, keys,
   chrome and the agent socket on the live desktop.
 
 Still to do: a DRM/KMS + libinput backend to run on a bare TTY (today the
@@ -687,7 +687,7 @@ nothing but the workspace at the root:
 | `derisk-login` | The greetd login protocol, the lock screen's state and the polkit dialog's. |
 | `derisk-portal` | `xdg-desktop-portal-derisk`. |
 | `derisk-machines` | The libvirt machines apps run in (labels, states, starting and stopping them, running programs in them) and the Machines app. |
-| `derisk-apps`, `derisk-gpui`, `derisk-icons`, `derisk-frame` and one crate per app | The core apps, below. |
+| `derisk-apps`, `derisk-gpui`, `derisk-icons` and one crate per app | The core apps, below. |
 | `derisk-terminal` | Terminal, the `derisk-terminal` binary, below. |
 | `derisk-agent`, `derisk-agent-preview` | Agent, the `derisk-agent` binary, and the previews of the apps it builds, below. |
 | `derisk-index` | The file index the palette searches files' text in: the `derisk-index` user service and the session's client. |
@@ -710,11 +710,11 @@ in a cycle (the shell's model, its egui drawing and the phone UI). A bare
 `cargo build` or `cargo test` at the root covers `derisk` and those four
 crates; `--workspace` adds the apps, the portal and GPUI.
 
-The core apps live under `crates/` too. Each app is an `mcsapi_ui::App` with its logic
-in a UI-free model and its own tests, and has an ID under `org.derisk.*`. Every app draws
-in `derisk-frame`, the frame Settings was built in: pages in a sidebar (tabs
-on a phone), a header, cards, and an action bar, all coloured from the
-theme's tokens, so a theme restyles them together.
+The core apps live under `crates/` too. Each app has its logic in a UI-free crate with its own
+tests, and an ID under `org.derisk.*`. `derisk-gpui` draws them all in one
+frame (`derisk_gpui::frame`): pages in a sidebar (tabs in a narrow window), a
+header, cards, and an action bar, all coloured from the theme's tokens, so a
+theme restyles them together.
 
 | App | Crate | What it does |
 | --- | --- | --- |
@@ -727,23 +727,15 @@ theme's tokens, so a theme restyles them together.
 | Store | `derisk-store` | Flathub's apps, sorted into categories and their sections from everything their AppStream data says (categories, additional categories, keywords, name and summary), searched, and installed, updated, opened and removed through flatpak: in the `flatpak` machine when libvirt has one, on the computer itself otherwise. The front page leads with the updates waiting, your apps' release notes and then the newest release notes on Flathub. |
 | Android | `derisk-android` | A person's own virtual Pixel, and its apps each opened as a window of their own (`org.derisk.android`). The Pixel itself is the OS's: LosOS's `android-app-support` downloads Google's Android Emulator and Android with Google Play, makes a Pixel 10 Pro of them, runs it as the person's user unit and opens each app on a display of the Pixel's own through scrcpy. This crate asks it for status (`android-app-support status`) and the app list. |
 
-`derisk-apps` lists them, registers them with `mcsapi-runtime`, and keeps the
-running app objects next to their instances (`derisk_apps::Session`), so the
-host only gives each instance a surface and calls `mcsapi_ui::run_frame`.
-To try them in one window without the compositor:
-
-```console
-$ cargo run -p derisk-apps --features preview --bin derisk-preview -- org.derisk.files
-```
+`derisk-apps` lists them with their names, icons and `.desktop` files, which
+is what the palette and `derisk launch` read.
 
 ### GPUI
 
-derisk is moving from egui to [GPUI](https://www.gpui.rs). `derisk-gpui`
-draws the ported apps (so far the Calculator, the Text Editor, the System Monitor and Files) as their own
-Wayland clients,
-in the desktop theme, and follows theme changes while running. When the
-`derisk-gpui` binary sits next to `derisk`, the session opens ported apps
-with it; otherwise they run in-process with egui as before.
+`derisk-gpui` draws the core apps with [GPUI](https://www.gpui.rs), each a
+Wayland client of its own in the desktop theme that follows theme changes
+while running. It draws the login screen, the lock screen, the installer and
+the first-boot setup too, so `derisk` needs the `derisk-gpui` binary beside it.
 
 ```console
 $ cargo build -p derisk-gpui --features gpui
@@ -751,11 +743,8 @@ $ cargo run -p derisk-gpui --features gpui -- org.derisk.calculator
 $ cargo run -p derisk-gpui --features gpui -- org.derisk.editor notes.txt
 ```
 
-`derisk_gpui::frame` is the frame the ported apps share (page, header, cards,
-action bar), the GPUI twin of `derisk-frame`, drawn from the same tokens.
-
-GPUI cannot draw inside the compositor, so the shell's chrome is still egui.
-GPUI panels and overlays run as the compositor's runtime clients: it starts
+The overview, palette, notifications and window decorations are still egui,
+drawn by the compositor. GPUI panels and overlays run as the compositor's runtime clients: it starts
 them on a private connection and places their windows by the role given on
 the command line, which a client cannot choose for itself. Panels keep
 windows out of their strip; an overlay covers the screen and takes every key.
@@ -842,7 +831,7 @@ $ cargo run -p derisk-agent -- --ask "make the bar transparent"
 
 `derisk-web` runs Settings, Files, the Text Editor, the System Monitor and
 the Calculator in a browser tab: the same crates the session links, compiled
-to WebAssembly and drawn by eframe's web backend on a canvas. They read and
+to WebAssembly and drawn by GPUI's web backend on a canvas. They read and
 write through `derisk-sys`, whose demo system stands in for the machine — a
 home folder in the page's memory and a `/proc` with a made-up LosOS session
 in it. Nothing leaves the page, and a reload starts it over. On Linux the
@@ -884,9 +873,9 @@ GPU and windowing libraries. With [nix-direnv](https://github.com/nix-community/
 ```console
 $ nix develop                # the dev shell
 $ nix build                  # derisk with the host feature and its portal, plus their units and portal files under share/
-$ nix build .#derisk-preview # the apps' preview window
+$ nix build .#derisk-gpui    # the core apps, login, lock screen and installer
 $ nix run . -- session --launch derisk-terminal
-$ nix flake check            # rustfmt, clippy and tests (default and host + preview)
+$ nix flake check            # rustfmt, clippy and tests (default and host)
 $ nix fmt                    # nixfmt and rustfmt
 ```
 

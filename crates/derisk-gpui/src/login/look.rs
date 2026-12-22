@@ -4,7 +4,8 @@
 
 use derisk_time::Clock;
 use gpui::{
-    App, Div, FontWeight, IntoElement, ParentElement, SharedString, Styled, div, px, relative,
+    AnyElement, App, Div, FontWeight, IntoElement, ParentElement, SharedString, Styled, div, px,
+    relative,
 };
 use mcsapi_components_gpui::Tokens;
 
@@ -25,9 +26,15 @@ impl LoginLook {
     /// What egui puts between two widgets.
     const GAP: f32 = 3.0;
 
-    /// The whole screen: the clock, the date and `column` under them.
+    /// The whole screen: the clock, the date and `column` under them, over
+    /// the default wallpaper and `picture` when there is one.
     #[must_use]
-    pub fn screen(cx: &App, clock: &Clock, column: impl IntoElement) -> Div {
+    pub fn screen(
+        cx: &App,
+        clock: &Clock,
+        picture: Option<AnyElement>,
+        column: impl IntoElement,
+    ) -> Div {
         let screen = Frame::root(cx)
             .relative()
             .items_center()
@@ -37,7 +44,7 @@ impl LoginLook {
             Some(theme) => screen.child(Wallpaper::element(&theme.0)),
             None => screen,
         };
-        screen.child(
+        screen.children(picture).child(
             div()
                 .w(px(Self::COLUMN))
                 .flex()

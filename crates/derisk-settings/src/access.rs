@@ -1,4 +1,4 @@
-//! What a view other than the egui one reads from the app and changes in it.
+//! What the view reads from the app and changes in it.
 
 use std::time::Duration;
 
