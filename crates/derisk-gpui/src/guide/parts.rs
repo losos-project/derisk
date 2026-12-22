@@ -68,16 +68,7 @@ impl GuideView {
         fill: Hsla,
         cx: &mut Context<Self>,
     ) -> Stateful<Div> {
-        div()
-            .id(label)
-            .flex_none()
-            .h(px(18.0))
-            .px(px(4.0))
-            .flex()
-            .items_center()
-            .rounded(px(2.0))
-            .bg(fill)
-            .child(label)
+        Look::press(label, fill)
             .on_click(cx.listener(move |this, _: &ClickEvent, _, _| this.press(press)))
     }
 }

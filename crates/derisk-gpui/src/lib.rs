@@ -55,8 +55,9 @@ pub mod glyph;
 // the system (a Unix socket, PAM, the disks), so they are not part of the
 // browser demo.
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
-pub mod greeter;
+pub mod cover;
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
+pub mod greeter;
 pub mod guide;
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub mod icon;

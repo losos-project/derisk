@@ -93,6 +93,7 @@ use crate::computer;
 mod board;
 mod cards;
 mod chrome_bar;
+mod cover;
 mod gpui;
 mod guide;
 mod icons;
@@ -289,6 +290,7 @@ pub struct Session {
     sheet: sheet::Layer,
     cards: cards::Layer,
     palette: prompt::Layer,
+    cover: cover::Layer,
     guide: guide::Layer,
     osk: osk::Layer,
     board: board::Layer,
@@ -598,6 +600,7 @@ impl Session {
             sheet: sheet::Layer::default(),
             cards: cards::Layer::default(),
             palette: prompt::Layer::default(),
+            cover: cover::Layer::default(),
             guide: guide::Layer::default(),
             osk,
             board: board::Layer::default(),
@@ -766,9 +769,6 @@ impl Session {
                 self.privacy_display.camera_stopped();
                 self.faces = None;
             }
-        }
-        if self.ui.take_show_anyway() {
-            self.privacy_display.show_anyway();
         }
         let locked = self.lock.is_locked();
         let focused = self
@@ -2279,7 +2279,7 @@ impl compositor::Shell for Session {
         self.guide_chrome(ui);
         self.cards_chrome(ui);
         self.sheet_chrome(ui);
-        self.ui.show_privacy_cover(ui, &self.shell);
+        self.cover_chrome(ui);
         self.osk_chrome(ui);
         self.palette_opened();
     }

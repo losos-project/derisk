@@ -1,7 +1,10 @@
 //! What the bar draws with: the colours and sizes of the egui bar it
 //! replaces, taken from the same desktop theme.
 
-use gpui::{App, Hsla, Rgba, SharedString};
+use gpui::{
+    App, Div, Hsla, InteractiveElement as _, ParentElement as _, Rgba, SharedString, Stateful,
+    Styled as _, div, px,
+};
 use mcsapi_theme::{Color, Scheme};
 
 use crate::theme::DesktopTheme;
@@ -86,6 +89,20 @@ impl Look {
             a: ink.a,
         }
         .into()
+    }
+
+    /// A button on a card that says `label`, filled with `fill`.
+    pub fn press(label: &'static str, fill: Hsla) -> Stateful<Div> {
+        div()
+            .id(label)
+            .flex_none()
+            .h(px(18.0))
+            .px(px(4.0))
+            .flex()
+            .items_center()
+            .rounded(px(2.0))
+            .bg(fill)
+            .child(label)
     }
 
     /// Text on the accent: black or white, whichever reads better.

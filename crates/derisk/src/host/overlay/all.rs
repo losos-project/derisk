@@ -17,6 +17,7 @@ impl Session {
             self.board.link.app(Self::widgets_reply),
             self.stage.link.app(|_, ()| {}),
             self.sheet.link.app(Self::sheet_reply),
+            self.cover.link.app(Self::cover_reply),
         ]
     }
 
@@ -27,11 +28,13 @@ impl Session {
         self.guide.link.attach(remote.clone());
         self.board.link.attach(remote.clone());
         self.sheet.link.attach(remote.clone());
+        self.cover.link.attach(remote.clone());
     }
 
     /// Keeps what they drew, to paint it.
     pub(in crate::host) fn keep_overlays(&mut self, pictures: &GpuiPictures) {
         self.sheet.link.keep(pictures);
+        self.cover.link.keep(pictures);
         self.cards.link.keep(pictures);
         self.palette.link.keep(pictures);
         self.guide.link.keep(pictures);
