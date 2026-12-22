@@ -599,7 +599,7 @@ Install `crates/derisk-portal/data/portal/derisk.portal` to `share/xdg-desktop-p
 
 `derisk installer` and `derisk setup` run on the bare seat like the login
 screen, as root, and draw one card of pages over the wallpaper with mcsapi's
-components (`mcsapi-components`), so restyling those restyles both. The
+components (`mcsapi-components-gpui`), so restyling those restyles both. The
 keyboard button in the corner brings up the on-screen keyboard.
 
 ```console
