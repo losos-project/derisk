@@ -9,7 +9,6 @@
 //! state: it asks for what to show ([`derisk_bar::Bar`]), polls for changes,
 //! and tells the session what was clicked ([`derisk_bar::Press`]).
 
-mod glyph;
 mod left;
 mod link;
 mod look;
@@ -41,7 +40,7 @@ pub struct Bar {
     link: Arc<dyn Wire>,
     bar: derisk_bar::Bar,
     icons: tray::Icons,
-    glyphs: glyph::Glyphs,
+    glyphs: crate::glyph::Glyphs,
     spots: spots::Spots,
     dragging: bool,
     /// Where the title was pressed, to tell a click from a drag.
@@ -76,7 +75,7 @@ impl Bar {
             link,
             bar: derisk_bar::Bar::default(),
             icons: tray::Icons::default(),
-            glyphs: glyph::Glyphs::default(),
+            glyphs: crate::glyph::Glyphs::default(),
             spots: spots::Spots::default(),
             dragging: false,
             pressed: None,

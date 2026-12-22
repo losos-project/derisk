@@ -1,5 +1,5 @@
-//! Noticing an action of Settings that never finishes. A page draws work
-//! in progress with [`working`]: a spinner and the work's label. Once the
+//! Noticing an action of Settings that never finishes. A page shows work
+//! in progress as a spinner and the work's label. Once the
 //! same work has run for [`AFTER`], the line says so and, where this system
 //! sends reports, offers to report it.
 //!
@@ -11,9 +11,6 @@
 
 use std::time::Duration;
 
-use mcsapi_components::Tokens;
-use mcsapi_ui::egui;
-
 /// How long an action may take before it is called stuck. Bluetooth
 /// pairing and a backup's first contact with its box both finish well
 /// within it.
@@ -22,91 +19,6 @@ pub const AFTER: Duration = Duration::from_secs(30);
 /// The app ID reports name.
 #[cfg(not(target_family = "wasm"))]
 const APP: &str = "org.derisk.settings";
-
-/// What one piece of work's line remembers between frames.
-#[derive(Clone, Copy, Default)]
-struct Seen {
-    /// When it was first drawn, in egui's seconds.
-    since: f64,
-    /// When it was last drawn: a gap means it finished and a new one began.
-    last: f64,
-    /// Whether the session was asked if it sends reports.
-    asked: bool,
-    /// Whether it was reported already.
-    reported: bool,
-}
-
-/// A spinner with `label` beside it, for work in progress, and after
-/// [`AFTER`] a line saying it is taking too long, with Report beside it
-/// where the session can send reports. Returns whether it is that late.
-pub fn working(ui: &mut egui::Ui, label: &str) -> bool {
-    let id = egui::Id::new(("derisk-settings-working", label));
-    let now = ui.input(|i| i.time);
-    let mut seen = ui
-        .ctx()
-        .data_mut(|d| d.get_temp::<Seen>(id))
-        .filter(|s| now - s.last < 1.0)
-        .unwrap_or(Seen {
-            since: now,
-            ..Seen::default()
-        });
-    seen.last = now;
-    ui.horizontal(|ui| {
-        ui.spinner();
-        ui.label(label);
-    });
-    let seconds = (now - seen.since).max(0.0);
-    let late = seconds >= AFTER.as_secs_f64();
-    // The session's answer, which a thread of its own stores: apart from
-    // `seen`, which this frame writes back whole.
-    let answer = id.with("can-report");
-    if late {
-        if !seen.asked {
-            // Asked once, off the UI thread: the answer comes from the
-            // session's own loop, which is drawing this frame.
-            seen.asked = true;
-            ask_can_report(ui.ctx().clone(), answer);
-        }
-        let can_report = ui.ctx().data(|d| d.get_temp::<bool>(answer)) == Some(true);
-        let tokens = Tokens::current(ui.ctx());
-        ui.horizontal_wrapped(|ui| {
-            ui.label(
-                egui::RichText::new("This is taking much longer than it should.")
-                    .color(tokens.muted_foreground),
-            );
-            if can_report {
-                if seen.reported {
-                    ui.label(egui::RichText::new("Reported.").color(tokens.muted_foreground));
-                } else if ui.small_button("Report it").clicked() {
-                    seen.reported = true;
-                    report(label, seconds as u64);
-                }
-            }
-        });
-    }
-    ui.ctx().data_mut(|d| d.insert_temp(id, seen));
-    // The moment it turns late has to be drawn without input.
-    ui.ctx().request_repaint_after(Duration::from_secs(1));
-    late
-}
-
-/// Asks the session whether it sends reports, and stores the answer at
-/// `answer`.
-#[cfg(not(target_family = "wasm"))]
-fn ask_can_report(ctx: egui::Context, answer: egui::Id) {
-    std::thread::spawn(move || {
-        let can = agent::call(&serde_json::json!({"method": "state"}))
-            .ok()
-            .and_then(|state| state["can_report"].as_bool())
-            .unwrap_or(false);
-        ctx.data_mut(|d| d.insert_temp(answer, can));
-        ctx.request_repaint();
-    });
-}
-
-/// A browser page has no session to ask.
-#[cfg(target_family = "wasm")]
-fn ask_can_report(_ctx: egui::Context, _answer: egui::Id) {}
 
 /// Whether the session sends reports. It asks over the agent socket, so
 /// call it off the UI thread.

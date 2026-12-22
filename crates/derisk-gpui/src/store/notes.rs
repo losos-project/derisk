@@ -1,8 +1,8 @@
 //! Descriptions and release notes: paragraphs, and list items as bullets.
 
 use derisk_store::{
+    When,
     appstream::{Block, Release},
-    date,
 };
 use gpui::{App, Div, FontWeight, ParentElement, Styled, div, px};
 
@@ -38,7 +38,7 @@ impl Store {
         };
         if let Some(timestamp) = release.timestamp {
             title.push_str(" · ");
-            title.push_str(&date(timestamp));
+            title.push_str(&When::date(timestamp));
         }
         let notes = if release.notes.is_empty() {
             Frame::note(cx, "No release notes.")

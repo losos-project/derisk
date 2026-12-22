@@ -7,7 +7,6 @@ use derisk_monitor::{
         parse_pid_stat, parse_stat, parse_uptime,
     },
 };
-use mcsapi_ui::{Theme, egui, run_frame};
 
 struct FakeProc(PathBuf);
 
@@ -133,12 +132,4 @@ fn app_sorts_and_filters_rows() {
     app.sort = SortKey::Name;
     let pids: Vec<u32> = app.rows().iter().map(|p| p.pid).collect();
     assert_eq!(pids, [3, 2, 1]);
-    let mut output = run_frame(
-        &mut app,
-        &egui::Context::default(),
-        egui::RawInput::default(),
-        &Theme::default(),
-    );
-    assert!(!output.shapes.is_empty());
-    output.textures_delta.clear();
 }

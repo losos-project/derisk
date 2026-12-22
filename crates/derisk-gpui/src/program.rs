@@ -100,21 +100,6 @@ impl Program {
         matches!(self, Self::Editor | Self::Files | Self::Store)
     }
 
-    /// Whether the program takes the name of one of its desktop actions on
-    /// its command line, to open on the page it names.
-    #[must_use]
-    pub const fn takes_action(self) -> bool {
-        matches!(self, Self::Settings | Self::Android | Self::Store)
-    }
-
-    /// Whether the shell opens the program as a `derisk-gpui` window. Not
-    /// while a port is unfinished: the in-process app is still the whole
-    /// program until then.
-    #[must_use]
-    pub const fn shipped(self) -> bool {
-        !matches!(self, Self::Settings)
-    }
-
     /// Every ID, comma separated, for messages.
     #[must_use]
     pub fn list() -> String {
@@ -133,8 +118,6 @@ mod tests {
         }
         assert_eq!(Program::from_id("org.derisk.nothing"), None);
         assert!(Program::Editor.opens_files() && !Program::Monitor.opens_files());
-        assert!(Program::Settings.takes_action() && !Program::Files.takes_action());
-        assert!(Program::Android.takes_action() && !Program::Machines.takes_action());
-        assert!(Program::Store.opens_files() && Program::Store.takes_action());
+        assert!(Program::Store.opens_files());
     }
 }

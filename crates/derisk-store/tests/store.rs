@@ -4,13 +4,12 @@ use std::{
 };
 
 use derisk_store::{
-    Catalog, Category, StoreApp,
+    Catalog, Category, StoreModel,
     appstream::{self, Block, Kind, Language},
     category::{self, section_name},
     flatpak::{self, Flatpak},
     reviews::{Ratings, Review, Reviews},
 };
-use mcsapi_ui::{App as _, Theme, egui, run_frame};
 
 const FIXTURE: &str = include_str!("data/appstream.xml");
 
@@ -339,77 +338,22 @@ fn canned(id: &str, locale: &str) -> Result<Reviews, String> {
     })
 }
 
-fn frame(store: &mut StoreApp, context: &egui::Context) {
-    let mut output = run_frame(store, context, egui::RawInput::default(), &Theme::default());
-    output.textures_delta.clear();
-}
-
-fn settle(store: &mut StoreApp, context: &egui::Context) {
+/// Takes in what the threads send until the store is idle.
+fn settle(store: &mut StoreModel) {
     let deadline = Instant::now() + Duration::from_secs(10);
-    frame(store, context);
-    while store.busy() && Instant::now() < deadline {
+    store.receive();
+    while store.doing.is_some() && Instant::now() < deadline {
         std::thread::sleep(Duration::from_millis(20));
-        frame(store, context);
+        store.receive();
     }
-    assert!(!store.busy(), "the store never finished");
-}
-
-#[test]
-fn loads_the_catalogue_and_installs_in_the_machine() {
-    let fake = Arc::new(Fake::default());
-    let mut store = StoreApp::with_reviews(fake.clone(), canned);
-    let context = egui::Context::default();
-    settle(&mut store, &context);
-    assert_eq!(store.catalog().unwrap().apps().len(), 5);
-    assert_eq!(store.title(), "Store");
-    {
-        let ran = fake.ran.lock().unwrap();
-        assert_eq!(
-            ran[0],
-            "list --app --columns=application,version,branch,origin,installation"
-        );
-        assert_eq!(ran[1], "remote-ls --updates --app --columns=application");
-    }
-
-    // Every page draws, with and without a catalogue entry.
-    store.show_category(Category::Games);
-    frame(&mut store, &context);
-    store.show_installed();
-    frame(&mut store, &context);
-    store.search("rocks");
-    frame(&mut store, &context);
-    store.show_app("org.example.Missing");
-    frame(&mut store, &context);
-    store.show_app("org.example.Chess");
-    frame(&mut store, &context);
-
-    // Install, as the app page's button does: the machine's system
-    // installation, from Flathub, and the list read again after.
-    store.install("org.example.Chess");
-    settle(&mut store, &context);
-    {
-        let ran = fake.ran.lock().unwrap();
-        assert!(
-            ran.iter()
-                .any(|r| r == "install --system --noninteractive -y flathub org.example.Chess"),
-            "{ran:?}"
-        );
-        assert_eq!(
-            ran.iter().filter(|r| r.starts_with("list")).count(),
-            2,
-            "{ran:?}"
-        );
-    }
-    store.show_app("org.example.Chess");
-    frame(&mut store, &context);
+    assert!(store.doing.is_none(), "the store never finished");
 }
 
 #[test]
 fn opens_flatpakref_and_flatpakrepo_files() {
     let fake = Arc::new(Fake::default());
-    let mut store = StoreApp::with_reviews(fake.clone(), canned);
-    let context = egui::Context::default();
-    settle(&mut store, &context);
+    let mut store = StoreModel::on(fake.clone(), canned);
+    settle(&mut store);
     let dir = std::env::temp_dir().join(format!("derisk-store-ref-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
 
@@ -422,7 +366,7 @@ fn opens_flatpakref_and_flatpakrepo_files() {
     )
     .unwrap();
     store.install_file(&app);
-    settle(&mut store, &context);
+    settle(&mut store);
     // A remote's file: added under its file name.
     let repo = dir.join("example.flatpakrepo");
     std::fs::write(
@@ -431,12 +375,12 @@ fn opens_flatpakref_and_flatpakrepo_files() {
     )
     .unwrap();
     store.install_file(&repo);
-    settle(&mut store, &context);
+    settle(&mut store);
     // Not one of either: nothing runs.
     let other = dir.join("notes.flatpakref");
     std::fs::write(&other, "hello").unwrap();
     store.install_file(&other);
-    settle(&mut store, &context);
+    settle(&mut store);
     std::fs::remove_dir_all(dir).unwrap();
 
     let put = fake.put.lock().unwrap();
@@ -464,8 +408,7 @@ fn opens_flatpakref_and_flatpakrepo_files() {
 }
 
 #[test]
-fn the_browser_demo_and_the_catalog_draw_a_frame() {
-    // A store whose flatpak finds nothing still draws, and says why.
+fn a_store_without_a_catalogue_says_why() {
     #[derive(Default)]
     struct Nothing;
     impl Flatpak for Nothing {
@@ -485,10 +428,10 @@ fn the_browser_demo_and_the_catalog_draw_a_frame() {
             Err("no".into())
         }
     }
-    let mut store = StoreApp::with_reviews(Arc::new(Nothing), canned);
-    let context = egui::Context::default();
-    settle(&mut store, &context);
-    assert!(store.catalog().is_none());
+    let mut store = StoreModel::on(Arc::new(Nothing), canned);
+    settle(&mut store);
+    assert!(store.catalog.is_none());
+    assert!(store.catalog_error.is_some());
 }
 
 #[test]

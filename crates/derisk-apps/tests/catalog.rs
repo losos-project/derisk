@@ -1,52 +1,27 @@
 use std::collections::BTreeSet;
 
-use derisk_apps::{APPS, CALCULATOR, FILES, Session, find, register_all, visuals};
-use mcsapi_runtime::{AppId, Error, Runtime};
-use mcsapi_ui::{Theme, egui, run_frame};
+use derisk_apps::{APPS, CALCULATOR, EDITOR, FILES, find, named};
 
 #[test]
-fn catalog_ids_are_valid_and_unique() {
-    let ids: BTreeSet<_> = APPS.iter().map(|app| app.app_id()).collect();
+fn catalog_ids_are_unique() {
+    let ids: BTreeSet<_> = APPS.iter().map(|app| app.id).collect();
     assert_eq!(ids.len(), APPS.len());
     for app in &APPS {
         assert_eq!(find(app.id).unwrap().name, app.name);
-        assert_eq!(app.manifest().id.as_str(), app.id);
+        assert_eq!(find(&app.desktop_id()).unwrap().id, app.id);
     }
     assert!(find("org.derisk.nope").is_none());
 }
 
 #[test]
-fn every_desktop_action_opens_its_app() {
-    // The palette lists a desktop file's actions, and an action the app
-    // does not know opens nothing. Settings' System page, where updates are
-    // chosen, was missing from its list once, so the palette could not
-    // reach it.
-    for app in &APPS {
-        let actions = app
-            .desktop_file
-            .lines()
-            .find_map(|line| line.strip_prefix("Actions="))
-            .unwrap_or_default();
-        for action in actions.split(';').filter(|a| !a.is_empty()) {
-            assert!(
-                app.desktop_file
-                    .contains(&format!("[Desktop Action {action}]")),
-                "{} lists {action} without its group",
-                app.id
-            );
-            assert!(
-                app.create_action(action).is_some(),
-                "{} does not open {action}",
-                app.id
-            );
-        }
+fn apps_answer_to_their_names() {
+    for name in ["files", "Files", "org.derisk.files.desktop", " files "] {
+        assert_eq!(named(name).unwrap().id, FILES, "{name}");
     }
-    let settings = find("org.derisk.settings").unwrap();
-    let actions = settings
-        .desktop_file
-        .lines()
-        .find(|l| l.starts_with("Actions="));
-    assert!(actions.is_some_and(|l| l.contains(";system;")));
+    for name in ["text editor", "TextEditor", "editor"] {
+        assert_eq!(named(name).unwrap().id, EDITOR, "{name}");
+    }
+    assert!(named("firefox").is_none());
 }
 
 #[test]
@@ -64,60 +39,20 @@ fn search_matches_names_summaries_and_keywords() {
 }
 
 #[test]
-fn registers_with_a_runtime_once() {
-    let mut runtime = Runtime::new();
-    register_all(&mut runtime).unwrap();
-    assert_eq!(runtime.apps().count(), APPS.len());
-    assert!(matches!(
-        register_all(&mut runtime),
-        Err(Error::DuplicateApp(_))
-    ));
-}
-
-#[test]
-fn session_keeps_apps_with_instances() {
-    let mut session = Session::new().unwrap();
-    let calculator = AppId::new(CALCULATOR).unwrap();
-    let first = session.launch(&calculator).unwrap();
-    let second = session.launch(&calculator).unwrap();
-    assert_ne!(first, second);
-    assert_eq!(session.running().count(), 2);
-    assert_eq!(session.runtime().instances().count(), 2);
-    assert_eq!(session.stop(first).unwrap(), calculator);
-    assert!(session.app_mut(first).is_none());
-    assert_eq!(session.app_mut(second).unwrap().title(), "Calculator");
-    assert!(matches!(
-        session.stop(first),
-        Err(Error::UnknownInstance(_))
-    ));
-    let unknown = AppId::new("org.example.other").unwrap();
-    assert_eq!(session.launch(&unknown), Err(Error::UnknownApp(unknown)));
-}
-
-#[test]
-fn every_app_draws_a_frame() {
-    let context = egui::Context::default();
+fn every_listed_action_has_its_group() {
     for app in &APPS {
-        let mut instance = app.create();
-        let mut output = run_frame(
-            instance.as_mut(),
-            &context,
-            egui::RawInput::default(),
-            &Theme::default(),
-        );
-        assert!(!output.shapes.is_empty(), "{} drew nothing", app.id);
-        output.textures_delta.clear();
+        let actions = app
+            .desktop_file
+            .lines()
+            .find_map(|line| line.strip_prefix("Actions="))
+            .unwrap_or_default();
+        for action in actions.split(';').filter(|a| !a.is_empty()) {
+            let group = format!("[Desktop Action {action}]");
+            assert!(app.desktop_file.contains(&group), "{} {group}", app.id);
+        }
     }
-}
-
-#[test]
-fn visuals_follow_theme_brightness() {
-    let dark = Theme::default();
-    assert!(visuals(&dark).dark_mode);
-    let light = Theme {
-        background: egui::Color32::from_rgb(250, 250, 250),
-        ..dark
-    };
-    assert!(!visuals(&light).dark_mode);
-    assert_eq!(visuals(&light).panel_fill, light.background);
+    // Settings' System page, where updates are chosen, was missing from its
+    // list once, so the palette could not reach it.
+    let settings = find("org.derisk.settings").unwrap();
+    assert!(settings.desktop_file.contains(";system;"));
 }

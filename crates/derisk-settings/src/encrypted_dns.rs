@@ -11,11 +11,7 @@
 //! Both run on a worker thread, so a slow polkit prompt never holds a
 //! frame.
 
-use mcsapi_ui::{Theme, egui};
-
 pub mod state;
-
-use state::EncryptedDnsUi;
 
 /// The command that says where encrypted DNS stands.
 pub const STATUS_ARGV: [&str; 3] = ["losos-adblock", "encrypted-dns", "status"];
@@ -113,52 +109,6 @@ pub fn describe(status: &Status) -> String {
         ),
         (Mode::Off, _) => "Names go to the network's own server, which sees every one.".into(),
     }
-}
-
-/// The section; nothing on a system without encrypted DNS.
-pub(crate) fn section(ui: &mut egui::Ui, state: &mut EncryptedDnsUi, theme: &Theme) {
-    // The Network page repaints twice a second while shown, which is what
-    // notices the worker's answers.
-    state.poll();
-    let status = match &state.status {
-        None | Some(None) => return,
-        Some(Some(status)) => status.clone(),
-    };
-    let tokens = mcsapi_components::Tokens::current(ui.ctx());
-
-    ui.label(
-        egui::RichText::new("Encrypted DNS")
-            .strong()
-            .color(theme.foreground),
-    );
-    ui.label(crate::layout::note(
-        &tokens,
-        "Looks names up over DNS over HTTPS or TLS, so the network and its provider see neither the names nor a chance to answer for the server. Changing it asks for an administrator's password.",
-    ));
-    let pending = state.switching.as_ref().map(|(mode, _)| *mode);
-    let mut mode = pending.unwrap_or(status.mode);
-    ui.add_enabled_ui(pending.is_none() && !status.forced, |ui| {
-        ui.horizontal_wrapped(|ui| {
-            for choice in [Mode::On, Mode::Strict, Mode::Off] {
-                ui.selectable_value(&mut mode, choice, choice.label());
-            }
-        });
-    });
-    if pending.is_none() && mode != status.mode {
-        state.switch(mode);
-    }
-    if pending.is_some() {
-        ui.horizontal(|ui| {
-            ui.spinner();
-            ui.label("Changing encrypted DNS…");
-        });
-    } else {
-        ui.label(crate::layout::note(&tokens, &describe(&status)));
-    }
-    if let Some(error) = &state.error {
-        ui.label(egui::RichText::new(error).color(egui::Color32::from_rgb(248, 113, 113)));
-    }
-    ui.add_space(16.0);
 }
 
 #[cfg(test)]

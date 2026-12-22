@@ -23,7 +23,7 @@ use std::{
 use derisk::greetd::{self, AuthMessageType, Request, Response};
 use tracing::info;
 
-pub use derisk_login::conversation::{FINGERPRINT_SERVICE, SERVICE};
+pub use derisk_login::conversation::SERVICE;
 
 pub(crate) const PAM_SUCCESS: c_int = 0;
 pub(crate) const PAM_BUF_ERR: c_int = 5;

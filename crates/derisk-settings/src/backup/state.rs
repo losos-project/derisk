@@ -19,8 +19,6 @@ pub struct BackupUi {
     pub(crate) job: Option<(&'static str, mpsc::Receiver<Result<String, String>>)>,
     pub(crate) message: Option<(String, bool)>,
     pub(crate) box_name: String,
-    pub(crate) cloud_login: String,
-    pub(crate) cloud_password: String,
     /// LosOS Login's link and code while `sign-in box` waits.
     pub(crate) prompt: Option<Prompt>,
     pub(crate) prompts: Option<mpsc::Receiver<Prompt>>,
@@ -102,10 +100,6 @@ impl BackupUi {
                 Ok(_) => (format!("{}: done", job_label(label)), false),
                 Err(e) => (e, true),
             });
-            // A password typed is gone once it was tried.
-            if label.starts_with("sign-in") {
-                self.cloud_password.clear();
-            }
             self.prompt = None;
             self.prompts = None;
             self.job = None;

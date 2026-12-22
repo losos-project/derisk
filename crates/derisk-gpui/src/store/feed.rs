@@ -1,6 +1,6 @@
 //! The feed's cards: a release, and the updates waiting.
 
-use derisk_store::{App, Catalog, Page, ago, now};
+use derisk_store::{App, Catalog, Page, When};
 use gpui::{
     AnyElement, Context, FontWeight, IntoElement, ParentElement, StatefulInteractiveElement as _,
     Styled, div, px,
@@ -26,7 +26,7 @@ impl Store {
             .find(|release| !release.development && !release.notes.is_empty())?;
         let when = release
             .timestamp
-            .map(|at| ago(now(), at))
+            .map(|at| When::ago(When::now(), at))
             .unwrap_or_default();
         let version = if release.version.is_empty() {
             "New release".to_owned()

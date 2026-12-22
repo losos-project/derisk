@@ -1,11 +1,8 @@
 //! The derisk core apps drawn with GPUI.
 //!
 //! Each app runs as its own process and opens an ordinary Wayland (or X11)
-//! window, so the compositor manages it like any other client, and nothing
-//! here draws with egui. `derisk session` opens the ported apps this way when
-//! `derisk-gpui` is installed beside it. GPUI 0.2 can only draw into windows
-//! it opens itself, the rest of the shell's chrome, which the compositor
-//! paints, is still egui. [`bar`] is the top bar, which the session runs
+//! window, so the compositor manages it like any other client, and `derisk
+//! session` starts the binary beside its own. [`bar`] is the top bar, which the session runs
 //! inside its compositor (`smithay-gpui`, drawing offscreen), or as a runtime
 //! client: `--runtime panel:top:32 "derisk-gpui bar"`.
 //!
@@ -13,9 +10,9 @@
 //! (`mcsapi-theme`, chosen in Settings) and follow it while running: when the
 //! settings file changes they re-read it and redraw.
 //!
-//! Ported so far: the [`Program`]s, and the login screen ([`greeter`]), which
-//! `derisk greeter` runs as an overlay client of a bare compositor. The others
-//! still run in-process with egui.
+//! Beside the [`Program`]s it draws the screens with nothing around them,
+//! each an overlay client: the login screen ([`greeter`]), the [`lock`]
+//! screen, the [`installer`] and the first-boot [`setup`].
 //!
 //! [`ask`] is the portal's consent dialog, run as `derisk-gpui ask` so the
 //! portal can show it from its D-Bus service by spawning a process, and
@@ -34,6 +31,7 @@ use std::{path::PathBuf, time::SystemTime};
 use derisk_settings::Settings;
 use mcsapi_theme::{Library, Theme};
 
+mod actions;
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub mod android;
 pub mod ask;
@@ -49,6 +47,8 @@ pub mod editor;
 pub mod files;
 #[cfg(feature = "gpui")]
 pub mod frame;
+#[cfg(feature = "gpui")]
+pub mod glyph;
 // The greeter, the lock screen, the installer and the first-boot setup talk to
 // the system (a Unix socket, PAM, the disks), so they are not part of the
 // browser demo.

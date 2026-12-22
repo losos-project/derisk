@@ -1,7 +1,7 @@
 //! The Calculator as a GPUI view.
 //!
-//! The arithmetic, history and keypad come from `derisk-calculator`, so this
-//! version and the egui one compute the same thing; only the drawing differs.
+//! The arithmetic, history and keypad come from `derisk-calculator`, so
+//! this only draws.
 
 use derisk_calculator::{CalculatorApp, KEYS, evaluate, format_number};
 use gpui::{
@@ -84,12 +84,10 @@ impl Calculator {
     }
 }
 
-/// Below this width the history moves from beside the keypad to under it,
-/// as the egui Calculator's does.
+/// Below this width the history moves from beside the keypad to under it.
 const NARROW: f32 = 560.0;
 
-/// One keypad key, drawn from the tokens by what it does, as the egui
-/// Calculator draws it: digits on the secondary fill, operators on the
+/// One keypad key, drawn from the tokens by what it does: digits on the secondary fill, operators on the
 /// field's, C in the destructive colour, = the one key in the accent.
 fn key(t: &Tokens, index: usize, key: &'static str) -> gpui::Stateful<gpui::Div> {
     let digit = key == "." || key == "ans" || key.chars().all(|c| c.is_ascii_digit());

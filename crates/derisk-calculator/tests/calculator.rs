@@ -1,5 +1,4 @@
 use derisk_calculator::{CalculatorApp, Error, evaluate, format_number};
-use mcsapi_ui::{Theme, egui, run_frame};
 
 fn eval(text: &str) -> f64 {
     evaluate(text, 0.0).unwrap()
@@ -77,12 +76,4 @@ fn app_keeps_history_and_ans() {
     app.submit();
     assert_eq!(app.error(), Some(&Error::UnexpectedEnd));
     assert_eq!(app.history.len(), 2);
-    let mut output = run_frame(
-        &mut app,
-        &egui::Context::default(),
-        egui::RawInput::default(),
-        &Theme::default(),
-    );
-    assert!(!output.shapes.is_empty());
-    output.textures_delta.clear();
 }

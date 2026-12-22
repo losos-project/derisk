@@ -1,7 +1,7 @@
 //! The facts about an app: its ID, licence, where it is installed, and the
 //! links its developers give.
 
-use derisk_store::{App, flatpak::Installed, link_name, open_link};
+use derisk_store::{App, Link, flatpak::Installed};
 use gpui::{
     AnyElement, Context, IntoElement, ParentElement, StatefulInteractiveElement as _, Styled, div,
     px,
@@ -54,10 +54,10 @@ impl Store {
             .component
             .urls
             .iter()
-            .filter_map(|(kind, url)| Some((link_name(kind)?, url.clone())))
+            .filter_map(|(kind, url)| Some((Link::name(kind)?, url.clone())))
             .map(|(name, url)| {
                 Self::link(cx, Self::key(&["link", app.id(), name]), name)
-                    .on_click(move |_, _, _| open_link(&url))
+                    .on_click(move |_, _, _| Link::open(&url))
             })
             .collect();
         Frame::card(cx)

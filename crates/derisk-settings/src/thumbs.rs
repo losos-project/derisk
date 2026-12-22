@@ -1,101 +1,19 @@
-//! Wallpaper thumbnails for the Settings app, made on worker threads.
+//! Wallpaper thumbnails for the Settings app.
 //!
 //! Pictures decode with the `image` crate; a video's thumbnail is one frame
 //! from a second in, extracted by `ffmpeg` (the same `$DERISK_FFMPEG` the
 //! session plays it with); a slideshow folder shows its first picture.
 
 use std::{
-    collections::HashMap,
     io::Read,
     path::{Path, PathBuf},
     process::{Command, Stdio},
-    sync::mpsc::{Receiver, Sender, channel},
 };
 
-use mcsapi_ui::egui::{self, ColorImage, TextureHandle, TextureOptions};
-
-use crate::pages::IMAGE_EXTENSIONS;
+use crate::candidates::IMAGE_EXTENSIONS;
 
 /// The longest side of a thumbnail, in pixels.
 pub const THUMB_SIDE: u32 = 320;
-
-enum Thumb {
-    Loading,
-    /// The texture and the source's size in pixels.
-    Ready(TextureHandle, [usize; 2]),
-    Failed,
-}
-
-type Made = (PathBuf, Option<(ColorImage, [usize; 2])>);
-
-/// Thumbnails by path, decoded once each.
-pub struct Thumbnails {
-    cache: HashMap<PathBuf, Thumb>,
-    tx: Sender<Made>,
-    rx: Receiver<Made>,
-}
-
-impl std::fmt::Debug for Thumbnails {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Thumbnails")
-            .field("cached", &self.cache.len())
-            .finish()
-    }
-}
-
-impl Default for Thumbnails {
-    fn default() -> Self {
-        let (tx, rx) = channel();
-        Self {
-            cache: HashMap::new(),
-            tx,
-            rx,
-        }
-    }
-}
-
-impl Thumbnails {
-    /// The thumbnail of `path` and the source's size, if ready; starts
-    /// making it otherwise.
-    pub fn get(
-        &mut self,
-        ctx: &egui::Context,
-        path: &Path,
-    ) -> Option<(&TextureHandle, [usize; 2])> {
-        while let Ok((done, made)) = self.rx.try_recv() {
-            let thumb = match made {
-                Some((image, size)) => Thumb::Ready(
-                    ctx.load_texture(
-                        format!("wallpaper-thumb-{}", done.display()),
-                        image,
-                        TextureOptions::LINEAR,
-                    ),
-                    size,
-                ),
-                None => Thumb::Failed,
-            };
-            self.cache.insert(done, thumb);
-        }
-        if !self.cache.contains_key(path) {
-            self.cache.insert(path.to_owned(), Thumb::Loading);
-            let (tx, path, ctx) = (self.tx.clone(), path.to_owned(), ctx.clone());
-            derisk_sys::thread::detach(move || {
-                let image = thumbnail(&path);
-                let _ = tx.send((path, image));
-                ctx.request_repaint();
-            });
-        }
-        match self.cache.get(path) {
-            Some(Thumb::Ready(texture, size)) => Some((texture, *size)),
-            _ => None,
-        }
-    }
-
-    /// Whether `path` could not be thumbnailed.
-    pub fn failed(&self, path: &Path) -> bool {
-        matches!(self.cache.get(path), Some(Thumb::Failed))
-    }
-}
 
 fn is_picture(path: &Path) -> bool {
     path.extension()
@@ -103,7 +21,7 @@ fn is_picture(path: &Path) -> bool {
         .is_some_and(|e| IMAGE_EXTENSIONS.contains(&e.to_ascii_lowercase().as_str()))
 }
 
-/// A thumbnail as RGBA bytes, without any toolkit's image type.
+/// A thumbnail as RGBA bytes.
 #[derive(Clone, Debug)]
 pub struct Thumbnail {
     /// Four bytes a pixel, rows from the top.
@@ -114,17 +32,8 @@ pub struct Thumbnail {
     pub source: [usize; 2],
 }
 
-/// A thumbnail of a picture, a video, or a folder's first picture, with
-/// the source's size (a video's is the thumbnail's own).
-pub fn thumbnail(path: &Path) -> Option<(ColorImage, [usize; 2])> {
-    let thumb = thumbnail_rgba(path)?;
-    Some((
-        ColorImage::from_rgba_unmultiplied(thumb.size, &thumb.rgba),
-        thumb.source,
-    ))
-}
-
-/// [`thumbnail`] as bytes.
+/// A thumbnail of a picture, a video, or a folder's first picture. It
+/// decodes, so call it off the UI thread.
 pub fn thumbnail_rgba(path: &Path) -> Option<Thumbnail> {
     if derisk_sys::fs::is_dir(path) {
         let mut pictures: Vec<PathBuf> = derisk_sys::fs::read_dir(path)

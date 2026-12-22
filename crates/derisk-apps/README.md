@@ -1,8 +1,8 @@
 # derisk-apps
 
-The derisk core apps, registered with mcsapi-runtime and ready for a host to launch.
+The derisk core apps: names, icons and `.desktop` files for a launcher.
 
-Lists the core apps and registers them with mcsapi-runtime. `data/` holds their `.desktop` files. `--features preview` builds `derisk-preview`, which runs them in one window without the compositor.
+Lists the core apps, which `derisk-gpui` draws. `data/` holds their `.desktop` files.
 
 Part of [derisk](https://github.com/losos-project/derisk), where it is built as
 a member of the derisk Cargo workspace; see the README there.

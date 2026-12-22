@@ -11,7 +11,7 @@
 
 use std::sync::Arc;
 
-use mcsapi_ui::egui::ColorImage;
+use image::RgbaImage;
 
 use crate::{catalog::Catalog, flatpak::Installed, reviews::Reviews};
 
@@ -66,7 +66,7 @@ pub(crate) enum Event {
     /// An icon, decoded, or `None` when it could not be.
     Icon {
         file: String,
-        image: Option<ColorImage>,
+        image: Option<RgbaImage>,
     },
     /// An app's ratings and reviews, or why they could not be had.
     Reviews {
@@ -114,7 +114,7 @@ mod threads {
     };
 
     use crossbeam_channel::{Receiver, Sender, bounded};
-    use mcsapi_ui::egui::ColorImage;
+    use image::RgbaImage;
 
     use super::{Event, Order};
     use crate::{
@@ -490,16 +490,13 @@ mod threads {
     }
 
     /// A PNG icon, shrunk to at most [`ICON`] pixels square.
-    fn decode(bytes: &[u8]) -> Option<ColorImage> {
+    fn decode(bytes: &[u8]) -> Option<RgbaImage> {
         let mut image = image::load_from_memory_with_format(bytes, image::ImageFormat::Png)
             .ok()?
             .into_rgba8();
         if image.width() > ICON || image.height() > ICON {
             image = image::imageops::thumbnail(&image, ICON, ICON);
         }
-        Some(ColorImage::from_rgba_unmultiplied(
-            [image.width() as usize, image.height() as usize],
-            image.as_raw(),
-        ))
+        Some(image)
     }
 }

@@ -13,7 +13,6 @@ use super::now;
 pub struct CodeSetup {
     pub(crate) secret: Secret,
     pub(crate) qr: Option<qrcode::QrCode>,
-    pub(crate) typed: String,
 }
 
 /// A QR code as its modules, for a view to draw.
@@ -44,11 +43,6 @@ pub struct SigninUi {
     /// Recovery codes, shown once after codes are turned on.
     pub(crate) recovery: Option<Vec<u32>>,
     pub(crate) finger: usize,
-    pub(crate) current: String,
-    pub(crate) new: String,
-    pub(crate) confirm: String,
-    pub(crate) key_password: String,
-    pub(crate) key_pin: String,
     pub(crate) running: Option<Running>,
     pub(crate) status: Option<(String, bool)>,
 }
@@ -149,11 +143,7 @@ pub(crate) fn start_codes(state: &mut SigninUi) {
             };
             let uri = secret.uri(&state.user, &issuer);
             let qr = qrcode::QrCode::new(uri.as_bytes()).ok();
-            state.code_setup = Some(CodeSetup {
-                secret,
-                qr,
-                typed: String::new(),
-            });
+            state.code_setup = Some(CodeSetup { secret, qr });
         }
         Err(e) => state.status = Some((format!("No random source: {e}"), true)),
     }

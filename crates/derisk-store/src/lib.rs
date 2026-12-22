@@ -9,16 +9,21 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
-mod app;
 pub mod appstream;
 pub mod catalog;
 pub mod category;
 pub mod flatpak;
+mod link;
 pub mod model;
 pub mod reviews;
+mod when;
 mod worker;
 
-pub use app::{APP_ID, StoreApp, ago, date, link_name, now, open_link};
 pub use catalog::{App, Catalog, News};
 pub use category::Category;
+pub use link::Link;
 pub use model::{Page, Said, StoreModel};
+pub use when::When;
+
+/// The app's ID.
+pub const APP_ID: &str = "org.derisk.store";

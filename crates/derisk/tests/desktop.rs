@@ -199,9 +199,8 @@ fn palette_lists_app_actions() {
 #[cfg(feature = "host")]
 #[test]
 fn core_apps_ship_desktop_files_whose_actions_they_implement() {
-    use mcsapi_runtime::AppId;
+    use std::path::Path;
 
-    let mut session = derisk_apps::Session::new().unwrap();
     for app in derisk_apps::APPS {
         let entry = DesktopEntry::parse(&app.desktop_id(), app.desktop_file)
             .unwrap_or_else(|| panic!("{} has a valid .desktop file", app.id));
@@ -213,18 +212,16 @@ fn core_apps_ship_desktop_files_whose_actions_they_implement() {
                 entry.action_argv(&action.id).unwrap(),
                 ["derisk", "launch", app.id, "--action", &action.id]
             );
+            let program = derisk_gpui::Program::from_id(app.id).unwrap();
             assert!(
-                app.create_action(&action.id).is_some(),
+                program
+                    .action_args(&action.id, Path::new("/home/a"))
+                    .is_some(),
                 "{} {}",
                 app.id,
                 action.id
             );
-            let instance = session
-                .launch_action(&AppId::new(app.id).unwrap(), &action.id)
-                .unwrap();
-            session.stop(instance).unwrap();
         }
-        assert!(app.create_action("nope").is_none());
     }
     let settings = derisk_apps::find("org.derisk.settings.desktop").unwrap();
     assert_eq!(settings.id, derisk_apps::SETTINGS);

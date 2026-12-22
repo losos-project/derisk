@@ -20,6 +20,22 @@ pub(super) struct Work {
     reported: bool,
 }
 
+impl Work {
+    /// How long `label` has been running at `now`; another label is other
+    /// work, which starts from nothing.
+    fn running(&mut self, label: &str, now: Instant) -> Duration {
+        if self.label != label || self.since.is_none() {
+            *self = Self {
+                label: label.to_owned(),
+                since: Some(now),
+                ..Self::default()
+            };
+        }
+        self.since
+            .map_or(Duration::ZERO, |since| now.duration_since(since))
+    }
+}
+
 impl SettingsWindow {
     /// A section's heading.
     pub(super) fn heading(text: impl Into<gpui::SharedString>) -> Div {
@@ -42,17 +58,7 @@ impl SettingsWindow {
     /// run for [`stuck::AFTER`] it says so and, where the session sends
     /// reports, offers one.
     pub(super) fn working(&mut self, label: &str, cx: &mut Context<Self>) -> Div {
-        if self.work.label != label || self.work.since.is_none() {
-            self.work = Work {
-                label: label.to_owned(),
-                since: Some(Instant::now()),
-                ..Work::default()
-            };
-        }
-        let seconds = self
-            .work
-            .since
-            .map_or(Duration::ZERO, |since| since.elapsed());
+        let seconds = self.work.running(label, Instant::now());
         let mut line = div()
             .flex()
             .flex_wrap()
@@ -105,5 +111,25 @@ impl SettingsWindow {
     /// Forgets the work shown, for a page that has none now.
     pub(super) fn idle(&mut self) {
         self.work = Work::default();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::{Duration, Instant};
+
+    use super::{Work, stuck};
+
+    #[test]
+    fn work_is_late_only_after_running_that_long_without_a_break() {
+        let start = Instant::now();
+        let mut work = Work::default();
+        assert_eq!(work.running("Pairing…", start), Duration::ZERO);
+        let late = start + stuck::AFTER;
+        assert_eq!(work.running("Pairing…", late), stuck::AFTER);
+        // Other work is timed apart, and so is the next one of the name.
+        assert_eq!(work.running("Connecting…", late), Duration::ZERO);
+        work = Work::default();
+        assert_eq!(work.running("Pairing…", late), Duration::ZERO);
     }
 }

@@ -76,13 +76,16 @@ impl Store {
         .into_any_element()
     }
 
-    /// A category's tile: its name and how many apps it holds.
+    /// A category's tile: its icon, its name and how many apps it holds.
     pub(super) fn category_tile(
+        &self,
         category: Category,
         count: usize,
         width: f32,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        let ink = Tokens::get(cx).foreground;
+        let icon = self.glyphs.show(category.icon(), 28.0, ink);
         Self::tappable(
             cx,
             Self::key(&["category", category.name()]),
@@ -92,15 +95,21 @@ impl Store {
         .h(px(56.0))
         .px(px(14.0))
         .flex()
-        .flex_col()
-        .justify_center()
+        .items_center()
+        .gap(px(8.0))
+        .child(icon)
         .child(
             div()
-                .truncate()
-                .font_weight(FontWeight::SEMIBOLD)
-                .child(category.name()),
+                .flex_1()
+                .min_w_0()
+                .child(
+                    div()
+                        .truncate()
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .child(category.name()),
+                )
+                .child(Frame::note(cx, Self::apps(count))),
         )
-        .child(Frame::note(cx, Self::apps(count)))
         .into_any_element()
     }
 

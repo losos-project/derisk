@@ -85,7 +85,7 @@ impl Greeter {
 impl Render for Greeter {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let column = self.column(cx);
-        let screen = LoginLook::screen(cx, &self.clock, column);
+        let screen = LoginLook::screen(cx, &self.clock, None, column);
         match cx.try_global::<DesktopTheme>() {
             Some(theme) if self.arrival.moving() => screen.child(self.arrival.element(&theme.0)),
             _ => screen,

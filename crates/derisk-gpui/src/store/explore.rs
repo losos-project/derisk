@@ -64,7 +64,7 @@ impl Store {
         }
         page = page
             .child(Frame::subheading(cx, "Categories"))
-            .child(Self::category_tiles(catalog, phone, window, cx))
+            .child(self.category_tiles(catalog, phone, window, cx))
             .child(Frame::subheading(cx, "Just released on Flathub"))
             .child(Frame::note(
                 cx,
@@ -84,6 +84,7 @@ impl Store {
 
     /// The category tiles, as many to a row as fit.
     fn category_tiles(
+        &self,
         catalog: &Catalog,
         phone: bool,
         window: &Window,
@@ -97,7 +98,7 @@ impl Store {
         let rows = listed.chunks(columns).map(|row| {
             let tiles: Vec<AnyElement> = row
                 .iter()
-                .map(|&category| Self::category_tile(category, catalog.count(category), width, cx))
+                .map(|&category| self.category_tile(category, catalog.count(category), width, cx))
                 .collect();
             div().flex().gap(px(Self::GAP)).children(tiles)
         });

@@ -11,7 +11,6 @@ use derisk_files::{
     Browser, ClipboardOp, FilesApp, Kind, SortKey, Trash,
     fs_ops::{copy_recursive, human_size, move_path, timestamp, unused_path, validate_name},
 };
-use mcsapi_ui::{Theme, egui, run_frame};
 
 struct TempDir(PathBuf);
 
@@ -299,19 +298,7 @@ fn app_opens_files_and_folders() {
     app.activate(&dir.0.join("sub"));
     assert_eq!(app.browser.as_ref().unwrap().cwd(), dir.0.join("sub"));
 
-    let context = egui::Context::default();
-    for _ in 0..2 {
-        let mut output = run_frame(
-            &mut app,
-            &context,
-            egui::RawInput::default(),
-            &Theme::default(),
-        );
-        assert!(!output.shapes.is_empty());
-        output.textures_delta.clear();
-    }
-
-    let mut missing = FilesApp::new(Browser::new(dir.0.join("nope")), Box::new(|_| Ok(())));
+    let missing = FilesApp::new(Browser::new(dir.0.join("nope")), Box::new(|_| Ok(())));
     assert!(
         missing
             .status()
@@ -322,12 +309,4 @@ fn app_opens_files_and_folders() {
         missing.error().unwrap().doc().unwrap().heading(),
         Some("files-could-not-open-or-change-something")
     );
-    run_frame(
-        &mut missing,
-        &context,
-        egui::RawInput::default(),
-        &Theme::default(),
-    )
-    .textures_delta
-    .clear();
 }

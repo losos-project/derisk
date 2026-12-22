@@ -4,7 +4,7 @@ use derisk_settings::choice::{Policy, SearchEngine};
 use derisk_settings::{
     Accent, ColorScheme, Layout, LowPower, Page, Profile, Settings, SettingsApp, Vrr,
 };
-use mcsapi_ui::{Theme, egui, run_frame};
+use mcsapi_ui::Theme;
 
 fn temp_dir(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("derisk-settings-{name}-{}", std::process::id()));
@@ -146,23 +146,6 @@ fn app_reports_invalid_files() {
 }
 
 #[test]
-fn every_page_renders() {
-    let context = egui::Context::default();
-    let mut app = SettingsApp::open(None);
-    for page in Page::ALL {
-        app.page = page;
-        let mut output = run_frame(
-            &mut app,
-            &context,
-            egui::RawInput::default(),
-            &Theme::default(),
-        );
-        assert!(!output.shapes.is_empty());
-        output.textures_delta.clear();
-    }
-}
-
-#[test]
 fn low_power_follows_the_battery_only_when_asked() {
     assert_eq!(Settings::default().power.low_power, LowPower::OnBattery);
     for on_battery in [false, true] {
@@ -261,24 +244,6 @@ fn chords_parse_and_clash() {
         shortcuts.lookup(Chord::parse("Super+F").unwrap()),
         Some(Shortcut::Close)
     );
-}
-
-#[test]
-fn the_wallpaper_page_renders_every_kind() {
-    let context = egui::Context::default();
-    let mut app = SettingsApp::open(None);
-    app.page = Page::Wallpaper;
-    for kind in derisk_settings::WallpaperKind::ALL {
-        app.settings.wallpaper.kind = kind;
-        let mut output = run_frame(
-            &mut app,
-            &context,
-            egui::RawInput::default(),
-            &Theme::default(),
-        );
-        assert!(!output.shapes.is_empty());
-        output.textures_delta.clear();
-    }
 }
 
 #[test]

@@ -47,10 +47,10 @@
 //! - [`privacy_display`]: covering the screen while someone else looks at
 //!   it, Samsung's privacy display in software.
 //! - [`wallpaper`]: the desktop background, from a color to a looping video.
-//! - [`wizard`], [`setup`], [`install`], [`locale`] and [`network`]: the
-//!   installer (`derisk installer`) and first-boot setup (`derisk setup`),
-//!   their pages, the backend protocol an installer speaks, languages,
-//!   keyboard layouts and time zones, and Wi-Fi.
+//! - [`setup`], [`install`], [`locale`] and [`network`]: what the installer
+//!   (`derisk installer`) and first-boot setup (`derisk setup`) work with: the
+//!   backend protocol an installer speaks, languages, keyboard layouts and
+//!   time zones, and Wi-Fi. `derisk-gpui` draws their pages.
 //!
 //! The shell's lowest layers are crates of their own, re-exported here at the
 //! paths they always had: `derisk-geom` ([`geom`], [`snap`], [`decorations`]),
@@ -105,9 +105,7 @@ pub mod tutorial;
 pub mod ui;
 pub mod wallpaper;
 pub mod widgets;
-pub mod wifi;
 pub mod window_motion;
-pub mod wizard;
 
 // The layers with nothing above them in the shell live in their own crates;
 // they stay at the paths they had when they were modules here.

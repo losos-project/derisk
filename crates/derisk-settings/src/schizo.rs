@@ -11,11 +11,7 @@
 //! Both run on a worker thread: the status asks Tor for a name to see
 //! whether it is through, which takes a moment.
 
-use mcsapi_ui::{Theme, egui};
-
 pub mod state;
-
-use state::SchizoUi;
 
 /// The command that says where schizo mode stands.
 pub const STATUS_ARGV: [&str; 2] = ["losos-schizo", "status"];
@@ -88,67 +84,6 @@ pub fn describe(status: &Status) -> &'static str {
             _ => "On. Connecting to Tor; nothing goes out until it is through.",
         }
     }
-}
-
-/// The section, above the network's own; nothing on a system without
-/// schizo mode.
-pub(crate) fn section(ui: &mut egui::Ui, state: &mut SchizoUi, theme: &Theme) {
-    // The Network page repaints twice a second while shown, which is
-    // what notices the worker's answers.
-    state.poll();
-    let status = match &state.status {
-        None => return,
-        Some(None) => return,
-        Some(Some(status)) => status.clone(),
-    };
-    let tokens = mcsapi_components::Tokens::current(ui.ctx());
-
-    ui.label(
-        egui::RichText::new("Schizo mode")
-            .strong()
-            .color(theme.foreground),
-    );
-    ui.label(crate::layout::note(
-        &tokens,
-        "Sends every connection this computer and its machines make through Tor, by way of a gateway machine like Whonix's. If the gateway is down, nothing goes out at all. Local networks, printers and anything that is not TCP or DNS stop working while it is on. Changing it asks for an administrator's password.",
-    ));
-    let pending = state.switching.as_ref().map(|(on, _)| *on);
-    let mut on = pending.unwrap_or(status.on);
-    let changed = ui
-        .add_enabled_ui(pending.is_none(), |ui| {
-            ui.checkbox(&mut on, "Send everything through Tor")
-        })
-        .inner
-        .changed();
-    if changed {
-        state.switch(on);
-    }
-    if let Some(turning) = pending {
-        ui.horizontal(|ui| {
-            ui.spinner();
-            ui.label(if turning {
-                "Turning schizo mode on…"
-            } else {
-                "Turning schizo mode off…"
-            });
-        });
-    } else {
-        let line = describe(&status);
-        if status.on && status.tor != Tor::Connected {
-            ui.horizontal(|ui| {
-                if status.gateway == "running" {
-                    ui.spinner();
-                }
-                ui.label(line);
-            });
-        } else {
-            ui.label(crate::layout::note(&tokens, line));
-        }
-    }
-    if let Some(error) = &state.error {
-        ui.label(egui::RichText::new(error).color(egui::Color32::from_rgb(248, 113, 113)));
-    }
-    ui.add_space(16.0);
 }
 
 #[cfg(test)]

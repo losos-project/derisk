@@ -1,5 +1,5 @@
-//! The bar's symbolic icons: Papirus's files, tinted with the text colour,
-//! as the egui bar drew them, or the same glyphs it fell back on.
+//! Symbolic icons: Papirus's files, tinted with the text colour, or a glyph
+//! where no icon theme has one.
 
 use std::{cell::RefCell, collections::HashMap};
 

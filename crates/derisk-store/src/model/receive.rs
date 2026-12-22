@@ -1,12 +1,12 @@
 //! What the threads tell the store, taken in between frames.
 
-use mcsapi_ui::egui::ColorImage;
+use image::RgbaImage;
 
 use super::{Said, StoreModel};
-use crate::{app::now, worker::Event};
+use crate::{when::When, worker::Event};
 
 /// An icon the thread decoded, by its file: its picture, or `None`.
-pub type IconEvent = (String, Option<ColorImage>);
+pub type IconEvent = (String, Option<RgbaImage>);
 
 impl StoreModel {
     /// Takes in everything the threads sent since the last call, and
@@ -28,7 +28,7 @@ impl StoreModel {
                     self.catalog_error = None;
                     self.results = None;
                     self.feed = catalog
-                        .news(now(), |_| true)
+                        .news(When::now(), |_| true)
                         .into_iter()
                         .map(|news| news.app.id().to_owned())
                         .collect();

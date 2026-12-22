@@ -55,7 +55,6 @@ miette = { workspace = true, features = ["fancy"] }
 # default so the shell library and headless commands build without graphics.
 derisk-apps = { workspace = true, optional = true }
 mcsapi-compositor = { workspace = true, optional = true }
-mcsapi-runtime = { workspace = true, optional = true }
 # Only its list of ported apps; the GPUI build is its own binary.
 derisk-gpui = { workspace = true, optional = true }
 # The lock screen's PAM conversation allocates with libc, which PAM frees.
@@ -99,7 +98,6 @@ host = [
     # The display manager starts the login screen and the session on the
     # bare seat, with no compositor underneath to nest in.
     "mcsapi-compositor/kms",
-    "dep:mcsapi-runtime",
     "dep:png",
     "dep:derisk-redact",
     "dep:tokio",

@@ -8,12 +8,7 @@
 //! start. power-profiles-daemon's polkit policy lets the person at the seat
 //! switch it without a password.
 
-use std::{
-    process::{Command, Stdio},
-    sync::mpsc,
-};
-
-use mcsapi_ui::egui;
+use std::process::{Command, Stdio};
 
 /// The profiles power-profiles-daemon offers, in its order, and the active
 /// one.
@@ -80,73 +75,4 @@ pub fn set(profile: &str) {
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .status();
-}
-
-/// The page's state: what the daemon last said, while a read or a switch
-/// runs.
-#[derive(Debug, Default)]
-pub(crate) struct ProfilesUi {
-    /// `Some(None)` once read and the daemon is not there.
-    read: Option<Option<Profiles>>,
-    pending: Option<mpsc::Receiver<Option<Profiles>>>,
-}
-
-impl ProfilesUi {
-    /// Reads the profiles, after switching to `set` if given.
-    fn start(&mut self, set: Option<String>) {
-        let (tx, rx) = mpsc::channel();
-        derisk_sys::thread::detach(move || {
-            if let Some(profile) = set {
-                self::set(&profile);
-            }
-            let _ = tx.send(read());
-        });
-        self.pending = Some(rx);
-    }
-}
-
-/// The power mode row, in the Power page's grid.
-pub(crate) fn row(ui: &mut egui::Ui, state: &mut ProfilesUi) {
-    if state.read.is_none() && state.pending.is_none() {
-        state.start(None);
-    }
-    if let Some(rx) = &state.pending {
-        if let Ok(read) = rx.try_recv() {
-            state.read = Some(read);
-            state.pending = None;
-        } else {
-            ui.ctx()
-                .request_repaint_after(std::time::Duration::from_millis(200));
-        }
-    }
-    // Without power-profiles-daemon there is nothing to choose, and the row
-    // is left out rather than shown dead.
-    let Some(Some((profiles, active))) = state.read.clone() else {
-        return;
-    };
-    ui.label("Power mode");
-    let mut pick = None;
-    ui.add_enabled_ui(state.pending.is_none(), |ui| {
-        ui.horizontal(|ui| {
-            for profile in &profiles {
-                if ui
-                    .selectable_label(active.as_ref() == Some(profile), label(profile))
-                    .clicked()
-                    && active.as_ref() != Some(profile)
-                {
-                    pick = Some(profile.clone());
-                }
-            }
-        });
-    });
-    ui.end_row();
-    ui.label("");
-    ui.label(crate::layout::note(
-        &mcsapi_components::Tokens::current(ui.ctx()),
-        "Applies at once, to the whole machine.",
-    ));
-    ui.end_row();
-    if pick.is_some() {
-        state.start(pick);
-    }
 }

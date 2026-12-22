@@ -6,8 +6,9 @@
 //! [`derisk_login::conversation`]), for the password and, where the system
 //! has a reader, the fingerprint; it exits with status 0 once either was
 //! accepted. Anything else it exits with, a crash included, leaves the
-//! screen locked: the session draws its own lock screen then.
+//! screen locked: the session starts it again then.
 
+mod picture;
 mod render;
 mod run;
 mod talk;

@@ -32,9 +32,15 @@ impl Render for Files {
         });
         let mut controls = div()
             .flex()
+            .flex_wrap()
             .items_center()
             .gap(px(8.0))
-            .child(div().flex_1().min_w_0().child(Input::new(&self.location)))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w(px(160.0))
+                    .child(Input::new(&self.location)),
+            )
             .child(
                 div()
                     .w(px(if phone { 120.0 } else { 200.0 }))

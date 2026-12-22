@@ -1,6 +1,6 @@
 //! The frame every derisk app is drawn in, as GPUI elements: the page, its
 //! header, cards holding what it shows, and the bar along the bottom for what
-//! acts on it. It is the look `derisk-frame` gave the egui apps, and every
+//! acts on it. Every
 //! colour, radius and size comes from the component tokens, so a theme
 //! restyles every app along with the desktop.
 
