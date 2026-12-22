@@ -58,29 +58,10 @@
             ];
           };
 
-          # ocrs' two models, with which derisk-redact reads a screenshot's
-          # text to black out its secrets: one finds the words, the other
-          # reads each line. ocrs publishes them at unversioned URLs, so the
-          # hashes are the pin. derisk finds them in share/derisk/ocr beside
-          # its bin; the tests, in $DERISK_OCR_MODELS.
-          ocrModels = pkgs.linkFarm "ocrs-models" [
-            {
-              name = "text-detection.onnx";
-              path = pkgs.fetchurl {
-                url = "https://ocrs-models.s3-accelerate.amazonaws.com/text-detection.onnx";
-                hash = "sha256-qReyPb2VJLRl336SJkGz/ymBYj303tWgI0AE7y/ufP4=";
-              };
-            }
-            {
-              name = "text-recognition.onnx";
-              path = pkgs.fetchurl {
-                url = "https://ocrs-models.s3-accelerate.amazonaws.com/text-recognition.onnx";
-                hash = "sha256-hsFFwu25bIyu1bHruPRNcGQIkiIRRRwwnGJRV91gYcU=";
-              };
-            }
-          ];
+          # The models derisk-redact reads screenshots with.
+          ocrModels = import ./nix/ocr-models.nix { inherit pkgs; };
 
-          # Linked at build time by Smithay, eframe and GPUI.
+          # Linked at build time by Smithay and GPUI.
           buildLibs = with pkgs; [
             libxkbcommon
             wayland
@@ -97,7 +78,7 @@
             freetype
           ];
 
-          # dlopen'd at run time by winit, Smithay's EGL renderer and eframe.
+          # dlopen'd at run time by winit, Smithay's EGL renderer and GPUI.
           runtimeLibs = with pkgs; [
             libGL
             libxkbcommon
@@ -107,6 +88,8 @@
             libxi
             libxrandr
             libxcb
+            fontconfig
+            vulkan-loader
           ];
 
           commonArgs = {
@@ -131,10 +114,10 @@
             CARGO_PROFILE_DEV_DEBUG = "0";
           };
 
-          # The CI matrix (default and host) plus the apps' preview window.
+          # The CI matrix (default and host).
           variants = {
             default = "";
-            host = "--features derisk/host,derisk-apps/preview";
+            host = "--features derisk/host";
           };
 
           depsFor =
@@ -173,8 +156,16 @@
                 }
               );
               # With the OCR models, so derisk-redact's test reads a real
-              # screenshot instead of skipping.
-              "test-${name}" = craneLib.cargoTest (args // { DERISK_OCR_MODELS = ocrModels; });
+              # screenshot instead of skipping, and Mesa's software Vulkan,
+              # so derisk-skydive's test can draw its overlay.
+              "test-${name}" = craneLib.cargoTest (
+                args
+                // {
+                  DERISK_OCR_MODELS = ocrModels;
+                  LD_LIBRARY_PATH = lib.makeLibraryPath (runtimeLibs ++ [ pkgs.vulkan-loader ]);
+                  VK_DRIVER_FILES = "${pkgs.mesa}/share/vulkan/icd.d/lvp_icd.${pkgs.stdenv.hostPlatform.parsed.cpu.name}.json";
+                }
+              );
             }
           ) variants;
 
@@ -196,6 +187,8 @@
                 cargoExtraArgs = "--locked -p derisk -p derisk-portal -p derisk-faces --features derisk/host";
                 doCheck = false;
                 postInstall = ''
+                  # derisk looks for it beside its own executable.
+                  ln -s ${derisk-gpui}/bin/derisk-gpui $out/bin/derisk-gpui
                   install -Dm644 -t $out/share/systemd/user crates/derisk/data/systemd/user/* crates/derisk-portal/data/systemd/user/*
                   # The OCR models redacted screenshots are read with, where
                   # derisk looks: share/derisk/ocr beside its bin.
@@ -217,17 +210,10 @@
                 meta.mainProgram = "derisk";
               }
             );
-            derisk-preview = craneLib.buildPackage (
-              commonArgs
-              // {
-                pname = "derisk-preview";
-                cargoArtifacts = releaseDeps;
-                cargoExtraArgs = "--locked -p derisk-apps --features preview --bin derisk-preview";
-                doCheck = false;
-                postFixup = withRuntimeRpath;
-                meta.mainProgram = "derisk-preview";
-              }
-            );
+            derisk-gpui = import ./nix/derisk-gpui.nix {
+              inherit pkgs craneLib commonArgs;
+              postFixup = withRuntimeRpath;
+            };
             default = derisk;
           };
         in

@@ -18,7 +18,7 @@ use crate::greetd::{Login, Notice, Phase, Request};
 /// Lock screen state.
 #[derive(Debug)]
 pub struct LockScreen {
-    pub(crate) locked: bool,
+    locked: bool,
     /// The conversation the field answers.
     pub login: Login,
     /// The fingerprint reader's conversation, while the system has one.
