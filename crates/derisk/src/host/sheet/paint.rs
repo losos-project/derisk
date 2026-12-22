@@ -2,8 +2,14 @@
 
 use std::time::Duration;
 
+use derisk::{
+    animation::{ease, f},
+    motion,
+};
 use derisk_gpui::sheet::Style;
-use mcsapi_compositor::egui::{self, Color32, Rect, Stroke, StrokeKind, epaint::RectShape, pos2};
+use mcsapi_compositor::canvas::{
+    Canvas, Color32, Id, Order, Pos2, Rect, RectShape, Stroke, StrokeKind,
+};
 
 use super::Asker;
 use crate::host::{
@@ -15,7 +21,7 @@ use crate::host::{
 impl Session {
     /// Tells the app what to ask, paints its window over the dimmed desktop
     /// and gives it the pointer. Called with the chrome, every frame.
-    pub(in crate::host) fn sheet_chrome(&mut self, ui: &egui::Ui) {
+    pub(in crate::host) fn sheet_chrome(&mut self, canvas: &Canvas) {
         if let Some(report) = &mut self.report {
             report.reporter.poll();
         }
@@ -30,45 +36,42 @@ impl Session {
         };
         if waits {
             // Their programs answer between frames, the reader's prompt too.
-            ui.ctx().request_repaint_after(Duration::from_millis(100));
+            canvas.request_repaint_after(Duration::from_millis(100));
         }
         let theme = self.ui.theme;
         let (dim, border, radius) = match shown.sheet.style {
             Style::Dialog => {
-                let tokens = mcsapi_components::Tokens::current(ui.ctx());
-                (tokens.overlay, tokens.border, tokens.card_radius())
+                let tokens = self.ui.tokens;
+                let radius = f32::from(tokens.radius) + 2.0;
+                (tokens.overlay.into(), tokens.border.into(), radius)
             }
-            Style::Card => (Color32::from_black_alpha(140), theme.border, 12.into()),
+            Style::Card => (Color32::from_black_alpha(140), theme.border, 12.0),
         };
-        let screen = ui.ctx().content_rect();
+        let screen = canvas.screen();
         let placed = self.sheet.ready().map(|picture| {
             let min = screen.center() - picture.size / 2.0;
-            let rect = Rect::from_min_size(pos2(min.x.round(), min.y.round()), picture.size);
+            let rect = Rect::from_min_size(Pos2::new(min.x.round(), min.y.round()), picture.size);
             (picture.texture, picture.window, rect)
         });
-        // A modal takes the pointer from everything under it.
-        egui::Modal::new(egui::Id::new("derisk-sheet"))
-            .backdrop_color(dim)
-            .frame(egui::Frame::NONE)
-            .show(ui.ctx(), |ui| {
-                ui.allocate_exact_size(egui::Vec2::splat(1.0), egui::Sense::click());
-                let Some((texture, _, rect)) = placed else {
-                    return;
-                };
-                let painter = ui.painter().with_clip_rect(screen);
-                let full = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
-                let picture = RectShape::filled(rect, radius, Color32::WHITE);
-                painter.add(picture.with_texture(texture, full));
-                let line = Stroke::new(1.0, border);
-                painter.rect_stroke(rect, radius, line, StrokeKind::Outside);
-            });
+        // It takes the pointer from everything under it.
+        let id = Id::new("derisk-sheet");
+        canvas.sense(id, Order::Foreground, screen);
+        let shown = motion::appear(canvas, id, 0.0, f(5), ease::OUT);
+        let painter = canvas.painter(Order::Foreground).faded(shown);
+        painter.rect_filled(screen, 0, dim);
+        if let Some((texture, _, rect)) = placed {
+            let picture = RectShape::filled(rect, radius, Color32::WHITE);
+            painter.rect(picture.with_texture(texture, Rect::WHOLE));
+            let line = Stroke::new(1.0, border);
+            painter.rect_stroke(rect, radius, line, StrokeKind::Outside);
+        }
         let Some((_, window, rect)) = placed else {
             return;
         };
         let mut pointer = if self.shell.synthetic_input() {
             Pointer::default()
         } else {
-            ui.input(Pointer::of)
+            Pointer::of(&canvas.frame())
         };
         // A tap on the on-screen keyboard is not one on what it covers.
         pointer.at = pointer.at.filter(|at| !self.osk_has(*at));
@@ -77,10 +80,10 @@ impl Session {
             rect,
             grab: false,
         };
-        let scale = ui.ctx().pixels_per_point();
+        let scale = canvas.scale();
         self.sheet.link.point(scale, placed, &pointer);
         // What Ctrl+V fetched; an agent's never gets as far as fetching.
-        if let Some(pasted) = pasted(ui) {
+        if let Some(pasted) = pasted(canvas) {
             self.sheet_input(pasted);
         }
     }

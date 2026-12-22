@@ -7,7 +7,7 @@ use derisk::{
     ui::to_rect,
 };
 use derisk_gpui::sketch::{Ground, Ink, Mark, Part};
-use mcsapi_compositor::egui::{self, Color32, Rect, Stroke, StrokeKind, vec2};
+use mcsapi_compositor::canvas::{Canvas, Color32, Order, Rect, Stroke, StrokeKind, Vec2};
 
 use super::{Layer, atlas::Atlas, part::Name};
 use crate::host::Session;
@@ -44,7 +44,7 @@ impl Session {
     }
 
     /// Paints it below the slot.
-    pub(super) fn stage_tip(&self, ui: &egui::Ui, atlas: &Atlas, tiles: &[Tile]) {
+    pub(super) fn stage_tip(&self, canvas: &Canvas, atlas: &Atlas, tiles: &[Tile]) {
         let new = |tile: &&Tile| matches!(tile.target, Target::Workspace(n) if self.stage_new(n));
         let Some(slot) = tiles.iter().find(new).map(|tile| to_rect(tile.at)) else {
             return;
@@ -52,17 +52,23 @@ impl Session {
         if self.stage.grip.held().is_some() || self.stage.grip.lifted().is_some() {
             return;
         }
-        let rested = ui.input(|input| input.pointer.time_since_last_movement());
+        let rested = canvas.frame().rested();
         let left = Layer::REST.as_secs_f32() - rested;
         if left > 0.0 {
             let left = Duration::from_secs_f32(left);
-            return ui.ctx().request_repaint_after(left);
+            return canvas.request_repaint_after(left);
         }
-        let at = slot.left_bottom() + vec2(0.0, 4.0);
-        let rect = Rect::from_min_size(at, Layer::TIP.into());
+        let at = slot.left_bottom() + Vec2::new(0.0, 4.0);
+        let rect = Rect::from_min_size(at, Vec2::new(Layer::TIP.0, Layer::TIP.1));
         let look = (6.0, Color32::WHITE);
-        let painter = ui.painter();
-        atlas.paint(painter, Name::Tip, (rect.center(), 1.0), rect.width(), look);
+        let painter = canvas.painter(Order::Background);
+        atlas.paint(
+            &painter,
+            Name::Tip,
+            (rect.center(), 1.0),
+            rect.width(),
+            look,
+        );
         let line = Stroke::new(1.0, self.ui.theme.border);
         painter.rect_stroke(rect, 6, line, StrokeKind::Inside);
     }

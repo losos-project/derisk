@@ -4,7 +4,7 @@
 //! [`WallpaperPainter`] follows the Settings app's [`Wallpaper`] and paints
 //! into the compositor's background pass. Pictures decode on a worker
 //! thread with the `image` crate (PNG, JPEG, WebP), scaled down to what the
-//! screen can show, and become one egui texture. Videos decode in an
+//! screen can show, and become one texture. Videos decode in an
 //! `ffmpeg` child process (`$DERISK_FFMPEG`, else `ffmpeg` on `PATH`) that
 //! writes raw RGBA frames already scaled and cropped to the screen; each
 //! frame replaces the texture's pixels. Linking libav or GStreamer instead
@@ -33,9 +33,8 @@ use std::{
 };
 
 use derisk_settings::{Fit, IMAGE_EXTENSIONS, Rgb, Wallpaper, WallpaperKind};
-use egui::{Color32, ColorImage, Painter, Rect, TextureHandle, TextureOptions, pos2};
 use mcsapi::Geometry;
-use mcsapi_ui::{Theme, egui};
+use mcsapi_canvas::{Canvas, Color32, Filter, Image, Mesh, Painter, Rect, TextureHandle, Theme};
 
 use crate::ui::paint_wallpaper;
 
@@ -51,6 +50,9 @@ const VIDEO_MAX_PIXELS: u32 = 1920 * 1080;
 /// at a lower scale and stretches it. 1440p RGBA at 60 fps is already about
 /// 900 MB/s through the pipe.
 const WEB_MAX_PIXELS: f32 = 2560.0 * 1440.0;
+
+/// The longest side of a picture, which every graphics card can take.
+const MAX_SIDE: u32 = 8192;
 
 /// How long slideshow pictures cross-fade.
 const FADE: Duration = Duration::from_millis(800);
@@ -219,10 +221,10 @@ pub fn video_size(screen: [u32; 2]) -> [u32; 2] {
     [even(w), even(h)]
 }
 
-type Decoded = Result<ColorImage, String>;
+type Decoded = Result<Image, String>;
 
 /// Decodes a picture on a worker thread.
-fn load_picture(path: PathBuf, fit: Fit, screen: [u32; 2], max_side: u32) -> Receiver<Decoded> {
+fn load_picture(path: PathBuf, fit: Fit, screen: [u32; 2]) -> Receiver<Decoded> {
     let (tx, rx) = sync_channel(1);
     std::thread::spawn(move || {
         let decoded = (|| {
@@ -232,7 +234,7 @@ fn load_picture(path: PathBuf, fit: Fit, screen: [u32; 2], max_side: u32) -> Rec
                 .map_err(|e| e.to_string())?
                 .decode()
                 .map_err(|e| e.to_string())?;
-            let [w, h] = decode_size(fit, [image.width(), image.height()], screen, max_side);
+            let [w, h] = decode_size(fit, [image.width(), image.height()], screen, MAX_SIDE);
             let image = if [w, h] == [image.width(), image.height()] {
                 image.into_rgba8()
             } else {
@@ -240,22 +242,37 @@ fn load_picture(path: PathBuf, fit: Fit, screen: [u32; 2], max_side: u32) -> Rec
                     .resize_exact(w, h, image::imageops::FilterType::Triangle)
                     .into_rgba8()
             };
-            Ok(ColorImage::from_rgba_unmultiplied(
-                [w as usize, h as usize],
-                image.as_raw(),
-            ))
+            Image::from_unmultiplied([w as usize, h as usize], image.into_raw())
+                .ok_or_else(|| "not all of it is there".to_owned())
         })();
         let _ = tx.send(decoded.map_err(|e: String| format!("{}: {e}", path.display())));
     });
     rx
 }
 
-/// The texture options for `fit`: tiles repeat.
-fn texture_options(fit: Fit) -> TextureOptions {
+/// How a picture is drawn for `fit`: tiles repeat.
+fn filter(fit: Fit) -> Filter {
     if fit == Fit::Tile {
-        TextureOptions::LINEAR_REPEAT
+        Filter::Tiled
     } else {
-        TextureOptions::LINEAR
+        Filter::Smooth
+    }
+}
+
+/// Shows `frame`, of `size` and premultiplied, in `texture`.
+fn show_frame(
+    texture: &mut Option<TextureHandle>,
+    canvas: &Canvas,
+    size: [usize; 2],
+    frame: Vec<u8>,
+) {
+    // Both readers read as many bytes as the size takes.
+    let Some(image) = Image::new(size, frame) else {
+        return;
+    };
+    match texture {
+        Some(texture) => texture.set(image),
+        None => *texture = Some(canvas.load_texture(image, Filter::Smooth)),
     }
 }
 
@@ -284,10 +301,7 @@ impl Picture {
         self.pending = None;
         match decoded {
             Ok(image) => {
-                let texture =
-                    painter
-                        .ctx()
-                        .load_texture("derisk-wallpaper", image, texture_options(fit));
+                let texture = painter.canvas().load_texture(image, filter(fit));
                 self.previous = self.texture.replace(texture);
                 self.shown_at = Some(Instant::now());
                 None
@@ -358,23 +372,13 @@ impl Video {
             return None;
         }
         if self.next_at.is_some_and(|at| now < at) {
-            painter.ctx().request_repaint_after(self.next_at? - now);
+            painter.canvas().request_repaint_after(self.next_at? - now);
             return None;
         }
         match self.frames.try_recv() {
             Ok(rgba) => {
                 // Decoded opaque, so premultiplying is a no-op.
-                let image = ColorImage::from_rgba_premultiplied(self.size, &rgba);
-                match &mut self.texture {
-                    Some(texture) => texture.set(image, TextureOptions::LINEAR),
-                    None => {
-                        self.texture = Some(painter.ctx().load_texture(
-                            "derisk-wallpaper-video",
-                            image,
-                            TextureOptions::LINEAR,
-                        ));
-                    }
-                }
+                show_frame(&mut self.texture, painter.canvas(), self.size, rgba);
                 // Keep a steady cadence; after a stall, restart it from now
                 // instead of rushing through the backlog.
                 let next = self.next_at.map_or(now, |at| at + interval);
@@ -416,7 +420,7 @@ struct Page {
 }
 
 impl Page {
-    fn spawn(url: &str, size: [u32; 2], scale: f32, ctx: &egui::Context) -> Result<Self, String> {
+    fn spawn(url: &str, size: [u32; 2], scale: f32, canvas: &Canvas) -> Result<Self, String> {
         let program = std::env::var_os("DERISK_DANUBE").unwrap_or_else(|| "danube".into());
         let mut child = Command::new(&program)
             .args(danube_args(url, size, scale))
@@ -431,13 +435,13 @@ impl Page {
         // One frame in flight, as for a video; Danube replaces the frames
         // nobody took yet with newer ones.
         let (tx, frames) = sync_channel(1);
-        let ctx = ctx.clone();
+        let canvas = canvas.clone();
         std::thread::spawn(move || {
             while let Ok(frame) = read_frame(&mut stdout) {
                 if tx.send(frame).is_err() {
                     return;
                 }
-                ctx.request_repaint();
+                canvas.request_repaint();
             }
         });
         let (etx, errors) = sync_channel(1);
@@ -467,17 +471,7 @@ impl Page {
         }
         match self.frames.try_recv() {
             Ok((size, rgba)) => {
-                let image = ColorImage::from_rgba_premultiplied(size, &rgba);
-                match &mut self.texture {
-                    Some(texture) => texture.set(image, TextureOptions::LINEAR),
-                    None => {
-                        self.texture = Some(painter.ctx().load_texture(
-                            "derisk-wallpaper-web",
-                            image,
-                            TextureOptions::LINEAR,
-                        ));
-                    }
-                }
+                show_frame(&mut self.texture, painter.canvas(), size, rgba);
                 None
             }
             Err(TryRecvError::Empty) => None,
@@ -585,7 +579,6 @@ impl WallpaperPainter {
 
     fn load(&mut self, painter: &Painter, screen: [u32; 2]) {
         let c = &self.config;
-        let max_side = painter.ctx().input(|i| i.max_texture_side) as u32;
         let missing = c.path.as_os_str().is_empty() || !c.path.exists();
         self.source = match c.kind {
             WallpaperKind::Default | WallpaperKind::Color | WallpaperKind::Gradient => {
@@ -593,9 +586,9 @@ impl WallpaperPainter {
             }
             WallpaperKind::Web if c.url.is_empty() => return self.fail("no address given"),
             WallpaperKind::Web => {
-                let ppp = painter.ctx().pixels_per_point();
+                let ppp = painter.canvas().scale();
                 let points = screen.map(|p| (p as f32 / ppp).round() as u32);
-                match Page::spawn(&c.url, points, ppp, painter.ctx()) {
+                match Page::spawn(&c.url, points, ppp, painter.canvas()) {
                     Ok(page) => Source::Web(page),
                     Err(e) => return self.fail(&e),
                 }
@@ -609,7 +602,7 @@ impl WallpaperPainter {
                 return self.fail(&error);
             }
             WallpaperKind::Image => Source::Picture(Picture {
-                pending: Some(load_picture(c.path.clone(), c.fit, screen, max_side)),
+                pending: Some(load_picture(c.path.clone(), c.fit, screen)),
                 ..Picture::default()
             }),
             WallpaperKind::Slideshow => {
@@ -632,7 +625,7 @@ impl WallpaperPainter {
                     index: 0,
                     next_change: Instant::now() + interval(c),
                     picture: Picture {
-                        pending: Some(load_picture(first, c.fit, screen, max_side)),
+                        pending: Some(load_picture(first, c.fit, screen)),
                         ..Picture::default()
                     },
                 }
@@ -648,7 +641,7 @@ impl WallpaperPainter {
 
     /// Paints the wallpaper over `screen`.
     pub fn paint(&mut self, painter: &Painter, screen: Rect, theme: &Theme, seen: Visibility) {
-        let ppp = painter.ctx().pixels_per_point();
+        let ppp = painter.canvas().scale();
         let pixels = [
             (screen.width() * ppp).round() as u32,
             (screen.height() * ppp).round() as u32,
@@ -685,15 +678,14 @@ impl WallpaperPainter {
                 if Instant::now() >= *next_change && picture.pending.is_none() {
                     *index = (*index + 1) % files.len();
                     *next_change = Instant::now() + interval(&c);
-                    let max_side = painter.ctx().input(|i| i.max_texture_side) as u32;
                     let next = files[order[*index]].clone();
-                    picture.pending = Some(load_picture(next, c.fit, pixels, max_side));
+                    picture.pending = Some(load_picture(next, c.fit, pixels));
                 }
                 // A picture that fails to decode is skipped, not fatal.
                 let error = picture.poll(painter, c.fit);
                 draw_picture(painter, screen, picture, &c, seen.reduce_motion, &fallback);
                 painter
-                    .ctx()
+                    .canvas()
                     .request_repaint_after(next_change.saturating_duration_since(Instant::now()));
                 if let Some(e) = error {
                     tracing::warn!("wallpaper: {e}");
@@ -708,7 +700,7 @@ impl WallpaperPainter {
                     // The page was laid out for this screen; a frame of a
                     // lowered scale stretches over it.
                     Some(texture) => {
-                        let full = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
+                        let full = Rect::WHOLE;
                         painter.image(texture.id(), screen, full, Color32::WHITE);
                     }
                     // Loading: the default instead of a black flash.
@@ -722,7 +714,7 @@ impl WallpaperPainter {
                 let error = video.advance(painter, paused);
                 match &video.texture {
                     Some(texture) => {
-                        let full = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
+                        let full = Rect::WHOLE;
                         painter.image(texture.id(), screen, full, Color32::WHITE);
                     }
                     None => fallback(painter),
@@ -763,7 +755,7 @@ fn draw_picture(
     if fading && let Some(previous) = &picture.previous {
         let (rect, uv) = placement(c.fit, previous.size(), screen);
         painter.image(previous.id(), rect, uv, Color32::WHITE);
-        painter.ctx().request_repaint();
+        painter.canvas().request_repaint();
     }
     let (rect, uv) = placement(c.fit, texture.size(), screen);
     let alpha = if fading { fade } else { 1.0 };
@@ -772,12 +764,12 @@ fn draw_picture(
 
 /// A top-to-bottom gradient.
 fn gradient(painter: &Painter, screen: Rect, top: Color32, bottom: Color32) {
-    let mut mesh = egui::Mesh::default();
-    mesh.colored_vertex(screen.left_top(), top);
+    let mut mesh = Mesh::default();
+    mesh.colored_vertex(screen.min, top);
     mesh.colored_vertex(screen.right_top(), top);
     mesh.colored_vertex(screen.left_bottom(), bottom);
-    mesh.colored_vertex(screen.right_bottom(), bottom);
+    mesh.colored_vertex(screen.max, bottom);
     mesh.add_triangle(0, 1, 2);
     mesh.add_triangle(1, 2, 3);
-    painter.add(egui::Shape::mesh(mesh));
+    painter.mesh(mesh);
 }

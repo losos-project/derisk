@@ -1,4 +1,4 @@
-//! What the palette looks like: the layout the shell's egui one had.
+//! What the palette looks like.
 
 use gpui::{
     Context, Div, FontWeight, IntoElement, ParentElement, Render, Styled, Window, div, px, relative,

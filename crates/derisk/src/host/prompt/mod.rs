@@ -15,7 +15,7 @@ use derisk_gpui::{
     overlay::Hand,
     palette::{Palette, PaletteView},
 };
-use mcsapi_compositor::{GpuiPicture, egui::Rect, smithay_gpui::Input};
+use mcsapi_compositor::{GpuiPicture, canvas::Rect, smithay_gpui::Input};
 
 use super::overlay::Link;
 

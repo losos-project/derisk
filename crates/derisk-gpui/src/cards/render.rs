@@ -1,4 +1,4 @@
-//! What a notification looks like: the layout the shell's egui cards had.
+//! What a notification looks like.
 
 use gpui::{
     ClickEvent, Context, Div, FontWeight, InteractiveElement as _, IntoElement, ParentElement,

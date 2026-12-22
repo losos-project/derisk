@@ -2,7 +2,7 @@
 //! core apps share with the shell.
 
 pub use derisk_icons::*;
-use mcsapi_ui::egui::Color32;
+use mcsapi_canvas::Color32;
 
 /// The colour a machine's windows and its row are marked with.
 #[must_use]

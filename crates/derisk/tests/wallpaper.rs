@@ -8,10 +8,10 @@ use derisk::{
     },
 };
 use derisk_settings::{Fit, Rgb, Wallpaper, WallpaperKind};
-use mcsapi_ui::egui::{Rect, pos2, vec2};
+use mcsapi_canvas::{Pos2, Rect, Vec2};
 
 fn screen() -> Rect {
-    Rect::from_min_size(pos2(0.0, 0.0), vec2(1920.0, 1080.0))
+    Rect::from_min_size(Pos2::new(0.0, 0.0), Vec2::new(1920.0, 1080.0))
 }
 
 #[test]
@@ -27,17 +27,17 @@ fn fill_crops_the_overflow_and_keeps_the_shape() {
 #[test]
 fn fit_letterboxes_center_crops_and_tile_repeats() {
     let (rect, uv) = placement(Fit::Fit, [1000, 1000], screen());
-    assert_eq!(rect.size(), vec2(1080.0, 1080.0));
+    assert_eq!(rect.size(), Vec2::new(1080.0, 1080.0));
     assert_eq!(rect.center(), screen().center());
-    assert_eq!(uv, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)));
+    assert_eq!(uv, Rect::WHOLE);
 
     let (rect, uv) = placement(Fit::Center, [3840, 500], screen());
-    assert_eq!(rect.size(), vec2(1920.0, 500.0));
+    assert_eq!(rect.size(), Vec2::new(1920.0, 500.0));
     assert!((uv.width() - 0.5).abs() < 1e-6);
 
     let (rect, uv) = placement(Fit::Tile, [480, 270], screen());
     assert_eq!(rect, screen());
-    assert_eq!(uv.max, pos2(4.0, 4.0));
+    assert_eq!(uv.max, Pos2::new(4.0, 4.0));
 }
 
 #[test]

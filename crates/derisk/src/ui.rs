@@ -1,23 +1,21 @@
-//! egui rendering of the shell surfaces.
+//! What the shell paints itself, around the windows GPUI draws.
 //!
 //! The compositor renders three passes per output:
 //!
 //! 1. [`ShellUi::paint_decorations`] below client surfaces (shadows and
 //!    borders).
 //! 2. Client surfaces, at [`crate::shell::WindowPlacement::client`].
-//! 3. [`ShellUi::show`] above them: top bar with global menu and tray, snap
-//!    preview and Snap Assist, the overview with widgets, the command
-//!    palette, and the startup animation.
+//! 3. [`ShellUi::show`] above them: the focus ring, the snap preview and what
+//!    is under the top bar; and [`ShellUi::show_last`] above all of the chrome:
+//!    the startup animation, the dimmed screen and the screen shutting.
 //!
-//! Logical compositor pixels map 1:1 to egui points; set
-//! `pixels_per_point` to the output scale.
+//! The canvas counts in logical compositor pixels.
 
-use egui::{
-    Align2, Color32, FontId, Id, Order, Painter, Pos2, Rect, Stroke, StrokeKind, Ui, pos2, vec2,
-};
 use mcsapi::{Geometry, WindowId};
-use mcsapi_components::Tokens;
-use mcsapi_ui::{Theme, egui};
+use mcsapi_canvas::{
+    Canvas, Color32, Mesh, Order, Painter, Pos2, Rect, Shadow, Stroke, StrokeKind, Theme, Vec2,
+};
+use mcsapi_theme::Tokens;
 
 use crate::{
     animation::{DOT, MotionClock, StartupAnimation, StartupFrame, arc, ease, f},
@@ -28,12 +26,24 @@ use crate::{
     tutorial::Target,
 };
 
-/// Converts a logical geometry to an egui rectangle.
+/// Converts a logical geometry to a rectangle.
 pub fn to_rect(g: Geometry) -> Rect {
     Rect::from_min_size(
-        pos2(g.loc.x as f32, g.loc.y as f32),
-        vec2(g.size.w as f32, g.size.h as f32),
+        Pos2::new(g.loc.x as f32, g.loc.y as f32),
+        Vec2::new(g.size.w as f32, g.size.h as f32),
     )
+}
+
+/// What of `whole` is around `hole`: above it, below it and beside it.
+pub fn around(whole: Rect, hole: Rect) -> impl Iterator<Item = Rect> {
+    let (min, max) = (whole.min, whole.max);
+    let sides = [
+        Rect::from_min_max(min, Pos2::new(max.x, hole.top())),
+        Rect::from_min_max(Pos2::new(min.x, hole.bottom()), max),
+        Rect::from_min_max(Pos2::new(min.x, hole.top()), hole.left_bottom()),
+        Rect::from_min_max(hole.right_top(), Pos2::new(max.x, hole.bottom())),
+    ];
+    sides.into_iter().filter(Rect::is_positive)
 }
 
 /// Width of the accent ring around the focused window, in logical pixels.
@@ -52,7 +62,7 @@ pub struct ShellUi {
     /// Shared colors (from mcsapi).
     pub theme: Theme,
     /// The theme's component tokens, radius and destructive colour
-    /// included, for what the chrome draws with mcsapi's components.
+    /// included, for the edges of the windows GPUI draws.
     pub tokens: Tokens,
     /// The startup animation.
     pub startup: StartupAnimation,
@@ -90,6 +100,8 @@ pub struct ShellUi {
     /// Where the notification cards were drawn last frame, for the host to
     /// give them the pointer.
     notification_rects: Vec<Rect>,
+    /// How dark the screen of an idle session is by now, 0 to 1.
+    dim: f32,
 }
 
 impl ShellUi {
@@ -98,7 +110,7 @@ impl ShellUi {
     pub fn new(shell: &Shell, reduced_motion: bool) -> Self {
         Self {
             theme: Theme::default(),
-            tokens: Tokens::default(),
+            tokens: mcsapi_theme::Theme::dark().tokens(),
             startup: StartupAnimation {
                 reduced_motion,
                 bar_height: shell.profile().top_bar as f32,
@@ -126,6 +138,7 @@ impl ShellUi {
                 f64::NEG_INFINITY,
             ),
             notification_rects: Vec::new(),
+            dim: 0.0,
         }
     }
 
@@ -202,15 +215,12 @@ impl ShellUi {
         // A soft shadow separates overlapping windows. Client surfaces are
         // drawn square, so the shadow is too.
         if shell.look().shadows {
-            painter.add(
-                egui::epaint::Shadow {
-                    offset: [0, 6],
-                    blur: if p.focused { 28 } else { 16 },
-                    spread: 0,
-                    color: Color32::from_black_alpha(if p.focused { 150 } else { 90 }),
-                }
-                .as_shape(frame, 0),
-            );
+            let shadow = Shadow {
+                offset: Vec2::new(0.0, 6.0),
+                blur: if p.focused { 28.0 } else { 16.0 },
+                color: Color32::from_black_alpha(if p.focused { 150 } else { 90 }),
+            };
+            painter.rect(shadow.as_shape(frame, 0));
         }
         // A window from a virtual machine wears its machine's label all the
         // way round, as Qubes draws it, so where a window came from shows
@@ -242,22 +252,18 @@ impl ShellUi {
     /// When focus moves to another window its ring traces itself in, as
     /// the film's does: clockwise from the top-left corner, 40 frames,
     /// expo-out.
-    fn focus_ring(&mut self, ui: &Ui, shell: &Shell) {
+    fn focus_ring(&mut self, canvas: &Canvas, shell: &Shell) {
         let Some(p) = ringed(shell) else {
             return;
         };
-        let ctx = ui.ctx();
         if self.ring.0 != Some(p.window) {
-            self.ring = (Some(p.window), motion::now(ctx));
+            self.ring = (Some(p.window), motion::now(canvas));
         }
-        let traced = motion::since(ctx, self.ring.1, f(40), ease::OUT);
+        let traced = motion::since(canvas, self.ring.1, f(40), ease::OUT);
         if traced <= 0.0 {
             return;
         }
-        let painter = ctx.layer_painter(egui::LayerId::new(
-            Order::Background,
-            Id::new("derisk-focus-ring"),
-        ));
+        let painter = canvas.painter(Order::Background);
         // A machine's window is ringed in its label, not the accent: the
         // ring is the part of the frame left showing around the surface.
         let colour = shell
@@ -269,7 +275,7 @@ impl ShellUi {
             // ring is drawn.
             let half = FOCUS_RING / 2.0;
             let line = motion::outline(to_rect(p.frame).expand(half), 0.0, traced);
-            painter.add(egui::Shape::line(line, stroke));
+            painter.line(line, stroke);
             return;
         }
         // Square, like the surface it rings.
@@ -313,7 +319,7 @@ impl ShellUi {
     /// palette was, flies along an arc to the window's top-left corner
     /// (24 to 90 frames after the fold began, settling at rest), and the
     /// window's ring traces in from there (see [`ShellUi::focus_ring`]).
-    fn relay(&mut self, ui: &Ui, shell: &Shell) {
+    fn relay(&mut self, canvas: &Canvas, shell: &Shell) {
         let Some((at, from)) = self.relay else {
             return;
         };
@@ -321,57 +327,56 @@ impl ShellUi {
             self.relay = None;
             return;
         };
-        let ctx = ui.ctx();
         let arrives = at + f64::from(f(90));
         // The ring waits for the dot.
         self.ring = (Some(p.window), arrives);
-        let flown = motion::since(ctx, at + f64::from(f(24)), f(66), ease::REST);
-        if !motion::enabled(ctx) || motion::now(ctx) >= arrives {
+        let flown = motion::since(canvas, at + f64::from(f(24)), f(66), ease::REST);
+        if !motion::enabled(canvas) || motion::now(canvas) >= arrives {
             self.relay = None;
             return;
         }
-        let corner = to_rect(p.frame).min + vec2(2.0, 2.0);
+        let corner = to_rect(p.frame).min + Vec2::new(2.0, 2.0);
         let (x, y) = arc((from.x, from.y), (corner.x, corner.y), flown, 0.16);
-        ctx.layer_painter(egui::LayerId::new(
-            Order::Foreground,
-            Id::new("derisk-relay"),
-        ))
-        .circle_filled(pos2(x, y), DOT / 2.0, self.theme.accent);
+        canvas.painter(Order::Foreground).circle_filled(
+            Pos2::new(x, y),
+            DOT / 2.0,
+            self.theme.accent,
+        );
     }
 
     /// Starts a frame: takes the look and the theme in, and forgets the last
     /// frame's blurs. Before anything of the chrome is painted.
-    pub fn begin(&mut self, ctx: &egui::Context, shell: &Shell) {
+    pub fn begin(&mut self, canvas: &Canvas, shell: &Shell) {
         self.look = shell.look();
         self.blurs.clear();
-        // mcsapi's components, and the edges of the windows GPUI draws, read
-        // their colours from the context.
-        self.tokens.install(ctx);
         self.startup.reduced_motion = self.reduced_motion || !self.look.animate;
-        motion::set_enabled(ctx, !self.startup.reduced_motion);
-        motion::set_speed(ctx, self.motion_speed);
+        motion::set_enabled(canvas, !self.startup.reduced_motion);
+        motion::set_speed(canvas, self.motion_speed);
     }
 
-    /// Shows the chrome above client surfaces.
+    /// Shows what is under the rest of the chrome, above client surfaces.
     ///
     /// `elapsed_ms` is time since the session started (drives the startup
-    /// animation). Pass the root `Ui` from `Context::run_ui`.
-    pub fn show(&mut self, ui: &mut Ui, shell: &Shell, elapsed_ms: u32) {
+    /// animation).
+    pub fn show(&mut self, canvas: &Canvas, shell: &Shell, elapsed_ms: u32) {
         self.startup_clock.set_speed(self.motion_speed);
         self.startup_ms = self.startup_clock.at(f64::from(elapsed_ms)) as u32;
         let frame = self.startup_frame(self.startup_ms);
         self.palette.follow(shell);
-        self.relay(ui, shell);
+        self.relay(canvas, shell);
         if !shell.overview_visible() {
-            self.focus_ring(ui, shell);
+            self.focus_ring(canvas, shell);
         }
-        self.drag_preview(ui, shell);
-        self.top_bar(ui, shell, &frame);
+        self.drag_preview(canvas, shell);
+        self.top_bar(canvas, shell, &frame);
+    }
+
+    /// Shows what is over the rest of the chrome: the startup animation, the
+    /// dimmed screen of a session nobody uses, and the screen shutting.
+    pub fn show_last(&mut self, canvas: &Canvas, shell: &Shell) {
+        let frame = self.startup_frame(self.startup_ms);
         if !frame.done {
-            let painter = ui.ctx().layer_painter(egui::LayerId::new(
-                Order::Foreground,
-                Id::new("derisk-startup"),
-            ));
+            let painter = canvas.painter(Order::Foreground);
             paint_startup(
                 &painter,
                 to_rect(shell.output()),
@@ -379,23 +384,27 @@ impl ShellUi {
                 &self.theme,
                 self.search_rect,
             );
-            ui.ctx().request_repaint();
+            canvas.request_repaint();
         }
-        // Nobody used the session for a while: fade the screen, over the
-        // chrome as well, until the next key or pointer movement.
-        let dim = ui
-            .ctx()
-            .animate_bool_with_time(Id::new("derisk-idle-dim"), shell.dimmed, 1.0);
-        if dim > 0.0 {
-            ui.ctx()
-                .layer_painter(egui::LayerId::new(Order::Debug, Id::new("derisk-idle-dim")))
-                .rect_filled(
-                    to_rect(shell.output()),
-                    0,
-                    Color32::from_black_alpha((dim * 170.0) as u8),
-                );
+        self.dim(canvas, shell);
+        self.shutter(canvas, shell);
+    }
+
+    /// Fades the screen when nobody used the session for a while, over a
+    /// second and over the chrome as well, until the next key or pointer
+    /// movement.
+    fn dim(&mut self, canvas: &Canvas, shell: &Shell) {
+        let target = if shell.dimmed { 1.0 } else { 0.0 };
+        if self.dim != target {
+            let step = canvas.frame().step;
+            self.dim += (target - self.dim).clamp(-step, step);
+            canvas.request_repaint();
         }
-        self.shutter(ui, shell);
+        if self.dim > 0.0 {
+            let black = Color32::from_black_alpha((self.dim * 170.0) as u8);
+            let screen = to_rect(shell.output());
+            canvas.painter(Order::Top).rect_filled(screen, 0, black);
+        }
     }
 
     /// Shuts the screen into the boot screen's line, as the film's phone
@@ -420,56 +429,41 @@ impl ShellUi {
     /// frames, expo-in) as what it showed fades (the first 13), turning to
     /// the accent once it is nearly a bar; from the 10th frame the bar
     /// narrows to 300 pixels (16 frames).
-    fn shutter(&mut self, ui: &Ui, shell: &Shell) {
+    fn shutter(&mut self, canvas: &Canvas, shell: &Shell) {
         let Some(started) = self.shutting else {
             return;
         };
-        let ctx = ui.ctx();
-        let at = started.unwrap_or_else(|| motion::now(ctx));
+        let at = started.unwrap_or_else(|| motion::now(canvas));
         self.shutting = Some(Some(at));
-        let pressed = motion::since(ctx, at, f(16), ease::IN);
-        let faded = motion::since(ctx, at, f(16) * 0.8, ease::SMOOTH);
-        let narrowed = motion::since(ctx, at + f64::from(f(10)), f(16), ease::SMOOTH);
+        let pressed = motion::since(canvas, at, f(16), ease::IN);
+        let faded = motion::since(canvas, at, f(16) * 0.8, ease::SMOOTH);
+        let narrowed = motion::since(canvas, at + f64::from(f(10)), f(16), ease::SMOOTH);
         self.shut = narrowed >= 1.0;
         let screen = to_rect(shell.output());
         let bar = Rect::from_center_size(
             screen.center(),
-            vec2(
+            Vec2::new(
                 screen.width() + (300.0 - screen.width()) * narrowed,
                 screen.height() + (SHUT_LINE - screen.height()) * pressed,
             ),
         );
-        let painter =
-            ctx.layer_painter(egui::LayerId::new(Order::Debug, Id::new("derisk-shutter")));
+        let painter = canvas.painter(Order::Top);
         let ground = self.theme.background;
-        for side in [
-            Rect::from_min_max(screen.min, pos2(screen.max.x, bar.top())),
-            Rect::from_min_max(pos2(screen.min.x, bar.bottom()), screen.max),
-            Rect::from_min_max(
-                pos2(screen.min.x, bar.top()),
-                pos2(bar.left(), bar.bottom()),
-            ),
-            Rect::from_min_max(
-                pos2(bar.right(), bar.top()),
-                pos2(screen.max.x, bar.bottom()),
-            ),
-        ] {
-            if side.is_positive() {
-                painter.rect_filled(side, 0, ground);
-            }
+        for side in around(screen, bar) {
+            painter.rect_filled(side, 0, ground);
         }
         let teal = ((pressed - 0.7) / 0.3).clamp(0.0, 1.0);
         let fill = self.theme.surface.lerp_to_gamma(self.theme.accent, teal);
         painter.rect_filled(bar, SHUT_LINE / 2.0 * pressed, fill.gamma_multiply(faded));
     }
 
-    fn drag_preview(&self, ui: &Ui, shell: &Shell) {
+    fn drag_preview(&self, canvas: &Canvas, shell: &Shell) {
         let preview = match shell.drag_target() {
             Some(DropTarget::Snap { preview, .. } | DropTarget::Tile { preview, .. }) => preview,
             _ => return,
         };
         let r = to_rect(preview);
-        let painter = ui.painter();
+        let painter = canvas.painter(Order::Background);
         painter.rect_filled(r, 12, self.theme.accent.gamma_multiply(0.18));
         painter.rect_stroke(
             r,
@@ -518,24 +512,23 @@ fn ringed(shell: &Shell) -> Option<WindowPlacement> {
 pub fn paint_wallpaper(painter: &Painter, screen: Rect, theme: &Theme) {
     let top = Color32::from_rgb(17, 24, 39);
     let bottom = Color32::from_rgb(30, 27, 75);
-    let mut mesh = egui::Mesh::default();
-    mesh.colored_vertex(screen.left_top(), top);
+    let mut mesh = Mesh::default();
+    mesh.colored_vertex(screen.min, top);
     mesh.colored_vertex(screen.right_top(), top);
     mesh.colored_vertex(screen.left_bottom(), bottom);
-    mesh.colored_vertex(screen.right_bottom(), bottom);
+    mesh.colored_vertex(screen.max, bottom);
     mesh.add_triangle(0, 1, 2);
     mesh.add_triangle(1, 2, 3);
-    painter.add(egui::Shape::mesh(mesh));
-    painter.add(egui::Shape::mesh(glow_mesh(screen, theme.accent)));
-    let mark = screen.right_bottom() - vec2(64.0, 56.0);
+    painter.mesh(mesh);
+    painter.mesh(glow_mesh(screen, theme.accent));
+    let mark = screen.max - Vec2::new(64.0, 56.0);
     painter.circle_filled(mark, 18.0, theme.accent.gamma_multiply(0.35));
-    painter.text(
-        mark,
-        Align2::CENTER_CENTER,
-        "d",
-        FontId::proportional(22.0),
-        theme.background.gamma_multiply(0.9),
-    );
+    // The mark's d: its bowl, and its stem on the right.
+    let ink = Stroke::new(1.5, theme.background.gamma_multiply(0.9));
+    painter.circle_stroke(mark + Vec2::new(-0.5, 3.0), 4.0, ink);
+    let stem = mark + Vec2::new(4.5, 0.0);
+    let half = Vec2::new(0.0, 8.0);
+    painter.line(vec![stem - half, stem + half], ink);
 }
 
 /// The wallpaper's glow: twelve faint accent circles, each smaller than the
@@ -544,10 +537,10 @@ pub fn paint_wallpaper(painter: &Painter, screen: Rect, theme: &Theme) {
 /// than everything else on an idle desktop together, so it is one mesh of
 /// rings instead, each ring the colour those circles stacked to there, and
 /// every pixel is drawn once.
-fn glow_mesh(screen: Rect, accent: Color32) -> egui::Mesh {
+fn glow_mesh(screen: Rect, accent: Color32) -> Mesh {
     const CIRCLES: usize = 12;
     const SEGMENTS: usize = 128;
-    let glow = screen.center() + vec2(screen.width() * 0.22, screen.height() * 0.18);
+    let glow = screen.center() + Vec2::new(screen.width() * 0.22, screen.height() * 0.18);
     let radius = |i: usize| screen.height() * (0.55 - i as f32 * 0.04);
     let layer = accent.gamma_multiply(0.012);
     let alpha = f32::from(layer.a()) / 255.0;
@@ -566,9 +559,9 @@ fn glow_mesh(screen: Rect, accent: Color32) -> egui::Mesh {
     };
     let point = |r: f32, k: usize| {
         let t = k as f32 / SEGMENTS as f32 * std::f32::consts::TAU;
-        glow + vec2(t.cos(), t.sin()) * r
+        glow + Vec2::new(t.cos(), t.sin()) * r
     };
-    let mut mesh = egui::Mesh::default();
+    let mut mesh = Mesh::default();
     for i in 0..CIRCLES {
         let color = stacked(i + 1);
         let outer = radius(i);
@@ -638,7 +631,7 @@ pub fn paint_startup(
         let points: Vec<Pos2> = (0..=steps)
             .map(|i| {
                 let a = -std::f32::consts::FRAC_PI_2 + sweep * i as f32 / steps as f32;
-                center + vec2(a.cos(), a.sin()) * RING_RADIUS
+                center + Vec2::new(a.cos(), a.sin()) * RING_RADIUS
             })
             .collect();
         painter.line(points, Stroke::new(RING_WIDTH, theme.accent));
@@ -662,10 +655,10 @@ pub fn paint_startup(
             -0.18,
         );
         // Landed, it opens into the field's focus outline as it fades.
-        let to = field.map_or(vec2(DOT, DOT), |f| f.size() + vec2(6.0, 6.0));
-        let size = vec2(DOT, DOT) + (to - vec2(DOT, DOT)) * frame.open;
+        let to = field.map_or(Vec2::new(DOT, DOT), |f| f.size() + Vec2::new(6.0, 6.0));
+        let size = Vec2::new(DOT, DOT) + (to - Vec2::new(DOT, DOT)) * frame.open;
         painter.rect_filled(
-            Rect::from_center_size(pos2(x, y), size * frame.dot_scale),
+            Rect::from_center_size(Pos2::new(x, y), size * frame.dot_scale),
             DOT,
             theme.accent.gamma_multiply(1.0 - frame.open),
         );

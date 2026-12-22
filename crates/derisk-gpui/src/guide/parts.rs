@@ -12,7 +12,7 @@ use crate::{bar::look::Look, frame::Frame, login::LoginLook};
 pub(super) struct Parts;
 
 impl Parts {
-    /// The room egui left between two widgets.
+    /// Between any two things.
     pub(super) const GAP: f32 = 3.0;
 
     /// The window's root, with the card's fill.

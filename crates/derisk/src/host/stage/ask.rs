@@ -10,7 +10,7 @@ use derisk_gpui::{
     sketch::{Ground, Ink, Mark, Part, Sketch},
 };
 use mcsapi::{Geometry, WindowId};
-use mcsapi_compositor::egui::Vec2;
+use mcsapi_compositor::canvas::Vec2;
 
 use super::{
     Layer,
@@ -95,7 +95,7 @@ impl Session {
             Ground::Surface
         };
         let label = self.stage_label(window);
-        Card::new((size.x, size.y)).part(Name::Card(window), label, ground)
+        Card::new(size).part(Name::Card(window), label, ground)
     }
 
     /// The workspace in miniature: each window where it really is, with its

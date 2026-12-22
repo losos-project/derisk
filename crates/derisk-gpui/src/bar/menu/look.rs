@@ -1,5 +1,4 @@
-//! What a menu is drawn with: egui's default popup colours for the theme's
-//! scheme, which the shell's own menus used.
+//! What a menu is drawn with: plain popup colours for the theme's scheme.
 
 use gpui::{App, Hsla, Rgba};
 use mcsapi_theme::Scheme;

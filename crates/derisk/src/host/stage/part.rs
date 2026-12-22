@@ -5,6 +5,7 @@ use derisk_gpui::{
     sketch::{Ground, Ink, Mark, Part},
 };
 use mcsapi::WindowId;
+use mcsapi_compositor::canvas::Vec2;
 
 /// Names a picture in the window's title.
 #[derive(Clone, Copy, Debug)]
@@ -53,10 +54,14 @@ impl Card {
     /// Room around the words, for what hangs below a line.
     const ROOM: f32 = 6.0;
 
-    pub(super) fn new((width, height): (f32, f32)) -> Self {
-        let icon = (height * 0.3).clamp(16.0, 48.0);
+    pub(super) fn new(card: Vec2) -> Self {
+        let icon = (card.y * 0.3).clamp(16.0, 48.0);
         let name = (icon * 0.4).clamp(12.0, 18.0);
-        Self { icon, name, width }
+        Self {
+            icon,
+            name,
+            width: card.x,
+        }
     }
 
     /// How large the picture of it is, in the middle of the card.

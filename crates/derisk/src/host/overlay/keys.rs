@@ -2,7 +2,8 @@
 
 use derisk::keyboard::Output;
 use mcsapi_compositor::{
-    KeyInput, Keysym, Modifiers, egui,
+    KeyInput, Keysym, Modifiers,
+    canvas::{Canvas, Event},
     smithay_gpui::{Input, Modifier, Mods},
 };
 
@@ -88,13 +89,12 @@ impl Key<'_> {
 }
 
 /// What Ctrl+V fetched for the chrome this frame.
-pub(in crate::host) fn pasted(ui: &egui::Ui) -> Option<Input> {
-    ui.input(|input| {
-        let text = input.events.iter().filter_map(|event| match event {
-            egui::Event::Paste(text) => Some(text.as_str()),
-            _ => None,
-        });
-        let text: String = text.collect();
-        (!text.is_empty()).then_some(Input::Text(text))
-    })
+pub(in crate::host) fn pasted(canvas: &Canvas) -> Option<Input> {
+    let frame = canvas.frame();
+    let text = frame.input.events.iter().filter_map(|event| match event {
+        Event::Pasted(text) => Some(text.as_str()),
+        _ => None,
+    });
+    let text: String = text.collect();
+    (!text.is_empty()).then_some(Input::Text(text))
 }

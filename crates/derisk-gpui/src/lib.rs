@@ -42,7 +42,11 @@ pub mod bar;
 #[cfg(feature = "gpui")]
 pub mod calculator;
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
+pub mod caption;
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub mod cards;
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
+pub mod cover;
 #[cfg(feature = "gpui")]
 pub mod editor;
 #[cfg(feature = "gpui")]
@@ -54,8 +58,6 @@ pub mod glyph;
 // The greeter, the lock screen, the installer and the first-boot setup talk to
 // the system (a Unix socket, PAM, the disks), so they are not part of the
 // browser demo.
-#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
-pub mod cover;
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub mod greeter;
 pub mod guide;

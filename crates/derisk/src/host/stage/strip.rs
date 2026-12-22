@@ -4,7 +4,7 @@ use derisk::{
     animation::{ease, f},
     motion,
 };
-use mcsapi_compositor::egui::{self, Color32, Painter, Rect, Stroke, StrokeKind};
+use mcsapi_compositor::canvas::{Canvas, Color32, Order, Painter, Rect, Stroke, StrokeKind};
 
 use super::{atlas::Atlas, part::Name};
 use crate::host::Session;
@@ -13,7 +13,7 @@ impl Session {
     /// Paints workspace `n`, or the slot that opens it, at `rect`.
     pub(super) fn stage_cell(
         &self,
-        ui: &egui::Ui,
+        canvas: &Canvas,
         painter: &Painter,
         atlas: &Atlas,
         n: u64,
@@ -32,7 +32,7 @@ impl Session {
         let at = (rect.center(), 1.0);
         atlas.paint(painter, Name::Workspace(n), at, rect.width(), whole);
         if n == self.shell.active_workspace() {
-            return self.stage_outline(ui, rect);
+            return self.stage_outline(canvas, rect);
         }
         let line = if hot {
             Stroke::new(2.0, theme.accent)
@@ -44,14 +44,14 @@ impl Session {
 
     /// The current workspace's outline, which the top bar's search button
     /// folds into.
-    fn stage_outline(&self, ui: &egui::Ui, rect: Rect) {
+    fn stage_outline(&self, canvas: &Canvas, rect: Rect) {
         let since = self.stage.cascade.map_or(0.0, |cascade| cascade.since);
-        let folded = motion::since(ui.ctx(), since, f(30), ease::OUT);
+        let folded = motion::since(canvas, since, f(30), ease::OUT);
         let search = self.ui.search_rect();
         let (from, radius) = search.map_or((rect, 10.0), |s| (s, s.height() / 2.0));
         let wide = 5.0 / 3.5;
         let width = 2.0 * (wide + (1.0 - wide) * folded);
-        ui.painter().rect_stroke(
+        canvas.painter(Order::Background).rect_stroke(
             motion::lerp_rect(from, rect, folded),
             radius + (10.0 - radius) * folded,
             Stroke::new(width, self.ui.theme.accent),

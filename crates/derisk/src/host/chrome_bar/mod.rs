@@ -20,7 +20,7 @@ use derisk_gpui::{
 };
 use mcsapi_compositor::{
     GpuiApp, Remote,
-    egui::{self, pos2, vec2},
+    canvas::{Pos2, TextureId, Vec2},
     smithay_gpui::{Handle, WindowId},
 };
 
@@ -34,7 +34,7 @@ pub(super) struct Layer {
     feed: Arc<Feed>,
     handle: Option<Handle>,
     placed: Vec<Placed>,
-    textures: Vec<(WindowId, egui::TextureId)>,
+    textures: Vec<(WindowId, TextureId)>,
     router: Router,
     /// The output width, bar height and scale the bar was last told to draw at.
     sized: Option<(i32, i32, u32)>,
@@ -79,7 +79,7 @@ impl Session {
 
     /// Whether the pointer at `at` belongs to the GPUI bar.
     pub(super) fn bar_wants_pointer(&self, (x, y): (i32, i32)) -> bool {
-        let at = pos2(x as f32, y as f32);
+        let at = Pos2::new(x as f32, y as f32);
         self.bar.router.owns(&self.bar.placed, at)
     }
 
@@ -88,8 +88,8 @@ impl Session {
         let press = match press {
             // The bar knows where in itself it was dragged.
             Press::Title { drag, x, y } => {
-                let at = self.ui.bar_rect().map_or(vec2(0.0, 0.0), |bar| {
-                    vec2(bar.left().round(), bar.top().round())
+                let at = self.ui.bar_rect().map_or(Vec2::ZERO, |bar| {
+                    Vec2::new(bar.left().round(), bar.top().round())
                 });
                 let (x, y) = (x + at.x as i32, y + at.y as i32);
                 Press::Title { drag, x, y }

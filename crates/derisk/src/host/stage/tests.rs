@@ -3,7 +3,7 @@
 use derisk::action::Action;
 use mcsapi_compositor::{
     KeyInput, KeyRoute, Keysym, Modifiers, Shell as _, WindowPictures,
-    egui::{self, Event, PointerButton, Pos2, Shape, TextureId, epaint::ClippedShape, vec2},
+    canvas::{Button, Canvas, Clipped, Event, Input, Pos2, Shape, TextureId, Vec2},
 };
 
 use super::*;
@@ -12,13 +12,14 @@ use crate::host::Options;
 /// A session without a compositor, and what it paints with.
 struct Desk {
     session: Session,
-    ctx: egui::Context,
+    canvas: Canvas,
+    /// What the compositor drew the windows to.
+    windows: TextureId,
     secs: f64,
 }
 
 impl Desk {
     const SIZE: (i32, i32) = (1920, 1080);
-    const PICTURES: TextureId = TextureId::User(7);
 
     /// Its overview open over two windows.
     fn new(reduced_motion: bool) -> Self {
@@ -29,10 +30,10 @@ impl Desk {
         });
         session.map_window("files", "Files");
         session.map_window("editor", "Untitled");
-        let ctx = egui::Context::default();
         let mut desk = Self {
             session,
-            ctx,
+            canvas: Canvas::default(),
+            windows: TextureId::unique(),
             secs: 9.0,
         };
         desk.frame(0.0, vec![]);
@@ -46,41 +47,44 @@ impl Desk {
     }
 
     /// Draws a frame `after` the last one.
-    fn frame(&mut self, after: f64, events: Vec<Event>) -> Vec<ClippedShape> {
+    fn frame(&mut self, after: f64, events: Vec<Event>) -> Vec<Clipped<Shape>> {
         self.secs += after;
-        let size = vec2(Self::SIZE.0 as f32, Self::SIZE.1 as f32);
+        let size = Vec2::new(Self::SIZE.0 as f32, Self::SIZE.1 as f32);
         self.session.window_pictures(Some(WindowPictures {
-            texture: Self::PICTURES,
+            texture: self.windows,
             size,
         }));
-        let input = egui::RawInput {
-            screen_rect: Some(egui::Rect::from_min_size(Pos2::ZERO, size)),
-            time: Some(self.secs),
+        let input = Input {
+            screen: Rect::from_min_size(Pos2::ZERO, size),
+            time: self.secs,
             events,
-            ..egui::RawInput::default()
+            ..Input::default()
         };
         let session = &mut self.session;
         let ms = (self.secs * 1000.0) as u32;
-        let mut out = self.ctx.run_ui(input, |ui| session.chrome(ui, ms));
-        out.textures_delta.clear();
-        out.shapes
+        let chrome = |canvas: &Canvas| session.chrome(canvas, ms);
+        self.canvas.run(input, chrome).shapes
     }
 
     /// The cards that show what their window holds.
-    fn pictures(shapes: &[ClippedShape]) -> Vec<Rect> {
-        let cards = shapes.iter().filter_map(|clipped| match &clipped.shape {
-            Shape::Rect(shape) if shape.fill_texture_id() == Self::PICTURES => Some(shape.rect),
+    fn pictures(&mut self, after: f64) -> Vec<Rect> {
+        let shapes = self.frame(after, vec![]);
+        let cards = shapes.iter().filter_map(|clipped| match &clipped.what {
+            Shape::Rect(shape) => {
+                let (texture, _) = shape.picture?;
+                (texture == self.windows).then_some(shape.rect)
+            }
             _ => None,
         });
         cards.collect()
     }
 
-    fn button(pos: Pos2, button: PointerButton, pressed: bool) -> Event {
-        Event::PointerButton {
-            pos,
+    fn button(at: Pos2, button: Button, pressed: bool) -> Event {
+        Event::Button {
+            at,
             button,
             pressed,
-            modifiers: egui::Modifiers::NONE,
+            time_ms: 0,
         }
     }
 
@@ -94,10 +98,10 @@ impl Desk {
 #[test]
 fn cards_show_what_windows_hold_unless_they_are_minimized() {
     let mut desk = Desk::new(true);
-    assert_eq!(Desk::pictures(&desk.frame(0.1, vec![])).len(), 2);
+    assert_eq!(desk.pictures(0.1).len(), 2);
     let minimize = Action::Minimize { window: None };
     desk.session.dispatch(vec![minimize]);
-    assert_eq!(Desk::pictures(&desk.frame(0.1, vec![])).len(), 1);
+    assert_eq!(desk.pictures(0.1).len(), 1);
 }
 
 #[test]
@@ -114,13 +118,13 @@ fn the_desktop_behind_is_blurred_unless_that_is_off() {
 fn a_card_rises_in_and_a_picked_one_grows_into_its_window() {
     let mut desk = Desk::new(false);
     desk.frame(0.1, vec![]);
-    let rising = Desk::pictures(&desk.frame(0.5, vec![]))[0];
-    let placed = Desk::pictures(&desk.frame(1.5, vec![]))[0];
-    assert!(rising.top() > placed.top(), "{rising} {placed}");
+    let rising = desk.pictures(0.5)[0];
+    let placed = desk.pictures(1.5)[0];
+    assert!(rising.top() > placed.top(), "{rising:?} {placed:?}");
 
     let at = placed.center();
-    desk.frame(0.1, vec![Event::PointerMoved(at)]);
-    let button = PointerButton::Primary;
+    desk.frame(0.1, vec![Event::Moved(at)]);
+    let button = Button::Left;
     desk.frame(0.02, vec![Desk::button(at, button, true)]);
     desk.frame(0.02, vec![Desk::button(at, button, false)]);
     assert!(!desk.session.shell.overview_visible());
@@ -139,10 +143,10 @@ fn a_right_click_on_the_way_does_not_drop_a_window() {
     let middle = |index: usize| derisk::ui::to_rect(tiles[index].at).center();
     // Workspace 1, "+", then the windows.
     let (plus, window) = (middle(1), middle(2));
-    let (left, right) = (PointerButton::Primary, PointerButton::Secondary);
-    desk.frame(0.02, vec![Event::PointerMoved(window)]);
+    let (left, right) = (Button::Left, Button::Right);
+    desk.frame(0.02, vec![Event::Moved(window)]);
     desk.frame(0.02, vec![Desk::button(window, left, true)]);
-    desk.frame(0.02, vec![Event::PointerMoved(plus)]);
+    desk.frame(0.02, vec![Event::Moved(plus)]);
     let clicked = [true, false].map(|pressed| Desk::button(plus, right, pressed));
     desk.frame(0.02, clicked.to_vec());
     assert_eq!(desk.session.shell.workspaces().len(), 1);
@@ -157,14 +161,11 @@ fn a_pointer_faster_than_the_frames_still_takes_the_window_it_pressed() {
     let tiles = Tile::overview(&desk.session.shell);
     let middle = |index: usize| derisk::ui::to_rect(tiles[index].at).center();
     let (plus, window) = (middle(1), middle(2));
-    desk.frame(0.02, vec![Event::PointerMoved(window)]);
-    let press = Desk::button(window, PointerButton::Primary, true);
-    desk.frame(0.02, vec![press, Event::PointerMoved(plus)]);
+    desk.frame(0.02, vec![Event::Moved(window)]);
+    let press = Desk::button(window, Button::Left, true);
+    desk.frame(0.02, vec![press, Event::Moved(plus)]);
     assert!(desk.session.stage.grip.lifted().is_some());
-    desk.frame(
-        0.02,
-        vec![Desk::button(plus, PointerButton::Primary, false)],
-    );
+    desk.frame(0.02, vec![Desk::button(plus, Button::Left, false)]);
     assert_eq!(desk.session.shell.workspaces().len(), 2);
 }
 

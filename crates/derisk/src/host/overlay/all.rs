@@ -18,6 +18,7 @@ impl Session {
             self.stage.link.app(|_, ()| {}),
             self.sheet.link.app(Self::sheet_reply),
             self.cover.link.app(Self::cover_reply),
+            self.caption.link.app(|_, ()| {}),
         ]
     }
 
@@ -42,5 +43,6 @@ impl Session {
         self.osk.link.keep(pictures);
         self.board.link.keep(pictures);
         self.stage.link.keep(pictures);
+        self.caption.link.keep(pictures);
     }
 }

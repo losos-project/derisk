@@ -7,9 +7,8 @@ use derisk::{
     ui::to_rect,
 };
 use mcsapi::WindowId;
-use mcsapi_compositor::egui::{
-    self, Color32, Id, LayerId, Order, Painter, Rect, Stroke, StrokeKind, TextureId, Vec2,
-    epaint::RectShape, pos2,
+use mcsapi_compositor::canvas::{
+    Canvas, Color32, Order, Painter, Pos2, Rect, RectShape, Stroke, StrokeKind, TextureId, Vec2,
 };
 
 use super::{
@@ -31,21 +30,21 @@ impl Session {
         let at = placements.iter().position(|p| p.window == window)?;
         let frame = to_rect(placements[at].frame);
         let mut above = placements[at + 1..].iter();
-        let covered = above.any(|p| to_rect(p.frame).intersects(frame));
+        let covered = above.any(|p| to_rect(p.frame).intersect(frame).is_positive());
         (!covered).then(|| (pictures.texture, pictures.uv(frame)))
     }
 
     /// Paints a window's card, which rests at `whole`.
     pub(super) fn stage_window(
         &self,
-        ui: &egui::Ui,
+        canvas: &Canvas,
         painter: &Painter,
         atlas: &Atlas,
         window: WindowId,
         whole: Rect,
     ) {
         let theme = self.ui.theme;
-        let scale = 1.0 - 0.025 * self.stage_dip(ui, window);
+        let scale = 1.0 - 0.025 * self.stage_dip(canvas, window);
         let rect = Rect::from_center_size(whole.center(), whole.size() * scale);
         let lifted = self.stage.grip.lifted();
         let left = if lifted == Some(window) { 0.4 } else { 1.0 };
@@ -56,7 +55,7 @@ impl Session {
             None => theme.surface,
         };
         let card = RectShape::filled(rect, 12, fill.gamma_multiply(left));
-        painter.add(match picture {
+        painter.rect(match picture {
             Some((texture, uv)) => card.with_texture(texture, uv),
             None => card,
         });
@@ -70,11 +69,11 @@ impl Session {
         if picture.is_some() {
             // Over the picture's lower edge, where it reads on any content.
             let (width, height) = Layer::pill(whole.size());
-            let at = pos2(rect.center().x, rect.bottom() - 8.0 - height / 2.0);
+            let at = Pos2::new(rect.center().x, rect.bottom() - 8.0 - height / 2.0);
             let look = (height / 2.0, Color32::WHITE.gamma_multiply(0.92));
             atlas.paint(painter, Name::Pill(window), (at, 1.0), width, look);
         } else {
-            let (width, _) = Card::new(whole.size().into()).size();
+            let (width, _) = Card::new(whole.size()).size();
             let look = (0.0, Color32::WHITE.gamma_multiply(left));
             let at = (rect.center(), scale);
             atlas.paint(painter, Name::Card(window), at, width, look);
@@ -82,33 +81,32 @@ impl Session {
     }
 
     /// Pressed, a card dips and comes back (12 frames): how far it is down.
-    fn stage_dip(&self, ui: &egui::Ui, window: WindowId) -> f32 {
+    fn stage_dip(&self, canvas: &Canvas, window: WindowId) -> f32 {
         let pressed = self.stage.pressed.filter(|(p, _)| *p == window);
-        let Some((_, at)) = pressed.filter(|_| motion::enabled(ui.ctx())) else {
+        let Some((_, at)) = pressed.filter(|_| motion::enabled(canvas)) else {
             return 0.0;
         };
-        let t = (motion::now(ui.ctx()) - at) as f32 / f(6);
+        let t = (motion::now(canvas) - at) as f32 / f(6);
         if t < 2.0 {
-            ui.ctx().request_repaint();
+            canvas.request_repaint();
         }
         (1.0 - (t - 1.0).abs()).max(0.0)
     }
 
     /// The lifted window follows the pointer, shrunk to a thumbnail.
-    pub(super) fn stage_ghost(&self, ui: &egui::Ui, atlas: &Atlas, tiles: &[Tile]) {
+    pub(super) fn stage_ghost(&self, canvas: &Canvas, atlas: &Atlas, tiles: &[Tile]) {
         let Some(window) = self.stage.grip.lifted() else {
             return;
         };
         let lifted = |tile: &&Tile| tile.target == Target::Window(window);
         let tile = tiles.iter().find(lifted).map(|tile| to_rect(tile.at));
-        let pointer = ui.input(|input| input.pointer.latest_pos());
+        let pointer = canvas.frame().pointer;
         let Some((tile, at)) = tile.zip(pointer) else {
             return;
         };
         let size: Vec2 = Layer::ghost(tile.size());
         let rect = Rect::from_center_size(at, size);
-        let id = Id::new("derisk-overview-drag");
-        let painter = ui.ctx().layer_painter(LayerId::new(Order::Foreground, id));
+        let painter = canvas.painter(Order::Foreground);
         let theme = self.ui.theme;
         painter.rect_filled(rect, 8, theme.surface.gamma_multiply(0.9));
         let look = (8.0, Color32::WHITE.gamma_multiply(0.9));

@@ -1,4 +1,4 @@
-//! The bar's right side, as egui laid it out from the right edge: the clock,
+//! The bar's right side, laid out from the right edge: the clock,
 //! the battery, what wants a look, the keyboard button and the tray.
 
 use derisk_bar::{Chip, Press};
@@ -26,7 +26,7 @@ impl Bar {
                 .child(self.glyphs.show("input-keyboard", 16.0, color))
                 .on_click(cx.listener(|this, _, _, cx| this.press(Press::Keyboard, cx)))
         });
-        // The chips are in the order egui added them from the right edge.
+        // The chips are in order from the right edge.
         let chips = self
             .bar
             .chips
@@ -100,7 +100,7 @@ impl Bar {
             .collect()
     }
 
-    /// One indicator, drawn as egui drew it: a 14 pixel icon, the count
+    /// One indicator: a 14 pixel icon, the count
     /// after it, and nothing around them.
     fn chip(&self, look: &Look, index: usize, chip: &Chip, cx: &mut Context<Self>) -> AnyElement {
         let id = SharedString::from(format!("chip-{index}"));

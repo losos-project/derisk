@@ -28,8 +28,8 @@ impl Bar {
             .machine
             .as_ref()
             .map(|machine| pill(machine.name.clone(), machine.rgb));
-        // What is left of the bar after the buttons and the icon, as egui
-        // measured it: the title takes two fifths, between 80 and 480.
+        // What is left of the bar after the buttons and the icon:
+        // the title takes two fifths, between 80 and 480.
         let used = 10.0 + 28.0 + 12.0 + 62.0 + 12.0 + if icon.is_some() { side + 6.0 } else { 0.0 };
         let room = ((width - 10.0 - used) * 0.4).clamp(80.0, 480.0);
         div()
@@ -74,7 +74,7 @@ impl Bar {
             .into_any_element()
     }
 
-    /// `text` cut to what fits `room` pixels at `size`, by egui's rule of
+    /// `text` cut to what fits `room` pixels at `size`, by a rule of
     /// thumb: a letter is about 0.55 of the text size wide.
     pub(crate) fn elide(text: &str, room: f32, size: f32) -> String {
         let max = ((room / (size * 0.55)) as usize).max(1);

@@ -3,7 +3,7 @@
 use derisk_gpui::{overlay::Slot, sketch::SketchView};
 use mcsapi_compositor::{
     GpuiPicture,
-    egui::{Color32, Painter, Pos2, Rect, Vec2, epaint::RectShape, pos2, vec2},
+    canvas::{Color32, Painter, Pos2, Rect, RectShape, Vec2},
 };
 
 use super::part::Name;
@@ -40,15 +40,15 @@ impl Atlas {
         let Some((picture, slot)) = self.picture.as_ref().zip(slot) else {
             return;
         };
-        let size = vec2(width, slot.height);
+        let size = Vec2::new(width, slot.height);
         let whole: Vec2 = picture.size;
         let uv = Rect::from_min_max(
-            pos2(0.0, slot.top / whole.y),
-            pos2(width / whole.x, (slot.top + slot.height) / whole.y),
+            Pos2::new(0.0, slot.top / whole.y),
+            Pos2::new(width / whole.x, (slot.top + slot.height) / whole.y),
         );
         let rect = Rect::from_center_size(middle, size * scale);
         let (radius, tint) = look;
         let shape = RectShape::filled(rect, radius, tint);
-        painter.add(shape.with_texture(picture.texture, uv));
+        painter.rect(shape.with_texture(picture.texture, uv));
     }
 }

@@ -8,7 +8,7 @@ use derisk::{
     motion,
     prompt::Prompt,
 };
-use mcsapi_compositor::egui::{Context, Rect, vec2};
+use mcsapi_compositor::canvas::{Canvas, Rect, Vec2};
 
 use crate::host::Session;
 
@@ -44,11 +44,11 @@ impl Card {
 
 impl Session {
     /// Starts the card over when the palette opened.
-    pub(super) fn palette_opens(&mut self, ctx: &Context) {
+    pub(super) fn palette_opens(&mut self, canvas: &Canvas) {
         let layer = &mut self.palette;
         if layer.shown.is_none() {
             layer.first = self.ui.palette.revision();
-            layer.opened = (motion::now(ctx), self.ui.search_rect());
+            layer.opened = (motion::now(canvas), self.ui.search_rect());
             layer.card = None;
             layer.done_at = None;
             layer.fold = None;
@@ -60,19 +60,19 @@ impl Session {
     /// It grows out of the search button as the film's does: the card morphs
     /// from the button to its own place (52 frames, expo-out) and its
     /// contents fade in over the last 16.
-    pub(super) fn palette_motion(&mut self, ctx: &Context) -> Option<Card> {
+    pub(super) fn palette_motion(&mut self, canvas: &Canvas) -> Option<Card> {
         let (opened, _) = self.palette.opened;
-        self.palette_done(ctx);
+        self.palette_done(canvas);
         let fold = self.palette.fold.map(|(at, from)| {
             // 16 frames, expo-out: the contents go over the first 7 and the
             // accent floods the card from the 4th.
-            let done = motion::since(ctx, at, f(16), ease::OUT);
-            let dot = Rect::from_center_size(from.center(), vec2(DOT, DOT));
+            let done = motion::since(canvas, at, f(16), ease::OUT);
+            let dot = Rect::from_center_size(from.center(), Vec2::new(DOT, DOT));
             Fold {
                 rect: motion::lerp_rect(from, dot, done),
                 done,
-                flood: motion::since(ctx, at + f64::from(f(4)), f(12), ease::SMOOTH),
-                left: 1.0 - motion::since(ctx, at, f(7), ease::SMOOTH),
+                flood: motion::since(canvas, at + f64::from(f(4)), f(12), ease::SMOOTH),
+                left: 1.0 - motion::since(canvas, at, f(7), ease::SMOOTH),
             }
         });
         if let (Some((at, _)), Some(fold)) = (self.palette.fold, fold)
@@ -83,14 +83,14 @@ impl Session {
             return None;
         }
         Some(Card {
-            grown: motion::since(ctx, opened, f(52), ease::OUT),
-            shown: motion::since(ctx, opened + f64::from(f(36)), f(16), ease::SMOOTH),
+            grown: motion::since(canvas, opened, f(52), ease::OUT),
+            shown: motion::since(canvas, opened + f64::from(f(36)), f(16), ease::SMOOTH),
             fold,
         })
     }
 
     /// Folds the card 30 frames after a request sent from it was done.
-    fn palette_done(&mut self, ctx: &Context) {
+    fn palette_done(&mut self, canvas: &Canvas) {
         if self.palette.fold.is_some() {
             return;
         }
@@ -99,7 +99,7 @@ impl Session {
             self.palette.done_at = None;
             return;
         };
-        let now = motion::now(ctx);
+        let now = motion::now(canvas);
         let folds = *self.palette.done_at.get_or_insert(now) + f64::from(f(30));
         if now >= folds {
             self.palette.fold = Some((folds, card));
@@ -107,7 +107,7 @@ impl Session {
             self.ui.hold_ring(&self.shell);
         } else {
             let left = (folds - now) / 1000.0;
-            ctx.request_repaint_after(Duration::from_secs_f64(left));
+            canvas.request_repaint_after(Duration::from_secs_f64(left));
         }
     }
 }

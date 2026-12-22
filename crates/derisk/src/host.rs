@@ -81,16 +81,17 @@ use crate::{
 use mcsapi_compositor::{
     self as compositor, Blur, Capture, ClientRequest, Command, Compositor, Edges, KeyInput,
     KeyRoute, Keysym, Motion, OutputTiming, Placement, Press, Remote, Renderer, Reserved, Role,
-    RuntimeClient, TextField, Theme, WindowHint, WorkspaceInfo,
+    RuntimeClient, TextField, WindowHint, WorkspaceInfo,
     a11y::{Snapshot, Subtree},
     accesskit::{self, NodeId},
-    egui,
+    canvas::{Canvas, Painter, Pos2, Rect, Theme},
 };
 use serde_json::{Value, json};
 
 use crate::computer;
 
 mod board;
+mod caption;
 mod cards;
 mod chrome_bar;
 mod cover;
@@ -229,9 +230,6 @@ pub struct Session {
     model: Option<model::Config>,
     /// The language model's thread ([`ask`]), once the compositor runs.
     asking: Option<ask::Asking>,
-    /// The theme's font families: egui draws only its own fonts until
-    /// they are installed in its context.
-    fonts: mcsapi_ui::theme::Fonts,
     /// Where the on-screen keyboard keeps the words it learned, and when it
     /// last wrote them.
     words: Option<PathBuf>,
@@ -291,6 +289,7 @@ pub struct Session {
     cards: cards::Layer,
     palette: prompt::Layer,
     cover: cover::Layer,
+    caption: caption::Layer,
     guide: guide::Layer,
     osk: osk::Layer,
     board: board::Layer,
@@ -573,7 +572,6 @@ impl Session {
             settings: SettingsWatch::new(derisk_settings::default_path()),
             model: None,
             asking: None,
-            fonts: mcsapi_ui::theme::Fonts::default(),
             words,
             tutorial_mark: tutorial::mark_path(),
             tutorial_checked: false,
@@ -601,6 +599,7 @@ impl Session {
             cards: cards::Layer::default(),
             palette: prompt::Layer::default(),
             cover: cover::Layer::default(),
+            caption: caption::Layer::default(),
             guide: guide::Layer::default(),
             osk,
             board: board::Layer::default(),
@@ -896,8 +895,7 @@ impl Session {
             );
         }
         self.ui.theme = Theme::from(&theme);
-        self.ui.tokens = mcsapi_components::Tokens::from_spec(&theme);
-        self.fonts = theme.fonts.clone();
+        self.ui.tokens = theme.tokens();
         // The chrome and the core apps share this process, so they all
         // draw from the icon theme the theme names.
         derisk::icons::set_theme(&theme.icons.theme);
@@ -1183,10 +1181,6 @@ impl Session {
         self.shell.palette_sources.disown(conn);
         self.listeners.remove(&conn);
     }
-
-    // Each window's title-bar buttons were accessibility nodes here, since
-    // the shell painted them itself. The buttons are in the top bar now,
-    // which is egui and names its own.
 
     /// Applies actions from any source and carries out their effects.
     fn dispatch(&mut self, actions: Vec<Action>) {
@@ -2026,7 +2020,7 @@ impl compositor::Shell for Session {
                 .ui
                 .notification_rects()
                 .iter()
-                .any(|r| r.contains(egui::pos2(x as f32, y as f32)))
+                .any(|r| r.contains(Pos2::new(x as f32, y as f32)))
             || !self.startup_done()
     }
 
@@ -2199,7 +2193,7 @@ impl compositor::Shell for Session {
         self.dispatch(vec![action]);
     }
 
-    /// The chrome asks egui for the frames its own motion needs; this adds
+    /// The chrome asks the canvas for the frames its own motion needs; this adds
     /// the ones for what the tick polled, so a still desktop draws once a
     /// minute for the clock rather than every refresh.
     fn needs_frame(&mut self) -> bool {
@@ -2225,11 +2219,7 @@ impl compositor::Shell for Session {
         std::mem::take(&mut self.redraw) || changed
     }
 
-    fn theme(&self) -> Theme {
-        self.ui.theme
-    }
-
-    fn paint_background(&mut self, painter: &egui::Painter, screen: egui::Rect) {
+    fn paint_background(&mut self, painter: &Painter, screen: Rect) {
         let look = self.shell.look();
         let seen = Visibility {
             // Tiled windows leave gaps between them; strips that thin aren't
@@ -2245,7 +2235,7 @@ impl compositor::Shell for Session {
         self.wallpaper.paint(painter, screen, &self.ui.theme, seen);
     }
 
-    fn paint_decoration(&mut self, painter: &egui::Painter, placement: &Placement) {
+    fn paint_decoration(&mut self, painter: &Painter, placement: &Placement) {
         if let Some(p) = self
             .shell
             .placements()
@@ -2254,6 +2244,10 @@ impl compositor::Shell for Session {
         {
             self.ui.paint_decoration(painter, &self.shell, &p);
         }
+    }
+
+    fn paint_agent_label(&mut self, painter: &Painter, at: Pos2, label: &str) {
+        self.caption(painter, at, label);
     }
 
     fn wants_window_pictures(&self) -> bool {
@@ -2265,22 +2259,22 @@ impl compositor::Shell for Session {
         self.stage.pictures = pictures;
     }
 
-    fn chrome(&mut self, ui: &mut egui::Ui, elapsed_ms: u32) {
-        mcsapi_components::install_fonts(ui.ctx(), &self.fonts);
+    fn chrome(&mut self, canvas: &Canvas, elapsed_ms: u32) {
         if self.lock.is_locked() {
             return;
         }
-        self.ui.begin(ui.ctx(), &self.shell);
-        self.stage_chrome(ui);
-        self.ui.show(ui, &self.shell, elapsed_ms);
-        self.widgets_chrome(ui);
-        self.bar_chrome(ui);
-        self.palette_chrome(ui);
-        self.guide_chrome(ui);
-        self.cards_chrome(ui);
-        self.sheet_chrome(ui);
-        self.cover_chrome(ui);
-        self.osk_chrome(ui);
+        self.ui.begin(canvas, &self.shell);
+        self.stage_chrome(canvas);
+        self.ui.show(canvas, &self.shell, elapsed_ms);
+        self.widgets_chrome(canvas);
+        self.bar_chrome(canvas);
+        self.palette_chrome(canvas);
+        self.guide_chrome(canvas);
+        self.cards_chrome(canvas);
+        self.sheet_chrome(canvas);
+        self.cover_chrome(canvas);
+        self.osk_chrome(canvas);
+        self.ui.show_last(canvas, &self.shell);
         self.palette_opened();
     }
 

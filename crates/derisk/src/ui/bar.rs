@@ -2,12 +2,9 @@
 //! under the bar's picture, and where the picture goes.
 
 use derisk_settings::BarPosition;
+use mcsapi_canvas::{Canvas, Color32, Order, Pos2, Rect, Vec2};
 
-use super::{
-    ShellUi,
-    egui::{Color32, Rect, Ui, pos2, vec2},
-    to_rect,
-};
+use super::{ShellUi, to_rect};
 use crate::{animation::StartupFrame, conversation::Source, shell::Shell};
 
 /// Where the bar is and how much of it shows.
@@ -39,9 +36,9 @@ impl Bar {
 
     /// Slides it in while the pointer touches its edge of the screen or is
     /// over it, and out otherwise.
-    fn reveal(&mut self, ui: &Ui, shell: &Shell, animate: bool) {
+    fn reveal(&mut self, canvas: &Canvas, shell: &Shell, animate: bool) {
         let output = to_rect(shell.output());
-        let pointer = ui.input(|input| input.pointer.latest_pos());
+        let pointer = canvas.frame().pointer;
         let edge = pointer.is_some_and(|at| match shell.effects.top_bar.position {
             BarPosition::Top => at.y <= output.top() + 1.0,
             BarPosition::Bottom => at.y >= output.bottom() - 2.0,
@@ -53,11 +50,11 @@ impl Bar {
         } else {
             0.0
         };
-        let passed = ui.input(|input| input.stable_dt).min(0.1);
+        let passed = canvas.frame().step.min(0.1);
         let step = if animate { passed / Self::SLIDE } else { 1.0 };
         self.revealed += (target - self.revealed).clamp(-step, step);
         if self.revealed != target {
-            ui.ctx().request_repaint();
+            canvas.request_repaint();
         }
     }
 }
@@ -95,10 +92,10 @@ impl ShellUi {
     /// Paints the translucent fill and the frost behind the bar, which GPUI
     /// cannot draw, and notes where its buttons are, for the startup
     /// animation and the tour to point at.
-    pub(super) fn top_bar(&mut self, ui: &Ui, shell: &Shell, frame: &StartupFrame) {
+    pub(super) fn top_bar(&mut self, canvas: &Canvas, shell: &Shell, frame: &StartupFrame) {
         let prefs = shell.effects.top_bar;
         if prefs.autohide && frame.done {
-            self.bar.reveal(ui, shell, self.look.animate);
+            self.bar.reveal(canvas, shell, self.look.animate);
         } else {
             self.bar.revealed = 1.0;
         }
@@ -116,7 +113,7 @@ impl ShellUi {
             BarPosition::Top => frame.bar_offset - hidden,
             BarPosition::Bottom => hidden - frame.bar_offset,
         };
-        let bar = home.translate(vec2(0.0, offset));
+        let bar = home.translate(Vec2::new(0.0, offset));
         self.bar.rect = Some(bar);
         let opacity = self.look.top_bar * frame.shell_opacity.max(0.0);
         self.frost(bar, 0, opacity);
@@ -127,13 +124,17 @@ impl ShellUi {
             Some(_) => self.theme.surface,
             None => self.theme.background,
         };
-        ui.painter()
+        canvas
+            .painter(Order::Background)
             .rect_filled(bar, 0, fill.gamma_multiply(opacity));
         let fade = frame.shell_opacity.clamp(0.0, 1.0);
         self.bar.tint = Color32::from_white_alpha((fade * 255.0).round() as u8);
         let middle = bar.center().y;
         let button = |left: f32| {
-            Rect::from_center_size(pos2(bar.left() + left + 8.0, middle), vec2(16.0, 16.0))
+            Rect::from_center_size(
+                Pos2::new(bar.left() + left + 8.0, middle),
+                Vec2::new(16.0, 16.0),
+            )
         };
         self.overview_rect = Some(button(10.0));
         self.search_rect = prefs.search.then(|| button(38.0));

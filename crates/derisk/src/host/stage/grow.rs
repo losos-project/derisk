@@ -4,10 +4,10 @@ use derisk::{
     animation::{ease, f},
     motion,
     overview::{Target, Tile},
-    ui::to_rect,
+    ui::{around, to_rect},
 };
 use mcsapi::WindowId;
-use mcsapi_compositor::egui::{self, Color32, Id, LayerId, Order, Painter, Rect, pos2};
+use mcsapi_compositor::canvas::{Canvas, Color32, Order, Painter, Rect};
 
 use super::{
     atlas::Atlas,
@@ -32,31 +32,28 @@ impl Session {
     /// After that, the rest of the overview fades back (40 frames,
     /// expo-out) and the picked card fades off the window growing under it
     /// (from 2 to 18 frames), as the film's card grows into the phone.
-    pub(super) fn stage_grow(&mut self, ui: &egui::Ui) {
-        let ctx = ui.ctx();
+    pub(super) fn stage_grow(&mut self, canvas: &Canvas) {
         let Some((window, card, at)) = &mut self.stage.grown else {
             return;
         };
-        let at = *at.get_or_insert_with(|| motion::now(ctx));
+        let at = *at.get_or_insert_with(|| motion::now(canvas));
         let (window, card) = (*window, *card);
-        let back = motion::since(ctx, at, f(40), ease::OUT);
+        let back = motion::since(canvas, at, f(40), ease::OUT);
         let placements = self.shell.placements();
         let placed = placements.iter().find(|p| p.window == window);
         let Some(placed) = placed.filter(|_| back < 1.0) else {
             self.stage.grown = None;
             return;
         };
-        let grown = motion::since(ctx, at, f(54), ease::CAM);
+        let grown = motion::since(canvas, at, f(54), ease::CAM);
         let rect = motion::lerp_rect(card, to_rect(placed.frame), grown);
-        let id = Id::new("derisk-overview-grow");
-        let painter = ctx.layer_painter(LayerId::new(Order::Background, id));
+        let painter = canvas.painter(Order::Background);
         self.stage_around(&painter, rect, 1.0 - back);
-        let out = motion::since(ctx, at + f64::from(f(2)), f(16), ease::SMOOTH);
+        let out = motion::since(canvas, at + f64::from(f(2)), f(16), ease::SMOOTH);
         if out < 1.0 {
-            let mut painter = painter;
-            painter.multiply_opacity(1.0 - out);
+            let painter = painter.faded(1.0 - out);
             painter.rect_filled(rect, 12, self.ui.theme.surface);
-            let (width, _) = Card::new(card.size().into()).size();
+            let (width, _) = Card::new(card.size()).size();
             let look = (0.0, Color32::WHITE);
             let atlas = Atlas::of(&self.stage.link);
             let at = (rect.center(), 1.0);
@@ -69,21 +66,8 @@ impl Session {
         let shown = self.shell.look().overview * left;
         let dim = self.ui.theme.background.gamma_multiply(shown);
         let screen = to_rect(self.shell.work_area());
-        for side in [
-            Rect::from_min_max(screen.min, pos2(screen.max.x, rect.top())),
-            Rect::from_min_max(pos2(screen.min.x, rect.bottom()), screen.max),
-            Rect::from_min_max(
-                pos2(screen.min.x, rect.top()),
-                pos2(rect.left(), rect.bottom()),
-            ),
-            Rect::from_min_max(
-                pos2(rect.right(), rect.top()),
-                pos2(screen.max.x, rect.bottom()),
-            ),
-        ] {
-            if side.is_positive() {
-                painter.rect_filled(side, 0, dim);
-            }
+        for side in around(screen, rect) {
+            painter.rect_filled(side, 0, dim);
         }
     }
 }

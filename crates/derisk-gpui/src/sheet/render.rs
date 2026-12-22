@@ -1,4 +1,4 @@
-//! What a dialog looks like: the layout the shell's egui dialogs had.
+//! What a dialog looks like.
 
 use gpui::{
     Context, Div, IntoElement, ParentElement, Render, Styled, Window, div, prelude::*, px, relative,
@@ -8,8 +8,8 @@ use mcsapi_components_gpui::{Input, Select, Tokens};
 use super::{Field, Sheet, SheetView, Style};
 use crate::{bar::look::Look, frame::Frame, login::LoginLook, overlay::Fit, wizard::ReportPage};
 
-/// The gap over each part of a dialog: egui's room between widgets, 3, and
-/// what the dialogs added to it.
+/// The gap over each part of a dialog: the 3 px between any two things, and
+/// what the dialog adds to them.
 #[derive(Clone, Copy)]
 enum Gap {
     Text = 9,
@@ -25,7 +25,7 @@ impl Gap {
 }
 
 impl SheetView {
-    /// The size of a dialog's text, as egui's.
+    /// The size of a dialog's text.
     const TEXT: f32 = 13.0;
     /// How tall a report's page is.
     const PAPER: f32 = 380.0;

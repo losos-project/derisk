@@ -10,8 +10,8 @@ use derisk::{
 use derisk_gpui::cover::{Cover, CoverView, ShowAnyway};
 use mcsapi_compositor::{
     GpuiPicture,
-    egui::{
-        self, Color32, Id, Order, Rect, Sense, Stroke, StrokeKind, epaint::RectShape, pos2, vec2,
+    canvas::{
+        Canvas, Color32, Id, Order, Painter, Pos2, Rect, RectShape, Stroke, StrokeKind, Vec2,
     },
 };
 
@@ -61,70 +61,62 @@ impl Layer {
 impl Session {
     /// Covers what [`derisk::Shell::privacy_cover`] says someone else may
     /// be looking at. Called with the chrome, every frame.
-    pub(super) fn cover_chrome(&mut self, ui: &egui::Ui) {
+    pub(super) fn cover_chrome(&mut self, canvas: &Canvas) {
         let screen = to_rect(self.shell.output());
         self.cover.ask(self.shell.privacy_cover, screen);
         let Some(area) = self.shell.privacy_cover else {
             return;
         };
-        let ctx = ui.ctx();
         let id = Id::new("derisk-privacy-cover");
-        let shown = motion::appear(ctx, id, 0.0, f(8), ease::OUT);
+        let shown = motion::appear(canvas, id, 0.0, f(8), ease::OUT);
         let picture = self.cover.ready();
-        // One area for the sheet and the card on it, so the card is always
-        // drawn over its sheet.
-        egui::Area::new(id)
-            .order(Order::Debug)
-            .fixed_pos(screen.min)
-            .constrain(false)
-            .interactable(area == Area::Screen)
-            .show(ctx, |ui| match area {
-                Area::Screen => self.cover_screen(ui, screen, picture, shown),
-                Area::Notifications => self.cover_cards(ui, picture, shown),
-            });
+        match area {
+            Area::Screen => self.cover_screen(canvas, screen, picture, shown),
+            Area::Notifications => self.cover_cards(canvas, picture, shown),
+        }
     }
 
     /// Covers everything, and gives the card on it the person's pointer.
     fn cover_screen(
         &mut self,
-        ui: &egui::Ui,
+        canvas: &Canvas,
         screen: Rect,
         picture: Option<GpuiPicture>,
         shown: f32,
     ) {
         // Nothing under the sheet takes a click while it shows.
-        ui.interact(screen, Id::new("derisk-privacy-sheet"), Sense::click());
+        canvas.sense(Id::new("derisk-privacy-sheet"), Order::Top, screen);
         let sheet = self.ui.theme.background.to_opaque();
-        let painter = ui.painter();
+        let painter = canvas.painter(Order::Top);
         painter.rect_filled(screen, 0, sheet.gamma_multiply(shown));
         let Some(picture) = picture else {
             return;
         };
         let middle = screen.center();
-        let min = middle - vec2(picture.size.x / 2.0, Layer::UP - 1.0);
+        let min = middle - Vec2::new(picture.size.x / 2.0, Layer::UP - 1.0);
         let rect = Rect::from_min_size(min.round(), picture.size);
-        Self::cover_paint(painter, rect, &picture, Layer::RADIUS, shown);
+        Self::cover_paint(&painter, rect, &picture, Layer::RADIUS, shown);
         let line = Stroke::new(1.0, self.ui.theme.border.gamma_multiply(shown));
         painter.rect_stroke(rect, Layer::RADIUS, line, StrokeKind::Outside);
         // An agent may not uncover the screen.
         let pointer = if self.shell.synthetic_input() {
             Pointer::default()
         } else {
-            ui.input(Pointer::of)
+            Pointer::of(&canvas.frame())
         };
         let placed = Placed {
             window: picture.window,
             rect,
             grab: false,
         };
-        let scale = ui.ctx().pixels_per_point();
+        let scale = canvas.scale();
         self.cover.link.point(scale, placed, &pointer);
     }
 
     /// Covers each pop-up's card, at its corners; the rest of the screen
     /// stays as it is.
-    fn cover_cards(&mut self, ui: &egui::Ui, picture: Option<GpuiPicture>, shown: f32) {
-        let painter = ui.painter();
+    fn cover_cards(&mut self, canvas: &Canvas, picture: Option<GpuiPicture>, shown: f32) {
+        let painter = canvas.painter(Order::Top);
         let radius = self.ui.tokens.radius;
         let sheet = self.ui.theme.background.to_opaque().gamma_multiply(shown);
         let line = Stroke::new(1.0, self.ui.theme.border.gamma_multiply(shown));
@@ -134,31 +126,24 @@ impl Session {
             if let Some(picture) = &picture {
                 let min = rect.center() - picture.size / 2.0;
                 let words = Rect::from_min_size(min.round(), picture.size);
-                Self::cover_paint(painter, words, picture, 0.0, shown);
+                Self::cover_paint(&painter, words, picture, 0.0, shown);
             }
         }
         if let Some(picture) = picture {
             let placed = Placed {
                 window: picture.window,
-                rect: Rect::from_min_size(pos2(0.0, 0.0), picture.size),
+                rect: Rect::from_min_size(Pos2::ZERO, picture.size),
                 grab: false,
             };
-            let scale = ui.ctx().pixels_per_point();
+            let scale = canvas.scale();
             self.cover.link.point(scale, placed, &Pointer::default());
         }
     }
 
-    fn cover_paint(
-        painter: &egui::Painter,
-        rect: Rect,
-        picture: &GpuiPicture,
-        radius: f32,
-        shown: f32,
-    ) {
-        let full = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
+    fn cover_paint(painter: &Painter, rect: Rect, picture: &GpuiPicture, radius: f32, shown: f32) {
         let tint = Color32::WHITE.gamma_multiply(shown);
         let shape = RectShape::filled(rect, radius, tint);
-        painter.add(shape.with_texture(picture.texture, full));
+        painter.rect(shape.with_texture(picture.texture, Rect::WHOLE));
     }
 
     /// Uncovers the screen, unless that happened already.

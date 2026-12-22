@@ -3,7 +3,7 @@
 use derisk_gpui::overlay::Title;
 use mcsapi_compositor::{
     GpuiPictures,
-    egui::{self, Rect, Vec2, pos2, vec2},
+    canvas::{Canvas, Color32, Order, Pos2, Rect, Vec2},
     smithay_gpui::Request,
 };
 
@@ -30,7 +30,7 @@ impl Session {
                 Some(popup) => placed
                     .iter()
                     .find(|placed| placed.window == popup.parent)
-                    .map(|parent| self.bar_menu(parent, vec2(popup.x, popup.y), picture.size)),
+                    .map(|parent| self.bar_menu(parent, Vec2::new(popup.x, popup.y), picture.size)),
             };
             placed.extend(rect.map(|rect| Placed {
                 window: picture.window,
@@ -49,7 +49,7 @@ impl Session {
     /// Where a menu of `size` goes that hangs `off` from the corner of
     /// `parent`: on the screen, and above a bar that has no room below.
     fn bar_menu(&self, parent: &Placed, off: Vec2, size: Vec2) -> Rect {
-        let screen = vec2(self.output.0 as f32, self.output.1 as f32);
+        let screen = Vec2::new(self.output.0 as f32, self.output.1 as f32);
         let mut at = parent.rect.min + off;
         if at.y + size.y > screen.y {
             at.y = if parent.grab {
@@ -58,13 +58,13 @@ impl Session {
                 parent.rect.top() - size.y
             };
         }
-        let at = pos2(at.x.min(screen.x - size.x).max(0.0), at.y.max(0.0));
+        let at = Pos2::new(at.x.min(screen.x - size.x).max(0.0), at.y.max(0.0));
         Rect::from_min_size(at, size)
     }
 
     /// Tells the bar app what to show, paints its windows, and gives it the
     /// pointer. Called with the chrome, every frame.
-    pub(in crate::host) fn bar_chrome(&mut self, ui: &egui::Ui) {
+    pub(in crate::host) fn bar_chrome(&mut self, canvas: &Canvas) {
         if self.shell.palette_visible() {
             self.bar_leave();
         }
@@ -78,7 +78,7 @@ impl Session {
         let mut bar = self.shell.bar(Some(held));
         bar.agent_unseen(self.ui.agent_unseen(&self.shell));
         self.bar.feed.store(bar);
-        self.bar_resize(ui.ctx().pixels_per_point());
+        self.bar_resize(canvas.scale());
         // It slides, and the picture with it.
         match (self.ui.bar_rect(), self.bar.placed.first_mut()) {
             (Some(bar), Some(root)) => root.rect = Rect::from_min_size(bar.min, root.rect.size()),
@@ -87,16 +87,13 @@ impl Session {
         }
         let tint = self.ui.bar_tint();
         for (index, placed) in self.bar.placed.iter().enumerate() {
-            let full = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
             if let Some((_, texture)) = self.bar.textures.iter().find(|(w, _)| *w == placed.window)
             {
                 // The bar's own window fades with the bar; its menus do not.
-                let tint = if index == 0 {
-                    tint
-                } else {
-                    egui::Color32::WHITE
-                };
-                ui.painter().image(*texture, placed.rect, full, tint);
+                let tint = if index == 0 { tint } else { Color32::WHITE };
+                canvas
+                    .painter(Order::Background)
+                    .image(*texture, placed.rect, Rect::WHOLE, tint);
             }
         }
         // A dialog or a guide over the desktop has the pointer, and the
@@ -105,7 +102,7 @@ impl Session {
         let pointer = if busy {
             Pointer::default()
         } else {
-            ui.input(Pointer::of)
+            Pointer::of(&canvas.frame())
         };
         if !pointer.pressed.is_empty() {
             self.bar_leave();

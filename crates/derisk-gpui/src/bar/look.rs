@@ -1,5 +1,5 @@
-//! What the bar draws with: the colours and sizes of the egui bar it
-//! replaces, taken from the same desktop theme.
+//! What the bar draws with: its colours and sizes, from the desktop
+//! theme.
 
 use gpui::{
     App, Div, Hsla, InteractiveElement as _, ParentElement as _, Rgba, SharedString, Stateful,
@@ -17,7 +17,7 @@ pub struct Look {
     pub fill: Hsla,
     /// Text and icons.
     pub ink: Hsla,
-    /// The focused window's title: egui's strong text.
+    /// The focused window's title.
     pub strong: Hsla,
     /// Plain text on a card.
     pub quiet: Hsla,

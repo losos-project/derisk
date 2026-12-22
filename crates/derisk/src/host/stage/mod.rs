@@ -18,7 +18,7 @@ use derisk::{
 };
 use derisk_gpui::sketch::{Sketch, SketchView};
 use mcsapi::WindowId;
-use mcsapi_compositor::{KeyInput, Keysym, WindowPictures, egui::Rect};
+use mcsapi_compositor::{KeyInput, Keysym, WindowPictures, canvas::Rect};
 
 use super::{Session, overlay::Link};
 

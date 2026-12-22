@@ -38,7 +38,7 @@
 //!   session, through swayidle.
 //! - [`systemd`]: apps as transient units, sd_notify, socket activation,
 //!   journald, logind session actions and focus-aware resource weights.
-//! - [`ui`]: egui rendering of all shell surfaces.
+//! - [`ui`]: what the shell paints itself.
 //! - [`privacy`]: forgetting recent files and emptying old trash.
 //! - [`report`]: offering to report a window that stopped responding, a
 //!   failed service or an action that never finished as an issue, and the

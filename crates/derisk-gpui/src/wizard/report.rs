@@ -16,7 +16,7 @@ impl ReportPage {
     /// The size of what is read first, and of the rest.
     const BODY: f32 = 14.0;
     const TEXT: f32 = 13.0;
-    /// Between two things: egui's room after a widget, 3, and 8 more.
+    /// Between two things: the 3 px after anything, and 8 more.
     const GAP: f32 = 11.0;
 
     /// What `report` shows for where it is; `note` is the person's field.

@@ -1,20 +1,20 @@
 //! The router's three jobs.
 
-use mcsapi_compositor::egui::{pos2, vec2};
+use mcsapi_compositor::canvas::Vec2;
 
 use super::*;
 
 fn placed(id: u64, x: f32, y: f32, w: f32, h: f32, grab: bool) -> Placed {
     Placed {
         window: WindowId(id),
-        rect: Rect::from_min_size(pos2(x, y), vec2(w, h)),
+        rect: Rect::from_min_size(Pos2::new(x, y), Vec2::new(w, h)),
         grab,
     }
 }
 
 fn at(x: f32, y: f32) -> Pointer {
     Pointer {
-        at: Some(pos2(x, y)),
+        at: Some(Pos2::new(x, y)),
         ..Pointer::default()
     }
 }
@@ -62,7 +62,7 @@ fn a_drag_that_starts_on_the_bar_follows_the_pointer_off_it() {
     let mut press = at(400.0, 10.0);
     press.pressed.push(Button::Left);
     router.route(&windows, &press);
-    assert!(router.owns(&windows, pos2(400.0, 300.0)));
+    assert!(router.owns(&windows, Pos2::new(400.0, 300.0)));
     let out = router.route(&windows, &at(400.0, 300.0));
     assert_eq!(
         out,
@@ -84,7 +84,7 @@ fn a_drag_that_starts_on_the_bar_follows_the_pointer_off_it() {
             }
         ))
     );
-    assert!(!router.owns(&windows, pos2(400.0, 300.0)));
+    assert!(!router.owns(&windows, Pos2::new(400.0, 300.0)));
 }
 
 #[test]
@@ -109,6 +109,6 @@ fn an_open_menu_takes_the_whole_screen_for_its_dismissal() {
     let bar = placed(1, 0.0, 0.0, 800.0, 32.0, false);
     let menu = placed(2, 100.0, 34.0, 160.0, 90.0, true);
     let router = Router::default();
-    assert!(!router.owns(&[bar], pos2(500.0, 300.0)));
-    assert!(router.owns(&[bar, menu], pos2(500.0, 300.0)));
+    assert!(!router.owns(&[bar], Pos2::new(500.0, 300.0)));
+    assert!(router.owns(&[bar, menu], Pos2::new(500.0, 300.0)));
 }

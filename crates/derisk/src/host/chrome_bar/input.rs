@@ -2,7 +2,7 @@
 
 use derisk::keyboard::Finger;
 use mcsapi_compositor::{
-    egui::{self, Pos2, Rect},
+    canvas::{self, Frame, Pos2, Rect},
     smithay_gpui::{Button, Input, WindowId},
 };
 
@@ -28,34 +28,27 @@ pub(in crate::host) struct Pointer {
 
 impl Pointer {
     /// What the pointer did in the chrome this frame.
-    pub(in crate::host) fn of(input: &egui::InputState) -> Self {
-        let buttons = [
-            (egui::PointerButton::Primary, Button::Left),
-            (egui::PointerButton::Secondary, Button::Right),
-            (egui::PointerButton::Middle, Button::Middle),
-        ];
-        let taken = |changed: fn(&egui::PointerState, egui::PointerButton) -> bool| {
-            buttons
-                .iter()
-                .filter(|(held, _)| changed(&input.pointer, *held))
-                .map(|(_, button)| *button)
-                .collect()
+    pub(in crate::host) fn of(frame: &Frame) -> Self {
+        let buttons = |down| {
+            let changed = frame.buttons(down);
+            changed.map(|(button, _)| Self::button(button)).collect()
         };
-        let down = input.events.iter().rev().find_map(|event| match event {
-            egui::Event::PointerButton {
-                pos,
-                button: egui::PointerButton::Primary,
-                pressed: true,
-                ..
-            } => Some(*pos),
-            _ => None,
-        });
+        let left = |(button, at)| (button == canvas::Button::Left).then_some(at);
+        let scrolled = frame.scrolled();
         Self {
-            at: input.pointer.latest_pos(),
-            down,
-            pressed: taken(egui::PointerState::button_pressed),
-            released: taken(egui::PointerState::button_released),
-            scroll: (input.smooth_scroll_delta.x, input.smooth_scroll_delta.y),
+            at: frame.pointer,
+            down: frame.buttons(true).filter_map(left).last(),
+            pressed: buttons(true),
+            released: buttons(false),
+            scroll: (scrolled.x, scrolled.y),
+        }
+    }
+
+    fn button(button: canvas::Button) -> Button {
+        match button {
+            canvas::Button::Left => Button::Left,
+            canvas::Button::Right => Button::Right,
+            canvas::Button::Middle => Button::Middle,
         }
     }
 

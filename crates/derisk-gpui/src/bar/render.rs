@@ -83,7 +83,7 @@ impl Bar {
         };
         if moved < CLICK {
             let owner = super::menu::Owner::Window(focused.window);
-            // Under the title as egui had it: the bar's padding above and below.
+            // Under the title, with the bar's padding above and below.
             let title = self.spots.bounds(TITLE);
             let anchor = gpui::Bounds::new(
                 gpui::point(title.left(), title.top() + px(2.0)),
