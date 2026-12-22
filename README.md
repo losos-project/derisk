@@ -598,9 +598,14 @@ Install `crates/derisk-portal/data/portal/derisk.portal` to `share/xdg-desktop-p
 ### Installer and first-boot setup
 
 `derisk installer` and `derisk setup` run on the bare seat like the login
-screen, as root, and draw one card of pages over the wallpaper with mcsapi's
-components (`mcsapi-components-gpui`), so restyling those restyles both. The
-keyboard button in the corner brings up the on-screen keyboard.
+screen, as root. A page's words stand beside a picture that moves on from page
+to page, as on the website's front page, and the picture follows the work while
+the system installs. The pictures come in six looks (`crates/derisk-scene`):
+`open-water` (the default), `upriver`, `taken-apart`, `one-day`, `redacted` and
+`fish-ladder`. On 19 December, the day the first batch of the Epstein files came
+out in 2025, it is `redacted`. `DERISK_LOOK` chooses one by its name on any day.
+The controls are mcsapi's (`mcsapi-components-gpui`), in colours that fit each
+page's ground.
 
 ```console
 $ derisk setup [--force] [--dry-run] [--size WxH]
@@ -683,6 +688,7 @@ nothing but the workspace at the root:
 | `derisk-geom` | Geometry, snapping and server-side decorations. |
 | `derisk-desktop` | `.desktop` entries and app names and icons by app ID. |
 | `derisk-install` | The installer's backend protocol, locales and time zones, and the network. |
+| `derisk-scene` | The pictures behind the installer's and the setup's pages, in six looks. |
 | `derisk-login` | The greetd login protocol, the lock screen's state and the polkit dialog's. |
 | `derisk-portal` | `xdg-desktop-portal-derisk`. |
 | `derisk-machines` | The libvirt machines apps run in (labels, states, starting and stopping them, running programs in them) and the Machines app. |

@@ -11,20 +11,23 @@ mod keymap;
 mod lists;
 mod render;
 mod run;
+mod story;
 
 use std::time::Duration;
 
+use derisk_scene::Flow;
 use derisk_setup::{Nav, Outcome, Setup};
 use gpui::{Context, Entity, Subscription, UniformListScrollHandle, Window};
 
 pub use keymap::Keymap;
 pub use run::run;
 
-use crate::wizard::{Field, NetworkView};
+use crate::wizard::{Field, NetworkView, Stage};
 
 /// The setup's root view.
 pub struct SetupView {
     state: Setup,
+    stage: Stage,
     network: Entity<NetworkView>,
     keymap: Keymap,
     layout_try: Field,
@@ -46,6 +49,7 @@ impl SetupView {
         let mut view = Self {
             network: NetworkView::new(state.wifi.clone(), cx),
             state,
+            stage: Stage::new(Flow::Setup),
             keymap,
             layout_try: Field::new("Try it", "Type here to test the layout", false, cx),
             layout_search: Field::new("Search", "Layout or language", false, cx),

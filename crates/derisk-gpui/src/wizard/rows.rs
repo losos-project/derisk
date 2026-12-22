@@ -3,9 +3,9 @@
 use std::rc::Rc;
 
 use gpui::{
-    AnyElement, App, Div, ElementId, InteractiveElement as _, IntoElement, ParentElement,
-    ScrollStrategy, SharedString, StatefulInteractiveElement as _, Styled, UniformListScrollHandle,
-    Window, div, prelude::FluentBuilder as _, px, uniform_list,
+    AnyElement, App, Div, ElementId, FontWeight, InteractiveElement as _, IntoElement,
+    ParentElement, ScrollStrategy, SharedString, StatefulInteractiveElement as _, Styled,
+    UniformListScrollHandle, Window, div, prelude::FluentBuilder as _, px, uniform_list,
 };
 use mcsapi_components_gpui::Tokens;
 
@@ -31,7 +31,7 @@ impl Row {
     }
 }
 
-/// A list that fills the height it is given, drawing only the rows in view
+/// A list that shrinks to the height it is given, drawing only the rows in view
 /// (time zones are hundreds). The view keeps the [`UniformListScrollHandle`]
 /// so it can bring the current choice into view when a page opens.
 #[must_use = "turn it into an element with `element`"]
@@ -45,7 +45,11 @@ pub struct Rows {
 
 impl Rows {
     /// How tall a row is.
-    const HEIGHT: f32 = 40.0;
+    const HEIGHT: f32 = 44.0;
+    /// The room round about the rows.
+    const INSET: f32 = 5.0;
+    /// A list too long for its page keeps this much of itself.
+    const LEAST: f32 = 142.0;
 
     /// A list called `id` of `items`, `selected` marked, tracked by `scroll`.
     pub fn new(
@@ -74,7 +78,7 @@ impl Rows {
         scroll.scroll_to_item(row, ScrollStrategy::Center);
     }
 
-    /// The list, in a frame that takes the room it is given.
+    /// The list, as tall as its rows where there is room for them all.
     pub fn element(self, cx: &App) -> Div {
         let t = Tokens::get(cx);
         let Self {
@@ -92,22 +96,14 @@ impl Rows {
         })
         .track_scroll(&scroll)
         .size_full();
-        // The frame is drawn over the rows, so they start
-        // at its edge.
+        let tall = Self::HEIGHT * count as f32 + 2.0 * Self::INSET;
         div()
-            .relative()
-            .flex_1()
-            .min_h(px(120.0))
-            .pt(px(1.0))
+            .h(px(tall))
+            .min_h(px(tall.min(Self::LEAST)))
+            .p(px(Self::INSET))
+            .rounded(t.radius + px(Self::INSET))
+            .bg(t.field)
             .child(list)
-            .child(
-                div()
-                    .absolute()
-                    .size_full()
-                    .border_1()
-                    .border_color(t.border)
-                    .rounded(t.radius),
-            )
     }
 
     fn row(
@@ -128,24 +124,23 @@ impl Rows {
             .justify_between()
             .rounded(t.radius)
             .when(selected, |row| {
-                row.bg(t.primary.opacity(0.22))
-                    .border_1()
-                    .border_color(t.primary)
+                row.bg(t.primary)
+                    .text_color(t.primary_foreground)
+                    .font_weight(FontWeight::SEMIBOLD)
             })
             .when(!selected, |row| row.hover(move |row| row.bg(hover)))
             .child(div().child(item.title.clone()))
             .child(
                 div()
-                    .text_size(px(12.0))
-                    .text_color(t.muted_foreground)
+                    .text_size(px(13.0))
+                    .when(!selected, |detail| detail.text_color(t.muted_foreground))
                     .child(item.detail.clone()),
             );
         div()
             .id(ElementId::NamedInteger(id.clone(), index as u64))
             .w_full()
             .h(px(Self::HEIGHT))
-            .px(px(4.0))
-            .py(px(2.0))
+            .cursor_pointer()
             .on_click(move |_, window, cx| on_pick(index, window, cx))
             .child(inner)
             .into_any_element()

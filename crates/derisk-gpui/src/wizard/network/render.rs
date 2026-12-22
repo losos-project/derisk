@@ -8,7 +8,7 @@ use gpui::{
 use mcsapi_components_gpui::{Button, ButtonVariant, Spinner, Tokens};
 
 use super::NetworkView;
-use crate::wizard::{Row, Rows, Stack, busy, notice};
+use crate::wizard::{Row, Rows, Stack, alarm, busy, notice};
 
 impl NetworkView {
     /// Signal strength, 0 to 100, as one to four bars, where nmcli's own
@@ -105,13 +105,10 @@ impl Render for NetworkView {
         }
         top = top.space(8.0);
         if let Some(message) = &status.message {
-            top = top.item(notice(&t, message.clone(), true)).space(8.0);
+            top = top.item(alarm(&t, message.clone())).space(8.0);
         }
         if status.interface.is_none() {
-            return page.child(
-                top.item(notice(&t, Self::without_wifi(&status), false))
-                    .into_div(),
-            );
+            return page.child(top.item(notice(&t, Self::without_wifi(&status))).into_div());
         }
         if !status.wifi_ready {
             return page.child(top.item(busy("Starting Wi-Fi…")).into_div());

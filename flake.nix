@@ -43,7 +43,7 @@
               ./crates/derisk-agent/skills
               # The screenshot derisk-redact's OCR test redacts.
               ./crates/derisk-redact/tests/data
-              (lib.fileset.fileFilter (f: f.hasExt "rs" || f.name == "Cargo.toml") ./crates)
+              (lib.fileset.fileFilter (f: f.hasExt "rs" || f.hasExt "webp" || f.name == "Cargo.toml") ./crates)
               # The palette's and the overview's plugins, which
               # derisk-plugin's build script compiles to WebAssembly, and the
               # interfaces they are built against.

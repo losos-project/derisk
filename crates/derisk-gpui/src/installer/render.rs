@@ -2,9 +2,10 @@
 
 use derisk_installer::{Nav, Step};
 use gpui::{Context, Div, IntoElement, ParentElement, Render, Styled, Subscription, Window, div};
+use mcsapi_components_gpui::Tokens;
 
-use super::InstallerView;
-use crate::wizard::{Card, Forward, ReportPage};
+use super::{InstallerView, story::Story};
+use crate::wizard::{Forward, Page, ReportPage};
 
 impl InstallerView {
     /// Enter moves on, as in any dialog, unless the page is the one that
@@ -44,7 +45,23 @@ impl InstallerView {
             Step::Pin => self.pin_page(cx),
             Step::Confirm => self.confirm_page(cx),
             Step::Installing => self.installing_page(cx),
-            Step::Report => ReportPage::element(&self.state.report, &self.note, cx),
+            Step::Report => {
+                let page = ReportPage {
+                    strong: Tokens::get(cx).foreground,
+                    filled: true,
+                };
+                page.element(&self.state.report, &self.note, cx)
+            }
+        }
+    }
+
+    /// Whether the page's body wants all the room there is.
+    fn fills(&self) -> bool {
+        let install = &self.state.install;
+        match self.state.step {
+            Step::Report => true,
+            Step::Installing => install.show_log || install.failed || install.showing_key(),
+            _ => false,
         }
     }
 }
@@ -52,14 +69,30 @@ impl InstallerView {
 impl Render for InstallerView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.sync(cx);
+        let at = Story(&self.state).at();
+        self.stage.turn(at, self.state.install.failed, window, cx);
         let heading = self.state.heading();
         let body = self.body(cx);
-        let mut card = Card::new(heading.title, heading.subtitle)
-            .dots(self.state.step.index(), Step::PAGES.len());
+        let worked = self.stage.told().worked();
+        let first = self.state.step == Step::Welcome;
+        let title = if first {
+            format!("Install {}", self.state.name)
+        } else {
+            heading.title.to_owned()
+        };
+        let subtitle = if first {
+            "It goes onto one disk of this computer and replaces everything on it."
+        } else {
+            heading.subtitle
+        };
+        let mut page = Page::new(title, subtitle)
+            .hero(first)
+            .fills(self.fills())
+            .sentence(Story(&self.state).sentence(worked));
         if heading.back {
-            card = card.back(cx.listener(|this, _, _, cx| this.press(Nav::Back, cx)));
+            page = page.back(cx.listener(|this, _, _, cx| this.press(Nav::Back, cx)));
         }
-        card.forward(
+        page.forward(
             Forward::new(
                 heading.next.label,
                 heading.next.enabled,
@@ -67,6 +100,6 @@ impl Render for InstallerView {
             )
             .destructive(heading.next.destructive),
         )
-        .element(body, window, cx)
+        .element(body, &mut self.stage, window, cx)
     }
 }

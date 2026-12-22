@@ -5,7 +5,7 @@ use gpui::{Context, Div, Entity};
 use mcsapi_components_gpui::{TextInput, Tokens};
 
 use super::SetupView;
-use crate::wizard::{Field, Stack, notice, scrolling};
+use crate::wizard::{Field, Stack, alarm, notice, scrolling};
 
 /// The account's fields.
 pub struct Fields {
@@ -63,7 +63,7 @@ impl Fields {
         let t = Tokens::get(cx);
         let mut page = Stack::new();
         if let Some(message) = &state.account_error {
-            page = page.item(notice(&t, message.clone(), true));
+            page = page.item(alarm(&t, message.clone()));
         }
         page = page
             .item(self.real_name.element(&t))
@@ -76,7 +76,7 @@ impl Fields {
             && !state.account.real_name.is_empty()
             && !state.account.password.is_empty()
         {
-            page = page.item(notice(&t, problem, false));
+            page = page.item(notice(&t, problem));
         }
         scrolling("account", page.into_div())
     }
