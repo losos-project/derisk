@@ -155,8 +155,6 @@ pub enum Profile {
     /// Pick from the output size.
     #[default]
     Automatic,
-    /// Monocle, no gaps, large targets.
-    Phone,
     /// Touch-friendly tiling.
     Tablet,
     /// Full desktop.
@@ -888,7 +886,7 @@ enum_text!(Accent { Teal => "teal", Lime => "lime", Sky => "sky", Violet => "vio
 enum_text!(Layout { Tall => "tall", Monocle => "monocle" });
 enum_text!(Vrr { Automatic => "auto", On => "on", Off => "off" });
 enum_text!(LowPower { Off => "off", OnBattery => "on_battery", On => "on" });
-enum_text!(Profile { Automatic => "automatic", Phone => "phone", Tablet => "tablet", Desktop => "desktop" });
+enum_text!(Profile { Automatic => "automatic", Tablet => "tablet", Desktop => "desktop" });
 enum_text!(BarPosition { Top => "top", Bottom => "bottom" });
 enum_text!(WallpaperKind { Default => "default", Color => "color", Gradient => "gradient", Image => "image", Slideshow => "slideshow", Video => "video", Web => "web" });
 enum_text!(Fit { Fill => "fill", Fit => "fit", Stretch => "stretch", Center => "center", Tile => "tile" });

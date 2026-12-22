@@ -53,10 +53,6 @@ fn super_arrow_nudges_like_windows() {
 #[test]
 fn profiles_adapt_to_the_output() {
     assert_eq!(
-        Profile::detect(400, 800, true).form_factor,
-        FormFactor::Phone
-    );
-    assert_eq!(
         Profile::detect(1280, 800, true).form_factor,
         FormFactor::Tablet
     );

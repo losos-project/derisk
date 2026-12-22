@@ -1,8 +1,8 @@
-//! The on-screen keyboard for phones: its keys, shift and symbol pages, and
-//! word prediction.
+//! The on-screen keyboard: its keys, shift and symbol pages, and word
+//! prediction.
 //!
-//! A phone has no hardware keyboard, so the shell draws one above the
-//! navigation bar (see [`crate::ui`]). This module decides what each key
+//! A touchscreen PC may have no hardware keyboard at hand, so the shell
+//! draws one along the bottom edge (see [`crate::ui`]). This module decides what each key
 //! types and which words to suggest, without a toolkit, so it can be tested
 //! headless and drawn by egui today or gpui later.
 //!
