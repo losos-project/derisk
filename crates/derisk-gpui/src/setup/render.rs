@@ -3,8 +3,8 @@
 use derisk_setup::{Nav, Step};
 use gpui::{Context, Div, IntoElement, ParentElement, Render, Styled, Subscription, Window, div};
 
-use super::SetupView;
-use crate::wizard::{Card, Forward};
+use super::{SetupView, story::Story};
+use crate::wizard::{Forward, Page};
 
 impl SetupView {
     /// Enter moves on, as in any dialog, when the page can. The fields
@@ -50,21 +50,31 @@ impl SetupView {
 impl Render for SetupView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         self.account.sync(&mut self.state, cx);
+        let (at, failed) = (Story(&self.state).at(), Story(&self.state).failed());
+        self.stage.turn(at, failed, window, cx);
         let step = self.state.step;
         let buttons = self.state.buttons();
         let body = self.body(cx);
-        let mut card = Card::new(step.title(), step.subtitle()).dots(
-            (step != Step::Applying).then(|| step.index()),
-            Step::PAGES.len(),
-        );
+        let worked = self.stage.told().worked();
+        let lists = matches!(step, Step::Keyboard | Step::TimeZone);
+        let done = self.state.applying.as_ref().is_some_and(|a| a.done);
+        let (title, subtitle) = if step == Step::Applying && done {
+            ("All set", "Continue to your desktop.")
+        } else {
+            (step.title(), step.subtitle())
+        };
+        let mut page = Page::new(title, subtitle)
+            .hero(step == Step::Language)
+            .fills(lists)
+            .sentence(Story(&self.state).sentence(worked));
         if buttons.back {
-            card = card.back(cx.listener(|this, _, _, cx| this.press(Nav::Back, cx)));
+            page = page.back(cx.listener(|this, _, _, cx| this.press(Nav::Back, cx)));
         }
-        card.forward(Forward::new(
+        page.forward(Forward::new(
             buttons.label,
             buttons.enabled,
             cx.listener(|this, _, _, cx| this.press(Nav::Next, cx)),
         ))
-        .element(body, window, cx)
+        .element(body, &mut self.stage, window, cx)
     }
 }

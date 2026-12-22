@@ -9,20 +9,23 @@ mod pages;
 mod progress;
 mod render;
 mod run;
+mod story;
 
 use std::{sync::Arc, time::Duration};
 
 use derisk_install::wifi::Wifi;
 use derisk_installer::{Backend, Installer, Nav};
+use derisk_scene::Flow;
 use gpui::{Context, Entity, Subscription, UniformListScrollHandle, Window};
 
 pub use run::run;
 
-use crate::wizard::{Field, NetworkView};
+use crate::wizard::{Field, NetworkView, Stage};
 
 /// The installer's root view.
 pub struct InstallerView {
     state: Installer,
+    stage: Stage,
     network: Entity<NetworkView>,
     pin: Field,
     pin_again: Field,
@@ -42,6 +45,7 @@ impl InstallerView {
         let wifi = Arc::new(Wifi::start(false));
         let mut view = Self {
             state: Installer::new(backend, wifi.clone()),
+            stage: Stage::new(Flow::Install),
             network: NetworkView::new(wifi, cx),
             pin: Field::new("PIN", "At least 6 characters", true, cx),
             pin_again: Field::new("PIN again", "", true, cx),
