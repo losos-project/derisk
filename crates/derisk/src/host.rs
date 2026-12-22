@@ -3,15 +3,14 @@
 //!
 //! The compositor (in the mcsapi workspace) owns the display, Wayland socket,
 //! input and rendering. This module adapts [`Shell`] and [`ShellUi`] to its
-//! [`compositor::Shell`] trait, provides the core apps as in-process
+//! [`compositor::Shell`] trait, opens the core apps as `derisk-gpui`
 //! windows, serves the agent protocol against the live desktop, and locks
 //! the screen.
 //!
 //! While locked the compositor is given no window placements and no focus,
-//! so no client is drawn or receives input; every key goes to the lock
-//! screen's field, which answers PAM through `derisk auth`
-//! (`crate::unlock`), with the fingerprint reader listening beside it when
-//! the system offers one. The screen locks on derisk's own Lock action and,
+//! so no client is drawn or receives input but `derisk-gpui lock`, which
+//! asks PAM through `derisk auth` and is started again should it stop
+//! before the screen is unlocked. The screen locks on derisk's own Lock action and,
 //! with `--execute`, whenever logind asks this session to lock
 //! (`loginctl lock-session`, `lock-sessions`).
 //!
@@ -48,12 +47,10 @@ use derisk::{
     effects::{Effects, SettingsWatch},
     familiarity::Familiarity,
     geom::{inset, rect},
-    greetd::{Phase, Request},
     idle::{self, Event as IdleEvent},
     ipc::{self, LiveRequest},
     keyboard::{Output as Typed, Predictor},
     keys::{Key, Mods, Sequence, Step, SuperTap},
-    lock::LockScreen,
     model,
     overview::Battery,
     palette, privacy,
@@ -65,8 +62,8 @@ use derisk::{
     time::Clock,
     tutorial,
     ui::{
-        ChoiceInput, HungInput, KeyHint, LockInput, PolkitInput, ShellUi, TitleDragPhase,
-        WindowPictures, show_choice, show_hung, show_lock, show_polkit,
+        ChoiceInput, HungInput, KeyHint, PolkitInput, ShellUi, TitleDragPhase, WindowPictures,
+        show_choice, show_hung, show_polkit,
     },
     wallpaper::{self, Visibility, WallpaperPainter},
     widgets,
@@ -83,13 +80,11 @@ use crate::{
     focus::Focus,
     machines::{self, MachineDisplays},
     notifications, pam, polkit_agent, power,
-    unlock::{self, drive},
 };
 use mcsapi_compositor::{
-    self as compositor, AppId, Apps, Blur, Capture, ClientRequest, Command, Compositor, Edges,
-    Input, InstanceId, KeyInput, KeyRoute, Keysym, Modifiers, Motion, OutputTiming, Placement,
-    Press, Remote, Renderer, Reserved, Role, RuntimeClient, TextField, Theme, WindowHint,
-    WorkspaceInfo,
+    self as compositor, Blur, Capture, ClientRequest, Command, Compositor, Edges, Input, KeyInput,
+    KeyRoute, Keysym, Modifiers, Motion, OutputTiming, Placement, Press, Remote, Renderer,
+    Reserved, Role, RuntimeClient, TextField, Theme, WindowHint, WorkspaceInfo,
     a11y::{Snapshot, Subtree},
     accesskit::{self, NodeId},
     egui,
@@ -161,14 +156,6 @@ pub fn parse_role(text: &str) -> std::result::Result<Role, String> {
     Ok(role)
 }
 
-/// The GPUI build of the core apps (`derisk-gpui`), installed beside this
-/// executable. The apps it has ported run there as their own Wayland
-/// clients; without it they run in-process with egui.
-fn gpui_apps() -> Option<PathBuf> {
-    let path = std::env::current_exe().ok()?.with_file_name("derisk-gpui");
-    path.is_file().then_some(path)
-}
-
 /// What the chrome shows of the state [`Session`]'s tick reads, so a
 /// frame is drawn when it changes and not otherwise.
 #[derive(PartialEq)]
@@ -229,16 +216,15 @@ pub struct Session {
     installed_rx: Option<mpsc::Receiver<Vec<DesktopEntry>>>,
     core_apps: Vec<DesktopEntry>,
     installed: Vec<DesktopEntry>,
-    pending_actions: PendingActions,
     settings: SettingsWatch,
     /// Where Ask derisk sends requests its rules don't follow, when it
     /// does; from Settings › Assistant.
     model: Option<model::Config>,
     /// The language model's thread ([`ask`]), once the compositor runs.
     asking: Option<ask::Asking>,
-    /// The theme's font families, shared with [`CoreApps`]: egui draws
-    /// only its own fonts until they are installed in each context.
-    fonts: Arc<Mutex<mcsapi_ui::theme::Fonts>>,
+    /// The theme's font families: egui draws only its own fonts until
+    /// they are installed in its context.
+    fonts: mcsapi_ui::theme::Fonts,
     /// Where the on-screen keyboard keeps the words it learned, and when it
     /// last wrote them.
     words: Option<PathBuf>,
@@ -261,8 +247,6 @@ pub struct Session {
     keyboard_for_field: bool,
     shortcuts: Shortcuts,
     wallpaper: WallpaperPainter,
-    /// The lock screen's picture, when one is set.
-    lock_wallpaper: WallpaperPainter,
     privacy: Privacy,
     last_sweep: Option<Instant>,
     /// Request numbers for [`Command::Describe`] and [`Command::Capture`].
@@ -294,21 +278,15 @@ pub struct Session {
     /// activation environment ([`derisk::theme::icon_theme_argv`],
     /// [`derisk::theme::cursor_theme_argv`]).
     synced_icons: Option<(String, String)>,
-    /// `derisk-gpui`, when installed: see [`gpui_apps`].
-    gpui: Option<PathBuf>,
     /// The top bar GPUI draws inside the compositor.
     bar: chrome_bar::Layer,
     skydive: skydive::Layer,
     /// The output's size, and the strips runtime panels cover in it.
     output: (i32, i32),
     reserved: Reserved,
-    lock: LockScreen,
+    lock: lock::Lock,
     /// Who the lock screen authenticates.
     user: String,
-    /// The lock screen field's PAM conversation, while locked.
-    auth: Option<unlock::Conversation>,
-    /// The fingerprint reader's, beside it, when the system offers one.
-    reader: Option<unlock::Conversation>,
     /// polkit's requests to authenticate, the first one shown.
     polkit: Vec<polkit_agent::Prompt>,
     /// Choices apps asked the person to make (`derisk choose`), the first
@@ -328,8 +306,6 @@ pub struct Session {
     /// Whether a screen locker other than derisk's own (swaylock, through
     /// `ext_session_lock_v1`) has the session locked.
     locked_elsewhere: bool,
-    /// The lock screen is `derisk-gpui lock`, which asks PAM itself.
-    gpui_lock: bool,
     /// Virtual machines and the sockets their windows come in through.
     machines: Option<MachineDisplays>,
     /// power-profiles-daemon's profiles, offered in the palette.
@@ -442,20 +418,6 @@ fn redaction_note(report: Option<&derisk_redact::Report>) -> String {
     note
 }
 
-/// Core-app actions waiting for the compositor to launch their app, shared
-/// between [`Session`] (which queues them) and [`CoreApps`] (which takes
-/// them when the launch arrives).
-type PendingActions = Arc<Mutex<Vec<(String, Pending)>>>;
-
-/// How a queued core app starts.
-#[derive(Debug)]
-enum Pending {
-    /// Through one of its desktop actions.
-    Action(String),
-    /// On a file or folder.
-    Open(PathBuf),
-}
-
 /// What the palette's file index sends back: files under home. Installed
 /// applications come back on their own channel, so a new app does not wait
 /// for the file walk.
@@ -548,11 +510,7 @@ impl Session {
         );
     }
 
-    fn new(
-        options: &Options,
-        pending_actions: PendingActions,
-        fonts: Arc<Mutex<mcsapi_ui::theme::Fonts>>,
-    ) -> Self {
+    fn new(options: &Options) -> Self {
         let (w, h) = options.size;
         let mut shell = Shell::new(rect(0, 0, w, h), false);
         let mut ui = ShellUi::new(&shell, options.reduced_motion);
@@ -607,11 +565,10 @@ impl Session {
             installed_rx: None,
             core_apps,
             installed,
-            pending_actions,
             settings: SettingsWatch::new(derisk_settings::default_path()),
             model: None,
             asking: None,
-            fonts,
+            fonts: mcsapi_ui::theme::Fonts::default(),
             words,
             tutorial_mark: tutorial::mark_path(),
             tutorial_checked: false,
@@ -622,7 +579,6 @@ impl Session {
             keyboard_for_field: false,
             shortcuts: Shortcuts::default(),
             wallpaper: WallpaperPainter::default(),
-            lock_wallpaper: WallpaperPainter::default(),
             privacy: derisk_settings::Settings::default().privacy,
             last_sweep: None,
             requests: 0,
@@ -635,15 +591,12 @@ impl Session {
             listeners: HashMap::new(),
             theme_env: Vec::new(),
             synced_icons: None,
-            gpui: gpui_apps(),
             bar: chrome_bar::Layer::default(),
             skydive: skydive::Layer::default(),
             output: (w, h),
             reserved: Reserved::default(),
-            lock: LockScreen::default(),
+            lock: lock::Lock::default(),
             user,
-            auth: None,
-            reader: None,
             polkit: Vec::new(),
             choices: Vec::new(),
             session_id,
@@ -652,7 +605,6 @@ impl Session {
             power: derisk_settings::Settings::default().power,
             idle_started: None,
             locked_elsewhere: false,
-            gpui_lock: false,
             machines: MachineDisplays::start(),
             power_modes: power::PowerModes::default(),
             file_search: FileSearch::start(),
@@ -690,24 +642,7 @@ impl Session {
             );
             return;
         }
-        if !self.lock_with_gpui() {
-            self.lock_with_egui();
-        }
-    }
-
-    /// Sends the field's next request, starting its conversation first if
-    /// there is none (it stopped, or never started).
-    fn send_auth(&mut self, request: Request) {
-        if self.auth.is_none() {
-            self.auth = unlock::start(pam::SERVICE);
-        }
-        let sent = self.auth.as_ref().is_some_and(|auth| auth.send(request));
-        if !sent {
-            self.auth = None;
-            self.lock
-                .login
-                .disconnected("derisk auth could not be started");
-        }
+        self.lock_now();
     }
 
     fn set_locked_hint(&self, locked: bool) {
@@ -778,23 +713,6 @@ impl Session {
         }
     }
 
-    /// Applies what both conversations answered since the last frame, and
-    /// unlocks once PAM accepted either.
-    fn poll_unlock(&mut self) {
-        drive(&mut self.auth, &mut self.lock.login);
-        if let Some(reader) = self.lock.fingerprint.as_mut() {
-            drive(&mut self.reader, reader);
-        }
-        if self.lock.poll() {
-            // Ends whichever conversation is still waiting, the reader's
-            // usually: it is killed, as PAM cannot be interrupted.
-            self.auth = None;
-            self.reader = None;
-            self.set_locked_hint(false);
-            info!("screen unlocked");
-        }
-    }
-
     /// Shows a request from polkit, after any already showing.
     pub(crate) fn polkit_begin(&mut self, prompt: polkit_agent::Prompt) {
         self.shell.pointer_up();
@@ -808,19 +726,15 @@ impl Session {
     /// screen or a polkit dialog, and back up once it is not.
     fn dim_for_password(&mut self) {
         let covered_dim = self.watch_privacy();
-        let login = &self.lock.login;
-        let locked = self.lock.is_locked();
-        let secret = matches!(login.phase(), Phase::Prompt { secret: true, .. });
         let dialogs = self.polkit.iter().map(|p| &p.dialog);
         let field = backlight::Field {
-            shown: locked || !self.polkit.is_empty() || covered_dim,
+            // The lock screen's process turns it down for its own field.
+            shown: !self.polkit.is_empty() || covered_dim,
             typed: covered_dim
-                || (locked && secret && !login.answer.is_empty())
                 || dialogs
                     .clone()
                     .any(|d| d.secret() && d.editable() && !d.answer.is_empty()),
-            checking: (locked && *login.phase() == Phase::Waiting)
-                || dialogs.clone().any(|d| d.ask().is_some() && !d.editable()),
+            checking: dialogs.clone().any(|d| d.ask().is_some() && !d.editable()),
         };
         if let Some((name, level)) = self.password_dim.update(field, Instant::now())
             && let Err(error) = backlight::set(&name, level)
@@ -1076,18 +990,6 @@ impl Session {
         }
     }
 
-    /// A key on the lock screen: wakes a reader that stopped listening.
-    fn wake_reader(&mut self) {
-        if let Some(request) = self.lock.wake_fingerprint()
-            && !self.reader.as_ref().is_some_and(|r| r.send(request))
-        {
-            // Its process is gone; the field still works, so the reader is
-            // simply no longer offered until the next lock.
-            self.reader = None;
-            self.lock.fingerprint = None;
-        }
-    }
-
     /// Takes the theme from the current settings for the chrome and core
     /// apps, and publishes it for everything else ([`derisk::theme`]).
     fn apply_theme(&mut self) {
@@ -1102,7 +1004,7 @@ impl Session {
         }
         self.ui.theme = Theme::from(&theme);
         self.ui.tokens = mcsapi_components::Tokens::from_spec(&theme);
-        *self.fonts.lock().unwrap_or_else(|e| e.into_inner()) = theme.fonts.clone();
+        self.fonts = theme.fonts.clone();
         // The chrome and the core apps share this process, so they all
         // draw from the icon theme the theme names.
         derisk::icons::set_theme(&theme.icons.theme);
@@ -1569,25 +1471,25 @@ impl Session {
         }
     }
 
-    /// Opens `app`: a core app ported to GPUI as a `derisk-gpui` process when
-    /// that is installed, any other core app in-process.
+    /// Opens `app`: a core app in a `derisk-gpui` window, anything else
+    /// through the compositor.
     fn launch(&mut self, app: &str) {
-        let id = derisk_apps::find(app).map(|core| core.id);
+        let id = derisk_apps::named(app).map(|core| core.id);
         // Hidden machines mean no way to the Machines app: not by shortcut,
         // not by the palette, not by the top bar.
         if id == Some(derisk_apps::MACHINES) && !self.settings.current().machines.show {
             warn!("the Machines app is hidden; Settings shows it");
             return;
         }
-        if id.is_some_and(|id| self.spawn_gpui(id, None)) {
+        if let Some(id) = id {
+            self.open_core(id, &[]);
             return;
         }
         // Settings may send apps to a machine. Not derisk's own, which only
         // this compositor can draw; and here after all when that machine
         // is gone, rather than nowhere.
         let machine = &self.settings.current().machines.open_apps_in;
-        if id.is_none()
-            && !machine.is_empty()
+        if !machine.is_empty()
             && let Some(machines) = &mut self.machines
             && machines.open(machine, app)
         {
@@ -1644,22 +1546,17 @@ impl Session {
         found
     }
 
-    /// Runs an app's desktop action: core apps open in-process through
-    /// [`CoreApps`], installed apps run the action's `Exec`.
+    /// Runs an app's desktop action: a core app's opens its page or folder,
+    /// an installed app's runs its `Exec`.
     fn launch_action(&mut self, app: &str, id: &str) {
         if let Some(core) = derisk_apps::find(app) {
-            if core.create_action(id).is_none() {
-                info!("{} has no action {id:?}", core.id);
-                return;
+            let home = std::env::var_os("HOME").map_or_else(|| "/".into(), PathBuf::from);
+            let args = derisk_gpui::Program::from_id(core.id)
+                .and_then(|program| program.action_args(id, &home));
+            match args {
+                Some(args) => self.open_core(core.id, &args),
+                None => info!("{} has no action {id:?}", core.id),
             }
-            // A GPUI app's actions open a page, or another window of it.
-            if self.spawn_gpui_action(core.id, id) || self.spawn_gpui(core.id, None) {
-                return;
-            }
-            if let Ok(mut pending) = self.pending_actions.lock() {
-                pending.push((core.id.to_owned(), Pending::Action(id.to_owned())));
-            }
-            self.commands.push(Command::Launch(core.id.to_owned()));
             return;
         }
         let Some(argv) = self.installed_entry(app).and_then(|e| e.action_argv(id)) else {
@@ -1677,14 +1574,11 @@ impl Session {
             info!("{app} is not a core app, so it opens no file here");
             return;
         };
-        // An app ported to GPUI is its own process: hand it the file.
-        if self.spawn_gpui(core.id, Some(path)) {
-            return;
+        if derisk_gpui::Program::from_id(core.id).is_some_and(derisk_gpui::Program::opens_files) {
+            self.open_core(core.id, &[path.to_string_lossy().into_owned()]);
+        } else {
+            info!("{} opens no files", core.id);
         }
-        if let Ok(mut pending) = self.pending_actions.lock() {
-            pending.push((core.id.to_owned(), Pending::Open(path.to_owned())));
-        }
-        self.commands.push(Command::Launch(core.id.to_owned()));
     }
 
     fn perform(&mut self, effects: Vec<Effect>) {
@@ -2059,6 +1953,7 @@ impl compositor::Shell for Session {
             .motion_clock
             .at(self.start.elapsed().as_secs_f64() * 1000.0);
         self.poll_idle();
+        self.retry_lock();
         self.dim_for_password();
         if !self.tutorial_checked && self.startup_done() && !self.lock.is_locked() {
             self.tutorial_checked = true;
@@ -2192,8 +2087,6 @@ impl compositor::Shell for Session {
                 model: assistant.model.clone(),
             });
             self.shell.model = self.model.as_ref().map(|c| c.model.clone());
-            self.lock_wallpaper
-                .configure(&wallpaper::lock_screen(&settings.wallpaper));
             if settings.privacy != self.privacy {
                 self.privacy = settings.privacy;
                 self.last_sweep = None;
@@ -2305,13 +2198,7 @@ impl compositor::Shell for Session {
         // client.
         if self.lock.is_locked() {
             self.super_tap.cancel();
-            if self.gpui_lock {
-                return KeyRoute::Client;
-            }
-            if key.pressed {
-                self.wake_reader();
-            }
-            return KeyRoute::Chrome;
+            return KeyRoute::Client;
         }
         // So do polkit's dialog, so nothing typed into it reaches a window
         // or triggers a shortcut, and a choice, a report or a hung window's
@@ -2525,33 +2412,8 @@ impl compositor::Shell for Session {
     }
 
     fn chrome(&mut self, ui: &mut egui::Ui, elapsed_ms: u32) {
-        install_fonts(ui.ctx(), &self.fonts);
-        if self.gpui_lock {
-            return;
-        }
+        mcsapi_components::install_fonts(ui.ctx(), &self.fonts);
         if self.lock.is_locked() {
-            self.poll_unlock();
-        }
-        if self.lock.is_locked() {
-            let theme = self.ui.theme;
-            match show_lock(
-                ui,
-                &mut self.lock,
-                &self.shell,
-                &theme,
-                &self.user,
-                &mut self.lock_wallpaper,
-                self.execute && Path::new(systemd::SWITCH_USER_SOCKET).exists(),
-            ) {
-                LockInput::Submit => {
-                    if let Some(request) = self.lock.login.submit() {
-                        self.send_auth(request);
-                    }
-                }
-                LockInput::SwitchUser => switch_user(),
-                LockInput::None => {}
-            }
-            self.ui.show_privacy_cover(ui, &self.shell);
             return;
         }
         let actions = self.ui.show(ui, &self.shell, elapsed_ms);
@@ -2670,6 +2532,9 @@ impl compositor::Shell for Session {
     }
 
     fn spawn_argv(&mut self, app: &str) -> Vec<String> {
+        if let Some(core) = derisk_apps::named(app) {
+            return Self::core_argv(core.id, &[]);
+        }
         if !systemd::is_launchable(app) {
             warn!("refusing to launch {app:?}");
             return Vec::new();
@@ -2948,68 +2813,6 @@ impl compositor::Shell for Session {
     }
 }
 
-/// The derisk core apps, as in-process windows.
-struct CoreApps {
-    session: derisk_apps::Session,
-    pending_actions: PendingActions,
-    fonts: Arc<Mutex<mcsapi_ui::theme::Fonts>>,
-}
-
-impl Apps for CoreApps {
-    /// Accepts app IDs (`org.derisk.files`), desktop file IDs
-    /// (`org.derisk.files.desktop`), their last segment (`files`), and
-    /// display names (`text editor`, `texteditor`).
-    fn resolve(&self, name: &str) -> Option<AppId> {
-        let name = name.trim().to_lowercase();
-        let name = name.strip_suffix(".desktop").unwrap_or(&name).to_owned();
-        derisk_apps::APPS
-            .iter()
-            .find(|app| {
-                let display = app.name.to_lowercase();
-                app.id == name
-                    || app.id.rsplit('.').next() == Some(name.as_str())
-                    || display == name
-                    || display.replace(' ', "") == name
-            })
-            .map(|app| app.app_id())
-    }
-
-    /// Launches `app`, through its desktop action if one was queued for it.
-    fn launch(&mut self, app: &AppId) -> std::result::Result<InstanceId, mcsapi_runtime::Error> {
-        let action = self.pending_actions.lock().ok().and_then(|mut pending| {
-            let i = pending.iter().position(|(id, _)| id == app.as_str())?;
-            Some(pending.remove(i).1)
-        });
-        match action {
-            Some(Pending::Action(action)) => self.session.launch_action(app, &action),
-            Some(Pending::Open(path)) => self.session.launch_path(app, &path),
-            None => self.session.launch(app),
-        }
-    }
-
-    fn stop(&mut self, instance: InstanceId) {
-        let _ = self.session.stop(instance);
-    }
-
-    fn app_mut(&mut self, instance: InstanceId) -> Option<&mut dyn mcsapi_compositor::App> {
-        self.session
-            .app_mut(instance)
-            .map(|app| app as &mut dyn mcsapi_compositor::App)
-    }
-
-    fn prepare(&mut self, ctx: &egui::Context, theme: &Theme) {
-        ctx.set_visuals(derisk_apps::visuals(theme));
-        install_fonts(ctx, &self.fonts);
-    }
-}
-
-/// Draws `ctx` in the theme's font families, which the chrome and the core
-/// apps share.
-fn install_fonts(ctx: &egui::Context, fonts: &Mutex<mcsapi_ui::theme::Fonts>) {
-    let fonts = fonts.lock().unwrap_or_else(|e| e.into_inner()).clone();
-    mcsapi_components::install_fonts(ctx, &fonts);
-}
-
 /// Whether to open Settings on its Default apps page at login: the OS's
 /// policy has turned a choice screen on and nothing is chosen on it yet.
 /// It comes back every login until there is a choice, as a choice screen
@@ -3031,18 +2834,11 @@ fn gpu_rendering() -> bool {
 
 /// Runs the session until the window is closed.
 pub fn run(options: Options) -> Result {
-    let pending_actions = PendingActions::default();
-    let fonts = Arc::default();
-    let session = Session::new(&options, pending_actions.clone(), Arc::clone(&fonts));
+    let session = Session::new(&options);
     let lock_path = session.session_path.clone();
     if options.execute {
         let _ = systemd::run(&systemd::stop_headless_agent_argv());
     }
-    let apps = CoreApps {
-        session: derisk_apps::Session::new()?,
-        pending_actions: pending_actions.clone(),
-        fonts,
-    };
     let (w, h) = options.size;
     let bar = session.bar.app();
     let skydive_app = session.skydive.app();
@@ -3055,7 +2851,6 @@ pub fn run(options: Options) -> Result {
     let mut compositor = Compositor::new(session)
         .title("derisk")
         .size(w, h)
-        .apps(apps)
         .gpui(bar)
         .skydive_overlay(skydive_app)
         .skydive_hotkey(mcsapi_compositor::Keysym::space, skydive_mods);
@@ -3095,18 +2890,14 @@ pub fn run(options: Options) -> Result {
     if options.execute {
         notifications::start(remote.clone());
     }
-    let lock_watch = lock_path.map(|path| LockWatch::start(path, remote));
+    let lock_watch = lock_path.map(|path| LockWatch::start(path, remote.clone()));
     for app in options.launch {
         compositor = compositor.launch(app);
     }
     if choice_needed() {
-        if let Ok(mut pending) = pending_actions.lock() {
-            pending.push((
-                derisk_apps::SETTINGS.to_owned(),
-                Pending::Action("default-apps".to_owned()),
-            ));
-        }
-        compositor = compositor.launch(derisk_apps::SETTINGS);
+        remote.run(|session: &mut Session| {
+            session.launch_action(derisk_apps::SETTINGS, "default-apps");
+        });
     }
     for client in options.runtime {
         compositor = compositor.runtime(client);

@@ -18,8 +18,7 @@
 
 use std::{cell::RefCell, collections::HashMap, sync::Arc};
 
-use derisk_login::users::LoginUser;
-use derisk_settings::{BarPosition, Group, Shortcut, Shortcuts, WallpaperKind};
+use derisk_settings::{BarPosition, Group, Shortcut, Shortcuts};
 use egui::{
     Align, Align2, Color32, FontId, Id, Key, Layout, Modifiers, Order, Painter, Pos2, Rect,
     RichText, Sense, Stroke, StrokeKind, TextureHandle, TextureId, TextureOptions, Ui, UiBuilder,
@@ -32,18 +31,14 @@ use mcsapi_components::{
 
 use crate::{
     action::Action,
-    animation::{
-        DOT, LoginFrame, MotionClock, StartupAnimation, StartupFrame, arc, ease, f, stagger,
-    },
+    animation::{DOT, MotionClock, StartupAnimation, StartupFrame, arc, ease, f, stagger},
     apps::{AppLook, Apps},
     conversation::{Source, StepStatus, Turn},
     decorations::Button,
     effects::{BlurArea, Look},
     geom::inset,
-    greetd::{Login, Phase},
     icons,
     keyboard::{Key as OskKey, Keyboard, Output as OskOutput, Shift},
-    lock::LockScreen,
     menu::{Menu, MenuEntry},
     motion,
     notification_stack::{DEFAULT_ACTION, Notification, Stack},
@@ -51,9 +46,7 @@ use crate::{
     palette::{self, Category, Entry, History},
     shell::{DropTarget, Shell, WindowPlacement},
     systemd::SessionOp,
-    time::Clock,
     tutorial,
-    wallpaper::{Visibility, WallpaperPainter},
     widgets::Board,
 };
 use derisk_plugin::widget::{Card, Emphasis, Inline, Part, Text, Tone};
@@ -916,7 +909,7 @@ impl ShellUi {
         // Unfocused, the colour fades toward the background.
         let stroke = match shell.window_machine(p.window) {
             Some(machine) => {
-                let colour = derisk_machines::colour(machine.label);
+                let colour = icons::machine_colour(machine.label);
                 Stroke::new(
                     MACHINE_BORDER,
                     if p.focused {
@@ -960,7 +953,7 @@ impl ShellUi {
         // ring is the part of the frame left showing around the surface.
         let colour = shell
             .window_machine(p.window)
-            .map_or(self.theme.accent, |m| derisk_machines::colour(m.label));
+            .map_or(self.theme.accent, |m| icons::machine_colour(m.label));
         let stroke = Stroke::new(FOCUS_RING, colour);
         if traced < 1.0 {
             // The stroke's middle line, so it lands where the finished
@@ -1746,7 +1739,7 @@ impl ShellUi {
         // colour, so the colour is never the only way to tell: not everyone
         // sees it, and two labels can look alike.
         if let Some(machine) = machine {
-            pill(ui, &machine.name, derisk_machines::colour(machine.label));
+            pill(ui, &machine.name, icons::machine_colour(machine.label));
         }
         let title = match machine {
             Some(machine) => format!("[{}] {title}", machine.name),
@@ -1943,7 +1936,7 @@ impl ShellUi {
         for machine in &shell.machines {
             let (r, response) = ui.allocate_exact_size(vec2(12.0, side), Sense::click());
             ui.painter()
-                .circle_filled(r.center(), 5.0, derisk_machines::colour(machine.label));
+                .circle_filled(r.center(), 5.0, icons::machine_colour(machine.label));
             ui.painter().circle_stroke(
                 r.center(),
                 5.0,
@@ -4227,39 +4220,6 @@ fn glow_mesh(screen: Rect, accent: Color32) -> egui::Mesh {
     mesh
 }
 
-/// The lock screen and the greeter share one look: a background over the
-/// whole output that `background` paints, the clock, and a centered column
-/// below it that `add` fills. Everything is opaque, so nothing behind shows
-/// through.
-fn login_panel(
-    ui: &mut Ui,
-    screen: Rect,
-    clock: &Clock,
-    theme: &Theme,
-    background: impl FnOnce(&Painter, Rect),
-    add: impl FnOnce(&mut Ui),
-) {
-    let painter = ui.ctx().layer_painter(egui::LayerId::new(
-        Order::Background,
-        Id::new("derisk-lock-bg"),
-    ));
-    painter.rect_filled(screen, 0, theme.background);
-    background(&painter, screen);
-    egui::Area::new(Id::new("derisk-lock"))
-        .order(Order::Foreground)
-        .anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0))
-        .show(ui.ctx(), |ui| {
-            ui.set_width(320.0);
-            ui.visuals_mut().override_text_color = Some(theme.foreground);
-            ui.vertical_centered(|ui| {
-                ui.label(RichText::new(clock.time_label()).size(64.0).strong());
-                ui.label(RichText::new(clock.date_label()).size(18.0));
-                ui.add_space(32.0);
-                add(ui);
-            });
-        });
-}
-
 /// The one text field on the lock screen and the greeter. It is the only
 /// thing that takes keys, so focus is taken back every frame: a single-line
 /// field gives it up on Enter.
@@ -4288,92 +4248,6 @@ fn login_status(ui: &mut Ui, text: &str, error: bool, theme: &Theme) {
         dim(theme)
     };
     ui.label(RichText::new(text).color(color));
-}
-
-/// What the person did on the lock screen this frame.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum LockInput {
-    /// Nothing to act on.
-    None,
-    /// Enter in the field: send what was typed.
-    Submit,
-    /// "Switch user": show the login screen, leaving this session locked.
-    SwitchUser,
-}
-
-/// Draws the lock screen over the whole output: the wallpaper, the clock,
-/// who is locked out, and the field answering whatever PAM asks -- the
-/// password, a security key's PIN, a new password once the old one expired.
-/// The line under it carries PAM's own messages, the fingerprint reader's
-/// among them, and, when `switch` (a display manager can show a login
-/// screen beside this session), "Switch user" goes under that.
-///
-/// The host also stops drawing windows while locked, so nothing on the
-/// desktop shows through even if this frame were skipped.
-pub fn show_lock(
-    ui: &mut Ui,
-    lock: &mut LockScreen,
-    shell: &Shell,
-    theme: &Theme,
-    user: &str,
-    picture: &mut WallpaperPainter,
-    switch: bool,
-) -> LockInput {
-    let mut input = LockInput::None;
-    let background = |painter: &Painter, screen: Rect| {
-        picture.paint(painter, screen, theme, Visibility::default());
-        // A picture can be any brightness; darken it so the clock and the
-        // field read the same over it as over the gradient.
-        if picture.config().kind == WallpaperKind::Image {
-            painter.rect_filled(screen, 0, Color32::from_black_alpha(110));
-        }
-    };
-    login_panel(
-        ui,
-        to_rect(shell.output()),
-        &shell.clock,
-        theme,
-        background,
-        |ui| {
-            ui.label(RichText::new(user).size(20.0).strong());
-            ui.add_space(8.0);
-            let login = &mut lock.login;
-            let editable = login.editable();
-            let hint = login.hint().to_owned();
-            match login.phase().clone() {
-                Phase::Prompt { secret, .. } => {
-                    login_field(ui, &mut login.answer, true, secret, &hint);
-                }
-                // Stopped (PAM could not ask at all) or waiting: an empty field
-                // keeps the column still, and Enter on a stopped one starts over.
-                _ => {
-                    let mut nothing = String::new();
-                    login_field(ui, &mut nothing, false, true, &hint);
-                }
-            }
-            if editable && ui.input(|i| i.key_pressed(Key::Enter)) {
-                input = LockInput::Submit;
-            }
-            ui.add_space(8.0);
-            let (text, error) = lock.message();
-            login_status(ui, text, error, theme);
-            if switch {
-                ui.add_space(16.0);
-                let button =
-                    egui::Button::new(RichText::new("Switch user").color(theme.foreground))
-                        .fill(theme.foreground.gamma_multiply(0.08))
-                        .corner_radius(8.0);
-                if ui.add(button).clicked() {
-                    input = LockInput::SwitchUser;
-                }
-            }
-        },
-    );
-    // Both conversations answer between frames, the reader's whenever a
-    // finger lands, so keep looking for them while locked.
-    ui.ctx()
-        .request_repaint_after(std::time::Duration::from_millis(100));
-    input
 }
 
 /// What the person did in polkit's dialog this frame.
@@ -4643,174 +4517,6 @@ pub fn show_hung(
         Some(index) => answers[index],
         None if !open => HungInput::Wait,
         None => HungInput::None,
-    }
-}
-
-/// What the user did on the greeter this frame.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum GreeterInput {
-    /// Nothing to act on.
-    None,
-    /// Enter: send what was typed.
-    Submit,
-    /// Escape: back to the user name.
-    Back,
-    /// Picked someone whose session is running already: go to it, by index
-    /// into the greeter's users.
-    Switch(usize),
-}
-
-/// One person in the greeter's list: their initial in a circle, their name,
-/// and whether they are signed in. Returns the row's response.
-fn login_user(ui: &mut Ui, user: &LoginUser, picked: bool, theme: &Theme) -> egui::Response {
-    let height = 52.0;
-    let (rect, response) =
-        ui.allocate_exact_size(vec2(ui.available_width(), height), egui::Sense::click());
-    let painter = ui.painter();
-    if picked || response.hovered() {
-        painter.rect_filled(rect, 10.0, theme.foreground.gamma_multiply(0.08));
-    }
-    let circle = rect.left_center() + vec2(12.0 + 16.0, 0.0);
-    painter.circle_filled(circle, 16.0, theme.accent.gamma_multiply(0.45));
-    let initial: String = user
-        .display_name()
-        .chars()
-        .next()
-        .map(|c| c.to_uppercase().collect())
-        .unwrap_or_default();
-    painter.text(
-        circle,
-        Align2::CENTER_CENTER,
-        initial,
-        FontId::proportional(16.0),
-        theme.foreground,
-    );
-    let text_x = circle.x + 16.0 + 12.0;
-    let name_y = if user.session.is_some() {
-        rect.center().y - 8.0
-    } else {
-        rect.center().y
-    };
-    painter.text(
-        egui::pos2(text_x, name_y),
-        Align2::LEFT_CENTER,
-        user.display_name(),
-        FontId::proportional(16.0),
-        theme.foreground,
-    );
-    if user.session.is_some() {
-        painter.text(
-            egui::pos2(text_x, rect.center().y + 10.0),
-            Align2::LEFT_CENTER,
-            "Signed in",
-            FontId::proportional(12.0),
-            // The border colour vanished into the wallpaper; muted text
-            // reads on it, as the rest of the shell's secondary text does.
-            theme.foreground.gamma_multiply(0.7),
-        );
-    }
-    response
-}
-
-/// Draws `derisk greeter`: the lock screen's look, asking first who is
-/// logging in and then whatever PAM asks through greetd. `users` are offered
-/// as a list above the field when there are several to pick from, those
-/// signed in already marked so.
-pub fn show_greeter(
-    ui: &mut Ui,
-    login: &mut Login,
-    users: &[LoginUser],
-    screen: Rect,
-    clock: &Clock,
-    theme: &Theme,
-) -> (GreeterInput, Option<Rect>) {
-    let mut input = GreeterInput::None;
-    let mut field = None;
-    // The greeter runs before anyone has logged in, so it has no one's
-    // settings to take a picture from.
-    let background = |painter: &Painter, screen: Rect| paint_wallpaper(painter, screen, theme);
-    login_panel(ui, screen, clock, theme, background, |ui| {
-        let editable = login.editable();
-        match login.phase().clone() {
-            Phase::User => {
-                if users.len() > 1 || users.iter().any(|u| u.session.is_some()) {
-                    // One per line, the width of the field under them.
-                    ui.spacing_mut().item_spacing.y = 4.0;
-                    for (index, user) in users.iter().enumerate() {
-                        if login_user(ui, user, login.username == user.name, theme).clicked() {
-                            login.username = user.name.clone();
-                            input = if user.session.is_some() {
-                                GreeterInput::Switch(index)
-                            } else {
-                                GreeterInput::Submit
-                            };
-                        }
-                    }
-                    ui.add_space(8.0);
-                }
-                let hint = login.hint().to_owned();
-                field = Some(login_field(ui, &mut login.username, editable, false, &hint));
-            }
-            Phase::Prompt { secret, .. } => {
-                ui.label(RichText::new(&login.username).size(20.0).strong());
-                ui.add_space(8.0);
-                let hint = login.hint().to_owned();
-                field = Some(login_field(ui, &mut login.answer, editable, secret, &hint));
-            }
-            _ => {
-                ui.label(RichText::new(&login.username).size(20.0).strong());
-                ui.add_space(8.0);
-                // Keeps the column from jumping while greetd answers.
-                let mut nothing = String::new();
-                field = Some(login_field(ui, &mut nothing, false, true, login.hint()));
-                ui.ctx().request_repaint();
-            }
-        }
-        if editable {
-            ui.input(|i| {
-                if i.key_pressed(Key::Enter) {
-                    input = GreeterInput::Submit;
-                } else if i.key_pressed(Key::Escape) {
-                    input = GreeterInput::Back;
-                }
-            });
-        }
-        ui.add_space(8.0);
-        match login.notice() {
-            Some(notice) => login_status(ui, &notice.text, notice.error, theme),
-            None => login_status(ui, login.status(), false, theme),
-        }
-    });
-    (input, field)
-}
-
-/// Paints one frame of the login screen's arrival over `screen`: Plymouth's
-/// line closing into the dot, then the startup animation, its dot landing
-/// on `field`.
-pub fn paint_login(
-    painter: &Painter,
-    screen: Rect,
-    frame: LoginFrame,
-    theme: &Theme,
-    field: Option<Rect>,
-) {
-    match frame {
-        LoginFrame::Collapse(c) => {
-            use crate::animation::{DOT, plymouth_line};
-            painter.rect_filled(screen, 0, theme.background);
-            let [x, y, w, h] = plymouth_line(screen.width(), screen.height());
-            let line = Rect::from_min_size(screen.min + vec2(x, y), vec2(w, h));
-            let at = line.center() + (screen.center() - line.center()) * c;
-            // It closes on its length a little behind its height, so it is
-            // round before it is small.
-            let size = vec2(w + (DOT - w) * c, h + (DOT - h) * (c * 1.15).min(1.0));
-            painter.rect_filled(
-                Rect::from_center_size(at, size),
-                size.min_elem() / 2.0,
-                theme.accent,
-            );
-        }
-        LoginFrame::Startup(frame) => paint_startup(painter, screen, frame, theme, field),
     }
 }
 

@@ -8,7 +8,6 @@ use gpui::{
 };
 use image::{Frame, RgbaImage};
 use mcsapi_components_gpui::Tokens;
-use mcsapi_ui::egui::ColorImage;
 
 use super::Store;
 
@@ -20,25 +19,17 @@ pub(super) struct IconCache {
 }
 
 impl IconCache {
-    pub(super) fn insert(&mut self, file: String, image: Option<&ColorImage>) {
-        let picture = image.and_then(Self::picture).map(Arc::new);
+    pub(super) fn insert(&mut self, file: String, image: Option<RgbaImage>) {
+        let picture = image.map(Self::picture).map(Arc::new);
         self.pictures.insert(file, picture);
     }
 
     /// `image` as GPUI wants it: blue, green, red, alpha.
-    fn picture(image: &ColorImage) -> Option<RenderImage> {
-        let [width, height] = image.size;
-        let mut bytes = Vec::with_capacity(width * height * 4);
-        for pixel in &image.pixels {
-            let [r, g, b, a] = pixel.to_array();
-            bytes.extend([b, g, r, a]);
+    fn picture(mut image: RgbaImage) -> RenderImage {
+        for pixel in image.pixels_mut() {
+            pixel.0.swap(0, 2);
         }
-        let buffer = RgbaImage::from_raw(
-            u32::try_from(width).ok()?,
-            u32::try_from(height).ok()?,
-            bytes,
-        )?;
-        Some(RenderImage::new(vec![Frame::new(buffer)]))
+        RenderImage::new(vec![Frame::new(image)])
     }
 
     fn get(&self, file: &str) -> Option<Arc<RenderImage>> {

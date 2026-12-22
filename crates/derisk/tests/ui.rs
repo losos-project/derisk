@@ -1332,12 +1332,12 @@ fn all_shapes(shell: &Shell) -> Vec<egui::Shape> {
 #[test]
 fn a_machines_window_wears_its_label() {
     use derisk::shell::WindowMachine;
-    use derisk_machines::{Label, colour};
+    use derisk_machines::Label;
 
     let mut shell = Shell::new(rect(0, 0, 1920, 1080), false);
     let (files, _) = shell.map_window("files", "Files");
     let (editor, _) = shell.map_window("editor", "notes.md");
-    let blue = colour(Label::Blue);
+    let blue = derisk::icons::machine_colour(Label::Blue);
     let before = all_shapes(&shell);
     assert!(
         !before
@@ -1404,10 +1404,10 @@ fn a_machines_window_wears_its_label() {
 #[test]
 fn the_top_bar_shows_running_machines() {
     use derisk::shell::WindowMachine;
-    use derisk_machines::{Label, colour};
+    use derisk_machines::Label;
 
     let mut shell = Shell::new(rect(0, 0, 1920, 1080), false);
-    let purple = colour(Label::Purple);
+    let purple = derisk::icons::machine_colour(Label::Purple);
     let dots = |shell: &Shell| {
         all_shapes(shell)
             .into_iter()

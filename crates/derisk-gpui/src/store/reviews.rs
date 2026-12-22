@@ -1,7 +1,7 @@
 //! An app's ratings and what people wrote about it.
 
 use derisk_store::{
-    Said, ago, now,
+    Said, When,
     reviews::{Ratings, Review, stars},
 };
 use gpui::{App, Div, FontWeight, ParentElement, Styled, div, px};
@@ -37,7 +37,7 @@ impl Store {
                     Some(ratings) => Self::ratings(cx, ratings),
                     None => Frame::note(cx, "Nobody has rated it yet."),
                 });
-                let now = now();
+                let now = When::now();
                 for review in &said.reviews {
                     card = card.child(Self::review(cx, review, now));
                 }
@@ -96,7 +96,7 @@ impl Store {
         } else {
             &review.author
         };
-        let mut by = vec![who.to_owned(), ago(now, review.date)];
+        let mut by = vec![who.to_owned(), When::ago(now, review.date)];
         if !review.version.is_empty() {
             by.push(format!("version {}", review.version));
         }

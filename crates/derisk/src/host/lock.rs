@@ -1,25 +1,71 @@
-//! Locking the screen: with `derisk-gpui lock` when it is installed, and
-//! with the egui screen when it is not or it did not stay up.
+//! Locking the screen, with `derisk-gpui lock` over everything else.
 
-use std::path::Path;
+use std::{
+    path::Path,
+    time::{Duration, Instant},
+};
 
 use mcsapi_compositor::{Command, Role, RuntimeClient};
 use tracing::{info, warn};
 
 use super::Session;
-use crate::{greeter::bare, pam, systemd, unlock};
+use crate::{greeter::bare, systemd};
+
+/// Whether the session is locked, and its lock screen's process.
+#[derive(Debug, Default)]
+pub(super) enum Lock {
+    /// Not locked.
+    #[default]
+    Open,
+    /// Locked, the lock screen up.
+    Shown,
+    /// Locked with nothing to unlock it: the lock screen is started again
+    /// at this time.
+    Retry(Instant),
+}
+
+impl Lock {
+    /// Whether the session is hidden, with or without a lock screen up.
+    pub(super) const fn is_locked(&self) -> bool {
+        !matches!(self, Self::Open)
+    }
+
+    /// Whether the lock screen is to be started again now.
+    fn is_due(&self) -> bool {
+        matches!(self, Self::Retry(at) if *at <= Instant::now())
+    }
+
+    /// Locked, with the lock screen started again in a second.
+    fn retry() -> Self {
+        Self::Retry(Instant::now() + Duration::from_secs(1))
+    }
+}
 
 impl Session {
-    /// Starts the GPUI lock screen, which asks PAM itself, and says whether
-    /// it did. The host only keeps the screen locked until that client says
-    /// it is done (see [`Session::lock_exited`]).
-    pub(super) fn lock_with_gpui(&mut self) -> bool {
-        let Some(gpui) = bare::client_for_flow() else {
-            return false;
-        };
-        if !self.lock.lock_external() {
-            return false;
+    /// Hides the session and starts the lock screen, which asks PAM itself.
+    /// The session stays hidden until that client says it is done (see
+    /// [`Session::lock_exited`]).
+    pub(super) fn lock_now(&mut self) {
+        self.shell.pointer_up();
+        self.start_lock_screen();
+        self.set_locked_hint(true);
+        info!("screen locked");
+    }
+
+    /// Starts the lock screen again when it stopped or could not start.
+    pub(super) fn retry_lock(&mut self) {
+        if self.lock.is_due() {
+            self.start_lock_screen();
+            self.redraw = true;
         }
+    }
+
+    fn start_lock_screen(&mut self) {
+        let Some(gpui) = bare::gpui_beside() else {
+            warn!("derisk-gpui is not installed beside derisk, so nothing can unlock the screen");
+            self.lock = Lock::retry();
+            return;
+        };
         let mut argv = vec![
             gpui.to_string_lossy().into_owned(),
             "lock".to_owned(),
@@ -29,52 +75,24 @@ impl Session {
         if self.execute && Path::new(systemd::SWITCH_USER_SOCKET).exists() {
             argv.push("--switch".to_owned());
         }
-        self.gpui_lock = true;
+        self.lock = Lock::Shown;
         self.commands
             .push(Command::Runtime(RuntimeClient::new(argv, Role::Overlay)));
-        self.shell.pointer_up();
-        self.set_locked_hint(true);
-        info!("screen locked (GPUI)");
-        true
     }
 
-    /// The GPUI lock screen exited: it unlocked on success, and when it
-    /// crashed or its window closed the egui screen takes over, so the
-    /// session never stays open.
+    /// The lock screen exited: it unlocked on success. When it crashed or
+    /// its window closed the session stays hidden and it starts again.
     pub(super) fn lock_exited(&mut self, argv: &[String], success: bool) {
-        if !self.gpui_lock || argv.get(1).map(String::as_str) != Some("lock") {
+        if !self.lock.is_locked() || argv.get(1).map(String::as_str) != Some("lock") {
             return;
         }
-        self.gpui_lock = false;
-        self.lock.unlock_external();
         if success {
+            self.lock = Lock::Open;
             self.set_locked_hint(false);
             info!("screen unlocked");
         } else {
-            warn!("the GPUI lock screen stopped: locking with the egui one");
-            self.lock_with_egui();
+            warn!("the lock screen stopped: starting it again");
+            self.lock = Lock::retry();
         }
-    }
-
-    /// Locks with the egui screen, whose PAM conversations this process
-    /// runs.
-    pub(super) fn lock_with_egui(&mut self) {
-        let Some((first, reader)) = self.lock.lock(&self.user, unlock::fingerprint_offered())
-        else {
-            return;
-        };
-        // PAM starts asking at once, so the field shows what this stack
-        // wants (a password, or a security key's PIN) and the reader is
-        // already listening before anything is typed.
-        self.auth = None;
-        self.send_auth(first);
-        self.reader = reader.and_then(|request| {
-            let reader = unlock::start(pam::FINGERPRINT_SERVICE)?;
-            reader.send(request);
-            Some(reader)
-        });
-        self.shell.pointer_up();
-        self.set_locked_hint(true);
-        info!("screen locked");
     }
 }

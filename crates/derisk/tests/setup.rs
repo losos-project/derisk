@@ -7,7 +7,6 @@ use derisk::{
     locale::{self, Keyboard},
     password_age::PasswordAge,
     setup::{self, Account, Choices, Step},
-    wizard,
 };
 
 #[test]
@@ -434,16 +433,6 @@ fn a_report_round_trips() {
             message: "declined".into()
         })
     );
-}
-
-#[test]
-fn pages_float_over_the_wallpaper() {
-    let desktop = wizard::screen_layout((1920, 1080), false);
-    assert!(desktop.card.width() <= 600.0);
-    assert!((desktop.card.center().x - 960.0).abs() < 1.0);
-    let typing = wizard::screen_layout((1920, 1080), true);
-    let keyboard = typing.keyboard.expect("a keyboard");
-    assert!(typing.card.bottom() <= keyboard.loc.y as f32);
 }
 
 #[test]

@@ -21,8 +21,8 @@ crossbeam-channel.workspace = true
 # Fonts add like any other outline.
 fontdb = { version = "0.24.0", default-features = false, features = ["std", "fs", "memmap", "fontconfig"] }
 swash = { version = "0.2.10", default-features = false, features = ["std", "scale", "render"] }
-# The GPU path: OpenGL ES 3 (or desktop GL 3.3) through EGL, the stack
-# eframe already brings into the workspace.
+# The GPU path: OpenGL ES 3 (or desktop GL 3.3) through EGL, found
+# at run time.
 glow = "0.18.0"
 glutin = { version = "0.32.3", default-features = false, features = ["egl", "wayland", "x11"] }
 glutin-winit = { version = "0.5.0", default-features = false, features = ["egl", "wayland", "x11"] }
