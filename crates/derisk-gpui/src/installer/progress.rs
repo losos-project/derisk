@@ -10,7 +10,7 @@ use mcsapi_components_gpui::{Button, ButtonVariant, Checkbox, Progress, Tokens};
 use super::InstallerView;
 use crate::{
     frame::Frame,
-    wizard::{Stack, alarm, busy, notice, qr, scrolling, steps},
+    wizard::{Stack, alarm, busy, notice, qr, steps},
 };
 
 impl InstallerView {
@@ -52,7 +52,8 @@ impl InstallerView {
             column = column.child(self.details_toggle(cx));
         }
         if self.state.install.show_log || failed {
-            column = column.child(self.log(cx));
+            // It is what says why, so a failure shows it unasked.
+            column = column.child(self.log.view(&self.state.install.log, cx));
         }
         debug_assert_eq!(self.state.step, Step::Installing);
         column
@@ -132,22 +133,6 @@ impl InstallerView {
                     this.state.install.show_log = !this.state.install.show_log;
                     cx.notify();
                 })),
-        )
-    }
-
-    /// Shown by itself after a failure: it is what says why.
-    fn log(&self, cx: &mut Context<Self>) -> Div {
-        let t = Tokens::get(cx);
-        let (mono, _) = Frame::monospace(cx);
-        let mut lines = div().flex().flex_col();
-        for line in &self.state.install.log {
-            lines = lines.child(div().child(line.clone()));
-        }
-        div().flex_1().min_h(px(80.0)).child(
-            scrolling("install-log", lines)
-                .font_family(mono)
-                .text_size(px(12.0))
-                .text_color(t.muted_foreground),
         )
     }
 }

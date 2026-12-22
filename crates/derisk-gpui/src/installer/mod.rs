@@ -5,6 +5,7 @@
 //! [`derisk_installer::Installer`]'s; this draws them and moves the buttons'
 //! presses to it.
 
+mod log;
 mod pages;
 mod progress;
 mod render;
@@ -21,6 +22,7 @@ use gpui::{Context, Entity, Subscription, UniformListScrollHandle, Window};
 pub use run::run;
 
 use crate::wizard::{Field, NetworkView, Stage};
+use log::Log;
 
 /// The installer's root view.
 pub struct InstallerView {
@@ -31,6 +33,7 @@ pub struct InstallerView {
     pin_again: Field,
     note: Field,
     disks: UniformListScrollHandle,
+    log: Log,
     keys: Option<Subscription>,
 }
 
@@ -51,6 +54,7 @@ impl InstallerView {
             pin_again: Field::new("PIN again", "", true, cx),
             note: Field::note("What were you doing? (optional)", 2, cx),
             disks: UniformListScrollHandle::new(),
+            log: Log::default(),
             keys: None,
         };
         view.watch_keys(cx);
