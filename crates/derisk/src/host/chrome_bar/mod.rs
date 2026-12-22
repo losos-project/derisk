@@ -3,27 +3,28 @@
 //! The session starts the bar app itself (`Compositor::gpui`), so there is no
 //! process to poll: each frame the session says what the bar shows
 //! ([`Feed`]), paints the bar's picture and the menus it opened, and passes
-//! the pointer on. An auto-hidden bar or a bar along the bottom edge
-//! keep the egui bar, and so does a session with a runtime panel on the top.
+//! the pointer and the keys on. A session with a runtime panel along the top
+//! edge has no other bar.
 
 mod feed;
 pub(super) mod input;
+mod keys;
 mod paint;
 
 use std::sync::Arc;
 
+use derisk_bar::Press;
 use derisk_gpui::{
     bar::{self, Assets},
     overlay::Start,
 };
 use mcsapi_compositor::{
-    GpuiApp, Remote, Reserved,
-    egui::{self, pos2},
+    GpuiApp, Remote,
+    egui::{self, pos2, vec2},
     smithay_gpui::{Handle, WindowId},
 };
 
 use crate::host::Session;
-use derisk_settings::BarPosition;
 pub(super) use feed::Feed;
 use input::{Placed, Router};
 
@@ -37,8 +38,10 @@ pub(super) struct Layer {
     router: Router,
     /// The output width, bar height and scale the bar was last told to draw at.
     sized: Option<(i32, i32, u32)>,
-    /// Whether the strip is reserved, as of the last frame.
-    reserved: bool,
+    /// The bar's own window, among those of its menus.
+    root: Option<WindowId>,
+    /// Whether it has the keys.
+    keys: bool,
 }
 
 impl Layer {
@@ -61,55 +64,43 @@ impl Layer {
 }
 
 impl Session {
-    /// Whether the bar is GPUI's, on this output and with these settings.
-    fn gpui_bar(&self) -> bool {
-        let prefs = self.shell.effects.top_bar;
-        self.reserved.top == 0 && prefs.position == BarPosition::Top && !prefs.autohide
-    }
-
-    /// How tall the bar is: the profile's, as the shell's own was.
-    pub(super) fn bar_height(&self) -> i32 {
-        self.shell.profile().top_bar
-    }
-
-    /// The strips runtime panels cover, and the GPUI bar's.
-    pub(super) fn reserved_with_bar(&self) -> Reserved {
-        let strip = if self.gpui_bar() {
-            self.bar_height()
-        } else {
-            0
-        };
-        Reserved {
-            top: self.reserved.top + strip,
-            ..self.reserved
-        }
-    }
-
-    /// Shows the shell the output without the strips runtime panels and the
-    /// GPUI bar cover.
+    /// Shows the shell the output without the strips runtime panels cover.
     pub(super) fn apply_output(&mut self) {
         let (w, h) = self.output;
-        let reserved = self.reserved_with_bar();
-        let area = reserved.shrink(mcsapi::Geometry::new((0, 0).into(), (w, h).into()));
+        let whole = mcsapi::Geometry::new((0, 0).into(), (w, h).into());
+        let area = self.reserved.shrink(whole);
         self.shell.set_output(
             super::rect(area.loc.x, area.loc.y, area.size.w, area.size.h),
             false,
         );
         // A strip along the top edge is the top bar: the shell draws none.
-        self.shell.external_bar = reserved.top > 0;
+        self.shell.external_bar = self.reserved.top > 0;
     }
 
     /// Whether the pointer at `at` belongs to the GPUI bar.
     pub(super) fn bar_wants_pointer(&self, (x, y): (i32, i32)) -> bool {
-        self.gpui_bar()
-            && self
-                .bar
-                .router
-                .owns(&self.bar.placed, pos2(x as f32, y as f32))
+        let at = pos2(x as f32, y as f32);
+        self.bar.router.owns(&self.bar.placed, at)
     }
 
     /// What a click on the bar asks of the session.
-    pub(super) fn bar_pressed(&mut self, press: derisk_bar::Press) {
+    pub(super) fn bar_pressed(&mut self, press: Press) {
+        let press = match press {
+            // The bar knows where in itself it was dragged.
+            Press::Title { drag, x, y } => {
+                let at = self.ui.bar_rect().map_or(vec2(0.0, 0.0), |bar| {
+                    vec2(bar.left().round(), bar.top().round())
+                });
+                let (x, y) = (x + at.x as i32, y + at.y as i32);
+                Press::Title { drag, x, y }
+            }
+            press => press,
+        };
+        match press {
+            Press::Failed => self.ui.palette.preset = Some("> failed".to_owned()),
+            Press::Agent => self.ui.palette.chat_next = true,
+            _ => {}
+        }
         let actions = self.shell.press(press);
         self.dispatch(actions);
         self.redraw = true;

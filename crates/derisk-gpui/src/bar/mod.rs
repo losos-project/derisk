@@ -25,12 +25,12 @@ use std::{sync::Arc, time::Duration};
 
 use derisk_bar::Press;
 use gpui::{
-    App, AppContext as _, Bounds, Context, WindowBackgroundAppearance, WindowBounds,
+    App, AppContext as _, Bounds, Context, Window, WindowBackgroundAppearance, WindowBounds,
     WindowDecorations, WindowOptions, point, px, size,
 };
 pub use mcsapi_components_gpui::Assets;
 
-use crate::ThemeWatch;
+use crate::{ThemeWatch, walk::Walk};
 use link::Link;
 pub use parts::HEIGHT;
 pub use wire::Wire;
@@ -43,12 +43,14 @@ pub struct Bar {
     glyphs: crate::glyph::Glyphs,
     spots: spots::Spots,
     dragging: bool,
+    /// The keys that walk it.
+    _walk: gpui::Subscription,
     /// Where the title was pressed, to tell a click from a drag.
     pressed: Option<gpui::Point<gpui::Pixels>>,
 }
 
 impl Bar {
-    fn new(link: Arc<dyn Wire>, cx: &mut Context<Self>) -> Self {
+    fn new(link: Arc<dyn Wire>, window: &Window, cx: &mut Context<Self>) -> Self {
         let poll = Arc::clone(&link);
         cx.spawn(async move |this, cx| {
             loop {
@@ -79,6 +81,7 @@ impl Bar {
             spots: spots::Spots::default(),
             dragging: false,
             pressed: None,
+            _walk: Walk::follow(window, cx),
         }
     }
 
@@ -139,7 +142,9 @@ pub fn start(wire: Arc<dyn Wire>) -> impl FnOnce(&mut App) + Send + 'static {
             app_id: Some("org.derisk.bar".to_owned()),
             ..Default::default()
         };
-        if let Err(error) = cx.open_window(options, |_, cx| cx.new(|cx| Bar::new(wire, cx))) {
+        if let Err(error) = cx.open_window(options, |window, cx| {
+            cx.new(|cx| Bar::new(wire, window, cx))
+        }) {
             tracing::error!("opening the bar: {error}");
             cx.quit();
             return;

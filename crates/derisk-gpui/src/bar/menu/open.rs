@@ -11,7 +11,10 @@ use gpui::{
 };
 
 use super::{MenuView, Owner, look::MenuLook, measure};
-use crate::bar::{look::Look, spots::Spots, wire::Wire};
+use crate::{
+    bar::{look::Look, spots::Spots, wire::Wire},
+    walk::Walk,
+};
 
 /// A menu to open and where it hangs.
 pub(super) struct Hang {
@@ -73,7 +76,8 @@ fn open(hang: Hang, window: &Window, cx: &mut App) -> Option<AnyWindowHandle> {
         is_resizable: false,
         ..Default::default()
     };
-    cx.open_window(options, move |_, cx| {
+    cx.open_window(options, move |window, cx| {
+        let walk = Walk::follow(window, cx);
         cx.new(|_| MenuView {
             link,
             owner,
@@ -83,6 +87,7 @@ fn open(hang: Hang, window: &Window, cx: &mut App) -> Option<AnyWindowHandle> {
             parent,
             child: None,
             spots: Spots::default(),
+            _walk: walk,
         })
     })
     .inspect_err(|error| tracing::warn!("opening a menu: {error}"))

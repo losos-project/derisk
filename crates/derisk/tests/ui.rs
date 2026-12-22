@@ -15,7 +15,7 @@ fn frame(
     size: (f32, f32),
     events: Vec<egui::Event>,
     ms: u32,
-) -> Vec<Action> {
+) {
     let input = egui::RawInput {
         screen_rect: Some(egui::Rect::from_min_size(
             egui::Pos2::ZERO,
@@ -24,15 +24,13 @@ fn frame(
         events,
         ..Default::default()
     };
-    let mut actions = Vec::new();
     let mut out = ctx.run_ui(input, |root| {
         ui.paint_decorations(root.painter(), shell);
         ui.begin(root.ctx(), shell);
-        actions = ui.show(root, shell, ms);
+        ui.show(root, shell, ms);
     });
     assert!(!out.shapes.is_empty());
     out.textures_delta.clear();
-    actions
 }
 
 #[test]
@@ -54,54 +52,6 @@ fn renders_every_form_factor_with_and_without_overview() {
             .unwrap();
         frame(&ctx, &mut ui, &shell, (w as f32, h as f32), vec![], 5000);
     }
-}
-
-#[test]
-fn startup_cover_swallows_clicks() {
-    let shell = Shell::new(rect(0, 0, 1920, 1080), false);
-    let mut ui = ShellUi::new(&shell, false);
-    let ctx = egui::Context::default();
-    let click = |pressed| egui::Event::PointerButton {
-        pos: egui::pos2(14.0, 14.0),
-        button: egui::PointerButton::Primary,
-        pressed,
-        modifiers: Default::default(),
-    };
-    frame(&ctx, &mut ui, &shell, (1920.0, 1080.0), vec![], 0);
-    let actions = frame(
-        &ctx,
-        &mut ui,
-        &shell,
-        (1920.0, 1080.0),
-        vec![click(true), click(false)],
-        10,
-    );
-    assert!(actions.is_empty());
-}
-
-#[test]
-fn overview_button_in_the_top_bar_toggles_the_overview() {
-    let shell = Shell::new(rect(0, 0, 1920, 1080), false);
-    let mut ui = ShellUi::new(&shell, false);
-    let ctx = egui::Context::default();
-    let click = |pressed| egui::Event::PointerButton {
-        pos: egui::pos2(16.0, 14.0),
-        button: egui::PointerButton::Primary,
-        pressed,
-        modifiers: Default::default(),
-    };
-    let size = (1920.0, 1080.0);
-    frame(
-        &ctx,
-        &mut ui,
-        &shell,
-        size,
-        vec![egui::Event::PointerMoved(egui::pos2(16.0, 14.0))],
-        5000,
-    );
-    frame(&ctx, &mut ui, &shell, size, vec![click(true)], 5010);
-    let actions = frame(&ctx, &mut ui, &shell, size, vec![click(false)], 5020);
-    assert_eq!(actions, vec![Action::Overview { visible: None }]);
 }
 
 #[test]
@@ -262,28 +212,26 @@ fn the_focused_window_is_ringed_in_the_accent() {
     assert!(focus_rings(&shell).is_empty());
 }
 
-/// One frame at `secs` on the context's clock: the actions, and the
-/// shapes drawn.
+/// The shapes drawn in one frame at `secs` on the context's clock.
 fn timed(
     ctx: &egui::Context,
     ui: &mut ShellUi,
     shell: &Shell,
     events: Vec<egui::Event>,
     secs: f64,
-) -> (Vec<Action>, Vec<egui::Shape>) {
+) -> Vec<egui::Shape> {
     let input = egui::RawInput {
         screen_rect: Some(to_rect(shell.output())),
         time: Some(secs),
         events,
         ..Default::default()
     };
-    let mut actions = Vec::new();
     let mut out = ctx.run_ui(input, |root| {
         ui.begin(root.ctx(), shell);
-        actions = ui.show(root, shell, 60_000);
+        ui.show(root, shell, 60_000);
     });
     out.textures_delta.clear();
-    (actions, out.shapes.into_iter().map(|c| c.shape).collect())
+    out.shapes.into_iter().map(|c| c.shape).collect()
 }
 
 /// Whether the focus ring is drawn whole, and whether it is drawn at all.
@@ -308,16 +256,16 @@ fn a_newly_focused_windows_ring_traces_itself_in() {
     let mut ui = ShellUi::new(&shell, false);
     let ctx = egui::Context::default();
     // What was focused from the start is ringed whole.
-    let (_, shapes) = timed(&ctx, &mut ui, &shell, vec![], 1.0);
+    let shapes = timed(&ctx, &mut ui, &shell, vec![], 1.0);
     assert_eq!(ring_drawn(&ui, &shapes), (true, true));
 
     shell.map_window("editor", "Untitled");
-    let (_, shapes) = timed(&ctx, &mut ui, &shell, vec![], 2.0);
+    let shapes = timed(&ctx, &mut ui, &shell, vec![], 2.0);
     assert_eq!(ring_drawn(&ui, &shapes), (false, false));
-    let (_, shapes) = timed(&ctx, &mut ui, &shell, vec![], 2.2);
+    let shapes = timed(&ctx, &mut ui, &shell, vec![], 2.2);
     assert_eq!(ring_drawn(&ui, &shapes), (false, true));
     // 40 frames.
-    let (_, shapes) = timed(&ctx, &mut ui, &shell, vec![], 2.0 + 41.0 / 60.0);
+    let shapes = timed(&ctx, &mut ui, &shell, vec![], 2.0 + 41.0 / 60.0);
     assert_eq!(ring_drawn(&ui, &shapes), (true, true));
 }
 
@@ -342,15 +290,15 @@ fn the_dot_the_palette_folds_into_rings_the_window() {
             |s| matches!(s, egui::Shape::Circle(c) if c.fill == accent && c.radius == DOT / 2.0),
         )
     };
-    let (_, shapes) = timed(&ctx, &mut ui, &shell, vec![], 5.0);
+    let shapes = timed(&ctx, &mut ui, &shell, vec![], 5.0);
     assert!(dot(&shapes));
     assert_eq!(ring_drawn(&ui, &shapes), (false, false));
     // It lands 90 frames after the fold began, and the ring traces in.
     let landed = 4.5 + 1.5;
-    let (_, shapes) = timed(&ctx, &mut ui, &shell, vec![], landed + 0.1);
+    let shapes = timed(&ctx, &mut ui, &shell, vec![], landed + 0.1);
     assert!(!dot(&shapes));
     assert_eq!(ring_drawn(&ui, &shapes), (false, true));
-    let (_, shapes) = timed(&ctx, &mut ui, &shell, vec![], landed + 0.7);
+    let shapes = timed(&ctx, &mut ui, &shell, vec![], landed + 0.7);
     assert_eq!(ring_drawn(&ui, &shapes), (true, true));
 }
 
@@ -364,7 +312,7 @@ fn the_screen_shuts_into_a_line() {
     timed(&ctx, &mut ui, &shell, vec![], 1.1);
     assert!(!ui.has_shut());
     // 10 frames' wait, then 16 to narrow.
-    let (_, shapes) = timed(&ctx, &mut ui, &shell, vec![], 1.1 + 27.0 / 60.0);
+    let shapes = timed(&ctx, &mut ui, &shell, vec![], 1.1 + 27.0 / 60.0);
     assert!(ui.has_shut());
     let accent = ui.theme.accent;
     let line = shapes
@@ -378,7 +326,7 @@ fn the_screen_shuts_into_a_line() {
     assert_eq!(line.center(), egui::pos2(640.0, 400.0));
 
     ui.open_up();
-    let (_, shapes) = timed(&ctx, &mut ui, &shell, vec![], 2.0);
+    let shapes = timed(&ctx, &mut ui, &shell, vec![], 2.0);
     assert!(
         !shapes.iter().any(
             |s| matches!(s, egui::Shape::Rect(r) if r.fill == accent && r.rect.height() == 4.0)
@@ -422,12 +370,6 @@ fn a_machines_window_wears_its_label() {
     let (files, _) = shell.map_window("files", "Files");
     let (editor, _) = shell.map_window("editor", "notes.md");
     let blue = derisk::icons::machine_colour(Label::Blue);
-    let before = all_shapes(&shell);
-    assert!(
-        !before
-            .iter()
-            .any(|s| matches!(s, egui::Shape::Rect(r) if r.fill == blue))
-    );
 
     shell
         .set_window_machine(
@@ -439,69 +381,16 @@ fn a_machines_window_wears_its_label() {
         )
         .unwrap();
     let shapes = all_shapes(&shell);
-    // The top bar carries a pill in the label, and the ring is drawn in it.
-    assert!(
-        shapes
-            .iter()
-            .any(|s| matches!(s, egui::Shape::Rect(r) if r.fill == blue))
-    );
     assert!(shapes.iter().any(|s| matches!(s, egui::Shape::Rect(r)
         if r.stroke.color == blue && r.stroke.width == derisk::ui::FOCUS_RING)));
-    // Its name, in the pill, leads the title in the top bar.
-    let texts = |shapes: &[egui::Shape]| -> Vec<String> {
-        shapes
-            .iter()
-            .filter_map(|s| match s {
-                egui::Shape::Text(t) => Some(t.galley.text().to_owned()),
-                _ => None,
-            })
-            .collect()
-    };
-    let named = texts(&shapes);
-    let pill = named.iter().position(|t| t == "work");
-    let title = named.iter().position(|t| t == "notes.md");
-    assert!(
-        pill.is_some_and(|p| title.is_some_and(|t| p < t)),
-        "{named:?}"
-    );
-
-    // Focus elsewhere, the bar names the other window and has no pill, but
-    // the machine's window keeps a border in its label all the way round.
+    // Focus elsewhere, the machine's window keeps a border in its label all
+    // the way round.
     shell
         .apply(Action::Focus {
             window: files.get(),
         })
         .unwrap();
     let shapes = all_shapes(&shell);
-    let named = texts(&shapes);
-    assert!(named.iter().any(|t| t == "Files"), "{named:?}");
-    assert!(!named.iter().any(|t| t == "work"), "{named:?}");
-    assert!(
-        !shapes
-            .iter()
-            .any(|s| matches!(s, egui::Shape::Rect(r) if r.fill == blue))
-    );
     assert!(shapes.iter().any(|s| matches!(s, egui::Shape::Rect(r)
         if r.stroke.width == derisk::ui::MACHINE_BORDER && r.stroke.color != egui::Color32::TRANSPARENT)));
-}
-
-#[test]
-fn the_top_bar_shows_running_machines() {
-    use derisk::shell::WindowMachine;
-    use derisk_machines::Label;
-
-    let mut shell = Shell::new(rect(0, 0, 1920, 1080), false);
-    let purple = derisk::icons::machine_colour(Label::Purple);
-    let dots = |shell: &Shell| {
-        all_shapes(shell)
-            .into_iter()
-            .filter(|s| matches!(s, egui::Shape::Circle(c) if c.fill == purple))
-            .count()
-    };
-    assert_eq!(dots(&shell), 0);
-    shell.machines = vec![WindowMachine {
-        name: "banking".into(),
-        label: Label::Purple,
-    }];
-    assert_eq!(dots(&shell), 1);
 }

@@ -61,7 +61,7 @@ use derisk::{
     systemd::{self, SessionOp},
     time::Clock,
     tutorial,
-    ui::{ShellUi, TitleDragPhase},
+    ui::ShellUi,
     wallpaper::{self, Visibility, WallpaperPainter},
     widgets,
     window_motion::{Shown, WindowMotion},
@@ -1958,7 +1958,6 @@ impl compositor::Shell for Session {
             self.shell.effects = Effects::from_settings(&settings);
             self.shell.set_gaps(settings.desktop.gaps);
             self.shortcuts = settings.shortcuts;
-            self.ui.shortcuts = settings.shortcuts;
             self.ui.palette.apps =
                 palette_apps(&self.core_apps, &self.installed, settings.machines.show);
             self.power = settings.power;
@@ -2027,10 +2026,6 @@ impl compositor::Shell for Session {
             || self.shell.pending_confirmation().is_some()
             || self.guide_up()
             || self.shell.privacy_cover == Some(CoverArea::Screen)
-            || self
-                .ui
-                .bar_rect()
-                .is_some_and(|r| r.contains(egui::pos2(x as f32, y as f32)))
             // The on-screen keyboard floats over windows, so taps on it must
             // not fall through to the one underneath.
             || self.shell.keyboard_area().is_some_and(inside)
@@ -2122,7 +2117,7 @@ impl compositor::Shell for Session {
         // walk it, Escape hands the keyboard back to the window.
         if key.mods.logo && !key.mods.ctrl && !key.mods.alt && key.sym == Keysym::b {
             if key.pressed {
-                self.ui.focus_top_bar();
+                self.bar_focus();
             }
             return KeyRoute::Consume;
         }
@@ -2168,6 +2163,9 @@ impl compositor::Shell for Session {
                 return KeyRoute::Consume;
             }
             return self.palette_key(key);
+        }
+        if self.bar_key(key) {
+            return KeyRoute::Consume;
         }
         let overview = self.shell.overview_visible();
         if overview && (self.widgets_key(key) || self.stage_key(key)) {
@@ -2288,27 +2286,11 @@ impl compositor::Shell for Session {
         }
         self.ui.begin(ui.ctx(), &self.shell);
         self.stage_chrome(ui);
-        let actions = self.ui.show(ui, &self.shell, elapsed_ms);
-        self.dispatch(actions);
+        self.ui.show(ui, &self.shell, elapsed_ms);
         self.widgets_chrome(ui);
         self.bar_chrome(ui);
         self.palette_chrome(ui);
         self.guide_chrome(ui);
-        // Dragging the focused window's title in the top bar moves the
-        // window, as dragging its title bar did. The press is the bar's, so
-        // the drag arrives from egui rather than the compositor's pointer.
-        for drag in self.ui.take_title_drags() {
-            let at = (drag.at.x.round() as i32, drag.at.y.round() as i32);
-            match drag.phase {
-                TitleDragPhase::Start => self.shell.grab_title(at),
-                TitleDragPhase::Move => {
-                    self.shell.pointer_motion(at);
-                }
-                TitleDragPhase::End => {
-                    self.shell.pointer_up();
-                }
-            }
-        }
         self.cards_chrome(ui);
         self.sheet_chrome(ui);
         if self.polkit.is_empty() && self.choices.is_empty() {
