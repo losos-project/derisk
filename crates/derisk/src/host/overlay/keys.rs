@@ -33,7 +33,7 @@ impl Key<'_> {
     /// The text it types, when that is a character and no chord.
     fn text(&self) -> Option<String> {
         let Modifiers { ctrl, alt, .. } = self.0.mods;
-        let typed = self.0.text.filter(|c| !c.is_control() && !(ctrl || alt));
+        let typed = self.0.text.filter(|c| !(c.is_control() || ctrl || alt));
         typed.map(String::from)
     }
 
