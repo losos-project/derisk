@@ -168,7 +168,10 @@ impl Map {
                     _ => 0.78,
                 };
                 let down = (y - top) / h;
-                let spoken = x < words.x + words.w + 30.0 && down > 0.09 && down < 0.95;
+                // The words stay while the work takes the picture past them.
+                let working = i >= 5;
+                let spoken =
+                    x < words.x + words.w + 30.0 && (working || down > 0.09 && down < 0.95);
                 let wet = [-60.0, -30.0, 0.0, 20.0]
                     .iter()
                     .any(|dy| (self.course.x(y + dy) - x).abs() < river * wide);

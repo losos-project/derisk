@@ -77,7 +77,7 @@ impl InstallerView {
             .item(Self::key_lines(key, mono, t.foreground))
             .space(5.0);
         if let Some(code) = code {
-            body = body.item(qr(code, 200.0)).space(7.0);
+            body = body.item(qr(code, 150.0)).space(7.0);
         }
         let kept = self.state.install.recovery_kept;
         body = body
