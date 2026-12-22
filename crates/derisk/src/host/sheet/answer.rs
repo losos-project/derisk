@@ -13,7 +13,7 @@ use crate::{
 impl Session {
     /// Takes what the person did to the dialog numbered `id`. One that is no
     /// longer on screen has nothing to answer.
-    pub(super) fn sheet_reply(&mut self, id: u64, reply: Reply) {
+    pub(in crate::host) fn sheet_reply(&mut self, (id, reply): (u64, Reply)) {
         let Some(shown) = self.sheet.shown.as_ref().filter(|q| q.sheet.id == id) else {
             return;
         };

@@ -90,9 +90,11 @@ use serde_json::{Value, json};
 
 use crate::computer;
 
+mod cards;
 mod chrome_bar;
 mod gpui;
 mod lock;
+mod overlay;
 mod sheet;
 mod skydive;
 
@@ -279,6 +281,7 @@ pub struct Session {
     /// The top bar GPUI draws inside the compositor.
     bar: chrome_bar::Layer,
     sheet: sheet::Layer,
+    cards: cards::Layer,
     skydive: skydive::Layer,
     /// The output's size, and the strips runtime panels cover in it.
     output: (i32, i32),
@@ -590,6 +593,7 @@ impl Session {
             synced_icons: None,
             bar: chrome_bar::Layer::default(),
             sheet: sheet::Layer::default(),
+            cards: cards::Layer::default(),
             skydive: skydive::Layer::default(),
             output: (w, h),
             reserved: Reserved::default(),
@@ -825,20 +829,6 @@ impl Session {
     /// The notifications, for the server's thread to run its calls on.
     pub(crate) fn notifications_mut(&mut self) -> &mut notifications::Center {
         &mut self.notifications
-    }
-
-    /// Draws apps' notifications and acts on what the person did to them.
-    /// Do not disturb is read every frame, so turning it on in Settings
-    /// hides the banners at once.
-    fn show_notifications(&mut self, ui: &mut egui::Ui) {
-        let quiet = self.settings.current().notifications.do_not_disturb;
-        let input = self
-            .ui
-            .show_notifications(ui, &self.shell, self.notifications.stack(), quiet);
-        let now = Instant::now();
-        for input in input {
-            self.notifications.input(input, now);
-        }
     }
 
     /// Whether a dialog over the desktop takes the pointer and the keys:
@@ -2033,7 +2023,8 @@ impl compositor::Shell for Session {
 
     fn gpui_pictures(&mut self, pictures: &compositor::GpuiPictures) {
         self.bar_pictures(pictures);
-        self.sheet_pictures(pictures);
+        self.sheet.link.keep(pictures);
+        self.cards.link.keep(pictures);
     }
 
     fn chrome_wants_pointer(&self, (x, y): (i32, i32)) -> bool {
@@ -2338,7 +2329,7 @@ impl compositor::Shell for Session {
                 }
             }
         }
-        self.show_notifications(ui);
+        self.cards_chrome(ui);
         self.sheet_chrome(ui);
         if self.polkit.is_empty() && self.choices.is_empty() {
             self.show_report(ui);
@@ -2744,8 +2735,11 @@ pub fn run(options: Options) -> Result {
         let _ = systemd::run(&systemd::stop_headless_agent_argv());
     }
     let (w, h) = options.size;
-    let sheets = session.sheet.sheets();
-    let bar = session.bar.app(sheets);
+    let overlays = vec![
+        session.cards.link.app(Session::cards_reply),
+        session.sheet.link.app(Session::sheet_reply),
+    ];
+    let bar = session.bar.app(overlays);
     let skydive_app = session.skydive.app();
     let skydive_mods = mcsapi_compositor::Modifiers {
         logo: true,
@@ -2768,7 +2762,11 @@ pub fn run(options: Options) -> Result {
     // compositor's job channel, which would disconnect the earlier handles.
     let remote = compositor.remote();
     chrome_bar::Layer::attach(&remote);
-    sheet::Layer::attach(&remote);
+    let answers = remote.clone();
+    remote.run(move |session: &mut Session| {
+        session.cards.link.attach(answers.clone());
+        session.sheet.link.attach(answers);
+    });
     skydive::Layer::attach(&remote);
     if let Some(path) = agent_socket(options.socket, remote.clone())? {
         info!("agent protocol on {}", path.display());

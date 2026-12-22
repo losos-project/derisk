@@ -2,30 +2,19 @@
 
 use std::time::Duration;
 
-use derisk_gpui::sheet::{Sheets, Style};
+use derisk_gpui::sheet::Style;
 use mcsapi_compositor::{
-    GpuiPictures,
     egui::{self, Color32, Rect, Stroke, StrokeKind, epaint::RectShape, pos2},
-    smithay_gpui::{Input, Request},
+    smithay_gpui::Input,
 };
 
 use super::Asker;
 use crate::host::{
     Session,
-    chrome_bar::input::{Placed, Pointer, Tell},
+    chrome_bar::input::{Placed, Pointer},
 };
 
 impl Session {
-    /// Keeps what the app drew of its dialogs, to paint it.
-    pub(in crate::host) fn sheet_pictures(&mut self, pictures: &GpuiPictures) {
-        self.sheet.handle = Some(pictures.handle.clone());
-        self.sheet.picture = pictures
-            .windows
-            .iter()
-            .find(|picture| picture.title.starts_with(Sheets::TITLE))
-            .cloned();
-    }
-
     /// Tells the app what to ask, paints its window over the dimmed desktop
     /// and gives it the pointer. Called with the chrome, every frame.
     pub(in crate::host) fn sheet_chrome(&mut self, ui: &egui::Ui) {
@@ -80,7 +69,8 @@ impl Session {
             rect,
             grab: false,
         };
-        self.sheet_send(ui.ctx().pixels_per_point(), &placed, &pointer);
+        let scale = ui.ctx().pixels_per_point();
+        self.sheet.link.point(scale, placed, &pointer);
         // What Ctrl+V fetched; an agent's never gets as far as fetching.
         let pasted = ui.input(|input| {
             let text = input.events.iter().filter_map(|event| match event {
@@ -108,35 +98,9 @@ impl Session {
             self.sheet.typing = false;
         }
         let sheet = |question: Option<&super::Question>| question.map(|q| q.sheet.clone());
-        if sheet(shown) != sheet(question.as_ref())
-            && let Some(caller) = &self.sheet.caller
-        {
-            caller.show(sheet(question.as_ref()));
+        if sheet(shown) != sheet(question.as_ref()) {
+            self.sheet.link.show(sheet(question.as_ref()));
         }
         self.sheet.shown = question;
-    }
-
-    fn sheet_send(&mut self, scale: f32, placed: &Placed, pointer: &Pointer) {
-        let Some(handle) = &self.sheet.handle else {
-            return;
-        };
-        let window = placed.window;
-        if self.sheet.scaled.replace(scale.to_bits()) != Some(scale.to_bits()) {
-            handle.send(Request::Active {
-                window,
-                active: true,
-            });
-            handle.send(Request::Resize {
-                window,
-                width: placed.rect.width(),
-                height: placed.rect.height(),
-                scale,
-            });
-        }
-        for tell in self.sheet.router.route(&[*placed], pointer) {
-            if let Tell::Input(window, input) = tell {
-                handle.send(Request::Input { window, input });
-            }
-        }
     }
 }

@@ -14,7 +14,7 @@ use std::sync::Arc;
 
 use derisk_gpui::{
     bar::{self, Assets},
-    sheet::Sheets,
+    overlay::Start,
 };
 use mcsapi_compositor::{
     GpuiApp, Remote, Reserved,
@@ -42,13 +42,13 @@ pub(super) struct Layer {
 }
 
 impl Layer {
-    /// The app that draws the bar and the session's dialogs, for
+    /// The app that draws the bar and the `overlays`, for
     /// [`mcsapi_compositor::Compositor::gpui`].
-    pub(super) fn app(&self, sheets: Sheets) -> GpuiApp {
+    pub(super) fn app(&self, overlays: Vec<Start>) -> GpuiApp {
         let bar = bar::start(self.feed.clone());
         GpuiApp::new(|cx| {
             bar(cx);
-            sheets.start(cx);
+            overlays.into_iter().for_each(|start| start(cx));
         })
         .assets(Assets::new())
     }

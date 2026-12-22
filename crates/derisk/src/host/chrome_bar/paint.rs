@@ -1,6 +1,6 @@
 //! Painting the GPUI bar's windows and giving them the pointer.
 
-use derisk_gpui::sheet::Sheets;
+use derisk_gpui::overlay::Title;
 use mcsapi_compositor::{
     GpuiPictures,
     egui::{self, Rect, pos2},
@@ -17,7 +17,7 @@ impl Session {
         self.bar.handle = Some(pictures.handle.clone());
         let output = self.output.0 as f32;
         let mut windows = pictures.windows.clone();
-        windows.retain(|picture| !picture.title.starts_with(Sheets::TITLE));
+        windows.retain(|picture| !picture.title.starts_with(Title::PREFIX));
         windows.sort_by_key(|picture| picture.window.0);
         let mut placed: Vec<Placed> = Vec::new();
         for picture in windows {

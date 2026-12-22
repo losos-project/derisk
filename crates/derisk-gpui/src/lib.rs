@@ -41,6 +41,8 @@ pub mod ask;
 pub mod bar;
 #[cfg(feature = "gpui")]
 pub mod calculator;
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
+pub mod cards;
 #[cfg(feature = "gpui")]
 pub mod editor;
 #[cfg(feature = "gpui")]
@@ -64,6 +66,9 @@ pub mod login;
 pub mod machines;
 #[cfg(feature = "gpui")]
 pub mod monitor;
+// What the session draws inside its compositor.
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
+pub mod overlay;
 pub mod pick;
 pub mod program;
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
@@ -72,7 +77,6 @@ mod run;
 pub mod settings;
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub mod setup;
-// The session's dialogs run inside its compositor.
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub mod sheet;
 #[cfg(feature = "gpui")]

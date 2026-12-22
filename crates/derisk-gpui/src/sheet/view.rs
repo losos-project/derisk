@@ -3,10 +3,11 @@
 use gpui::{AppContext as _, Context, Entity, FocusHandle, Subscription, Window};
 use mcsapi_components_gpui::TextInput;
 
-use super::{ActionRole, Field, Reply, Sheet, window::Answers};
+use super::{ActionRole, Field, Reply, Sheet};
+use crate::overlay::{Answers, Overlay, Title};
 
 /// The window's root: the sheet on it, and what the person did so far.
-pub(super) struct SheetView {
+pub struct SheetView {
     pub(super) sheet: Option<Sheet>,
     /// The row picked.
     pub(super) row: usize,
@@ -16,7 +17,7 @@ pub(super) struct SheetView {
     pub(super) moved: bool,
     pub(super) input: Entity<TextInput>,
     pub(super) focus: FocusHandle,
-    answers: Answers,
+    answers: Answers<(u64, Reply)>,
     typing: bool,
     /// What the field was made for: another question gets another field.
     field: Field,
@@ -24,8 +25,13 @@ pub(super) struct SheetView {
     _keys: Subscription,
 }
 
-impl SheetView {
-    pub(super) fn new(answers: Answers, cx: &mut Context<Self>) -> Self {
+impl Overlay for SheetView {
+    type Ask = Sheet;
+    /// The number of the sheet it was done to comes first.
+    type Reply = (u64, Reply);
+    const NAME: &'static str = "sheet";
+
+    fn new(answers: Answers<Self::Reply>, cx: &mut Context<Self>) -> Self {
         let (input, typed) = Self::field(&Field::default(), cx);
         Self {
             sheet: None,
@@ -42,36 +48,8 @@ impl SheetView {
         }
     }
 
-    /// An empty field for `field`, and what watches it.
-    fn field(field: &Field, cx: &mut Context<Self>) -> (Entity<TextInput>, Subscription) {
-        let input = cx.new(|cx| {
-            TextInput::new(cx)
-                .text_size(18.0)
-                .placeholder(field.hint.clone())
-                .masked(field.secret)
-        });
-        let typed = cx.observe(&input, |this, input, cx| {
-            this.typing(!input.read(cx).text().is_empty());
-            cx.notify();
-        });
-        (input, typed)
-    }
-
-    /// Tells the session when the field stops or starts being empty.
-    fn typing(&mut self, typing: bool) {
-        if self.typing != typing {
-            self.typing = typing;
-            self.reply(Reply::Typing(typing));
-        }
-    }
-
     /// Shows `sheet`: the same question keeps what was typed and picked.
-    pub(super) fn show(
-        &mut self,
-        sheet: Option<Sheet>,
-        window: &mut Window,
-        cx: &mut Context<Self>,
-    ) {
+    fn show(&mut self, sheet: Option<Sheet>, window: &mut Window, cx: &mut Context<Self>) {
         let same = matches!((&self.sheet, &sheet), (Some(old), Some(new)) if old.id == new.id);
         if !same {
             self.row = 0;
@@ -97,6 +75,37 @@ impl SheetView {
         }
         self.sheet = sheet;
         cx.notify();
+    }
+}
+
+impl SheetView {
+    /// The title of the window once sheet `id` is drawn in it.
+    #[must_use]
+    pub fn title(id: u64) -> String {
+        Title::of::<Self>(&id.to_string())
+    }
+
+    /// An empty field for `field`, and what watches it.
+    fn field(field: &Field, cx: &mut Context<Self>) -> (Entity<TextInput>, Subscription) {
+        let input = cx.new(|cx| {
+            TextInput::new(cx)
+                .text_size(18.0)
+                .placeholder(field.hint.clone())
+                .masked(field.secret)
+        });
+        let typed = cx.observe(&input, |this, input, cx| {
+            this.typing(!input.read(cx).text().is_empty());
+            cx.notify();
+        });
+        (input, typed)
+    }
+
+    /// Tells the session when the field stops or starts being empty.
+    fn typing(&mut self, typing: bool) {
+        if self.typing != typing {
+            self.typing = typing;
+            self.reply(Reply::Typing(typing));
+        }
     }
 
     /// Presses the button `action`.
@@ -124,7 +133,7 @@ impl SheetView {
     /// Tells the session what the person did to the sheet on screen.
     pub(super) fn reply(&self, reply: Reply) {
         if let Some(sheet) = &self.sheet {
-            (self.answers)(sheet.id, reply);
+            (self.answers)((sheet.id, reply));
         }
     }
 }

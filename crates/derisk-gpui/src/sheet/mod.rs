@@ -2,19 +2,16 @@
 //! request to authenticate, a choice an app asked for, a window that stopped
 //! responding, and the question before the computer powers off.
 //!
-//! The session says what to ask ([`Sheet`], through a [`Caller`]), paints the
-//! window this draws over the dimmed desktop, and passes it the keys and the
-//! pointer. What the person did comes back as a [`Reply`]. The session only
-//! passes on real input, so an agent cannot answer.
+//! The session paints this [`Overlay`](crate::overlay::Overlay) over the
+//! dimmed desktop and only passes on real input, so an agent cannot answer.
 
 mod keys;
 mod parts;
 mod render;
 mod view;
-mod window;
 
 pub use mcsapi_ui::dialog::{ActionRole, DialogAction};
-pub use window::{Caller, Sheets};
+pub use view::SheetView;
 
 /// How a sheet is laid out.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

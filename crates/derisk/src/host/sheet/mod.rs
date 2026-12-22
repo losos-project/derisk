@@ -11,13 +11,11 @@ mod keys;
 mod paint;
 mod question;
 
-use std::sync::{Arc, OnceLock};
-
-use derisk_gpui::sheet::{Caller, Sheet, Sheets};
+use derisk_gpui::sheet::{Sheet, SheetView};
 use mcsapi::WindowId;
-use mcsapi_compositor::{GpuiPicture, Remote, smithay_gpui::Handle};
+use mcsapi_compositor::GpuiPicture;
 
-use super::{Session, chrome_bar::input::Router};
+use super::{Session, overlay::Link};
 
 /// Whose question is on screen.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -52,43 +50,16 @@ struct Question {
 /// The session's part of its dialogs.
 #[derive(Default)]
 pub(super) struct Layer {
-    caller: Option<Caller>,
-    remote: Arc<OnceLock<Remote<Session>>>,
+    pub(super) link: Link<SheetView>,
     /// The question on screen.
     shown: Option<Question>,
     /// The number the last question had.
     last: u64,
     /// Whether something is in the field.
     typing: bool,
-    handle: Option<Handle>,
-    /// What the app drew last, whichever question that was for.
-    picture: Option<GpuiPicture>,
-    router: Router,
-    /// The scale the window was last told to draw at, as bits.
-    scaled: Option<u32>,
 }
 
 impl Layer {
-    /// The app's end, to start in the compositor's GPUI app.
-    pub(super) fn sheets(&mut self) -> Sheets {
-        let remote = self.remote.clone();
-        let (caller, sheets) = Sheets::new(move |id, reply| {
-            if let Some(remote) = remote.get() {
-                remote.run(move |session: &mut Session| session.sheet_reply(id, reply));
-            }
-        });
-        self.caller = Some(caller);
-        sheets
-    }
-
-    /// Lets the answers reach the session.
-    pub(super) fn attach(remote: &Remote<Session>) {
-        let answers = remote.clone();
-        remote.run(move |session: &mut Session| {
-            let _ = session.sheet.remote.set(answers);
-        });
-    }
-
     /// Whether something is typed into a dialog's field.
     pub(super) fn typing(&self) -> bool {
         self.typing
@@ -97,9 +68,8 @@ impl Layer {
     /// The question's picture, once the app drew it at its size.
     fn ready(&self) -> Option<&GpuiPicture> {
         let id = self.shown.as_ref()?.sheet.id;
-        self.picture
-            .as_ref()
-            .filter(|picture| picture.title == Sheets::title(id))
+        let picture = self.link.picture();
+        picture.filter(|picture| picture.title == SheetView::title(id))
     }
 }
 

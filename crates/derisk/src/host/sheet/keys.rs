@@ -3,7 +3,7 @@
 use derisk::keyboard::Output;
 use mcsapi_compositor::{
     KeyInput, KeyRoute, Keysym, Modifiers,
-    smithay_gpui::{Input, Modifier, Mods, Request},
+    smithay_gpui::{Input, Modifier, Mods},
 };
 
 use super::Act;
@@ -107,11 +107,8 @@ impl Session {
 
     /// Sends one input event to the dialog's window.
     pub(super) fn sheet_input(&self, input: Input) {
-        if let (Some(handle), Some(picture)) = (&self.sheet.handle, self.sheet.ready()) {
-            handle.send(Request::Input {
-                window: picture.window,
-                input,
-            });
+        if self.sheet.ready().is_some() {
+            self.sheet.link.input(input);
         }
     }
 }

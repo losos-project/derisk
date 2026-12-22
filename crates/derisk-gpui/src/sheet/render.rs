@@ -1,13 +1,12 @@
 //! What a dialog looks like: the layout the shell's egui dialogs had.
 
 use gpui::{
-    Context, Div, IntoElement, ParentElement, Render, Styled, Window, canvas, div, prelude::*, px,
-    relative, size,
+    Context, Div, IntoElement, ParentElement, Render, Styled, Window, div, prelude::*, px, relative,
 };
 use mcsapi_components_gpui::{Input, Select, Tokens};
 
-use super::{Field, Sheet, Sheets, Style, view::SheetView};
-use crate::{bar::look::Look, frame::Frame, login::LoginLook};
+use super::{Field, Sheet, SheetView, Style};
+use crate::{bar::look::Look, frame::Frame, login::LoginLook, overlay::Fit};
 
 /// The gap over each part of a dialog: egui's room between widgets, 3, and
 /// what the dialogs added to it.
@@ -81,29 +80,6 @@ impl SheetView {
         };
         div().text_color(color).child(field.status.clone())
     }
-
-    /// Makes the window as tall as what is in it, then says so in its title,
-    /// so the session shows no picture of the wrong size.
-    fn fit(id: u64, padding: f32) -> impl IntoElement {
-        canvas(
-            move |bounds, window, cx| {
-                let wanted = bounds.size.height + px(2.0 * padding);
-                let width = bounds.size.width + px(2.0 * padding);
-                let now = window.viewport_size();
-                if (now.height - wanted).abs() > px(0.5) || (now.width - width).abs() > px(0.5) {
-                    window.resize(size(width, wanted));
-                } else if window.window_title() != Sheets::title(id) {
-                    // Once this picture is out.
-                    window.defer(cx, move |window, _| {
-                        window.set_window_title(&Sheets::title(id));
-                    });
-                }
-            },
-            |_, (), _, _| {},
-        )
-        .absolute()
-        .size_full()
-    }
 }
 
 impl Render for SheetView {
@@ -127,7 +103,7 @@ impl Render for SheetView {
                 .flex_none()
                 .w(px(sheet.width))
                 .child(self.body(&sheet, &t, cx))
-                .child(Self::fit(sheet.id, padding)),
+                .child(Fit::around(padding, move || SheetView::title(sheet.id))),
         )
     }
 }
