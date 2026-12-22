@@ -7,7 +7,7 @@ use derisk::{
     ui::{ShellUi, to_rect},
 };
 use derisk_settings::LowPower;
-use mcsapi::toolkit::egui;
+use mcsapi_ui::egui;
 
 fn frame(
     ctx: &egui::Context,

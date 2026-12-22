@@ -1,9 +1,10 @@
 //! Painting the GPUI bar's windows and giving them the pointer.
 
+use derisk_gpui::sheet::Sheets;
 use mcsapi_compositor::{
     GpuiPictures,
     egui::{self, Rect, pos2},
-    smithay_gpui::{Button, Request},
+    smithay_gpui::Request,
 };
 
 use crate::host::Session;
@@ -16,6 +17,7 @@ impl Session {
         self.bar.handle = Some(pictures.handle.clone());
         let output = self.output.0 as f32;
         let mut windows = pictures.windows.clone();
+        windows.retain(|picture| !picture.title.starts_with(Sheets::TITLE));
         windows.sort_by_key(|picture| picture.window.0);
         let mut placed: Vec<Placed> = Vec::new();
         for picture in windows {
@@ -78,7 +80,12 @@ impl Session {
                 ui.painter().image(*texture, placed.rect, full, tint);
             }
         }
-        let pointer = ui.input(Self::bar_pointer);
+        // A dialog over the desktop has the pointer.
+        let pointer = if self.sheet_up() {
+            Pointer::default()
+        } else {
+            ui.input(Pointer::of)
+        };
         let Some(handle) = &self.bar.handle else {
             return;
         };
@@ -104,27 +111,6 @@ impl Session {
                 height: self.bar_height() as f32,
                 scale,
             });
-        }
-    }
-
-    fn bar_pointer(input: &egui::InputState) -> Pointer {
-        let buttons = [
-            (egui::PointerButton::Primary, Button::Left),
-            (egui::PointerButton::Secondary, Button::Right),
-            (egui::PointerButton::Middle, Button::Middle),
-        ];
-        let taken = |changed: fn(&egui::PointerState, egui::PointerButton) -> bool| {
-            buttons
-                .iter()
-                .filter(|(held, _)| changed(&input.pointer, *held))
-                .map(|(_, button)| *button)
-                .collect()
-        };
-        Pointer {
-            at: input.pointer.latest_pos(),
-            pressed: taken(egui::PointerState::button_pressed),
-            released: taken(egui::PointerState::button_released),
-            scroll: (input.smooth_scroll_delta.x, input.smooth_scroll_delta.y),
         }
     }
 }

@@ -11,7 +11,7 @@
 
 mod left;
 mod link;
-mod look;
+pub(crate) mod look;
 mod menu;
 mod parts;
 mod render;

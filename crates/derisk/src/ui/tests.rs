@@ -21,22 +21,3 @@ fn palette_result_limit_keeps_each_matching_category() {
         );
     }
 }
-
-#[test]
-fn share_choices_read_as_screens_and_windows() {
-    assert_eq!(
-        choice_label("Monitor: Virtual-1 Unknown Unknown"),
-        (
-            "Entire screen".to_owned(),
-            Some("Virtual-1 Unknown Unknown".to_owned())
-        )
-    );
-    assert_eq!(
-        choice_label("Window: Notes (a (b) c) (12)"),
-        ("Notes (a (b) c)".to_owned(), Some("Window".to_owned()))
-    );
-    assert_eq!(
-        choice_label("Something else"),
-        ("Something else".to_owned(), None)
-    );
-}

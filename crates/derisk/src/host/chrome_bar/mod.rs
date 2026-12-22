@@ -7,12 +7,15 @@
 //! keep the egui bar, and so does a session with a runtime panel on the top.
 
 mod feed;
-mod input;
+pub(super) mod input;
 mod paint;
 
 use std::sync::Arc;
 
-use derisk_gpui::bar::{self, Assets};
+use derisk_gpui::{
+    bar::{self, Assets},
+    sheet::Sheets,
+};
 use mcsapi_compositor::{
     GpuiApp, Remote, Reserved,
     egui::{self, pos2},
@@ -39,9 +42,15 @@ pub(super) struct Layer {
 }
 
 impl Layer {
-    /// The bar app, for [`mcsapi_compositor::Compositor::gpui`].
-    pub(super) fn app(&self) -> GpuiApp {
-        GpuiApp::new(bar::start(self.feed.clone())).assets(Assets::new())
+    /// The app that draws the bar and the session's dialogs, for
+    /// [`mcsapi_compositor::Compositor::gpui`].
+    pub(super) fn app(&self, sheets: Sheets) -> GpuiApp {
+        let bar = bar::start(self.feed.clone());
+        GpuiApp::new(|cx| {
+            bar(cx);
+            sheets.start(cx);
+        })
+        .assets(Assets::new())
     }
 
     /// Lets the bar's clicks reach the session.

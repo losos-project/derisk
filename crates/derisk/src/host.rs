@@ -61,10 +61,7 @@ use derisk::{
     systemd::{self, SessionOp},
     time::Clock,
     tutorial,
-    ui::{
-        ChoiceInput, HungInput, KeyHint, PolkitInput, ShellUi, TitleDragPhase, WindowPictures,
-        show_choice, show_hung, show_polkit,
-    },
+    ui::{KeyHint, ShellUi, TitleDragPhase, WindowPictures},
     wallpaper::{self, Visibility, WallpaperPainter},
     widgets,
     window_motion::{Shown, WindowMotion},
@@ -96,6 +93,7 @@ use crate::computer;
 mod chrome_bar;
 mod gpui;
 mod lock;
+mod sheet;
 mod skydive;
 
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
@@ -280,6 +278,7 @@ pub struct Session {
     synced_icons: Option<(String, String)>,
     /// The top bar GPUI draws inside the compositor.
     bar: chrome_bar::Layer,
+    sheet: sheet::Layer,
     skydive: skydive::Layer,
     /// The output's size, and the strips runtime panels cover in it.
     output: (i32, i32),
@@ -352,8 +351,6 @@ const UNRESPONSIVE_AFTER: Duration = Duration::from_secs(5);
 struct Choice {
     title: String,
     options: Vec<String>,
-    /// The highlighted option.
-    picked: usize,
     /// Where the answer goes, as an agent protocol response line.
     reply: mpsc::Sender<String>,
 }
@@ -592,6 +589,7 @@ impl Session {
             theme_env: Vec::new(),
             synced_icons: None,
             bar: chrome_bar::Layer::default(),
+            sheet: sheet::Layer::default(),
             skydive: skydive::Layer::default(),
             output: (w, h),
             reserved: Reserved::default(),
@@ -731,9 +729,7 @@ impl Session {
             // The lock screen's process turns it down for its own field.
             shown: !self.polkit.is_empty() || covered_dim,
             typed: covered_dim
-                || dialogs
-                    .clone()
-                    .any(|d| d.secret() && d.editable() && !d.answer.is_empty()),
+                || (self.sheet.typing() && dialogs.clone().any(|d| d.secret() && d.editable())),
             checking: dialogs.clone().any(|d| d.ask().is_some() && !d.editable()),
         };
         if let Some((name, level)) = self.password_dim.update(field, Instant::now())
@@ -845,61 +841,6 @@ impl Session {
         }
     }
 
-    /// Draws the first of polkit's requests over the desktop and sends on
-    /// what the person did. Only real input counts: an agent driving the
-    /// desktop must not authenticate for the person (the shell marks
-    /// synthetic input), though it may cancel.
-    fn show_polkit(&mut self, ui: &mut egui::Ui) {
-        let Some(prompt) = self.polkit.first_mut() else {
-            return;
-        };
-        let theme = self.ui.theme;
-        let input = show_polkit(ui, &mut prompt.dialog, &self.shell, &theme);
-        let synthetic = self.shell.synthetic_input();
-        let reply = match input {
-            PolkitInput::None => None,
-            PolkitInput::Cancel => Some(polkit_agent::Reply::Cancel),
-            _ if synthetic => None,
-            PolkitInput::Submit => prompt.dialog.submit().map(polkit_agent::Reply::Answer),
-            PolkitInput::Choose(index) => prompt
-                .dialog
-                .choose(index)
-                .then_some(polkit_agent::Reply::Identity(index)),
-        };
-        if let Some(reply) = reply
-            && prompt.replies.send(reply).is_err()
-        {
-            // Its request already ended; the dialog goes with it.
-            self.polkit.remove(0);
-        }
-    }
-
-    /// Draws the first choice waiting and answers it once the person picks
-    /// or cancels. Only real input picks: an agent must not share the
-    /// screen for the person, though it may cancel.
-    fn show_choice(&mut self, ui: &mut egui::Ui) {
-        let Some(choice) = self.choices.first_mut() else {
-            return;
-        };
-        let theme = self.ui.theme;
-        let input = show_choice(
-            ui,
-            &choice.title,
-            &choice.options,
-            &mut choice.picked,
-            &self.shell,
-            &theme,
-        );
-        let answer = match input {
-            ChoiceInput::None => return,
-            ChoiceInput::Pick(_) if self.shell.synthetic_input() => return,
-            ChoiceInput::Pick(index) => json!({"ok": true, "result": choice.options[index]}),
-            ChoiceInput::Cancel => json!({"ok": false, "error": "cancelled"}),
-        };
-        let _ = choice.reply.send(answer.to_string());
-        self.choices.remove(0);
-    }
-
     /// Whether a dialog over the desktop takes the pointer and the keys:
     /// polkit's, a choice, a report, or a hung window's card.
     fn dialog_open(&self) -> bool {
@@ -909,50 +850,13 @@ impl Session {
             || self.hung.iter().any(|h| !h.waiting)
     }
 
-    /// Draws the report on screen, else the card of the first window that
-    /// stopped responding and nobody chose to wait for.
+    /// Draws the report on screen.
     fn show_report(&mut self, ui: &mut egui::Ui) {
         let width = 560.0_f32.min(self.output.0 as f32 - 80.0);
-        if let Some(dialog) = &mut self.report {
-            if !dialog.show(ui, width) {
-                self.report = None;
-            }
-            return;
-        }
-        let Some(i) = self.hung.iter().position(|h| !h.waiting) else {
-            return;
-        };
-        let window = self.hung[i].window;
-        let Some((app, _)) = self.shell.window_label(window) else {
-            self.hung.remove(i);
-            return;
-        };
-        let app = app.to_owned();
-        let name = self.shell.apps.look(&app).name.into_owned();
-        let pid = self.pids.get(&window).copied();
-        match show_hung(ui, &name, pid.is_some(), self.shell.can_report, &self.shell) {
-            HungInput::None => {}
-            HungInput::Wait => self.hung[i].waiting = true,
-            // Only real input ends a process: an agent may wait or report,
-            // not throw away what the person has not saved.
-            HungInput::ForceQuit if self.shell.synthetic_input() => {}
-            HungInput::ForceQuit => {
-                self.hung[i].waiting = true;
-                if let Some(pid) = pid {
-                    force_quit(pid);
-                }
-            }
-            HungInput::Report => {
-                self.hung[i].waiting = true;
-                self.open_report(
-                    Problem::NotResponding {
-                        app,
-                        pid: None,
-                        seconds: 0,
-                    },
-                    Some(window),
-                );
-            }
+        if let Some(dialog) = &mut self.report
+            && !dialog.show(ui, width)
+        {
+            self.report = None;
         }
     }
 
@@ -1248,7 +1152,6 @@ impl Session {
                 self.choices.push(Choice {
                     title: title.unwrap_or_else(|| "Share your screen".to_owned()),
                     options,
-                    picked: 0,
                     reply,
                 });
             }
@@ -2130,6 +2033,7 @@ impl compositor::Shell for Session {
 
     fn gpui_pictures(&mut self, pictures: &compositor::GpuiPictures) {
         self.bar_pictures(pictures);
+        self.sheet_pictures(pictures);
     }
 
     fn chrome_wants_pointer(&self, (x, y): (i32, i32)) -> bool {
@@ -2205,7 +2109,11 @@ impl compositor::Shell for Session {
         // card, so Enter answers it.
         if self.dialog_open() {
             self.super_tap.cancel();
-            return KeyRoute::Chrome;
+            return if self.sheet_up() {
+                self.sheet_key(key)
+            } else {
+                KeyRoute::Chrome
+            };
         }
         let is_super = matches!(key.sym, Keysym::Super_L | Keysym::Super_R);
         if self.super_tap.key(is_super, key.pressed) {
@@ -2229,11 +2137,7 @@ impl compositor::Shell for Session {
         }
         // The confirmation dialog takes every key until it is answered.
         if self.shell.pending_confirmation().is_some() {
-            if key.pressed && key.sym == Keysym::Escape {
-                self.dispatch(vec![Action::Confirm { accept: false }]);
-                return KeyRoute::Consume;
-            }
-            return KeyRoute::Chrome;
+            return self.sheet_key(key);
         }
         // Super+B moves keyboard focus into the top bar; Tab and Shift+Tab
         // walk it, Escape hands the keyboard back to the window.
@@ -2435,10 +2339,7 @@ impl compositor::Shell for Session {
             }
         }
         self.show_notifications(ui);
-        self.show_polkit(ui);
-        if self.polkit.is_empty() {
-            self.show_choice(ui);
-        }
+        self.sheet_chrome(ui);
         if self.polkit.is_empty() && self.choices.is_empty() {
             self.show_report(ui);
         }
@@ -2448,6 +2349,9 @@ impl compositor::Shell for Session {
         // the keyboard can't confirm what only a direct tap may (the
         // power-off dialog).
         for typed in self.ui.take_window_input() {
+            if self.sheet_typed(&typed) {
+                continue;
+            }
             let key = |sym| Input::Key {
                 sym,
                 mods: Modifiers::default(),
@@ -2834,13 +2738,14 @@ fn gpu_rendering() -> bool {
 
 /// Runs the session until the window is closed.
 pub fn run(options: Options) -> Result {
-    let session = Session::new(&options);
+    let mut session = Session::new(&options);
     let lock_path = session.session_path.clone();
     if options.execute {
         let _ = systemd::run(&systemd::stop_headless_agent_argv());
     }
     let (w, h) = options.size;
-    let bar = session.bar.app();
+    let sheets = session.sheet.sheets();
+    let bar = session.bar.app(sheets);
     let skydive_app = session.skydive.app();
     let skydive_mods = mcsapi_compositor::Modifiers {
         logo: true,
@@ -2863,6 +2768,7 @@ pub fn run(options: Options) -> Result {
     // compositor's job channel, which would disconnect the earlier handles.
     let remote = compositor.remote();
     chrome_bar::Layer::attach(&remote);
+    sheet::Layer::attach(&remote);
     skydive::Layer::attach(&remote);
     if let Some(path) = agent_socket(options.socket, remote.clone())? {
         info!("agent protocol on {}", path.display());

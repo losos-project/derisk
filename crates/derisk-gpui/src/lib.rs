@@ -72,6 +72,9 @@ mod run;
 pub mod settings;
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub mod setup;
+// The session's dialogs run inside its compositor.
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
+pub mod sheet;
 #[cfg(feature = "gpui")]
 pub mod store;
 #[cfg(feature = "gpui")]

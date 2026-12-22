@@ -1,0 +1,130 @@
+//! The dialog's state between frames.
+
+use gpui::{AppContext as _, Context, Entity, FocusHandle, Subscription, Window};
+use mcsapi_components_gpui::TextInput;
+
+use super::{ActionRole, Field, Reply, Sheet, window::Answers};
+
+/// The window's root: the sheet on it, and what the person did so far.
+pub(super) struct SheetView {
+    pub(super) sheet: Option<Sheet>,
+    /// The row picked.
+    pub(super) row: usize,
+    /// The button Enter presses.
+    pub(super) focused: Option<usize>,
+    /// Whether Tab moved the focus, which then shows.
+    pub(super) moved: bool,
+    pub(super) input: Entity<TextInput>,
+    pub(super) focus: FocusHandle,
+    answers: Answers,
+    typing: bool,
+    /// What the field was made for: another question gets another field.
+    field: Field,
+    _typed: Subscription,
+    _keys: Subscription,
+}
+
+impl SheetView {
+    pub(super) fn new(answers: Answers, cx: &mut Context<Self>) -> Self {
+        let (input, typed) = Self::field(&Field::default(), cx);
+        Self {
+            sheet: None,
+            row: 0,
+            focused: None,
+            moved: false,
+            focus: cx.focus_handle(),
+            input,
+            answers,
+            typing: false,
+            field: Field::default(),
+            _typed: typed,
+            _keys: Self::watch_keys(cx),
+        }
+    }
+
+    /// An empty field for `field`, and what watches it.
+    fn field(field: &Field, cx: &mut Context<Self>) -> (Entity<TextInput>, Subscription) {
+        let input = cx.new(|cx| {
+            TextInput::new(cx)
+                .text_size(18.0)
+                .placeholder(field.hint.clone())
+                .masked(field.secret)
+        });
+        let typed = cx.observe(&input, |this, input, cx| {
+            this.typing(!input.read(cx).text().is_empty());
+            cx.notify();
+        });
+        (input, typed)
+    }
+
+    /// Tells the session when the field stops or starts being empty.
+    fn typing(&mut self, typing: bool) {
+        if self.typing != typing {
+            self.typing = typing;
+            self.reply(Reply::Typing(typing));
+        }
+    }
+
+    /// Shows `sheet`: the same question keeps what was typed and picked.
+    pub(super) fn show(
+        &mut self,
+        sheet: Option<Sheet>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let same = matches!((&self.sheet, &sheet), (Some(old), Some(new)) if old.id == new.id);
+        if !same {
+            self.row = 0;
+            self.moved = false;
+            self.focused = sheet.as_ref().and_then(Sheet::first_focus);
+        }
+        let field = sheet.as_ref().and_then(|sheet| sheet.field.clone());
+        let field = field.unwrap_or_default();
+        if !same || (&field.hint, field.secret) != (&self.field.hint, self.field.secret) {
+            self.typing(false);
+            (self.input, self._typed) = Self::field(&field, cx);
+        }
+        let editable = field.editable;
+        self.input
+            .update(cx, |input, _| input.set_disabled(!editable));
+        self.field = field;
+        // The field is all that takes typing; without one the buttons have
+        // the keys, and a window with nothing focused would get none.
+        if editable {
+            self.input.update(cx, |input, cx| input.focus(window, cx));
+        } else {
+            window.focus(&self.focus, cx);
+        }
+        self.sheet = sheet;
+        cx.notify();
+    }
+
+    /// Presses the button `action`.
+    pub(super) fn press(&mut self, action: usize, cx: &mut Context<Self>) {
+        let typed = self.input.read(cx).text().to_owned();
+        self.reply(Reply::Press {
+            action,
+            row: self.row,
+            typed,
+        });
+        self.input.update(cx, |input, cx| input.set_text("", cx));
+    }
+
+    /// Presses the first button with `role`, if the sheet has one.
+    pub(super) fn press_role(&mut self, role: ActionRole, cx: &mut Context<Self>) {
+        let action = self
+            .sheet
+            .as_ref()
+            .and_then(|sheet| sheet.actions.iter().position(|a| a.role == role));
+        if let Some(action) = action {
+            self.press(action, cx);
+        }
+    }
+
+    /// Tells the session what the person did to the sheet on screen.
+    pub(super) fn reply(&self, reply: Reply) {
+        if let Some(sheet) = &self.sheet {
+            (self.answers)(sheet.id, reply);
+        }
+    }
+}

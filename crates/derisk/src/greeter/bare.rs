@@ -6,7 +6,8 @@
 //! ends the session when it exits. Anything else that connects is given an ID
 //! and never placed, so it is never drawn and never focused.
 
-use mcsapi::{WindowId, widgets::Theme};
+use mcsapi::WindowId;
+use mcsapi_ui::Theme;
 use std::{
     io::{BufRead, BufReader},
     os::unix::{fs::PermissionsExt, net::UnixListener},

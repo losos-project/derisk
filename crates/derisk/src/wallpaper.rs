@@ -22,8 +22,7 @@
 //! derisk writes `hide` on its stdin instead, and Danube stops painting
 //! it and pauses its animations and media until `show`.
 //!
-//! Anything that fails to load falls back to derisk's gradient, logged
-//! once.
+//! What fails to load falls back to derisk's gradient, logged once.
 
 use std::{
     io::{Read, Write},
@@ -35,7 +34,8 @@ use std::{
 
 use derisk_settings::{Fit, IMAGE_EXTENSIONS, Rgb, Wallpaper, WallpaperKind};
 use egui::{Color32, ColorImage, Painter, Rect, TextureHandle, TextureOptions, pos2};
-use mcsapi::{Geometry, toolkit::egui, widgets::Theme};
+use mcsapi::Geometry;
+use mcsapi_ui::{Theme, egui};
 
 use crate::ui::paint_wallpaper;
 

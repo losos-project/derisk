@@ -124,7 +124,7 @@ fn icons_come_from_the_set_theme_then_hicolor_then_other_themes_then_pixmaps() {
     assert_eq!(blue.size, [64, 64]);
     assert_eq!(
         blue.pixels[0],
-        mcsapi::toolkit::egui::Color32::from_rgb(0, 0, 255)
+        mcsapi_ui::egui::Color32::from_rgb(0, 0, 255)
     );
     fs::remove_dir_all(&root).unwrap();
 }
@@ -203,7 +203,7 @@ fn action_icons_come_from_papirus_as_greyscale_masks() {
 
     // A red icon becomes a white mask, tinted when painted.
     let mask = icons::load_mask(&symbolic, 16).unwrap();
-    assert_eq!(mask.pixels[0], mcsapi::toolkit::egui::Color32::WHITE);
+    assert_eq!(mask.pixels[0], mcsapi_ui::egui::Color32::WHITE);
 
     // Without the theme each icon still has a glyph.
     assert_eq!(icons::glyph("system-lock-screen"), "🔒");

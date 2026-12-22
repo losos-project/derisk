@@ -11,7 +11,7 @@
 //! clock as the person gets used to the desktop ([`set_speed`]), so all of
 //! the chrome's motion quickens together, delays and chained steps too.
 
-use mcsapi::toolkit::egui::{self, Context, Id, Pos2, Rect, pos2};
+use mcsapi_ui::egui::{self, Context, Id, Pos2, Rect, pos2};
 
 use crate::animation::{Ease, MotionClock};
 

@@ -8,7 +8,7 @@ use derisk::{
     },
 };
 use derisk_settings::{Fit, Rgb, Wallpaper, WallpaperKind};
-use mcsapi::toolkit::egui::{Rect, pos2, vec2};
+use mcsapi_ui::egui::{Rect, pos2, vec2};
 
 fn screen() -> Rect {
     Rect::from_min_size(pos2(0.0, 0.0), vec2(1920.0, 1080.0))

@@ -1,31 +1,55 @@
 //! Which window of the GPUI bar the pointer is for.
 
 use mcsapi_compositor::{
-    egui::{Pos2, Rect},
+    egui::{self, Pos2, Rect},
     smithay_gpui::{Button, Input, WindowId},
 };
 
 /// A window of the bar app, where the shell painted it.
 #[derive(Clone, Copy, Debug, PartialEq)]
-pub(super) struct Placed {
-    pub(super) window: WindowId,
-    pub(super) rect: Rect,
+pub(in crate::host) struct Placed {
+    pub(in crate::host) window: WindowId,
+    pub(in crate::host) rect: Rect,
     /// A menu's grab: pressing anywhere else closes it.
-    pub(super) grab: bool,
+    pub(in crate::host) grab: bool,
 }
 
 /// What the pointer did this frame.
 #[derive(Debug, Default)]
-pub(super) struct Pointer {
-    pub(super) at: Option<Pos2>,
-    pub(super) pressed: Vec<Button>,
-    pub(super) released: Vec<Button>,
-    pub(super) scroll: (f32, f32),
+pub(in crate::host) struct Pointer {
+    pub(in crate::host) at: Option<Pos2>,
+    pub(in crate::host) pressed: Vec<Button>,
+    pub(in crate::host) released: Vec<Button>,
+    pub(in crate::host) scroll: (f32, f32),
+}
+
+impl Pointer {
+    /// What the pointer did in the chrome this frame.
+    pub(in crate::host) fn of(input: &egui::InputState) -> Self {
+        let buttons = [
+            (egui::PointerButton::Primary, Button::Left),
+            (egui::PointerButton::Secondary, Button::Right),
+            (egui::PointerButton::Middle, Button::Middle),
+        ];
+        let taken = |changed: fn(&egui::PointerState, egui::PointerButton) -> bool| {
+            buttons
+                .iter()
+                .filter(|(held, _)| changed(&input.pointer, *held))
+                .map(|(_, button)| *button)
+                .collect()
+        };
+        Self {
+            at: input.pointer.latest_pos(),
+            pressed: taken(egui::PointerState::button_pressed),
+            released: taken(egui::PointerState::button_released),
+            scroll: (input.smooth_scroll_delta.x, input.smooth_scroll_delta.y),
+        }
+    }
 }
 
 /// What to tell the bar app.
 #[derive(Debug, PartialEq)]
-pub(super) enum Tell {
+pub(in crate::host) enum Tell {
     Input(WindowId, Input),
     Close(WindowId),
 }
@@ -34,7 +58,7 @@ pub(super) enum Tell {
 /// motion, a press that starts in one keeps the pointer until it ends, and a
 /// press outside every window while a menu is open closes the menu.
 #[derive(Debug, Default)]
-pub(super) struct Router {
+pub(in crate::host) struct Router {
     over: Option<WindowId>,
     held: Option<WindowId>,
     swallowed: bool,
@@ -44,12 +68,12 @@ impl Router {
     /// Whether the pointer is the bar's: over one of its windows, in a press
     /// that started in one, or anywhere while a menu is open, since a press
     /// elsewhere only closes it.
-    pub(super) fn owns(&self, placed: &[Placed], at: Pos2) -> bool {
+    pub(in crate::host) fn owns(&self, placed: &[Placed], at: Pos2) -> bool {
         self.held.is_some() || placed.iter().any(|w| w.grab || w.rect.contains(at))
     }
 
     /// What `pointer` means for the windows `placed`, bottom to top.
-    pub(super) fn route(&mut self, placed: &[Placed], pointer: &Pointer) -> Vec<Tell> {
+    pub(in crate::host) fn route(&mut self, placed: &[Placed], pointer: &Pointer) -> Vec<Tell> {
         let mut out = Vec::new();
         let hit = pointer
             .at

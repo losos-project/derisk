@@ -2,8 +2,8 @@
 
 use derisk_report::{Report, Reporting};
 use egui::{RichText, Ui};
-use mcsapi::toolkit::egui;
 use mcsapi_components::{Alert, AlertVariant, Spinner, Tokens};
+use mcsapi_ui::egui;
 
 /// Draws a [`Report`] as a page.
 pub trait ShowReport {

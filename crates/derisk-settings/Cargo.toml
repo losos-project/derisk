@@ -12,7 +12,7 @@ derisk-sys.workspace = true
 # Wallpaper thumbnails, in the formats the session decodes.
 image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp"] }
 mcsapi-theme.workspace = true
-mcsapi-ui.workspace = true
+mcsapi-ui = { workspace = true, features = ["egui"] }
 # The Sign-in page: verification codes are TOTP (HMAC-SHA1, RFC 6238), set
 # up from a QR code an authenticator app scans.
 hmac = "0.13"

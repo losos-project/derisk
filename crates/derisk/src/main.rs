@@ -67,7 +67,7 @@ use derisk::{
     tray::Pixmap,
     ui::ShellUi,
 };
-use mcsapi::{WindowId, toolkit::egui};
+use mcsapi_ui::egui;
 use tracing::{info, warn};
 use tracing_subscriber::{EnvFilter, layer::SubscriberExt, util::SubscriberInitExt};
 
@@ -731,7 +731,7 @@ impl Host {
                 self.shell.map_window(app, app);
             }
             Effect::Close { window } => {
-                if let Some(id) = WindowId::new(*window) {
+                if let Some(id) = mcsapi::WindowId::new(*window) {
                     let _ = self.shell.unmap_window(id);
                 }
             }

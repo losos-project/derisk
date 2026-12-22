@@ -21,7 +21,7 @@ use std::{
 };
 
 use egui::{RichText, Ui};
-use mcsapi::toolkit::egui;
+use mcsapi_ui::egui;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tracing::warn;

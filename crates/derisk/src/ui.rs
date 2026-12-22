@@ -7,9 +7,7 @@
 //! 2. Client surfaces, at [`crate::shell::WindowPlacement::client`].
 //! 3. [`ShellUi::show`] above them: top bar with global menu and tray, snap
 //!    preview and Snap Assist, the overview with widgets, the command
-//!    palette, and the startup animation. While the screen is locked,
-//!    [`show_lock`] draws the lock screen instead, over the whole output, and [`show_polkit`]
-//!    draws polkit's authentication dialog over everything else.
+//!    palette, and the startup animation.
 //!    [`ShellUi::show_notifications`] draws apps' notifications as cards in
 //!    the top-right corner, above the bars and below the palette.
 //!
@@ -24,10 +22,11 @@ use egui::{
     RichText, Sense, Stroke, StrokeKind, TextureHandle, TextureId, TextureOptions, Ui, UiBuilder,
     accesskit::Role, epaint::RectShape, pos2, vec2,
 };
-use mcsapi::{Geometry, WindowId, toolkit::egui, widgets::Theme};
+use mcsapi::{Geometry, WindowId};
 use mcsapi_components::{
     Button as ComponentButton, ButtonSize, ButtonVariant, Card as ComponentCard, Progress, Tokens,
 };
+use mcsapi_ui::{Theme, egui};
 
 use crate::{
     action::Action,
@@ -45,7 +44,6 @@ use crate::{
     overview::{Battery, OverviewLayout, fit, grid, miniature, row},
     palette::{self, Category, Entry, History},
     shell::{DropTarget, Shell, WindowPlacement},
-    systemd::SessionOp,
     tutorial,
     widgets::Board,
 };
@@ -1057,9 +1055,6 @@ impl ShellUi {
         if let Some(hint) = &self.key_hint {
             key_hint(ui, &self.theme, shell, hint);
         }
-        if let Some(op) = shell.pending_confirmation() {
-            self.confirmation(ui, shell, op, &mut actions);
-        }
         self.on_screen_keyboard(ui, shell);
         if !frame.done {
             let painter = ui.ctx().layer_painter(egui::LayerId::new(
@@ -1156,78 +1151,6 @@ impl ShellUi {
         let teal = ((pressed - 0.7) / 0.3).clamp(0.0, 1.0);
         let fill = self.theme.surface.lerp_to_gamma(self.theme.accent, teal);
         painter.rect_filled(bar, SHUT_LINE / 2.0 * pressed, fill.gamma_multiply(faded));
-    }
-
-    /// Asks the person to confirm a session operation an agent or injected
-    /// input requested. Only real keyboard and pointer input can accept
-    /// (the shell checks); Cancel has focus, so a stray Enter cancels.
-    fn confirmation(
-        &mut self,
-        ui: &mut Ui,
-        shell: &Shell,
-        op: SessionOp,
-        actions: &mut Vec<Action>,
-    ) {
-        let (verb, button) = match op {
-            SessionOp::Logout => ("log out", "Log out"),
-            SessionOp::Reboot => ("restart the computer", "Restart"),
-            SessionOp::PowerOff => ("power off the computer", "Power off"),
-            SessionOp::Lock | SessionOp::SwitchUser | SessionOp::Suspend | SessionOp::Hibernate => {
-                ("change the session", "Continue")
-            }
-        };
-        let screen = to_rect(shell.output());
-        ui.ctx()
-            .layer_painter(egui::LayerId::new(
-                Order::Foreground,
-                Id::new("derisk-confirm-dim"),
-            ))
-            .rect_filled(screen, 0, Color32::from_black_alpha(140));
-        // Above the dimming, which shares the palette's layer order.
-        egui::Area::new(Id::new("derisk-confirm"))
-            .order(Order::Tooltip)
-            .anchor(Align2::CENTER_CENTER, vec2(0.0, 0.0))
-            .show(ui.ctx(), |ui| {
-                card(ui, &self.theme, |ui| {
-                    ui.set_max_width(420.0);
-                    let title = if shell.confirmation_from_agent() {
-                        format!("An agent asked to {verb}")
-                    } else {
-                        format!("Do you want to {verb}?")
-                    };
-                    ui.ctx().accesskit_node_builder(ui.unique_id(), |node| {
-                        node.set_role(Role::AlertDialog);
-                        node.set_label(title.clone());
-                        node.set_modal();
-                    });
-                    ui.label(RichText::new(&title).size(18.0).strong());
-                    ui.add_space(6.0);
-                    ui.label(
-                        "Unsaved work may be lost. Only you can allow this, with your own \
-                         keyboard or mouse; clicks and keys from agents do not count.",
-                    );
-                    ui.add_space(12.0);
-                    ui.horizontal(|ui| {
-                        let cancel = ui.button("Cancel");
-                        // Focus goes back to Cancel after anything an agent
-                        // did, so it cannot leave the person's next Enter
-                        // on the destructive button.
-                        if shell.synthetic_input() || ui.ctx().memory(|m| m.focused().is_none()) {
-                            cancel.request_focus();
-                        }
-                        if cancel.clicked() {
-                            actions.push(Action::Confirm { accept: false });
-                        }
-                        let accept = ui.add(
-                            egui::Button::new(RichText::new(button).color(Color32::WHITE))
-                                .fill(Color32::from_rgb(185, 28, 28)),
-                        );
-                        if accept.clicked() {
-                            actions.push(Action::Confirm { accept: true });
-                        }
-                    });
-                });
-            });
     }
 
     /// Every shortcut as bound, grouped, over a dimmed screen (Super+/).
@@ -4218,306 +4141,6 @@ fn glow_mesh(screen: Rect, accent: Color32) -> egui::Mesh {
         }
     }
     mesh
-}
-
-/// The one text field on the lock screen and the greeter. It is the only
-/// thing that takes keys, so focus is taken back every frame: a single-line
-/// field gives it up on Enter.
-/// Returns where the field was drawn.
-fn login_field(ui: &mut Ui, text: &mut String, enabled: bool, secret: bool, hint: &str) -> Rect {
-    let field = ui.add_enabled(
-        enabled,
-        egui::TextEdit::singleline(text)
-            .password(secret)
-            .hint_text(hint)
-            .font(FontId::proportional(18.0))
-            .margin(vec2(10.0, 8.0))
-            .desired_width(f32::INFINITY),
-    );
-    if enabled && !field.has_focus() {
-        field.request_focus();
-    }
-    field.rect
-}
-
-/// The line under the field, red when it reports a failure.
-fn login_status(ui: &mut Ui, text: &str, error: bool, theme: &Theme) {
-    let color = if error {
-        Color32::from_rgb(248, 113, 113)
-    } else {
-        dim(theme)
-    };
-    ui.label(RichText::new(text).color(color));
-}
-
-/// What the person did in polkit's dialog this frame.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum PolkitInput {
-    /// Nothing to act on.
-    None,
-    /// Enter or Authenticate: send what was typed.
-    Submit,
-    /// Escape or Cancel.
-    Cancel,
-    /// Authenticate as someone else instead, by index.
-    Choose(usize),
-}
-
-/// Draws polkit's request to authenticate as mcsapi's [`NativeDialog`],
-/// which in the compositor is a modal over the dimmed desktop: what the app
-/// wants to do, who is asked (a choice when polkit accepts several
-/// administrators), the field answering whatever PAM asks and the line under
-/// it, where the fingerprint reader's prompt shows, then Cancel and
-/// Authenticate, which Escape and Enter answer.
-///
-/// It is drawn by the shell rather than by an app, and the host routes
-/// every key here while it is open, so no window can read what is typed.
-///
-/// [`NativeDialog`]: mcsapi_components::NativeDialog
-pub fn show_polkit(
-    ui: &mut Ui,
-    dialog: &mut crate::polkit::AuthDialog,
-    shell: &Shell,
-    theme: &Theme,
-) -> PolkitInput {
-    use mcsapi_components::NativeDialog;
-    use mcsapi_ui::dialog::{ActionRole, DialogAction};
-
-    let mut input = PolkitInput::None;
-    let mut open = true;
-    let actions = [
-        DialogAction::new("Cancel", ActionRole::Cancel),
-        DialogAction::new("Authenticate", ActionRole::Default),
-    ];
-    // On a narrow output: the dialog's frame and 16 points of margin either
-    // side.
-    let width = 400.0_f32.min(to_rect(shell.output()).width() - 80.0);
-    let answer = NativeDialog::new("derisk-polkit", &mut open, "Authentication required")
-        .width(width)
-        .show(ui.ctx(), |ui| {
-            ui.label(RichText::new("Authentication required").size(18.0).strong());
-            ui.add_space(6.0);
-            ui.label(&dialog.message);
-            ui.add_space(12.0);
-            if dialog.identities.len() > 1 {
-                let chosen = dialog.who().map(|w| w.name.clone()).unwrap_or_default();
-                egui::ComboBox::from_id_salt("derisk-polkit-who")
-                    .selected_text(chosen)
-                    .width(ui.available_width())
-                    .show_ui(ui, |ui| {
-                        for (index, identity) in dialog.identities.iter().enumerate() {
-                            if ui
-                                .selectable_label(index == dialog.chosen, &identity.name)
-                                .clicked()
-                            {
-                                input = PolkitInput::Choose(index);
-                            }
-                        }
-                    });
-            } else if let Some(who) = dialog.who() {
-                ui.label(RichText::new(&who.name).strong());
-            }
-            ui.add_space(8.0);
-            let secret = dialog.secret();
-            let hint = dialog.hint().to_owned();
-            if dialog.editable() {
-                login_field(ui, &mut dialog.answer, true, secret, &hint);
-            } else {
-                let mut nothing = String::new();
-                login_field(ui, &mut nothing, false, true, &hint);
-            }
-            ui.add_space(6.0);
-            let (text, error) = dialog.status();
-            login_status(ui, text, error, theme);
-            ui.add_space(12.0);
-            NativeDialog::actions(ui, &actions)
-        })
-        .flatten();
-    match answer {
-        Some(0) => input = PolkitInput::Cancel,
-        Some(_) => input = PolkitInput::Submit,
-        None if !open => input = PolkitInput::Cancel,
-        None => {}
-    }
-    // The helper answers between frames, the reader's prompt among them.
-    ui.ctx()
-        .request_repaint_after(std::time::Duration::from_millis(100));
-    input
-}
-
-/// What the person did in a choice dialog this frame.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum ChoiceInput {
-    /// Nothing to act on.
-    None,
-    /// Escape or Cancel.
-    Cancel,
-    /// Enter or the default button, on the option at this index.
-    Pick(usize),
-}
-
-/// How an option of a choice reads on screen, and a second, quieter line.
-/// The screen-cast portal names screens `Monitor: <name> <description>`
-/// and windows `Window: <title> (<identifier>)`: those read as "Entire
-/// screen" and the window's title.
-pub fn choice_label(option: &str) -> (String, Option<String>) {
-    if let Some(screen) = option.strip_prefix("Monitor: ") {
-        return ("Entire screen".to_owned(), Some(screen.to_owned()));
-    }
-    if let Some(window) = option.strip_prefix("Window: ") {
-        let title = window.rsplit_once(" (").map_or(window, |(title, _)| title);
-        return (title.to_owned(), Some("Window".to_owned()));
-    }
-    (option.to_owned(), None)
-}
-
-/// Draws a choice an app asked the person to make, such as the screen to
-/// share, as mcsapi's [`NativeDialog`] over the dimmed desktop: one row
-/// per option, `picked` highlighted, and Cancel and Share. Double-clicking
-/// a row picks it.
-///
-/// [`NativeDialog`]: mcsapi_components::NativeDialog
-pub fn show_choice(
-    ui: &mut Ui,
-    title: &str,
-    options: &[String],
-    picked: &mut usize,
-    shell: &Shell,
-    theme: &Theme,
-) -> ChoiceInput {
-    use mcsapi_components::NativeDialog;
-    use mcsapi_ui::dialog::{ActionRole, DialogAction};
-
-    let mut input = ChoiceInput::None;
-    let mut open = true;
-    let actions = [
-        DialogAction::new("Cancel", ActionRole::Cancel),
-        DialogAction::new("Share", ActionRole::Default),
-    ];
-    let width = 420.0_f32.min(to_rect(shell.output()).width() - 80.0);
-    let answer = NativeDialog::new("derisk-choice", &mut open, title)
-        .width(width)
-        .show(ui.ctx(), |ui| {
-            ui.label(RichText::new(title).size(18.0).strong());
-            ui.add_space(10.0);
-            egui::ScrollArea::vertical()
-                .max_height(320.0)
-                .show(ui, |ui| {
-                    for (index, option) in options.iter().enumerate() {
-                        let (label, detail) = choice_label(option);
-                        let (r, row) = ui
-                            .allocate_exact_size(vec2(ui.available_width(), 44.0), Sense::click());
-                        let fill = if *picked == index {
-                            theme.accent.gamma_multiply(0.35)
-                        } else if row.hovered() {
-                            theme.surface
-                        } else {
-                            Color32::TRANSPARENT
-                        };
-                        let painter = ui.painter();
-                        painter.rect_filled(r, 6, fill);
-                        painter.text(
-                            r.left_top() + vec2(12.0, 6.0),
-                            Align2::LEFT_TOP,
-                            &label,
-                            egui::FontId::proportional(14.0),
-                            theme.foreground,
-                        );
-                        if let Some(detail) = &detail {
-                            painter.text(
-                                r.left_top() + vec2(12.0, 25.0),
-                                Align2::LEFT_TOP,
-                                detail,
-                                egui::FontId::proportional(12.0),
-                                theme.foreground.gamma_multiply(0.6),
-                            );
-                        }
-                        name(ui, &row, Role::Button, label);
-                        if row.clicked() {
-                            *picked = index;
-                        }
-                        if row.double_clicked() {
-                            input = ChoiceInput::Pick(index);
-                        }
-                    }
-                });
-            ui.add_space(12.0);
-            NativeDialog::actions(ui, &actions)
-        })
-        .flatten();
-    match answer {
-        Some(0) => ChoiceInput::Cancel,
-        Some(_) => ChoiceInput::Pick(*picked),
-        None if !open => ChoiceInput::Cancel,
-        None => input,
-    }
-}
-
-/// What the person did in the card about a window that stopped
-/// responding, this frame.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum HungInput {
-    /// Nothing to act on.
-    None,
-    /// Wait for it: Escape, Wait, or closing the card.
-    Wait,
-    /// End its process.
-    ForceQuit,
-    /// Report it.
-    Report,
-}
-
-/// Draws the card for a window of `name` that stopped responding, as
-/// mcsapi's [`NativeDialog`] over the dimmed desktop: Wait, Force Quit when
-/// its process is known (`can_quit`), and Report when this system sends
-/// reports (`can_report`). Enter waits, since ending it loses what it has
-/// not saved.
-///
-/// [`NativeDialog`]: mcsapi_components::NativeDialog
-pub fn show_hung(
-    ui: &mut Ui,
-    name: &str,
-    can_quit: bool,
-    can_report: bool,
-    shell: &Shell,
-) -> HungInput {
-    use mcsapi_components::NativeDialog;
-    use mcsapi_ui::dialog::{ActionRole, DialogAction};
-
-    let mut actions = Vec::new();
-    let mut answers = Vec::new();
-    if can_report {
-        actions.push(DialogAction::new("Report", ActionRole::Other));
-        answers.push(HungInput::Report);
-    }
-    if can_quit {
-        actions.push(DialogAction::new("Force Quit", ActionRole::Other));
-        answers.push(HungInput::ForceQuit);
-    }
-    actions.push(DialogAction::new("Wait", ActionRole::Default));
-    answers.push(HungInput::Wait);
-    let mut open = true;
-    let title = format!("{name} isn\u{2019}t responding");
-    let width = 420.0_f32.min(to_rect(shell.output()).width() - 80.0);
-    let answer = NativeDialog::new("derisk-hung", &mut open, &title)
-        .width(width)
-        .show(ui.ctx(), |ui| {
-            ui.label(RichText::new(&title).size(18.0).strong());
-            ui.add_space(10.0);
-            ui.label(if can_quit {
-                "It has stopped answering. It may still be busy with something and come back; forcing it to quit loses anything it has not saved."
-            } else {
-                "It has stopped answering. It may still be busy with something and come back."
-            });
-            ui.add_space(12.0);
-            NativeDialog::actions(ui, &actions)
-        })
-        .flatten();
-    match answer {
-        Some(index) => answers[index],
-        None if !open => HungInput::Wait,
-        None => HungInput::None,
-    }
 }
 
 /// Paints one frame of the startup animation over `screen`: the cover with
