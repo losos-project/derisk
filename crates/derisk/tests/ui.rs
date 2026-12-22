@@ -318,6 +318,25 @@ fn the_screen_shuts_into_a_line() {
     );
 }
 
+#[test]
+fn an_idle_screen_dims_over_a_second_and_comes_back() {
+    let mut shell = Shell::new(rect(0, 0, 1280, 800), false);
+    let mut desk = Desk::new(&shell, false);
+    let dark = |shapes: &[Shape]| match shapes.last() {
+        Some(Shape::Rect(r)) if r.rect == to_rect(rect(0, 0, 1280, 800)) => r.fill.a(),
+        _ => 0,
+    };
+    assert_eq!(dark(&desk.at(&shell, 1.0)), 0);
+    shell.dimmed = true;
+    desk.at(&shell, 2.0);
+    let half = dark(&desk.at(&shell, 2.5));
+    assert!((80..100).contains(&half), "{half}");
+    assert_eq!(dark(&desk.at(&shell, 3.1)), 170);
+    shell.dimmed = false;
+    desk.at(&shell, 4.0);
+    assert_eq!(dark(&desk.at(&shell, 5.1)), 0);
+}
+
 /// All that one frame paints, decorations included.
 fn painted(shell: &Shell) -> Vec<Shape> {
     let mut desk = Desk::new(shell, true);
