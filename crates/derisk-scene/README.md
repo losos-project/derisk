@@ -15,7 +15,9 @@ top (`src/wizard/stage/`).
 | `Redacted` | `redacted` | A sentence that is filled in and then blacked out |
 | `Ladder` | `fish-ladder` | A fish ladder, a pool for each page |
 
-`Upriver` is the default. To see another one, name it:
+`OpenWater` is the default, and on 19 December, the day the first batch of the
+Epstein files came out in 2025, it is `Redacted` (`Look::on`). To see another
+one, name it:
 
 ```bash
 DERISK_LOOK=one-day derisk setup --force --dry-run

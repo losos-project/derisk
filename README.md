@@ -601,9 +601,11 @@ Install `crates/derisk-portal/data/portal/derisk.portal` to `share/xdg-desktop-p
 screen, as root. A page's words stand beside a picture that moves on from page
 to page, as on the website's front page, and the picture follows the work while
 the system installs. The pictures come in six looks (`crates/derisk-scene`):
-`open-water`, `upriver` (the default), `taken-apart`, `one-day`, `redacted` and
-`fish-ladder`. `DERISK_LOOK` chooses one by its name. The controls are mcsapi's
-(`mcsapi-components-gpui`), in colours that fit each page's ground.
+`open-water` (the default), `upriver`, `taken-apart`, `one-day`, `redacted` and
+`fish-ladder`. On 19 December, the day the first batch of the Epstein files came
+out in 2025, it is `redacted`. `DERISK_LOOK` chooses one by its name on any day.
+The controls are mcsapi's (`mcsapi-components-gpui`), in colours that fit each
+page's ground.
 
 ```console
 $ derisk setup [--force] [--dry-run] [--size WxH]

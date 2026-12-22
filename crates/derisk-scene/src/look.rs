@@ -18,9 +18,9 @@ pub trait Scene {
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum Look {
     /// The open sea, and the salmon in it.
+    #[default]
     OpenWater,
     /// A map of the river, a stretch for each page.
-    #[default]
     Upriver,
     /// The computer as sheets, laid one on the other.
     Apart,
@@ -42,6 +42,17 @@ impl Look {
         Self::Redacted,
         Self::Ladder,
     ];
+
+    /// The one a day of the year calls for. On 19 December, when the first
+    /// batch of the Epstein files came out in 2025, much of it blacked out, it is
+    /// the redacted one.
+    #[must_use]
+    pub fn on(month: u8, day: u8) -> Self {
+        match (month, day) {
+            (12, 19) => Self::Redacted,
+            _ => Self::default(),
+        }
+    }
 
     /// The name it is chosen by.
     #[must_use]
@@ -128,6 +139,14 @@ mod tests {
             assert_eq!(Look::named(look.name()), Some(look));
         }
         assert_eq!(Look::named("plain"), None);
+    }
+
+    #[test]
+    fn one_day_a_year_is_redacted() {
+        assert_eq!(Look::on(12, 19), Look::Redacted);
+        for (month, day) in [(12, 18), (12, 20), (11, 19), (2, 27)] {
+            assert_eq!(Look::on(month, day), Look::OpenWater);
+        }
     }
 
     #[test]

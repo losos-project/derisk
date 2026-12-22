@@ -8,6 +8,7 @@ mod travel;
 use std::time::Instant;
 
 use derisk_scene::{Flow, Look, Moment, Piece, Room, Stop};
+use derisk_time::Clock;
 use gpui::{AnyElement, App, IntoElement as _, ParentElement as _, Styled as _, Window, div};
 use mcsapi_components_gpui::Tokens;
 
@@ -40,7 +41,8 @@ impl Stage {
     /// How long the first page's picture takes to come in, in seconds.
     const FADE: f32 = 0.5;
 
-    /// The stage for `flow`, with the look the environment names.
+    /// The stage for `flow`, with the look the environment names or else the
+    /// day's.
     #[must_use]
     pub fn new(flow: Flow) -> Self {
         let now = Instant::now();
@@ -52,7 +54,10 @@ impl Stage {
             look
         });
         Self {
-            look: look.unwrap_or_default(),
+            look: look.unwrap_or_else(|| {
+                let today = Clock::now_local();
+                Look::on(today.month, today.day)
+            }),
             flow,
             travel: Travel::new(now),
             began: now,
