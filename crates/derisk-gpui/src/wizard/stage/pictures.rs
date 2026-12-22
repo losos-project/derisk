@@ -161,7 +161,7 @@ impl Pictures {
 
     /// The pixels as GPUI keeps them, blue first.
     fn image(mut pixels: Pixels) -> Option<Arc<RenderImage>> {
-        for pixel in pixels.rgba.chunks_exact_mut(4) {
+        for pixel in pixels.rgba.as_chunks_mut::<4>().0 {
             pixel.swap(0, 2);
         }
         let buffer = image::RgbaImage::from_raw(pixels.side, pixels.side, pixels.rgba)?;
