@@ -14,7 +14,7 @@
 //! - [`desktop`]: installed apps and their actions from `.desktop` files.
 //! - [`apps`] and [`icons`]: app names and icon theme icons for app IDs.
 //! - [`menu`]: the global menu.
-//! - [`palette`]: the command palette (Super+Space), the center of the
+//! - [`palette`] and [`prompt`]: the command palette (Super+Space), the center of the
 //!   workflow: apps, windows, commands, settings and files in one search,
 //!   with the assistant as the fallback.
 //! - [`tray`]: monochrome system tray icons.
@@ -93,6 +93,7 @@ pub use derisk_setup::password_age;
 pub mod plugins;
 pub mod privacy;
 pub mod privacy_display;
+pub mod prompt;
 pub mod report;
 pub mod setup;
 pub mod shell;

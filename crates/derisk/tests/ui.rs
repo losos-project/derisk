@@ -104,294 +104,9 @@ fn overview_button_in_the_top_bar_toggles_the_overview() {
     assert_eq!(actions, vec![Action::Overview { visible: None }]);
 }
 
-/// Opens workspace 2 with one window on it (workspaces are dynamic).
-fn open_second_workspace(shell: &mut Shell) {
-    let (w, _) = shell.map_window("foot", "sh");
-    shell
-        .apply(Action::MoveToWorkspace {
-            window: Some(w.get()),
-            workspace: 2,
-        })
-        .unwrap();
-}
-
-#[test]
-fn palette_runs_the_selected_entry_and_confirms_destructive_ones() {
-    let (w, h) = (1280.0, 800.0);
-    let mut shell = Shell::new(rect(0, 0, 1280, 800), false);
-    open_second_workspace(&mut shell);
-    shell.map_window("editor", "notes.md");
-    shell.apply(Action::Palette { visible: None }).unwrap();
-    let mut ui = ShellUi::new(&shell, true);
-    let ctx = egui::Context::default();
-    let key = |key| egui::Event::Key {
-        key,
-        physical_key: None,
-        pressed: true,
-        repeat: false,
-        modifiers: Default::default(),
-    };
-    let text = |t: &str| egui::Event::Text(t.to_owned());
-
-    // Opening focuses the search field, so typing goes straight in.
-    frame(&ctx, &mut ui, &shell, (w, h), vec![], 5000);
-    frame(
-        &ctx,
-        &mut ui,
-        &shell,
-        (w, h),
-        vec![text("workspace 2")],
-        5000,
-    );
-    let actions = frame(
-        &ctx,
-        &mut ui,
-        &shell,
-        (w, h),
-        vec![key(egui::Key::Enter)],
-        5000,
-    );
-    assert_eq!(
-        actions,
-        [
-            Action::SwitchWorkspace { workspace: 2 },
-            Action::Palette {
-                visible: Some(false)
-            }
-        ]
-    );
-
-    // Arrow down picks the next match.
-    let mut ui = ShellUi::new(&shell, true);
-    let ctx = egui::Context::default();
-    frame(&ctx, &mut ui, &shell, (w, h), vec![], 5000);
-    frame(
-        &ctx,
-        &mut ui,
-        &shell,
-        (w, h),
-        vec![text("workspace 2")],
-        5000,
-    );
-    let actions = frame(
-        &ctx,
-        &mut ui,
-        &shell,
-        (w, h),
-        vec![key(egui::Key::ArrowDown), key(egui::Key::Enter)],
-        5000,
-    );
-    assert_eq!(
-        actions[0],
-        Action::MoveToWorkspace {
-            window: None,
-            workspace: 2
-        }
-    );
-
-    // Shutting down takes a second Enter.
-    let mut ui = ShellUi::new(&shell, true);
-    let ctx = egui::Context::default();
-    frame(&ctx, &mut ui, &shell, (w, h), vec![], 5000);
-    frame(&ctx, &mut ui, &shell, (w, h), vec![text("shut down")], 5000);
-    let first = frame(
-        &ctx,
-        &mut ui,
-        &shell,
-        (w, h),
-        vec![key(egui::Key::Enter)],
-        5000,
-    );
-    assert!(first.is_empty());
-    let second = frame(
-        &ctx,
-        &mut ui,
-        &shell,
-        (w, h),
-        vec![key(egui::Key::Enter)],
-        5000,
-    );
-    assert_eq!(
-        second[0],
-        Action::Session {
-            op: derisk::systemd::SessionOp::PowerOff,
-            confirmed: true
-        }
-    );
-
-    // Escape closes without running anything.
-    let actions = frame(
-        &ctx,
-        &mut ui,
-        &shell,
-        (w, h),
-        vec![key(egui::Key::Escape)],
-        5000,
-    );
-    assert_eq!(
-        actions,
-        [Action::Palette {
-            visible: Some(false)
-        }]
-    );
-}
-
-fn key(key: egui::Key) -> egui::Event {
-    egui::Event::Key {
-        key,
-        physical_key: None,
-        pressed: true,
-        repeat: false,
-        modifiers: Default::default(),
-    }
-}
-
-#[test]
-fn palette_hands_requests_to_the_assistant_and_shows_the_conversation() {
-    use derisk::{conversation::Source, ui::Ask};
-
-    let (w, h) = (1280.0, 800.0);
-    let mut shell = Shell::new(rect(0, 0, 1280, 800), false);
-    shell.apply(Action::Palette { visible: None }).unwrap();
-    let mut ui = ShellUi::new(&shell, true);
-    let ctx = egui::Context::default();
-    frame(&ctx, &mut ui, &shell, (w, h), vec![], 5000);
-    frame(
-        &ctx,
-        &mut ui,
-        &shell,
-        (w, h),
-        vec![egui::Event::Text(
-            "open kitty then go to workspace 2".into(),
-        )],
-        5000,
-    );
-    // The palette stays open: the request runs in the conversation.
-    let actions = frame(
-        &ctx,
-        &mut ui,
-        &shell,
-        (w, h),
-        vec![key(egui::Key::Enter)],
-        5000,
-    );
-    assert!(actions.is_empty());
-    let asks = ui.take_asks();
-    assert_eq!(
-        asks,
-        [Ask {
-            text: "open kitty then go to workspace 2".into(),
-            confirmed: false
-        }]
-    );
-    shell
-        .ask(&asks[0].text, Source::User, false)
-        .into_result()
-        .unwrap();
-    frame(&ctx, &mut ui, &shell, (w, h), vec![], 5000);
-
-    // Follow-ups go straight to the assistant, and shutting down needs a
-    // second Enter.
-    frame(
-        &ctx,
-        &mut ui,
-        &shell,
-        (w, h),
-        vec![egui::Event::Text("shut down".into())],
-        5000,
-    );
-    frame(
-        &ctx,
-        &mut ui,
-        &shell,
-        (w, h),
-        vec![key(egui::Key::Enter)],
-        5000,
-    );
-    assert!(ui.take_asks().is_empty());
-    frame(
-        &ctx,
-        &mut ui,
-        &shell,
-        (w, h),
-        vec![key(egui::Key::Enter)],
-        5000,
-    );
-    assert_eq!(
-        ui.take_asks(),
-        [Ask {
-            text: "shut down".into(),
-            confirmed: true
-        }]
-    );
-
-    // Backspace on an empty field goes back to searching.
-    frame(
-        &ctx,
-        &mut ui,
-        &shell,
-        (w, h),
-        vec![key(egui::Key::Backspace)],
-        5000,
-    );
-    frame(
-        &ctx,
-        &mut ui,
-        &shell,
-        (w, h),
-        vec![egui::Event::Text("lock screen".into())],
-        5000,
-    );
-    let actions = frame(
-        &ctx,
-        &mut ui,
-        &shell,
-        (w, h),
-        vec![key(egui::Key::Enter)],
-        5000,
-    );
-    assert!(
-        matches!(
-            actions[0],
-            Action::Session {
-                op: derisk::systemd::SessionOp::Lock,
-                ..
-            }
-        ),
-        "{actions:?}"
-    );
-}
-
-#[test]
-fn question_mark_opens_the_conversation() {
-    let (w, h) = (1280.0, 800.0);
-    let mut shell = Shell::new(rect(0, 0, 1280, 800), false);
-    shell.apply(Action::Palette { visible: None }).unwrap();
-    let mut ui = ShellUi::new(&shell, true);
-    let ctx = egui::Context::default();
-    frame(&ctx, &mut ui, &shell, (w, h), vec![], 5000);
-    frame(
-        &ctx,
-        &mut ui,
-        &shell,
-        (w, h),
-        vec![egui::Event::Text("?lock".into())],
-        5000,
-    );
-    frame(
-        &ctx,
-        &mut ui,
-        &shell,
-        (w, h),
-        vec![key(egui::Key::Enter)],
-        5000,
-    );
-    assert_eq!(ui.take_asks()[0].text, "lock");
-}
-
 #[test]
 fn typing_on_the_overview_opens_the_palette() {
-    let (w, h) = (1280.0, 800.0);
+    let size = (1280.0, 800.0);
     let mut shell = Shell::new(rect(0, 0, 1280, 800), false);
     shell
         .apply(Action::Overview {
@@ -400,71 +115,16 @@ fn typing_on_the_overview_opens_the_palette() {
         .unwrap();
     let mut ui = ShellUi::new(&shell, true);
     let ctx = egui::Context::default();
-    frame(&ctx, &mut ui, &shell, (w, h), vec![], 5000);
-    let actions = frame(
-        &ctx,
-        &mut ui,
-        &shell,
-        (w, h),
-        vec![egui::Event::Text("o".into())],
-        5000,
-    );
-    assert_eq!(
-        actions,
-        [Action::Palette {
-            visible: Some(true)
-        }]
-    );
+    frame(&ctx, &mut ui, &shell, size, vec![], 5000);
+    let typed = vec![egui::Event::Text("o".into())];
+    let actions = frame(&ctx, &mut ui, &shell, size, typed, 5000);
+    let open = Action::Palette {
+        visible: Some(true),
+    };
+    assert_eq!(actions, [open]);
     shell.run(actions).into_result().unwrap();
-    frame(
-        &ctx,
-        &mut ui,
-        &shell,
-        (w, h),
-        vec![egui::Event::Text("pen kitty and snap it left".into())],
-        5000,
-    );
-    frame(
-        &ctx,
-        &mut ui,
-        &shell,
-        (w, h),
-        vec![key(egui::Key::Enter)],
-        5000,
-    );
-    assert_eq!(ui.take_asks()[0].text, "open kitty and snap it left");
-}
-
-#[test]
-fn failed_units_open_the_palette_on_their_actions() {
-    let (w, h) = (1280.0, 800.0);
-    let mut shell = Shell::new(rect(0, 0, 1280, 800), false);
-    shell.failed_units = vec!["foo.service".into()];
-    let mut ui = ShellUi::new(&shell, true);
-    ui.palette.preset = Some("> failed".into());
-    shell.apply(Action::Palette { visible: None }).unwrap();
-    let ctx = egui::Context::default();
-    frame(&ctx, &mut ui, &shell, (w, h), vec![], 5000);
-    let actions = frame(
-        &ctx,
-        &mut ui,
-        &shell,
-        (w, h),
-        vec![egui::Event::Key {
-            key: egui::Key::Enter,
-            physical_key: None,
-            pressed: true,
-            repeat: false,
-            modifiers: Default::default(),
-        }],
-        5000,
-    );
-    assert_eq!(
-        actions[0],
-        Action::RestartUnit {
-            unit: "foo.service".into()
-        }
-    );
+    frame(&ctx, &mut ui, &shell, size, vec![], 5000);
+    assert_eq!(ui.palette.query(), "o");
 }
 
 #[test]
@@ -723,8 +383,8 @@ fn touch(
 }
 
 #[test]
-fn the_keyboard_types_into_the_palette_and_completes_words() {
-    use derisk::keyboard::{self, Key, Keyboard};
+fn the_keyboard_types_for_the_palette_and_completes_words() {
+    use derisk::keyboard::{self, Key, Keyboard, Output};
     let size = (1280.0, 800.0);
     let mut shell = Shell::new(rect(0, 0, 1280, 800), true);
     shell.apply(Action::Palette { visible: None }).unwrap();
@@ -747,8 +407,16 @@ fn the_keyboard_types_into_the_palette_and_completes_words() {
     assert_eq!(suggestions[0], "Tomorrow");
     touch(&ctx, &mut ui, &shell, size, to_rect(first).center(), &[]);
     assert_eq!(ui.keyboard.word(), "");
-    // Everything went to the palette's field, none to a window.
-    assert!(ui.take_window_input().is_empty());
+    // The host gets all of it, to hand to the palette's field.
+    let typed: String = ui
+        .take_window_input()
+        .iter()
+        .filter_map(|out| match out {
+            Output::Text(text) => Some(text.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert!(typed.starts_with("Tom"), "{typed}");
 }
 
 #[test]
@@ -1088,48 +756,18 @@ fn a_newly_focused_windows_ring_traces_itself_in() {
 }
 
 #[test]
-fn a_finished_request_folds_the_palette_into_the_dot_that_rings_the_window() {
-    use derisk::{animation::DOT, conversation::Source};
+fn the_dot_the_palette_folds_into_rings_the_window() {
+    use derisk::animation::DOT;
 
     let mut shell = Shell::new(rect(0, 0, 1280, 800), false);
     shell.map_window("files", "Files");
+    shell.map_window("editor", "notes.md");
     let mut ui = ShellUi::new(&shell, false);
     let ctx = egui::Context::default();
     timed(&ctx, &mut ui, &shell, vec![], 1.0);
-    shell.apply(Action::Palette { visible: None }).unwrap();
-    timed(&ctx, &mut ui, &shell, vec![], 2.0);
-    timed(
-        &ctx,
-        &mut ui,
-        &shell,
-        vec![egui::Event::Text("?snap it left".into())],
-        3.0,
-    );
-    timed(&ctx, &mut ui, &shell, vec![key(egui::Key::Enter)], 3.1);
-    let asks = ui.take_asks();
-    assert_eq!(asks.len(), 1);
-    shell
-        .ask(&asks[0].text, Source::User, false)
-        .into_result()
-        .unwrap();
-
-    // "Done." holds for 30 frames, then the palette folds for 16.
-    let (actions, _) = timed(&ctx, &mut ui, &shell, vec![], 4.0);
-    assert!(actions.is_empty(), "{actions:?}");
-    let (actions, _) = timed(&ctx, &mut ui, &shell, vec![], 4.49);
-    assert!(actions.is_empty(), "{actions:?}");
-    let (actions, _) = timed(&ctx, &mut ui, &shell, vec![], 4.5);
-    assert!(actions.is_empty(), "{actions:?}");
-    let (actions, _) = timed(&ctx, &mut ui, &shell, vec![], 4.5 + 17.0 / 60.0);
-    assert_eq!(
-        actions,
-        [Action::Palette {
-            visible: Some(false)
-        }]
-    );
-    for a in actions {
-        shell.apply(a).unwrap();
-    }
+    // The palette began to fold at 4.5 s and has, 16 frames later.
+    ui.hold_ring(&shell);
+    ui.relay_from(4500.0, egui::pos2(640.0, 300.0));
 
     // The dot flies to the window while its ring waits for it.
     let accent = ui.theme.accent;

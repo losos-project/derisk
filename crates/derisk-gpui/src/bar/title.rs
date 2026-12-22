@@ -76,7 +76,7 @@ impl Bar {
 
     /// `text` cut to what fits `room` pixels at `size`, by egui's rule of
     /// thumb: a letter is about 0.55 of the text size wide.
-    fn elide(text: &str, room: f32, size: f32) -> String {
+    pub(crate) fn elide(text: &str, room: f32, size: f32) -> String {
         let max = ((room / (size * 0.55)) as usize).max(1);
         if text.chars().count() <= max {
             return text.to_owned();

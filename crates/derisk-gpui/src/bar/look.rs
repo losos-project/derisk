@@ -66,6 +66,19 @@ impl Look {
         Rgba { r, g, b, a }.into()
     }
 
+    /// Secondary text: the ink, a fifth of the way to the fill.
+    pub fn dim(&self) -> Hsla {
+        let (ink, fill) = (Rgba::from(self.ink), Rgba::from(self.fill));
+        let toward = |a: f32, b: f32| a + (b - a) * 0.2;
+        Rgba {
+            r: toward(ink.r, fill.r),
+            g: toward(ink.g, fill.g),
+            b: toward(ink.b, fill.b),
+            a: ink.a,
+        }
+        .into()
+    }
+
     /// The side of the focused window's icon: seven tenths of the room the
     /// bar leaves between its two pixels of padding.
     pub fn app_icon(&self) -> f32 {

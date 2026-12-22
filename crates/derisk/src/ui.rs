@@ -27,8 +27,8 @@ use mcsapi_ui::{Theme, egui};
 use crate::{
     action::Action,
     animation::{DOT, MotionClock, StartupAnimation, StartupFrame, arc, ease, f, stagger},
-    apps::{AppLook, Apps},
-    conversation::{Source, StepStatus, Turn},
+    apps::AppLook,
+    conversation::Source,
     decorations::Button,
     effects::{BlurArea, Look},
     geom::inset,
@@ -37,7 +37,7 @@ use crate::{
     menu::{Menu, MenuEntry},
     motion,
     overview::{Battery, OverviewLayout, fit, grid, miniature, row},
-    palette::{self, Category, Entry, History},
+    prompt::Prompt,
     shell::{DropTarget, Shell, WindowPlacement},
     tutorial,
     widgets::Board,
@@ -349,7 +349,7 @@ pub struct ShellUi {
     overview_drag: Option<WindowId>,
     tray: Option<(u64, Vec<TextureHandle>)>,
     /// The command palette.
-    pub palette: PaletteUi,
+    pub palette: Prompt,
     reply: Option<String>,
     reduced_motion: bool,
     /// The startup animation's time, the session's sped up by
@@ -412,101 +412,6 @@ pub struct ShellUi {
 /// the shell draws them on a HiDPI screen.
 const ICON_PX: u32 = 64;
 
-/// Command palette state. The host fills [`PaletteUi::apps`], the files
-/// ([`PaletteUi::set_files`]) and what the file index found for the typed
-/// text ([`PaletteUi::file_search`], [`PaletteUi::set_file_matches`]), and
-/// searches the LosOS boxes for it ([`PaletteUi::box_search`]); the rest is
-/// kept between openings.
-#[derive(Default)]
-pub struct PaletteUi {
-    /// Installed apps, for the apps plugin.
-    pub apps: Vec<palette::App>,
-    /// Indexed files (see [`palette::index_files`]), for the files plugin.
-    files: Vec<palette::File>,
-    /// What the file index last found, for the files plugin. Kept until
-    /// the answer for newer text replaces it, so the rows do not blink out
-    /// and back in on every key.
-    file_matches: Vec<palette::FileMatch>,
-    /// The plugins' rows, kept until what they read changes.
-    catalog: palette::Catalog,
-    /// What was chosen before, for ranking.
-    pub history: History,
-    /// Text to start the next opening with, instead of an empty query.
-    pub preset: Option<String>,
-    /// Open on the conversation next time instead of the search.
-    pub chat_next: bool,
-    chat: bool,
-    seen: u64,
-    cleared: u64,
-    asks: Vec<Ask>,
-    /// The person's answers to the model's steps that asked, and whether
-    /// they stopped it, since the host last took them.
-    model_answers: Vec<bool>,
-    model_stop: bool,
-    query: String,
-    shown_query: String,
-    selected: usize,
-    armed: Option<String>,
-    message: Option<String>,
-    open: bool,
-    /// When it opened (ms on [`motion::now`]'s clock), and where from: it
-    /// grows out of the top bar's search button.
-    opened: Option<(f64, Option<Rect>)>,
-    /// Where the card was drawn last frame.
-    rect: Option<Rect>,
-    /// When each character of the query was typed; the newest flash in
-    /// the accent.
-    typed: Vec<f64>,
-    /// The newest turn when a request was sent from here: the next one is
-    /// that request's, which folds the palette away once it is done.
-    asked_after: Option<u64>,
-    /// When that request was done.
-    done_at: Option<f64>,
-    /// The newest turn when it opened: newer ones animate in.
-    opened_turn: u64,
-    /// When it began folding into the dot, and the card it folds from.
-    fold: Option<(f64, Rect)>,
-}
-
-impl PaletteUi {
-    /// Replaces the indexed files. The host re-indexes each time the
-    /// palette opens; when nothing changed, the files plugin is not asked
-    /// again, which for a full index is the one call long enough to notice.
-    pub fn set_files(&mut self, files: Vec<palette::File>) {
-        if files != self.files {
-            self.files = files;
-            self.catalog.files_changed();
-        }
-    }
-
-    /// The text to ask the file index about: the typed text while the
-    /// palette is open on a search the files plugin is asked for (no
-    /// prefix, or `/` or `~`), and `None` otherwise.
-    pub fn file_search(&self) -> Option<&str> {
-        let (scope, text) = palette::scope(&self.query);
-        (self.open
-            && !self.chat
-            && matches!(scope, palette::Scope::All | palette::Scope::Files)
-            && !text.is_empty())
-        .then_some(text)
-    }
-
-    /// The text to search the LosOS boxes for: the typed text while the
-    /// palette is open on a search with no prefix, which is the only one
-    /// the `boxes` plugin's rows show in, and `None` otherwise.
-    pub fn box_search(&self) -> Option<&str> {
-        let (scope, text) = palette::scope(&self.query);
-        (self.open && !self.chat && scope == palette::Scope::All && !text.is_empty())
-            .then_some(text)
-    }
-
-    /// What the file index found for the text [`PaletteUi::file_search`]
-    /// last gave.
-    pub fn set_file_matches(&mut self, matches: Vec<palette::FileMatch>) {
-        self.file_matches = matches;
-    }
-}
-
 /// A key press as a hardware keyboard would send it.
 fn key_event(key: Key) -> egui::Event {
     egui::Event::Key {
@@ -516,55 +421,6 @@ fn key_event(key: Key) -> egui::Event {
         repeat: false,
         modifiers: Modifiers::NONE,
     }
-}
-
-/// Rows the palette shows at once before scrolling.
-const PALETTE_ROWS: usize = 9;
-const PALETTE_ROW_HEIGHT: f32 = 40.0;
-
-fn limit_palette_hits(entries: &[Entry], hits: &[usize], limit: usize) -> Vec<usize> {
-    if hits.len() <= limit {
-        return hits.to_vec();
-    }
-
-    let mut categories: Vec<(Category, Vec<usize>)> = Vec::new();
-    for &hit in hits {
-        let category = entries[hit].category;
-        if let Some((_, category_hits)) = categories
-            .iter_mut()
-            .find(|(existing, _)| *existing == category)
-        {
-            category_hits.push(hit);
-        } else {
-            categories.push((category, vec![hit]));
-        }
-    }
-
-    let base_quota = limit / categories.len();
-    let extra_quota = limit % categories.len();
-    let mut included = vec![false; entries.len()];
-    let mut included_count = 0;
-    for (index, (_, category_hits)) in categories.iter().enumerate() {
-        let quota = base_quota + usize::from(index < extra_quota);
-        for &hit in category_hits.iter().take(quota) {
-            included[hit] = true;
-            included_count += 1;
-        }
-    }
-    for &hit in hits {
-        if included_count == limit {
-            break;
-        }
-        if !included[hit] {
-            included[hit] = true;
-            included_count += 1;
-        }
-    }
-
-    categories
-        .into_iter()
-        .flat_map(|(_, category_hits)| category_hits.into_iter().filter(|&hit| included[hit]))
-        .collect()
 }
 
 impl ShellUi {
@@ -595,7 +451,7 @@ impl ShellUi {
             motion_speed: 1.0,
             overview_drag: None,
             tray: None,
-            palette: PaletteUi::default(),
+            palette: Prompt::default(),
             reply: None,
             reduced_motion,
             startup_clock: MotionClock::default(),
@@ -960,6 +816,26 @@ impl ShellUi {
         painter.rect_stroke(to_rect(p.frame), 0, stroke, StrokeKind::Outside);
     }
 
+    /// Has the focused window's ring wait for the dot the palette folds
+    /// into, until [`ShellUi::relay_from`] sends it off.
+    pub fn hold_ring(&mut self, shell: &Shell) {
+        if let Some(p) = ringed(shell) {
+            self.ring = (Some(p.window), f64::INFINITY);
+        }
+    }
+
+    /// Sends the dot from `at` to the focused window; the palette began to
+    /// fold into it at `since`, on [`motion::now`]'s clock.
+    pub fn relay_from(&mut self, since: f64, at: Pos2) {
+        self.relay = Some((since, at));
+    }
+
+    /// Where the top bar's search button was drawn last frame.
+    #[must_use]
+    pub fn search_rect(&self) -> Option<Rect> {
+        self.search_rect
+    }
+
     /// The dot a finished request folded the palette into carries the
     /// result to the focused window, as the film's does: it waits where the
     /// palette was, flies along an arc to the window's top-left corner
@@ -1015,11 +891,12 @@ impl ShellUi {
             ui.ctx().input_mut(|i| i.events.extend(events));
         }
         if shell.keyboard_visible() != self.keyboard_shown
-            || shell.palette_visible() != self.palette.open
+            || shell.palette_visible() != self.palette.is_open()
         {
             self.keyboard_shown = shell.keyboard_visible();
             self.keyboard.reset();
         }
+        self.palette.follow(shell);
         self.relay(ui, shell);
         if !shell.overview_visible() {
             self.focus_ring(ui, shell);
@@ -1036,10 +913,6 @@ impl ShellUi {
             self.grow(ui, shell);
         }
         self.top_bar(ui, shell, frame, &mut actions);
-        if shell.palette_visible() {
-            self.palette(ui, shell, &mut actions);
-        }
-        self.palette.open = shell.palette_visible();
         if shell.shortcut_help_visible() {
             self.shortcut_help(ui, shell, &mut actions);
         }
@@ -1788,7 +1661,7 @@ impl ShellUi {
         if out.is_empty() {
             return;
         }
-        if shell.palette_visible() || shell.overview_visible() {
+        if shell.overview_visible() && !shell.palette_visible() {
             self.chrome_input.extend(out.into_iter().map(|o| match o {
                 OskOutput::Text(text) => egui::Event::Text(text),
                 OskOutput::Backspace => key_event(Key::Backspace),
@@ -1908,7 +1781,7 @@ impl ShellUi {
         let unseen = shell
             .conversation
             .turns()
-            .filter(|t| t.id > self.palette.seen && t.source == Source::Agent)
+            .filter(|t| t.id > self.palette.seen() && t.source == Source::Agent)
             .count();
         let working = shell.conversation.turns().any(|t| !t.is_settled());
         let activity = (unseen > 0 || working).then(|| {
@@ -2602,617 +2475,6 @@ impl ShellUi {
 
     /// The command palette: a search box over [`palette::entries`] with the
     /// assistant as fallback, and the agent conversation (chat view).
-    fn palette(&mut self, ui: &mut Ui, shell: &Shell, actions: &mut Vec<Action>) {
-        let theme = self.theme;
-        let state = &mut self.palette;
-        let mut cursor_to_end = false;
-        if !state.open {
-            state.query = state.preset.take().unwrap_or_default();
-            // The field only gets focus next frame; keep what is typed now.
-            let typed: String = ui.input_mut(|i| {
-                let mut typed = String::new();
-                i.events.retain(|e| match e {
-                    egui::Event::Text(t) => {
-                        typed.push_str(t);
-                        false
-                    }
-                    _ => true,
-                });
-                typed
-            });
-            state.query.push_str(&typed);
-            cursor_to_end = !state.query.is_empty();
-            state.chat = std::mem::take(&mut state.chat_next);
-            state.shown_query.clear();
-            state.selected = 0;
-            state.armed = None;
-            state.message = None;
-            state.opened = Some((motion::now(ui.ctx()), self.search_rect));
-            state.typed = vec![0.0; state.query.chars().count()];
-            state.asked_after = None;
-            state.done_at = None;
-            state.fold = None;
-            state.opened_turn = shell.conversation.last_id().unwrap_or(0);
-            state.file_matches.clear();
-        }
-        // `?` switches to the conversation; the rest is the request.
-        if !state.chat
-            && let Some(rest) = state.query.trim_start().strip_prefix('?')
-        {
-            state.query = rest.trim_start().to_owned();
-            state.chat = true;
-        }
-
-        let plugins = palette::plugins();
-        let mut view = palette::view(shell, &state.apps);
-        view.file_matches.clone_from(&state.file_matches);
-        let (entries, hits, query_rows) = if state.chat {
-            (&[][..], Vec::new(), None)
-        } else {
-            let query_rows = state.catalog.rows(plugins, &view, &state.query).clone();
-            let entries =
-                state
-                    .catalog
-                    .entries(plugins, &view, &state.files, palette::Can::of(shell));
-            let hits = palette::search(entries, &state.query, &state.history);
-            (
-                entries,
-                limit_palette_hits(entries, &hits, 60),
-                Some(query_rows),
-            )
-        };
-        let mut query_rows = query_rows.unwrap_or_default();
-        if let Some(model) = &shell.model {
-            query_rows.offer_model(model);
-        }
-        let rows: Vec<&Entry> = palette::list(entries, &hits, &query_rows, &state.query);
-        if state.query != state.shown_query {
-            state.shown_query = state.query.clone();
-            state.selected = 0;
-            state.armed = None;
-            if !state.chat {
-                state.message = None;
-            }
-        }
-        state.selected = state.selected.min(rows.len().saturating_sub(1));
-
-        // Keys the text field would otherwise eat.
-        let empty = state.query.is_empty();
-        let (down, up, enter, escape, back) = ui.input_mut(|i| {
-            (
-                i.consume_key(Modifiers::NONE, Key::ArrowDown)
-                    || i.consume_key(Modifiers::NONE, Key::Tab)
-                    || i.consume_key(Modifiers::CTRL, Key::N),
-                i.consume_key(Modifiers::NONE, Key::ArrowUp)
-                    || i.consume_key(Modifiers::SHIFT, Key::Tab)
-                    || i.consume_key(Modifiers::CTRL, Key::P),
-                i.consume_key(Modifiers::NONE, Key::Enter),
-                i.consume_key(Modifiers::NONE, Key::Escape),
-                state.chat && empty && i.consume_key(Modifiers::NONE, Key::Backspace),
-            )
-        });
-        if back {
-            state.chat = false;
-            state.message = None;
-        }
-        if !rows.is_empty() {
-            if down {
-                state.selected = (state.selected + 1) % rows.len();
-            }
-            if up {
-                state.selected = (state.selected + rows.len() - 1) % rows.len();
-            }
-        }
-        if escape {
-            actions.push(Action::Palette {
-                visible: Some(false),
-            });
-            return;
-        }
-
-        let screen = to_rect(shell.output());
-        // It grows out of the search button as the film's does: the card
-        // morphs from the button to its own place (52 frames, expo-out) and
-        // its contents fade in over the last 16.
-        let (opened, from) = state.opened.unwrap_or_default();
-        let ctx = ui.ctx().clone();
-        let morph = motion::since(&ctx, opened, f(52), ease::OUT);
-        let shown = motion::since(&ctx, opened + f64::from(f(36)), f(16), ease::SMOOTH);
-        // A request sent from here that went through folds the palette into
-        // the dot 30 frames after its "Done.", as the film's does (16
-        // frames, expo-out): the contents go over the first 7 and the
-        // accent floods the card from the 4th. One that failed keeps it
-        // open to show why, and so does typing something else.
-        if state.fold.is_none()
-            && let Some(after) = state.asked_after
-            && let Some(turn) = shell.conversation.turns().find(|t| t.id > after)
-            && turn.is_settled()
-        {
-            // A model's answer stays to be read.
-            let went_through = turn.error.is_none()
-                && turn.answer.is_none()
-                && !turn.steps.is_empty()
-                && turn.steps.iter().all(|s| s.status == StepStatus::Done);
-            if !went_through {
-                state.asked_after = None;
-            } else if let Some(card) = state.rect {
-                let now = motion::now(&ctx);
-                let folds = *state.done_at.get_or_insert(now) + f64::from(f(30));
-                if !state.query.is_empty() {
-                    state.asked_after = None;
-                } else if now >= folds {
-                    state.fold = Some((folds.min(now), card));
-                    // The window's ring waits for the dot to reach it.
-                    if let Some(p) = ringed(shell) {
-                        self.ring = (Some(p.window), f64::INFINITY);
-                    }
-                } else {
-                    ctx.request_repaint_after(std::time::Duration::from_secs_f64(
-                        (folds - now) / 1000.0,
-                    ));
-                }
-            }
-        }
-        let fold = state.fold.map(|(at, from)| {
-            let t = motion::since(&ctx, at, f(16), ease::OUT);
-            let dot = Rect::from_center_size(from.center(), vec2(DOT, DOT));
-            (at, motion::lerp_rect(from, dot, t), t)
-        });
-        if let Some((at, card, t)) = fold
-            && t >= 1.0
-        {
-            self.relay = Some((at, card.center()));
-            actions.push(Action::Palette {
-                visible: Some(false),
-            });
-            return;
-        }
-        let folded = fold.map_or(0.0, |(_, _, t)| t);
-        // Dim the desktop; clicking it closes the palette.
-        let backdrop = egui::Area::new(Id::new("derisk-palette-backdrop"))
-            .order(Order::Middle)
-            .fixed_pos(screen.min)
-            .show(ui.ctx(), |ui| {
-                let (r, response) = ui.allocate_exact_size(screen.size(), Sense::click());
-                ui.painter().rect_filled(
-                    r,
-                    0,
-                    Color32::from_black_alpha(110).gamma_multiply(shown * (1.0 - folded)),
-                );
-                response.clicked()
-            })
-            .inner;
-        if backdrop {
-            actions.push(Action::Palette {
-                visible: Some(false),
-            });
-            return;
-        }
-
-        let width = (screen.width() - 32.0).clamp(240.0, 680.0);
-        let bar = shell.profile().top_bar as f32;
-        let top = screen.top() + (screen.height() * 0.14).max(bar + 16.0);
-        let list_height = PALETTE_ROWS as f32 * PALETTE_ROW_HEIGHT + 40.0;
-        let mut chosen = (enter && !state.chat).then_some(state.selected);
-        let mut new_conversation = false;
-        let mut model_pressed = ModelPressed::default();
-        let card = egui::Area::new(Id::new("derisk-palette"))
-            .order(Order::Foreground)
-            .fixed_pos(pos2(screen.center().x - width / 2.0, top))
-            .show(ui.ctx(), |ui| {
-                // The card is painted under the contents once their height
-                // is known, easing to it (16 frames, expo-out) as rows come
-                // and go.
-                let painter = ui.painter().clone();
-                let shadow_slot = painter.add(egui::Shape::Noop);
-                let card_slot = painter.add(egui::Shape::Noop);
-                ui.multiply_opacity(shown);
-                if let Some((at, card, _)) = fold {
-                    ui.multiply_opacity(1.0 - motion::since(ui.ctx(), at, f(7), ease::SMOOTH));
-                    ui.set_clip_rect(card.intersect(ui.clip_rect()));
-                }
-                let inner = egui::Frame::new()
-                    .inner_margin(10)
-                    .show(ui, |ui| {
-                        ui.set_width(width - 20.0);
-                        ui.visuals_mut().override_text_color = Some(theme.foreground);
-                        ui.horizontal(|ui| {
-                            if state.chat {
-                                icons::show(ui, "tool-magic", 18.0, theme.accent);
-                            }
-                            // Each character flashes in the accent as it is
-                            // typed (4 frames), as the film's request does.
-                            let now = motion::now(ui.ctx());
-                            let flashes = motion::enabled(ui.ctx());
-                            let typed = &state.typed;
-                            let fresh = |i: usize| {
-                                flashes
-                                    && now - typed.get(i).copied().unwrap_or(now)
-                                        < f64::from(f(4))
-                            };
-                            let mut layouter =
-                                |ui: &Ui, text: &dyn egui::TextBuffer, wrap: f32| {
-                                    let mut job = egui::text::LayoutJob::default();
-                                    for (i, c) in text.as_str().chars().enumerate() {
-                                        let color = if fresh(i) {
-                                            theme.accent
-                                        } else {
-                                            theme.foreground
-                                        };
-                                        job.append(
-                                            c.encode_utf8(&mut [0; 4]),
-                                            0.0,
-                                            egui::TextFormat::simple(
-                                                FontId::proportional(18.0),
-                                                color,
-                                            ),
-                                        );
-                                    }
-                                    job.wrap.max_width = wrap;
-                                    ui.fonts_mut(|fonts| fonts.layout_job(job))
-                                };
-                            let input = ui.add(
-                                egui::TextEdit::singleline(&mut state.query)
-                                    .layouter(&mut layouter)
-                                    .hint_text(if state.chat {
-                                        "Ask derisk to do something…"
-                                    } else {
-                                        "Search apps, windows, commands, files… or ask derisk"
-                                    })
-                                    .font(FontId::proportional(18.0))
-                                    .frame(egui::Frame::NONE)
-                                    .margin(vec2(6.0, 8.0))
-                                    .desired_width(f32::INFINITY),
-                            );
-                            input.request_focus();
-                            let count = state.query.chars().count();
-                            if count < state.typed.len() {
-                                state.typed.truncate(count);
-                            }
-                            while state.typed.len() < count {
-                                state.typed.push(now);
-                            }
-                            if state.typed.iter().any(|t| now - t < f64::from(f(4))) {
-                                ui.ctx().request_repaint();
-                            }
-                            // Preset text (typed on the overview, or a
-                            // filter) continues where it ends.
-                            if cursor_to_end
-                                && let Some(mut edit) =
-                                    egui::text_edit::TextEditState::load(ui.ctx(), input.id)
-                            {
-                                let end = egui::text::CCursor::new(state.query.chars().count());
-                                edit.cursor.set_char_range(Some(
-                                    egui::text_selection::CCursorRange::one(end),
-                                ));
-                                edit.store(ui.ctx(), input.id);
-                            }
-                        });
-                        ui.add_space(4.0);
-                        ui.painter().hline(
-                            ui.min_rect().x_range(),
-                            ui.cursor().top(),
-                            Stroke::new(1.0, theme.border),
-                        );
-                        ui.add_space(6.0);
-                        if state.chat {
-                            // The conversation takes the search's place
-                            // (14 frames).
-                            let o = motion::appear(
-                                ui.ctx(),
-                                Id::new("derisk-conversation"),
-                                0.0,
-                                f(14),
-                                ease::SMOOTH,
-                            );
-                            ui.multiply_opacity(o);
-                            (new_conversation, model_pressed) = conversation(
-                                ui,
-                                &theme,
-                                shell,
-                                state.cleared,
-                                state.opened_turn,
-                            );
-                        } else {
-                            if rows.is_empty() {
-                                ui.label(
-                                    RichText::new("Type to search, or ask in plain words.")
-                                        .color(dim(&theme)),
-                                );
-                            }
-                            let selected = state.selected;
-                            egui::ScrollArea::vertical()
-                                .max_height(list_height)
-                                .auto_shrink([false, true])
-                                .show(ui, |ui| {
-                                    let mut heading = None;
-                                    // Headings shown so far, as a category
-                                    // can head two runs of rows (best
-                                    // matches first, then the rest).
-                                    let mut headed = Vec::new();
-                                    for (i, entry) in rows.iter().enumerate() {
-                                        // A row fades in when it first shows
-                                        // (10 frames) and glides when rows
-                                        // above it come or go (18, expo-out),
-                                        // as the film's Apps rows make room
-                                        // for the assistant's.
-                                        let key = Id::new(("derisk-palette-row", entry.key()));
-                                        if heading != Some(entry.category) {
-                                            heading = Some(entry.category);
-                                            headed.push(entry.category);
-                                            let hid = key.with("heading");
-                                            let (slot, _) = ui.allocate_exact_size(
-                                                vec2(ui.available_width(), 18.0),
-                                                Sense::hover(),
-                                            );
-                                            // Relative to the list, so
-                                            // scrolling doesn't glide. Each
-                                            // run's heading glides on its
-                                            // own: two sharing an ID pulled
-                                            // it between both places every
-                                            // frame, so it never settled
-                                            // and the palette redrew until
-                                            // it closed.
-                                            let nth = headed
-                                                .iter()
-                                                .filter(|c| **c == entry.category)
-                                                .count();
-                                            let shift = motion::glide(
-                                                ui.ctx(),
-                                                Id::new((
-                                                    "derisk-palette-heading",
-                                                    entry.category.heading(),
-                                                    nth,
-                                                )),
-                                                (slot.min - ui.max_rect().min).to_pos2(),
-                                                f(18),
-                                                ease::OUT,
-                                            );
-                                            let o = motion::appear(
-                                                ui.ctx(),
-                                                hid,
-                                                0.0,
-                                                f(10),
-                                                ease::SMOOTH,
-                                            );
-                                            ui.painter().text(
-                                                slot.left_center() + shift,
-                                                Align2::LEFT_CENTER,
-                                                entry.category.heading(),
-                                                FontId::proportional(11.0),
-                                                dim(&theme).gamma_multiply(o),
-                                            );
-                                        }
-                                        let fade = motion::appear(
-                                            ui.ctx(),
-                                            key,
-                                            0.0,
-                                            f(10),
-                                            ease::SMOOTH,
-                                        );
-                                        let at = (ui.cursor().min - ui.max_rect().min).to_pos2();
-                                        let shift =
-                                            motion::glide(ui.ctx(), key, at, f(18), ease::OUT);
-                                        let response = ui
-                                            .scope(|ui| {
-                                                ui.multiply_opacity(fade);
-                                                palette_row(
-                                                    ui,
-                                                    &theme,
-                                                    &shell.apps,
-                                                    &self.icons,
-                                                    entry,
-                                                    i == selected,
-                                                    PALETTE_ROW_HEIGHT,
-                                                    shift,
-                                                )
-                                            })
-                                            .inner;
-                                        if i == selected && (up || down) {
-                                            response.scroll_to_me(None);
-                                        }
-                                        if response.clicked() {
-                                            chosen = Some(i);
-                                        }
-                                    }
-                                });
-                        }
-                        if let Some(message) = &state.message {
-                            ui.add_space(6.0);
-                            ui.label(RichText::new(message).color(theme.accent));
-                        }
-                        ui.add_space(4.0);
-                        ui.label(
-                            RichText::new(if state.chat {
-                                "Enter ask   Backspace back to search   Esc close"
-                            } else {
-                                "⬆⬇ select   Enter run   Esc close   > commands   @ windows   / files   ? ask"
-                            })
-                            .size(11.0)
-                            .color(dim(&theme)),
-                        );
-                    });
-                let laid = inner.response.rect;
-                let height = motion::tween(
-                    ui.ctx(),
-                    Id::new("derisk-palette-height"),
-                    laid.height(),
-                    f(16),
-                    ease::OUT,
-                );
-                let rest = Rect::from_min_size(laid.min, vec2(laid.width(), height));
-                // From the field (or a dot in the card's middle) to the card.
-                let start = from.unwrap_or_else(|| {
-                    Rect::from_center_size(rest.center(), vec2(DOT, DOT))
-                });
-                let mut r = motion::lerp_rect(start, rest, morph);
-                let mut radius = 8.0 + (14.0 - 8.0) * morph;
-                if let Some((_, card, _)) = fold {
-                    r = card;
-                    radius += (DOT / 2.0 - radius) * folded;
-                }
-                let shadow = egui::epaint::Shadow {
-                    offset: [0, 12],
-                    blur: 40,
-                    spread: 0,
-                    color: Color32::from_black_alpha(140).gamma_multiply(morph * (1.0 - folded)),
-                };
-                painter.set(shadow_slot, shadow.as_shape(r, radius));
-                painter.set(
-                    card_slot,
-                    egui::epaint::RectShape::new(
-                        r,
-                        radius,
-                        theme.surface,
-                        Stroke::new(1.0 - folded, theme.border),
-                        StrokeKind::Inside,
-                    ),
-                );
-                // Folding, the accent floods it until it is the dot.
-                if let Some((at, _, _)) = fold {
-                    let flood =
-                        motion::since(ui.ctx(), at + f64::from(f(4)), f(12), ease::SMOOTH);
-                    ui.ctx()
-                        .layer_painter(ui.layer_id())
-                        .with_clip_rect(ui.ctx().content_rect())
-                        .rect_filled(r, radius, theme.accent.gamma_multiply(flood));
-                }
-                // While it morphs, the field's focus outline grows with it
-                // into the input.
-                if morph < 1.0 {
-                    let field = Rect::from_min_size(
-                        rest.min + vec2(10.0, 10.0),
-                        vec2(rest.width() - 20.0, 36.0),
-                    );
-                    painter.rect_stroke(
-                        motion::lerp_rect(start.expand(3.0), field, morph),
-                        11.0 - 3.0 * morph,
-                        Stroke::new(2.5, theme.accent.gamma_multiply(1.0 - shown)),
-                        StrokeKind::Inside,
-                    );
-                }
-                r
-            });
-        state.rect = Some(card.inner);
-
-        if state.chat {
-            state.seen = shell.conversation.last_id().unwrap_or(0).max(state.seen);
-            if new_conversation {
-                state.cleared = state.seen;
-                // A cleared conversation has no turn left to answer.
-                state.model_stop = true;
-            }
-            // Enter with nothing typed allows the step the model asks about.
-            let asking = model_asking(shell);
-            if enter && state.query.trim().is_empty() && asking {
-                model_pressed.allow = Some(true);
-            }
-            state.model_stop |= model_pressed.stop;
-            if let Some(allow) = model_pressed.allow.filter(|_| asking) {
-                state.model_answers.push(allow);
-            }
-            if enter && !state.query.trim().is_empty() {
-                let text = state.query.trim().to_owned();
-                let preview = palette::ask(&text);
-                if preview.confirm && state.armed.as_deref() != Some(text.as_str()) {
-                    state.armed = Some(text);
-                    state.message =
-                        Some("This ends your session. Press Enter again to go ahead.".into());
-                    return;
-                }
-                let confirmed = preview.confirm;
-                Self::send_ask(state, shell, &preview, text, confirmed, actions);
-            }
-            return;
-        }
-
-        let Some(entry) = chosen.and_then(|i| rows.get(i)).map(|e| (*e).clone()) else {
-            return;
-        };
-        if entry.actions.is_empty() && !(entry.category == Category::Ask && query_rows.model) {
-            // The assistant did not understand; say why and keep the text.
-            state.message = Some(entry.detail.clone());
-            return;
-        }
-        if entry.confirm && state.armed.as_deref() != Some(&entry.key()) {
-            state.armed = Some(entry.key());
-            state.message = Some(format!(
-                "Press Enter again to {}.",
-                entry.title.to_lowercase()
-            ));
-            return;
-        }
-        if entry.category == Category::Ask {
-            // Requests run in the conversation, which stays open to show
-            // their progress.
-            let text = palette::scope(&state.query).1.to_owned();
-            Self::send_ask(state, shell, &entry, text, entry.confirm, actions);
-            state.chat = true;
-            return;
-        }
-        state.history.record(&entry);
-        let touches_overview = entry
-            .actions
-            .iter()
-            .any(|a| matches!(a, Action::Overview { .. }));
-        actions.extend(entry.actions);
-        actions.push(Action::Palette {
-            visible: Some(false),
-        });
-        if shell.overview_visible() && !touches_overview {
-            actions.push(Action::Overview {
-                visible: Some(false),
-            });
-        }
-    }
-
-    /// Queues a request for the assistant and clears the field.
-    fn send_ask(
-        state: &mut PaletteUi,
-        shell: &Shell,
-        preview: &Entry,
-        text: String,
-        confirmed: bool,
-        actions: &mut Vec<Action>,
-    ) {
-        // Get the overview out of the way so results are visible, unless
-        // the request is about the overview itself.
-        if shell.overview_visible()
-            && !preview
-                .actions
-                .iter()
-                .any(|a| matches!(a, Action::Overview { .. }))
-        {
-            actions.push(Action::Overview {
-                visible: Some(false),
-            });
-        }
-        state.asks.push(Ask { text, confirmed });
-        // Its turn is the next one; once it is done the palette folds away.
-        state.asked_after = Some(shell.conversation.last_id().unwrap_or(0));
-        state.done_at = None;
-        state.query.clear();
-        state.shown_query.clear();
-        state.armed = None;
-        state.message = None;
-    }
-
-    /// Requests typed in the palette since the last call, for the host to
-    /// run with [`Shell::ask`] as [`Source::User`].
-    pub fn take_asks(&mut self) -> Vec<Ask> {
-        std::mem::take(&mut self.palette.asks)
-    }
-
-    /// Whether the person allowed each step the language model asked
-    /// about since the last call, and whether they stopped it.
-    pub fn take_model_answers(&mut self) -> (Vec<bool>, bool) {
-        let state = &mut self.palette;
-        (
-            std::mem::take(&mut state.model_answers),
-            std::mem::take(&mut state.model_stop),
-        )
-    }
-
     /// Notes where the notification cards are.
     pub fn set_notification_rects(&mut self, rects: Vec<Rect>) {
         self.notification_rects = rects;
@@ -3341,297 +2603,6 @@ fn ringed(shell: &Shell) -> Option<WindowPlacement> {
         .into_iter()
         .find(|p| p.focused)
         .filter(|p| p.frame != shell.work_area())
-}
-
-/// A natural-language request typed in the palette.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct Ask {
-    /// The request.
-    pub text: String,
-    /// The person confirmed a destructive session operation in it.
-    pub confirmed: bool,
-}
-
-/// What was pressed for the language model's request in the conversation.
-#[derive(Clone, Copy, Debug, Default)]
-struct ModelPressed {
-    /// Allow, or don't, the step it asks about.
-    allow: Option<bool>,
-    /// Stop the request.
-    stop: bool,
-}
-
-/// Whether a step of the model's request waits for the person to allow it.
-fn model_asking(shell: &Shell) -> bool {
-    shell
-        .model_running
-        .and_then(|turn| shell.conversation.turn(turn))
-        .is_some_and(|t| t.steps.iter().any(|s| s.status == StepStatus::Asking))
-}
-
-/// The conversation transcript, newest at the bottom. Returns whether
-/// "New conversation" was clicked, and what was pressed for the language
-/// model's request.
-///
-/// Turns newer than `fresh_after` animate as the film's does: the steps
-/// come in one after another, each check draws itself in when its step is
-/// done, and the reply fades in once every step has finished.
-fn conversation(
-    ui: &mut Ui,
-    theme: &Theme,
-    shell: &Shell,
-    cleared: u64,
-    fresh_after: u64,
-) -> (bool, ModelPressed) {
-    let turns: Vec<&Turn> = shell
-        .conversation
-        .turns()
-        .filter(|t| t.id > cleared)
-        .collect();
-    let mut clear = false;
-    let mut pressed = ModelPressed::default();
-    ui.horizontal(|ui| {
-        ui.label(RichText::new("Conversation").size(11.0).color(dim(theme)));
-        if let Some(model) = &shell.model {
-            ui.label(
-                RichText::new(format!("· {model}"))
-                    .size(11.0)
-                    .color(dim(theme)),
-            );
-        }
-        if !turns.is_empty() {
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                clear = ui
-                    .add(egui::Button::new(RichText::new("New").size(11.0)).frame(false))
-                    .on_hover_text("Start a new conversation")
-                    .clicked();
-                if shell.model_running.is_some() {
-                    pressed.stop = ui
-                        .add(egui::Button::new(RichText::new("Stop").size(11.0)).frame(false))
-                        .on_hover_text("Stop the language model's request")
-                        .clicked();
-                }
-            });
-        }
-    });
-    if turns.is_empty() {
-        ui.label(
-            RichText::new(
-                "Ask in plain words, e.g. \"open calculator and snap it right, then go to workspace 2\". \
-                 Requests from other agents show up here too.",
-            )
-            .color(dim(theme)),
-        );
-        return (clear, pressed);
-    }
-    egui::ScrollArea::vertical()
-        .max_height(PALETTE_ROWS as f32 * PALETTE_ROW_HEIGHT)
-        .auto_shrink([false, true])
-        .stick_to_bottom(true)
-        .show(ui, |ui| {
-            for turn in turns {
-                ui.add_space(4.0);
-                ui.horizontal_wrapped(|ui| {
-                    let who = match turn.source {
-                        Source::User => "You",
-                        Source::Agent => "Agent",
-                    };
-                    ui.label(RichText::new(who).size(11.0).color(theme.accent));
-                    ui.label(RichText::new(&turn.request).strong());
-                });
-                let fresh = turn.id > fresh_after;
-                let turn_id = Id::new(("derisk-turn", turn.id));
-                for (i, step) in turn.steps.iter().enumerate() {
-                    let step_id = turn_id.with(i);
-                    let shown = if fresh {
-                        motion::appear(ui.ctx(), step_id, f(4) + f(3) * i as f32, f(12), ease::OUT)
-                    } else {
-                        1.0
-                    };
-                    let (icon, color) = match &step.status {
-                        StepStatus::Done => (Some("object-select"), theme.accent),
-                        StepStatus::Waiting => (Some("view-refresh"), dim(theme)),
-                        StepStatus::Asking => (Some("dialog-question"), theme.accent),
-                        StepStatus::Failed(_) => {
-                            (Some("dialog-error"), button_color(Button::Close))
-                        }
-                        StepStatus::Skipped => (None, dim(theme)),
-                    };
-                    ui.horizontal(|ui| {
-                        ui.multiply_opacity(shown);
-                        ui.add_space(12.0);
-                        match icon {
-                            // The check draws itself in, left to right
-                            // (8 frames).
-                            Some(icon) if step.status == StepStatus::Done && fresh => {
-                                let drawn = motion::appear(
-                                    ui.ctx(),
-                                    step_id.with("done"),
-                                    0.0,
-                                    f(8),
-                                    ease::OUT,
-                                );
-                                let (r, _) =
-                                    ui.allocate_exact_size(vec2(14.0, 14.0), Sense::hover());
-                                let mut clip = r;
-                                clip.max.x = r.min.x + r.width() * drawn;
-                                icons::paint(&ui.painter().with_clip_rect(clip), r, icon, color);
-                            }
-                            Some(icon) => {
-                                icons::show(ui, icon, 14.0, color);
-                            }
-                            None => {
-                                ui.label(RichText::new("·").color(color));
-                            }
-                        }
-                        ui.label(RichText::new(&step.label).color(
-                            if step.status == StepStatus::Skipped {
-                                dim(theme)
-                            } else {
-                                theme.foreground
-                            },
-                        ));
-                        // The model waits on this: Allow (or Enter) goes
-                        // ahead, Don't allow tells it no.
-                        if step.status == StepStatus::Asking && shell.model_running == Some(turn.id)
-                        {
-                            if ui
-                                .add(egui::Button::new(RichText::new("Allow").size(11.0)))
-                                .on_hover_text("Let the model do this (Enter)")
-                                .clicked()
-                            {
-                                pressed.allow = Some(true);
-                            }
-                            if ui
-                                .add(egui::Button::new(RichText::new("Don't allow").size(11.0)))
-                                .clicked()
-                            {
-                                pressed.allow = Some(false);
-                            }
-                        }
-                    });
-                }
-                ui.horizontal_wrapped(|ui| {
-                    if fresh && turn.is_settled() {
-                        ui.multiply_opacity(motion::appear(
-                            ui.ctx(),
-                            turn_id.with("reply"),
-                            0.0,
-                            f(11),
-                            ease::SMOOTH,
-                        ));
-                    }
-                    ui.add_space(12.0);
-                    let failed = turn.error.is_some()
-                        || turn
-                            .steps
-                            .iter()
-                            .any(|s| matches!(s.status, StepStatus::Failed(_)));
-                    ui.label(RichText::new(turn.reply()).color(if failed {
-                        button_color(Button::Close)
-                    } else {
-                        dim(theme)
-                    }));
-                });
-            }
-        });
-    (clear, pressed)
-}
-
-/// One palette row: icon, title, detail and shortcut hint, drawn `shift`
-/// from where it is laid out while it glides.
-#[allow(clippy::too_many_arguments)]
-fn palette_row(
-    ui: &mut Ui,
-    theme: &Theme,
-    apps: &Apps,
-    app_icons: &AppIcons,
-    entry: &Entry,
-    selected: bool,
-    height: f32,
-    shift: egui::Vec2,
-) -> egui::Response {
-    let (slot, response) =
-        ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::click());
-    // Drawn where it is gliding from, while its place moves.
-    let r = slot.translate(shift);
-    ui.ctx().accesskit_node_builder(response.id, |node| {
-        node.set_role(Role::ListBoxOption);
-        node.set_label(entry.title.clone());
-        if !entry.detail.is_empty() {
-            node.set_description(entry.detail.clone());
-        }
-        node.set_selected(selected);
-    });
-    let painter = ui.painter_at(r);
-    if selected || response.hovered() {
-        painter.rect_filled(
-            r,
-            8,
-            theme
-                .accent
-                .gamma_multiply(if selected { 0.22 } else { 0.1 }),
-        );
-    }
-    let mid = r.center().y;
-    // Apps show their own icon in color, as in the top bar; every other row
-    // is an action with a greyscale Papirus icon.
-    let app = entry.actions.iter().find_map(|a| match a {
-        Action::Launch { app } | Action::LaunchAction { app, .. } => Some(app),
-        _ => None,
-    });
-    match app.filter(|_| matches!(entry.category, Category::App | Category::AppAction)) {
-        Some(app) => {
-            let mut look = apps.look(app);
-            look.glyph = &entry.icon;
-            let icon_area = Rect::from_center_size(pos2(r.left() + 18.0, mid), vec2(20.0, 20.0));
-            paint_app_icon(app_icons, theme, &painter, icon_area, &look);
-        }
-        None => {
-            let icon_area = Rect::from_center_size(pos2(r.left() + 18.0, mid), vec2(16.0, 16.0));
-            icons::paint(&painter, icon_area, &entry.icon, theme.foreground);
-        }
-    }
-    let shortcut_width = entry
-        .shortcut
-        .as_ref()
-        .map_or(0.0, |s| s.len() as f32 * 7.0 + 16.0);
-    let text_left = r.left() + 40.0;
-    let title_galley = painter.layout_no_wrap(
-        elide(
-            &entry.title,
-            (r.width() - 56.0 - shortcut_width) * 0.6,
-            15.0,
-        ),
-        FontId::proportional(15.0),
-        theme.foreground,
-    );
-    let title_width = title_galley.size().x;
-    painter.galley(
-        pos2(text_left, mid - title_galley.size().y / 2.0),
-        title_galley,
-        theme.foreground,
-    );
-    if !entry.detail.is_empty() {
-        let room = r.right() - shortcut_width - (text_left + title_width + 12.0);
-        painter.text(
-            pos2(text_left + title_width + 12.0, mid),
-            Align2::LEFT_CENTER,
-            elide(&entry.detail, room, 13.0),
-            FontId::proportional(13.0),
-            dim(theme),
-        );
-    }
-    if let Some(shortcut) = &entry.shortcut {
-        painter.text(
-            pos2(r.right() - 10.0, mid),
-            Align2::RIGHT_CENTER,
-            shortcut,
-            FontId::monospace(12.0),
-            dim(theme),
-        );
-    }
-    response
 }
 
 /// Secondary text: the foreground toward the surface, as mcsapi's
@@ -4030,6 +3001,3 @@ pub fn paint_startup(
 }
 
 mod gpui_bar;
-
-#[cfg(test)]
-mod tests;

@@ -1,11 +1,12 @@
 //! Windows the GPUI app inside the session's compositor draws over the
-//! desktop: the dialogs and the notifications.
+//! desktop: the dialogs, the notifications and the command palette.
 //!
 //! The session says what to show through a [`Caller`] and hears what the
 //! person did through the callback it gave. It finds the window by its title,
 //! paints what is drawn in it where that belongs, and passes it the input.
 
 mod fit;
+mod motion;
 
 use std::sync::Arc;
 
@@ -15,6 +16,8 @@ use gpui::{
 };
 
 pub(crate) use fit::Fit;
+pub(crate) use motion::Motion;
+pub use motion::Pace;
 
 /// Tells the session what the person did.
 pub type Answers<R> = Arc<dyn Fn(R) + Send + Sync>;

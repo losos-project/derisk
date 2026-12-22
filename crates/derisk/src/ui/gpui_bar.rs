@@ -46,7 +46,7 @@ impl ShellUi {
         shell
             .conversation
             .turns()
-            .filter(|turn| turn.id > self.palette.seen && turn.source == Source::Agent)
+            .filter(|turn| turn.id > self.palette.seen() && turn.source == Source::Agent)
             .count()
     }
 

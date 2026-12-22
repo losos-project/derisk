@@ -95,6 +95,7 @@ mod chrome_bar;
 mod gpui;
 mod lock;
 mod overlay;
+mod prompt;
 mod sheet;
 mod skydive;
 
@@ -282,6 +283,7 @@ pub struct Session {
     bar: chrome_bar::Layer,
     sheet: sheet::Layer,
     cards: cards::Layer,
+    palette: prompt::Layer,
     skydive: skydive::Layer,
     /// The output's size, and the strips runtime panels cover in it.
     output: (i32, i32),
@@ -594,6 +596,7 @@ impl Session {
             bar: chrome_bar::Layer::default(),
             sheet: sheet::Layer::default(),
             cards: cards::Layer::default(),
+            palette: prompt::Layer::default(),
             skydive: skydive::Layer::default(),
             output: (w, h),
             reserved: Reserved::default(),
@@ -2025,6 +2028,7 @@ impl compositor::Shell for Session {
         self.bar_pictures(pictures);
         self.sheet.link.keep(pictures);
         self.cards.link.keep(pictures);
+        self.palette.link.keep(pictures);
     }
 
     fn chrome_wants_pointer(&self, (x, y): (i32, i32)) -> bool {
@@ -2195,7 +2199,7 @@ impl compositor::Shell for Session {
                 }]);
                 return KeyRoute::Consume;
             }
-            return KeyRoute::Chrome;
+            return self.palette_key(key);
         }
         // With no window to type into, the search button has the focus (the
         // startup's dot lands there): typing opens the palette with it.
@@ -2209,7 +2213,7 @@ impl compositor::Shell for Session {
             self.dispatch(vec![Action::Palette {
                 visible: Some(true),
             }]);
-            return KeyRoute::Chrome;
+            return self.palette_key(key);
         }
         if self.shell.overview_visible() {
             if key.pressed && key.sym == Keysym::Escape {
@@ -2314,6 +2318,7 @@ impl compositor::Shell for Session {
         let actions = self.ui.show(ui, &self.shell, elapsed_ms);
         self.dispatch(actions);
         self.bar_chrome(ui);
+        self.palette_chrome(ui);
         // Dragging the focused window's title in the top bar moves the
         // window, as dragging its title bar did. The press is the bar's, so
         // the drag arrives from egui rather than the compositor's pointer.
@@ -2340,7 +2345,7 @@ impl compositor::Shell for Session {
         // the keyboard can't confirm what only a direct tap may (the
         // power-off dialog).
         for typed in self.ui.take_window_input() {
-            if self.sheet_typed(&typed) {
+            if self.sheet_typed(&typed) || self.palette_typed(&typed) {
                 continue;
             }
             let key = |sym| Input::Key {
@@ -2352,37 +2357,6 @@ impl compositor::Shell for Session {
                 Typed::Backspace => key(Keysym::BackSpace),
                 Typed::Enter => key(Keysym::Return),
             }));
-        }
-        // Requests typed in the palette; their progress shows in its
-        // conversation.
-        for ask in self.ui.take_asks() {
-            // What the rules don't follow goes to the model, when there is
-            // one; the rules' "I don't know how" otherwise.
-            if let Some(config) = self.model.clone()
-                && derisk::assistant::interpret(&ask.text).is_err()
-            {
-                self.ask_model(&ask.text, config);
-                continue;
-            }
-            let outcome = self.shell.ask(&ask.text, Source::User, ask.confirmed);
-            self.perform(outcome.effects);
-            if let Err(e) = outcome.result {
-                info!("request failed: {e}");
-            }
-        }
-        // Allowing a step the model asked about, or stopping it, only
-        // counts from the person: an agent's injected click on Allow would
-        // let the model approve itself.
-        let (answers, stop) = self.ui.take_model_answers();
-        if let Some(asking) = &self.asking
-            && !self.shell.untrusted()
-        {
-            if stop {
-                asking.stop();
-            }
-            for allow in answers {
-                asking.answer(allow);
-            }
         }
         // A window picked in the overview grows out of its card. Worked out
         // again now, so it is never drawn at its frame first.
@@ -2737,6 +2711,7 @@ pub fn run(options: Options) -> Result {
     let (w, h) = options.size;
     let overlays = vec![
         session.cards.link.app(Session::cards_reply),
+        session.palette.link.app(Session::palette_reply),
         session.sheet.link.app(Session::sheet_reply),
     ];
     let bar = session.bar.app(overlays);
@@ -2765,6 +2740,7 @@ pub fn run(options: Options) -> Result {
     let answers = remote.clone();
     remote.run(move |session: &mut Session| {
         session.cards.link.attach(answers.clone());
+        session.palette.link.attach(answers.clone());
         session.sheet.link.attach(answers);
     });
     skydive::Layer::attach(&remote);

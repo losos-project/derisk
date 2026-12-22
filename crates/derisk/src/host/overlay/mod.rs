@@ -1,5 +1,7 @@
 //! The session's end of a window its GPUI app draws over the desktop.
 
+mod keys;
+
 use std::sync::{Arc, OnceLock};
 
 use derisk_gpui::overlay::{Caller, Overlay, Server, Start, Title};
@@ -12,6 +14,8 @@ use super::{
     Session,
     chrome_bar::input::{Placed, Pointer, Router, Tell},
 };
+
+pub(super) use keys::{Key, pasted};
 
 /// What the session knows of `V`'s window, and how it reaches it.
 pub(super) struct Link<V: Overlay> {

@@ -3,15 +3,13 @@
 use std::time::Duration;
 
 use derisk_gpui::sheet::Style;
-use mcsapi_compositor::{
-    egui::{self, Color32, Rect, Stroke, StrokeKind, epaint::RectShape, pos2},
-    smithay_gpui::Input,
-};
+use mcsapi_compositor::egui::{self, Color32, Rect, Stroke, StrokeKind, epaint::RectShape, pos2};
 
 use super::Asker;
 use crate::host::{
     Session,
     chrome_bar::input::{Placed, Pointer},
+    overlay::pasted,
 };
 
 impl Session {
@@ -72,15 +70,8 @@ impl Session {
         let scale = ui.ctx().pixels_per_point();
         self.sheet.link.point(scale, placed, &pointer);
         // What Ctrl+V fetched; an agent's never gets as far as fetching.
-        let pasted = ui.input(|input| {
-            let text = input.events.iter().filter_map(|event| match event {
-                egui::Event::Paste(text) => Some(text.clone()),
-                _ => None,
-            });
-            text.collect::<String>()
-        });
-        if !pasted.is_empty() {
-            self.sheet_input(Input::Text(pasted));
+        if let Some(pasted) = pasted(ui) {
+            self.sheet_input(pasted);
         }
     }
 

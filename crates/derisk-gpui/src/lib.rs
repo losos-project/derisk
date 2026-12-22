@@ -69,6 +69,8 @@ pub mod monitor;
 // What the session draws inside its compositor.
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub mod overlay;
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
+pub mod palette;
 pub mod pick;
 pub mod program;
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
