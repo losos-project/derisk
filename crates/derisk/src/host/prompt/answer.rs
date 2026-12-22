@@ -1,7 +1,7 @@
 //! What the palette's answers do.
 
 use derisk::{conversation::Source, prompt};
-use derisk_gpui::palette::{Did, Hand, Press, Reply};
+use derisk_gpui::palette::{Did, Press, Reply};
 use tracing::info;
 
 use crate::host::Session;
@@ -19,12 +19,8 @@ impl Session {
             // Newer text of the session's replaced it.
             Did::Typed(_) if !current => {}
             Did::Typed(text) => self.ui.palette.typed(&text),
-            Did::Copied(text) => self.palette.copied = Some(text),
             Did::Pressed(press) => {
-                let synthetic = self.shell.synthetic_input();
-                self.shell.set_synthetic_input(reply.hand == Hand::Agent);
-                self.palette_press(press);
-                self.shell.set_synthetic_input(synthetic);
+                self.by(reply.hand, |session| session.palette_press(press));
             }
         }
     }

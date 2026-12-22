@@ -65,6 +65,9 @@ pub(in crate::host) struct Router {
 }
 
 impl Router {
+    /// Nowhere in a window.
+    const AWAY: Input = Input::Motion { x: -1.0, y: -1.0 };
+
     /// Whether the pointer is the bar's: over one of its windows, in a press
     /// that started in one, or anywhere while a menu is open, since a press
     /// elsewhere only closes it.
@@ -80,7 +83,10 @@ impl Router {
             .and_then(|at| placed.iter().rev().find(|w| w.rect.contains(at)));
         let target = self.held.or(hit.map(|w| w.window));
         if self.over != target {
-            out.extend(self.over.map(|w| Tell::Input(w, Input::Left)));
+            // GPUI keeps what was hovered last until it moves off that.
+            let off = [Self::AWAY, Input::Left];
+            let left = self.over.map(|w| off.map(|input| Tell::Input(w, input)));
+            out.extend(left.into_iter().flatten());
             self.over = target;
         }
         let origin = |window| {

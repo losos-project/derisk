@@ -1,10 +1,11 @@
 //! The session's end of a window its GPUI app draws over the desktop.
 
+mod all;
 mod keys;
 
 use std::sync::{Arc, OnceLock};
 
-use derisk_gpui::overlay::{Caller, Overlay, Pace, Server, Start, Title};
+use derisk_gpui::overlay::{Caller, Hand, Overlay, Pace, Server, Start, Title};
 use mcsapi_compositor::{
     GpuiPicture, GpuiPictures, Remote,
     smithay_gpui::{Handle, Input, Request},
@@ -25,6 +26,8 @@ pub(super) struct Link<V: Overlay> {
     /// What the app drew last, whatever that was for.
     picture: Option<GpuiPicture>,
     router: Router,
+    /// Whose hand the window was last told of.
+    hand: Option<Hand>,
     /// The scale the window was last told to draw at, as bits.
     scaled: Option<u32>,
 }
@@ -37,6 +40,7 @@ impl<V: Overlay> Default for Link<V> {
             handle: None,
             picture: None,
             router: Router::default(),
+            hand: None,
             scaled: None,
         }
     }
@@ -91,6 +95,20 @@ where
         }
     }
 
+    /// Tells the window whose the input after this is, when that changed. It
+    /// goes the way of the input itself, so it cannot be overtaken.
+    pub(super) fn mark(&mut self, hand: Hand) {
+        if self.picture.is_some() && self.hand.replace(hand) != Some(hand) {
+            self.input(Key::press(hand.key()));
+        }
+    }
+
+    /// Gives the window one input event of `hand`.
+    pub(super) fn input_by(&mut self, hand: Hand, input: Input) {
+        self.mark(hand);
+        self.input(input);
+    }
+
     /// Gives the window at `placed` the pointer, and has it draw at `scale`.
     pub(super) fn point(&mut self, scale: f32, placed: Placed, pointer: &Pointer) {
         let Some(handle) = &self.handle else {
@@ -118,6 +136,23 @@ where
 }
 
 impl Session {
+    /// Whose input this is.
+    pub(super) fn hand(&self) -> Hand {
+        if self.shell.untrusted() {
+            Hand::Agent
+        } else {
+            Hand::Person
+        }
+    }
+
+    /// Does what `hand` asked for a little earlier in a window.
+    pub(super) fn by(&mut self, hand: Hand, act: impl FnOnce(&mut Self)) {
+        let synthetic = self.shell.synthetic_input();
+        self.shell.set_synthetic_input(hand == Hand::Agent);
+        act(self);
+        self.shell.set_synthetic_input(synthetic);
+    }
+
     /// How fast things in the windows move.
     pub(super) fn pace(&self) -> Pace {
         Pace {

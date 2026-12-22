@@ -1,14 +1,12 @@
 //! Apps' notifications, drawn by GPUI inside the session's compositor.
 //!
 //! The cards are drawn under each other in one window, without gaps. Its
-//! title says where each one is ([`Slot`]), and the session paints them one
+//! title says where each one is ([`Slot`](crate::overlay::Slot)), and the session paints them one
 //! by one, in the corner of the screen they glide and fade in.
 
 mod render;
-mod slot;
 mod view;
 
-pub use slot::Slot;
 pub use view::CardsView;
 
 /// A button on a card.

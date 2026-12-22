@@ -31,9 +31,6 @@ impl Session {
         self.palette_opens(ctx);
         self.palette_ask();
         self.palette.catch_up();
-        if let Some(text) = self.palette.copied.take() {
-            ctx.copy_text(text);
-        }
         let hand = self.hand();
         if let Some(pasted) = pasted(ui) {
             self.palette.input(pasted, hand);
@@ -58,7 +55,7 @@ impl Session {
         };
         let mut pointer = ui.input(Pointer::of);
         pointer.at = pointer.at.filter(|_| over);
-        self.palette.mark(hand);
+        self.palette.link.mark(hand);
         let placed = Placed {
             window,
             rect: whole,

@@ -6,15 +6,14 @@ use derisk::{
     palette::{Category, Entry},
     ui::to_rect,
 };
-use derisk_gpui::palette::{Body, Chat, Icon, Mark, Palette, Row, Step, Turn};
+use derisk_gpui::{
+    icon::Icon,
+    palette::{Body, Chat, Mark, Palette, Row, Step, Turn},
+};
 
 use crate::host::Session;
 
 impl Session {
-    /// The size, in pixels, app icons are looked up at: crisp on a HiDPI
-    /// screen.
-    const ICON: u32 = 64;
-
     /// Tells the window what to show, when that changed.
     pub(super) fn palette_ask(&mut self) {
         let shown = self.shell.palette_visible().then(|| self.palette_now());
@@ -56,7 +55,7 @@ impl Session {
         });
         let own = matches!(entry.category, Category::App | Category::AppAction);
         let icon = match app.filter(|_| own) {
-            Some(app) => self.app_icon(app, &entry.icon),
+            Some(app) => self.icons.app(&self.shell, app, &entry.icon),
             None => Icon::Action(entry.icon.clone()),
         };
         Row {
@@ -66,24 +65,6 @@ impl Session {
             title: entry.title,
             detail: entry.detail,
             shortcut: entry.shortcut,
-        }
-    }
-
-    fn app_icon(&mut self, app: &str, glyph: &str) -> Icon {
-        let look = self.shell.apps.look(app);
-        // Changing the icon theme shows its icons.
-        let key = (derisk_icons::generation(), look.icon.to_owned());
-        let file = self.palette.icons.entry(key).or_insert_with(|| {
-            let file = derisk_icons::find(look.icon, Self::ICON)?;
-            Some(file.to_string_lossy().into_owned())
-        });
-        match file {
-            Some(file) => Icon::File(file.clone()),
-            None if !glyph.is_empty() => Icon::Glyph(glyph.to_owned()),
-            None => {
-                let initial = look.name.chars().take(1).flat_map(char::to_uppercase);
-                Icon::Initial(initial.collect())
-            }
         }
     }
 

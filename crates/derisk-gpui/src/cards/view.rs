@@ -1,20 +1,18 @@
 //! The notifications' state between frames.
 
-use std::{cell::RefCell, rc::Rc};
-
 use gpui::{Context, Window};
 
-use super::{Cards, Reply, Slot};
+use super::{Cards, Reply};
 use crate::{
     glyph::Glyphs,
-    overlay::{Answers, Overlay},
+    overlay::{Answers, Overlay, Slots},
 };
 
 /// The window's root: the cards, and where they were drawn.
 pub struct CardsView {
     pub(super) cards: Cards,
     pub(super) glyphs: Glyphs,
-    pub(super) slots: Rc<RefCell<Vec<Slot>>>,
+    pub(super) slots: Slots,
     answers: Answers<Reply>,
 }
 
@@ -27,7 +25,7 @@ impl Overlay for CardsView {
         Self {
             cards: Cards::default(),
             glyphs: Glyphs::default(),
-            slots: Rc::default(),
+            slots: Slots::default(),
             answers,
         }
     }

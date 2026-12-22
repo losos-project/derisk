@@ -7,7 +7,10 @@ use gpui::{
 };
 
 use super::{Did, PaletteView, Press, Row};
-use crate::bar::{Bar, look::Look};
+use crate::{
+    bar::{Bar, look::Look},
+    icon::Icon,
+};
 
 impl PaletteView {
     /// How high a row is.
@@ -109,6 +112,10 @@ impl PaletteView {
         let title = Bar::elide(&row.title, (width - 56.0 - keys_width) * 0.6, 15.0);
         let key = row.key.clone();
         let accent = look.accent;
+        let side = match row.icon {
+            Icon::Action(_) => 16.0,
+            _ => 20.0,
+        };
         div()
             .id(SharedString::from(row.key.clone()))
             .relative()
@@ -133,7 +140,7 @@ impl PaletteView {
                     .mr(px(4.0))
                     .flex()
                     .justify_center()
-                    .child(self.icon(&row.icon, look)),
+                    .child(row.icon.draw(side, &self.glyphs, look)),
             )
             .child(
                 div()
@@ -170,7 +177,7 @@ impl PaletteView {
 #[cfg(test)]
 mod tests {
     use super::{PaletteView, Row};
-    use crate::palette::Icon;
+    use crate::icon::Icon;
 
     #[test]
     fn the_list_counts_the_names_of_its_groups() {

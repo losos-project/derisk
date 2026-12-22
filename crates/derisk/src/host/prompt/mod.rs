@@ -11,9 +11,10 @@ mod keys;
 mod motion;
 mod paint;
 
-use std::collections::HashMap;
-
-use derisk_gpui::palette::{Hand, Palette, PaletteView};
+use derisk_gpui::{
+    overlay::Hand,
+    palette::{Palette, PaletteView},
+};
 use mcsapi_compositor::{GpuiPicture, egui::Rect, smithay_gpui::Input};
 
 use super::overlay::Link;
@@ -25,18 +26,12 @@ pub(super) struct Layer {
     shown: Option<Palette>,
     /// What was typed before the window took over the query.
     early: Vec<(Input, Hand)>,
-    /// Whose hand the window was last told of.
-    hand: Option<Hand>,
-    /// Icon files by the icon theme's generation and the icon's name.
-    icons: HashMap<(u64, String), Option<String>>,
     /// The first revision of this opening: pictures of older ones are not
     /// shown.
     first: u64,
     /// When it opened, on the chrome's motion clock, and the search button
     /// it grows out of.
     opened: (f64, Option<Rect>),
-    /// Copied from the field, for the clipboard.
-    copied: Option<String>,
     /// Where the card was last frame.
     card: Option<Rect>,
     /// When the request sent from it was done.

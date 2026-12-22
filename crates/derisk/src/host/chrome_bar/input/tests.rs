@@ -32,9 +32,10 @@ fn motion_is_local_to_the_window_under_the_pointer() {
         [Tell::Input(WindowId(2), Input::Motion { x: 10.0, y: 6.0 })]
     );
     let out = router.route(&windows, &at(50.0, 10.0));
-    assert_eq!(out[0], Tell::Input(WindowId(2), Input::Left));
+    assert_eq!(out[0], Tell::Input(WindowId(2), Router::AWAY));
+    assert_eq!(out[1], Tell::Input(WindowId(2), Input::Left));
     assert_eq!(
-        out[1],
+        out[2],
         Tell::Input(WindowId(1), Input::Motion { x: 50.0, y: 10.0 })
     );
 }

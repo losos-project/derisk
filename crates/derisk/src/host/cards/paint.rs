@@ -7,7 +7,10 @@ use derisk::{
     motion,
     ui::{NotificationInput, to_rect},
 };
-use derisk_gpui::cards::{Card, Slot};
+use derisk_gpui::{
+    cards::{Card, CardsView},
+    overlay::Slot,
+};
 use derisk_settings::BarPosition;
 use mcsapi_compositor::{
     GpuiPicture,
@@ -46,7 +49,7 @@ impl Session {
         self.cards_ask();
         let mut rects = Vec::new();
         if let Some(picture) = self.cards.link.picture().cloned() {
-            let slots = Slot::of(&picture.title);
+            let slots = Slot::of::<CardsView>(&picture.title);
             let ctx = ui.ctx();
             let output = to_rect(self.shell.output());
             let left = output.right() - Layer::MARGIN - picture.size.x;
@@ -54,7 +57,7 @@ impl Session {
             let mut under = None;
             let cards = self.cards.shown.iter().flat_map(|shown| &shown.list);
             for card in cards {
-                let Some(slot) = slots.iter().find(|slot| slot.id == card.id) else {
+                let Some(slot) = slots.iter().find(|slot| slot.id == u64::from(card.id)) else {
                     // Not drawn yet.
                     continue;
                 };

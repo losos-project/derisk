@@ -40,9 +40,7 @@ use crate::{
     prompt::Prompt,
     shell::{DropTarget, Shell, WindowPlacement},
     tutorial::Target,
-    widgets::Board,
 };
-use derisk_plugin::widget::{Card, Emphasis, Inline, Part, Text, Tone};
 
 /// Converts a logical geometry to an egui rectangle.
 pub fn to_rect(g: Geometry) -> Rect {
@@ -61,14 +59,6 @@ fn name(ui: &Ui, response: &egui::Response, role: Role, label: impl Into<String>
         node.set_role(role);
         node.set_label(label);
     });
-}
-
-fn button_color(button: Button) -> Color32 {
-    match button {
-        Button::Close => Color32::from_rgb(239, 68, 68),
-        Button::Minimize => Color32::from_rgb(245, 158, 11),
-        Button::Maximize => Color32::from_rgb(34, 197, 94),
-    }
 }
 
 /// Decoded app icons by icon theme generation and icon name, `None` for
@@ -225,9 +215,6 @@ pub const MACHINE_BORDER: f32 = 3.0;
 /// How thick the line the screen shuts into is.
 const SHUT_LINE: f32 = 4.0;
 
-/// How far below its place an overview card starts rising in.
-const RISE: f32 = 40.0;
-
 fn card<R>(ui: &mut Ui, theme: &Theme, add: impl FnOnce(&mut Ui) -> R) -> R {
     egui::Frame::new()
         .fill(theme.surface)
@@ -260,11 +247,6 @@ pub struct ShellUi {
     pub tokens: Tokens,
     /// The startup animation.
     pub startup: StartupAnimation,
-    /// What is typed in widgets' text fields, by plugin, card and field,
-    /// kept for the session; the plugins never see it.
-    fields: HashMap<(String, String, String), String>,
-    /// The overview's cards, from the widget plugins.
-    board: Board,
     overview_open: bool,
     /// When the overview last opened (ms on [`motion::now`]'s clock).
     overview_since: f64,
@@ -275,10 +257,11 @@ pub struct ShellUi {
     picked: Option<(WindowId, Rect)>,
     /// That card, fading off the growing window, and since when.
     grown: Option<(WindowId, Rect, f64)>,
-    /// The overview's widget cards last frame, for the cascade.
-    widget_cards: usize,
-    /// When the widget card being drawn finished rising.
-    card_risen: f64,
+    /// How many widgets the overview has; set by the host, which paints
+    /// them.
+    pub widget_cards: usize,
+    /// When each rises.
+    widget_rises: Vec<f64>,
     /// The screen shutting into a line before the session ends: asked
     /// for, and since when (ms on [`motion::now`]'s clock).
     shutting: Option<Option<f64>>,
@@ -360,6 +343,9 @@ fn key_event(key: Key) -> egui::Event {
 }
 
 impl ShellUi {
+    /// How far below its place a part of the overview starts rising in.
+    pub const RISE: f32 = 40.0;
+
     /// Creates UI state; `reduced_motion` shortens the startup animation, as
     /// do the reduce motion setting and low power mode.
     pub fn new(shell: &Shell, reduced_motion: bool) -> Self {
@@ -370,15 +356,13 @@ impl ShellUi {
                 reduced_motion,
                 bar_height: shell.profile().top_bar as f32,
             },
-            fields: HashMap::new(),
-            board: Board::default(),
             overview_open: false,
             overview_since: 0.0,
             pressed: None,
             picked: None,
             grown: None,
             widget_cards: 0,
-            card_risen: 0.0,
+            widget_rises: Vec::new(),
             shutting: None,
             shut: false,
             window_pictures: None,
@@ -1602,7 +1586,7 @@ impl ShellUi {
                 ));
             } else {
                 let (_, p) = rise();
-                r = r.translate(vec2(0.0, RISE * (1.0 - p)));
+                r = r.translate(vec2(0.0, Self::RISE * (1.0 - p)));
                 painter.multiply_opacity(p);
             }
             let response = ui.interact(r, Id::new(("derisk-ws", n)), Sense::click());
@@ -1741,7 +1725,7 @@ impl ShellUi {
             let mut painter = ui.painter().clone();
             painter.multiply_opacity(risen);
             let placed = to_rect(fit(frame, cell));
-            let r = placed.translate(vec2(0.0, RISE * (1.0 - risen)));
+            let r = placed.translate(vec2(0.0, Self::RISE * (1.0 - risen)));
             let response =
                 ui.interact(r, Id::new(("derisk-win", w.get())), Sense::click_and_drag());
             // Pressed, the card dips to 97.5% and back (12 frames).
@@ -1884,241 +1868,15 @@ impl ShellUi {
             }
         }
 
-        // Widgets.
-        ui.scope_builder(
-            UiBuilder::new()
-                .id_salt("derisk-widgets")
-                .max_rect(to_rect(layout.widgets))
-                .layout(Layout::top_down(Align::Min)),
-            |ui| {
-                ui.visuals_mut().override_text_color = Some(self.theme.foreground);
-                let plugins = crate::widgets::plugins();
-                let board = {
-                    let mut board = std::mem::take(&mut self.board);
-                    board.refresh(plugins, &crate::widgets::view(shell));
-                    board
-                };
-                let names: Vec<&str> = plugins.iter().map(|p| p.name()).collect();
-                let mut cards = 0;
-                egui::ScrollArea::vertical().show(ui, |ui| {
-                    for (plugin, card) in board.cards() {
-                        cards += 1;
-                        // Drawn lower while it rises, then the space it
-                        // took back, so the cards below stay put.
-                        let (at, p) = rise();
-                        self.card_risen = at + f64::from(f(30));
-                        let dy = (RISE * (1.0 - p)).round();
-                        let top = ui.cursor().min + vec2(0.0, dy);
-                        ui.scope_builder(
-                            UiBuilder::new().max_rect(Rect::from_min_size(
-                                top,
-                                vec2(ui.available_width(), f32::INFINITY),
-                            )),
-                            |ui| {
-                                ui.multiply_opacity(p);
-                                self.widget_card(ui, shell, names[plugin], card, actions);
-                            },
-                        );
-                        ui.add_space(-dy);
-                    }
-                });
-                self.widget_cards = cards;
-                self.board = board;
-            },
-        );
+        // The host paints the widgets, which rise last.
+        let rises = (0..self.widget_cards).map(|_| rise().0);
+        self.widget_rises = rises.collect();
     }
 
-    /// One widget plugin's card, every part drawn with the theme: the
-    /// plugin says what the card holds, never how it looks.
-    fn widget_card(
-        &mut self,
-        ui: &mut Ui,
-        shell: &Shell,
-        plugin: &str,
-        card: &Card,
-        actions: &mut Vec<Action>,
-    ) {
-        let theme = self.theme;
-        self::card(ui, &theme, |ui| {
-            for (index, part) in card.parts.iter().enumerate() {
-                match part {
-                    Part::Text(text) => {
-                        ui.add(egui::Label::new(rich_text(&theme, text)).wrap());
-                    }
-                    Part::Progress(progress) => {
-                        let mut bar = egui::ProgressBar::new(progress.value.clamp(0.0, 1.0));
-                        if let Some(label) = &progress.label {
-                            bar = bar.text(label.as_str());
-                        }
-                        ui.add(bar);
-                    }
-                    Part::Row(items) => {
-                        ui.horizontal(|ui| self.widget_inline(ui, shell, items, actions));
-                    }
-                    Part::Flow(items) => {
-                        ui.horizontal_wrapped(|ui| self.widget_inline(ui, shell, items, actions));
-                    }
-                    Part::Grid(grid) => {
-                        // Columns that share the card's width: left to egui,
-                        // each would take a full button's width and push the
-                        // card past the overview's edge.
-                        let columns = usize::from(grid.columns.max(1));
-                        let gap = 4.0;
-                        let col = ((ui.available_width() - (columns - 1) as f32 * gap)
-                            / columns as f32)
-                            .floor()
-                            .max(1.0);
-                        egui::Grid::new((plugin, &card.key, index))
-                            .spacing(vec2(gap, 4.0))
-                            .min_col_width(col)
-                            .max_col_width(col)
-                            .show(ui, |ui| {
-                                for (i, cell) in grid.cells.iter().enumerate() {
-                                    // Cells are centred in their column, and
-                                    // the current one (today, in the
-                                    // calendar) sits on an accent wash.
-                                    let height = ui.spacing().interact_size.y;
-                                    let wash = ui.painter().add(egui::Shape::Noop);
-                                    let r = ui
-                                        .add_sized(
-                                            [col, height],
-                                            egui::Label::new(rich_text(&theme, cell)),
-                                        )
-                                        .rect;
-                                    if matches!(cell.tone, Tone::Accent) && !cell.text.is_empty() {
-                                        ui.painter().set(
-                                            wash,
-                                            egui::Shape::rect_filled(
-                                                r,
-                                                6,
-                                                // Washed in once its card is
-                                                // up (8 frames).
-                                                theme.accent.gamma_multiply(
-                                                    0.2 * motion::since(
-                                                        ui.ctx(),
-                                                        self.card_risen,
-                                                        f(8),
-                                                        ease::OUT,
-                                                    ),
-                                                ),
-                                            ),
-                                        );
-                                    }
-                                    if (i + 1) % columns == 0 {
-                                        ui.end_row();
-                                    }
-                                }
-                            });
-                    }
-                    Part::Field(field) => {
-                        // The field takes the card's own color and the
-                        // card's width less its frame, instead of the
-                        // theme's darkest input fill stretched past the
-                        // card's edge.
-                        let width = ui.available_width();
-                        let key = (plugin.to_owned(), card.key.clone(), field.id.clone());
-                        let text = self.fields.entry(key).or_default();
-                        ui.add(
-                            egui::TextEdit::multiline(text)
-                                .id_salt((plugin, &card.key, &field.id))
-                                .desired_rows(usize::from(field.lines.max(1)))
-                                .desired_width(width)
-                                .background_color(theme.surface)
-                                .hint_text(RichText::new(&field.hint).color(dim(&theme))),
-                        );
-                    }
-                }
-            }
-        });
-        ui.add_space(10.0);
-    }
-
-    /// A widget card's row: text, icons, buttons and apps side by side. An
-    /// icon takes the color and size of the row's first text.
-    fn widget_inline(
-        &self,
-        ui: &mut Ui,
-        shell: &Shell,
-        items: &[Inline],
-        actions: &mut Vec<Action>,
-    ) {
-        let theme = self.theme;
-        let first_text = items.iter().find_map(|item| match item {
-            Inline::Text(text) => Some(text),
-            _ => None,
-        });
-        let icon_color = first_text.map_or(theme.foreground, |t| tone_color(&theme, t.tone));
-        let icon_size = match first_text.map(|t| t.emphasis) {
-            Some(Emphasis::Strong | Emphasis::Display) => 16.0,
-            _ => 14.0,
-        };
-        // Buttons beside text are the small kind, as in a list of failed
-        // services; a row of buttons alone gets full-size ones.
-        let small = first_text.is_some();
-        for item in items {
-            match item {
-                Inline::Text(text) => {
-                    ui.label(rich_text(&theme, text));
-                }
-                Inline::Icon(name) => {
-                    icons::show(ui, name, icon_size, icon_color);
-                }
-                Inline::Button(button) => {
-                    let clicked = if small {
-                        ui.small_button(button.label.as_str()).clicked()
-                    } else {
-                        ui.button(button.label.as_str()).clicked()
-                    };
-                    if clicked {
-                        actions.extend(widget_actions(&button.actions));
-                    }
-                }
-                Inline::App(app) => {
-                    if self.app_chip(ui, shell, &app.app).clicked() {
-                        actions.extend(widget_actions(&app.actions));
-                    }
-                }
-            }
-        }
-    }
-
-    /// An app by its icon and name, never its desktop file ID, as a button.
-    fn app_chip(&self, ui: &mut Ui, shell: &Shell, app: &str) -> egui::Response {
-        let look = shell.apps.look(app);
-        let text = RichText::new(look.name.as_ref());
-        let side = 18.0;
-        let galley = egui::WidgetText::from(text).into_galley(
-            ui,
-            Some(egui::TextWrapMode::Truncate),
-            ui.available_width() - side - 24.0,
-            egui::TextStyle::Button,
-        );
-        let pad = ui.spacing().button_padding;
-        let size = vec2(
-            pad.x * 2.0 + side + 6.0 + galley.size().x,
-            (pad.y * 2.0 + side.max(galley.size().y)).max(ui.spacing().interact_size.y),
-        );
-        let (r, response) = ui.allocate_exact_size(size, Sense::click());
-        let visuals = ui.style().interact(&response);
-        ui.painter().rect(
-            r,
-            visuals.corner_radius,
-            visuals.weak_bg_fill,
-            visuals.bg_stroke,
-            StrokeKind::Inside,
-        );
-        let icon = Rect::from_min_size(
-            pos2(r.left() + pad.x, r.center().y - side / 2.0),
-            vec2(side, side),
-        );
-        self.paint_app_icon(ui.painter(), icon, &look);
-        ui.painter().galley(
-            pos2(icon.right() + 6.0, r.center().y - galley.size().y / 2.0),
-            galley,
-            visuals.text_color(),
-        );
-        name(ui, &response, Role::Button, look.name.to_string());
-        response.on_hover_text(look.name.as_ref())
+    /// When the overview was opened, and when each widget on it rises, on
+    /// [`motion::now`]'s clock.
+    pub fn widget_rises(&self) -> (f64, Vec<f64>) {
+        (self.overview_since, self.widget_rises.clone())
     }
 
     /// The command palette: a search box over [`palette::entries`] with the
@@ -2259,38 +2017,6 @@ fn ringed(shell: &Shell) -> Option<WindowPlacement> {
 /// the palette's descriptions and hints could not be read.
 fn dim(theme: &Theme) -> Color32 {
     theme.foreground.lerp_to_gamma(theme.surface, 0.2)
-}
-
-/// The theme's color for `tone`.
-fn tone_color(theme: &Theme, tone: Tone) -> Color32 {
-    match tone {
-        Tone::Normal => theme.foreground,
-        Tone::Dim => dim(theme),
-        Tone::Accent => theme.accent,
-        Tone::Danger => button_color(Button::Close),
-    }
-}
-
-/// A widget plugin's text in the theme: its tone's color, and its emphasis
-/// as weight or the overview's display size.
-fn rich_text(theme: &Theme, text: &Text) -> RichText {
-    let rich = RichText::new(&text.text).color(tone_color(theme, text.tone));
-    match text.emphasis {
-        Emphasis::Normal => rich,
-        Emphasis::Strong => rich.strong(),
-        Emphasis::Display => rich.size(44.0).strong(),
-    }
-}
-
-/// A widget button's actions. `derisk-plugin` let through only JSON objects
-/// whose kind the plugin's manifest lists; one that is not an [`Action`]
-/// does nothing.
-fn widget_actions(actions: &[String]) -> impl Iterator<Item = Action> + '_ {
-    actions.iter().filter_map(|a| {
-        serde_json::from_str(a)
-            .inspect_err(|e| tracing::warn!(action = a, "widget action refused: {e}"))
-            .ok()
-    })
 }
 
 fn menu_button(ui: &mut Ui, menu: &Menu, window: Option<u64>, actions: &mut Vec<Action>) {

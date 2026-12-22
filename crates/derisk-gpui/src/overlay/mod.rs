@@ -6,7 +6,9 @@
 //! paints what is drawn in it where that belongs, and passes it the input.
 
 mod fit;
+mod hand;
 mod motion;
+mod slot;
 
 use std::sync::Arc;
 
@@ -16,8 +18,11 @@ use gpui::{
 };
 
 pub(crate) use fit::Fit;
+pub use hand::Hand;
 pub(crate) use motion::Motion;
 pub use motion::Pace;
+pub use slot::Slot;
+pub(crate) use slot::Slots;
 
 /// Tells the session what the person did.
 pub type Answers<R> = Arc<dyn Fn(R) + Send + Sync>;

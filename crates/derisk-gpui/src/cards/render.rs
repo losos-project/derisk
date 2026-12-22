@@ -2,12 +2,12 @@
 
 use gpui::{
     ClickEvent, Context, Div, FontWeight, InteractiveElement as _, IntoElement, ParentElement,
-    Render, Stateful, StatefulInteractiveElement as _, Styled, Window, canvas, div,
+    Render, Stateful, StatefulInteractiveElement as _, Styled, Window, div,
     prelude::FluentBuilder as _, px, relative,
 };
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Tokens};
 
-use super::{Card, CardsView, Reply, Slot};
+use super::{Card, CardsView, Reply};
 use crate::{frame::Frame, overlay::Fit};
 
 impl CardsView {
@@ -50,7 +50,7 @@ impl CardsView {
                 }))
             })
             .child(content)
-            .child(self.slot(id))
+            .child(self.slots.note(id.into()))
     }
 
     /// Who sent it, and the × that dismisses it.
@@ -113,25 +113,6 @@ impl CardsView {
             .gap_y(px(4.0))
             .children(buttons)
     }
-
-    /// Notes where the card it fills is drawn.
-    fn slot(&self, id: u32) -> impl IntoElement {
-        let slots = self.slots.clone();
-        canvas(
-            move |bounds, _, _| {
-                slots.borrow_mut().push(Slot {
-                    id,
-                    top: bounds.origin.y.as_f32(),
-                    height: bounds.size.height.as_f32(),
-                });
-            },
-            |_, (), _, _| {},
-        )
-        .absolute()
-        .top_0()
-        .left_0()
-        .size_full()
-    }
 }
 
 impl Render for CardsView {
@@ -142,7 +123,7 @@ impl Render for CardsView {
             .text_size(px(14.0))
             .font_weight(FontWeight::NORMAL)
             .line_height(px(Self::LINE));
-        self.slots.borrow_mut().clear();
+        self.slots.clear();
         if self.cards.list.is_empty() {
             return root;
         }
@@ -157,7 +138,7 @@ impl Render for CardsView {
                 .flex()
                 .flex_col()
                 .children(list)
-                .child(Fit::around(0.0, move || Slot::title(&slots.borrow()))),
+                .child(Fit::around(0.0, move || slots.title::<Self>())),
         )
     }
 }

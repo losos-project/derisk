@@ -3,10 +3,10 @@
 use gpui::{AnyWindowHandle, AppContext as _, Context, Entity, ScrollHandle, Subscription, Window};
 use mcsapi_components_gpui::TextInput;
 
-use super::{Body, Did, Hand, Palette, Reply};
+use super::{Body, Did, Palette, Reply};
 use crate::{
     glyph::Glyphs,
-    overlay::{Answers, Motion, Overlay, Title},
+    overlay::{Answers, Hand, Motion, Overlay, Title},
 };
 
 /// The window's root: what the session says, and the field.

@@ -58,7 +58,7 @@ impl Session {
     /// synthetic way agents' input takes, so the keyboard cannot confirm
     /// what only a direct tap may (the power-off dialog).
     fn osk_type(&mut self, typed: Output) {
-        if self.sheet_typed(&typed) || self.palette_typed(&typed) {
+        if self.sheet_typed(&typed) || self.palette_typed(&typed) || self.widgets_typed(&typed) {
             return;
         }
         if self.shell.overview_visible() {

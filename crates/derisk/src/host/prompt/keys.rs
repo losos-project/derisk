@@ -1,22 +1,13 @@
 //! Input on its way to the palette's window.
 
 use derisk::keyboard::Output;
-use derisk_gpui::palette::Hand;
+use derisk_gpui::overlay::Hand;
 use mcsapi_compositor::{KeyInput, KeyRoute, smithay_gpui::Input};
 
 use super::Layer;
 use crate::host::{Session, overlay::Key};
 
 impl Session {
-    /// Whose input this is.
-    pub(super) fn hand(&self) -> Hand {
-        if self.shell.untrusted() {
-            Hand::Agent
-        } else {
-            Hand::Person
-        }
-    }
-
     /// Gives a key to the palette.
     pub(in crate::host) fn palette_key(&mut self, key: &KeyInput) -> KeyRoute {
         let key = Key(key);
@@ -47,8 +38,7 @@ impl Layer {
     /// window has the field ready.
     pub(super) fn input(&mut self, input: Input, hand: Hand) {
         if self.early.is_empty() && self.ready() {
-            self.mark(hand);
-            self.link.input(input);
+            self.link.input_by(hand, input);
         } else {
             self.early.push((input, hand));
         }
@@ -58,17 +48,8 @@ impl Layer {
     pub(super) fn catch_up(&mut self) {
         if self.ready() {
             for (input, hand) in std::mem::take(&mut self.early) {
-                self.mark(hand);
-                self.link.input(input);
+                self.link.input_by(hand, input);
             }
-        }
-    }
-
-    /// Tells the window whose the input after this is, when that changed. It
-    /// goes the way of the input itself, so it cannot be overtaken.
-    pub(super) fn mark(&mut self, hand: Hand) {
-        if self.hand.replace(hand) != Some(hand) {
-            self.link.input(Key::press(hand.key()));
         }
     }
 }

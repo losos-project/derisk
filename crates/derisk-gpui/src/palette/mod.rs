@@ -6,16 +6,17 @@
 
 mod chat;
 mod field;
-mod icon;
 mod keys;
 mod render;
 mod rows;
 mod view;
 
-pub use keys::Hand;
 pub use view::PaletteView;
 
-use crate::overlay::Pace;
+use crate::{
+    icon::Icon,
+    overlay::{Hand, Pace},
+};
 
 /// What is shown.
 #[derive(Clone, Debug, PartialEq)]
@@ -58,19 +59,6 @@ pub struct Row {
     pub detail: String,
     /// The keys that do the same.
     pub shortcut: Option<String>,
-}
-
-/// A row's picture.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Icon {
-    /// An app's own, from this file.
-    File(String),
-    /// The character an app without one has.
-    Glyph(String),
-    /// The initial of an app with neither, on a tile.
-    Initial(String),
-    /// The symbolic icon with this name.
-    Action(String),
 }
 
 /// The conversation.
@@ -155,8 +143,6 @@ pub enum Press {
 pub enum Did {
     /// The field has this text now.
     Typed(String),
-    /// This was copied from the field.
-    Copied(String),
     /// Something was pressed.
     Pressed(Press),
 }

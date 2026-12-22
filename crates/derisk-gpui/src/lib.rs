@@ -59,6 +59,8 @@ pub mod greeter;
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub mod guide;
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
+pub mod icon;
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub mod installer;
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub mod lock;
@@ -85,12 +87,16 @@ pub mod settings;
 pub mod setup;
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub mod sheet;
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
+pub mod sketch;
 #[cfg(feature = "gpui")]
 pub mod store;
 #[cfg(feature = "gpui")]
 pub mod theme;
 #[cfg(feature = "gpui")]
 mod view;
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
+pub mod widgets;
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub mod wizard;
 

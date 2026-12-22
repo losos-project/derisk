@@ -90,10 +90,12 @@ use serde_json::{Value, json};
 
 use crate::computer;
 
+mod board;
 mod cards;
 mod chrome_bar;
 mod gpui;
 mod guide;
+mod icons;
 mod lock;
 mod osk;
 mod overlay;
@@ -288,6 +290,8 @@ pub struct Session {
     palette: prompt::Layer,
     guide: guide::Layer,
     osk: osk::Layer,
+    board: board::Layer,
+    icons: icons::Icons,
     skydive: skydive::Layer,
     /// The output's size, and the strips runtime panels cover in it.
     output: (i32, i32),
@@ -594,6 +598,8 @@ impl Session {
             palette: prompt::Layer::default(),
             guide: guide::Layer::default(),
             osk,
+            board: board::Layer::default(),
+            icons: icons::Icons::default(),
             skydive: skydive::Layer::default(),
             output: (w, h),
             reserved: Reserved::default(),
@@ -2003,12 +2009,7 @@ impl compositor::Shell for Session {
 
     fn gpui_pictures(&mut self, pictures: &compositor::GpuiPictures) {
         self.bar_pictures(pictures);
-        self.sheet.link.keep(pictures);
-        self.cards.link.keep(pictures);
-        self.palette.link.keep(pictures);
-        self.guide.link.keep(pictures);
-        self.guide.hints.keep(pictures);
-        self.osk.link.keep(pictures);
+        self.keep_overlays(pictures);
     }
 
     fn chrome_wants_pointer(&self, (x, y): (i32, i32)) -> bool {
@@ -2186,6 +2187,9 @@ impl compositor::Shell for Session {
                 }]);
                 return KeyRoute::Consume;
             }
+            if self.widgets_key(key) {
+                return KeyRoute::Consume;
+            }
             return KeyRoute::Chrome;
         }
         KeyRoute::Client
@@ -2281,6 +2285,7 @@ impl compositor::Shell for Session {
         }
         let actions = self.ui.show(ui, &self.shell, elapsed_ms);
         self.dispatch(actions);
+        self.widgets_chrome(ui);
         self.bar_chrome(ui);
         self.palette_chrome(ui);
         self.guide_chrome(ui);
@@ -2655,14 +2660,7 @@ pub fn run(options: Options) -> Result {
         let _ = systemd::run(&systemd::stop_headless_agent_argv());
     }
     let (w, h) = options.size;
-    let overlays = vec![
-        session.cards.link.app(Session::cards_reply),
-        session.palette.link.app(Session::palette_reply),
-        session.guide.link.app(Session::guide_reply),
-        session.guide.hints.app(|_, ()| {}),
-        session.osk.link.app(|_, ()| {}),
-        session.sheet.link.app(Session::sheet_reply),
-    ];
+    let overlays = session.overlays();
     let bar = session.bar.app(overlays);
     let skydive_app = session.skydive.app();
     let skydive_mods = mcsapi_compositor::Modifiers {
@@ -2687,12 +2685,7 @@ pub fn run(options: Options) -> Result {
     let remote = compositor.remote();
     chrome_bar::Layer::attach(&remote);
     let answers = remote.clone();
-    remote.run(move |session: &mut Session| {
-        session.cards.link.attach(answers.clone());
-        session.palette.link.attach(answers.clone());
-        session.guide.link.attach(answers.clone());
-        session.sheet.link.attach(answers);
-    });
+    remote.run(move |session: &mut Session| session.attach_overlays(&answers));
     skydive::Layer::attach(&remote);
     if let Some(path) = agent_socket(options.socket, remote.clone())? {
         info!("agent protocol on {}", path.display());

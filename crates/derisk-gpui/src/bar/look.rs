@@ -26,6 +26,8 @@ pub struct Look {
     pub menu: Hsla,
     /// A menu's button under the pointer.
     pub hover: Hsla,
+    /// How far a bar is filled.
+    pub filled: Hsla,
     /// The interface font.
     pub font: SharedString,
     /// Text size.
@@ -42,9 +44,9 @@ impl Look {
             .map(|theme| theme.0.clone())
             .unwrap_or_default();
         let palette = theme.palette;
-        let (strong, button, quiet, menu, hover) = match theme.scheme {
-            Scheme::Dark => (255, 180, 140, 60, 70),
-            Scheme::Light => (0, 60, 80, 230, 220),
+        let (strong, button, quiet, menu, hover, filled) = match theme.scheme {
+            Scheme::Dark => (255, 180, 140, 60, 70, Color::rgb(0, 92, 128)),
+            Scheme::Light => (0, 60, 80, 230, 220, Color::rgb(144, 209, 255)),
         };
         let grey = |level: u8| Self::hsla(Color::rgb(level, level, level));
         Self {
@@ -60,6 +62,7 @@ impl Look {
             accent: Self::hsla(palette.accent),
             menu: grey(menu),
             hover: grey(hover),
+            filled: Self::hsla(filled),
             font: theme.fonts.sans.into(),
             size: theme.fonts.size,
             height,
