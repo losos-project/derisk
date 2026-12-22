@@ -1,5 +1,8 @@
 //! The overview screen: workspace strip, window grid and widget column.
 
+mod grip;
+mod tile;
+
 use std::path::Path;
 
 use mcsapi::Geometry;
@@ -11,6 +14,9 @@ use crate::geom::{centered, inset, rect};
 // Calendar, Battery, Suggestions, Notes, Units). Each is now a widget plugin
 // under plugins/widgets/, so the board is whatever plugins are loaded; see
 // `crate::widgets`.
+
+pub use grip::{Act, Grip};
+pub use tile::{Target, Tile};
 
 /// Regions of the overview.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

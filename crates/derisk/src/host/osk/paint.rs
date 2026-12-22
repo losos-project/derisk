@@ -2,14 +2,12 @@
 
 use derisk::{
     animation::{ease, f},
-    keyboard::Finger,
     motion,
     ui::to_rect,
 };
 use derisk_gpui::osk::OskView;
-use mcsapi_compositor::{
-    egui::{self, Color32, Id, LayerId, Order, Pos2, Rect, Sense, Stroke, UiBuilder, pos2, vec2},
-    smithay_gpui::Button,
+use mcsapi_compositor::egui::{
+    self, Color32, Id, LayerId, Order, Pos2, Rect, Sense, Stroke, UiBuilder, pos2, vec2,
 };
 
 use crate::host::{
@@ -38,12 +36,7 @@ impl Session {
             let down = (whole.height() * (1.0 - risen)).round();
             let rect = whole.translate(vec2(0.0, down));
             self.osk_paint(ctx, rect);
-            let pointer = ui.input(Pointer::of);
-            let finger = Finger {
-                at: pointer.at.map(|at| (at.x, at.y - down)),
-                pressed: pointer.pressed.contains(&Button::Left),
-                released: pointer.released.contains(&Button::Left),
-            };
+            let finger = ui.input(Pointer::of).finger(down);
             let now = ui.input(|input| input.time);
             let osk = &mut self.osk;
             for typed in osk.touch.follow(&mut osk.keyboard, area, finger, now) {

@@ -16,9 +16,8 @@ use std::{cell::RefCell, collections::HashMap, sync::Arc};
 
 use derisk_settings::{BarPosition, Shortcut, Shortcuts};
 use egui::{
-    Align, Align2, Color32, FontId, Id, Key, Layout, Modifiers, Order, Painter, Pos2, Rect,
-    RichText, Sense, Stroke, StrokeKind, TextureHandle, TextureId, TextureOptions, Ui, UiBuilder,
-    accesskit::Role, epaint::RectShape, pos2, vec2,
+    Align, Align2, Color32, FontId, Id, Layout, Order, Painter, Pos2, Rect, RichText, Sense,
+    Stroke, StrokeKind, TextureHandle, TextureOptions, Ui, UiBuilder, accesskit::Role, pos2, vec2,
 };
 use mcsapi::{Geometry, WindowId};
 use mcsapi_components::Tokens;
@@ -26,17 +25,15 @@ use mcsapi_ui::{Theme, egui};
 
 use crate::{
     action::Action,
-    animation::{DOT, MotionClock, StartupAnimation, StartupFrame, arc, ease, f, stagger},
+    animation::{DOT, MotionClock, StartupAnimation, StartupFrame, arc, ease, f},
     apps::AppLook,
     conversation::Source,
     decorations::Button,
     effects::{BlurArea, Look},
-    geom::inset,
     icons,
-    keyboard::Output as OskOutput,
     menu::{Menu, MenuEntry},
     motion,
-    overview::{Battery, OverviewLayout, fit, grid, miniature, row},
+    overview::Battery,
     prompt::Prompt,
     shell::{DropTarget, Shell, WindowPlacement},
     tutorial::Target,
@@ -228,16 +225,6 @@ fn card<R>(ui: &mut Ui, theme: &Theme, add: impl FnOnce(&mut Ui) -> R) -> R {
         .inner
 }
 
-/// What every window on screen shows, for the overview's cards to draw
-/// instead of an icon. The compositor host hands it over each frame the
-/// overview is open (mcsapi-compositor's `WindowPictures`).
-pub struct WindowPictures {
-    /// The screen with its windows drawn and nothing over them.
-    pub texture: TextureId,
-    /// Where an area of the screen (logical) lies in the texture.
-    pub uv: Box<dyn Fn(Rect) -> Rect>,
-}
-
 /// Persistent UI state for the shell chrome.
 pub struct ShellUi {
     /// Shared colors (from mcsapi).
@@ -247,36 +234,17 @@ pub struct ShellUi {
     pub tokens: Tokens,
     /// The startup animation.
     pub startup: StartupAnimation,
-    overview_open: bool,
-    /// When the overview last opened (ms on [`motion::now`]'s clock).
-    overview_since: f64,
-    /// The window card pressed in the overview, and since when.
-    pressed: Option<(WindowId, f64)>,
-    /// A window picked in the overview and the card it was picked from,
-    /// for the host to grow the window out of ([`ShellUi::take_picked`]).
-    picked: Option<(WindowId, Rect)>,
-    /// That card, fading off the growing window, and since when.
-    grown: Option<(WindowId, Rect, f64)>,
-    /// How many widgets the overview has; set by the host, which paints
-    /// them.
-    pub widget_cards: usize,
-    /// When each rises.
-    widget_rises: Vec<f64>,
     /// The screen shutting into a line before the session ends: asked
     /// for, and since when (ms on [`motion::now`]'s clock).
     shutting: Option<Option<f64>>,
     /// Whether it has shut.
     shut: bool,
-    /// What the windows show, while the host provides it.
-    pub window_pictures: Option<WindowPictures>,
     /// The shortcuts as bound, for the list Super+/ shows; set by the host.
     pub shortcuts: Shortcuts,
     /// How many times as fast as the film the chrome moves, set by the host
     /// from how used to the desktop the person is
     /// ([`derisk_settings::familiarity`]).
     pub motion_speed: f32,
-    /// Window being dragged in the overview, toward a workspace.
-    overview_drag: Option<WindowId>,
     tray: Option<(u64, Vec<TextureHandle>)>,
     /// The command palette.
     pub palette: Prompt,
@@ -288,8 +256,6 @@ pub struct ShellUi {
     startup_ms: u32,
     look: Look,
     blurs: Vec<BlurArea>,
-    /// Keyboard output for the chrome's own text fields, fed in next frame.
-    chrome_input: Vec<egui::Event>,
     /// How far an auto-hidden top bar is revealed, 0 (hidden) to 1.
     bar_shown: f32,
     /// Where the top bar took the pointer in the last frame; `None` while it
@@ -331,21 +297,7 @@ pub struct ShellUi {
 /// the shell draws them on a HiDPI screen.
 const ICON_PX: u32 = 64;
 
-/// A key press as a hardware keyboard would send it.
-fn key_event(key: Key) -> egui::Event {
-    egui::Event::Key {
-        key,
-        physical_key: None,
-        pressed: true,
-        repeat: false,
-        modifiers: Modifiers::NONE,
-    }
-}
-
 impl ShellUi {
-    /// How far below its place a part of the overview starts rising in.
-    pub const RISE: f32 = 40.0;
-
     /// Creates UI state; `reduced_motion` shortens the startup animation, as
     /// do the reduce motion setting and low power mode.
     pub fn new(shell: &Shell, reduced_motion: bool) -> Self {
@@ -356,19 +308,10 @@ impl ShellUi {
                 reduced_motion,
                 bar_height: shell.profile().top_bar as f32,
             },
-            overview_open: false,
-            overview_since: 0.0,
-            pressed: None,
-            picked: None,
-            grown: None,
-            widget_cards: 0,
-            widget_rises: Vec::new(),
             shutting: None,
             shut: false,
-            window_pictures: None,
             shortcuts: Shortcuts::default(),
             motion_speed: 1.0,
-            overview_drag: None,
             tray: None,
             palette: Prompt::default(),
             reply: None,
@@ -377,7 +320,6 @@ impl ShellUi {
             startup_ms: 0,
             look: shell.look(),
             blurs: Vec::new(),
-            chrome_input: Vec::new(),
             bar_shown: 1.0,
             bar_rect: None,
             title_drags: Vec::new(),
@@ -402,64 +344,6 @@ impl ShellUi {
         }
     }
 
-    /// The window picked in the overview since the last call, and the card
-    /// it was picked from: the host draws the window growing out of that
-    /// card into its frame (54 frames, the film's camera curve).
-    pub fn take_picked(&mut self) -> Option<(WindowId, Rect)> {
-        self.picked.take()
-    }
-
-    /// After a window is picked in the overview, the rest of the overview
-    /// fades back (40 frames, expo-out) and the picked card fades off the
-    /// window growing under it (from 2 to 18 frames), as the film's card
-    /// grows into the phone.
-    fn grow(&mut self, ui: &Ui, shell: &Shell) {
-        let Some((window, card, at)) = self.grown else {
-            return;
-        };
-        let ctx = ui.ctx();
-        let back = motion::since(ctx, at, f(40), ease::OUT);
-        let Some(p) = shell.placements().into_iter().find(|p| p.window == window) else {
-            self.grown = None;
-            return;
-        };
-        if back >= 1.0 {
-            self.grown = None;
-            return;
-        }
-        let grown = motion::since(ctx, at, f(54), ease::CAM);
-        let r = motion::lerp_rect(card, to_rect(p.frame), grown);
-        let painter = ctx.layer_painter(egui::LayerId::new(
-            Order::Background,
-            Id::new("derisk-overview-grow"),
-        ));
-        // What is left of the overview's backdrop, around the window.
-        let dim = self
-            .theme
-            .background
-            .gamma_multiply(self.look.overview * (1.0 - back));
-        let screen = to_rect(shell.work_area());
-        for side in [
-            Rect::from_min_max(screen.min, pos2(screen.max.x, r.top())),
-            Rect::from_min_max(pos2(screen.min.x, r.bottom()), screen.max),
-            Rect::from_min_max(pos2(screen.min.x, r.top()), pos2(r.left(), r.bottom())),
-            Rect::from_min_max(pos2(r.right(), r.top()), pos2(screen.max.x, r.bottom())),
-        ] {
-            if side.is_positive() {
-                painter.rect_filled(side, 0, dim);
-            }
-        }
-        let card_out = motion::since(ctx, at + f64::from(f(2)), f(16), ease::SMOOTH);
-        if card_out < 1.0 {
-            let mut painter = painter.clone();
-            painter.multiply_opacity(1.0 - card_out);
-            painter.rect_filled(r, 12, self.theme.surface);
-            let (app, title) = shell.window_label(window).unwrap_or_default();
-            let look = shell.apps.look(app);
-            self.paint_window_card(&painter, r, &look, title);
-        }
-    }
-
     /// Whether the shell animates: not when reduced motion was asked for,
     /// nor when the Look setting (or low power mode) turns animation off.
     pub fn animates(&self, shell: &Shell) -> bool {
@@ -469,101 +353,6 @@ impl ShellUi {
     /// Paints an app's icon into `r`; see [`paint_app_icon`].
     fn paint_app_icon(&self, painter: &Painter, r: Rect, look: &AppLook) {
         paint_app_icon(&self.icons, &self.theme, painter, r, look);
-    }
-
-    /// Paints an app icon and `text` on one line, the pair centered on
-    /// `center` and elided to `width`.
-    #[allow(clippy::too_many_arguments)]
-    fn paint_icon_label(
-        &self,
-        painter: &Painter,
-        center: Pos2,
-        width: f32,
-        look: &AppLook,
-        text: &str,
-        size: f32,
-        color: Color32,
-    ) {
-        let icon = (size * 1.3).round();
-        let gap = (size * 0.45).round();
-        let galley = painter.layout_no_wrap(
-            elide(text, width - icon - gap, size),
-            FontId::proportional(size),
-            color,
-        );
-        let left = center.x - (icon + gap + galley.size().x) / 2.0;
-        self.paint_app_icon(
-            painter,
-            Rect::from_min_size(pos2(left, center.y - icon / 2.0), vec2(icon, icon)),
-            look,
-        );
-        painter.galley(
-            pos2(left + icon + gap, center.y - galley.size().y / 2.0),
-            galley,
-            color,
-        );
-    }
-
-    /// A window card's label (overview, Snap Assist): the app icon, the app
-    /// name under it, and the window title under that when there is one.
-    fn paint_window_card(&self, painter: &Painter, r: Rect, look: &AppLook, title: &str) {
-        let icon = (r.height() * 0.3).clamp(16.0, 48.0);
-        let name = (icon * 0.4).clamp(12.0, 18.0);
-        let top = r.center().y - (icon + 6.0 + name + 4.0 + name * 0.75) / 2.0;
-        self.paint_app_icon(
-            painter,
-            Rect::from_center_size(pos2(r.center().x, top + icon / 2.0), vec2(icon, icon)),
-            look,
-        );
-        let name_y = top + icon + 6.0 + name / 2.0;
-        painter.text(
-            pos2(r.center().x, name_y),
-            Align2::CENTER_CENTER,
-            elide(&look.name, r.width() - 16.0, name),
-            FontId::proportional(name),
-            self.theme.foreground,
-        );
-        // The title only adds something when it is not just the name again.
-        if !title.is_empty() && !title.eq_ignore_ascii_case(&look.name) {
-            painter.text(
-                pos2(r.center().x, name_y + name / 2.0 + 4.0 + name * 0.375),
-                Align2::CENTER_CENTER,
-                elide(title, r.width() - 16.0, name * 0.75),
-                FontId::proportional(name * 0.75),
-                dim(&self.theme),
-            );
-        }
-    }
-
-    /// A window picture's label: the app icon and name on a pill over the
-    /// picture's lower edge, where it reads on any content.
-    fn paint_picture_label(&self, painter: &Painter, r: Rect, look: &AppLook) {
-        let size = 13.0;
-        let height = 28.0;
-        let width = (r.width() - 16.0).min(220.0);
-        let pill = Rect::from_center_size(
-            pos2(r.center().x, r.bottom() - 8.0 - height / 2.0),
-            vec2(width, height),
-        );
-        painter.rect_filled(pill, height / 2.0, self.theme.surface.gamma_multiply(0.92));
-        self.paint_icon_label(
-            painter,
-            pill.center(),
-            width - 16.0,
-            look,
-            &look.name,
-            size,
-            self.theme.foreground,
-        );
-    }
-
-    /// Types what the on-screen keyboard did into the overview, next frame.
-    pub fn type_in_overview(&mut self, typed: OskOutput) {
-        self.chrome_input.push(match typed {
-            OskOutput::Text(text) => egui::Event::Text(text),
-            OskOutput::Backspace => key_event(Key::Backspace),
-            OskOutput::Enter => key_event(Key::Enter),
-        });
     }
 
     /// Where the top bar was drawn by the last [`ShellUi::show`]; `None`
@@ -611,7 +400,7 @@ impl ShellUi {
     /// Records a panel filled with the background at `opacity` so the
     /// compositor blurs behind it. Nothing shows through an opaque or
     /// invisible panel, so those aren't blurred.
-    fn frost(&mut self, area: Rect, corner_radius: u8, opacity: f32) {
+    pub fn frost(&mut self, area: Rect, corner_radius: u8, opacity: f32) {
         let opacity = opacity * f32::from(self.theme.background.a()) / 255.0;
         if self.look.blur == 0 || opacity <= 0.0 || opacity >= 1.0 {
             return;
@@ -796,45 +585,34 @@ impl ShellUi {
         .circle_filled(pos2(x, y), DOT / 2.0, self.theme.accent);
     }
 
+    /// Starts a frame: takes the look and the theme in, and forgets the last
+    /// frame's blurs. Before anything of the chrome is painted.
+    pub fn begin(&mut self, ctx: &egui::Context, shell: &Shell) {
+        self.look = shell.look();
+        self.blurs.clear();
+        // mcsapi's components, and the edges of the windows GPUI draws, read
+        // their colours from the context.
+        self.tokens.install(ctx);
+        self.startup.reduced_motion = self.reduced_motion || !self.look.animate;
+        motion::set_enabled(ctx, !self.startup.reduced_motion);
+        motion::set_speed(ctx, self.motion_speed);
+    }
+
     /// Shows the chrome above client surfaces and returns requested actions.
     ///
     /// `elapsed_ms` is time since the session started (drives the startup
     /// animation). Pass the root `Ui` from `Context::run_ui`.
     pub fn show(&mut self, ui: &mut Ui, shell: &Shell, elapsed_ms: u32) -> Vec<Action> {
         let mut actions = Vec::new();
-        self.look = shell.look();
-        self.blurs.clear();
-        // mcsapi's components, and the edges of the windows GPUI draws, read
-        // their colours from the context.
-        self.tokens.install(ui.ctx());
-        self.startup.reduced_motion = self.reduced_motion || !self.look.animate;
-        motion::set_enabled(ui.ctx(), !self.startup.reduced_motion);
-        motion::set_speed(ui.ctx(), self.motion_speed);
         self.startup_clock.set_speed(self.motion_speed);
         self.startup_ms = self.startup_clock.at(f64::from(elapsed_ms)) as u32;
         let frame = self.startup_frame(self.startup_ms);
-        // What the on-screen keyboard typed last frame reaches the chrome's
-        // text fields as if typed on a hardware keyboard.
-        if !self.chrome_input.is_empty() {
-            let events = std::mem::take(&mut self.chrome_input);
-            ui.ctx().input_mut(|i| i.events.extend(events));
-        }
         self.palette.follow(shell);
         self.relay(ui, shell);
         if !shell.overview_visible() {
             self.focus_ring(ui, shell);
         }
         self.drag_preview(ui, shell);
-        self.snap_assist(ui, shell, &mut actions);
-        if shell.overview_visible() {
-            self.overview(ui, shell, &mut actions);
-        }
-        self.overview_open = shell.overview_visible();
-        if !self.overview_open {
-            self.overview_drag = None;
-            self.pressed = None;
-            self.grow(ui, shell);
-        }
         self.top_bar(ui, shell, frame, &mut actions);
         if !frame.done {
             let painter = ui.ctx().layer_painter(egui::LayerId::new(
@@ -947,46 +725,6 @@ impl ShellUi {
             Stroke::new(2.0, self.theme.accent),
             StrokeKind::Inside,
         );
-    }
-
-    fn snap_assist(&mut self, ui: &mut Ui, shell: &Shell, actions: &mut Vec<Action>) {
-        let Some(assist) = shell.snap_assist() else {
-            return;
-        };
-        self.frost(to_rect(assist.frame), 12, self.look.snap_assist);
-        ui.painter().rect_filled(
-            to_rect(assist.frame),
-            12,
-            self.theme.background.gamma_multiply(self.look.snap_assist),
-        );
-        let cells = grid(assist.candidates.len(), assist.frame, 16);
-        for (window, cell) in assist.candidates.iter().zip(cells) {
-            let r = to_rect(inset(cell, 8));
-            let response = ui.interact(r, Id::new(("derisk-assist", window.get())), Sense::click());
-            let (app, title) = shell.window_label(*window).unwrap_or_default();
-            name(
-                ui,
-                &response,
-                Role::Button,
-                format!("Snap {}", if title.is_empty() { app } else { title }),
-            );
-            let stroke = if response.hovered() {
-                self.theme.accent
-            } else {
-                self.theme.border
-            };
-            ui.painter().rect_filled(r, 10, self.theme.surface);
-            ui.painter()
-                .rect_stroke(r, 10, Stroke::new(1.5, stroke), StrokeKind::Inside);
-            let (app, title) = shell.window_label(*window).unwrap_or_default();
-            self.paint_window_card(ui.painter(), r, &shell.apps.look(app), title);
-            if response.clicked() {
-                actions.push(Action::Snap {
-                    window: Some(window.get()),
-                    zone: assist.zone,
-                });
-            }
-        }
     }
 
     fn top_bar(
@@ -1509,376 +1247,6 @@ impl ShellUi {
         }
     }
 
-    fn overview(&mut self, ui: &mut Ui, shell: &Shell, actions: &mut Vec<Action>) {
-        // Typing on the overview (outside the notes) asks or searches in the
-        // palette, which is where the assistant lives.
-        if !shell.palette_visible() && ui.ctx().memory(|m| m.focused().is_none()) {
-            let typed: String = ui.input(|i| {
-                i.events
-                    .iter()
-                    .filter_map(|e| match e {
-                        egui::Event::Text(t) => Some(t.as_str()),
-                        _ => None,
-                    })
-                    .collect()
-            });
-            if !typed.trim().is_empty() {
-                self.palette.preset = Some(typed);
-                actions.push(Action::Palette {
-                    visible: Some(true),
-                });
-            }
-        }
-        // It comes in as the film's does: the backdrop fades up while the
-        // search button's outline folds onto the current workspace (30
-        // frames), and everything else rises in around it, one after
-        // another (30 frames each, starting 4 to 28 frames in).
-        let ctx = ui.ctx().clone();
-        let now = motion::now(&ctx);
-        if !self.overview_open {
-            self.overview_since = now;
-        }
-        let since = self.overview_since;
-        let backdrop = motion::since(&ctx, since, f(30), ease::SMOOTH);
-        let area = shell.work_area();
-        self.frost(to_rect(area), 0, self.look.overview * backdrop);
-        ui.painter().rect_filled(
-            to_rect(area),
-            0,
-            self.theme
-                .background
-                .gamma_multiply(self.look.overview * backdrop),
-        );
-        let layout = OverviewLayout::new(area);
-
-        // Workspace strip, Mission Control style: one cell per open workspace,
-        // then a "+" slot that opens a new one. Windows dragged from the grid
-        // drop onto either.
-        let open = shell.workspaces();
-        let active = shell.active_workspace();
-        let slots = open.len() + usize::from(shell.can_add_workspace());
-        let cells = row(slots, layout.workspaces, 10);
-        let pointer = ui.input(|i| i.pointer.latest_pos());
-        self.overview_drag = self
-            .overview_drag
-            .filter(|w| shell.workspace_of(*w) == Some(open[active as usize - 1]));
-        let dragging = self.overview_drag;
-        let drop_on = pointer.and_then(|p| cells.iter().position(|c| to_rect(*c).contains(p)));
-        let windows = shell.windows_on(open[active as usize - 1]);
-        let risers = slots - 1 + windows.len() + self.widget_cards;
-        let mut riser = 0;
-        let mut rise = || {
-            let at = since + f64::from(f(4) + stagger(riser, risers, f(24)));
-            riser += 1;
-            (at, motion::since(&ctx, at, f(30), ease::OUT))
-        };
-        for (i, cell) in cells.iter().enumerate() {
-            let n = i as u64 + 1;
-            let mut painter = ui.painter().clone();
-            let mut r = to_rect(*cell);
-            if n == active {
-                // Its contents come up under the outline.
-                painter.multiply_opacity(motion::since(
-                    &ctx,
-                    since + f64::from(f(12)),
-                    f(18),
-                    ease::SMOOTH,
-                ));
-            } else {
-                let (_, p) = rise();
-                r = r.translate(vec2(0.0, Self::RISE * (1.0 - p)));
-                painter.multiply_opacity(p);
-            }
-            let response = ui.interact(r, Id::new(("derisk-ws", n)), Sense::click());
-            name(
-                ui,
-                &response,
-                Role::Button,
-                if i < open.len() {
-                    format!("Workspace {n}")
-                } else {
-                    "New workspace".to_owned()
-                },
-            );
-            let hot = if dragging.is_some() {
-                drop_on == Some(i)
-            } else {
-                response.hovered()
-            };
-            let Some(&ws) = open.get(i) else {
-                // The "+" slot.
-                painter.rect_filled(
-                    r,
-                    10,
-                    if hot {
-                        self.theme.surface
-                    } else {
-                        self.theme.background
-                    },
-                );
-                painter.rect_stroke(
-                    r,
-                    10,
-                    Stroke::new(
-                        if hot { 2.0 } else { 1.0 },
-                        if hot {
-                            self.theme.accent
-                        } else {
-                            self.theme.border
-                        },
-                    ),
-                    StrokeKind::Inside,
-                );
-                let plus = if hot {
-                    self.theme.accent
-                } else {
-                    self.theme.foreground
-                };
-                icons::paint(
-                    &painter,
-                    Rect::from_center_size(r.center(), vec2(20.0, 20.0)),
-                    "list-add",
-                    plus,
-                );
-                if response.on_hover_text("New workspace").clicked() {
-                    actions.push(Action::SwitchWorkspace { workspace: n });
-                }
-                continue;
-            };
-            painter.rect_filled(r, 10, self.theme.surface);
-            if n == active {
-                // The outline the top bar's search button folds into.
-                let g = motion::since(&ctx, since, f(30), ease::OUT);
-                let (from, radius) = self
-                    .search_rect
-                    .map_or((r, 10.0), |s| (s, s.height() / 2.0));
-                ui.painter().rect_stroke(
-                    motion::lerp_rect(from, r, g),
-                    radius + (10.0 - radius) * g,
-                    Stroke::new(2.0 * (5.0 / 3.5 + (1.0 - 5.0 / 3.5) * g), self.theme.accent),
-                    StrokeKind::Inside,
-                );
-            } else {
-                painter.rect_stroke(
-                    r,
-                    10,
-                    Stroke::new(
-                        if hot { 2.0 } else { 1.0 },
-                        if hot {
-                            self.theme.accent
-                        } else {
-                            self.theme.border
-                        },
-                    ),
-                    StrokeKind::Inside,
-                );
-            }
-            // The workspace in miniature: each window where it really is,
-            // with its app's icon, so a workspace reads as what is open on
-            // it and how it is arranged.
-            let screen = fit(area, inset(*cell, 8));
-            for p in shell.placements_on(ws) {
-                let m = to_rect(miniature(p.frame, area, screen));
-                painter.rect_filled(m, 3, self.theme.border.gamma_multiply(0.35));
-                painter.rect_stroke(
-                    m,
-                    3,
-                    Stroke::new(1.0, self.theme.border),
-                    StrokeKind::Inside,
-                );
-                let (app, _) = shell.window_label(p.window).unwrap_or_default();
-                let side = (m.height().min(m.width()) * 0.5).min(28.0);
-                if side >= 10.0 {
-                    let look = shell.apps.look(app);
-                    self.paint_app_icon(
-                        &painter,
-                        Rect::from_center_size(m.center(), vec2(side, side)),
-                        &look,
-                    );
-                }
-            }
-            // The workspace's number, in a corner clear of the windows.
-            let badge = Rect::from_min_size(r.left_top() + vec2(6.0, 6.0), vec2(20.0, 20.0));
-            painter.rect_filled(badge, 6, self.theme.background);
-            painter.text(
-                badge.center(),
-                Align2::CENTER_CENTER,
-                format!("{n}"),
-                FontId::proportional(13.0),
-                self.theme.foreground,
-            );
-            if response.clicked() {
-                actions.push(Action::SwitchWorkspace { workspace: n });
-            }
-        }
-
-        // Window grid (exposé), including minimized windows. Drag a window
-        // onto a workspace to move it there.
-        let placements = shell.placements();
-        let mut ghost = None;
-        for (w, cell) in windows.iter().zip(grid(windows.len(), layout.windows, 24)) {
-            let frame = placements
-                .iter()
-                .find(|p| p.window == *w)
-                .map_or(cell, |p| p.frame);
-            let (_, risen) = rise();
-            let mut painter = ui.painter().clone();
-            painter.multiply_opacity(risen);
-            let placed = to_rect(fit(frame, cell));
-            let r = placed.translate(vec2(0.0, Self::RISE * (1.0 - risen)));
-            let response =
-                ui.interact(r, Id::new(("derisk-win", w.get())), Sense::click_and_drag());
-            // Pressed, the card dips to 97.5% and back (12 frames).
-            if response.is_pointer_button_down_on() && self.pressed.is_none_or(|(p, _)| p != *w) {
-                self.pressed = Some((*w, now));
-            }
-            let dip = self.pressed.filter(|(p, _)| p == w).map_or(0.0, |(_, at)| {
-                let t = (now - at) as f32 / f(6);
-                if t < 2.0 {
-                    ctx.request_repaint();
-                }
-                (1.0 - (t - 1.0).abs()).max(0.0)
-            });
-            let r = if motion::enabled(&ctx) {
-                Rect::from_center_size(r.center(), r.size() * (1.0 - 0.025 * dip))
-            } else {
-                r
-            };
-            let (app, title) = shell.window_label(*w).unwrap_or_default();
-            name(
-                ui,
-                &response,
-                Role::Button,
-                if title.is_empty() { app } else { title },
-            );
-            if response.drag_started_by(egui::PointerButton::Primary) {
-                self.overview_drag = Some(*w);
-            }
-            let lifted = self.overview_drag == Some(*w);
-            if lifted {
-                ghost = Some((*w, r.size()));
-            }
-            let minimized = shell.is_minimized(*w);
-            let hovered = response.hovered() && dragging.is_none();
-            // The window as it is, when nothing on screen covers it (it
-            // would show in the window's place) and it isn't minimized.
-            let picture = self
-                .window_pictures
-                .as_ref()
-                .filter(|_| !minimized)
-                .and_then(|pictures| {
-                    let at = placements.iter().position(|p| p.window == *w)?;
-                    let frame = to_rect(placements[at].frame);
-                    let covered = placements[at + 1..]
-                        .iter()
-                        .any(|p| to_rect(p.frame).intersects(frame));
-                    (!covered).then(|| (pictures.texture, (pictures.uv)(frame)))
-                });
-            let fill = match (picture, minimized) {
-                (Some(_), _) => Color32::WHITE,
-                (None, true) => self.theme.background,
-                (None, false) => self.theme.surface,
-            };
-            let fill = if lifted {
-                fill.gamma_multiply(0.4)
-            } else {
-                fill
-            };
-            let card = RectShape::filled(r, 12, fill);
-            painter.add(match picture {
-                Some((texture, uv)) => card.with_texture(texture, uv),
-                None => card,
-            });
-            painter.rect_stroke(
-                r,
-                12,
-                Stroke::new(
-                    if hovered { 2.0 } else { 1.0 },
-                    if hovered {
-                        self.theme.accent
-                    } else {
-                        self.theme.border
-                    },
-                ),
-                StrokeKind::Inside,
-            );
-            let (app, title) = shell.window_label(*w).unwrap_or_default();
-            let look = shell.apps.look(app);
-            if picture.is_some() {
-                self.paint_picture_label(&painter, r, &look);
-            } else {
-                self.paint_window_card(&painter, r, &look, title);
-            }
-            if response.clicked() {
-                // It grows into the window (see `grow`).
-                if !minimized {
-                    self.picked = Some((*w, placed));
-                    self.grown = Some((*w, placed, now));
-                }
-                actions.push(if minimized {
-                    Action::Restore { window: w.get() }
-                } else {
-                    Action::Focus { window: w.get() }
-                });
-                actions.push(Action::Overview {
-                    visible: Some(false),
-                });
-            }
-        }
-
-        // The lifted window follows the pointer, shrinking like a thumbnail.
-        if let (Some((w, size)), Some(p)) = (ghost, pointer) {
-            let scale = (180.0 / size.x.max(1.0)).min(1.0);
-            let r = Rect::from_center_size(p, size * scale);
-            let painter = ui.ctx().layer_painter(egui::LayerId::new(
-                Order::Foreground,
-                Id::new("derisk-overview-drag"),
-            ));
-            painter.rect_filled(r, 8, self.theme.surface.gamma_multiply(0.9));
-            painter.rect_stroke(
-                r,
-                8,
-                Stroke::new(2.0, self.theme.accent),
-                StrokeKind::Inside,
-            );
-            let (app, _) = shell.window_label(w).unwrap_or_default();
-            let look = shell.apps.look(app);
-            self.paint_icon_label(
-                &painter,
-                r.center(),
-                r.width() - 12.0,
-                &look,
-                &look.name,
-                14.0,
-                self.theme.foreground,
-            );
-        }
-        if let Some(w) = self.overview_drag
-            && ui.input(|i| i.pointer.primary_released())
-        {
-            self.overview_drag = None;
-            if let Some(i) = drop_on {
-                let n = i as u64 + 1;
-                if n != active {
-                    actions.push(Action::MoveToWorkspace {
-                        window: Some(w.get()),
-                        workspace: n,
-                    });
-                }
-            }
-        }
-
-        // The host paints the widgets, which rise last.
-        let rises = (0..self.widget_cards).map(|_| rise().0);
-        self.widget_rises = rises.collect();
-    }
-
-    /// When the overview was opened, and when each widget on it rises, on
-    /// [`motion::now`]'s clock.
-    pub fn widget_rises(&self) -> (f64, Vec<f64>) {
-        (self.overview_since, self.widget_rises.clone())
-    }
-
     /// The command palette: a search box over [`palette::entries`] with the
     /// assistant as fallback, and the agent conversation (chat view).
     /// Notes where the notification cards are.
@@ -2009,14 +1377,6 @@ fn ringed(shell: &Shell) -> Option<WindowPlacement> {
         .into_iter()
         .find(|p| p.focused)
         .filter(|p| p.frame != shell.work_area())
-}
-
-/// Secondary text: the foreground toward the surface, as mcsapi's
-/// `muted_foreground` is. The border colour is for lines; drawn as text
-/// it all but vanished, #212c36 on the dark theme's #1e2832 surface, so
-/// the palette's descriptions and hints could not be read.
-fn dim(theme: &Theme) -> Color32 {
-    theme.foreground.lerp_to_gamma(theme.surface, 0.2)
 }
 
 fn menu_button(ui: &mut Ui, menu: &Menu, window: Option<u64>, actions: &mut Vec<Action>) {

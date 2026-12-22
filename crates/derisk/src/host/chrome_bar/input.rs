@@ -1,5 +1,6 @@
 //! Which window of the GPUI bar the pointer is for.
 
+use derisk::keyboard::Finger;
 use mcsapi_compositor::{
     egui::{self, Pos2, Rect},
     smithay_gpui::{Button, Input, WindowId},
@@ -18,6 +19,8 @@ pub(in crate::host) struct Placed {
 #[derive(Debug, Default)]
 pub(in crate::host) struct Pointer {
     pub(in crate::host) at: Option<Pos2>,
+    /// Where the left button went down, which a fast pointer has left.
+    pub(in crate::host) down: Option<Pos2>,
     pub(in crate::host) pressed: Vec<Button>,
     pub(in crate::host) released: Vec<Button>,
     pub(in crate::host) scroll: (f32, f32),
@@ -38,11 +41,31 @@ impl Pointer {
                 .map(|(_, button)| *button)
                 .collect()
         };
+        let down = input.events.iter().rev().find_map(|event| match event {
+            egui::Event::PointerButton {
+                pos,
+                button: egui::PointerButton::Primary,
+                pressed: true,
+                ..
+            } => Some(*pos),
+            _ => None,
+        });
         Self {
             at: input.pointer.latest_pos(),
+            down,
             pressed: taken(egui::PointerState::button_pressed),
             released: taken(egui::PointerState::button_released),
             scroll: (input.smooth_scroll_delta.x, input.smooth_scroll_delta.y),
+        }
+    }
+
+    /// It as a finger on something that is `down` pixels lower than usual.
+    pub(in crate::host) fn finger(&self, down: f32) -> Finger {
+        let place = |at: Pos2| (at.x, at.y - down);
+        Finger {
+            at: self.at.map(place),
+            pressed: self.down.map(place),
+            released: self.released.contains(&Button::Left),
         }
     }
 }

@@ -20,8 +20,8 @@ pub enum Target {
 pub struct Finger {
     /// Where it is.
     pub at: Option<(f32, f32)>,
-    /// Whether it went down.
-    pub pressed: bool,
+    /// Where it went down, if it did. It may have moved on since.
+    pub pressed: Option<(f32, f32)>,
     /// Whether it was lifted.
     pub released: bool,
 }
@@ -81,9 +81,9 @@ impl Touch {
         now: f64,
     ) -> Vec<Output> {
         let under = finger.at.and_then(|at| Self::under(keyboard, area, at));
-        if finger.pressed {
+        if let Some(at) = finger.pressed {
             self.lift();
-            self.held = under;
+            self.held = Self::under(keyboard, area, at);
             self.repeated = false;
         }
         self.on = self.held.is_some() && self.held == under;

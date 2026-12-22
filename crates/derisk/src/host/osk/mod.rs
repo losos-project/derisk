@@ -5,6 +5,7 @@ mod board;
 mod paint;
 
 use derisk::{
+    action::Action,
     desktop::DesktopEntry,
     keyboard::{Keyboard, Output, Predictor, Touch},
 };
@@ -62,8 +63,14 @@ impl Session {
             return;
         }
         if self.shell.overview_visible() {
-            self.redraw = true;
-            return self.ui.type_in_overview(typed);
+            if !matches!(&typed, Output::Text(text) if !text.trim().is_empty()) {
+                return;
+            }
+            // As on a hardware keyboard, what is typed there is searched for.
+            let visible = Some(true);
+            self.dispatch(vec![Action::Palette { visible }]);
+            self.palette_typed(&typed);
+            return;
         }
         let key = |sym| Input::Key {
             sym,

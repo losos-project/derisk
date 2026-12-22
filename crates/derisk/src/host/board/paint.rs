@@ -4,7 +4,7 @@ use derisk::{
     animation::{ease, f},
     motion,
     overview::OverviewLayout,
-    ui::{ShellUi, to_rect},
+    ui::to_rect,
 };
 use derisk_gpui::{overlay::Slot, widgets::WidgetsView};
 use mcsapi_compositor::{
@@ -20,6 +20,7 @@ use crate::host::{
     Session,
     chrome_bar::input::{Placed, Pointer},
     overlay::pasted,
+    stage::Cascade,
 };
 
 impl Layer {
@@ -73,15 +74,16 @@ impl Session {
     /// Shows the cards while the overview is open. Called with the chrome,
     /// every frame.
     pub(in crate::host) fn widgets_chrome(&mut self, ui: &egui::Ui) {
-        if !self.shell.overview_visible() {
-            self.ui.widget_cards = 0;
+        let Some(cascade) = self.stage.cascade else {
+            self.stage.widgets = 0;
             return self.board.close();
-        }
+        };
         let ctx = ui.ctx();
         let column = to_rect(OverviewLayout::new(self.shell.work_area()).widgets);
-        self.ui.widget_cards = self.board.refresh(&self.shell);
-        let (since, rises) = self.ui.widget_rises();
-        let after = |at: &f64| (at - since) as f32;
+        self.stage.widgets = self.board.refresh(&self.shell);
+        let rises = (0..self.stage.widgets).map(|index| cascade.widget(index));
+        let rises: Vec<f64> = rises.collect();
+        let after = |at: &f64| (at - cascade.since) as f32;
         let after: Vec<f32> = rises.iter().map(after).collect();
         let (size, pace) = ((column.width(), column.height()), self.pace());
         self.board
@@ -100,7 +102,7 @@ impl Session {
                 let risen = motion::since(ctx, *at, f(30), ease::OUT);
                 let mut painter = ui.painter().clone();
                 painter.multiply_opacity(risen);
-                let rising = (ShellUi::RISE * (1.0 - risen)).round();
+                let rising = (Cascade::RISE * (1.0 - risen)).round();
                 let line = self.ui.theme.border;
                 Layer::card(&painter, column, &picture, slot, rising, line);
             }

@@ -61,7 +61,7 @@ use derisk::{
     systemd::{self, SessionOp},
     time::Clock,
     tutorial,
-    ui::{ShellUi, TitleDragPhase, WindowPictures},
+    ui::{ShellUi, TitleDragPhase},
     wallpaper::{self, Visibility, WallpaperPainter},
     widgets,
     window_motion::{Shown, WindowMotion},
@@ -102,6 +102,7 @@ mod overlay;
 mod prompt;
 mod sheet;
 mod skydive;
+mod stage;
 
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
@@ -292,6 +293,7 @@ pub struct Session {
     osk: osk::Layer,
     board: board::Layer,
     icons: icons::Icons,
+    stage: stage::Layer,
     skydive: skydive::Layer,
     /// The output's size, and the strips runtime panels cover in it.
     output: (i32, i32),
@@ -600,6 +602,7 @@ impl Session {
             osk,
             board: board::Layer::default(),
             icons: icons::Icons::default(),
+            stage: stage::Layer::default(),
             skydive: skydive::Layer::default(),
             output: (w, h),
             reserved: Reserved::default(),
@@ -2166,14 +2169,20 @@ impl compositor::Shell for Session {
             }
             return self.palette_key(key);
         }
+        let overview = self.shell.overview_visible();
+        if overview && (self.widgets_key(key) || self.stage_key(key)) {
+            return KeyRoute::Consume;
+        }
         // With no window to type into, the search button has the focus (the
-        // startup's dot lands there): typing opens the palette with it.
-        if self.shell.focused().is_none()
-            && !self.shell.overview_visible()
+        // startup's dot lands there): typing opens the palette with it. The
+        // overview is the same, since the assistant lives in the palette.
+        if (overview || self.shell.focused().is_none())
             && key.pressed
             && !key.mods.ctrl
             && !key.mods.alt
-            && key.text.is_some_and(|c| !c.is_control())
+            && key
+                .text
+                .is_some_and(|c| !(c.is_control() || overview && c.is_whitespace()))
         {
             self.dispatch(vec![Action::Palette {
                 visible: Some(true),
@@ -2185,9 +2194,6 @@ impl compositor::Shell for Session {
                 self.dispatch(vec![Action::Overview {
                     visible: Some(false),
                 }]);
-                return KeyRoute::Consume;
-            }
-            if self.widgets_key(key) {
                 return KeyRoute::Consume;
             }
             return KeyRoute::Chrome;
@@ -2272,10 +2278,7 @@ impl compositor::Shell for Session {
     }
 
     fn window_pictures(&mut self, pictures: Option<compositor::WindowPictures>) {
-        self.ui.window_pictures = pictures.map(|p| WindowPictures {
-            texture: p.texture,
-            uv: Box::new(move |area| p.uv(area)),
-        });
+        self.stage.pictures = pictures;
     }
 
     fn chrome(&mut self, ui: &mut egui::Ui, elapsed_ms: u32) {
@@ -2283,6 +2286,8 @@ impl compositor::Shell for Session {
         if self.lock.is_locked() {
             return;
         }
+        self.ui.begin(ui.ctx(), &self.shell);
+        self.stage_chrome(ui);
         let actions = self.ui.show(ui, &self.shell, elapsed_ms);
         self.dispatch(actions);
         self.widgets_chrome(ui);
@@ -2311,18 +2316,6 @@ impl compositor::Shell for Session {
         }
         self.ui.show_privacy_cover(ui, &self.shell);
         self.osk_chrome(ui);
-        // A window picked in the overview grows out of its card. Worked out
-        // again now, so it is never drawn at its frame first.
-        if let Some((window, card)) = self.ui.take_picked() {
-            let card = rect(
-                card.left().round() as i32,
-                card.top().round() as i32,
-                card.width().round() as i32,
-                card.height().round() as i32,
-            );
-            self.window_motion.grow(window, card, self.motion_now());
-            self.move_windows();
-        }
         self.palette_opened();
     }
 

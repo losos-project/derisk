@@ -42,7 +42,7 @@ impl Board {
         self.now += wait;
         let finger = Finger {
             at: Some(at),
-            pressed,
+            pressed: pressed.then_some(at),
             released,
         };
         let (keyboard, area) = (&mut self.keyboard, self.area);

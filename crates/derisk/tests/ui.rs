@@ -2,7 +2,6 @@ use derisk::{
     action::Action,
     animation::StartupFrame,
     geom::rect,
-    overview::{OverviewLayout, fit, grid, row},
     shell::Shell,
     ui::{ShellUi, to_rect},
 };
@@ -28,6 +27,7 @@ fn frame(
     let mut actions = Vec::new();
     let mut out = ctx.run_ui(input, |root| {
         ui.paint_decorations(root.painter(), shell);
+        ui.begin(root.ctx(), shell);
         actions = ui.show(root, shell, ms);
     });
     assert!(!out.shapes.is_empty());
@@ -105,29 +105,6 @@ fn overview_button_in_the_top_bar_toggles_the_overview() {
 }
 
 #[test]
-fn typing_on_the_overview_opens_the_palette() {
-    let size = (1280.0, 800.0);
-    let mut shell = Shell::new(rect(0, 0, 1280, 800), false);
-    shell
-        .apply(Action::Overview {
-            visible: Some(true),
-        })
-        .unwrap();
-    let mut ui = ShellUi::new(&shell, true);
-    let ctx = egui::Context::default();
-    frame(&ctx, &mut ui, &shell, size, vec![], 5000);
-    let typed = vec![egui::Event::Text("o".into())];
-    let actions = frame(&ctx, &mut ui, &shell, size, typed, 5000);
-    let open = Action::Palette {
-        visible: Some(true),
-    };
-    assert_eq!(actions, [open]);
-    shell.run(actions).into_result().unwrap();
-    frame(&ctx, &mut ui, &shell, size, vec![], 5000);
-    assert_eq!(ui.palette.query(), "o");
-}
-
-#[test]
 fn translucent_panels_report_blur_areas_unless_low_power() {
     let mut shell = Shell::new(rect(0, 0, 1920, 1080), false);
     shell.map_window("editor", "notes.md");
@@ -142,7 +119,6 @@ fn translucent_panels_report_blur_areas_unless_low_power() {
     let bar = shell.profile().top_bar;
     let areas: Vec<_> = ui.blur_regions().iter().map(|b| b.area).collect();
     assert!(areas.contains(&rect(0, 0, 1920, bar)), "{areas:?}");
-    assert!(areas.contains(&shell.work_area()), "{areas:?}");
     assert!(ui.blur_regions().iter().all(|b| b.strength > 0));
 
     shell.effects.low_power = LowPower::On;
@@ -170,7 +146,6 @@ fn opaque_panels_are_not_blurred() {
     let bar = shell.profile().top_bar;
     let areas: Vec<_> = ui.blur_regions().iter().map(|b| b.area).collect();
     assert!(!areas.contains(&rect(0, 0, 1920, bar)), "{areas:?}");
-    assert!(areas.contains(&shell.work_area()), "{areas:?}");
 }
 
 #[test]
@@ -183,170 +158,6 @@ fn low_power_skips_the_startup_animation() {
     shell.effects.reduce_motion = true;
     let ui = ShellUi::new(&shell, true);
     assert!(!ui.startup_frame(0).done);
-}
-/// Drags the first exposé window onto workspace strip slot `slot` (0-based).
-fn drag_to_slot(shell: &mut Shell, slot: usize, slots: usize) -> Vec<Action> {
-    drag_to_slot_with(shell, slot, slots, |_| {}, vec![])
-}
-
-/// Like [`drag_to_slot`], but once the drag is under way `mid_drag` changes
-/// the shell and `extra` events are sent with the move onto the slot.
-fn drag_to_slot_with(
-    shell: &mut Shell,
-    slot: usize,
-    slots: usize,
-    mid_drag: impl FnOnce(&mut Shell),
-    extra: Vec<egui::Event>,
-) -> Vec<Action> {
-    let size = (1920.0, 1080.0);
-    let mut ui = ShellUi::new(shell, false);
-    let ctx = egui::Context::default();
-    let layout = OverviewLayout::new(shell.work_area());
-    let active = shell.workspaces()[shell.active_workspace() as usize - 1];
-    let windows = shell.windows_on(active);
-    let cell = grid(windows.len(), layout.windows, 24).next().unwrap();
-    let frame0 = shell
-        .placements()
-        .into_iter()
-        .find(|p| p.window == windows[0])
-        .unwrap()
-        .frame;
-    let from = to_rect(fit(frame0, cell)).center();
-    let to = to_rect(row(slots, layout.workspaces, 10)[slot]).center();
-    let button = |pos, pressed| egui::Event::PointerButton {
-        pos,
-        button: egui::PointerButton::Primary,
-        pressed,
-        modifiers: Default::default(),
-    };
-    let mut steps = [
-        vec![egui::Event::PointerMoved(from)],
-        vec![button(from, true)],
-        vec![egui::Event::PointerMoved(from + egui::vec2(30.0, -30.0))],
-        vec![egui::Event::PointerMoved(to)],
-        vec![button(to, false)],
-    ];
-    steps[3].extend(extra);
-    let mut mid_drag = Some(mid_drag);
-    let mut actions = Vec::new();
-    for (i, events) in steps.into_iter().enumerate() {
-        if i == 3 {
-            (mid_drag.take().expect("runs once"))(shell);
-        }
-        actions.extend(frame(
-            &ctx,
-            &mut ui,
-            shell,
-            size,
-            events,
-            5000 + i as u32 * 16,
-        ));
-    }
-    actions
-}
-
-fn overview_with_two_windows() -> (Shell, u64) {
-    let mut shell = Shell::new(rect(0, 0, 1920, 1080), false);
-    let (a, _) = shell.map_window("editor", "notes.md");
-    shell.map_window("terminal", "sh");
-    shell
-        .apply(Action::Overview {
-            visible: Some(true),
-        })
-        .unwrap();
-    (shell, a.get())
-}
-
-#[test]
-fn dragging_a_window_onto_plus_opens_a_new_workspace() {
-    let (mut shell, a) = overview_with_two_windows();
-    // Strip: workspace 1, then "+".
-    let actions = drag_to_slot(&mut shell, 1, 2);
-    assert_eq!(
-        actions,
-        vec![Action::MoveToWorkspace {
-            window: Some(a),
-            workspace: 2
-        }]
-    );
-    shell.run(actions).into_result().unwrap();
-    assert_eq!(shell.workspaces().len(), 2);
-    assert!(shell.overview_visible());
-}
-
-#[test]
-fn dragging_a_window_onto_a_workspace_moves_it_there() {
-    let (mut shell, a) = overview_with_two_windows();
-    let (c, _) = shell.map_window("browser", "web");
-    shell
-        .apply(Action::MoveToWorkspace {
-            window: Some(c.get()),
-            workspace: 2,
-        })
-        .unwrap();
-    // Strip: workspaces 1 and 2, then "+".
-    let actions = drag_to_slot(&mut shell, 1, 3);
-    assert_eq!(
-        actions,
-        vec![Action::MoveToWorkspace {
-            window: Some(a),
-            workspace: 2
-        }]
-    );
-    // Dropping back on the current workspace does nothing.
-    assert!(drag_to_slot(&mut shell, 0, 3).is_empty());
-}
-
-#[test]
-fn other_buttons_do_not_drop_a_dragged_window() {
-    let (mut shell, a) = overview_with_two_windows();
-    let secondary = |pressed| egui::Event::PointerButton {
-        pos: egui::pos2(500.0, 60.0),
-        button: egui::PointerButton::Secondary,
-        pressed,
-        modifiers: Default::default(),
-    };
-    // A right click mid-drag leaves the drag alive; the primary release drops it.
-    let actions = drag_to_slot_with(
-        &mut shell,
-        1,
-        2,
-        |_| {},
-        vec![secondary(true), secondary(false)],
-    );
-    assert_eq!(
-        actions,
-        vec![Action::MoveToWorkspace {
-            window: Some(a),
-            workspace: 2
-        }]
-    );
-}
-
-#[test]
-fn switching_workspaces_mid_drag_cancels_it() {
-    let (mut shell, _) = overview_with_two_windows();
-    let (c, _) = shell.map_window("browser", "web");
-    shell
-        .apply(Action::MoveToWorkspace {
-            window: Some(c.get()),
-            workspace: 2,
-        })
-        .unwrap();
-    // Super+2 during the drag: the dragged window is no longer on screen,
-    // so releasing over the "+" slot must not move it.
-    let actions = drag_to_slot_with(
-        &mut shell,
-        2,
-        3,
-        |shell| {
-            shell
-                .apply(Action::SwitchWorkspace { workspace: 2 })
-                .unwrap();
-        },
-        vec![],
-    );
-    assert!(actions.is_empty(), "{actions:?}");
 }
 
 #[test]
@@ -414,6 +225,7 @@ fn focus_rings(shell: &Shell) -> Vec<egui::Rect> {
         ..Default::default()
     };
     let mut out = ctx.run_ui(input, |root| {
+        ui.begin(root.ctx(), shell);
         ui.show(root, shell, 5000);
     });
     out.textures_delta.clear();
@@ -450,50 +262,6 @@ fn the_focused_window_is_ringed_in_the_accent() {
     assert!(focus_rings(&shell).is_empty());
 }
 
-/// How many of the overview's window cards are drawn from the windows'
-/// pictures.
-fn picture_cards(shell: &Shell) -> usize {
-    // Without motion, so the cards are drawn where they settle.
-    let mut ui = ShellUi::new(shell, true);
-    ui.window_pictures = Some(derisk::ui::WindowPictures {
-        texture: egui::TextureId::User(7),
-        uv: Box::new(|area| area),
-    });
-    let ctx = egui::Context::default();
-    let input = egui::RawInput {
-        screen_rect: Some(to_rect(shell.output())),
-        ..Default::default()
-    };
-    let mut out = ctx.run_ui(input, |root| {
-        ui.show(root, shell, 5000);
-    });
-    out.textures_delta.clear();
-    out.shapes
-        .iter()
-        .filter(|clipped| {
-            matches!(&clipped.shape, egui::Shape::Rect(r)
-                if r.fill_texture_id() == egui::TextureId::User(7))
-        })
-        .count()
-}
-
-#[test]
-fn overview_cards_show_what_windows_hold() {
-    let mut shell = Shell::new(rect(0, 0, 1920, 1080), false);
-    shell.map_window("files", "Files");
-    shell.map_window("editor", "Untitled");
-    shell
-        .apply(Action::Overview {
-            visible: Some(true),
-        })
-        .unwrap();
-    assert_eq!(picture_cards(&shell), 2);
-
-    // A minimized window isn't on screen to copy: it keeps its icon.
-    shell.apply(Action::Minimize { window: None }).unwrap();
-    assert_eq!(picture_cards(&shell), 1);
-}
-
 /// One frame at `secs` on the context's clock: the actions, and the
 /// shapes drawn.
 fn timed(
@@ -511,6 +279,7 @@ fn timed(
     };
     let mut actions = Vec::new();
     let mut out = ctx.run_ui(input, |root| {
+        ui.begin(root.ctx(), shell);
         actions = ui.show(root, shell, 60_000);
     });
     out.textures_delta.clear();
@@ -586,73 +355,6 @@ fn the_dot_the_palette_folds_into_rings_the_window() {
 }
 
 #[test]
-fn the_overview_rises_in_and_a_picked_card_grows_into_its_window() {
-    let mut shell = Shell::new(rect(0, 0, 1920, 1080), false);
-    shell.map_window("files", "Files");
-    let (editor, _) = shell.map_window("editor", "Untitled");
-    let mut ui = ShellUi::new(&shell, false);
-    // As many as the host paints without a battery or failed services.
-    ui.widget_cards = 5;
-    let ctx = egui::Context::default();
-    timed(&ctx, &mut ui, &shell, vec![], 1.0);
-    shell
-        .apply(Action::Overview {
-            visible: Some(true),
-        })
-        .unwrap();
-    // A window card's name, and where it is drawn: below the top bar,
-    // which names the focused window too.
-    let bar = shell.bar_area();
-    let below_bar = (bar.loc.y + bar.size.h) as f32;
-    let label = |shapes: &[egui::Shape]| {
-        shapes.iter().find_map(|s| match s {
-            egui::Shape::Text(t) if t.galley.text() == "Untitled" && t.pos.y > below_bar => {
-                Some(t.pos.y)
-            }
-            _ => None,
-        })
-    };
-    let (_, shapes) = timed(&ctx, &mut ui, &shell, vec![], 2.0);
-    // Still below its place, and see-through: not drawn yet.
-    assert_eq!(label(&shapes), None);
-    let (_, shapes) = timed(&ctx, &mut ui, &shell, vec![], 2.3);
-    let rising = label(&shapes).expect("the card rising in");
-    let (_, shapes) = timed(&ctx, &mut ui, &shell, vec![], 3.0);
-    let settled = label(&shapes).expect("the card in place");
-    assert!(rising > settled, "{rising} {settled}");
-
-    // Clicking the card picks the window, which grows out of the card.
-    let card = shapes
-        .iter()
-        .find_map(|s| match s {
-            egui::Shape::Text(t) if t.galley.text() == "Untitled" => Some(t.pos),
-            _ => None,
-        })
-        .unwrap();
-    let click = |pressed| egui::Event::PointerButton {
-        pos: card,
-        button: egui::PointerButton::Primary,
-        pressed,
-        modifiers: Default::default(),
-    };
-    timed(
-        &ctx,
-        &mut ui,
-        &shell,
-        vec![egui::Event::PointerMoved(card)],
-        3.1,
-    );
-    timed(&ctx, &mut ui, &shell, vec![click(true)], 3.13);
-    let (actions, _) = timed(&ctx, &mut ui, &shell, vec![click(false)], 3.16);
-    assert!(actions.contains(&Action::Focus {
-        window: editor.get()
-    }));
-    let (picked, from) = ui.take_picked().expect("a picked window");
-    assert_eq!(picked, editor);
-    assert!(from.contains(card));
-}
-
-#[test]
 fn the_screen_shuts_into_a_line() {
     let shell = Shell::new(rect(0, 0, 1280, 800), false);
     let mut ui = ShellUi::new(&shell, false);
@@ -700,6 +402,7 @@ fn all_shapes(shell: &Shell) -> Vec<egui::Shape> {
     };
     let mut out = ctx.run_ui(input, |root| {
         ui.paint_decorations(root.painter(), shell);
+        ui.begin(root.ctx(), shell);
         ui.show(root, shell, 5000);
     });
     out.textures_delta.clear();

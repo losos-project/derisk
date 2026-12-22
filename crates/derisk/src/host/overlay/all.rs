@@ -15,6 +15,7 @@ impl Session {
             self.guide.hints.app(|_, ()| {}),
             self.osk.link.app(|_, ()| {}),
             self.board.link.app(Self::widgets_reply),
+            self.stage.link.app(|_, ()| {}),
             self.sheet.link.app(Self::sheet_reply),
         ]
     }
@@ -37,5 +38,6 @@ impl Session {
         self.guide.hints.keep(pictures);
         self.osk.link.keep(pictures);
         self.board.link.keep(pictures);
+        self.stage.link.keep(pictures);
     }
 }

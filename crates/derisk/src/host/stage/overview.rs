@@ -1,0 +1,129 @@
+//! The overview as a whole: its backdrop, and what the pointer does on it.
+
+use derisk::{
+    animation::{ease, f},
+    motion,
+    overview::{Target, Tile},
+    ui::to_rect,
+};
+use mcsapi_compositor::egui::{
+    self, Id, Painter, Rect, Sense, Stroke, StrokeKind, WidgetInfo, WidgetType,
+};
+
+use super::{Cascade, atlas::Atlas};
+use crate::host::{Session, chrome_bar::input::Pointer};
+
+impl Session {
+    /// Shows the overview and Snap Assist. Called before the rest of the
+    /// chrome, every frame.
+    pub(in crate::host) fn stage_chrome(&mut self, ui: &egui::Ui) {
+        let mut tiles = self.stage_assist(ui);
+        if self.shell.overview_visible() {
+            tiles.extend(self.stage_overview(ui));
+        } else {
+            self.stage.cascade = None;
+            self.stage.pressed = None;
+            self.stage.grip.drop_all();
+            self.stage_grow(ui);
+        }
+        self.stage_ask(&tiles);
+    }
+
+    /// Paints the overview, which comes in as the film's does: the backdrop
+    /// fades up while the search button's outline folds onto the current
+    /// workspace (30 frames), and everything else rises in around it.
+    fn stage_overview(&mut self, ui: &egui::Ui) -> Vec<Tile> {
+        let ctx = ui.ctx();
+        let now = motion::now(ctx);
+        let since = self.stage.cascade.map_or(now, |cascade| cascade.since);
+        let area = to_rect(self.shell.work_area());
+        let backdrop = motion::since(ctx, since, f(30), ease::SMOOTH);
+        let shown = self.shell.look().overview * backdrop;
+        self.ui.frost(area, 0, shown);
+        let fill = self.ui.theme.background.gamma_multiply(shown);
+        ui.painter().rect_filled(area, 0, fill);
+
+        let tiles = Tile::overview(&self.shell);
+        // All but the current workspace rise.
+        let widgets = tiles.len() - 1;
+        let cascade = Cascade {
+            since,
+            count: widgets + self.stage.widgets,
+            widgets,
+        };
+        self.stage.cascade = Some(cascade);
+        self.stage_input(ui, area, &tiles, now);
+        // Input may have closed it.
+        if !self.shell.overview_visible() {
+            return tiles;
+        }
+        let atlas = Atlas::of(&self.stage.link);
+        let current = Target::Workspace(self.shell.active_workspace());
+        let mut index = 0;
+        for tile in &tiles {
+            let mut painter = ui.painter().clone();
+            let mut rect = to_rect(tile.at);
+            if tile.target == current {
+                // Its contents come up under the outline.
+                let from = since + f64::from(f(12));
+                painter.multiply_opacity(motion::since(ctx, from, f(18), ease::SMOOTH));
+            } else {
+                let risen = motion::since(ctx, cascade.at(index), f(30), ease::OUT);
+                rect = rect.translate(egui::vec2(0.0, Cascade::RISE * (1.0 - risen)));
+                painter.multiply_opacity(risen);
+                index += 1;
+            }
+            match tile.target {
+                Target::Workspace(n) => self.stage_cell(ui, &painter, &atlas, n, rect),
+                Target::Window(window) => {
+                    self.stage_window(ui, &painter, &atlas, window, rect);
+                }
+                Target::Offer(..) => {}
+            }
+            if self.stage.grip.focus() == Some(tile.target) {
+                self.stage_focus(&painter, rect);
+            }
+        }
+        self.stage_tip(ui, &atlas, &tiles);
+        self.stage_ghost(ui, &atlas, &tiles);
+        tiles
+    }
+
+    /// Follows the pointer and the screen reader on the tiles.
+    fn stage_input(&mut self, ui: &egui::Ui, area: Rect, tiles: &[Tile], now: f64) {
+        let on = ui.interact(area, Id::new("derisk-overview"), Sense::click_and_drag());
+        let over = on.contains_pointer() || on.is_pointer_button_down_on();
+        let mut finger = ui.input(Pointer::of).finger(0.0);
+        // A drop on a widget is on none of the tiles.
+        let dragging = self.stage.grip.lifted().is_some();
+        finger.at = finger.at.filter(|_| over || dragging);
+        finger.pressed = finger.pressed.filter(|_| over);
+        let held = self.stage.grip.held();
+        let act = self.stage.grip.follow(&self.shell, tiles, finger);
+        if let Some(Target::Window(window)) = self.stage.grip.held()
+            && held != self.stage.grip.held()
+        {
+            self.stage.pressed = Some((window, now));
+        }
+        for tile in tiles {
+            self.stage_name(ui, tile);
+        }
+        if let Some(act) = act {
+            self.stage_act(act);
+        }
+    }
+
+    /// Tells a screen reader what a tile is.
+    pub(super) fn stage_name(&self, ui: &egui::Ui, tile: &Tile) {
+        let id = Id::new(("derisk-tile", format!("{:?}", tile.target)));
+        let named = ui.interact(to_rect(tile.at), id, Sense::hover());
+        let name = tile.target.name(&self.shell);
+        named.widget_info(|| WidgetInfo::labeled(WidgetType::Button, true, &name));
+    }
+
+    /// The ring around what the keys walked to.
+    fn stage_focus(&self, painter: &Painter, rect: Rect) {
+        let line = Stroke::new(2.0, self.ui.theme.accent);
+        painter.rect_stroke(rect.expand(3.0), 13, line, StrokeKind::Outside);
+    }
+}
