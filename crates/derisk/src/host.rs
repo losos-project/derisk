@@ -55,7 +55,7 @@ use derisk::{
     overview::Battery,
     palette, privacy,
     privacy_display::{self, Area as CoverArea, PrivacyDisplay, Report as FacesReport},
-    report::{self, Problem, ReportDialog, Reporter},
+    report::{self, Problem, Reported, Reporter},
     shell::{Mode, PointerOutcome, Shell, WindowMachine},
     snap::{Direction, SnapZone},
     systemd::{self, SessionOp},
@@ -341,7 +341,7 @@ pub struct Session {
     /// first; the first one not waited for has its card on screen.
     hung: Vec<Hung>,
     /// The report on screen, while there is one.
-    report: Option<ReportDialog>,
+    report: Option<Reported>,
     /// Where reports go, once the reporter said at startup (see
     /// [`report::probe`]).
     reports_to: mpsc::Receiver<Option<String>>,
@@ -849,16 +849,6 @@ impl Session {
             || self.hung.iter().any(|h| !h.waiting)
     }
 
-    /// Draws the report on screen.
-    fn show_report(&mut self, ui: &mut egui::Ui) {
-        let width = 560.0_f32.min(self.output.0 as f32 - 80.0);
-        if let Some(dialog) = &mut self.report
-            && !dialog.show(ui, width)
-        {
-            self.report = None;
-        }
-    }
-
     /// Shows the report of `problem`, written by the reporter. For a window
     /// that stopped responding, `window` is where its process and how long
     /// it has been silent come from.
@@ -884,7 +874,7 @@ impl Session {
         };
         match Reporter::start(&report::command(), &problem) {
             Ok(reporter) => {
-                self.report = Some(ReportDialog {
+                self.report = Some(Reported {
                     summary: problem.summary(&name),
                     reporter,
                 });
@@ -2083,11 +2073,7 @@ impl compositor::Shell for Session {
         // card, so Enter answers it.
         if self.dialog_open() {
             self.super_tap.cancel();
-            return if self.sheet_up() {
-                self.sheet_key(key)
-            } else {
-                KeyRoute::Chrome
-            };
+            return self.sheet_key(key);
         }
         let is_super = matches!(key.sym, Keysym::Super_L | Keysym::Super_R);
         if self.super_tap.key(is_super, key.pressed) {
@@ -2293,9 +2279,6 @@ impl compositor::Shell for Session {
         self.guide_chrome(ui);
         self.cards_chrome(ui);
         self.sheet_chrome(ui);
-        if self.polkit.is_empty() && self.choices.is_empty() {
-            self.show_report(ui);
-        }
         self.ui.show_privacy_cover(ui, &self.shell);
         self.osk_chrome(ui);
         self.palette_opened();

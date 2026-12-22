@@ -30,7 +30,7 @@ impl Session {
     /// Returns whether there is one. Its Enter answers nothing: only a
     /// direct tap on the button may.
     pub(in crate::host) fn sheet_typed(&mut self, typed: &Output) -> bool {
-        let field = |q: &super::Question| q.sheet.field.is_some();
+        let field = |q: &super::Question| q.sheet.field.is_some() || q.sheet.paper.is_some();
         if !self.sheet.shown.as_ref().is_some_and(field) || self.shell.synthetic_input() {
             return false;
         }

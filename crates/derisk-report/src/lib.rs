@@ -55,7 +55,7 @@ pub enum Event {
 }
 
 /// Where a report is.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub enum Reporting {
     /// The reporter is writing it.
     #[default]
@@ -87,7 +87,7 @@ pub enum Reporting {
 }
 
 /// One report and the page that shows it.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Report {
     /// Where it is.
     pub state: Reporting,

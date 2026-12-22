@@ -1,6 +1,7 @@
 //! The session's own dialogs, drawn by GPUI inside its compositor: polkit's
 //! request to authenticate, a choice an app asked for, a window that stopped
-//! responding, and the question before the computer powers off.
+//! responding, the report of a problem, and the question before the computer
+//! powers off.
 //!
 //! The session paints this [`Overlay`](crate::overlay::Overlay) over the
 //! dimmed desktop and only passes on real input, so an agent cannot answer.
@@ -10,6 +11,9 @@ mod parts;
 mod render;
 mod view;
 
+use std::{fmt, sync::Arc};
+
+use derisk_report::Report;
 pub use mcsapi_ui::dialog::{ActionRole, DialogAction};
 pub use view::SheetView;
 
@@ -59,6 +63,23 @@ pub struct Row {
     pub detail: Option<String>,
 }
 
+/// A problem report on a sheet. Two are the same while it is the same one,
+/// unchanged.
+#[derive(Clone)]
+pub struct Paper(pub Arc<Report>);
+
+impl PartialEq for Paper {
+    fn eq(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.0, &other.0)
+    }
+}
+
+impl fmt::Debug for Paper {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_tuple("Paper").finish_non_exhaustive()
+    }
+}
+
 /// What a dialog shows.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Sheet {
@@ -80,6 +101,8 @@ pub struct Sheet {
     pub person: usize,
     /// The field, when something is to be typed.
     pub field: Option<Field>,
+    /// The report, when it shows one.
+    pub paper: Option<Paper>,
     /// The options, when one is to be picked.
     pub rows: Vec<Row>,
     /// The buttons, in reading order.
@@ -87,6 +110,11 @@ pub struct Sheet {
 }
 
 impl Sheet {
+    /// Whether it has a report whose note can still be written.
+    pub(crate) fn noted(&self) -> bool {
+        self.paper.as_ref().is_some_and(|paper| paper.0.can_send())
+    }
+
     /// The button Enter presses before Tab moved the focus.
     #[must_use]
     pub fn first_focus(&self) -> Option<usize> {
@@ -106,7 +134,7 @@ pub enum Reply {
         action: usize,
         /// The row picked by then.
         row: usize,
-        /// What is in the field.
+        /// What is in the field, or in the report's note.
         typed: String,
     },
     /// Chose who answers.

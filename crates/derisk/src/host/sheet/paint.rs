@@ -16,12 +16,20 @@ impl Session {
     /// Tells the app what to ask, paints its window over the dimmed desktop
     /// and gives it the pointer. Called with the chrome, every frame.
     pub(in crate::host) fn sheet_chrome(&mut self, ui: &egui::Ui) {
+        if let Some(report) = &mut self.report {
+            report.reporter.poll();
+        }
         self.sheet_ask();
         let Some(shown) = &self.sheet.shown else {
             return;
         };
-        if matches!(shown.asker, Asker::Polkit(_)) {
-            // The helper answers between frames, the reader's prompt too.
+        let waits = match shown.asker {
+            Asker::Polkit(_) => true,
+            Asker::Report => self.report.as_ref().is_some_and(|r| r.reporter.busy()),
+            _ => false,
+        };
+        if waits {
+            // Their programs answer between frames, the reader's prompt too.
             ui.ctx().request_repaint_after(Duration::from_millis(100));
         }
         let theme = self.ui.theme;

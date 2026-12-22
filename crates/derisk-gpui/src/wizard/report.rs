@@ -2,23 +2,35 @@
 //! person's own words, and then shows the sign-in code and the issue.
 
 use derisk_report::{Report, Reporting};
-use gpui::{App, Div, FontWeight, ParentElement, Styled, div, px};
+use gpui::{App, Div, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::Tokens;
 
 use super::{Field, busy, notice, qr, scrolling};
-use crate::frame::Frame;
+use crate::{bar::look::Look, frame::Frame};
 
 /// The report page's body.
 #[derive(Clone, Copy, Debug)]
 pub struct ReportPage;
 
 impl ReportPage {
+    /// The size of what is read first, and of the rest.
+    const BODY: f32 = 14.0;
+    const TEXT: f32 = 13.0;
+    /// Between two things: egui's room after a widget, 3, and 8 more.
+    const GAP: f32 = 11.0;
+
     /// What `report` shows for where it is; `note` is the person's field.
     #[must_use]
     pub fn element(report: &Report, note: &Field, cx: &App) -> Div {
         let t = Tokens::get(cx);
         let (mono, _) = Frame::monospace(cx);
-        let mut page = div().size_full().flex().flex_col().gap(px(8.0));
+        let strong = Look::new(true, 0.0, cx).strong;
+        let mut page = div()
+            .size_full()
+            .flex()
+            .flex_col()
+            .gap(px(Self::GAP))
+            .text_size(px(Self::TEXT));
         match &report.state {
             Reporting::Writing => return page.child(busy("Writing the report…")),
             Reporting::Starting => return page.child(busy("Asking GitHub for a sign-in code…")),
@@ -28,14 +40,14 @@ impl ReportPage {
                 qr: code_qr,
             } => {
                 page = page
-                    .child(format!(
+                    .child(div().text_size(px(Self::BODY)).child(format!(
                         "On a phone or another computer, open {uri} and enter this code:"
-                    ))
+                    )))
                     .child(
                         div()
                             .font_family(mono)
                             .text_size(px(32.0))
-                            .font_weight(FontWeight::MEDIUM)
+                            .text_color(strong)
                             .child(code.clone()),
                     );
                 if let Some(code_qr) = code_qr {
@@ -54,26 +66,34 @@ impl ReportPage {
                     "Reported. Thank you: the developers can see what went wrong."
                 };
                 page = page
-                    .child(div().font_weight(FontWeight::MEDIUM).child(said))
+                    .child(
+                        div()
+                            .text_size(px(Self::BODY))
+                            .text_color(strong)
+                            .child(said),
+                    )
                     .child(div().font_family(mono).child(url.clone()));
                 if let Some(url_qr) = url_qr {
                     page = page.child(qr(url_qr, 200.0));
                 }
                 return page;
             }
-            Reporting::Failed(message) => page = page.child(notice(&t, message.clone(), true)),
+            Reporting::Failed(message) => {
+                let notice = notice(&t, message.clone(), true);
+                page = page.child(div().text_size(px(Self::BODY)).child(notice));
+            }
             Reporting::Ready => {}
         }
         let Some((repository, title, body)) = &report.written else {
             return page;
         };
-        page.child(notice(
+        page.child(div().text_size(px(Self::BODY)).child(notice(
             &t,
             format!(
                 "This opens an issue in {repository} on GitHub with the text below. It is public, so MAC and IP addresses are left out. Nothing is sent until you sign in to GitHub and approve it."
             ),
             false,
-        ))
+        )))
         .child(note.element(&t))
         .child(
             div().flex_1().min_h(px(80.0)).child(scrolling(
@@ -82,7 +102,7 @@ impl ReportPage {
                     .flex()
                     .flex_col()
                     .gap(px(4.0))
-                    .child(div().font_weight(FontWeight::MEDIUM).child(title.clone()))
+                    .child(div().text_color(strong).child(title.clone()))
                     .child(
                         div()
                             .font_family(Frame::monospace(cx).0)

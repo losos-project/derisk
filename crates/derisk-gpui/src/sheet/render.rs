@@ -6,7 +6,7 @@ use gpui::{
 use mcsapi_components_gpui::{Input, Select, Tokens};
 
 use super::{Field, Sheet, SheetView, Style};
-use crate::{bar::look::Look, frame::Frame, login::LoginLook, overlay::Fit};
+use crate::{bar::look::Look, frame::Frame, login::LoginLook, overlay::Fit, wizard::ReportPage};
 
 /// The gap over each part of a dialog: egui's room between widgets, 3, and
 /// what the dialogs added to it.
@@ -27,6 +27,8 @@ impl Gap {
 impl SheetView {
     /// The size of a dialog's text, as egui's.
     const TEXT: f32 = 13.0;
+    /// How tall a report's page is.
+    const PAPER: f32 = 380.0;
 
     fn body(&self, sheet: &Sheet, t: &Tokens, cx: &mut Context<Self>) -> Div {
         let mut body = div()
@@ -48,6 +50,15 @@ impl SheetView {
             body = body
                 .child(Gap::Field.over(Input::new(&self.input).padding(9.0, 7.0)))
                 .child(Gap::Text.over(Self::status(field, t)));
+        }
+        if let Some(paper) = &sheet.paper {
+            let page = ReportPage::element(&paper.0, &self.note, cx);
+            // Its text scrolls; the other pages are as tall as they are.
+            let page = div()
+                .text_color(Look::new(true, 0.0, cx).quiet)
+                .when(sheet.noted(), |div| div.h(px(Self::PAPER)))
+                .child(page);
+            body = body.child(Gap::Options.over(page));
         }
         if !sheet.rows.is_empty() {
             body = body.child(Gap::Options.over(self.rows(sheet, t, cx)));

@@ -24,6 +24,8 @@ enum Asker {
     Polkit(String),
     /// The first choice an app is waiting for.
     Choice,
+    /// The report of a problem.
+    Report,
     /// A window that stopped responding.
     Hung(WindowId),
     /// The session, before it loses unsaved work.

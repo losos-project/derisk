@@ -37,6 +37,8 @@ impl Session {
         match shown.asker.clone() {
             // It stays until polkit's helper has checked the answer.
             Asker::Polkit(_) => return self.polkit_act(act, typed),
+            // So does a report, until it was sent.
+            Asker::Report => return self.report_act(act, &typed),
             Asker::Choice => self.choice_act(act, row),
             Asker::Hung(window) => self.hung_act(act, window),
             Asker::Session => {
@@ -94,6 +96,18 @@ impl Session {
             _ => json!({"ok": false, "error": "cancelled"}),
         };
         let _ = choice.reply.send(answer.to_string());
+    }
+
+    fn report_act(&mut self, act: Act, note: &str) {
+        let Some(report) = &mut self.report else {
+            return;
+        };
+        if act == Act::Accept {
+            report.reporter.send(note);
+        } else {
+            report.reporter.cancel();
+            self.report = None;
+        }
     }
 
     fn hung_act(&mut self, act: Act, window: mcsapi::WindowId) {

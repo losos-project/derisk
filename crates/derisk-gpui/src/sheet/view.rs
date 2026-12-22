@@ -4,7 +4,10 @@ use gpui::{AppContext as _, Context, Entity, FocusHandle, Subscription, Window};
 use mcsapi_components_gpui::TextInput;
 
 use super::{ActionRole, Field, Reply, Sheet};
-use crate::overlay::{Answers, Overlay, Title};
+use crate::{
+    overlay::{Answers, Overlay, Title},
+    wizard::Field as Note,
+};
 
 /// The window's root: the sheet on it, and what the person did so far.
 pub struct SheetView {
@@ -16,6 +19,8 @@ pub struct SheetView {
     /// Whether Tab moved the focus, which then shows.
     pub(super) moved: bool,
     pub(super) input: Entity<TextInput>,
+    /// The person's words on a report.
+    pub(super) note: Note,
     pub(super) focus: FocusHandle,
     answers: Answers<(u64, Reply)>,
     typing: bool,
@@ -40,6 +45,7 @@ impl Overlay for SheetView {
             moved: false,
             focus: cx.focus_handle(),
             input,
+            note: Self::note(cx),
             answers,
             typing: false,
             field: Field::default(),
@@ -53,6 +59,10 @@ impl Overlay for SheetView {
         let same = matches!((&self.sheet, &sheet), (Some(old), Some(new)) if old.id == new.id);
         if !same {
             self.row = 0;
+            self.note = Self::note(cx);
+        }
+        let actions = |sheet: &Option<Sheet>| sheet.as_ref().map(|sheet| sheet.actions.clone());
+        if !same || actions(&self.sheet) != actions(&sheet) {
             self.moved = false;
             self.focused = sheet.as_ref().and_then(Sheet::first_focus);
         }
@@ -70,6 +80,8 @@ impl Overlay for SheetView {
         // the keys, and a window with nothing focused would get none.
         if editable {
             self.input.update(cx, |input, cx| input.focus(window, cx));
+        } else if sheet.as_ref().is_some_and(Sheet::noted) {
+            self.note.focus(window, cx);
         } else {
             window.focus(&self.focus, cx);
         }
@@ -83,6 +95,11 @@ impl SheetView {
     #[must_use]
     pub fn title(id: u64) -> String {
         Title::of::<Self>(&id.to_string())
+    }
+
+    /// An empty note for a report.
+    fn note(cx: &mut Context<Self>) -> Note {
+        Note::note("What were you doing? (optional)", 2, cx)
     }
 
     /// An empty field for `field`, and what watches it.
@@ -110,7 +127,12 @@ impl SheetView {
 
     /// Presses the button `action`.
     pub(super) fn press(&mut self, action: usize, cx: &mut Context<Self>) {
-        let typed = self.input.read(cx).text().to_owned();
+        let paper = self.sheet.as_ref().is_some_and(|s| s.paper.is_some());
+        let typed = if paper {
+            self.note.text(cx).to_owned()
+        } else {
+            self.input.read(cx).text().to_owned()
+        };
         self.reply(Reply::Press {
             action,
             row: self.row,

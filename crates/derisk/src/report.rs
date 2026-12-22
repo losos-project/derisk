@@ -8,7 +8,7 @@
 //! `null` when this system sends none; `report` asks it to write one for a
 //! [`Problem`]; `report_send` signs in and files it.
 //!
-//! [`Report`] is the page both draw: the whole text, exactly as it would be
+//! [`Report`] is what both show on a page: the whole text, exactly as it would be
 //! sent, a field for the person's own note, and then the sign-in code with
 //! a QR code for a phone, and the issue's address once it is filed. Nothing
 //! is sent until the person says so.
@@ -16,19 +16,16 @@
 use std::{
     io::{self, BufRead, BufReader, Write},
     process::{Child, ChildStdin, Command, Stdio},
-    sync::mpsc::{self, Receiver},
+    sync::{
+        Arc,
+        mpsc::{self, Receiver},
+    },
     thread,
 };
 
-use egui::{RichText, Ui};
-use mcsapi_ui::egui;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tracing::warn;
-
-mod page;
-
-pub use page::ShowReport;
 
 /// The reporter derisk runs, with `serve`.
 pub const PROGRAM: &str = "losos-report";
@@ -95,8 +92,9 @@ pub struct Reporter {
     child: Child,
     stdin: ChildStdin,
     events: Receiver<Event>,
-    /// The report it is writing.
-    pub report: Report,
+    /// The report it is writing: another one each time it changes, so
+    /// whoever draws it can tell.
+    pub report: Arc<Report>,
 }
 
 /// Starts `argv`, reading its events on a thread of their own.
@@ -141,7 +139,7 @@ impl Reporter {
             child,
             stdin,
             events,
-            report: Report::default(),
+            report: Arc::default(),
         };
         reporter.write(&format!("{}\n", problem.request()));
         Ok(reporter)
@@ -154,22 +152,34 @@ impl Reporter {
             .and_then(|()| self.stdin.flush())
         {
             warn!("cannot reach the reporter: {e}");
-            self.report.state = Reporting::Failed(format!("The reporter stopped: {e}"));
+            let state = Reporting::Failed(format!("The reporter stopped: {e}"));
+            self.change(|report| report.state = state);
         }
     }
 
     /// Takes in what the reporter said since the last call.
     pub fn poll(&mut self) {
         while let Ok(event) = self.events.try_recv() {
-            self.report.apply(event);
+            self.change(|report| report.apply(event));
         }
     }
 
-    /// Sends the report, the person's note first.
-    pub fn send(&mut self) {
-        self.report.state = Reporting::Starting;
-        let line = send_line(&self.report.note);
-        self.write(&line);
+    fn change(&mut self, change: impl FnOnce(&mut Report)) {
+        let mut report = Report::clone(&self.report);
+        change(&mut report);
+        self.report = Arc::new(report);
+    }
+
+    /// Whether the reporter may say something without being asked.
+    #[must_use]
+    pub fn busy(&self) -> bool {
+        !self.report.sent() && !matches!(self.report.state, Reporting::Ready)
+    }
+
+    /// Sends the report, the person's `note` first.
+    pub fn send(&mut self, note: &str) {
+        self.change(|report| report.state = Reporting::Starting);
+        self.write(&send_line(note));
     }
 
     /// Stops waiting for the sign-in.
@@ -202,70 +212,11 @@ pub fn probe(argv: &[String]) -> Option<String> {
     answer
 }
 
-/// The dialog a report is shown in over the desktop: what happened, the
-/// report, and Cancel and Send (Done once it is sent).
-pub struct ReportDialog {
+/// A report on screen: what happened, and the reporter writing and sending
+/// it.
+pub struct Reported {
     /// What happened, in a line ([`Problem::summary`]).
     pub summary: String,
-    /// The reporter writing and sending it.
+    /// The reporter.
     pub reporter: Reporter,
-}
-
-impl ReportDialog {
-    /// Draws it, `width` wide at most. Returns whether it stays open.
-    pub fn show(&mut self, ui: &mut Ui, width: f32) -> bool {
-        use mcsapi_components::NativeDialog;
-        use mcsapi_ui::dialog::{ActionRole, DialogAction};
-
-        self.reporter.poll();
-        let report = &self.reporter.report;
-        // The reporter answers between frames: from a thread, which egui
-        // does not hear.
-        if !report.sent() && !matches!(report.state, Reporting::Ready) {
-            ui.ctx()
-                .request_repaint_after(std::time::Duration::from_millis(200));
-        }
-        let actions: Vec<DialogAction> = if report.sent() {
-            vec![DialogAction::new("Done", ActionRole::Default)]
-        } else if report.can_send() {
-            vec![
-                DialogAction::new("Cancel", ActionRole::Cancel),
-                DialogAction::new("Send", ActionRole::Default),
-            ]
-        } else {
-            vec![DialogAction::new("Cancel", ActionRole::Cancel)]
-        };
-        let mut open = true;
-        let summary = self.summary.clone();
-        let reporter = &mut self.reporter;
-        let answer = NativeDialog::new("derisk-report", &mut open, "Report a problem")
-            .width(width)
-            .show(ui.ctx(), |ui| {
-                ui.label(RichText::new(&summary).size(18.0).strong());
-                ui.add_space(10.0);
-                ui.allocate_ui(egui::vec2(ui.available_width(), 380.0), |ui| {
-                    reporter.report.show(ui);
-                });
-                ui.add_space(12.0);
-                NativeDialog::actions(ui, &actions)
-            })
-            .flatten();
-        let chosen = answer.map(|i| actions[i].role);
-        match chosen {
-            Some(ActionRole::Default) if self.reporter.report.sent() => false,
-            Some(ActionRole::Default) => {
-                self.reporter.send();
-                true
-            }
-            Some(_) => {
-                self.reporter.cancel();
-                false
-            }
-            None if !open => {
-                self.reporter.cancel();
-                false
-            }
-            None => true,
-        }
-    }
 }

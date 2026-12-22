@@ -1,7 +1,7 @@
 //! What the session's dialogs ask.
 
-use derisk::systemd::SessionOp;
-use derisk_gpui::sheet::{ActionRole, DialogAction, Field, Row, Sheet, Style};
+use derisk::{report::Reported, systemd::SessionOp};
+use derisk_gpui::sheet::{ActionRole, DialogAction, Field, Paper, Row, Sheet, Style};
 
 use super::{Act, Asker, Question};
 use crate::host::Session;
@@ -34,13 +34,15 @@ impl Question {
 
 impl Session {
     /// The dialog to show now: polkit's first, since a person waits for it,
-    /// then a choice, a window that stopped responding and the session's own.
+    /// then a choice, a report, a window that stopped responding and the
+    /// session's own.
     pub(super) fn question(&self) -> Option<Question> {
         let mut question = self
             .polkit_question()
             .or_else(|| self.choice_question())
-            .or_else(|| self.report.is_none().then(|| self.hung_question())?)
-            .or_else(|| self.report.is_none().then(|| self.session_question())?)?;
+            .or_else(|| self.report_question())
+            .or_else(|| self.hung_question())
+            .or_else(|| self.session_question())?;
         let room = self.output.0 as f32 - 80.0;
         question.sheet.width = question.sheet.width.min(room);
         Some(question)
@@ -77,6 +79,25 @@ impl Session {
         let mut question = Question::accept(Asker::Choice, &choice.title, "Share");
         question.sheet.width = 420.0;
         question.sheet.rows = choice.options.iter().map(|o| Self::choice_row(o)).collect();
+        Some(question)
+    }
+
+    /// The report of a problem: what happened, its text as it would be sent,
+    /// and then the sign-in and where it went.
+    fn report_question(&self) -> Option<Question> {
+        let Reported { summary, reporter } = self.report.as_ref()?;
+        let report = &reporter.report;
+        let cancel = ("Cancel", ActionRole::Cancel, Act::Cancel);
+        let buttons = if report.sent() {
+            vec![("Done", ActionRole::Default, Act::Cancel)]
+        } else if report.can_send() {
+            vec![cancel, ("Send", ActionRole::Default, Act::Accept)]
+        } else {
+            vec![cancel]
+        };
+        let mut question = Question::new(Asker::Report, summary, &buttons);
+        question.sheet.width = 560.0;
+        question.sheet.paper = Some(Paper(report.clone()));
         Some(question)
     }
 
