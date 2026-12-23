@@ -2,11 +2,12 @@
 
 use derisk_bar::{Drag, Press};
 use gpui::{
-    Context, DispatchPhase, IntoElement, MouseMoveEvent, MouseUpEvent, ParentElement, Render,
-    Styled, Window, canvas, div, px,
+    Context, DispatchPhase, InteractiveElement as _, IntoElement, MouseMoveEvent, MouseUpEvent,
+    ParentElement, Render, Role, Styled, Window, canvas, div, px,
 };
 
 use super::{Bar, look::Look, spots::TITLE};
+use crate::say::Named;
 
 /// How far, in pixels, a press on the title may move and still be a click.
 const CLICK: f32 = 4.0;
@@ -43,6 +44,8 @@ impl Render for Bar {
         .absolute()
         .size_full();
         div()
+            .id("bar")
+            .named(Role::Toolbar, "Top bar")
             .size_full()
             .flex()
             .flex_row()

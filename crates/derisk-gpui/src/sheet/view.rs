@@ -108,6 +108,7 @@ impl SheetView {
             TextInput::new(cx)
                 .text_size(18.0)
                 .placeholder(field.hint.clone())
+                .label(field.hint.clone())
                 .masked(field.secret)
         });
         let typed = cx.observe(&input, |this, input, cx| {

@@ -1,12 +1,12 @@
 //! What the column looks like.
 
 use gpui::{
-    Context, Div, InteractiveElement as _, IntoElement, ParentElement, Render,
+    Context, Div, InteractiveElement as _, IntoElement, ParentElement, Render, Role,
     StatefulInteractiveElement as _, Styled, Window, div, px, relative,
 };
 
 use super::{Board, WidgetsView};
-use crate::{bar::look::Look, frame::Frame, login::LoginLook, overlay::Fit};
+use crate::{bar::look::Look, frame::Frame, login::LoginLook, overlay::Fit, say::Named};
 
 impl WidgetsView {
     /// Room around what is in a card, its edge included.
@@ -26,6 +26,7 @@ impl WidgetsView {
             cards.push(
                 div()
                     .id(index)
+                    .named(Role::ListItem, card.name().unwrap_or_default().to_owned())
                     .relative()
                     .flex_none()
                     .p(px(Self::PADDING))
@@ -46,6 +47,7 @@ impl WidgetsView {
             .child(
                 div()
                     .id("cards")
+                    .named(Role::List, "Widgets")
                     .size_full()
                     .overflow_y_scroll()
                     .track_scroll(&self.list)

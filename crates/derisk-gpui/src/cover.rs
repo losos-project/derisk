@@ -1,13 +1,16 @@
 //! What the privacy display says on its cover, drawn by GPUI inside the
 //! compositor. The session paints the cover itself, which never waits.
 
-use gpui::{Context, IntoElement, ParentElement, Render, Styled, Window, div, prelude::*, px};
+use gpui::{
+    Context, IntoElement, ParentElement, Render, Role, Styled, Window, div, prelude::*, px,
+};
 
 use crate::{
     bar::look::Look,
     frame::Frame,
     login::LoginLook,
     overlay::{Answers, Fit, Overlay, Title},
+    say::{Named, Reads},
 };
 
 /// What is covered.
@@ -63,7 +66,10 @@ impl CoverView {
             .text_color(look.button)
             .hover(move |button| button.bg(hover))
             .on_click(cx.listener(|this, _, _, _| (this.answers)(ShowAnyway)));
+        let title = "Someone else may be looking";
         div()
+            .id("cover")
+            .named(Role::AlertDialog, title)
             .w(px(f32::from(width) - 2.0 * Self::PADDING))
             .flex()
             .flex_col()
@@ -71,17 +77,15 @@ impl CoverView {
                 div()
                     .text_size(px(18.0))
                     .text_color(look.strong)
-                    .child("Someone else may be looking"),
+                    .child(title),
             )
-            .child(
-                div()
-                    .pt(px(7.0))
-                    .text_color(look.ink.opacity(0.7))
-                    .child(concat!(
-                        "The camera sees a second face, so the screen is ",
-                        "covered until they look away."
-                    )),
-            )
+            .child(div().pt(px(7.0)).text_color(look.ink.opacity(0.7)).reads(
+                "why",
+                concat!(
+                    "The camera sees a second face, so the screen is ",
+                    "covered until they look away."
+                ),
+            ))
             .child(div().pt(px(15.0)).flex().justify_end().child(anyway))
     }
 }
@@ -100,7 +104,7 @@ impl Render for CoverView {
             Cover::Notifications => content
                 .whitespace_nowrap()
                 .text_color(look.ink.opacity(0.7))
-                .child("Hidden while someone else may be looking"),
+                .child(div().reads("hidden", "Hidden while someone else may be looking")),
         };
         Frame::root(cx)
             .items_start()

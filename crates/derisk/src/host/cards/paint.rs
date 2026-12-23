@@ -13,7 +13,7 @@ use derisk_gpui::{
 };
 use derisk_settings::BarPosition;
 use mcsapi_compositor::{
-    GpuiPicture, accesskit,
+    GpuiPicture,
     canvas::{Canvas, Color32, Id, Order, Pos2, Rect, RectShape, Stroke, StrokeKind, Vec2},
 };
 
@@ -118,9 +118,6 @@ impl Session {
         painter.rect(shape);
         let line = Stroke::new(1.0, tokens.border.into());
         painter.rect_stroke(rect, radius, line, StrokeKind::Inside);
-        let label = [&card.summary, &card.body];
-        let label = label.iter().find(|l| !l.is_empty());
-        canvas.name(id, rect, accesskit::Role::Label, label.map_or("", |l| l));
         (rect, touch.owns())
     }
 

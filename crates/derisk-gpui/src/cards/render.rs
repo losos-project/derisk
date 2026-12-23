@@ -2,13 +2,17 @@
 
 use gpui::{
     ClickEvent, Context, Div, FontWeight, InteractiveElement as _, IntoElement, ParentElement,
-    Render, Stateful, StatefulInteractiveElement as _, Styled, Window, div,
+    Render, Role, Stateful, StatefulInteractiveElement as _, Styled, Window, div,
     prelude::FluentBuilder as _, px, relative,
 };
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Tokens};
 
 use super::{Card, CardsView, Reply};
-use crate::{frame::Frame, overlay::Fit};
+use crate::{
+    frame::Frame,
+    overlay::Fit,
+    say::{Named, Reads},
+};
 
 impl CardsView {
     /// How many lines of its body a card shows before cutting it short.
@@ -41,6 +45,10 @@ impl CardsView {
         }
         div()
             .id(("card", id))
+            .named(Role::Alert, card.name().to_owned())
+            .when(!card.body.is_empty(), |line| {
+                line.aria_description(card.body.clone())
+            })
             .relative()
             .flex_none()
             .p(px(Self::PADDING))
@@ -58,6 +66,7 @@ impl CardsView {
         let id = card.id;
         let close = div()
             .id("dismiss")
+            .named(Role::Button, "Dismiss")
             .flex_none()
             .h_full()
             .flex()
@@ -78,15 +87,19 @@ impl CardsView {
                     .truncate()
                     .text_size(px(12.0))
                     .text_color(t.muted_foreground)
-                    .child(card.app.clone()),
+                    .reads("app", card.app.clone()),
             )
             .child(close)
     }
 
-    fn progress(percent: u8, t: &Tokens) -> Div {
+    fn progress(percent: u8, t: &Tokens) -> Stateful<Div> {
         let bar = || div().h(px(8.0)).rounded_full();
         let done = relative(f32::from(percent.min(100)) / 100.0);
         div()
+            .id("progress")
+            .named(Role::ProgressIndicator, "Progress")
+            .aria_numeric_value(percent.min(100).into())
+            .aria_max_numeric_value(100.0)
             .pt(px(4.0))
             .child(bar().bg(t.muted).child(bar().w(done).bg(t.primary)))
     }

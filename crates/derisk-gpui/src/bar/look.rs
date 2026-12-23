@@ -2,12 +2,12 @@
 //! theme.
 
 use gpui::{
-    App, Div, Hsla, InteractiveElement as _, ParentElement as _, Rgba, SharedString, Stateful,
-    Styled as _, div, px,
+    App, Div, Hsla, InteractiveElement as _, ParentElement as _, Rgba, Role, SharedString,
+    Stateful, Styled as _, div, px,
 };
 use mcsapi_theme::{Color, Scheme};
 
-use crate::theme::DesktopTheme;
+use crate::{say::Named, theme::DesktopTheme};
 
 /// The bar's colours, font and height at one moment.
 #[derive(Clone)]
@@ -95,6 +95,7 @@ impl Look {
     pub fn press(label: &'static str, fill: Hsla) -> Stateful<Div> {
         div()
             .id(label)
+            .named(Role::Button, label)
             .flex_none()
             .h(px(18.0))
             .px(px(4.0))

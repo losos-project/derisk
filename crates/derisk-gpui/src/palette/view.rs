@@ -36,7 +36,7 @@ impl Overlay for PaletteView {
     const NAME: &'static str = "palette";
 
     fn new(answers: Answers<Reply>, cx: &mut Context<Self>) -> Self {
-        let input = cx.new(|cx| TextInput::new(cx).text_size(Self::QUERY));
+        let input = cx.new(|cx| TextInput::new(cx).label("Search").text_size(Self::QUERY));
         Self {
             palette: None,
             typed: Vec::new(),
