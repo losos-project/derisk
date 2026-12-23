@@ -3,13 +3,16 @@
 use derisk_motion::{ease, f};
 use gpui::{
     AnyElement, ClickEvent, Context, Div, Hsla, InteractiveElement as _, IntoElement,
-    ParentElement, Stateful, StatefulInteractiveElement as _, Styled, div,
+    ParentElement, Role, Stateful, StatefulInteractiveElement as _, Styled, div,
     prelude::FluentBuilder as _, px, relative, rgb,
 };
 use mcsapi_components_gpui::Tokens;
 
 use super::{Card, Did, Inline, Part, Text, Tone, WidgetsView};
-use crate::bar::look::Look;
+use crate::{
+    bar::look::Look,
+    say::{Named, Reads},
+};
 
 impl WidgetsView {
     /// The red of what went wrong.
@@ -28,9 +31,9 @@ impl WidgetsView {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         match part {
-            Part::Text(text) => Self::text(text, look).into_any_element(),
+            Part::Text(text) => Self::text(id, text, look).into_any_element(),
             Part::Progress(value, label) => {
-                Self::progress(*value, label.as_deref(), look, cx).into_any_element()
+                Self::progress(id, *value, label.as_deref(), look, cx).into_any_element()
             }
             Part::Row(items) => {
                 let row = self.items(items, look, cx);
@@ -42,7 +45,7 @@ impl WidgetsView {
             }
             Part::Grid(columns, cells) => {
                 let grid = self.grid(*columns, cells, card.risen, look);
-                grid.into_any_element()
+                grid.id(id).into_any_element()
             }
             Part::Field { id, hint, lines } => {
                 let key = format!("{} {id}", card.key);
@@ -60,20 +63,27 @@ impl WidgetsView {
         }
     }
 
-    fn text(text: &Text, look: &Look) -> Div {
+    fn text(id: usize, text: &Text, look: &Look) -> Stateful<Div> {
         div()
             .text_color(Self::tone(text.tone, look))
             .when(text.display, |line| line.text_size(px(Self::DISPLAY)))
-            .child(text.text.clone())
+            .reads(id, text.text.clone())
     }
 
-    fn progress(value: f32, label: Option<&str>, look: &Look, cx: &Context<Self>) -> Div {
+    fn progress(
+        id: usize,
+        value: f32,
+        label: Option<&str>,
+        look: &Look,
+        cx: &Context<Self>,
+    ) -> Stateful<Div> {
         let bar = || div().h(px(Self::LINE)).rounded_full();
         let done = bar()
             .absolute()
             .w(relative(value.clamp(0.0, 1.0)))
             .min_w(px(Self::LINE))
             .bg(look.filled);
+        let name = label.unwrap_or("Progress").to_owned();
         let label = label.map(|label| {
             let text = div().absolute().left(px(8.0)).top_0().h_full().flex();
             text.items_center()
@@ -81,6 +91,10 @@ impl WidgetsView {
                 .child(label.to_owned())
         });
         bar()
+            .id(id)
+            .named(Role::ProgressIndicator, name)
+            .aria_numeric_value(f64::from(value.clamp(0.0, 1.0)))
+            .aria_max_numeric_value(1.0)
             .relative()
             .w_full()
             .bg(Tokens::get(cx).background)
@@ -102,16 +116,17 @@ impl WidgetsView {
         // services; a row of buttons alone gets full-size ones.
         let height = if first.is_some() { 16.0 } else { Self::LINE };
         let items = items.iter().enumerate().map(|(id, item)| match item {
-            Inline::Text(text) => Self::text(text, look).into_any_element(),
+            Inline::Text(text) => Self::text(id, text, look).into_any_element(),
             Inline::Icon(name) => self.glyphs.show(name, icon, color),
-            Inline::Button(label, press) => Self::button(id, press, look, cx)
+            Inline::Button(label, press) => Self::button(id, label, press, look, cx)
                 .h(px(height))
                 .child(label.clone())
                 .into_any_element(),
             Inline::App(icon, name, press) => {
                 let icon = icon.draw(18.0, &self.glyphs, look);
+                let button = Self::button(id, name, press, look, cx);
+                let button = button.h(px(20.0)).gap(px(6.0));
                 let name = div().min_w_0().truncate().child(name.clone());
-                let button = Self::button(id, press, look, cx).h(px(20.0)).gap(px(6.0));
                 button.child(icon).child(name).into_any_element()
             }
         });
@@ -123,10 +138,17 @@ impl WidgetsView {
             .children(items.collect::<Vec<_>>())
     }
 
-    fn button(id: usize, press: &[String], look: &Look, cx: &mut Context<Self>) -> Stateful<Div> {
+    fn button(
+        id: usize,
+        name: &str,
+        press: &[String],
+        look: &Look,
+        cx: &mut Context<Self>,
+    ) -> Stateful<Div> {
         let (hover, press) = (look.hover, press.to_vec());
         div()
             .id(id)
+            .named(Role::Button, name.to_owned())
             .max_w_full()
             .px(px(4.0))
             .flex()
@@ -146,11 +168,12 @@ impl WidgetsView {
         let key = format!("wash {}", self.opening);
         let wash = 0.2 * self.motion.appear(&key, risen, f(8), ease::OUT);
         let columns = columns.max(1);
-        let rows = cells.chunks(columns).map(|row| {
+        let rows = cells.chunks(columns).enumerate().map(|(line, row)| {
             let missing = (row.len()..columns).map(|_| div().flex_1());
-            let cells = row.iter().map(|cell| {
+            let cells = row.iter().enumerate().map(|(column, cell)| {
                 let current = cell.tone == Tone::Accent && !cell.text.is_empty();
-                Self::text(cell, look)
+                Self::text(line * columns + column, cell, look)
+                    .aria_selected(current)
                     .flex_1()
                     .h(px(Self::LINE))
                     .flex()

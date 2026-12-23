@@ -1,12 +1,12 @@
 //! What the cards are made of.
 
 use gpui::{
-    App, ClickEvent, Context, Div, FontWeight, Hsla, InteractiveElement as _, ParentElement,
-    Stateful, StatefulInteractiveElement as _, Styled, div, px, relative,
+    App, ClickEvent, Context, Div, FontWeight, Hsla, InteractiveElement as _, ParentElement, Role,
+    SharedString, Stateful, StatefulInteractiveElement as _, Styled, div, px, relative,
 };
 
 use super::{GuideView, Keys, PADDING, Press};
-use crate::{bar::look::Look, frame::Frame, login::LoginLook};
+use crate::{bar::look::Look, frame::Frame, login::LoginLook, say::Named};
 
 /// Namespace of what both windows draw alike.
 pub(super) struct Parts;
@@ -27,9 +27,14 @@ impl Parts {
     }
 
     /// One shortcut: its keys in a column of `width`, then what they do.
-    pub(super) fn row(keys: &Keys, width: f32, look: &Look, cx: &App) -> Div {
+    pub(super) fn row(keys: &Keys, width: f32, look: &Look, cx: &App) -> Stateful<Div> {
         let (monospace, _) = Frame::monospace(cx);
+        let id = format!("{} {}", keys.label, keys.keys);
         div()
+            .id(SharedString::from(id))
+            .named(Role::ListItem, keys.label)
+            .aria_keyshortcuts(keys.keys.clone())
+            .aria_description(keys.keys.clone())
             .flex_none()
             .h(px(18.0))
             .flex()

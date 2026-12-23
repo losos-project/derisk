@@ -1,12 +1,20 @@
 //! What a dialog looks like.
 
 use gpui::{
-    Context, Div, IntoElement, ParentElement, Render, Styled, Window, div, prelude::*, px, relative,
+    Context, Div, IntoElement, ParentElement, Render, Role, Styled, Window, div, prelude::*, px,
+    relative,
 };
 use mcsapi_components_gpui::{Input, Select, Tokens};
 
 use super::{Field, Sheet, SheetView, Style};
-use crate::{bar::look::Look, frame::Frame, login::LoginLook, overlay::Fit, wizard::ReportPage};
+use crate::{
+    bar::look::Look,
+    frame::Frame,
+    login::LoginLook,
+    overlay::Fit,
+    say::{Named, Reads},
+    wizard::ReportPage,
+};
 
 /// The gap over each part of a dialog: the 3 px between any two things, and
 /// what the dialog adds to them.
@@ -75,10 +83,11 @@ impl SheetView {
     fn who(&self, sheet: &Sheet, cx: &mut Context<Self>) -> Option<Div> {
         let chosen = sheet.people.get(sheet.person)?;
         if sheet.people.len() == 1 {
-            return Some(div().child(chosen.clone()));
+            return Some(div().child(div().reads("who", chosen.clone())));
         }
         let this = cx.entity().downgrade();
         let select = Select::new("who", sheet.people.iter().cloned(), Some(sheet.person))
+            .label("Who allows it")
             .width(sheet.width)
             .on_change(move |person, _, cx| {
                 let reply = person.map(super::Reply::Person);
@@ -88,13 +97,15 @@ impl SheetView {
     }
 
     /// The line under the field, red when it reports a failure.
-    fn status(field: &Field, t: &Tokens) -> Div {
+    fn status(field: &Field, t: &Tokens) -> impl IntoElement {
         let color = if field.error {
             gpui::rgb(0xf8_7171).into()
         } else {
             t.foreground
         };
-        div().text_color(color).child(field.status.clone())
+        div()
+            .text_color(color)
+            .reads("status", field.status.clone())
     }
 }
 
@@ -115,6 +126,9 @@ impl Render for SheetView {
         };
         root.bg(fill).p(px(padding)).child(
             div()
+                .id("sheet")
+                .named(Role::Dialog, sheet.title.clone())
+                .aria_description(sheet.text.clone())
                 .relative()
                 .flex_none()
                 .w(px(sheet.width))

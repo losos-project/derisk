@@ -1,11 +1,15 @@
 //! The state between frames of the window with the tour and the shortcuts.
 
-use gpui::{Context, IntoElement, ParentElement, Render, ScrollHandle, Styled, Window, div, px};
+use gpui::{
+    Context, InteractiveElement as _, IntoElement, ParentElement, Render, Role, ScrollHandle,
+    Styled, Window, div, px,
+};
 
 use super::{Drawn, Guide, PADDING, Page, Press, parts::Parts};
 use crate::{
     bar::look::Look,
     overlay::{Answers, Fit, Overlay, Title},
+    say::Named,
 };
 
 /// The window's root.
@@ -69,12 +73,14 @@ impl Render for GuideView {
             return root;
         };
         let drawn = guide.drawn;
-        let page = match &guide.page {
-            Page::Tour(tour) => Self::tour(tour, drawn, &look, cx),
-            Page::Help(help) => self.help(help, &look, cx),
+        let (title, page) = match &guide.page {
+            Page::Tour(tour) => (tour.title, Self::tour(tour, drawn, &look, cx)),
+            Page::Help(help) => ("Keyboard shortcuts", self.help(help, &look, cx)),
         };
         root.child(
             div()
+                .id("guide")
+                .named(Role::Dialog, title)
                 .relative()
                 .flex_none()
                 .w(px(guide.width - 2.0 * PADDING))

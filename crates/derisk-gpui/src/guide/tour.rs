@@ -3,7 +3,7 @@
 use gpui::{Context, Div, ParentElement, Styled, div, px};
 
 use super::{Drawn, GuideView, Press, Tour, parts::Parts};
-use crate::bar::look::Look;
+use crate::{bar::look::Look, say::Reads};
 
 impl GuideView {
     pub(super) fn tour(tour: &Tour, drawn: Drawn, look: &Look, cx: &mut Context<Self>) -> Div {
@@ -24,7 +24,7 @@ impl GuideView {
                 div()
                     .text_size(px(9.0))
                     .text_color(look.ink.opacity(0.6))
-                    .child(format!("{} of {}", step + 1, tour.steps)),
+                    .reads("step", format!("{} of {}", step + 1, tour.steps)),
             )
             .child(
                 div()
@@ -33,7 +33,11 @@ impl GuideView {
                     .text_color(look.strong)
                     .child(tour.title),
             )
-            .child(div().pt(px(2.0 * Parts::GAP + 1.0)).child(tour.body))
+            .child(
+                div()
+                    .pt(px(2.0 * Parts::GAP + 1.0))
+                    .reads("body", tour.body),
+            )
             .child(
                 div()
                     .pt(px(12.0 + Parts::GAP))
