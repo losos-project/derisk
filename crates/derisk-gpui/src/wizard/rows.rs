@@ -7,7 +7,7 @@ use gpui::{
     ParentElement, ScrollStrategy, SharedString, StatefulInteractiveElement as _, Styled,
     UniformListScrollHandle, Window, div, prelude::FluentBuilder as _, px, uniform_list,
 };
-use mcsapi_components_gpui::Tokens;
+use mcsapi_components_gpui::{ScrollBar, Tokens};
 
 /// What a click on a row does.
 type Pick = dyn Fn(usize, &mut Window, &mut App);
@@ -89,21 +89,24 @@ impl Rows {
             on_pick,
         } = self;
         let count = items.len();
+        let name = id.clone();
         let list = uniform_list(ElementId::from(id.clone()), count, move |range, _, _| {
             range
-                .map(|i| Self::row(&t, &id, i, &items[i], selected == Some(i), &on_pick))
+                .map(|i| Self::row(&t, &name, i, &items[i], selected == Some(i), &on_pick))
                 .collect::<Vec<_>>()
         })
         .track_scroll(&scroll)
         .size_full();
         let tall = Self::HEIGHT * count as f32 + 2.0 * Self::INSET;
         div()
+            .relative()
             .h(px(tall))
             .min_h(px(tall.min(Self::LEAST)))
             .p(px(Self::INSET))
             .rounded(t.radius + px(Self::INSET))
             .bg(t.field)
             .child(list)
+            .child(ScrollBar::new(id, &scroll))
     }
 
     fn row(

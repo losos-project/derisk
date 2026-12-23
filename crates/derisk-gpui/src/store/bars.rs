@@ -2,7 +2,7 @@
 //! a page shows before the catalogue is here.
 
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Button, ButtonVariant, Input, Progress, Spinner, Tokens};
+use mcsapi_components_gpui::{Button, ButtonVariant, Input, Progress, ScrollArea, Spinner, Tokens};
 
 use super::Store;
 use crate::frame::{Frame, Page};
@@ -34,13 +34,18 @@ impl Store {
             description.to_owned(),
             vec![search, back],
         );
-        let content = div()
-            .size_full()
-            .flex()
-            .flex_col()
+        // The list's own bar is beside the page, so the page reaches there.
+        let content = ScrollArea::down("store-page")
             .gap(px(12.0))
+            .pr(px(Frame::BESIDE))
             .child(header)
-            .child(body);
+            .child(Frame::list(body).min_h(px(Self::LIST)));
+        let content = div()
+            .flex_1()
+            .min_h_0()
+            .mr(px(-Frame::BESIDE))
+            .flex()
+            .child(content);
         Page::new().wide().show(phone, content).into_any_element()
     }
 

@@ -16,6 +16,7 @@ pub mod flatpak;
 mod link;
 pub mod model;
 pub mod reviews;
+mod unfetched;
 mod when;
 mod worker;
 
@@ -23,6 +24,7 @@ pub use catalog::{App, Catalog, News};
 pub use category::Category;
 pub use link::Link;
 pub use model::{Page, Said, StoreModel};
+pub use unfetched::Unfetched;
 pub use when::When;
 
 /// The app's ID.

@@ -18,6 +18,7 @@
 #![deny(missing_docs)]
 
 mod access;
+mod admin;
 mod assistant;
 pub mod backup;
 pub mod bluetooth;
@@ -228,8 +229,7 @@ fn restart_index() {
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
         .spawn();
-    // Reaped on its own thread, so the frame never waits on systemd and no
-    // zombie is left behind.
+    // Reaped on its own thread: no frame waits on systemd, no zombie stays.
     if let Ok(mut child) = child {
         std::thread::spawn(move || child.wait());
     }

@@ -5,8 +5,9 @@ use std::sync::mpsc;
 
 use super::{
     CADENCE_ARGV, Check, REPORT_ARGV, RESET_ARGV, Reset, SECURE_BOOT_ARGV, SecureBoot,
-    parse_cadence, parse_report, parse_reset, parse_secure_boot, set_cadence_argv, stdout, varlink,
+    parse_cadence, parse_report, parse_reset, parse_secure_boot, set_cadence_argv, varlink,
 };
+use crate::admin::Program;
 
 /// What the system said when last read.
 #[derive(Clone, Debug)]
@@ -23,9 +24,13 @@ pub struct Snapshot {
 
 pub(crate) fn read() -> Snapshot {
     Snapshot {
-        cadence: stdout(&CADENCE_ARGV).ok().and_then(|o| parse_cadence(&o)),
-        report: stdout(&REPORT_ARGV).ok().and_then(|j| parse_report(&j)),
-        secure_boot: stdout(&SECURE_BOOT_ARGV)
+        cadence: Program::stdout(&CADENCE_ARGV)
+            .ok()
+            .and_then(|o| parse_cadence(&o)),
+        report: Program::stdout(&REPORT_ARGV)
+            .ok()
+            .and_then(|j| parse_report(&j)),
+        secure_boot: Program::stdout(&SECURE_BOOT_ARGV)
             .ok()
             .and_then(|j| parse_secure_boot(&j)),
         reset: parse_reset(
@@ -64,7 +69,7 @@ impl SystemUi {
     pub(crate) fn reset(&mut self) {
         let (tx, rx) = mpsc::channel();
         derisk_sys::thread::detach(move || {
-            let _ = tx.send(stdout(&RESET_ARGV));
+            let _ = tx.send(Program::stdout(&RESET_ARGV));
         });
         self.error = None;
         self.resetting = Some(rx);
@@ -74,8 +79,7 @@ impl SystemUi {
         let (tx, rx) = mpsc::channel();
         derisk_sys::thread::detach(move || {
             let argv = set_cadence_argv(cadence);
-            let argv: Vec<&str> = argv.iter().map(String::as_str).collect();
-            let _ = tx.send(stdout(&argv));
+            let _ = tx.send(Program::stdout(&argv));
         });
         self.cadence_error = None;
         self.switching = Some((cadence, rx));
@@ -84,7 +88,7 @@ impl SystemUi {
     pub(crate) fn secure(&mut self, argv: &'static [&'static str]) {
         let (tx, rx) = mpsc::channel();
         derisk_sys::thread::detach(move || {
-            let _ = tx.send(stdout(argv));
+            let _ = tx.send(Program::stdout(argv));
         });
         self.secure_error = None;
         self.securing = Some(rx);

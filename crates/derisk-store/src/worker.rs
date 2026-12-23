@@ -122,6 +122,7 @@ mod threads {
         catalog::Catalog,
         flatpak::{self, Flatpak, LIST, REMOTE, UPDATES},
         reviews,
+        unfetched::Unfetched,
     };
 
     /// The app's end of the threads. Dropping it ends them at their next look
@@ -381,7 +382,9 @@ mod threads {
     /// Fetches Flathub's catalogue, which any user may do without a password.
     fn refresh(flatpak: &dyn Flatpak, events: &Sender<Event>) -> Result<(), String> {
         let _ = events.send(Event::Doing("Fetching Flathub's catalogue".into()));
-        run(flatpak, events, &["update", "--appstream", REMOTE]).map(drop)
+        run(flatpak, events, &["update", "--appstream", REMOTE])
+            .map(drop)
+            .map_err(|error| Unfetched::from(error).told(flatpak.machine()))
     }
 
     /// Reads the catalogue when `catalogue` says to (fetching it first when
@@ -431,11 +434,7 @@ mod threads {
         let mut catalogue = read_catalogue(flatpak);
         if catalogue.is_err() {
             // Never fetched yet: a fresh machine, or a first boot offline.
-            if let Err(error) = refresh(flatpak, events) {
-                catalogue = Err(error);
-            } else {
-                catalogue = read_catalogue(flatpak);
-            }
+            catalogue = refresh(flatpak, events).and_then(|()| read_catalogue(flatpak));
         }
         let catalog = catalogue.and_then(|(installation, bytes)| {
             let components =
