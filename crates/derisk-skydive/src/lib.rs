@@ -2,6 +2,7 @@
 //! real-time desktop computer use.
 
 mod clamp;
+mod place;
 mod primitives;
 mod state;
 mod wire;
@@ -9,12 +10,15 @@ mod wire;
 #[cfg(feature = "gpui")]
 mod canvas;
 #[cfg(feature = "gpui")]
+mod drag;
+#[cfg(feature = "gpui")]
 mod pill;
 #[cfg(feature = "gpui")]
 mod shapes;
 #[cfg(feature = "gpui")]
 mod view;
 
+pub use derisk_settings::{ActionSpeed, PillPlace};
 pub use primitives::{OverlayPrimitive, Rgba, SkydiveMode};
 pub use state::{PromptSource, SkydiveAction, SkydiveUiState};
 pub use wire::Wire;

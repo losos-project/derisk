@@ -133,7 +133,10 @@ fn full_observe_annotate_act_done_loop_over_local_http_and_unix_ipc() {
     assert_eq!(shots[0]["exclude_overlay"], json!(true));
     assert_eq!(shots[0]["inline"], json!(true));
     assert!(calls.iter().any(|c| c["method"] == "overlay_set"));
-    let input = calls.iter().find(|c| c["method"] == "input").unwrap();
+    let input = calls
+        .iter()
+        .find(|c| c["events"][0]["type"] == "click")
+        .unwrap();
     assert_eq!(
         input["events"],
         json!([{"type": "click", "x": 128, "y": 400, "button": "left"}]),

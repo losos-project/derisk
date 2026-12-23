@@ -2,67 +2,16 @@
 //! floating control pill via `smithay-gpui` (Mesa software Vulkan).
 #![cfg(feature = "gpui")]
 
-use std::{
-    sync::{Arc, Mutex},
-    time::{Duration, Instant},
-};
+mod common;
+
+use std::sync::Arc;
+
+use common::{TestWire, next_frame, point, wait_for};
 
 use derisk_skydive::{
     OverlayPrimitive, Rgba, SkydiveAction, SkydiveMode, SkydiveUiState, Wire, start,
 };
-use smithay_gpui::{Button, Config, Event, Frame, Input, Request, Runtime, WindowId};
-
-struct TestWire {
-    state: Mutex<SkydiveUiState>,
-    actions: Mutex<Vec<SkydiveAction>>,
-}
-
-impl TestWire {
-    fn new(state: SkydiveUiState) -> Self {
-        Self {
-            state: Mutex::new(state),
-            actions: Mutex::new(Vec::new()),
-        }
-    }
-}
-
-impl Wire for TestWire {
-    fn state(&self) -> SkydiveUiState {
-        self.state.lock().expect("state lock").clone()
-    }
-
-    fn action(&self, action: SkydiveAction) {
-        self.actions.lock().expect("actions lock").push(action);
-    }
-
-    fn wait(&self) {
-        std::thread::sleep(Duration::from_millis(50));
-    }
-}
-
-/// How long a step may take. A busy CI runner has needed over five seconds to
-/// start the software renderer and draw the first frame.
-fn deadline() -> Instant {
-    Instant::now() + Duration::from_mins(1)
-}
-
-/// Ticks until the first picture arrives. Ends early if the app's thread dies.
-fn next_frame(runtime: &Runtime) -> (WindowId, Frame) {
-    let deadline = deadline();
-    let mut opened = None;
-    while let Some(event) = runtime.wait(deadline.saturating_duration_since(Instant::now())) {
-        match event {
-            Event::Opened { window, .. } => {
-                opened = Some(window);
-                runtime.send(Request::Tick);
-            }
-            Event::FrameWanted(_) => runtime.send(Request::Tick),
-            Event::Frame { window, frame } => return (opened.unwrap_or(window), frame),
-            _ => {}
-        }
-    }
-    panic!("no offscreen Skydive GPUI frame: the app's thread died or took over a minute");
-}
+use smithay_gpui::{Config, Runtime};
 
 #[test]
 fn offscreen_skydive_overlay_draws_transparent_canvas_and_handles_stop_click() {
@@ -72,7 +21,7 @@ fn offscreen_skydive_overlay_draws_transparent_canvas_and_handles_stop_click() {
         status: "Clicking Export...".to_owned(),
         mic_listening: false,
         output_size: (640, 400),
-        primitives: Vec::new(),
+        ..SkydiveUiState::default()
     };
     state.set_primitives(vec![
         OverlayPrimitive::Spotlight {
@@ -157,42 +106,42 @@ fn offscreen_skydive_overlay_draws_transparent_canvas_and_handles_stop_click() {
         "expected rendered annotations and floating control pill pixels"
     );
 
-    let stop_x = (pill.x + pill.w - 30) as f32;
-    let stop_y = (pill.y + pill.h / 2) as f32;
-    runtime.send(Request::Input {
-        window,
-        input: Input::Motion {
-            x: stop_x,
-            y: stop_y,
-        },
-    });
-    runtime.send(Request::Input {
-        window,
-        input: Input::Button {
-            button: Button::Left,
-            pressed: true,
-        },
-    });
-    runtime.send(Request::Input {
-        window,
-        input: Input::Button {
-            button: Button::Left,
-            pressed: false,
-        },
-    });
-    runtime.send(Request::Tick);
+    let stop = (pill.x + pill.w - 30, pill.y + pill.h / 2);
+    point(&runtime, window, stop, Some(true));
+    point(&runtime, window, stop, Some(false));
+    wait_for(&wire, &SkydiveAction::Stop);
+}
 
-    let deadline = deadline();
-    while Instant::now() < deadline {
-        if wire
-            .actions
-            .lock()
-            .expect("actions")
-            .contains(&SkydiveAction::Stop)
-        {
-            return;
-        }
-        std::thread::sleep(Duration::from_millis(10));
-    }
-    panic!("clicking the Stop button did not emit SkydiveAction::Stop");
+#[test]
+fn the_pill_asks_before_it_goes_on_and_can_be_dragged_away() {
+    let state = SkydiveUiState {
+        active: true,
+        output_size: (640, 400),
+        review: Some("Press Send?".to_owned()),
+        ..SkydiveUiState::default()
+    };
+    let pill = state.pill_rect();
+    let to = state.pill_place(0.0, 0.0);
+    let wire = Arc::new(TestWire::new(state));
+    let link = Arc::clone(&wire) as Arc<dyn Wire>;
+    let runtime = Runtime::spawn(Config::new(640.0, 400.0), start(link)).expect("a runtime");
+    let (window, _) = next_frame(&runtime);
+
+    // Stop is the last of the three, then Skip, then Allow.
+    let allow = (pill.x + pill.w - 150, pill.y + pill.h / 2);
+    point(&runtime, window, allow, Some(true));
+    point(&runtime, window, allow, Some(false));
+    wait_for(&wire, &SkydiveAction::Review { allowed: true });
+
+    let grip = (pill.x + 5, pill.y + 5);
+    point(&runtime, window, grip, Some(true));
+    point(&runtime, window, (200, 100), None);
+    point(&runtime, window, (3, 3), None);
+    point(&runtime, window, (3, 3), Some(false));
+    wait_for(&wire, &SkydiveAction::DropPill(to));
+    let actions = wire.actions.lock().expect("actions");
+    let moves = actions
+        .iter()
+        .filter(|a| matches!(a, SkydiveAction::MovePill(_)));
+    assert_eq!(moves.count(), 2);
 }

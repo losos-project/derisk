@@ -1,75 +1,12 @@
+mod common;
+
 use std::sync::{Arc, Mutex};
 
+use common::{FakeDesktop, FnVlm};
 use derisk_agent::skydive::{
-    DesktopClient, DesktopError, LoopConfig, LoopOutcome, Observation, ScreenshotFrame,
-    SkydiveEvent, SkydiveRunner, SkydiveStep, VlmClient,
+    LoopConfig, LoopOutcome, Observation, SkydiveEvent, SkydiveRunner, SkydiveStep,
 };
 use derisk_skydive::{OverlayPrimitive, PromptSource, Rgba, SkydiveMode};
-use serde_json::{Value, json};
-
-#[derive(Default)]
-struct FakeState {
-    actions: Mutex<Vec<String>>,
-    events: Mutex<Vec<SkydiveEvent>>,
-}
-
-#[derive(Clone, Default)]
-struct FakeDesktop(Arc<FakeState>);
-
-impl FakeDesktop {
-    fn push_event(&self, event: SkydiveEvent) {
-        self.0.events.lock().unwrap().push(event);
-    }
-    fn record(&self, label: impl Into<String>) {
-        self.0.actions.lock().unwrap().push(label.into());
-    }
-    fn actions(&self) -> Vec<String> {
-        self.0.actions.lock().unwrap().clone()
-    }
-}
-
-impl DesktopClient for FakeDesktop {
-    fn status(&self, text: &str, _: Option<bool>) -> Result<(), DesktopError> {
-        self.record(format!("status:{text}"));
-        Ok(())
-    }
-    fn overlay_set(&self, p: Vec<OverlayPrimitive>) -> Result<(), DesktopError> {
-        self.record(format!("overlay_set:{}", p.len()));
-        Ok(())
-    }
-    fn overlay_clear(&self) -> Result<(), DesktopError> {
-        self.record("overlay_clear");
-        Ok(())
-    }
-    fn screenshot_clean(&self) -> Result<ScreenshotFrame, DesktopError> {
-        Ok(ScreenshotFrame {
-            width: 1280,
-            height: 800,
-            png_base64: "AA==".into(),
-        })
-    }
-    fn tree(&self) -> Result<Value, DesktopError> {
-        Ok(json!({"nodes": []}))
-    }
-    fn input(&self, _: Vec<Value>) -> Result<(), DesktopError> {
-        self.record("input");
-        Ok(())
-    }
-    fn act(&self, _: u64, _: &str, _: Option<&str>) -> Result<(), DesktopError> {
-        self.record("act");
-        Ok(())
-    }
-    fn poll_events(&self) -> Vec<SkydiveEvent> {
-        std::mem::take(&mut *self.0.events.lock().unwrap())
-    }
-}
-
-struct FnVlm<F>(F);
-impl<F: Fn(&Observation) -> Result<Vec<SkydiveStep>, String>> VlmClient for FnVlm<F> {
-    fn next_steps(&self, obs: &Observation) -> Result<Vec<SkydiveStep>, String> {
-        (self.0)(obs)
-    }
-}
 
 #[test]
 fn guide_mode_blocks_input_and_act_and_only_draws_annotations() {
@@ -117,7 +54,7 @@ fn guide_mode_blocks_input_and_act_and_only_draws_annotations() {
         }
     );
     let actions = desktop.actions();
-    assert!(!actions.iter().any(|a| a == "input" || a == "act"));
+    assert!(!actions.iter().any(|a| a == "click" || a == "act"));
     assert!(
         actions
             .iter()
@@ -128,7 +65,7 @@ fn guide_mode_blocks_input_and_act_and_only_draws_annotations() {
 }
 
 #[test]
-fn user_prompt_interrupts_in_flight_step_and_switches_goal() {
+fn what_the_person_adds_interrupts_the_step_in_flight() {
     let desktop = FakeDesktop::default();
     let d2 = desktop.clone();
     let goals = Arc::new(Mutex::new(Vec::<String>::new()));
@@ -161,8 +98,11 @@ fn user_prompt_interrupts_in_flight_step_and_switches_goal() {
             steps: 2
         }
     );
-    assert_eq!(*goals.lock().unwrap(), vec!["Old goal", "New goal"]);
-    assert!(!desktop.actions().iter().any(|a| a == "input"));
+    assert_eq!(
+        *goals.lock().unwrap(),
+        vec!["Old goal", "Old goal\nThe person then said: New goal"]
+    );
+    assert!(!desktop.actions().iter().any(|a| a == "click"));
 }
 
 #[test]
@@ -188,5 +128,5 @@ fn skydive_stopped_event_halts_loop_immediately() {
             steps: 0
         }
     );
-    assert!(!desktop.actions().iter().any(|a| a == "input"));
+    assert!(!desktop.actions().iter().any(|a| a == "click"));
 }

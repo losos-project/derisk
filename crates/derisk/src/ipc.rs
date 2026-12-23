@@ -63,13 +63,10 @@
 //! [`crate::systemd::effect_argv`].
 
 mod live;
-mod skydive;
+pub mod skydive;
 
 pub use live::{ElementAction, InputEvent, MouseButton, TreeNode};
-pub use skydive::{
-    LiveRequest, live_request, skydive_microphone_event, skydive_mode_changed_event,
-    skydive_started_event, skydive_stopped_event, skydive_user_prompt_event,
-};
+pub use skydive::{LiveRequest, live_request};
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};

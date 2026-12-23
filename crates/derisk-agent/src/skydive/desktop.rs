@@ -1,6 +1,6 @@
 //! The desktop as Skydive's loop uses it.
 
-use std::fmt;
+use std::{fmt, time::Duration};
 
 use derisk_skydive::OverlayPrimitive;
 use serde_json::Value;
@@ -38,14 +38,20 @@ pub trait DesktopClient {
     fn overlay_set(&self, primitives: Vec<OverlayPrimitive>) -> Result<(), DesktopError>;
     /// Clears all overlay annotations.
     fn overlay_clear(&self) -> Result<(), DesktopError>;
-    /// Captures a redacted screenshot with `exclude_overlay: true`.
-    fn screenshot_clean(&self) -> Result<ScreenshotFrame, DesktopError>;
+    /// Captures a redacted screenshot without the overlay, at most `fit`
+    /// pixels wide and high.
+    fn screenshot_clean(&self, fit: u32) -> Result<ScreenshotFrame, DesktopError>;
     /// Fetches the current AccessKit accessibility tree.
     fn tree(&self) -> Result<Value, DesktopError>;
     /// Injects synthetic pointer/keyboard events.
     fn input(&self, events: Vec<Value>) -> Result<(), DesktopError>;
     /// Performs an AccessKit element action.
     fn act(&self, element: u64, action: &str, value: Option<&str>) -> Result<(), DesktopError>;
-    /// Drains any pending asynchronous Skydive events.
-    fn poll_events(&self) -> Vec<SkydiveEvent>;
+    /// Asks the person in the pill whether to go on with `what`, or takes
+    /// the question back. [`SkydiveEvent::Reviewed`] is the answer.
+    fn review(&self, what: Option<&str>) -> Result<(), DesktopError>;
+    /// Stops Skydive.
+    fn stop(&self) -> Result<(), DesktopError>;
+    /// The next thing that happened, waiting up to `patience` for one.
+    fn next_event(&self, patience: Duration) -> Option<SkydiveEvent>;
 }

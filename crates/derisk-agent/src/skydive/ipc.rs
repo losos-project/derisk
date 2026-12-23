@@ -108,12 +108,6 @@ impl UnixDesktopClient {
     pub fn subscribe(&self) -> Result<Value, DesktopError> {
         self.call(&json!({"method": "skydive_subscribe"}))
     }
-
-    /// Waits for the next event. After the last one derisk is gone.
-    pub fn next_event(&self) -> Option<SkydiveEvent> {
-        let events = self.events.lock().unwrap_or_else(PoisonError::into_inner);
-        events.recv().ok()
-    }
 }
 
 impl Drop for UnixDesktopClient {
@@ -136,11 +130,11 @@ impl DesktopClient for UnixDesktopClient {
     fn overlay_clear(&self) -> Result<(), DesktopError> {
         self.call(&json!({"method": "overlay_clear"})).map(drop)
     }
-    fn screenshot_clean(&self) -> Result<ScreenshotFrame, DesktopError> {
+    fn screenshot_clean(&self, fit: u32) -> Result<ScreenshotFrame, DesktopError> {
         let shot = self.call(&json!({
             "method": "screenshot",
             "inline": true,
-            "fit": ScreenshotFrame::WIDEST,
+            "fit": fit,
             "exclude_overlay": true
         }))?;
         ScreenshotFrame::from_json(&shot)
@@ -160,8 +154,15 @@ impl DesktopClient for UnixDesktopClient {
         }
         self.call(&request).map(drop)
     }
-    fn poll_events(&self) -> Vec<SkydiveEvent> {
+    fn review(&self, what: Option<&str>) -> Result<(), DesktopError> {
+        self.call(&json!({"method": "skydive_review", "what": what}))
+            .map(drop)
+    }
+    fn stop(&self) -> Result<(), DesktopError> {
+        self.call(&json!({"method": "skydive_stop"})).map(drop)
+    }
+    fn next_event(&self, patience: Duration) -> Option<SkydiveEvent> {
         let events = self.events.lock().unwrap_or_else(PoisonError::into_inner);
-        events.try_iter().collect()
+        events.recv_timeout(patience).ok()
     }
 }

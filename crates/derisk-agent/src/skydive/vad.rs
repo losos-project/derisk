@@ -92,6 +92,12 @@ impl VadSegmenter {
         None
     }
 
+    /// What was said so far of an utterance that goes on.
+    #[must_use]
+    pub fn so_far(&self) -> &[i16] {
+        if self.in_speech { &self.buffer } else { &[] }
+    }
+
     /// Flushes any active speech utterance at stream end.
     pub fn flush(&mut self) -> Option<Vec<i16>> {
         if self.in_speech {
