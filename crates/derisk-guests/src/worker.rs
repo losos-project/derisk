@@ -69,12 +69,13 @@ struct Asker {
 
 impl Asker {
     /// Serves until the app is gone, which closes both channels.
-    fn run(&self, orders: &Receiver<Order>, events: &Sender<Event>) {
+    fn run(mut self, orders: &Receiver<Order>, events: &Sender<Event>) {
         let list = AppList::of(self.guest);
         let mut listed: Option<SystemTime> = None;
         loop {
             let (status, pause) = match self.status() {
                 Ok(status) => {
+                    self.guest = self.guest.that_runs(&status);
                     let pause = Self::pause(status.state);
                     (Event::Status(status), pause)
                 }
@@ -144,6 +145,7 @@ impl Asker {
             (Order::Act(Act::SetUp), _) => Self::ran(self.guest.command(), &["setup"]),
             (Order::Act(Act::Start), _) => Self::ran(self.guest.command(), &["start"]),
             (Order::Act(Act::Stop), _) => Self::ran(self.guest.command(), &["stop"]),
+            (Order::Act(Act::Choose), _) => Self::ran(self.guest.command(), &["choose"]),
             // The phone's window, and an app's, run until they close:
             // started, not waited for.
             (Order::Act(Act::Screen), Guest::Android) => self.spawn(&["phone"]),

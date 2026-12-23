@@ -48,11 +48,25 @@ impl State {
     }
 }
 
+/// What runs in a system's place, when it is not the system itself.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Runs {
+    /// PureDarwin, for macOS.
+    PureDarwin,
+}
+
 /// The answer to `android-app-support status` and the others' like it.
 #[derive(Clone, Debug, Default, PartialEq, Deserialize)]
 pub struct Status {
     /// Where the system is.
     pub state: State,
+    /// What runs in its place, if something does.
+    #[serde(default)]
+    pub system: Option<Runs>,
+    /// The person chose the system, and can choose the other one now.
+    #[serde(default)]
+    pub choice: bool,
     /// What it is doing in words: the setup's progress, or why it failed.
     #[serde(default)]
     pub detail: String,
@@ -88,6 +102,7 @@ impl Status {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::Guest;
 
     #[test]
     fn reads_every_state() {
@@ -116,6 +131,17 @@ mod tests {
         assert_eq!(status.percent, Some(45.5));
         assert_eq!(status.steps[status.step], "Download Windows");
         assert_eq!(Status::default().doing(), "Starting");
+    }
+
+    #[test]
+    fn reads_what_runs_in_macoss_place() {
+        let line = r#"{"state":"off","system":"puredarwin","choice":true,"detail":""}"#;
+        let status = Status::parse(line).unwrap();
+        assert!(status.choice);
+        assert_eq!(Guest::MacOs.that_runs(&status), Guest::PureDarwin);
+        let macos = Status::default();
+        assert_eq!(Guest::PureDarwin.that_runs(&macos), Guest::MacOs);
+        assert_eq!(Guest::Windows.that_runs(&macos), Guest::Windows);
     }
 
     /// As `android-app-support` prints it, with fields nobody here reads.

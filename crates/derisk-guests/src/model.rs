@@ -99,6 +99,7 @@ impl GuestModel {
             match event {
                 Event::Status(status) => {
                     self.unavailable = None;
+                    self.guest = self.guest.that_runs(&status);
                     self.status = status;
                 }
                 Event::Unavailable(why) => self.unavailable = Some(why),
@@ -127,6 +128,8 @@ impl GuestModel {
 
     /// Asks the system to do `act`.
     pub fn act(&mut self, act: Act) {
+        // A question that is cancelled is not asked again by itself.
+        self.asked_setup |= act == Act::Choose;
         #[cfg(not(target_arch = "wasm32"))]
         self.order(act.doing(self.guest), Order::Act(act));
         #[cfg(target_arch = "wasm32")]

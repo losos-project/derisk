@@ -13,6 +13,8 @@ pub enum Act {
     Stop,
     /// Open its own screen in a window.
     Screen,
+    /// Ask again which system to use, macOS or what may run in its place.
+    Choose,
 }
 
 impl Act {
@@ -21,13 +23,14 @@ impl Act {
     pub fn doing(self, guest: Guest) -> String {
         let machine = match guest {
             Guest::Android => "the Pixel",
-            Guest::Windows | Guest::MacOs => guest.name(),
+            Guest::Windows | Guest::MacOs | Guest::PureDarwin => guest.name(),
         };
         match self {
             Self::SetUp => format!("Setting {} up", guest.name()),
             Self::Start => format!("Starting {machine}"),
             Self::Stop => format!("Stopping {machine}"),
             Self::Screen => format!("Opening {machine}'s screen"),
+            Self::Choose => "Asking which system to use".to_owned(),
         }
     }
 
@@ -38,6 +41,7 @@ impl Act {
             Self::SetUp | Self::Screen => self.doing(guest),
             Self::Start => format!("{} is running", guest.machine()),
             Self::Stop => format!("{} is off", guest.machine()),
+            Self::Choose => "Answer the notification to go on".to_owned(),
         }
     }
 }

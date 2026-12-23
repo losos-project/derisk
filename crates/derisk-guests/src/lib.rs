@@ -34,4 +34,4 @@ pub use act::Act;
 pub use apps::GuestApp;
 pub use guest::Guest;
 pub use model::{GuestModel, Page};
-pub use status::{State, Status};
+pub use status::{Runs, State, Status};

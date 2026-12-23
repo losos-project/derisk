@@ -18,7 +18,8 @@ impl GuestView {
     /// The setup's progress, or why it stopped.
     pub(super) fn setup_card(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         match self.model.status.state {
-            State::SettingUp | State::New => Some(self.progress_card(cx)),
+            State::SettingUp => Some(self.progress_card(cx)),
+            State::New if self.model.busy.is_some() => Some(self.progress_card(cx)),
             State::Failed => {
                 let body = Frame::body()
                     .child(Self::bold("Setup did not finish".to_owned()))

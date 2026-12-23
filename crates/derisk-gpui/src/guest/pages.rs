@@ -27,7 +27,7 @@ impl GuestView {
         let solid = ButtonVariant::Default;
         let label = self.model.guest.screen_label();
         let screen = |enabled| act(label, Act::Screen, enabled, ButtonVariant::Outline);
-        match state {
+        let mut buttons = match state {
             State::Running | State::Starting => vec![
                 act("Stop", Act::Stop, idle, solid),
                 screen(idle && (state == State::Running || self.shows_while_starting())),
@@ -45,7 +45,12 @@ impl GuestView {
                 vec![screen(idle)]
             }
             State::SettingUp | State::Unsupported | State::Unknown => Vec::new(),
+        };
+        if self.model.status.choice {
+            let label = "Choose another system";
+            buttons.push(act(label, Act::Choose, idle, ButtonVariant::Outline));
         }
+        buttons
     }
 
     /// A PC and a Mac have a screen as they start and install themselves;
@@ -90,7 +95,7 @@ impl GuestView {
         let apps = if installed.is_empty() {
             Frame::body().child(Frame::note(
                 cx,
-                if state.is_set_up() {
+                if state.is_set_up() || guest == Guest::PureDarwin {
                     guest.no_apps_note().to_owned()
                 } else {
                     format!(
@@ -117,10 +122,10 @@ impl GuestView {
             Frame::empty(
                 cx,
                 "No apps yet",
-                format!(
-                    "{} lists its apps once it has started.",
-                    self.model.guest.machine()
-                ),
+                match self.model.guest {
+                    Guest::PureDarwin => Guest::PureDarwin.no_apps_note().to_owned(),
+                    guest => format!("{} lists its apps once it has started.", guest.machine()),
+                },
             )
         } else if shown.is_empty() {
             Frame::body().child(Frame::note(cx, "No app matches."))
