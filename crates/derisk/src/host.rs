@@ -1126,6 +1126,7 @@ impl Session {
             other @ (LiveRequest::SkydiveStart { .. }
             | LiveRequest::SkydiveSubscribe
             | LiveRequest::SkydiveStatus { .. }
+            | LiveRequest::SkydiveReview { .. }
             | LiveRequest::SkydiveStop
             | LiveRequest::OverlaySet { .. }
             | LiveRequest::OverlayClear) => {
@@ -1946,6 +1947,7 @@ impl compositor::Shell for Session {
                 palette_apps(&self.core_apps, &self.installed, settings.machines.show);
             self.power = settings.power;
             self.wallpaper.configure(&settings.wallpaper);
+            self.skydive_configure(&settings.skydive);
             let assistant = &settings.assistant;
             self.model = assistant.use_model.then(|| model::Config {
                 url: assistant.url.clone(),
@@ -2398,6 +2400,9 @@ impl compositor::Shell for Session {
     fn skydive_stopped(&mut self, reason: mcsapi_compositor::StopReason) {
         self.on_skydive_stopped(reason);
     }
+    fn skydive_taken_over(&mut self, taken: bool) {
+        self.on_skydive_taken_over(taken);
+    }
     fn captured(&mut self, request: u64, frame: std::result::Result<Capture, String>) {
         // Hints are in logical coordinates, the capture in pixels.
         let scale = match (&frame, self.output.0) {
@@ -2615,18 +2620,11 @@ pub fn run(options: Options) -> Result {
     let overlays = session.overlays();
     let bar = session.bar.app(overlays);
     let skydive_app = session.skydive.app();
-    let skydive_mods = mcsapi_compositor::Modifiers {
-        logo: true,
-        shift: true,
-        ctrl: false,
-        alt: false,
-    };
     let mut compositor = Compositor::new(session)
         .title("derisk")
         .size(w, h)
         .gpui(bar)
-        .skydive_overlay(skydive_app)
-        .skydive_hotkey(mcsapi_compositor::Keysym::space, skydive_mods);
+        .skydive_overlay(skydive_app);
     // The processor draws unless the person asked for the graphics card in
     // Settings (Power), or the environment's `MCSAPI_RENDERER` says so.
     if gpu_rendering() {
