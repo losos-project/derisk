@@ -3,9 +3,9 @@
 //! machine of the OS's own, or does not go at all.
 //!
 //! It is LosOS's, not derisk's: `losos-schizo status` says where it
-//! stands, and starting `losos-schizo@on.service` or `@off.service` turns
-//! it on or off, after polkit asks an administrator, as for any unit
-//! started by hand (LosOS's nixos/modules/schizo.nix). A system without
+//! stands, and starting `losos-schizo@on.service` or `@off.service`
+//! through `losos-system` turns it on or off, after an administrator
+//! authenticates (LosOS's nixos/modules/schizo.nix). A system without
 //! the command has no such mode, and the page shows nothing of it.
 //!
 //! Both run on a worker thread: the status asks Tor for a name to see
@@ -13,16 +13,14 @@
 
 pub mod state;
 
+use crate::admin::Unit;
+
 /// The command that says where schizo mode stands.
 pub const STATUS_ARGV: [&str; 2] = ["losos-schizo", "status"];
 
 /// The command that turns schizo mode on or off.
 pub fn set_argv(on: bool) -> [String; 3] {
-    [
-        "systemctl".into(),
-        "start".into(),
-        format!("losos-schizo@{}.service", if on { "on" } else { "off" }),
-    ]
+    Unit::instance("losos-schizo", if on { "on" } else { "off" }).start_argv()
 }
 
 /// Whether Tor is through, as `losos-schizo status` tells it.
@@ -121,11 +119,11 @@ mod tests {
     fn is_set_through_its_unit() {
         assert_eq!(
             set_argv(true),
-            ["systemctl", "start", "losos-schizo@on.service"]
+            ["losos-system", "start", "losos-schizo@on.service"]
         );
         assert_eq!(
             set_argv(false),
-            ["systemctl", "start", "losos-schizo@off.service"]
+            ["losos-system", "start", "losos-schizo@off.service"]
         );
     }
 }

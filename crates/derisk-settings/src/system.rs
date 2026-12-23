@@ -4,8 +4,8 @@
 //! None is derisk's own setting. The cadence is LosOS's: which of its
 //! releases, nightly, weekly, monthly or yearly, the machine updates to.
 //! `losos-update-channel` prints it, and starting
-//! `losos-update-channel@<cadence>.service` changes it, after polkit asks
-//! an administrator, as for any unit started by hand. A system without that
+//! `losos-update-channel@<cadence>.service` through `losos-system` changes
+//! it, after an administrator authenticates. A system without that
 //! command (another OS, or LosOS updating from a proxy) has no choice to
 //! offer, and the page says so. The report is `io.losos.Security1` on
 //! the system bus, LosOS's OS-level checks (disk encryption, kernel
@@ -29,12 +29,12 @@
 //! Everything runs on a worker thread: the security service is started on
 //! demand by the bus, and that takes a moment.
 
-use std::process::{Command, Stdio};
-
 mod actions;
 pub mod state;
 
 use serde_json::Value;
+
+use crate::admin::{Program, Unit};
 
 /// One check from the security report.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -132,11 +132,7 @@ pub const CADENCE_ARGV: [&str; 1] = ["losos-update-channel"];
 
 /// The command that makes the machine follow `cadence`.
 pub fn set_cadence_argv(cadence: &str) -> [String; 3] {
-    [
-        "systemctl".into(),
-        "start".into(),
-        format!("losos-update-channel@{cadence}.service"),
-    ]
+    Unit::instance("losos-update-channel", cadence).start_argv()
 }
 
 /// Reads `losos-update-channel`'s answer: the cadence's name on one line.
@@ -172,10 +168,10 @@ pub struct SecureBoot {
 pub const SECURE_BOOT_ARGV: [&str; 1] = ["losos-secure-boot"];
 
 /// The command that asks shim to enroll LosOS's key at the next start.
-pub const ENROLL_ARGV: [&str; 3] = ["systemctl", "start", "losos-secure-boot-enroll.service"];
+pub const ENROLL_ARGV: [&str; 3] = ["losos-system", "start", "losos-secure-boot-enroll.service"];
 
 /// The command that takes that request back.
-pub const CANCEL_ARGV: [&str; 3] = ["systemctl", "start", "losos-secure-boot-cancel.service"];
+pub const CANCEL_ARGV: [&str; 3] = ["losos-system", "start", "losos-secure-boot-cancel.service"];
 
 /// The command that restarts the machine.
 pub const RESTART_ARGV: [&str; 2] = ["systemctl", "reboot"];
@@ -202,7 +198,9 @@ pub fn parse_secure_boot(json: &str) -> Option<SecureBoot> {
 /// systemd's factory reset Varlink socket.
 const FACTORY_RESET: &str = "/run/systemd/io.systemd.FactoryReset";
 
-/// The command that asks for a factory reset, and restarts.
+/// The command that asks for a factory reset, and restarts. systemctl, not
+/// `losos-system`: LosOS lets an administrator at the machine start this one
+/// unit, and asks for their password every time (its nixos/modules/disk.nix).
 pub const RESET_ARGV: [&str; 3] = ["systemctl", "start", "factory-reset.target"];
 
 /// Where the factory reset stands.
@@ -231,7 +229,7 @@ pub fn parse_reset(can: &str, mode: &str) -> Reset {
 }
 
 fn varlink(method: &str) -> String {
-    stdout(&[
+    Program::stdout(&[
         "varlinkctl",
         "call",
         "--json=short",
@@ -240,24 +238,6 @@ fn varlink(method: &str) -> String {
         "{}",
     ])
     .unwrap_or_default()
-}
-
-fn stdout(argv: &[&str]) -> Result<String, String> {
-    let out = Command::new(argv[0])
-        .args(&argv[1..])
-        .stdin(Stdio::null())
-        .output()
-        .map_err(|e| format!("cannot run {}: {e}", argv[0]))?;
-    if out.status.success() {
-        Ok(String::from_utf8_lossy(&out.stdout).into_owned())
-    } else {
-        let err = String::from_utf8_lossy(&out.stderr);
-        Err(err
-            .lines()
-            .rev()
-            .find(|l| !l.trim().is_empty())
-            .map_or_else(|| format!("{} failed", argv[0]), |l| l.trim().to_owned()))
-    }
 }
 
 /// Opens the documentation of how Secure Boot works on LosOS.
@@ -323,7 +303,11 @@ mod tests {
     fn a_cadence_is_set_through_its_unit() {
         assert_eq!(
             set_cadence_argv("monthly"),
-            ["systemctl", "start", "losos-update-channel@monthly.service"]
+            [
+                "losos-system",
+                "start",
+                "losos-update-channel@monthly.service"
+            ]
         );
     }
 }
