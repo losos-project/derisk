@@ -11,12 +11,11 @@ use std::{
     },
 };
 
-use derisk_skydive::PromptSource;
-
 use crate::skydive::{
     events::SkydiveEvent,
+    hearing::Hearing,
     local::LocalHttp,
-    vad::{FRAME_SAMPLES, VadConfig, VadSegmenter},
+    vad::VadConfig,
     voice::{LocalWhisperClient, SttConfig, VoiceTranscriber, resolve_stt_endpoint},
 };
 
@@ -97,34 +96,18 @@ impl Microphone {
     }
 
     /// Cuts `sound`, 16 kHz mono PCM16, into utterances until it ends, and
-    /// sends what `stt` makes of each.
+    /// sends what `stt` makes of each, also while it is being said.
     pub fn pump(
-        mut sound: impl Read,
+        sound: impl Read,
         config: VadConfig,
-        stt: &impl VoiceTranscriber,
+        stt: &(impl VoiceTranscriber + Sync),
         events: &mpsc::Sender<SkydiveEvent>,
     ) -> Result<(), String> {
-        let mut vad = VadSegmenter::new(config);
-        let mut raw = [0u8; FRAME_SAMPLES * 2];
-        let mut more = true;
-        while more {
-            more = sound.read_exact(&mut raw).is_ok();
-            let utterance = if more {
-                let (samples, _) = raw.as_chunks::<2>();
-                let frame: Vec<i16> = samples.iter().map(|&b| i16::from_le_bytes(b)).collect();
-                vad.push_frame(&frame)
-            } else {
-                vad.flush()
-            };
-            let Some(utterance) = utterance else {
-                continue;
-            };
-            let text = stt.transcribe_pcm16(&utterance)?;
-            if !text.is_empty() {
-                let source = PromptSource::Voice;
-                let _ = events.send(SkydiveEvent::UserPrompt { text, source });
-            }
-        }
-        Ok(())
+        let hearing = Hearing {
+            stt,
+            events,
+            busy: AtomicBool::new(false),
+        };
+        hearing.follow(sound, config)
     }
 }

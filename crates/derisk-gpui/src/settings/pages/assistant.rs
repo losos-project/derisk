@@ -1,5 +1,5 @@
 //! The Assistant page: whether Ask derisk hands requests to a language
-//! model, and which one, where.
+//! model, and which one, where, and how Skydive works.
 
 use derisk_settings::AssistantPrefs;
 use gpui::{AnyElement, Context, Div};
@@ -37,6 +37,7 @@ impl SettingsWindow {
         if a.use_model {
             rows.extend(self.model_rows(cx));
         }
+        rows.extend(self.skydive_rows(cx));
         Self::rows(rows)
     }
 

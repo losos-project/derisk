@@ -7,7 +7,11 @@ use derisk_sys::fs;
 
 use mcsapi_canvas::{Color32, Pos2, Rect, Theme, Vec2};
 
-use crate::shortcuts::Shortcuts;
+use crate::{
+    assistant::{AssistantPrefs, model_name, model_server_url},
+    shortcuts::Shortcuts,
+    skydive::SkydivePrefs,
+};
 
 /// Light or dark shell colors.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -656,62 +660,6 @@ pub fn machine_name(name: &str) -> bool {
         && chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
 }
 
-/// The palette's assistant: requests its own rules don't follow go to a
-/// language model on an OpenAI-compatible server (Ollama's `/v1` is one),
-/// which works through the desktop's tools.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct AssistantPrefs {
-    /// Send requests the rules don't follow to the model.
-    pub use_model: bool,
-    /// The server's address (see [`model_server_url`]); the OS runs Ollama
-    /// on this computer at the default.
-    pub url: String,
-    /// The model's name on that server (see [`model_name`]); Ollama
-    /// downloads it the first time it is asked for.
-    pub model: String,
-}
-
-impl AssistantPrefs {
-    /// Ollama on this computer, where LosOS runs it as a system service.
-    pub const DEFAULT_URL: &str = "http://localhost:11434";
-    /// Qwen3 4B Instruct (2507), 2.5 GB: of the small models Ollama
-    /// offers, the one that followed derisk's tools most reliably when they
-    /// were compared, and Apache-2.0.
-    pub const DEFAULT_MODEL: &str = "qwen3:4b-instruct";
-}
-
-impl Default for AssistantPrefs {
-    fn default() -> Self {
-        Self {
-            use_model: true,
-            url: Self::DEFAULT_URL.to_owned(),
-            model: Self::DEFAULT_MODEL.to_owned(),
-        }
-    }
-}
-
-/// Whether `url` can be the model server's address: http(s), with a host
-/// and no whitespace. Plain http is allowed because Ollama serves it, on
-/// this computer or on another one the person runs.
-pub fn model_server_url(url: &str) -> bool {
-    !url.chars().any(|c| c.is_whitespace() || c.is_control())
-        && ["https://", "http://"].iter().any(|scheme| {
-            url.strip_prefix(scheme)
-                .is_some_and(|rest| !rest.is_empty() && !rest.starts_with('/'))
-        })
-}
-
-/// Whether `name` can name a model, as Ollama spells them
-/// (`qwen3:4b-instruct`, `hf.co/org/model:Q4_K_M`): printable, no
-/// whitespace, at most 200 bytes.
-pub fn model_name(name: &str) -> bool {
-    !name.is_empty()
-        && name.len() <= 200
-        && name
-            .chars()
-            .all(|c| c.is_ascii_graphic() && c != '"' && c != '\\')
-}
-
 /// Notification preferences.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Notifications {
@@ -773,6 +721,8 @@ pub struct Settings {
     pub machines: MachinePrefs,
     /// The palette's assistant.
     pub assistant: AssistantPrefs,
+    /// Skydive, the agent that works on the screen.
+    pub skydive: SkydivePrefs,
 }
 
 impl Default for Settings {
@@ -846,6 +796,7 @@ impl Default for Settings {
             },
             machines: MachinePrefs::default(),
             assistant: AssistantPrefs::default(),
+            skydive: SkydivePrefs::default(),
         }
     }
 }
@@ -970,6 +921,9 @@ impl Settings {
         let pv = &mut self.privacy;
         if let Some(id) = key.strip_prefix("shortcut.") {
             return self.shortcuts.set_text(id, value);
+        }
+        if let Some(key) = key.strip_prefix("skydive.") {
+            return self.skydive.set(key, value);
         }
         match key {
             "appearance.theme" => put(&mut a.theme, ThemeId::parse(value)),
@@ -1184,7 +1138,7 @@ impl Settings {
              assistant.use_model = {}\n\
              assistant.url = {}\n\
              assistant.model = {}\n\
-             {}",
+             {}{}",
             a.theme.as_str(),
             a.scheme.as_str(),
             a.accent.as_str(),
@@ -1258,6 +1212,7 @@ impl Settings {
             self.assistant.use_model,
             self.assistant.url,
             self.assistant.model,
+            self.skydive.to_text(),
             self.shortcuts.to_text(),
         )
     }

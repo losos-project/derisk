@@ -84,6 +84,7 @@ impl Drop for Process {
 
 impl Session {
     pub(super) const STOPPED: &str = "Skydive was stopped";
+    pub(super) const TAKEN_OVER: &str = "the person is using the pointer and the keyboard";
 
     /// Makes `conn` Skydive's agent, and says how things stand.
     pub(super) fn skydive_subscribe(&mut self, conn: u64, events: mpsc::Sender<String>) -> Value {
@@ -92,11 +93,14 @@ impl Session {
             .agent
             .connections
             .insert(conn, Standing::Trusted);
-        let state = &self.skydive.state;
+        let (state, prefs) = (&self.skydive.state, &self.skydive.prefs);
         json!({
             "active": state.active,
             "mode": state.mode,
             "listening": state.mic_listening,
+            "paused": self.skydive.taken_over,
+            "speed": prefs.speed.as_str(),
+            "instructions": prefs.instructions,
             "asked": self.skydive.agent.unheard.take(),
         })
     }
@@ -133,6 +137,9 @@ impl Session {
         if self.skydive_stopped_for(conn) {
             return Err(Self::STOPPED.to_owned());
         }
+        if self.skydive.taken_over {
+            return Err(Self::TAKEN_OVER.to_owned());
+        }
         self.skydive
             .state
             .allows_synthetic_input()
@@ -146,6 +153,7 @@ impl Session {
         let standing = self.skydive.agent.connections.remove(&conn);
         if standing == Some(Standing::Trusted) && self.skydive.state.active {
             self.skydive.state.mic_listening = false;
+            self.skydive.state.review = None;
             "Skydive's agent stopped working".clone_into(&mut self.skydive.state.status);
             self.sync_skydive();
         }

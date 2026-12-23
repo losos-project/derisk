@@ -2,6 +2,7 @@
 
 mod agent;
 mod feed;
+mod person;
 mod shot;
 #[cfg(test)]
 mod tests;
@@ -13,8 +14,11 @@ use std::sync::mpsc;
 
 use super::Session;
 use crate::ipc::{
-    LiveRequest, skydive_microphone_event, skydive_mode_changed_event, skydive_started_event,
-    skydive_stopped_event, skydive_user_prompt_event,
+    LiveRequest,
+    skydive::{
+        skydive_microphone_event, skydive_mode_changed_event, skydive_started_event,
+        skydive_stopped_event, skydive_user_prompt_event,
+    },
 };
 use agent::Process;
 use derisk_skydive::{OverlayPrimitive, SkydiveAction, SkydiveMode};
@@ -46,6 +50,11 @@ impl Session {
                 if let Some(listening) = listening {
                     self.skydive.state.mic_listening = listening;
                 }
+                self.sync_skydive();
+                Ok(Value::Null)
+            }
+            LiveRequest::SkydiveReview { what } => {
+                self.skydive.state.review = what;
                 self.sync_skydive();
                 Ok(Value::Null)
             }
@@ -122,9 +131,11 @@ impl Session {
     /// The compositor stopped Skydive, whatever asked it to.
     pub(super) fn on_skydive_stopped(&mut self, reason: StopReason) {
         self.skydive.agent.stop();
+        self.skydive.taken_over = false;
         let state = &mut self.skydive.state;
         state.active = false;
         state.mic_listening = false;
+        state.review = None;
         state.primitives.clear();
         "Stopped".clone_into(&mut state.status);
         self.sync_skydive();
@@ -162,6 +173,9 @@ impl Session {
                 self.sync_skydive();
                 self.skydive_tell(&skydive_microphone_event(listening));
             }
+            SkydiveAction::Review { allowed } => self.skydive_reviewed(allowed),
+            SkydiveAction::MovePill(place) => self.skydive_move_pill(place),
+            SkydiveAction::DropPill(place) => self.skydive_drop_pill(place),
         }
     }
 }

@@ -30,6 +30,7 @@ mod shortcuts;
 mod signin;
 mod signin_codes;
 mod signin_keys;
+mod skydive;
 mod system;
 mod system_boot;
 mod system_reset;

@@ -4,8 +4,8 @@
 use std::path::PathBuf;
 
 use derisk_settings::{
-    AssistantPrefs, Keys, Rgb, Settings as Model, Shortcut, model_name, model_server_url,
-    web_background_url,
+    AssistantPrefs, Keys, Rgb, Settings as Model, Shortcut, SkydivePrefs, model_name,
+    model_server_url, web_background_url,
 };
 
 /// A text field of Settings, named by the setting it edits.
@@ -19,6 +19,8 @@ pub(super) enum Field {
     Color,
     Color2,
     Chord(Shortcut),
+    SkydiveChord,
+    SkydiveWishes,
     /// The Wi-Fi passphrase, which is never a setting.
     #[cfg(not(target_family = "wasm"))]
     Passphrase,
@@ -67,6 +69,8 @@ impl Field {
                 .shortcuts
                 .get(shortcut)
                 .map_or_else(|| "none".to_owned(), |keys| keys.to_string()),
+            Self::SkydiveChord => s.skydive.shortcut_text(),
+            Self::SkydiveWishes => s.skydive.instructions.clone(),
             _ => String::new(),
         }
     }
@@ -80,7 +84,8 @@ impl Field {
             Self::Path => "/home/you/Pictures/wallpaper.jpg",
             Self::LockPath => "Empty for derisk's gradient",
             Self::Color | Self::Color2 => "#1f2937",
-            Self::Chord(_) => "none",
+            Self::Chord(_) | Self::SkydiveChord => "none",
+            Self::SkydiveWishes => "Such as: use Danube for the web",
             #[cfg(not(target_family = "wasm"))]
             Self::Passphrase => "Passphrase",
             Self::NewApp => "App ID, such as org.mozilla.firefox",
@@ -109,6 +114,8 @@ impl Field {
             Self::LockPath => text.is_empty() || PathBuf::from(text).is_absolute(),
             Self::Color | Self::Color2 => Rgb::parse(text).is_some(),
             Self::Chord(_) => Self::chord(text).is_some(),
+            Self::SkydiveChord => SkydivePrefs::parse_shortcut(text).is_some(),
+            Self::SkydiveWishes => text.chars().count() <= SkydivePrefs::LONGEST,
             _ => true,
         }
     }
@@ -150,6 +157,12 @@ impl Field {
                     s.shortcuts.set(shortcut, keys);
                 }
             }
+            Self::SkydiveChord => {
+                if let Some(chord) = SkydivePrefs::parse_shortcut(text) {
+                    s.skydive.shortcut = chord;
+                }
+            }
+            Self::SkydiveWishes => text.clone_into(&mut s.skydive.instructions),
             _ => {}
         }
     }

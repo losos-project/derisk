@@ -1,6 +1,7 @@
 //! Live compositor requests (including Skydive overlay/control) and event
 //! line builders for IPC subscribers.
 
+use derisk_settings::SkydivePrefs;
 use derisk_skydive::{OverlayPrimitive, PromptSource, SkydiveMode};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -95,6 +96,12 @@ pub enum LiveRequest {
         #[serde(default)]
         listening: Option<bool>,
     },
+    /// Ask the person in the control pill whether the agent may go on with
+    /// `what`. A `skydive_reviewed` event brings the answer.
+    SkydiveReview {
+        /// What it wants to do, or nothing to take the question back.
+        what: Option<String>,
+    },
     /// Immediately stop an active Skydive session and clear overlays.
     SkydiveStop,
     /// Replace the click-through Skydive overlay annotations.
@@ -113,7 +120,7 @@ pub fn live_request(line: &str) -> Option<Result<LiveRequest, String>> {
         .get("method")?
         .as_str()?
         .to_owned();
-    const LIVE: [&str; 14] = [
+    const LIVE: [&str; 15] = [
         "tree",
         "find",
         "act",
@@ -125,6 +132,7 @@ pub fn live_request(line: &str) -> Option<Result<LiveRequest, String>> {
         "skydive_start",
         "skydive_subscribe",
         "skydive_status",
+        "skydive_review",
         "skydive_stop",
         "overlay_set",
         "overlay_clear",
@@ -161,4 +169,27 @@ pub fn skydive_mode_changed_event(mode: SkydiveMode) -> Value {
 #[must_use]
 pub fn skydive_microphone_event(listening: bool) -> Value {
     json!({"event": "skydive_microphone", "listening": listening})
+}
+
+/// Formats a `skydive_paused` event line: the person took the pointer and
+/// the keyboard over, or gave them back.
+#[must_use]
+pub fn skydive_paused_event(paused: bool) -> Value {
+    json!({"event": "skydive_paused", "paused": paused})
+}
+
+/// Formats a `skydive_reviewed` event line.
+#[must_use]
+pub fn skydive_reviewed_event(allowed: bool) -> Value {
+    json!({"event": "skydive_reviewed", "allowed": allowed})
+}
+
+/// Formats a `skydive_settings` event line.
+#[must_use]
+pub fn skydive_settings_event(prefs: &SkydivePrefs) -> Value {
+    json!({
+        "event": "skydive_settings",
+        "speed": prefs.speed.as_str(),
+        "instructions": prefs.instructions,
+    })
 }

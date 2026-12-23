@@ -1,5 +1,7 @@
 //! What Skydive's agent may do in a whole session, and when.
 
+mod person;
+
 use std::sync::mpsc;
 
 use derisk_skydive::PromptSource;

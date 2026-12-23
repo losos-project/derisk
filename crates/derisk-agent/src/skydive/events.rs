@@ -1,6 +1,6 @@
 //! Asynchronous Skydive IPC event types and screenshot frames.
 
-use derisk_skydive::{PromptSource, SkydiveMode};
+use derisk_skydive::{ActionSpeed, PromptSource, SkydiveMode};
 use serde_json::Value;
 
 /// A redacted, overlay-free desktop screenshot returned by `derisk`.
@@ -65,6 +65,29 @@ pub enum SkydiveEvent {
         /// Why.
         message: String,
     },
+    /// The person is saying something.
+    Hearing {
+        /// What it sounds like so far.
+        text: String,
+    },
+    /// The person took the pointer and the keyboard over, or stopped using
+    /// them.
+    Paused {
+        /// Whether they use them.
+        paused: bool,
+    },
+    /// The person answered what they were asked.
+    Reviewed {
+        /// Whether Skydive may go on.
+        allowed: bool,
+    },
+    /// The person changed Skydive's settings.
+    Settings {
+        /// How fast it clicks and types.
+        speed: ActionSpeed,
+        /// What it always keeps to.
+        instructions: String,
+    },
 }
 
 impl SkydiveEvent {
@@ -90,6 +113,16 @@ impl SkydiveEvent {
             }),
             "skydive_mode_changed" => Some(Self::ModeChanged {
                 mode: serde_json::from_value(value.get("mode")?.clone()).ok()?,
+            }),
+            "skydive_paused" => Some(Self::Paused {
+                paused: value.get("paused")?.as_bool()?,
+            }),
+            "skydive_reviewed" => Some(Self::Reviewed {
+                allowed: value.get("allowed")?.as_bool()?,
+            }),
+            "skydive_settings" => Some(Self::Settings {
+                speed: ActionSpeed::parse(value.get("speed")?.as_str()?)?,
+                instructions: value.get("instructions")?.as_str()?.to_owned(),
             }),
             _ => None,
         }

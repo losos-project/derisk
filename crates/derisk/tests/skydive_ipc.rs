@@ -1,6 +1,9 @@
 use derisk::ipc::{
-    LiveRequest, live_request, skydive_mode_changed_event, skydive_started_event,
-    skydive_stopped_event, skydive_user_prompt_event,
+    LiveRequest, live_request,
+    skydive::{
+        skydive_mode_changed_event, skydive_started_event, skydive_stopped_event,
+        skydive_user_prompt_event,
+    },
 };
 use derisk_skydive::{OverlayPrimitive, PromptSource, Rgba, SkydiveMode, SkydiveUiState};
 use serde_json::json;

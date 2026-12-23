@@ -6,6 +6,7 @@ use std::{
     time::Duration,
 };
 
+use derisk_settings::SkydivePrefs;
 use derisk_skydive::{SkydiveAction, SkydiveUiState, Wire};
 use mcsapi_compositor::{GpuiApp, Remote, StopReason};
 
@@ -17,6 +18,9 @@ pub(crate) struct Layer {
     pub(super) feed: Arc<Feed>,
     pub(super) state: SkydiveUiState,
     pub(super) agent: Agent,
+    /// Whether the person has the pointer and the keyboard.
+    pub(super) taken_over: bool,
+    pub(super) prefs: SkydivePrefs,
     /// Where the agent finds the session's agent protocol.
     pub(super) socket: Option<PathBuf>,
 }

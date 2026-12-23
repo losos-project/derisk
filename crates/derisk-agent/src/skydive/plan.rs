@@ -42,17 +42,29 @@ screenshot shows that the goal is reached or cannot be.\n";
 The person does everything themselves. You cannot click or type. Draw what to \
 press next and say so in \"status\".";
 
+    const FILM: &'static str = "\
+\nThe last picture is the screen now. The smaller ones before it show how it \
+got there over the last seconds, oldest first.\n";
+
     fn acts(&self) -> bool {
         self.0.mode == SkydiveMode::Act
     }
 
     /// The task and the steps there are.
     pub(super) fn system(&self) -> String {
-        if self.acts() {
+        let mut told = if self.acts() {
             [Self::TASK, Self::ACT, Self::SHOW].concat()
         } else {
             [Self::TASK, Self::SHOW, Self::GUIDE].concat()
+        };
+        if !self.0.film.is_empty() {
+            told += Self::FILM;
         }
+        if !self.0.instructions.trim().is_empty() {
+            told += "\nThe person always wants this kept to:\n";
+            told += self.0.instructions.trim();
+        }
+        told
     }
 
     /// The goal and how far it is.

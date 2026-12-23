@@ -1,14 +1,19 @@
 //! Multimodal OpenAI-compatible vision client for local LosOS Box and
 //! on-device inference servers.
 
-use std::time::Duration;
+use std::{sync::mpsc, time::Duration};
 
 use derisk_skydive::SkydiveMode;
 use serde_json::{Value, json};
 
 use crate::skydive::{
-    endpoint::LocalEndpoint, local::LocalHttp, models::Models, parse::parse_steps, plan::Plan,
-    protocol::SkydiveStep, screen::Screen,
+    ask::Question,
+    endpoint::{EndpointConfig, LocalEndpoint, http_probe, resolve_endpoint},
+    local::LocalHttp,
+    models::Models,
+    plan::Plan,
+    screen::Screen,
+    thought::Thought,
 };
 
 /// One desktop observation handed to the local vision-language model.
@@ -16,6 +21,8 @@ use crate::skydive::{
 pub struct Observation {
     /// Redacted, overlay-free PNG screenshot encoded as base64.
     pub screenshot_png_base64: String,
+    /// Smaller ones from the seconds before it, oldest first.
+    pub film: Vec<String>,
     /// Logical frame width in pixels.
     pub width: u32,
     /// Logical frame height in pixels.
@@ -26,6 +33,8 @@ pub struct Observation {
     pub mode: SkydiveMode,
     /// Active user goal or prompt.
     pub goal: String,
+    /// What the person wants kept to whatever the goal.
+    pub instructions: String,
     /// Short log of previous steps taken in this session.
     pub history: Vec<String>,
 }
@@ -33,11 +42,11 @@ pub struct Observation {
 /// Interface for a vision-language planner that returns structured next steps.
 pub trait VlmClient {
     /// Gets the model ready, calling `say` with how that goes.
-    fn prepare(&self, _say: &dyn Fn(&str)) -> Result<(), String> {
+    fn prepare(&mut self, _say: &dyn Fn(&str)) -> Result<(), String> {
         Ok(())
     }
-    /// Requests the next structured steps for `observation`.
-    fn next_steps(&self, observation: &Observation) -> Result<Vec<SkydiveStep>, String>;
+    /// Starts on the next steps for what is `seen`.
+    fn think(&self, seen: &Observation) -> Thought;
 }
 
 /// OpenAI-compatible HTTP client targeting a local LosOS Box or on-device VLM.
@@ -71,58 +80,61 @@ impl OpenAiCompatVlm {
     #[must_use]
     pub fn build_payload(&self, obs: &Observation) -> Value {
         let plan = Plan(obs);
-        let picture = format!("data:image/png;base64,{}", obs.screenshot_png_base64);
+        let pictures = obs.film.iter().chain([&obs.screenshot_png_base64]);
+        let mut said: Vec<Value> = pictures
+            .map(|png| format!("data:image/png;base64,{png}"))
+            .map(|url| json!({"type": "image_url", "image_url": {"url": url}}))
+            .collect();
+        said.push(json!({"type": "text", "text": plan.user()}));
         json!({
             "model": self.endpoint.model,
+            "stream": true,
             "temperature": 0.1,
             "max_tokens": Self::MAX_TOKENS,
             "response_format": plan.format(),
             "messages": [
                 {"role": "system", "content": plan.system()},
-                {"role": "user", "content": [
-                    {"type": "image_url", "image_url": {"url": picture}},
-                    {"type": "text", "text": plan.user()},
-                ]},
+                {"role": "user", "content": said},
             ],
         })
-    }
-
-    fn ask(&self, body: &Value) -> Result<String, String> {
-        let base = &self.endpoint.base_url;
-        let mut request = LocalHttp::client(self.timeout).post(&format!("{base}/chat/completions"));
-        if let Some(key) = &self.endpoint.api_key {
-            request = request.header("Authorization", &format!("Bearer {key}"));
-        }
-        let mut response = request
-            .send_json(body)
-            .map_err(|e| format!("The model at {base} did not answer: {e}"))?;
-        let reply: Value = response
-            .body_mut()
-            .read_json()
-            .map_err(|e| format!("The model at {base} answered something odd: {e}"))?;
-        reply
-            .pointer("/choices/0/message/content")
-            .and_then(Value::as_str)
-            .map(str::to_owned)
-            .ok_or_else(|| {
-                let why = reply.pointer("/error/message").and_then(Value::as_str);
-                format!("The model at {base} failed: {}", why.unwrap_or("no reply"))
-            })
     }
 }
 
 impl VlmClient for OpenAiCompatVlm {
-    fn prepare(&self, say: &dyn Fn(&str)) -> Result<(), String> {
+    fn prepare(&mut self, say: &dyn Fn(&str)) -> Result<(), String> {
         Models(&self.endpoint).fetch(say)
     }
 
-    fn next_steps(&self, observation: &Observation) -> Result<Vec<SkydiveStep>, String> {
-        let screen = Screen {
-            width: observation.width,
-            height: observation.height,
+    fn think(&self, seen: &Observation) -> Thought {
+        let question = Question {
+            endpoint: self.endpoint.clone(),
+            call: LocalHttp::client(self.timeout),
+            body: self.build_payload(seen),
+            screen: Screen {
+                width: seen.width,
+                height: seen.height,
+            },
         };
-        let body = self.build_payload(observation);
-        // A server that ignores `response_format` may need a second try.
-        parse_steps(&self.ask(&body)?, screen).or_else(|_| parse_steps(&self.ask(&body)?, screen))
+        let (answers, steps) = mpsc::channel();
+        let call = question.call.clone();
+        std::thread::spawn(move || question.ask(&answers));
+        Thought::new(steps, call)
+    }
+}
+
+/// The model of whatever server is there when it is needed: the server may
+/// come up, or move to the LosOS Box, while Skydive runs.
+#[derive(Clone, Debug, Default)]
+pub struct NearestVlm(Option<OpenAiCompatVlm>);
+
+impl VlmClient for NearestVlm {
+    fn prepare(&mut self, say: &dyn Fn(&str)) -> Result<(), String> {
+        let endpoint = resolve_endpoint(&EndpointConfig::from_env(), http_probe)?;
+        self.0.insert(OpenAiCompatVlm::new(endpoint)).prepare(say)
+    }
+
+    fn think(&self, seen: &Observation) -> Thought {
+        let nobody = || Err("There is no model yet".to_owned()).into();
+        self.0.as_ref().map_or_else(nobody, |vlm| vlm.think(seen))
     }
 }

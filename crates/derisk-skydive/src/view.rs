@@ -4,17 +4,18 @@ use std::sync::Arc;
 
 use gpui::{
     App, AppContext as _, Bounds, Context, FocusHandle, Focusable, InteractiveElement, IntoElement,
-    KeyDownEvent, ParentElement, Render, Styled, Window, WindowBackgroundAppearance, WindowBounds,
-    WindowDecorations, WindowOptions, div, point, px, size,
+    KeyDownEvent, MouseButton, ParentElement, Render, Styled, Window, WindowBackgroundAppearance,
+    WindowBounds, WindowDecorations, WindowOptions, div, point, px, size,
 };
 
-use crate::{PromptSource, SkydiveAction, SkydiveUiState, Wire, canvas, pill};
+use crate::{PromptSource, SkydiveAction, SkydiveUiState, Wire, canvas, drag::Drag, pill};
 
 /// Topmost GPUI overlay view combining the click-through annotation canvas and
 /// the floating interactive control pill.
 pub struct SkydiveOverlay {
-    wire: Arc<dyn Wire>,
-    state: SkydiveUiState,
+    pub(crate) wire: Arc<dyn Wire>,
+    pub(crate) state: SkydiveUiState,
+    pub(crate) drag: Option<Drag>,
     draft: String,
     focus: FocusHandle,
 }
@@ -40,6 +41,11 @@ impl SkydiveOverlay {
                     .await;
                 if this
                     .update(cx, |this, cx| {
+                        // What is being dragged is where the hand is.
+                        let fresh = SkydiveUiState {
+                            pill: this.drag.map_or(fresh.pill, |_| this.state.pill),
+                            ..fresh
+                        };
                         if this.state != fresh {
                             this.state = fresh;
                             cx.notify();
@@ -55,6 +61,7 @@ impl SkydiveOverlay {
         Self {
             wire,
             state,
+            drag: None,
             draft: String::new(),
             focus,
         }
@@ -114,7 +121,9 @@ impl Render for SkydiveOverlay {
             .size_full()
             .relative()
             .track_focus(&self.focus)
-            .on_key_down(cx.listener(Self::on_key_down));
+            .on_key_down(cx.listener(Self::on_key_down))
+            .on_mouse_move(cx.listener(Self::drag))
+            .on_mouse_up(MouseButton::Left, cx.listener(Self::let_go));
 
         if self.state.active {
             let draft = window.is_window_active().then_some(self.draft.as_str());

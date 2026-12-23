@@ -18,6 +18,7 @@
 #![deny(missing_docs)]
 
 mod access;
+mod assistant;
 pub mod backup;
 pub mod bluetooth;
 mod candidates;
@@ -35,6 +36,7 @@ pub mod profiles;
 pub mod schizo;
 mod shortcuts;
 pub mod signin;
+mod skydive;
 pub mod stuck;
 pub mod system;
 mod thumbs;
@@ -43,19 +45,20 @@ pub mod users;
 
 use std::{path::PathBuf, time::Duration};
 
+pub use assistant::{AssistantPrefs, model_name, model_server_url};
 pub use candidates::{IMAGE_EXTENSIONS, candidates, wallpaper_dirs};
 use mcsapi_ui::{
     Context as _, DocLink, Error,
     error::miette::{MietteDiagnostic, Severity},
 };
 pub use model::{
-    Accent, Appearance, AssistantPrefs, BarPosition, ColorScheme, Defaults, DesktopPrefs,
-    FileSearch, Fit, Input, Layout, LowPower, MachinePrefs, Notifications, PanelOpacity, Power,
-    Privacy, PrivacyDisplay, Profile, Rgb, Settings, ThemeId, TopBar, Vrr, Wallpaper,
-    WallpaperKind, Warning, WindowStyle, default_path, machine_name, model_name, model_server_url,
-    web_background_url,
+    Accent, Appearance, BarPosition, ColorScheme, Defaults, DesktopPrefs, FileSearch, Fit, Input,
+    Layout, LowPower, MachinePrefs, Notifications, PanelOpacity, Power, Privacy, PrivacyDisplay,
+    Profile, Rgb, Settings, ThemeId, TopBar, Vrr, Wallpaper, WallpaperKind, Warning, WindowStyle,
+    default_path, machine_name, web_background_url,
 };
 pub use shortcuts::{Chord, Group, KeyName, Keys, Resolved, Shortcut, Shortcuts};
+pub use skydive::{ActionSpeed, PillPlace, SkydivePrefs};
 pub use thumbs::{Thumbnail, thumbnail_rgba};
 
 /// A page of the Settings app.
@@ -70,8 +73,7 @@ pub enum Page {
     TopBar,
     /// Layout, gaps, workspaces, profile, and variable refresh rate.
     Desktop,
-    /// The palette's assistant and the language model it can hand
-    /// requests to.
+    /// The palette's assistant, its language model, and Skydive.
     Assistant,
     /// Keyboard and pointer.
     Input,
@@ -157,9 +159,7 @@ impl Page {
             Self::Wallpaper => "What the desktop and the lock screen show behind windows.",
             Self::TopBar => "Where the top bar sits and what it shows.",
             Self::Desktop => "How windows are laid out, and on which workspaces.",
-            Self::Assistant => {
-                "The language model Ask derisk hands requests to, and where it runs."
-            }
+            Self::Assistant => "The language model behind Ask derisk, and Skydive.",
             Self::Input => "Scrolling, the touchpad and key repeat.",
             Self::Shortcuts => "Keys for the desktop's actions, single or in sequence.",
             Self::Network => "Wired ports and Wi-Fi networks.",
@@ -353,9 +353,9 @@ impl SettingsApp {
     pub fn save(&mut self) {
         self.error = None;
         let Some(path) = &self.path else {
-            self.fail(no_config_dir());
-            return;
+            return self.fail(no_config_dir());
         };
+        self.settings.skydive.keep_pill(&self.saved.skydive, path);
         let saved = self
             .settings
             .save(path)

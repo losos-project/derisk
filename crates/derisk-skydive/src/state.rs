@@ -3,7 +3,7 @@
 use derisk_geom::geom::Rect;
 use serde::{Deserialize, Serialize};
 
-use crate::{OverlayPrimitive, SkydiveMode};
+use crate::{OverlayPrimitive, PillPlace, SkydiveMode};
 
 /// How a user prompt arrived during a Skydive session.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -31,6 +31,15 @@ pub enum SkydiveAction {
     SetMode(SkydiveMode),
     /// User toggled the local microphone capture button.
     ToggleMic,
+    /// User answered what the agent wants to do ([`SkydiveUiState::review`]).
+    Review {
+        /// Whether it may.
+        allowed: bool,
+    },
+    /// User is dragging the pill.
+    MovePill(PillPlace),
+    /// User let go of it there.
+    DropPill(PillPlace),
 }
 
 /// Snapshot of what the Skydive GPUI overlay draws on the current frame.
@@ -44,6 +53,10 @@ pub struct SkydiveUiState {
     pub status: String,
     /// Whether local microphone capture is currently active.
     pub mic_listening: bool,
+    /// What the agent wants to do and asks the person about first.
+    pub review: Option<String>,
+    /// Where the person put the pill, if they moved it.
+    pub pill: Option<PillPlace>,
     /// Logical output size (width, height).
     pub output_size: (i32, i32),
     /// Vector and text annotations rendered on the click-through canvas.
@@ -57,6 +70,8 @@ impl Default for SkydiveUiState {
             mode: SkydiveMode::Act,
             status: "Ready".to_owned(),
             mic_listening: false,
+            review: None,
+            pill: None,
             output_size: (1280, 800),
             primitives: Vec::new(),
         }
@@ -64,24 +79,6 @@ impl Default for SkydiveUiState {
 }
 
 impl SkydiveUiState {
-    /// Logical rectangle of the floating control pill, centred near the bottom
-    /// edge of the output.
-    #[must_use]
-    pub fn pill_rect(&self) -> Rect {
-        let out_w = self.output_size.0.max(320);
-        let out_h = self.output_size.1.max(200);
-        let width = 560.min(out_w - 32).max(280);
-        let height = 52;
-        let x = (out_w - width) / 2;
-        let y = (out_h - height - 20).max(12);
-        Rect {
-            x,
-            y,
-            w: width,
-            h: height,
-        }
-    }
-
     /// Interactive hit-test rectangles reported to the compositor.
     ///
     /// Empty when inactive; contains only the floating control pill when
