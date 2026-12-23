@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Image Viewer
+GenericName=Image Viewer
+Comment=Look at screenshots, photos and other pictures
+Keywords=image;picture;photo;screenshot;gallery;view;png;jpeg;
+Icon=image-viewer
+Exec=derisk launch org.derisk.viewer %F
+MimeType=image/png;image/jpeg;image/webp;image/gif;image/svg+xml;image/bmp;image/tiff;image/vnd.microsoft.icon;image/x-icon;image/x-portable-anymap;image/x-portable-bitmap;image/x-portable-graymap;image/x-portable-pixmap;image/qoi;
+Categories=Graphics;Viewer;
+Actions=screenshots;
+
+[Desktop Action screenshots]
+Name=Screenshots
+Exec=derisk launch org.derisk.viewer --action screenshots
