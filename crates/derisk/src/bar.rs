@@ -7,11 +7,25 @@ mod press;
 
 use derisk_bar::{Bar, Charge, Chip, Focused, Machine, Menu, Pixels, TrayIcon};
 
-use crate::{menu, shell::Shell};
+use crate::{
+    menu,
+    shell::{Shell, WindowMachine},
+};
 
 /// The size, in pixels, app icons are looked up at: twice the icon's size
 /// on the bar, so a scaled output still draws it sharp.
 const ICON: u32 = 32;
+
+/// What the bar shows of virtual machines.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct Machines {
+    /// Those that are on, and whether each is still booting. Empty unless
+    /// the person asked to see machines (`machines.show`).
+    pub on: Vec<(WindowMachine, bool)>,
+    /// The names of the apps opening in one, whether machines show or not:
+    /// a boot takes a while, and nothing else would say it is under way.
+    pub opening: Vec<String>,
+}
 
 impl Shell {
     /// The bar's content now. `tray` is the tray generation the asker
@@ -94,14 +108,19 @@ impl Shell {
                 icon: icon_file(look.icon),
             }
         });
-        let machines = self.machines.iter().map(|machine| Chip::Machine {
+        let opening = &self.machines.opening;
+        let opening = opening.iter().cloned().map(|app| Chip::Opening { app });
+        let on = &self.machines.on;
+        let machines = on.iter().map(|(machine, starting)| Chip::Machine {
             machine: Machine {
                 name: machine.name.clone(),
                 rgb: machine.label.rgb(),
             },
+            starting: *starting,
         });
         let working = self.conversation.turns().any(|turn| !turn.is_settled());
         attention
+            .chain(opening)
             .chain(machines)
             .chain(self.kept_awake.then_some(Chip::KeptAwake))
             .chain((!self.failed_units.is_empty()).then_some(Chip::Failed {

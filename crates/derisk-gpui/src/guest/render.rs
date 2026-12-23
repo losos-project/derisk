@@ -1,18 +1,19 @@
 //! Drawing the app: pages beside the sidebar, over the action bar.
 
-use derisk_android::Page;
+use derisk_guests::Page;
 use gpui::{
     AnyElement, Context, IntoElement, ParentElement, Render, StatefulInteractiveElement as _,
     Styled, Window, div,
 };
 use mcsapi_components_gpui::{Button, ButtonVariant, Spinner, Tokens};
 
-use super::Android;
+use super::GuestView;
 use crate::frame::{Frame, Page as FramePage};
 
-impl Render for Android {
+impl Render for GuestView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let phone = Frame::is_phone(window);
+        let name = self.model.guest.name();
         let entries = [(Page::Home, "Home"), (Page::Apps, "Apps")]
             .into_iter()
             .map(|(page, label)| {
@@ -24,16 +25,12 @@ impl Render for Android {
                     .into_any_element()
             })
             .collect();
-        let navigation = Frame::navigation(cx, phone, "Android", entries);
+        let navigation = Frame::navigation(cx, phone, name, entries);
         let content = match (&self.model.unavailable, self.model.page) {
-            (Some(why), _) => Frame::unavailable(
-                cx,
-                phone,
-                "Android",
-                "Android app support is not available",
-                why.clone(),
-            )
-            .into_any_element(),
+            (Some(why), _) => {
+                Frame::unavailable(cx, phone, name, "App support is not available", why.clone())
+                    .into_any_element()
+            }
             (None, Page::Home) => self.home(phone, cx),
             (None, Page::Apps) => self.apps_page(phone, cx),
         };
@@ -54,8 +51,8 @@ impl Render for Android {
     }
 }
 
-impl Android {
-    /// What the Pixel is doing along the bottom, in words.
+impl GuestView {
+    /// What the system is doing along the bottom, in words.
     fn action_bar(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let t = Tokens::get(cx);
         let mut status: Vec<AnyElement> = Vec::new();

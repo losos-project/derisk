@@ -1,11 +1,12 @@
 //! The list of core apps, and what a launcher shows of each.
 
 use crate::{
-    ANDROID, AppInfo, CALCULATOR, EDITOR, FILES, MACHINES, MONITOR, SETTINGS, STORE, VIEWER,
+    ANDROID, AppInfo, CALCULATOR, EDITOR, FILES, MACHINES, MACOS, MONITOR, SETTINGS, STORE, VIEWER,
+    WINDOWS,
 };
 
 /// Every core app, in launcher order.
-pub const APPS: [AppInfo; 9] = [
+pub const APPS: [AppInfo; 11] = [
     AppInfo {
         id: FILES,
         name: "Files",
@@ -121,5 +122,21 @@ pub const APPS: [AppInfo; 9] = [
             "emulator",
         ],
         desktop_file: include_str!("../data/org.derisk.android.desktop"),
+    },
+    AppInfo {
+        id: WINDOWS,
+        name: "Windows",
+        summary: "Your own Windows, and its apps in windows of their own",
+        icon: "🪟",
+        keywords: &["windows", "app support", "microsoft", "exe", "winapps"],
+        desktop_file: include_str!("../data/org.derisk.windows.desktop"),
+    },
+    AppInfo {
+        id: MACOS,
+        name: "macOS",
+        summary: "Your own macOS, and its apps in windows of their own",
+        icon: "💻",
+        keywords: &["macos", "app support", "mac", "apple", "dmg"],
+        desktop_file: include_str!("../data/org.derisk.macos.desktop"),
     },
 ];

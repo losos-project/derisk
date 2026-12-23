@@ -1,58 +1,4 @@
-use crate::{Error, Label, METADATA_NAMESPACE, Result};
-
-/// Whether a machine runs, as libvirt reports it.
-#[derive(Clone, Copy, Debug, Default, Eq, Hash, PartialEq)]
-pub enum State {
-    /// Running, or blocked waiting on the host, which to a person is running.
-    Running,
-    /// Paused by libvirt or a person; it holds its memory but runs nothing.
-    Paused,
-    /// Asked to shut down and on its way.
-    ShuttingDown,
-    /// Not running.
-    #[default]
-    Off,
-    /// Stopped because the guest crashed.
-    Crashed,
-    /// Suspended by the guest itself (suspend to RAM).
-    Suspended,
-}
-
-impl State {
-    /// From libvirt's `virDomainState`, as `virDomainGetState` returns it.
-    pub fn from_libvirt(state: u32) -> State {
-        // VIR_DOMAIN_NOSTATE (0) is a domain libvirt has not looked at yet,
-        // which only happens to one that is starting.
-        match state {
-            0..=2 => State::Running,
-            3 => State::Paused,
-            4 => State::ShuttingDown,
-            6 => State::Crashed,
-            7 => State::Suspended,
-            _ => State::Off,
-        }
-    }
-
-    /// Whether the machine has a QEMU process, and so can have windows.
-    pub fn is_active(self) -> bool {
-        matches!(
-            self,
-            State::Running | State::Paused | State::ShuttingDown | State::Suspended
-        )
-    }
-
-    /// The word for it in a list of machines.
-    pub fn describe(self) -> &'static str {
-        match self {
-            State::Running => "Running",
-            State::Paused => "Paused",
-            State::ShuttingDown => "Shutting down",
-            State::Off => "Off",
-            State::Crashed => "Crashed",
-            State::Suspended => "Suspended",
-        }
-    }
-}
+use crate::{Agent, Error, Label, METADATA_NAMESPACE, Phase, Result, State};
 
 /// The template a machine was made from: a disk image pm turned into a
 /// read-only base volume, which the machine's own disk is layered on.
@@ -66,7 +12,7 @@ pub struct TemplateRef {
 }
 
 /// One libvirt domain, as derisk shows it.
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Machine {
     /// The domain's name, which is what pm and virsh call it.
     pub name: String,
@@ -100,6 +46,9 @@ pub struct Machine {
     /// not listed for people to start, stop or open apps in, but its
     /// windows are still framed in its label.
     pub service: bool,
+    /// Whether its guest agent has answered, which is how a machine that
+    /// has booted is told from one still starting.
+    pub agent: Agent,
 }
 
 impl Machine {
@@ -191,6 +140,8 @@ impl Machine {
             })
             .flatten();
 
+        let agent = child("devices").map_or(Agent::None, Agent::from_devices);
+
         Ok(Machine {
             uuid: uuid.to_owned(),
             name,
@@ -203,7 +154,16 @@ impl Machine {
             state,
             cid,
             service,
+            agent,
         })
+    }
+
+    /// How far along it is, for a person to read.
+    pub fn phase(&self) -> Phase {
+        // A system installed from a CD has no guest agent until its owner
+        // adds one, so its silence says nothing.
+        let silent = self.agent == Agent::Silent && self.system.is_none();
+        Phase::new(self.state, silent)
     }
 
     /// Whether pm made it: only those carry a template or a system.

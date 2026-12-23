@@ -8,7 +8,7 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
-derisk-android.workspace = true
+derisk-guests.workspace = true
 derisk-bar.workspace = true
 derisk-calculator.workspace = true
 derisk-editor.workspace = true

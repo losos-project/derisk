@@ -1,6 +1,6 @@
 //! The Machines app's state, without a libvirt to ask.
 
-use derisk_machines::{Label, Machine, MachinesModel, NewMachine, State, TemplateRef, made_from};
+use derisk_machines::{Label, Machine, MachinesModel, NewMachine, TemplateRef, made_from};
 
 fn machine(name: &str, label: Label) -> Machine {
     Machine {
@@ -11,13 +11,9 @@ fn machine(name: &str, label: Label) -> Machine {
             name: "losos-guest".into(),
             digest: "d".into(),
         }),
-        system: None,
-        screen: false,
         memory_mib: 2048,
         cpus: 2,
-        state: State::Off,
-        cid: None,
-        service: false,
+        ..Machine::default()
     }
 }
 

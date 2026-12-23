@@ -37,6 +37,9 @@ impl MachinesModel {
             match event {
                 Event::Machines(machines) => {
                     self.unavailable = None;
+                    let (services, machines): (Vec<_>, Vec<_>) =
+                        machines.into_iter().partition(|m| m.service);
+                    self.services = services;
                     if let Some(name) = &self.selected
                         && machines.iter().all(|m| &m.name != name)
                     {
@@ -53,6 +56,7 @@ impl MachinesModel {
                 }
                 Event::Done(done) => {
                     self.busy = None;
+                    self.note_started(done.is_err());
                     self.status = Some(done);
                     self.look();
                 }
@@ -86,6 +90,7 @@ impl MachinesModel {
     /// Does `act` to `machine`.
     pub fn act(&mut self, act: Act, machine: &Machine) {
         let name = machine.name.clone();
+        self.started = (act == Act::Start).then(|| (name.clone(), false));
         let (doing, order) = match act {
             Act::Start => (format!("Starting {name}"), Order::Start(name)),
             Act::ShutDown => (format!("Shutting {name} down"), Order::ShutDown(name)),
@@ -120,6 +125,7 @@ impl MachinesModel {
 
     /// Opens `app` in `machine`, starting it first if it is off.
     pub fn open_app(&mut self, machine: &str, app: GuestApp) {
+        self.started = Some((machine.to_owned(), false));
         self.order(
             format!("Opening {} in {machine}", app.name),
             Order::Open {

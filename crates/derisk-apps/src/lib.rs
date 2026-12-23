@@ -15,6 +15,7 @@
 mod catalog;
 
 pub use catalog::APPS;
+use derisk_guests::Guest;
 
 /// App ID of Settings.
 pub const SETTINGS: &str = "org.derisk.settings";
@@ -33,7 +34,11 @@ pub const STORE: &str = derisk_store::APP_ID;
 /// App ID of the Image Viewer.
 pub const VIEWER: &str = derisk_viewer::APP_ID;
 /// App ID of Android.
-pub const ANDROID: &str = derisk_android::APP_ID;
+pub const ANDROID: &str = Guest::Android.app_id();
+/// App ID of Windows.
+pub const WINDOWS: &str = Guest::Windows.app_id();
+/// App ID of macOS.
+pub const MACOS: &str = Guest::MacOs.app_id();
 
 /// A catalog entry for one core app.
 #[derive(Clone, Copy, Debug)]

@@ -25,7 +25,7 @@ pub use field::Field;
 pub use forward::Forward;
 pub use network::NetworkView;
 pub use page::Page;
-pub use parts::{alarm, busy, filled, notice, scrolling, steps};
+pub use parts::{Current, alarm, busy, filled, notice, scrolling, steps};
 pub use qr::qr;
 pub use report::ReportPage;
 pub use rows::{Row, Rows};

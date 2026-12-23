@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Windows
+GenericName=Windows App Support
+Comment=Your own Windows, and its apps in windows of their own
+Keywords=windows;app support;microsoft;exe;winapps;
+Icon=computer
+Exec=derisk launch org.derisk.windows
+TryExec=windows-app-support
+Categories=System;Emulator;
+Actions=apps;
+
+[Desktop Action apps]
+Name=Windows Apps
+Exec=derisk launch org.derisk.windows --action apps

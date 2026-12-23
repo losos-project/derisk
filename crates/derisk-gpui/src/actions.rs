@@ -20,7 +20,9 @@ impl Program {
             (Self::Settings, page_name) => {
                 derisk_settings::Page::from_action(page_name).map(|_| page())
             }
-            (Self::Store, "installed") | (Self::Android, "apps") => Some(page()),
+            (Self::Store, "installed") | (Self::Android | Self::Windows | Self::MacOs, "apps") => {
+                Some(page())
+            }
             // Without a file the viewer opens on the newest screenshot.
             (Self::Editor, "new-document")
             | (Self::Viewer, "screenshots")
@@ -44,6 +46,7 @@ mod tests {
         assert_eq!(args(Program::Files, "new-window"), one("/home/a"));
         assert_eq!(args(Program::Settings, "network"), one("network"));
         assert_eq!(args(Program::Store, "installed"), one("installed"));
+        assert_eq!(args(Program::Windows, "apps"), one("apps"));
         assert_eq!(args(Program::Editor, "new-document"), Some(Vec::new()));
         for program in Program::all() {
             assert_eq!(args(program, "nope"), None, "{program:?}");

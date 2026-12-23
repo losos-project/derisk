@@ -260,14 +260,9 @@ mod tests {
             name: "work".into(),
             uuid: "u".into(),
             label: Label::Blue,
-            template: None,
-            system: None,
-            screen: false,
-            memory_mib: 1,
-            cpus: 1,
             state: State::Running,
             cid: Some(3),
-            service: false,
+            ..Machine::default()
         };
         assert!(has_display(&machine));
         assert_eq!(sandbox(&machine), ["org.libvirt", "work", "u"]);

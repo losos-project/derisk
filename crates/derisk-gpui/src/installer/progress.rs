@@ -7,7 +7,7 @@ use mcsapi_components_gpui::{Button, ButtonVariant, Checkbox, Progress, ScrollAr
 use super::InstallerView;
 use crate::{
     frame::Frame,
-    wizard::{Stack, alarm, busy, filled, notice, qr, steps},
+    wizard::{Current, Stack, alarm, busy, filled, notice, qr, steps},
 };
 
 impl InstallerView {
@@ -22,7 +22,7 @@ impl InstallerView {
                 &t,
                 install.labels.iter().map(String::as_str),
                 install.current,
-                install.failed,
+                Current::minutes(install.failed),
             ));
         }
         if let Some(fraction) = install.fraction
