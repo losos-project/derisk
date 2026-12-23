@@ -66,12 +66,8 @@ impl Store {
                 .into_any_element();
         }
         if installed.is_none() {
-            let label = match self.model.machine() {
-                Some(machine) => format!("Install in {machine}"),
-                None => "Install".to_owned(),
-            };
             let install = id.clone();
-            row = row.child(button(label, "install").enabled(idle).on_click(
+            row = row.child(button("Install".into(), "install").enabled(idle).on_click(
                 cx.listener(move |this, _, _, cx| this.with_app(&install, cx, StoreModel::install)),
             ));
         } else {

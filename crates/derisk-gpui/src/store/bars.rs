@@ -76,13 +76,7 @@ impl Store {
                         .truncate()
                         .text_color(t.destructive)
                         .child(error.clone()),
-                    None => Frame::note(
-                        cx,
-                        match model.machine() {
-                            Some(machine) => format!("Apps install into the {machine} machine"),
-                            None => "Apps from Flathub".to_owned(),
-                        },
-                    ),
+                    None => Frame::note(cx, "Apps from Flathub"),
                 }
                 .into_any_element(),
             );
