@@ -121,16 +121,16 @@ impl Page {
                 div()
                     .flex_none()
                     .mt(px(12.0))
+                    // Not the body's own: a margin comes off its tallest.
+                    .mb(px(22.0))
                     .text_size(px(17.0))
                     .child(self.subtitle),
             )
             .child(
                 div()
-                    .mt(px(22.0))
                     .min_h_0()
                     .flex()
                     .flex_col()
-                    .overflow_hidden()
                     .max_h(px(Self::BODY))
                     .when(self.fills, Styled::flex_1)
                     .child(body),

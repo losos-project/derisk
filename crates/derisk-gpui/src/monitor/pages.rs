@@ -78,11 +78,7 @@ impl Monitor {
         let filter = div()
             .w(px(if phone { 280.0 } else { 220.0 }))
             .child(Input::new(&self.filter));
-        let content = div()
-            .size_full()
-            .flex()
-            .flex_col()
-            .gap(px(12.0))
+        let content = Frame::column("processes-page")
             .child(Frame::header(
                 cx,
                 phone,
@@ -91,14 +87,14 @@ impl Monitor {
                 vec![filter.into_any_element()],
             ))
             .children(self.confirmation(cx))
-            .child(
+            .child(Frame::list(
                 Frame::card(cx)
                     .flex_1()
                     .min_h_0()
                     .flex()
                     .flex_col()
                     .child(self.table(phone, cx)),
-            );
+            ));
         Page::new().wide().show(phone, content).into_any_element()
     }
 

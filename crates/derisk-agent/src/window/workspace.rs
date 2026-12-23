@@ -6,7 +6,7 @@ use gpui::{
     StatefulInteractiveElement as _, Styled as _, div, px,
 };
 use mcsapi_components_gpui::{
-    Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Separator, Textarea, Tokens,
+    Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, ScrollArea, Separator, Textarea, Tokens,
 };
 
 use super::{Agent, fields::Field, nav::Nav};
@@ -46,14 +46,7 @@ impl Agent {
             .flex_col()
             .gap(px(4.0))
             .child(Nav::small_note(cx, root.display().to_string()))
-            .child(
-                div()
-                    .id("code-tree")
-                    .flex_1()
-                    .min_h_0()
-                    .overflow_y_scroll()
-                    .children(rows),
-            );
+            .child(ScrollArea::down("code-tree").children(rows));
         div()
             .size_full()
             .flex()
@@ -170,12 +163,8 @@ impl Agent {
             .child(header)
             .child(Separator::horizontal())
             .child(
-                div()
-                    .id("code-editor")
-                    .flex_1()
-                    .min_h_0()
-                    .overflow_y_scroll()
-                    .child(Textarea::new(&self.forms.code).rows(30)),
+                ScrollArea::both("code-editor")
+                    .child(Textarea::new(&self.forms.code).rows(30).wide()),
             )
             .into_any_element()
     }

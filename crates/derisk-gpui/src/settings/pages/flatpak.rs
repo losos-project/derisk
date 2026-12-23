@@ -2,10 +2,9 @@
 //! is none yet.
 
 use gpui::{
-    AnyElement, Context, InteractiveElement, IntoElement, ParentElement,
-    StatefulInteractiveElement, Styled, div, px,
+    AnyElement, Context, IntoElement, ParentElement, StatefulInteractiveElement, Styled, div, px,
 };
-use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Input};
+use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Input, ScrollArea};
 
 use crate::{
     frame::Frame,
@@ -127,16 +126,11 @@ impl SettingsWindow {
                         cx.notify();
                     }))
             });
+        let list = ScrollArea::down("flatpak-apps").up_to(420.0);
         div()
-            .id("flatpak-apps")
             .w(px(220.0))
             .flex_none()
-            .max_h(px(420.0))
-            .overflow_y_scroll()
-            .flex()
-            .flex_col()
-            .gap(px(2.0))
-            .children(rows)
+            .child(list.gap(px(2.0)).children(rows))
             .into_any_element()
     }
 }

@@ -6,7 +6,7 @@ use gpui::{
     StatefulInteractiveElement as _, Styled, div, px,
 };
 use mcsapi_components_gpui::{
-    Tokens,
+    ScrollArea, Tokens,
     ui::{Icon, IconName, IconSize},
 };
 
@@ -37,13 +37,8 @@ impl Files {
             return Frame::empty(cx, "No folder open", "Choose a place on the left.")
                 .into_any_element();
         };
-        let mut list = div()
-            .id("listing")
-            .flex_1()
-            .min_h_0()
-            .flex()
-            .flex_col()
-            .overflow_y_scroll();
+        // Each folder keeps its own place.
+        let mut list = ScrollArea::down(format!("listing {}", browser.cwd().display()));
         for (index, entry) in browser.visible().enumerate() {
             let selected = browser.is_selected(&entry.path);
             list = list.child(Self::entry_row(entry, index, selected, phone, cx));

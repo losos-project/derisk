@@ -1,10 +1,7 @@
 //! The Resources page: CPU history, memory, swap and load.
 
 use derisk_monitor::proc::format_duration;
-use gpui::{
-    AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement, ParentElement,
-    StatefulInteractiveElement as _, Styled, div, px,
-};
+use gpui::{AnyElement, Context, FontWeight, IntoElement, ParentElement, Styled, div, px};
 
 use super::{
     Monitor,
@@ -31,13 +28,7 @@ impl Monitor {
             Meter::new("Memory", m.used(), m.total).element(cx),
             Meter::new("Swap", m.swap_used(), m.swap_total).element(cx),
         ];
-        let content = div()
-            .id("resources")
-            .size_full()
-            .overflow_y_scroll()
-            .flex()
-            .flex_col()
-            .gap(px(12.0))
+        let content = Frame::column("resources")
             .child(Frame::header(
                 cx,
                 phone,

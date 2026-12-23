@@ -122,7 +122,8 @@ impl SettingsWindow {
         let mut parts = vec![Self::heading(network.name()).into_any_element()];
         if ask {
             let input = self.field(Field::Passphrase, cx);
-            parts.push(Input::new(&input).width(280.0).into_any_element());
+            let width = self.room.fit(280.0);
+            parts.push(Input::new(&input).width(width).into_any_element());
         }
         let mut buttons = div().flex().items_center().gap(px(8.0));
         if !connected {

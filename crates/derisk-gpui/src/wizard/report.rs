@@ -2,8 +2,8 @@
 //! person's own words, and then shows the sign-in code and the issue.
 
 use derisk_report::{Report, Reporting};
-use gpui::{App, Div, Hsla, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Alert, AlertVariant, Tokens};
+use gpui::{App, Hsla, ParentElement, Styled, div, px};
+use mcsapi_components_gpui::{Alert, AlertVariant, ScrollArea, Tokens};
 
 use super::{Field, alarm, busy, notice, qr, scrolling};
 use crate::frame::Frame;
@@ -25,15 +25,11 @@ impl ReportPage {
     const GAP: f32 = 11.0;
 
     /// What `report` shows for where it is; `note` is the person's field.
-    #[must_use]
-    pub fn element(self, report: &Report, note: &Field, cx: &App) -> Div {
+    pub fn element(self, report: &Report, note: &Field, cx: &App) -> ScrollArea {
         let t = Tokens::get(cx);
         let (mono, _) = Frame::monospace(cx);
         let strong = self.strong;
-        let mut page = div()
-            .size_full()
-            .flex()
-            .flex_col()
+        let mut page = ScrollArea::down("report-page")
             .gap(px(Self::GAP))
             .text_size(px(Self::TEXT));
         match &report.state {

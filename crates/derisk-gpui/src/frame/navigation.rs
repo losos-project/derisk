@@ -2,9 +2,9 @@
 
 use gpui::{
     AnyElement, App, Div, ElementId, InteractiveElement as _, IntoElement, ParentElement, Stateful,
-    StatefulInteractiveElement as _, Styled, div, prelude::FluentBuilder as _, px,
+    Styled, div, prelude::FluentBuilder as _, px,
 };
-use mcsapi_components_gpui::Tokens;
+use mcsapi_components_gpui::{ScrollArea, Tokens};
 
 use super::Frame;
 
@@ -15,11 +15,8 @@ impl Frame {
     pub fn navigation(cx: &App, phone: bool, title: &str, entries: Vec<AnyElement>) -> AnyElement {
         let t = Tokens::get(cx);
         if phone {
-            return div()
-                .id("navigation-tabs")
-                .flex_none()
-                .flex()
-                .overflow_x_scroll()
+            return ScrollArea::across("navigation-tabs")
+                .bar_outside(3.0)
                 .gap(px(4.0))
                 .px(px(8.0))
                 .py(px(6.0))
@@ -28,18 +25,9 @@ impl Frame {
                 .children(entries)
                 .into_any_element();
         }
-        div()
-            .id("navigation-list")
-            .flex_none()
-            .w(px(220.0))
-            .h_full()
-            .overflow_y_scroll()
-            .flex()
-            .flex_col()
+        let list = ScrollArea::down("navigation-list")
             .gap(px(2.0))
             .p(px(12.0))
-            .border_r_1()
-            .border_color(t.border)
             .child(
                 div()
                     .px(px(10.0))
@@ -48,7 +36,15 @@ impl Frame {
                     .text_color(t.muted_foreground)
                     .child(title.to_owned()),
             )
-            .children(entries)
+            .children(entries);
+        div()
+            .flex_none()
+            .w(px(220.0))
+            .h_full()
+            .flex()
+            .border_r_1()
+            .border_color(t.border)
+            .child(list)
             .into_any_element()
     }
 

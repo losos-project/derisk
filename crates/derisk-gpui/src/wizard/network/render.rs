@@ -5,10 +5,10 @@ use gpui::{
     Context, IntoElement, ParentElement, Render, Styled, Window, div, prelude::FluentBuilder as _,
     px,
 };
-use mcsapi_components_gpui::{Button, ButtonVariant, Spinner, Tokens};
+use mcsapi_components_gpui::{Button, ButtonVariant, ScrollArea, Spinner, Tokens};
 
 use super::NetworkView;
-use crate::wizard::{Row, Rows, Stack, alarm, busy, notice};
+use crate::wizard::{Row, Rows, Stack, alarm, busy, filled, notice};
 
 impl NetworkView {
     /// Signal strength, 0 to 100, as one to four bars, where nmcli's own
@@ -88,7 +88,7 @@ impl Render for NetworkView {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let t = Tokens::get(cx);
         let status = self.wifi.status();
-        let page = div().size_full().flex().flex_col().gap(px(3.0));
+        let page = ScrollArea::down("network-page").gap(px(3.0));
         let mut top = Stack::new().item(
             div()
                 .font_weight(gpui::FontWeight::MEDIUM)
@@ -108,10 +108,11 @@ impl Render for NetworkView {
             top = top.item(alarm(&t, message.clone())).space(8.0);
         }
         if status.interface.is_none() {
-            return page.child(top.item(notice(&t, Self::without_wifi(&status))).into_div());
+            let top = top.item(notice(&t, Self::without_wifi(&status)));
+            return filled(page.child(top.into_div()));
         }
         if !status.wifi_ready {
-            return page.child(top.item(busy("Starting Wi-Fi…")).into_div());
+            return filled(page.child(top.item(busy("Starting Wi-Fi…")).into_div()));
         }
         // The passphrase for the network picked, above the list so the
         // keyboard does not cover it.
@@ -160,12 +161,14 @@ impl Render for NetworkView {
             .collect();
         let this = cx.entity().downgrade();
         let seen = status.clone();
-        page.child(top.into_div()).child(
-            Rows::new("wifi", rows, selected, &self.scroll)
-                .on_pick(move |index, _, cx| {
-                    let _ = this.update(cx, |this, cx| this.pick(index, &seen, cx));
-                })
-                .element(cx),
+        filled(
+            page.child(top.into_div()).child(
+                Rows::new("wifi", rows, selected, &self.scroll)
+                    .on_pick(move |index, _, cx| {
+                        let _ = this.update(cx, |this, cx| this.pick(index, &seen, cx));
+                    })
+                    .element(cx),
+            ),
         )
     }
 }

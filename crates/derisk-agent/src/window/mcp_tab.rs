@@ -1,11 +1,11 @@
 //! The MCP tab: the servers every chat of the project gets, beside the
 //! Agent's own tools.
 
-use gpui::{
-    AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement,
-    StatefulInteractiveElement as _, Styled as _, div, px,
+use derisk_gpui::frame::Frame;
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
+use mcsapi_components_gpui::{
+    Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Card, ScrollArea,
 };
-use mcsapi_components_gpui::{Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Card};
 
 use super::{Agent, nav::Nav};
 use crate::{
@@ -102,12 +102,7 @@ impl Agent {
                     .into_any_element()
             })
             .collect();
-        div()
-            .id("mcp-scroll")
-            .size_full()
-            .overflow_y_scroll()
-            .flex()
-            .flex_col()
+        ScrollArea::down("mcp-scroll").bar_outside(Frame::BESIDE)
             .gap(px(8.0))
             .child(Nav::note(
                 cx,

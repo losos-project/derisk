@@ -26,14 +26,14 @@ repository = "https://github.com/losos-project/derisk"
 async-channel = "2.5"
 # Every mcsapi crate comes from the same mcsapi revision so the apps and the
 # compositor share one mcsapi-ui; `cargo update -p mcsapi` moves them together.
-mcsapi = { git = "https://github.com/losos-project/mcsapi" }
-mcsapi-ui = { git = "https://github.com/losos-project/mcsapi" }
-mcsapi-theme = { git = "https://github.com/losos-project/mcsapi" }
-mcsapi-canvas = { git = "https://github.com/losos-project/mcsapi" }
-mcsapi-components-gpui = { git = "https://github.com/losos-project/mcsapi" }
-mcsapi-compositor = { git = "https://github.com/losos-project/mcsapi" }
-mcsapi-hardened-malloc = { git = "https://github.com/losos-project/mcsapi" }
-smithay-gpui = { git = "https://github.com/losos-project/mcsapi" }
+mcsapi = { git = "https://github.com/losos-project/mcsapi", branch = "claude/project-thread-x4h7h9" }
+mcsapi-ui = { git = "https://github.com/losos-project/mcsapi", branch = "claude/project-thread-x4h7h9" }
+mcsapi-theme = { git = "https://github.com/losos-project/mcsapi", branch = "claude/project-thread-x4h7h9" }
+mcsapi-canvas = { git = "https://github.com/losos-project/mcsapi", branch = "claude/project-thread-x4h7h9" }
+mcsapi-components-gpui = { git = "https://github.com/losos-project/mcsapi", branch = "claude/project-thread-x4h7h9" }
+mcsapi-compositor = { git = "https://github.com/losos-project/mcsapi", branch = "claude/project-thread-x4h7h9" }
+mcsapi-hardened-malloc = { git = "https://github.com/losos-project/mcsapi", branch = "claude/project-thread-x4h7h9" }
+smithay-gpui = { git = "https://github.com/losos-project/mcsapi", branch = "claude/project-thread-x4h7h9" }
 derisk-skydive = { path = "crates/derisk-skydive", version = "0.1.0" }
 derisk-bar = { path = "crates/derisk-bar", version = "0.1.0" }
 derisk-desktop = { path = "crates/derisk-desktop", version = "0.1.0" }

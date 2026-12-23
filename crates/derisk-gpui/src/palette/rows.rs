@@ -1,10 +1,8 @@
 //! What the palette found.
 
 use derisk_motion::{ease, f};
-use gpui::{
-    AnyElement, Context, Div, InteractiveElement as _, IntoElement, ParentElement, Role,
-    StatefulInteractiveElement as _, Styled, div, px,
-};
+use gpui::{AnyElement, Context, Div, IntoElement, ParentElement, Role, Styled, div, px};
+use mcsapi_components_gpui::ScrollArea;
 
 use super::{PaletteView, Row};
 use crate::{
@@ -50,15 +48,11 @@ impl PaletteView {
                 .reads("hint", "Type to search, or ask in plain words.")
                 .into_any_element();
         }
-        let mut list = div()
-            .id("rows")
+        let mut list = ScrollArea::down("rows")
+            .up_to(Self::LIST)
+            .track(&self.list)
             .named(Role::ListBox, "Results")
             .w_full()
-            .max_h(px(Self::LIST))
-            .overflow_y_scroll()
-            .track_scroll(&self.list)
-            .flex()
-            .flex_col()
             .gap(px(Self::GAP));
         let mut top = 0.0;
         // A category can head two runs of rows (best matches first, then the

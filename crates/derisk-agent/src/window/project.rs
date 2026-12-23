@@ -1,10 +1,10 @@
 //! The page of a project: its name, instructions, folders and permissions.
 
-use gpui::{
-    AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement,
-    StatefulInteractiveElement as _, Styled as _, div, px,
+use derisk_gpui::frame::Frame;
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
+use mcsapi_components_gpui::{
+    Button, ButtonSize, ButtonVariant, Input, ScrollArea, Select, Textarea,
 };
-use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Input, Select, Textarea};
 
 use super::{Agent, Page, fields::Field, jobs::Job, nav::Nav};
 use crate::store::PermissionMode;
@@ -162,10 +162,8 @@ impl Agent {
                         .on_click(cx.listener(|this, _, _, cx| this.delete_project(cx))),
                 ),
             );
-        div()
-            .id("project-scroll")
-            .size_full()
-            .overflow_y_scroll()
+        ScrollArea::down("project-scroll")
+            .bar_outside(Frame::BESIDE)
             .child(content)
             .into_any_element()
     }

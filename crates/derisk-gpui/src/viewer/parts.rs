@@ -4,10 +4,9 @@
 use derisk_viewer::{Step, Zoom};
 use gpui::{
     AnyElement, Context, Div, InteractiveElement as _, IntoElement, MouseButton, ObjectFit,
-    ParentElement, Role, StatefulInteractiveElement as _, Styled, StyledImage as _, Window, div,
-    img, px,
+    ParentElement, Role, Styled, StyledImage as _, Window, div, img, px,
 };
-use mcsapi_components_gpui::{Button, ButtonVariant};
+use mcsapi_components_gpui::{Button, ButtonVariant, ScrollArea};
 
 use super::{Shown, Viewer, picture::Picture};
 use crate::{frame::Frame, say::Named as _};
@@ -81,13 +80,8 @@ impl Viewer {
                     .child(shown.w(width).h(height).object_fit(ObjectFit::Fill))
             }
         };
-        div()
-            .id("stage")
-            .flex_1()
-            .min_h_0()
-            .flex()
-            .overflow_scroll()
-            .track_scroll(&self.scroll)
+        ScrollArea::both("stage")
+            .track(&self.scroll)
             .on_scroll_wheel(cx.listener(Self::wheel))
             .on_mouse_down(
                 MouseButton::Left,

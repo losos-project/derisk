@@ -3,10 +3,10 @@
 
 use derisk_install::install::Request;
 use gpui::{Context, Div, FontWeight, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Button, ButtonVariant, Checkbox, Tokens};
+use mcsapi_components_gpui::{Button, ButtonVariant, Checkbox, ScrollArea, Tokens};
 
 use super::InstallerView;
-use crate::wizard::{Row, Rows, Stack, alarm, busy, notice, scrolling};
+use crate::wizard::{Row, Rows, Stack, alarm, busy, filled, notice, scrolling};
 
 impl InstallerView {
     pub(super) fn welcome(&mut self, cx: &mut Context<Self>) -> Div {
@@ -53,17 +53,17 @@ impl InstallerView {
 
     pub(super) fn disk_page(&mut self, cx: &mut Context<Self>) -> Div {
         let t = Tokens::get(cx);
-        let mut page = div().flex().flex_col().min_h_0().gap(px(8.0));
+        let mut page = ScrollArea::down("disk-page").gap(px(8.0));
         if let Some(message) = &self.state.error {
             page = page.child(alarm(&t, message.clone()));
         }
         let Some(disks) = &self.state.disks else {
-            return page.child(busy("Looking for disks…"));
+            return filled(page.child(busy("Looking for disks…")));
         };
         if disks.is_empty() {
-            return page.child(alarm(
+            return filled(page.child(alarm(
                 &t,
-                "No disk was found to install onto. The one this installer started from is not offered."));
+                "No disk was found to install onto. The one this installer started from is not offered.")));
         }
         let rows = disks
             .iter()
@@ -80,15 +80,17 @@ impl InstallerView {
             })
             .collect();
         let this = cx.entity().downgrade();
-        page.child(
-            Rows::new("disks", rows, self.state.disk, &self.disks)
-                .on_pick(move |index, _, cx| {
-                    let _ = this.update(cx, |this, cx| {
-                        this.state.disk = Some(index);
-                        cx.notify();
-                    });
-                })
-                .element(cx),
+        filled(
+            page.child(
+                Rows::new("disks", rows, self.state.disk, &self.disks)
+                    .on_pick(move |index, _, cx| {
+                        let _ = this.update(cx, |this, cx| {
+                            this.state.disk = Some(index);
+                            cx.notify();
+                        });
+                    })
+                    .element(cx),
+            ),
         )
     }
 
@@ -151,6 +153,6 @@ impl InstallerView {
                 &t,
                 "The system's data will be encrypted, and the computer will ask for the PIN at every start."));
         }
-        page.into_div()
+        scrolling("confirm", page.into_div())
     }
 }

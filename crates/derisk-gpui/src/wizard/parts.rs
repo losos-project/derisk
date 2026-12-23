@@ -1,12 +1,10 @@
 //! The small pieces of a page: a notice, work in progress, the steps.
 
-use gpui::{
-    Div, ElementId, FontWeight, InteractiveElement as _, IntoElement, ParentElement, SharedString,
-    StatefulInteractiveElement as _, Styled, div, px,
-};
-use mcsapi_components_gpui::{Spinner, Tokens};
+use gpui::{Div, ElementId, FontWeight, IntoElement, ParentElement, SharedString, Styled, div, px};
+use mcsapi_components_gpui::{ScrollArea, Spinner, Tokens};
 
 use super::Stack;
+use crate::frame::Frame;
 
 /// A note under the controls.
 pub fn notice(t: &Tokens, text: impl Into<SharedString>) -> Div {
@@ -80,13 +78,13 @@ pub fn steps<'a>(
 
 /// `content` in a column that scrolls when it is taller than the room.
 pub fn scrolling(id: impl Into<ElementId>, content: impl IntoElement) -> Div {
-    div().size_full().child(
-        div()
-            .id(id)
-            .size_full()
-            .flex()
-            .flex_col()
-            .overflow_y_scroll()
-            .child(content),
-    )
+    filled(ScrollArea::down(id).child(content))
+}
+
+/// A page's room, all of it `area`'s.
+pub fn filled(area: ScrollArea) -> Div {
+    div()
+        .size_full()
+        .flex()
+        .child(area.bar_outside(Frame::BESIDE))
 }

@@ -9,6 +9,9 @@ use super::{SettingsWindow, dial::Dial};
 use crate::frame::Frame;
 
 impl SettingsWindow {
+    /// What a slider's value takes beside it, with the gap between them.
+    const READ: f32 = 76.0;
+
     /// A row of `rows`' controls in a card, each as [`Self::row`] draws it.
     pub(super) fn rows(rows: Vec<Div>) -> AnyElement {
         div()
@@ -21,18 +24,13 @@ impl SettingsWindow {
 
     /// `label` in the column on the left, then `control`.
     pub(super) fn row(&self, label: impl Into<SharedString>, control: impl IntoElement) -> Div {
-        let (width, gap) = if self.phone {
-            (110.0, 16.0)
-        } else {
-            (200.0, 40.0)
-        };
         div()
             .flex()
             .items_start()
-            .gap(px(gap))
+            .gap(px(self.room.gap))
             .child(
                 div()
-                    .w(px(width))
+                    .w(px(self.room.label))
                     .flex_none()
                     .pt(px(6.0))
                     .child(label.into()),
@@ -45,7 +43,7 @@ impl SettingsWindow {
                     .flex_wrap()
                     .items_center()
                     .gap(px(8.0))
-                    .child(control),
+                    .child(div().min_w_0().max_w_full().child(control)),
             )
     }
 
@@ -125,6 +123,7 @@ impl SettingsWindow {
         apply: fn(&mut Model, f32),
     ) -> Div {
         let width = if self.phone { 140.0 } else { 260.0 };
+        let width = self.room.fit(width + Self::READ) - Self::READ;
         let (slider, text) = dial.into_parts(width);
         let slider = slider.on_change(cx.listener(move |this, value: &f32, _, cx| {
             apply(&mut this.app.settings, *value);

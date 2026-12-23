@@ -9,6 +9,7 @@ use gpui::{
     ClickEvent, Context, Div, InteractiveElement as _, ParentElement, Role, Stateful,
     StatefulInteractiveElement as _, Styled, div, px, rgb,
 };
+use mcsapi_components_gpui::ScrollArea;
 
 use super::{Chat, Did, PaletteView, Press, Turn};
 use crate::{
@@ -36,15 +37,11 @@ impl PaletteView {
                         then go to workspace 2\". Requests from other agents show up here too.";
             return body.child(div().text_color(look.dim()).reads("hint", hint));
         }
-        let mut turns = div()
-            .id("turns")
+        let mut turns = ScrollArea::down("turns")
+            .up_to(9.0 * 40.0)
+            .track(&self.list)
             .named(Role::Log, "Conversation")
             .w_full()
-            .max_h(px(9.0 * 40.0))
-            .overflow_y_scroll()
-            .track_scroll(&self.list)
-            .flex()
-            .flex_col()
             .gap(px(3.0));
         for turn in &chat.turns {
             turns = turns.child(self.turn(turn, chat.running, look, cx));

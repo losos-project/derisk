@@ -1,10 +1,9 @@
 //! Drawing the editor: the page over the action bar.
 
 use gpui::{
-    Context, InteractiveElement as _, IntoElement, ParentElement, Render,
-    StatefulInteractiveElement as _, Styled, Window, div, px,
+    Context, InteractiveElement as _, IntoElement, ParentElement, Render, Styled, Window, div, px,
 };
-use mcsapi_components_gpui::{ErrorAlert, Input, Textarea};
+use mcsapi_components_gpui::{ErrorAlert, Input, ScrollArea, Textarea};
 
 use super::Editor;
 use crate::frame::{Frame, Page};
@@ -22,19 +21,18 @@ impl Render for Editor {
         let (monospace, monospace_size) = Frame::monospace(cx);
         let editor = Frame::card(cx).flex_1().min_h_0().flex().flex_col().child(
             div()
-                .id("editor-text")
                 .flex_1()
                 .min_h_0()
-                .overflow_y_scroll()
+                .flex()
+                // Set around the area, where the field measures its lines.
                 .font_family(monospace)
                 .text_size(gpui::px(monospace_size))
-                .child(Textarea::new(&self.text).rows(24)),
+                .child(
+                    ScrollArea::both("editor-text")
+                        .child(Textarea::new(&self.text).rows(24).wide()),
+                ),
         );
-        let content = div()
-            .size_full()
-            .flex()
-            .flex_col()
-            .gap(px(12.0))
+        let content = Frame::column("editor-page")
             .child(self.header(phone, cx))
             .child(
                 div()
@@ -47,7 +45,7 @@ impl Render for Editor {
             .children(self.confirmation(cx))
             .children(self.find_bar(phone, cx))
             .children(error)
-            .child(editor);
+            .child(Frame::list(editor));
         let page = Page::new().wide().show(phone, content);
         Frame::root(cx)
             .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, _, cx| {

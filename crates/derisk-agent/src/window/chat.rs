@@ -1,10 +1,10 @@
 //! The pages for talking to the agent: a new chat, and a chat so far.
 
-use gpui::{
-    AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement,
-    StatefulInteractiveElement as _, Styled as _, div, px,
+use derisk_gpui::frame::Frame;
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
+use mcsapi_components_gpui::{
+    Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, ScrollArea, Spinner,
 };
-use mcsapi_components_gpui::{Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Spinner};
 
 use super::{Agent, Page, fields::Field, nav::Nav};
 use crate::questions::AppSetup;
@@ -38,12 +38,14 @@ impl Agent {
                     }))
             })
             .collect();
-        div()
-            .size_full()
+        let page = div()
+            .w_full()
+            // The middle of the page, or its top when it does not fit.
+            .my_auto()
             .flex()
+            .flex_none()
             .flex_col()
             .items_center()
-            .justify_center()
             .gap(px(8.0))
             .child(Nav::heading(cx, "What should we build?"))
             .child(Nav::note(cx, hint))
@@ -65,7 +67,10 @@ impl Agent {
                     .gap(px(8.0))
                     .child(self.composer(false, cx))
                     .child(div().flex().flex_wrap().gap(px(6.0)).children(ideas)),
-            )
+            );
+        ScrollArea::down("new-chat")
+            .bar_outside(Frame::BESIDE)
+            .child(page)
             .into_any_element()
     }
 
@@ -120,12 +125,9 @@ impl Agent {
             .iter()
             .enumerate()
             .map(|(index, entry)| entry.show(index, cx));
-        let transcript = div()
-            .id("transcript")
-            .flex_1()
-            .min_h_0()
-            .overflow_y_scroll()
-            .track_scroll(&self.chat_scroll)
+        let transcript = ScrollArea::down("transcript")
+            .bar_outside(Frame::BESIDE)
+            .track(&self.chat_scroll)
             .child(
                 div()
                     .max_w(px(760.0))

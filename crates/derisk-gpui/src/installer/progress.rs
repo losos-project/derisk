@@ -1,16 +1,13 @@
 //! The install page: the steps, how far, the recovery key and the output.
 
 use derisk_installer::Step;
-use gpui::{
-    AnyElement, Context, Div, FontWeight, InteractiveElement as _, IntoElement, ParentElement,
-    StatefulInteractiveElement as _, Styled, div, px,
-};
-use mcsapi_components_gpui::{Button, ButtonVariant, Checkbox, Progress, Tokens};
+use gpui::{AnyElement, Context, Div, FontWeight, IntoElement, ParentElement, Styled, div, px};
+use mcsapi_components_gpui::{Button, ButtonVariant, Checkbox, Progress, ScrollArea, Tokens};
 
 use super::InstallerView;
 use crate::{
     frame::Frame,
-    wizard::{Stack, alarm, busy, notice, qr, steps},
+    wizard::{Stack, alarm, busy, filled, notice, qr, steps},
 };
 
 impl InstallerView {
@@ -42,8 +39,9 @@ impl InstallerView {
                 .item(div().child("Installed. Remove the installer's medium, then restart."))
                 .space(8.0);
         }
-        let mut column = div().size_full().flex().flex_col().gap(px(3.0));
-        column = column.child(page.into_div());
+        let mut column = ScrollArea::down("installing")
+            .gap(px(3.0))
+            .child(page.into_div());
         if install.recovery.is_some() {
             column = column.child(self.recovery_key(cx));
         }
@@ -56,7 +54,7 @@ impl InstallerView {
             column = column.child(self.log.view(&self.state.install.log, cx));
         }
         debug_assert_eq!(self.state.step, Step::Installing);
-        column
+        filled(column)
     }
 
     /// The key, its QR code, the notice and the box under them, scrolling on
@@ -97,11 +95,15 @@ impl InstallerView {
             )
             .space(8.0);
         div()
-            .id("recovery-key")
-            .flex_shrink(1.0)
+            .flex_initial()
             .min_h(px(120.0))
-            .overflow_y_scroll()
-            .child(body.into_div())
+            .flex()
+            .flex_col()
+            .child(
+                ScrollArea::down("recovery-key")
+                    .hug()
+                    .child(body.into_div()),
+            )
             .into_any_element()
     }
 

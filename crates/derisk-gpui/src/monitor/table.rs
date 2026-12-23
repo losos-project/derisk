@@ -5,7 +5,7 @@ use gpui::{
     AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement, ParentElement,
     StatefulInteractiveElement as _, Styled, div, px,
 };
-use mcsapi_components_gpui::Tokens;
+use mcsapi_components_gpui::{ScrollArea, Tokens};
 
 use super::{
     Monitor,
@@ -61,13 +61,7 @@ impl Monitor {
             return Frame::empty(cx, "No processes match", "Try another name or PID.")
                 .into_any_element();
         }
-        let mut list = div()
-            .id("processes")
-            .flex_1()
-            .min_h_0()
-            .flex()
-            .flex_col()
-            .overflow_y_scroll();
+        let mut list = ScrollArea::down("processes");
         for p in rows {
             let pid = p.pid;
             let selected = self.app.selected == Some(pid);

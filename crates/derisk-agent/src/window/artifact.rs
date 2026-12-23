@@ -1,10 +1,8 @@
 //! The page of an artifact the agent made: an app to run, or a file.
 
-use gpui::{
-    AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement,
-    StatefulInteractiveElement as _, Styled as _, div, px,
-};
-use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Card};
+use derisk_gpui::frame::Frame;
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
+use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Card, ScrollArea};
 
 use super::{Agent, Page, RightTab, nav::Nav};
 use crate::store::ArtifactKind;
@@ -68,12 +66,8 @@ impl Agent {
                     .child(Self::file_contents(path, cx))
             }
         };
-        div()
-            .id("artifact-scroll")
-            .size_full()
-            .overflow_y_scroll()
-            .flex()
-            .flex_col()
+        ScrollArea::down("artifact-scroll")
+            .bar_outside(Frame::BESIDE)
             .gap(px(8.0))
             .child(Nav::heading(cx, artifact.title.clone()))
             .child(Nav::note(

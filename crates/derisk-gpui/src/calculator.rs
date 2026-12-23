@@ -8,7 +8,9 @@ use gpui::{
     Context, Entity, FontWeight, IntoElement, ParentElement, Render, Styled, Subscription, Window,
     div, prelude::*, px,
 };
-use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Input, TextInput, Tokens};
+use mcsapi_components_gpui::{
+    Button, ButtonSize, ButtonVariant, Input, ScrollArea, TextInput, Tokens,
+};
 
 use crate::theme::DesktopTheme;
 
@@ -169,13 +171,7 @@ impl Render for Calculator {
             keypad = keypad.child(line);
         }
 
-        let mut entries = div()
-            .id("history")
-            .flex()
-            .flex_col()
-            .gap(px(2.0))
-            .flex_1()
-            .overflow_y_scroll();
+        let mut entries = ScrollArea::down("history").gap(px(2.0));
         for (index, (expression, value)) in self.app.history.iter().enumerate() {
             let reuse = expression.clone();
             entries = entries.child(
@@ -251,32 +247,34 @@ impl Render for Calculator {
             )
             .child(entries);
 
-        let page = div()
-            .size_full()
-            .flex()
-            .gap(px(14.0))
-            .bg(t.background)
-            .text_color(t.foreground)
-            .font_family(fonts.sans.clone())
-            .text_size(px(fonts.size));
+        // In a window shorter than the keypad the page scrolls.
+        let page = ScrollArea::down("calculator").gap(px(14.0));
         let calculator = div()
             .flex()
             .flex_col()
             .gap(px(14.0))
             .child(display)
             .child(keypad);
-        if narrow {
+        let page = if narrow {
             // A phone has no width for a side column; the history goes
             // under the keypad instead, a few lines tall.
-            page.flex_col()
-                .p(px(12.0))
+            page.p(px(12.0))
                 .child(calculator.flex_1())
-                .child(history.h(px(168.0)))
+                .child(history.h(px(168.0)).flex_none())
         } else {
-            page.px(px(32.0))
+            page.flex_row()
+                .px(px(32.0))
                 .py(px(28.0))
                 .child(calculator.flex_1().max_w(px(560.0)))
                 .child(history.w(px(260.0)).flex_none())
-        }
+        };
+        div()
+            .size_full()
+            .flex()
+            .bg(t.background)
+            .text_color(t.foreground)
+            .font_family(fonts.sans.clone())
+            .text_size(px(fonts.size))
+            .child(page)
     }
 }

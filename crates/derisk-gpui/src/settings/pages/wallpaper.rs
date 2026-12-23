@@ -14,7 +14,8 @@ impl SettingsWindow {
             .into_iter()
             .map(|kind| (kind, kind.label()))
             .collect();
-        let preview = self.preview(&w, (320.0, 200.0), cx);
+        let wide = self.room.fit(320.0);
+        let preview = self.preview(&w, (wide, wide * 0.625), cx);
         let kind = |s: &mut derisk_settings::Settings, kind| s.wallpaper.kind = kind;
         // Seven kinds are more than a row of segments holds.
         let background = Self::pick(cx, "kind", &kinds, w.kind, kind);

@@ -1,10 +1,8 @@
 //! The page of a routine: a prompt that runs on a schedule.
 
-use gpui::{
-    AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement,
-    StatefulInteractiveElement as _, Styled as _, div, px,
-};
-use mcsapi_components_gpui::{Button, ButtonVariant, Input, Switch, Textarea, toast};
+use derisk_gpui::frame::Frame;
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
+use mcsapi_components_gpui::{Button, ButtonVariant, Input, ScrollArea, Switch, Textarea, toast};
 
 use super::{Agent, Page, Pane, fields::Field, jobs::Job, nav::Nav};
 use crate::routines;
@@ -103,10 +101,8 @@ impl Agent {
                 )
             }))
             .child(div().mt(px(12.0)).child(buttons));
-        div()
-            .id("routine-scroll")
-            .size_full()
-            .overflow_y_scroll()
+        ScrollArea::down("routine-scroll")
+            .bar_outside(Frame::BESIDE)
             .child(content)
             .into_any_element()
     }
