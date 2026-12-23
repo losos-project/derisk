@@ -17,6 +17,10 @@ pub enum Program {
     Machines,
     /// The Android app.
     Android,
+    /// The Windows app.
+    Windows,
+    /// The macOS app.
+    MacOs,
     /// The Store.
     Store,
 }
@@ -24,7 +28,7 @@ pub enum Program {
 impl Program {
     /// Every program, in the order they are listed.
     #[must_use]
-    pub const fn all() -> [Self; 8] {
+    pub const fn all() -> [Self; 10] {
         [
             Self::Calculator,
             Self::Editor,
@@ -33,6 +37,8 @@ impl Program {
             Self::Settings,
             Self::Machines,
             Self::Android,
+            Self::Windows,
+            Self::MacOs,
             Self::Store,
         ]
     }
@@ -54,6 +60,8 @@ impl Program {
             Self::Settings => "org.derisk.settings",
             Self::Machines => "org.derisk.machines",
             Self::Android => "org.derisk.android",
+            Self::Windows => "org.derisk.windows",
+            Self::MacOs => "org.derisk.macos",
             Self::Store => "org.derisk.store",
         }
     }
@@ -69,6 +77,8 @@ impl Program {
             Self::Settings => "Settings",
             Self::Machines => "Machines",
             Self::Android => "Android",
+            Self::Windows => "Windows",
+            Self::MacOs => "macOS",
             Self::Store => "Store",
         }
     }
@@ -79,19 +89,26 @@ impl Program {
         match self {
             Self::Calculator => (640.0, 480.0),
             Self::Editor => (900.0, 640.0),
-            Self::Monitor | Self::Files | Self::Settings | Self::Machines | Self::Android => {
-                (960.0, 640.0)
-            }
+            Self::Monitor
+            | Self::Files
+            | Self::Settings
+            | Self::Machines
+            | Self::Android
+            | Self::Windows
+            | Self::MacOs => (960.0, 640.0),
             Self::Store => (1000.0, 680.0),
         }
     }
 
     /// Whether the browser demo shows this program: the Store installs
-    /// Flatpaks, and Machines and Android drive the machine's own tools,
-    /// which a page has none of.
+    /// Flatpaks, and Machines, Android, Windows and macOS drive the
+    /// machine's own tools, which a page has none of.
     #[must_use]
     pub const fn in_browser(self) -> bool {
-        !matches!(self, Self::Store | Self::Machines | Self::Android)
+        !matches!(
+            self,
+            Self::Store | Self::Machines | Self::Android | Self::Windows | Self::MacOs
+        )
     }
 
     /// Whether the program takes a file or folder on its command line.

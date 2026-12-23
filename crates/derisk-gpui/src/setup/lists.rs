@@ -6,7 +6,7 @@ use gpui::{Context, Div, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::Tokens;
 
 use super::SetupView;
-use crate::wizard::{Row, Rows, Stack, alarm, busy, notice, steps};
+use crate::wizard::{Current, Row, Rows, Stack, alarm, busy, notice, steps};
 
 impl SetupView {
     /// Brings the current choice of the list at `which` into view the first
@@ -149,7 +149,7 @@ impl SetupView {
             &t,
             applying.tasks.iter().map(|t| t.label),
             applying.current,
-            applying.failed,
+            Current::minutes(applying.failed),
         ));
         if let Some(error) = &applying.error {
             page = page.item(alarm(&t, error.clone()));

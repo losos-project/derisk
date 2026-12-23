@@ -2114,21 +2114,10 @@ dependencies = [
 ]
 
 [[package]]
-name = "derisk-android"
-version = "0.1.0"
-dependencies = [
- "crossbeam-channel",
- "derisk-sys",
- "serde",
- "serde_json",
- "tracing",
-]
-
-[[package]]
 name = "derisk-apps"
 version = "0.1.0"
 dependencies = [
- "derisk-android",
+ "derisk-guests",
  "derisk-machines",
  "derisk-store",
 ]
@@ -2194,11 +2183,11 @@ name = "derisk-gpui"
 version = "0.1.0"
 dependencies = [
  "async-channel",
- "derisk-android",
  "derisk-bar",
  "derisk-calculator",
  "derisk-editor",
  "derisk-files",
+ "derisk-guests",
  "derisk-icons",
  "derisk-install",
  "derisk-installer",
@@ -2225,6 +2214,17 @@ dependencies = [
  "thiserror 2.0.21",
  "tracing",
  "tracing-subscriber",
+]
+
+[[package]]
+name = "derisk-guests"
+version = "0.1.0"
+dependencies = [
+ "crossbeam-channel",
+ "derisk-sys",
+ "serde",
+ "serde_json",
+ "tracing",
 ]
 
 [[package]]

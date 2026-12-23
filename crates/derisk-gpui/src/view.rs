@@ -1,5 +1,7 @@
 //! A program's view, to put in a window of its own or inside another one.
 
+#[cfg(not(target_family = "wasm"))]
+use std::path::Path;
 use std::path::PathBuf;
 
 use derisk_files::Opener;
@@ -13,7 +15,9 @@ use crate::{
     settings::SettingsWindow, store::Store,
 };
 #[cfg(not(target_family = "wasm"))]
-use crate::{android::Android, machines::Machines};
+use crate::{guest::GuestView, machines::Machines};
+#[cfg(not(target_family = "wasm"))]
+use derisk_guests::Guest;
 
 /// What a program the browser cannot run shows if it is opened anyway.
 #[cfg(target_family = "wasm")]
@@ -50,15 +54,18 @@ impl Program {
             Self::Calculator => cx.new(|cx| Calculator::new(window, cx)).into(),
             Self::Editor => cx.new(|cx| Editor::new(path, window, cx)).into(),
             #[cfg(not(target_family = "wasm"))]
-            Self::Android => {
-                let apps = path.as_deref().and_then(std::path::Path::to_str) == Some("apps");
-                cx.new(|cx| Android::new(apps, window, cx)).into()
-            }
+            Self::Android => Self::guest(Guest::Android, path.as_deref(), window, cx),
+            #[cfg(not(target_family = "wasm"))]
+            Self::Windows => Self::guest(Guest::Windows, path.as_deref(), window, cx),
+            #[cfg(not(target_family = "wasm"))]
+            Self::MacOs => Self::guest(Guest::MacOs, path.as_deref(), window, cx),
             #[cfg(not(target_family = "wasm"))]
             Self::Machines => cx.new(|cx| Machines::new(window, cx)).into(),
             // They drive the machine's own tools, which a page has none of.
             #[cfg(target_family = "wasm")]
-            Self::Android | Self::Machines => cx.new(|_| Unavailable).into(),
+            Self::Android | Self::Windows | Self::MacOs | Self::Machines => {
+                cx.new(|_| Unavailable).into()
+            }
             Self::Settings => {
                 let action = path.as_deref().and_then(std::path::Path::to_str);
                 cx.new(|cx| SettingsWindow::new(action, window, cx)).into()
@@ -71,6 +78,13 @@ impl Program {
             }
             .into(),
         }
+    }
+
+    /// `guest`'s app, on its Apps page when `page` names it.
+    #[cfg(not(target_family = "wasm"))]
+    fn guest(guest: Guest, page: Option<&Path>, window: &mut Window, cx: &mut App) -> AnyView {
+        let apps = page.and_then(Path::to_str) == Some("apps");
+        cx.new(|cx| GuestView::new(guest, apps, window, cx)).into()
     }
 
     /// [`Program::view`] as the root of a new window.

@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=macOS
+GenericName=macOS App Support
+Comment=Your own macOS, and its apps in windows of their own
+Keywords=macos;app support;mac;apple;dmg;
+Icon=computer
+Exec=derisk launch org.derisk.macos
+TryExec=macos-app-support
+Categories=System;Emulator;
+Actions=apps;
+
+[Desktop Action apps]
+Name=macOS Apps
+Exec=derisk launch org.derisk.macos --action apps

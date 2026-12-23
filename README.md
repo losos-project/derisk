@@ -702,7 +702,7 @@ nothing but the workspace at the root:
 | `derisk-faces` | Counts the faces in front of the camera for the privacy display: libfacedetection over low-resolution V4L2 frames, kept in memory. The `derisk-faces` binary is the camera side. |
 | `derisk-sys` | What the derisk apps ask of the system: std on Linux, an in-memory demo system in a browser. |
 | `derisk-web` | The derisk core apps in a browser, on derisk-sys's demo system, for showing them off. |
-| `derisk-android` | The Android app: a person's virtual Pixel, its state and its apps, each opened as a window of its own. |
+| `derisk-guests` | The Android, Windows and macOS apps: a system that runs in a virtual machine of the person's own, its setup and state, and its apps, each opened as a window of its own. |
 
 Each crate keeps everything it needs in its own directory (its README,
 LICENSE and any `data/`), and reaches its siblings only through the
@@ -730,9 +730,11 @@ theme restyles them together.
 | Text Editor | `derisk-editor` | UTF-8 files up to 8 MiB, atomic saves that keep permissions, find and replace, line/column, unsaved-change prompts. |
 | System Monitor | `derisk-monitor` | CPU graph, memory, swap, load, uptime, and a sortable, filterable process table with End process, from `/proc`. |
 | Calculator | `derisk-calculator` | Expressions with precedence, `^`, `%`, functions, `pi`, `e`, `ans`, and history. |
-| Machines | `derisk-machines` | Hidden unless `machines.show` is on (Settings, System). The libvirt machines apps run in, each in its label's colour: make one from a template the OS ships (through `losos-machine create`), start, shut down, force off and remove them, open the apps a machine has, choose the machine apps you launch open in (`machines.open_apps_in` in `settings.conf`; derisk's own apps stay on the host). |
+| Machines | `derisk-machines` | Hidden unless `machines.show` is on (Settings, System). The libvirt machines apps run in, each in its label's colour: make one from a template the OS ships (through `losos-machine create`), start, shut down, force off and remove them, see whether each is starting, running, off or failed, open the apps a machine has, choose the machine apps you launch open in (`machines.open_apps_in` in `settings.conf`; derisk's own apps stay on the host). |
 | Store | `derisk-store` | Flathub's apps, sorted into categories and their sections from everything their AppStream data says (categories, additional categories, keywords, name and summary), searched, and installed, updated, opened and removed through flatpak: in the `flatpak` machine when libvirt has one, on the computer itself otherwise. The front page leads with the updates waiting, your apps' release notes and then the newest release notes on Flathub. |
-| Android | `derisk-android` | A person's own virtual Pixel, and its apps each opened as a window of their own (`org.derisk.android`). The Pixel itself is the OS's: LosOS's `android-app-support` downloads Google's Android Emulator and Android with Google Play, makes a Pixel 10 Pro of them, runs it as the person's user unit and opens each app on a display of the Pixel's own through scrcpy. This crate asks it for status (`android-app-support status`) and the app list. |
+| Android | `derisk-guests` | A person's own virtual Pixel, and its apps each opened as a window of their own (`org.derisk.android`). The Pixel itself is the OS's: LosOS's `android-app-support` downloads Google's Android Emulator and Android with Google Play, makes a Pixel 10 Pro of them, runs it as the person's user unit and opens each app on a display of the Pixel's own through scrcpy. This crate asks it for status (`android-app-support status`: the state, and during the setup what is under way and its percentage) and the app list. |
+| Windows | `derisk-guests` | A person's own Windows 11 and its apps, laid out as Android's are (`org.derisk.windows`). LosOS's `windows-app-support` downloads Windows and installs it in a container's virtual machine; `windows-app-support status` says which step that is at and how far, and Show screen opens Windows' own screen. |
+| macOS | `derisk-guests` | The same for a person's own macOS (`org.derisk.macos`), through LosOS's `macos-app-support`. |
 
 `derisk-apps` lists them with their names, icons and `.desktop` files, which
 is what the palette and `derisk launch` read.

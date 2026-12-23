@@ -1,0 +1,35 @@
+//! The Android, Windows and macOS apps: systems of a person's own that run
+//! in a virtual machine here, whose apps each open as a window of their own
+//! on the desktop. Each app shows its system's state with Start and Stop
+//! beside it, its setup's progress the first time, and every app it has, as
+//! icons that open them.
+//!
+//! The systems themselves are the OS's: LosOS's `android-app-support`,
+//! `windows-app-support` and `macos-app-support` (losos-desktop,
+//! `nixos/pkgs/`) download them, run them and open their apps. This crate
+//! only asks them:
+//!
+//! - [`Guest`] is which of them, and what it is called.
+//! - [`Status`] is its answer to `status`, a line of JSON
+//!   ([`Status::parse`]).
+//! - [`GuestApp`] is one of its apps, from the list it keeps.
+//! - [`GuestModel`] is everything an app knows and does, which
+//!   `derisk-gpui` draws.
+
+#![forbid(unsafe_code)]
+#![deny(missing_docs)]
+
+mod act;
+mod apps;
+mod guest;
+mod listing;
+pub mod model;
+mod status;
+#[cfg(not(target_arch = "wasm32"))]
+mod worker;
+
+pub use act::Act;
+pub use apps::GuestApp;
+pub use guest::Guest;
+pub use model::{GuestModel, Page};
+pub use status::{State, Status};
