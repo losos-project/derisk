@@ -2,12 +2,14 @@
 
 use derisk_gpui::frame::Frame;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Render, Styled as _, Window, div, px};
-use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Toaster};
+use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, ScrollArea, Toaster};
 
 use super::{Agent, Pane};
 
 /// How wide the left column is.
 const LEFT_WIDTH: f32 = 264.0;
+/// The least width of the middle one: the columns scroll sideways under it.
+const LEAST_MIDDLE: f32 = 360.0;
 
 impl Agent {
     /// Scrolls the open chat to its end over the next frames, as what was
@@ -118,8 +120,9 @@ impl Render for Agent {
                 .into_any_element()
         } else {
             let right = (width * 0.42).clamp(300.0, 720.0);
-            div()
+            let columns = div()
                 .size_full()
+                .min_w(px(LEFT_WIDTH + LEAST_MIDDLE + right))
                 .flex()
                 .child(
                     div()
@@ -142,7 +145,9 @@ impl Render for Agent {
                         .flex_none()
                         .h_full()
                         .child(self.right_side(cx)),
-                )
+                );
+            ScrollArea::both("agent-columns")
+                .child(columns)
                 .into_any_element()
         };
         Frame::root(cx)

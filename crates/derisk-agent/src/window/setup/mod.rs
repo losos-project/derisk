@@ -7,11 +7,9 @@ mod formats;
 mod package;
 mod steps;
 
-use gpui::{
-    AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement,
-    StatefulInteractiveElement as _, Styled as _, div, px,
-};
-use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Card, Tokens};
+use derisk_gpui::frame::Frame;
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
+use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Card, ScrollArea, Tokens};
 
 use super::{Agent, CenterView, Page};
 use crate::questions::{AppSetup, STEPS, SetupForm};
@@ -70,11 +68,8 @@ impl Agent {
             3 => self.description_step(cx),
             _ => self.prompt_step(cx),
         };
-        let step_scroll = div()
-            .id("setup-scroll")
-            .flex_1()
-            .min_h_0()
-            .overflow_y_scroll()
+        let step_scroll = ScrollArea::down("setup-scroll")
+            .bar_outside(Frame::BESIDE)
             .child(Card::new().child(step));
         div()
             .size_full()

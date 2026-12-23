@@ -13,7 +13,7 @@ impl Store {
         category: Category,
         section: Option<&str>,
         phone: bool,
-        window: &Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let count = self
@@ -92,7 +92,7 @@ impl Store {
     pub(super) fn results(
         &mut self,
         phone: bool,
-        window: &Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let words = self.model.query.trim().to_owned();

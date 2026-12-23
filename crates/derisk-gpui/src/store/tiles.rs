@@ -5,9 +5,10 @@ use std::ops::Range;
 use derisk_store::{App, Category, Page};
 use gpui::{
     AnyElement, Context, Div, FontWeight, InteractiveElement as _, IntoElement, ParentElement,
-    SharedString, Stateful, StatefulInteractiveElement as _, Styled, Window, div, px, uniform_list,
+    SharedString, Stateful, StatefulInteractiveElement as _, Styled, UniformListScrollHandle,
+    Window, div, px, uniform_list,
 };
-use mcsapi_components_gpui::Tokens;
+use mcsapi_components_gpui::{ScrollBar, Tokens};
 
 use super::Store;
 use crate::frame::Frame;
@@ -120,13 +121,18 @@ impl Store {
         list: SharedString,
         ids: Vec<String>,
         phone: bool,
-        window: &Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let (columns, width) = Self::columns(window, phone, Self::TILE_WIDTH, u8::MAX);
         let rows = ids.len().div_ceil(columns);
         let name = list.clone();
-        uniform_list(
+        let scroll = window
+            .use_keyed_state(list.clone(), cx, |_, _| UniformListScrollHandle::new())
+            .read(cx)
+            .clone();
+        let bar = ScrollBar::new(list.clone(), &scroll).outside(Frame::BESIDE);
+        let tiles = uniform_list(
             list,
             rows,
             cx.processor(move |this: &mut Self, range: Range<usize>, _, cx| {
@@ -149,7 +155,15 @@ impl Store {
                     .collect()
             }),
         )
-        .flex_1()
-        .into_any_element()
+        .track_scroll(&scroll)
+        .flex_1();
+        div()
+            .relative()
+            .size_full()
+            .flex()
+            .flex_col()
+            .child(tiles)
+            .child(bar)
+            .into_any_element()
     }
 }

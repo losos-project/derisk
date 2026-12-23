@@ -80,7 +80,7 @@ impl SettingsWindow {
         let input = self.field(which, cx);
         self.row(
             label,
-            mcsapi_components_gpui::Input::new(&input).width(width),
+            mcsapi_components_gpui::Input::new(&input).width(self.room.fit(width)),
         )
     }
 

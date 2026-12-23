@@ -59,11 +59,7 @@ impl Render for Files {
             );
         }
         let moves = self.moves(cx);
-        let content = div()
-            .size_full()
-            .flex()
-            .flex_col()
-            .gap(px(12.0))
+        let content = Frame::column("files-page")
             .child(Frame::header(
                 cx,
                 phone,
@@ -74,14 +70,14 @@ impl Render for Files {
             .child(controls)
             .children(self.prompt_row(cx))
             .children(error)
-            .child(
+            .child(Frame::list(
                 Frame::card(cx)
                     .flex_1()
                     .min_h_0()
                     .flex()
                     .flex_col()
                     .child(self.listing(phone, cx)),
-            );
+            ));
         let page = Page::new().wide().show(phone, content);
         let sidebar = self.sidebar(phone, cx);
         let body = if phone {

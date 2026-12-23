@@ -1,11 +1,8 @@
 //! The left column: new chat, then the open project's chats, routines and
 //! artifacts, over the list of projects.
 
-use gpui::{
-    AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement,
-    StatefulInteractiveElement as _, Styled as _, div, px,
-};
-use mcsapi_components_gpui::{Button, Tokens};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
+use mcsapi_components_gpui::{Button, ScrollArea, Tokens};
 
 use super::{Agent, Page, nav::Nav};
 use crate::questions::AppSetup;
@@ -13,13 +10,8 @@ use crate::questions::AppSetup;
 impl Agent {
     pub(super) fn left_column(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let t = Tokens::get(cx);
-        let mut list = div()
-            .id("agent-left-scroll")
-            .flex_1()
-            .min_h_0()
-            .overflow_y_scroll()
-            .flex()
-            .flex_col()
+        let mut list = ScrollArea::down("agent-left-scroll")
+            .bar_outside(8.0)
             .gap(px(2.0));
         list = list.child(Nav::section(
             cx,
