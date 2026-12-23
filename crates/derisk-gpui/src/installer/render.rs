@@ -81,7 +81,7 @@ impl Render for InstallerView {
             heading.title.to_owned()
         };
         let subtitle = if first {
-            "It goes onto one disk of this computer and replaces everything on it."
+            "It goes onto the disk you choose and replaces everything on it."
         } else {
             heading.subtitle
         };

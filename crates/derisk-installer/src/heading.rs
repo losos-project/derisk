@@ -58,8 +58,12 @@ impl Installer {
             ),
             Step::Disk => (
                 "Disk",
-                "Choose the disk to install onto.",
-                Next::new("Next", self.chosen().is_some()),
+                if self.disks.several {
+                    "Choose the disk to install onto, or several to use together."
+                } else {
+                    "Choose the disk to install onto."
+                },
+                Next::new("Next", self.disks.chosen().next().is_some()),
                 true,
             ),
             Step::Pin => (
@@ -69,7 +73,11 @@ impl Installer {
                 true,
             ),
             Step::Confirm => (
-                "Erase this disk?",
+                if self.disks.chosen().count() > 1 {
+                    "Erase these disks?"
+                } else {
+                    "Erase this disk?"
+                },
                 "This cannot be undone.",
                 Next {
                     label: "Erase and install",
