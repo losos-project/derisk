@@ -1,11 +1,12 @@
 //! The small widgets the bar is made of.
 
 use gpui::{
-    Div, ElementId, InteractiveElement as _, ParentElement, Rgba, SharedString, Stateful, Styled,
-    div, px,
+    Div, ElementId, InteractiveElement as _, ParentElement, Rgba, Role, SharedString, Stateful,
+    Styled, div, px,
 };
 
 use super::look::Look;
+use crate::say::Named;
 
 /// How tall a desktop's bar is: what the session reserves for it unless it
 /// is a tablet's. The compositor sizes the window, whatever this says.
@@ -22,11 +23,13 @@ fn label(rgb: [u8; 3]) -> Rgba {
     }
 }
 
-/// A button with no frame: its caller adds what it holds and its click.
-pub fn flat(id: impl Into<ElementId>, look: &Look) -> Stateful<Div> {
+/// A button called `name` with no frame: its caller adds what it holds and
+/// its click.
+pub fn flat(id: impl Into<ElementId>, name: impl Into<SharedString>, look: &Look) -> Stateful<Div> {
     let focused = look.hover;
     div()
         .id(id)
+        .named(Role::Button, name)
         .tab_index(0)
         .rounded(px(2.0))
         .focus_visible(move |style| style.bg(focused))
@@ -61,10 +64,15 @@ pub fn pill(name: impl Into<SharedString>, rgb: [u8; 3]) -> Div {
 }
 
 /// A dot in a machine's label colour, ringed so it shows on any bar.
-pub fn dot(id: impl Into<ElementId>, rgb: [u8; 3], look: &Look) -> Stateful<Div> {
+pub fn dot(
+    id: impl Into<ElementId>,
+    name: impl Into<SharedString>,
+    rgb: [u8; 3],
+    look: &Look,
+) -> Stateful<Div> {
     let mut ring = look.ink;
     ring.a *= 0.5;
-    flat(id, look)
+    flat(id, name, look)
         .w(px(12.0))
         .h(px(18.0))
         .justify_center()

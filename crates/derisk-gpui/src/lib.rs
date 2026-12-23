@@ -85,6 +85,8 @@ pub mod pick;
 pub mod program;
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 mod run;
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
+mod say;
 #[cfg(feature = "gpui")]
 pub mod settings;
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]

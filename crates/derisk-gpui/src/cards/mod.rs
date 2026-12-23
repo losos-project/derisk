@@ -37,6 +37,16 @@ pub struct Card {
     pub opens: bool,
 }
 
+impl Card {
+    /// What it is called: the first there is of its heading, its text and
+    /// who sent it.
+    #[must_use]
+    pub fn name(&self) -> &str {
+        let names = [&self.summary, &self.body, &self.app];
+        names.into_iter().find(|n| !n.is_empty()).map_or("", |n| n)
+    }
+}
+
 /// What is shown.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Cards {
@@ -55,4 +65,22 @@ pub enum Reply {
     Open(u32),
     /// Pressed the card's ×.
     Dismiss(u32),
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Card;
+
+    #[test]
+    fn a_card_is_called_by_the_first_thing_it_has() {
+        let mut card = Card {
+            app: "Danube".into(),
+            ..Card::default()
+        };
+        assert_eq!(card.name(), "Danube");
+        card.body = "12 MB of 30 MB".into();
+        assert_eq!(card.name(), "12 MB of 30 MB");
+        card.summary = "report.pdf".into();
+        assert_eq!(card.name(), "report.pdf");
+    }
 }

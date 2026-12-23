@@ -3,7 +3,7 @@
 use derisk_bar::{Drag, Focused, Press};
 use gpui::{
     AnyElement, Context, InteractiveElement as _, IntoElement, MouseButton, MouseDownEvent,
-    ParentElement, Styled, div, img, px,
+    ParentElement, Role, StatefulInteractiveElement as _, Styled, div, img, px,
 };
 
 use super::{Bar, look::Look, parts::pill, spots::TITLE};
@@ -34,6 +34,8 @@ impl Bar {
         let room = ((width - 10.0 - used) * 0.4).clamp(80.0, 480.0);
         div()
             .id("title")
+            .role(Role::Label)
+            .aria_value(focused.title.clone())
             .flex_none()
             .h_full()
             .relative()

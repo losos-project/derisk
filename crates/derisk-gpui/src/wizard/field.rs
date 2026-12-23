@@ -30,19 +30,24 @@ impl Field {
         secret: bool,
         cx: &mut Context<T>,
     ) -> Self {
-        let placeholder = placeholder.to_owned();
+        let (label, placeholder) = (label.into(), placeholder.to_owned());
+        let input = |cx: &mut Context<TextInput>| {
+            let input = TextInput::new(cx).label(label.clone());
+            input.placeholder(placeholder).masked(secret)
+        };
         Self {
-            label: label.into(),
-            input: cx.new(|cx| TextInput::new(cx).placeholder(placeholder).masked(secret)),
+            input: cx.new(input),
+            label,
             rows: None,
         }
     }
 
     /// A field of `rows` lines, for a few sentences.
     pub fn note<T: 'static>(label: impl Into<String>, rows: usize, cx: &mut Context<T>) -> Self {
+        let label = label.into();
         Self {
-            label: label.into(),
-            input: cx.new(|cx| TextInput::new(cx).multiline(true)),
+            input: cx.new(|cx| TextInput::new(cx).label(label.clone()).multiline(true)),
+            label,
             rows: Some(rows),
         }
     }

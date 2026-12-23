@@ -4,20 +4,22 @@
 use derisk_bar::{Focused, Press};
 use gpui::{
     AnyElement, ClickEvent, Context, InteractiveElement as _, IntoElement, MouseButton,
-    MouseDownEvent, ParentElement, SharedString, StatefulInteractiveElement as _, Styled, div, px,
+    MouseDownEvent, ParentElement, Role, SharedString, StatefulInteractiveElement as _, Styled,
+    div, px,
 };
 
 use super::{Bar, look::Look, menu::Owner, parts::flat};
+use crate::say::Named;
 
 impl Bar {
     pub(super) fn left(&self, look: &Look, width: f32, cx: &mut Context<Self>) -> AnyElement {
-        let overview = flat("overview", look)
+        let overview = flat("overview", "Overview", look)
             .child(self.glyphs.show("view-app-grid", 16.0, look.ink))
             .on_click(cx.listener(|this, _, _, cx| this.press(Press::Overview, cx)));
         // The search button wears a ring while nothing has the keyboard.
         let ring = self.bar.focused.is_none() && !self.bar.palette;
         let search = self.bar.search.then(|| {
-            flat("search", look)
+            flat("search", "Search", look)
                 .relative()
                 .child(self.glyphs.show("system-search", 16.0, look.ink))
                 .children(ring.then(|| {
@@ -60,8 +62,8 @@ impl Bar {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let window = focused.window;
-        let button = |id: &'static str, icon: &str, press: Press, cx: &mut Context<Self>| {
-            flat(id, look)
+        let button = |name: &'static str, icon: &str, press: Press, cx: &mut Context<Self>| {
+            flat(name, name, look)
                 .child(self.glyphs.show(icon, 14.0, look.ink))
                 .on_click(cx.listener(move |this, _, _, cx| this.press(press.clone(), cx)))
         };
@@ -70,15 +72,15 @@ impl Bar {
             .flex()
             .items_center()
             .gap(px(4.0))
-            .child(button("close", "window-close", Press::Close { window }, cx))
+            .child(button("Close", "window-close", Press::Close { window }, cx))
             .child(button(
-                "minimize",
+                "Minimize",
                 "window-minimize",
                 Press::Minimize { window },
                 cx,
             ))
             .child(button(
-                "maximize",
+                "Maximize",
                 "window-maximize",
                 Press::Maximize { window },
                 cx,
@@ -89,6 +91,7 @@ impl Bar {
             let focused = look.hover;
             div()
                 .id(SharedString::from(format!("menu-{index}")))
+                .named(Role::MenuItem, menu.title.clone())
                 .flex_none()
                 .relative()
                 .ml(px(if index == 0 { 6.0 } else { 12.0 }))

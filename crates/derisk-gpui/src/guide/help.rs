@@ -1,12 +1,15 @@
 //! The list of shortcuts.
 
 use gpui::{
-    Context, Div, InteractiveElement as _, ParentElement, StatefulInteractiveElement as _, Styled,
-    div, linear_color_stop, linear_gradient, px,
+    Context, Div, InteractiveElement as _, ParentElement, Role, Stateful,
+    StatefulInteractiveElement as _, Styled, div, linear_color_stop, linear_gradient, px,
 };
 
 use super::{Group, GuideView, Help, PADDING, Press, parts::Parts};
-use crate::bar::look::Look;
+use crate::{
+    bar::look::Look,
+    say::{Named, Reads},
+};
 
 impl GuideView {
     /// How wide the column with the keys is.
@@ -17,6 +20,7 @@ impl GuideView {
     pub(super) fn help(&self, help: &Help, look: &Look, cx: &mut Context<Self>) -> Div {
         let list = div()
             .id("shortcuts")
+            .named(Role::List, "Shortcuts")
             .size_full()
             .overflow_y_scroll()
             .track_scroll(&self.list)
@@ -60,7 +64,8 @@ impl GuideView {
                 div()
                     .pt(px(Parts::GAP))
                     .text_color(look.ink.opacity(0.6))
-                    .child(
+                    .reads(
+                        "how",
                         "Keys separated by a space are pressed one after the other. \
                          Change them in Settings, Shortcuts.",
                     ),
@@ -77,9 +82,11 @@ impl GuideView {
             )
     }
 
-    fn group(group: &Group, look: &Look, cx: &Context<Self>) -> Div {
+    fn group(group: &Group, look: &Look, cx: &Context<Self>) -> Stateful<Div> {
         let rows = group.keys.iter();
         div()
+            .id(group.name)
+            .named(Role::Group, group.name)
             .flex_none()
             .pb(px(10.0))
             .flex()

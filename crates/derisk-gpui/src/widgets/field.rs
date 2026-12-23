@@ -67,6 +67,7 @@ impl WidgetsView {
                     .text_size(Self::TEXT)
                     .multiline(true)
                     .placeholder(hint.to_owned())
+                    .label(hint.to_owned())
             })
         };
         let field = self.fields.entry(key.to_owned());

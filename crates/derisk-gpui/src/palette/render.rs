@@ -1,18 +1,25 @@
 //! What the palette looks like.
 
 use gpui::{
-    Context, Div, FontWeight, IntoElement, ParentElement, Render, Styled, Window, div, px, relative,
+    Context, Div, FontWeight, InteractiveElement as _, IntoElement, ParentElement, Render, Role,
+    Stateful, Styled, Window, div, px, relative,
 };
 use mcsapi_components_gpui::Tokens;
 
 use super::{Body, Palette, PaletteView};
-use crate::{bar::look::Look, frame::Frame, login::LoginLook, overlay::Fit};
+use crate::{
+    bar::look::Look,
+    frame::Frame,
+    login::LoginLook,
+    overlay::Fit,
+    say::{Named, Reads},
+};
 
 impl PaletteView {
     /// Room around what is in the card.
     const PADDING: f32 = 10.0;
 
-    fn content(&mut self, palette: &Palette, look: &Look, cx: &mut Context<Self>) -> Div {
+    fn content(&mut self, palette: &Palette, look: &Look, cx: &mut Context<Self>) -> Stateful<Div> {
         let t = Tokens::get(cx);
         let width = palette.width - 2.0 * Self::PADDING;
         let (body, keys) = match &palette.body {
@@ -27,9 +34,11 @@ impl PaletteView {
         };
         let message = palette.message.clone().map(|message| {
             let line = div().pt(px(9.0)).text_color(look.accent);
-            line.child(message)
+            line.reads("message", message)
         });
         div()
+            .id("palette")
+            .named(Role::Dialog, "Search and ask")
             .relative()
             .flex_none()
             .w(px(width))
@@ -44,7 +53,7 @@ impl PaletteView {
                     .pt(px(7.0))
                     .text_size(px(11.0))
                     .text_color(look.dim())
-                    .child(keys),
+                    .reads("keys", keys),
             )
     }
 }

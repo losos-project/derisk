@@ -44,6 +44,20 @@ pub struct Card {
     pub parts: Vec<Part>,
 }
 
+impl Card {
+    /// What it is called: the first thing it says.
+    fn name(&self) -> Option<&str> {
+        self.parts.iter().find_map(|part| match part {
+            Part::Text(text) => Some(&*text.text),
+            Part::Row(items) => items.iter().find_map(|item| match item {
+                Inline::Text(text) => Some(&*text.text),
+                _ => None,
+            }),
+            _ => None,
+        })
+    }
+}
+
 /// A part of a card.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Part {

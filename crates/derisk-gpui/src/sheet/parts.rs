@@ -2,11 +2,13 @@
 
 use gpui::{
     ClickEvent, Context, Div, FontWeight, InteractiveElement as _, IntoElement, ParentElement,
-    Stateful, StatefulInteractiveElement as _, Styled, div, prelude::FluentBuilder as _, px, rgb,
+    Role, Stateful, StatefulInteractiveElement as _, Styled, div, prelude::FluentBuilder as _, px,
+    rgb,
 };
 use mcsapi_components_gpui::{Button, ButtonVariant, Tokens};
 
 use super::{ActionRole, Sheet, Style, view::SheetView};
+use crate::say::Named;
 
 impl SheetView {
     /// The options, the picked one highlighted. A double click picks it and
@@ -16,6 +18,11 @@ impl SheetView {
             let (picked, hover) = (index == self.row, t.card);
             div()
                 .id(index)
+                .named(Role::ListBoxOption, row.label.clone())
+                .aria_selected(picked)
+                .when_some(row.detail.clone(), |line, detail| {
+                    line.aria_description(detail)
+                })
                 .h(px(44.0))
                 .flex_none()
                 .px(px(12.0))
@@ -41,6 +48,7 @@ impl SheetView {
         });
         div()
             .id("rows")
+            .named(Role::ListBox, sheet.title.clone())
             .flex()
             .flex_col()
             .gap(px(3.0))
@@ -50,8 +58,14 @@ impl SheetView {
     }
 
     /// The buttons, where the sheet's style has them.
-    pub(super) fn buttons(&self, sheet: &Sheet, t: &Tokens, cx: &mut Context<Self>) -> Div {
-        let mut row = div().flex().gap(px(8.0));
+    pub(super) fn buttons(
+        &self,
+        sheet: &Sheet,
+        t: &Tokens,
+        cx: &mut Context<Self>,
+    ) -> Stateful<Div> {
+        // Its own, since the rows are numbered too.
+        let mut row = div().id("buttons").flex().gap(px(8.0));
         for (index, action) in sheet.actions.iter().enumerate() {
             let label = action.label.clone();
             let focused = self.focused == Some(index);
@@ -109,6 +123,7 @@ impl SheetView {
         };
         div()
             .id(index)
+            .named(Role::Button, label.clone())
             .h(px(18.0))
             .px(px(4.0))
             .flex()

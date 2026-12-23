@@ -1,13 +1,17 @@
 //! The keys that may follow a shortcut's first ones, as Emacs' which-key and
 //! Zed show them.
 
-use gpui::{Context, IntoElement, ParentElement, Render, Styled, Window, div, px};
+use gpui::{
+    Context, InteractiveElement as _, IntoElement, ParentElement, Render, Role, Styled, Window,
+    div, px,
+};
 
 use super::{Hint, PADDING, parts::Parts};
 use crate::{
     bar::look::Look,
     frame::Frame,
     overlay::{Answers, Fit, Overlay, Title},
+    say::Named,
 };
 
 /// The window's root. Nothing in it can be pressed.
@@ -53,6 +57,8 @@ impl Render for HintView {
         let id = hint.id;
         root.child(
             div()
+                .id("hint")
+                .named(Role::Tooltip, format!("{}, then", hint.typed))
                 .relative()
                 .flex_none()
                 .w(px(hint.width - 2.0 * PADDING))

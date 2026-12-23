@@ -6,18 +6,21 @@
 
 use derisk_motion::{ease, f};
 use gpui::{
-    AnyElement, ClickEvent, Context, Div, InteractiveElement as _, IntoElement, ParentElement,
-    Stateful, StatefulInteractiveElement as _, Styled, div, prelude::FluentBuilder as _, px, rgb,
+    ClickEvent, Context, Div, InteractiveElement as _, ParentElement, Role, Stateful,
+    StatefulInteractiveElement as _, Styled, div, px, rgb,
 };
 
-use super::{Chat, Did, Mark, PaletteView, Press, Step, Turn};
-use crate::bar::look::Look;
+use super::{Chat, Did, PaletteView, Press, Turn};
+use crate::{
+    bar::look::Look,
+    say::{Named, Reads},
+};
 
 impl PaletteView {
     /// What went wrong, in red.
-    const WRONG: u32 = 0xef_4444;
+    pub(super) const WRONG: u32 = 0xef_4444;
     /// How high a line is at least.
-    const LINE: f32 = 18.0;
+    pub(super) const LINE: f32 = 18.0;
 
     pub(super) fn chat(&mut self, chat: &Chat, look: &Look, cx: &mut Context<Self>) -> Div {
         // It takes the search's place.
@@ -31,10 +34,11 @@ impl PaletteView {
         if chat.turns.is_empty() {
             let hint = "Ask in plain words, e.g. \"open calculator and snap it right, \
                         then go to workspace 2\". Requests from other agents show up here too.";
-            return body.child(div().text_color(look.dim()).child(hint));
+            return body.child(div().text_color(look.dim()).reads("hint", hint));
         }
         let mut turns = div()
             .id("turns")
+            .named(Role::Log, "Conversation")
             .w_full()
             .max_h(px(9.0 * 40.0))
             .overflow_y_scroll()
@@ -65,7 +69,7 @@ impl PaletteView {
             .text_size(px(11.0))
             .text_color(look.dim())
             .child("Conversation")
-            .children(model)
+            .children(model.map(|model| div().reads("model", model)))
             .child(div().flex_1())
             .children(stop)
             .children(clear)
@@ -91,7 +95,7 @@ impl PaletteView {
                         .flex_1()
                         .min_w_0()
                         .text_color(look.strong)
-                        .child(turn.request.clone()),
+                        .reads(("request", turn.id), turn.request.clone()),
                 ),
         );
         for (index, step) in turn.steps.iter().enumerate() {
@@ -113,82 +117,18 @@ impl PaletteView {
             .pl(px(12.0))
             .text_color(color)
             .opacity(shown);
-        out.child(reply.child(turn.reply.clone()))
-    }
-
-    fn step(
-        &mut self,
-        turn: &Turn,
-        index: usize,
-        step: &Step,
-        running: bool,
-        look: &Look,
-        cx: &mut Context<Self>,
-    ) -> Div {
-        let key = format!("step {} {index}", turn.id);
-        let shown = if turn.fresh {
-            let delay = f(4) + f(3) * index as f32;
-            self.motion.appear(&key, delay, f(12), ease::OUT)
-        } else {
-            1.0
-        };
-        let drawn = if turn.fresh && step.mark == Mark::Done {
-            let key = format!("{key} done");
-            self.motion.appear(&key, 0.0, f(8), ease::OUT)
-        } else {
-            1.0
-        };
-        let skipped = step.mark == Mark::Skipped;
-        let asks = running && step.mark == Mark::Asking;
-        let answer = |label, allow, cx: &mut Context<Self>| {
-            Self::pressable(label, Press::Allow(allow), cx)
-                .px(px(4.0))
-                .rounded(px(2.0))
-                .bg(look.menu)
-                .text_size(px(11.0))
-        };
-        div()
-            .min_h(px(Self::LINE))
-            .pl(px(12.0))
-            .flex()
-            .items_center()
-            .gap(px(8.0))
-            .opacity(shown)
-            .child(self.mark(step.mark, drawn, look))
-            .child(
-                div()
-                    .when(skipped, |label| label.text_color(look.dim()))
-                    .child(step.label.clone()),
-            )
-            .children(asks.then(|| answer("Allow", true, cx)))
-            .children(asks.then(|| answer("Don't allow", false, cx)))
-    }
-
-    /// A step's icon, `drawn` so far from the left.
-    fn mark(&self, mark: Mark, drawn: f32, look: &Look) -> AnyElement {
-        let (icon, color) = match mark {
-            Mark::Done => ("object-select", look.accent),
-            Mark::Waiting => ("view-refresh", look.dim()),
-            Mark::Asking => ("dialog-question", look.accent),
-            Mark::Failed => ("dialog-error", rgb(Self::WRONG).into()),
-            Mark::Skipped => {
-                let dot = div().text_color(look.dim()).child("·");
-                return dot.into_any_element();
-            }
-        };
-        let icon = self.glyphs.show(icon, 14.0, color);
-        let seen = div().w(px(14.0 * drawn)).h_full().overflow_hidden();
-        div()
-            .flex_none()
-            .size(px(14.0))
-            .child(seen.child(icon))
-            .into_any_element()
+        out.child(reply.reads(("reply", turn.id), turn.reply.clone()))
     }
 
     /// `label`, which presses `press`.
-    fn pressable(label: &'static str, press: Press, cx: &mut Context<Self>) -> Stateful<Div> {
+    pub(super) fn pressable(
+        label: &'static str,
+        press: Press,
+        cx: &mut Context<Self>,
+    ) -> Stateful<Div> {
         div()
             .id(label)
+            .named(Role::Button, label)
             .flex_none()
             .child(label)
             .on_click(cx.listener(move |this, _: &ClickEvent, _, _| {

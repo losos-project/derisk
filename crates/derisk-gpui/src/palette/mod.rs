@@ -8,7 +8,9 @@ mod chat;
 mod field;
 mod keys;
 mod render;
+mod row;
 mod rows;
+mod steps;
 mod view;
 
 pub use view::PaletteView;
@@ -115,6 +117,19 @@ pub enum Mark {
     Failed,
     /// Not tried, since one before it failed.
     Skipped,
+}
+
+impl Mark {
+    /// What its icon says.
+    fn name(self) -> &'static str {
+        match self {
+            Self::Done => "Done",
+            Self::Waiting => "Waiting for its window",
+            Self::Asking => "Waiting for your answer",
+            Self::Failed => "Failed",
+            Self::Skipped => "Not tried",
+        }
+    }
 }
 
 /// Something pressed.
