@@ -2,7 +2,7 @@
 
 use std::time::Instant;
 
-use derisk::{bar::Machines, shell::WindowMachine};
+use derisk::{bar::Machines, notification_stack::Incoming, shell::WindowMachine};
 use derisk_machines::Phase;
 use tracing::debug;
 
@@ -32,9 +32,14 @@ impl Session {
                 opening: machines.opening(),
             };
             for app in machines.take_unopened() {
-                let summary = format!("{} could not start", app.name);
-                self.notifications
-                    .notify_local(&summary, &app.why, Instant::now());
+                let failed = Incoming {
+                    app_name: "derisk".into(),
+                    summary: format!("{} could not start", app.name),
+                    body: app.why,
+                    expire_timeout: -1,
+                    ..Incoming::default()
+                };
+                self.notifications.notify(failed, Instant::now());
             }
             // Machines nobody can see are stopped once their apps are gone;
             // a person who manages them stops them as they like.

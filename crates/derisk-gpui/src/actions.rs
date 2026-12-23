@@ -23,7 +23,9 @@ impl Program {
             (Self::Store, "installed") | (Self::Android | Self::Windows | Self::MacOs, "apps") => {
                 Some(page())
             }
+            // Without a file the viewer opens on the newest screenshot.
             (Self::Editor, "new-document")
+            | (Self::Viewer, "screenshots")
             | (Self::Monitor | Self::Calculator | Self::Machines, "new-window") => Some(Vec::new()),
             _ => None,
         }

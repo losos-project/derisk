@@ -1,11 +1,12 @@
-//! The catalog itself.
+//! The list of core apps, and what a launcher shows of each.
 
 use crate::{
-    ANDROID, AppInfo, CALCULATOR, EDITOR, FILES, MACHINES, MACOS, MONITOR, SETTINGS, STORE, WINDOWS,
+    ANDROID, AppInfo, CALCULATOR, EDITOR, FILES, MACHINES, MACOS, MONITOR, SETTINGS, STORE, VIEWER,
+    WINDOWS,
 };
 
 /// Every core app, in launcher order.
-pub const APPS: [AppInfo; 10] = [
+pub const APPS: [AppInfo; 11] = [
     AppInfo {
         id: FILES,
         name: "Files",
@@ -50,6 +51,14 @@ pub const APPS: [AppInfo; 10] = [
         icon: "📝",
         keywords: &["notepad", "text", "code", "write"],
         desktop_file: include_str!("../data/org.derisk.editor.desktop"),
+    },
+    AppInfo {
+        id: VIEWER,
+        name: "Image Viewer",
+        summary: "Look at screenshots, photos and other pictures",
+        icon: "🖼",
+        keywords: &["image", "picture", "photo", "screenshot", "gallery", "view"],
+        desktop_file: include_str!("../data/org.derisk.viewer.desktop"),
     },
     AppInfo {
         id: MONITOR,

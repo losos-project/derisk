@@ -102,6 +102,8 @@ pub mod theme;
 #[cfg(feature = "gpui")]
 mod view;
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
+pub mod viewer;
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 mod walk;
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub mod widgets;

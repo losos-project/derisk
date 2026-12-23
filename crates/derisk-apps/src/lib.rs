@@ -12,9 +12,9 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
-mod apps;
+mod catalog;
 
-pub use apps::APPS;
+pub use catalog::APPS;
 use derisk_guests::Guest;
 
 /// App ID of Settings.
@@ -31,6 +31,8 @@ pub const CALCULATOR: &str = "org.derisk.calculator";
 pub const MACHINES: &str = derisk_machines::APP_ID;
 /// App ID of the Store.
 pub const STORE: &str = derisk_store::APP_ID;
+/// App ID of the Image Viewer.
+pub const VIEWER: &str = derisk_viewer::APP_ID;
 /// App ID of Android.
 pub const ANDROID: &str = Guest::Android.app_id();
 /// App ID of Windows.

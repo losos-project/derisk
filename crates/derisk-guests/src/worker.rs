@@ -12,7 +12,7 @@ use std::{
 
 use crossbeam_channel::{Receiver, Sender, bounded, select};
 
-use crate::{Act, Guest, GuestApp, State, Status, apps::AppList};
+use crate::{Act, Guest, GuestApp, State, Status, app_list::AppList};
 
 /// What the app asks for.
 #[derive(Clone, Debug, Eq, PartialEq)]

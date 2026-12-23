@@ -102,6 +102,7 @@ mod lock;
 mod machine_state;
 mod osk;
 mod overlay;
+mod pictures;
 mod prompt;
 mod sheet;
 mod skydive;
@@ -410,26 +411,6 @@ fn redact(
         "redacted a screenshot"
     );
     Some(report)
-}
-
-/// What a screenshot's notification adds about redaction: what was blacked
-/// out, and a warning when the text could not be read, since then only
-/// what the desktop itself knew about was.
-fn redaction_note(report: Option<&derisk_redact::Report>) -> String {
-    let Some(report) = report else {
-        return String::new();
-    };
-    let mut note = String::new();
-    if let Some(summary) = report.summary() {
-        note.push_str(&format!(" Blacked out {summary}."));
-    }
-    if report.unread.is_some() {
-        note.push_str(
-            " Its text couldn't be read, so only password fields and password managers \
-             were blacked out: check it before you share it.",
-        );
-    }
-    note
 }
 
 /// What the palette's file index sends back: files under home. Installed
@@ -1196,38 +1177,6 @@ impl Session {
             info!("action failed: {e}");
         }
         self.palette_opened();
-    }
-
-    /// Tells the person where each screenshot they took landed.
-    fn poll_pictures(&mut self) {
-        let mut saved = Vec::new();
-        self.pictures.1.retain(|rx| match rx.try_recv() {
-            Ok(result) => {
-                saved.push(result);
-                false
-            }
-            Err(mpsc::TryRecvError::Empty) => true,
-            Err(mpsc::TryRecvError::Disconnected) => false,
-        });
-        for result in saved {
-            let (summary, body) = match result {
-                Ok((path, report)) => (
-                    "Screenshot saved",
-                    path.file_name()
-                        .map(|n| {
-                            format!(
-                                "In Pictures/Screenshots as {}.{}",
-                                n.to_string_lossy(),
-                                redaction_note(report.as_ref())
-                            )
-                        })
-                        .unwrap_or_default(),
-                ),
-                Err(e) => ("Couldn't save the screenshot", e),
-            };
-            self.notifications
-                .notify_local(summary, &body, Instant::now());
-        }
     }
 
     /// Forgets a multi-key shortcut typed so far, and its hint.

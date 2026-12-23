@@ -15,7 +15,7 @@ use crate::{
     settings::SettingsWindow, store::Store,
 };
 #[cfg(not(target_family = "wasm"))]
-use crate::{guest::GuestView, machines::Machines};
+use crate::{guest::GuestView, machines::Machines, viewer::Viewer};
 #[cfg(not(target_family = "wasm"))]
 use derisk_guests::Guest;
 
@@ -61,9 +61,11 @@ impl Program {
             Self::MacOs => Self::guest(Guest::MacOs, path.as_deref(), window, cx),
             #[cfg(not(target_family = "wasm"))]
             Self::Machines => cx.new(|cx| Machines::new(window, cx)).into(),
-            // They drive the machine's own tools, which a page has none of.
+            #[cfg(not(target_family = "wasm"))]
+            Self::Viewer => cx.new(|cx| Viewer::new(path, window, cx)).into(),
+            // They need the machine's own tools or pictures; a page has none.
             #[cfg(target_family = "wasm")]
-            Self::Android | Self::Windows | Self::MacOs | Self::Machines => {
+            Self::Android | Self::Windows | Self::MacOs | Self::Machines | Self::Viewer => {
                 cx.new(|_| Unavailable).into()
             }
             Self::Settings => {

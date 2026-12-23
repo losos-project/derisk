@@ -20,6 +20,8 @@
 #![deny(missing_docs)]
 
 mod act;
+#[cfg(not(target_arch = "wasm32"))]
+mod app_list;
 mod apps;
 mod guest;
 mod listing;
