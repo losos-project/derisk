@@ -2,12 +2,10 @@
 //! encrypted-dns status` last said, and the change in progress, run on
 //! worker threads.
 
-use std::{
-    process::{Command, Stdio},
-    sync::mpsc,
-};
+use std::sync::mpsc;
 
 use super::{Mode, STATUS_ARGV, Status, parse_status, set_argv};
+use crate::admin::Program;
 
 /// The section's state.
 #[derive(Debug, Default)]
@@ -24,7 +22,11 @@ impl EncryptedDnsUi {
     fn refresh(&mut self) {
         let (tx, rx) = mpsc::channel();
         derisk_sys::thread::detach(move || {
-            let _ = tx.send(stdout(&STATUS_ARGV).ok().and_then(|o| parse_status(&o)));
+            let _ = tx.send(
+                Program::stdout(&STATUS_ARGV)
+                    .ok()
+                    .and_then(|o| parse_status(&o)),
+            );
         });
         self.reading = Some(rx);
     }
@@ -34,8 +36,7 @@ impl EncryptedDnsUi {
         let (tx, rx) = mpsc::channel();
         derisk_sys::thread::detach(move || {
             let argv = set_argv(mode);
-            let argv: Vec<&str> = argv.iter().map(String::as_str).collect();
-            let _ = tx.send(stdout(&argv));
+            let _ = tx.send(Program::stdout(&argv));
         });
         self.error = None;
         self.switching = Some((mode, rx));
@@ -60,24 +61,6 @@ impl EncryptedDnsUi {
         if self.status.is_none() && self.reading.is_none() {
             self.refresh();
         }
-    }
-}
-
-fn stdout(argv: &[&str]) -> Result<String, String> {
-    let out = Command::new(argv[0])
-        .args(&argv[1..])
-        .stdin(Stdio::null())
-        .output()
-        .map_err(|e| format!("cannot run {}: {e}", argv[0]))?;
-    if out.status.success() {
-        Ok(String::from_utf8_lossy(&out.stdout).into_owned())
-    } else {
-        let err = String::from_utf8_lossy(&out.stderr);
-        Err(err
-            .lines()
-            .rev()
-            .find(|l| !l.trim().is_empty())
-            .map_or_else(|| format!("{} failed", argv[0]), |l| l.trim().to_owned()))
     }
 }
 
