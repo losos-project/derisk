@@ -18,7 +18,6 @@ impl StoreModel {
         let mut icons = Vec::new();
         for event in events {
             match event {
-                Event::Place(place) => self.place = Some(place),
                 Event::Doing(doing) => {
                     self.doing = Some(doing);
                     self.progress = None;

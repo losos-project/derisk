@@ -24,15 +24,11 @@ impl From<String> for Unfetched {
 }
 
 impl Unfetched {
-    /// What to tell the person, with the machine flatpak runs in.
-    pub fn told(self, machine: Option<&str>) -> String {
-        match (self, machine) {
-            (Self::Failed(error), _) => error,
-            (Self::Unreachable, Some(machine)) => format!(
-                "The {machine} machine could not reach Flathub. \
-                 Check that this computer is online, then try again."
-            ),
-            (Self::Unreachable, None) => "Flathub could not be reached. \
+    /// What to tell the person.
+    pub fn told(self) -> String {
+        match self {
+            Self::Failed(error) => error,
+            Self::Unreachable => "Flathub could not be reached. \
                  Check that this computer is online, then try again."
                 .to_owned(),
         }

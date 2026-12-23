@@ -14,10 +14,6 @@ impl Store {
     pub(super) fn installed(&mut self, phone: bool, cx: &mut Context<Self>) -> AnyElement {
         let t = Tokens::get(cx);
         let catalog = self.model.catalog.clone().unwrap_or_default();
-        let title = match self.model.machine() {
-            Some(machine) => format!("Installed in {machine}"),
-            None => "Installed".to_owned(),
-        };
         let count = match self.model.installed.len() {
             0 => String::new(),
             1 => "1 app from Flathub".to_owned(),
@@ -73,6 +69,6 @@ impl Store {
             );
         }
         let body = page.child(card).into_any_element();
-        self.shell(phone, &title, &count, body, cx)
+        self.shell(phone, "Installed", &count, body, cx)
     }
 }

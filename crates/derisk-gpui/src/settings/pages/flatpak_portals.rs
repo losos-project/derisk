@@ -16,12 +16,11 @@ impl SettingsWindow {
         let m = self.app.settings.privacy;
         let mut parts = vec![Frame::subheading(cx, "Asked through portals").into_any_element()];
         match self.app.privacy_ui().portal_answers(&app.id) {
-            None => parts.push(Frame::note(cx, "Reading…").into_any_element()),
-            Some((_, Err(e))) => parts.push(
+            (_, Err(e)) => parts.push(
                 Frame::note(cx, format!("Portal permissions can't be read: {e}"))
                     .into_any_element(),
             ),
-            Some((_, Ok(answers))) => {
+            (_, Ok(answers)) => {
                 for portal in Portal::ALL {
                     let blocked = match portal {
                         Portal::Location => !m.location,

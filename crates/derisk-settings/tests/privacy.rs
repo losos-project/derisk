@@ -186,7 +186,7 @@ fn the_privacy_page_lists_the_apps_and_opens_one() {
     };
     install(&dirs.user, "org.example.Maps", "Maps", METADATA);
     let mut app = SettingsApp::open(None).with_flatpak_dirs(dirs);
-    app.privacy_ui().scan(true);
+    app.privacy_ui().scan();
     let apps = app.privacy_ui().apps().unwrap();
     assert_eq!(apps.len(), 1);
     assert_eq!(apps[0].name, "Maps");

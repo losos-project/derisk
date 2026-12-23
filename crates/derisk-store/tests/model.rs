@@ -21,10 +21,6 @@ struct Fake {
 }
 
 impl Flatpak for Fake {
-    fn machine(&self) -> Option<&str> {
-        Some("flatpak")
-    }
-
     fn run(&self, args: &[&str], _: &mut dyn FnMut(&str)) -> Result<String, String> {
         self.ran.lock().unwrap().push(args.join(" "));
         match args {
@@ -84,7 +80,6 @@ fn loads_pages_and_orders_without_a_window() {
     assert!(model.doing.is_some() && !model.idle());
     settle(&mut model);
     assert_eq!(model.catalog.as_ref().unwrap().apps().len(), 5);
-    assert_eq!(model.machine(), Some("flatpak"));
     assert_eq!(model.name("org.example.Chess"), "Chess");
     assert_eq!(model.name("org.example.Nothing"), "org.example.Nothing");
 
