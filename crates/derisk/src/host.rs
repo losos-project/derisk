@@ -29,7 +29,7 @@ use std::{
         net::{UnixListener, UnixStream},
     },
     path::{Path, PathBuf},
-    process::{Child, ChildStdin, Command as ProcessCommand, Stdio},
+    process::{Child, Command as ProcessCommand, Stdio},
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, AtomicU64, Ordering},
@@ -98,6 +98,7 @@ mod cover;
 mod gpui;
 mod guide;
 mod icons;
+mod idle_watch;
 mod lock;
 mod machine_state;
 mod osk;
@@ -315,7 +316,7 @@ pub struct Session {
     session_path: Option<String>,
     /// swayidle, telling the session when nobody uses it (see
     /// [`derisk::idle`]), with the Power settings it was started for.
-    idle: Option<IdleWatch>,
+    idle: Option<idle_watch::IdleWatch>,
     power: Power,
     /// When swayidle was last started, so one that keeps exiting (or is
     /// not installed) is retried once a minute rather than every second.
@@ -665,7 +666,7 @@ impl Session {
         self.idle_started = Some(Instant::now());
         // The old one goes first, so two never dim the screen at once.
         self.idle = None;
-        self.idle = IdleWatch::start(self.power, &self.wayland_display);
+        self.idle = idle_watch::IdleWatch::start(self.power, &self.wayland_display);
         if !self.idle.as_mut().is_some_and(|w| w.running()) {
             warn!("swayidle did not start: the screen will not dim, lock or suspend when idle");
         }
@@ -701,6 +702,8 @@ impl Session {
                         watch.sleep_waiting = true;
                     }
                 }
+                // The watch's own (idle_watch.rs).
+                IdleEvent::Awake => {}
                 IdleEvent::Suspend => self.perform(vec![Effect::Session {
                     op: SessionOp::Suspend,
                 }]),
@@ -2665,67 +2668,6 @@ impl FacesWatch {
 impl Drop for FacesWatch {
     /// Stopping the helper closes the camera; the reader thread ends at the
     /// end of its output.
-    fn drop(&mut self) {
-        let _ = self.child.kill();
-        let _ = self.child.wait();
-    }
-}
-
-/// swayidle running for the session, its lines read on a thread of their
-/// own into `events`.
-struct IdleWatch {
-    child: Child,
-    /// Where [`idle::SLEEP_DONE`] goes.
-    stdin: ChildStdin,
-    events: mpsc::Receiver<IdleEvent>,
-    /// Sleep waits for the lock screen, which the next frame draws.
-    sleep_waiting: bool,
-    /// The settings its timeouts come from.
-    power: Power,
-}
-
-impl IdleWatch {
-    fn start(power: Power, wayland_display: &str) -> Option<Self> {
-        let argv = idle::argv(&power);
-        let mut child = ProcessCommand::new(&argv[0])
-            .args(&argv[1..])
-            .env("WAYLAND_DISPLAY", wayland_display)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .spawn()
-            .inspect_err(|e| warn!("swayidle: {e}"))
-            .ok()?;
-        let stdout = child.stdout.take()?;
-        let stdin = child.stdin.take()?;
-        // A handful of lines a minute at most; a full queue means the
-        // session stopped reading, and the thread stops with it.
-        let (send, events) = mpsc::sync_channel(16);
-        std::thread::spawn(move || {
-            for line in BufReader::new(stdout).lines() {
-                let Ok(line) = line else { return };
-                if let Some(event) = IdleEvent::parse(&line)
-                    && send.send(event).is_err()
-                {
-                    return;
-                }
-            }
-        });
-        Some(Self {
-            child,
-            stdin,
-            events,
-            sleep_waiting: false,
-            power,
-        })
-    }
-
-    fn running(&mut self) -> bool {
-        matches!(self.child.try_wait(), Ok(None))
-    }
-}
-
-impl Drop for IdleWatch {
-    /// The reader thread ends at the end of swayidle's output.
     fn drop(&mut self) {
         let _ = self.child.kill();
         let _ = self.child.wait();
