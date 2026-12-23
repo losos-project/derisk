@@ -1,38 +1,35 @@
-//! What the Android app knows and does, whichever toolkit draws it: the
-//! Pixel's state, its apps, the page shown and the orders under way.
+//! What an app knows of its system and does with it, whichever toolkit draws
+//! it: the state, the apps, the page shown and the orders under way.
 
 use std::time::Duration;
 
-use crate::{Act, AndroidApp, State, Status};
+use crate::{Act, Guest, GuestApp, State, Status};
 
 #[cfg(not(target_arch = "wasm32"))]
 use crate::worker::{Event, Order, Worker};
 
-/// What the Pixel is, as `android-app-support` makes it.
-pub const DEVICE: &str = "Pixel 10 Pro";
-/// The Pixel's system.
-pub const SYSTEM: &str = "Android 17 with Google Play";
-
 /// The page shown.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum Page {
-    /// The Pixel and the apps the person installed.
+    /// The system, and the apps the person installed.
     #[default]
     Home,
-    /// Every app on the Pixel, with a search field.
+    /// Every app, with a search field.
     Apps,
 }
 
-/// The Android app's state and the thread that asks `android-app-support`.
-pub struct AndroidModel {
+/// An app's state and the thread that asks its system's program.
+pub struct GuestModel {
+    /// The system.
+    pub guest: Guest,
     #[cfg(not(target_arch = "wasm32"))]
     worker: Worker,
-    /// The Pixel's state as last read.
+    /// Its state as last read.
     pub status: Status,
-    /// Why `android-app-support` cannot be asked, while it cannot.
+    /// Why its program cannot be asked, while it cannot.
     pub unavailable: Option<String>,
-    /// Every app on the Pixel, the person's first.
-    pub apps: Vec<AndroidApp>,
+    /// Every app it has, the person's first.
+    pub apps: Vec<GuestApp>,
     /// The page shown.
     pub page: Page,
     /// The Apps page's search text.
@@ -42,57 +39,44 @@ pub struct AndroidModel {
     /// How the last order ended.
     pub said: Option<Result<String, String>>,
     /// Whether the setup was started from here already: the first time the
-    /// app sees a Pixel that was never set up it sets it up, and only once.
+    /// app sees a system that was never set up it sets it up, and only once.
     #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
-    pub asked_setup: bool,
+    asked_setup: bool,
 }
 
-impl std::fmt::Debug for AndroidModel {
+impl std::fmt::Debug for GuestModel {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("AndroidModel")
+        f.debug_struct("GuestModel")
+            .field("guest", &self.guest)
             .field("status", &self.status)
             .field("apps", &self.apps.len())
             .finish_non_exhaustive()
     }
 }
 
-impl Default for AndroidModel {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-impl AndroidModel {
-    /// Starts asking `android-app-support` about the Pixel.
+impl GuestModel {
+    /// Starts asking `guest`'s program about it.
     #[must_use]
-    pub fn new() -> Self {
+    pub fn new(guest: Guest) -> Self {
         Self {
+            guest,
             #[cfg(not(target_arch = "wasm32"))]
-            worker: Worker::start(crate::data_dir()),
+            worker: Worker::start(guest),
             status: Status::default(),
             #[cfg(not(target_arch = "wasm32"))]
             unavailable: None,
             #[cfg(target_arch = "wasm32")]
-            unavailable: Some(
-                "Android runs in a virtual Pixel on the computer itself, which this demo in a \
-                 browser does not have."
-                    .into(),
-            ),
+            unavailable: Some(format!(
+                "{} runs in a virtual machine on the computer itself, which this demo in a \
+                 browser does not have.",
+                guest.name()
+            )),
             apps: Vec::new(),
             page: Page::Home,
             search: String::new(),
             busy: None,
             said: None,
             asked_setup: false,
-        }
-    }
-
-    /// Opens on the Apps page, as the desktop entry's Apps action does.
-    #[must_use]
-    pub fn on_apps() -> Self {
-        Self {
-            page: Page::Apps,
-            ..Self::new()
         }
     }
 
@@ -104,9 +88,9 @@ impl AndroidModel {
         Duration::from_millis(if busy { 250 } else { 1000 })
     }
 
-    /// Takes in what the thread has said since the last call, and sets a
-    /// Pixel that was never made up. Whether the list of apps was replaced,
-    /// so the icons drawn for the old one are out of date.
+    /// Takes in what the thread has said since the last call, and sets up a
+    /// system that never was. Whether the list of apps was replaced, so the
+    /// icons drawn for the old one are out of date.
     #[cfg(not(target_arch = "wasm32"))]
     pub fn receive(&mut self) -> bool {
         let events: Vec<Event> = self.worker.events().collect();
@@ -115,6 +99,7 @@ impl AndroidModel {
             match event {
                 Event::Status(status) => {
                     self.unavailable = None;
+                    self.guest = self.guest.that_runs(&status);
                     self.status = status;
                 }
                 Event::Unavailable(why) => self.unavailable = Some(why),
@@ -141,29 +126,20 @@ impl AndroidModel {
         false
     }
 
-    /// Asks the Pixel to do `act`.
+    /// Asks the system to do `act`.
     pub fn act(&mut self, act: Act) {
+        // A question that is cancelled is not asked again by itself.
+        self.asked_setup |= act == Act::Choose;
         #[cfg(not(target_arch = "wasm32"))]
-        self.order(
-            act.doing().into(),
-            match act {
-                Act::SetUp => Order::SetUp,
-                Act::Start => Order::Start,
-                Act::Stop => Order::Stop,
-                Act::Phone => Order::Phone,
-            },
-        );
+        self.order(act.doing(self.guest), Order::Act(act));
         #[cfg(target_arch = "wasm32")]
         let _ = act;
     }
 
     /// Opens `app` in a window of its own.
-    pub fn open(&mut self, app: &AndroidApp) {
+    pub fn open(&mut self, app: &GuestApp) {
         #[cfg(not(target_arch = "wasm32"))]
-        self.order(
-            format!("Opening {}", app.name),
-            Order::Open(app.package.clone()),
-        );
+        self.order(format!("Opening {}", app.name), Order::Open(app.id.clone()));
         #[cfg(target_arch = "wasm32")]
         let _ = app;
     }
@@ -174,7 +150,7 @@ impl AndroidModel {
             self.busy = Some(doing);
             self.said = None;
         } else {
-            self.said = Some(Err("The Android thread is not answering".into()));
+            self.said = Some(Err(format!("{} is not answering", self.guest.name())));
         }
     }
 }

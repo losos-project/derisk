@@ -6,6 +6,7 @@
 mod apps;
 mod form;
 mod page;
+mod phase;
 mod render;
 
 use derisk_machines::MachinesModel;

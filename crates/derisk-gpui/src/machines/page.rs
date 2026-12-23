@@ -59,7 +59,10 @@ impl Machines {
     pub(super) fn machine_page(&mut self, phone: bool, cx: &mut Context<Self>) -> AnyElement {
         let column = Frame::column("machines-page").children(self.confirmation(cx));
         let Some(machine) = self.model.shown() else {
-            return column.child(self.no_machines(phone, cx)).into_any_element();
+            return column
+                .child(self.no_machines(phone, cx))
+                .children(self.services(cx))
+                .into_any_element();
         };
         // Asking a running machine for its apps is an order to the thread.
         let apps = self.model.apps_of(&machine);
@@ -70,7 +73,7 @@ impl Machines {
                 cx,
                 phone,
                 machine.name.clone(),
-                machine.state.describe(),
+                self.model.phase_of(&machine).describe(),
                 buttons,
             ))
             .child(Self::facts(&machine, cx));
@@ -82,6 +85,7 @@ impl Machines {
         column
             .child(Frame::subheading(cx, "Remove"))
             .child(Frame::card(cx).child(Self::remove_card(&machine, idle, cx)))
+            .children(self.services(cx))
             .into_any_element()
     }
 

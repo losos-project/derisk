@@ -333,9 +333,9 @@ pub struct Shell {
     pub model_running: Option<u64>,
     /// Failed user units, updated by the host (see [`systemd::failed_units`]).
     pub failed_units: Vec<String>,
-    /// Virtual machines that run, updated by the host from libvirt; the
-    /// top bar shows one dot in its label's colour for each.
-    pub machines: Vec<WindowMachine>,
+    /// Virtual machines that run and the apps opening in them, updated by
+    /// the host from libvirt, for the top bar.
+    pub machines: crate::bar::Machines,
     /// Whether logind says the machine can hibernate, updated by the host
     /// (see [`systemd::can_hibernate`]). The palette offers Hibernate only
     /// when it can.
@@ -423,7 +423,7 @@ impl Shell {
             clock: Clock::default(),
             battery: None,
             failed_units: Vec::new(),
-            machines: Vec::new(),
+            machines: crate::bar::Machines::default(),
             can_hibernate: false,
             can_report: false,
             effects: Effects::default(),

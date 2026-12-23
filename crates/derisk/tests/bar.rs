@@ -132,14 +132,32 @@ fn a_machines_window_leads_with_its_label_and_running_ones_show_as_chips() {
     };
     assert!(shell.bar(None).chips.is_empty());
     shell.set_window_machine(window, machine.clone()).unwrap();
-    shell.machines = vec![machine];
+    shell.machines.on = vec![(machine, false)];
     let bar = shell.bar(None);
     let focused = bar.focused.unwrap();
     assert_eq!(focused.title, "notes.md");
     assert_eq!(focused.machine.unwrap().name, "work");
-    let [Chip::Machine { machine }] = &bar.chips[..] else {
+    let [Chip::Machine { machine, .. }] = &bar.chips[..] else {
         panic!("{:?}", bar.chips);
     };
     let blue = derisk::icons::machine_colour(Label::Blue);
     assert_eq!(machine.rgb, [blue.r(), blue.g(), blue.b()]);
+}
+
+#[test]
+fn an_app_whose_machine_boots_says_so_whether_machines_show_or_not() {
+    let mut shell = Shell::new(rect(0, 0, 1280, 800), false);
+    shell.machines.opening = vec!["Maps".into()];
+    let chips = bar_over_the_socket(&mut shell, None).chips;
+    assert_eq!(chips, [Chip::Opening { app: "Maps".into() }]);
+    assert_eq!(chips[0].label(), "Maps is starting");
+
+    shell.machines.opening.clear();
+    let machine = WindowMachine {
+        name: "work".into(),
+        label: Label::Blue,
+    };
+    shell.machines.on = vec![(machine, true)];
+    let chips = bar_over_the_socket(&mut shell, None).chips;
+    assert_eq!(chips[0].label(), "work is starting");
 }

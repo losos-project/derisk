@@ -1,23 +1,23 @@
 //! The model's views of its apps: the person's own, a search, and words.
 
-use crate::{AndroidApp, AndroidModel};
+use crate::{GuestApp, GuestModel};
 
-impl AndroidModel {
-    /// The apps the person installed, not the Pixel's own.
-    pub fn installed(&self) -> impl Iterator<Item = &AndroidApp> {
+impl GuestModel {
+    /// The apps the person installed, not the system's own.
+    pub fn installed(&self) -> impl Iterator<Item = &GuestApp> {
         self.apps.iter().filter(|app| !app.system)
     }
 
     /// The apps the search text matches: all of them while it is empty.
     #[must_use]
-    pub fn matching(&self) -> Vec<&AndroidApp> {
+    pub fn matching(&self) -> Vec<&GuestApp> {
         let query = self.search.trim().to_lowercase();
         self.apps
             .iter()
             .filter(|app| {
                 query.is_empty()
                     || app.name.to_lowercase().contains(&query)
-                    || app.package.contains(&query)
+                    || app.id.to_lowercase().contains(&query)
             })
             .collect()
     }
@@ -31,27 +31,18 @@ impl AndroidModel {
             n => format!("{n} apps"),
         }
     }
-
-    /// What the setup is doing in words, or that it is starting.
-    #[must_use]
-    pub fn setup_detail(&self) -> &str {
-        if self.status.detail.is_empty() {
-            "Starting"
-        } else {
-            &self.status.detail
-        }
-    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::Guest;
 
     #[test]
-    fn matches_by_name_or_package() {
-        let mut model = AndroidModel::new();
-        let app = |name: &str, system| AndroidApp {
-            package: format!("org.example.{}", name.to_lowercase()),
+    fn matches_by_name_or_id() {
+        let mut model = GuestModel::new(Guest::Android);
+        let app = |name: &str, system| GuestApp {
+            id: format!("org.example.{}", name.to_lowercase()),
             name: name.into(),
             system,
             icon: std::path::PathBuf::new(),
