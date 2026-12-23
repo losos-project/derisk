@@ -18,8 +18,16 @@
 //! an app inhibits idling the compositor reports no idle time at all, so
 //! nothing here needs to know about inhibitors. swayidle also keeps
 //! logind's idle hint, which logind's own `IdleAction=` reads.
+//!
+//! Work that needs the machine but not the person (Windows setting itself
+//! up) holds logind's `sleep` lock instead: the session still dims and
+//! locks, and suspends once nobody holds one ([`SleepLocks`]).
 
 use derisk_settings::Power;
+
+mod sleep_locks;
+
+pub use sleep_locks::SleepLocks;
 
 /// What swayidle reported.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -34,6 +42,8 @@ pub enum Event {
     Sleep,
     /// Idle for the suspending time.
     Suspend,
+    /// Used again after the suspending time, whether or not it suspended.
+    Awake,
 }
 
 impl Event {
@@ -45,6 +55,7 @@ impl Event {
             "lock" => Self::Lock,
             "sleep" => Self::Sleep,
             "suspend" => Self::Suspend,
+            "awake" => Self::Awake,
             _ => return None,
         })
     }
@@ -78,7 +89,7 @@ pub fn argv(power: &Power) -> Vec<String> {
     };
     timeout(power.dim_after_min, "dim", Some("undim"));
     timeout(power.lock_after_min, "lock", None);
-    timeout(power.suspend_after_min, "suspend", None);
+    timeout(power.suspend_after_min, "suspend", Some("awake"));
     argv.extend([
         "before-sleep".to_owned(),
         format!("echo sleep; timeout {SLEEP_WAIT_S} head -n 1 >/dev/null"),
@@ -115,7 +126,7 @@ mod tests {
         assert_eq!(
             argv(&power(5, 10, 30)).join(" "),
             "swayidle -w timeout 300 echo dim resume echo undim timeout 600 echo lock \
-             timeout 1800 echo suspend before-sleep echo sleep; timeout 5 head -n 1 >/dev/null idlehint 300"
+             timeout 1800 echo suspend resume echo awake before-sleep echo sleep; timeout 5 head -n 1 >/dev/null idlehint 300"
         );
     }
 
@@ -138,6 +149,7 @@ mod tests {
         assert_eq!(Event::parse("lock"), Some(Event::Lock));
         assert_eq!(Event::parse("sleep"), Some(Event::Sleep));
         assert_eq!(Event::parse("suspend"), Some(Event::Suspend));
+        assert_eq!(Event::parse("awake"), Some(Event::Awake));
         assert_eq!(Event::parse("swayidle: something"), None);
     }
 }
