@@ -15,7 +15,7 @@ impl Store {
     pub(super) fn explore(
         &mut self,
         phone: bool,
-        window: &Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let description = match self.model.machine() {
@@ -37,7 +37,7 @@ impl Store {
         &mut self,
         catalog: &Catalog,
         phone: bool,
-        window: &Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let mut page = Self::scroller("explore");
@@ -87,7 +87,7 @@ impl Store {
         &self,
         catalog: &Catalog,
         phone: bool,
-        window: &Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let (columns, width) = Self::columns(window, phone, 200.0, 5);

@@ -3,12 +3,12 @@
 
 use gpui::{
     App as Cx, Div, ElementId, FontWeight, InteractiveElement as _, ParentElement, SharedString,
-    Stateful, StatefulInteractiveElement as _, Styled, Window, div, px,
+    Stateful, Styled, Window, div,
 };
-use mcsapi_components_gpui::Tokens;
+use mcsapi_components_gpui::{ScrollArea, Tokens};
 
 use super::Store;
-use crate::frame::Width;
+use crate::frame::{Frame, Width};
 
 impl Store {
     /// `count` apps, in words.
@@ -18,6 +18,9 @@ impl Store {
             n => format!("{n} apps"),
         }
     }
+
+    /// The least height of a page's tiles: under it the page scrolls too.
+    pub(super) const LIST: f32 = 90.0;
 
     /// The space between tiles.
     pub(super) const GAP: f32 = 10.0;
@@ -40,15 +43,8 @@ impl Store {
     }
 
     /// The column a page scrolls in.
-    pub(super) fn scroller(id: impl Into<ElementId>) -> Stateful<Div> {
-        div()
-            .id(id)
-            .flex_1()
-            .min_h_0()
-            .flex()
-            .flex_col()
-            .gap(px(12.0))
-            .overflow_y_scroll()
+    pub(super) fn scroller(id: impl Into<ElementId>) -> ScrollArea {
+        Frame::column(id)
     }
 
     /// A name that opens something, in the accent.

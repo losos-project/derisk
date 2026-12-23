@@ -11,6 +11,7 @@ mod field_kind;
 mod fields;
 mod pages;
 mod render;
+mod room;
 mod sections;
 mod sidebar;
 mod thumbs;
@@ -23,6 +24,7 @@ use fields::Fields;
 #[cfg(not(target_family = "wasm"))]
 use pages::NetworkState;
 use pages::PowerModes;
+use room::Room;
 use sections::Work;
 use thumbs::Thumbs;
 
@@ -31,6 +33,8 @@ pub struct SettingsWindow {
     app: SettingsApp,
     /// Whether the window is as narrow as a phone's, as of the last frame.
     phone: bool,
+    /// How wide a row's parts are in that window.
+    room: Room,
     power_modes: PowerModes,
     fields: Fields,
     thumbs: Thumbs,
@@ -89,6 +93,7 @@ impl SettingsWindow {
         Self {
             app,
             phone: false,
+            room: Room::new(false, crate::Program::Settings.size().0),
             power_modes: PowerModes::default(),
             fields: Fields::default(),
             thumbs: Thumbs::default(),

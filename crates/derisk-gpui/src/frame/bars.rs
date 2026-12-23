@@ -1,11 +1,14 @@
 //! A page's header and the bar along the bottom of the app.
 
 use gpui::{AnyElement, App, Div, FontWeight, ParentElement, SharedString, Styled, div, px};
-use mcsapi_components_gpui::Tokens;
+use mcsapi_components_gpui::{ScrollArea, Tokens};
 
 use super::Frame;
 
 impl Frame {
+    /// How far under a bar's contents its scrollbar is: inside its padding.
+    const UNDER: f32 = 9.0;
+
     /// The page's title and the line under it, with what acts on the whole
     /// page at its right (below it on a phone).
     #[must_use]
@@ -79,15 +82,20 @@ impl Frame {
             .border_t_1()
             .border_color(t.border)
             .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .flex()
-                    .items_center()
-                    .gap(px(12.0))
-                    .overflow_hidden()
-                    .children(status),
+                div().flex_1().min_w_0().child(
+                    ScrollArea::across("action-bar-status")
+                        .bar_outside(Self::UNDER)
+                        .items_center()
+                        .gap(px(12.0))
+                        .children(status),
+                ),
             )
-            .child(div().flex().items_center().gap(px(8.0)).children(buttons))
+            .child(
+                ScrollArea::across("action-bar-buttons")
+                    .bar_outside(Self::UNDER)
+                    .items_center()
+                    .gap(px(8.0))
+                    .children(buttons),
+            )
     }
 }

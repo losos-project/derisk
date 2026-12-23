@@ -10,7 +10,7 @@ use crate::frame::Frame;
 impl Store {
     /// The page shown: what the search found while the field holds
     /// something, the open page otherwise.
-    fn current(&mut self, phone: bool, window: &Window, cx: &mut Context<Self>) -> AnyElement {
+    fn current(&mut self, phone: bool, window: &mut Window, cx: &mut Context<Self>) -> AnyElement {
         if self.model.searching() {
             return self.results(phone, window, cx);
         }
