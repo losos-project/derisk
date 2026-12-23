@@ -133,6 +133,14 @@ fn offscreen_skydive_overlay_draws_transparent_canvas_and_handles_stop_click() {
         .iter()
         .filter(|px| px[3] == 0)
         .count();
+    // Inside the highlight, whose fill only tints what is under it: 36 over
+    // the 120 the spotlight dims everything around it by.
+    let inside = ((84 * 640 + 380) * 4 + 3) as usize;
+    assert!(
+        (133..=145).contains(&frame.rgba[inside]),
+        "the highlight's fill hides what it points at: alpha {}",
+        frame.rgba[inside]
+    );
     let opaque_px = frame
         .rgba
         .as_chunks::<4>()

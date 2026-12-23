@@ -1,13 +1,21 @@
 //! Floating always-on-top GPUI control pill (Stop, mode toggle, prompt, mic).
 
-use gpui::{Context, Div, InteractiveElement, MouseButton, ParentElement, Styled, div, px};
+use gpui::{
+    Context, Div, InteractiveElement, MouseButton, ParentElement, Styled, div,
+    prelude::FluentBuilder as _, px,
+};
 
 use crate::{
     Rgba, SkydiveAction, SkydiveMode, SkydiveUiState, canvas::gpui_rgba, view::SkydiveOverlay,
 };
 
-/// Renders the interactive floating control pill at `state.pill_rect()`.
-pub(crate) fn render(state: &SkydiveUiState, draft: &str, cx: &mut Context<SkydiveOverlay>) -> Div {
+/// Renders the interactive floating control pill at `state.pill_rect()`, with
+/// the `draft` while the person types one.
+pub(crate) fn render(
+    state: &SkydiveUiState,
+    draft: Option<&str>,
+    cx: &mut Context<SkydiveOverlay>,
+) -> Div {
     let rect = state.pill_rect();
     let mode_label = match state.mode {
         SkydiveMode::Act => "Act",
@@ -23,10 +31,20 @@ pub(crate) fn render(state: &SkydiveUiState, draft: &str, cx: &mut Context<Skydi
     } else {
         Rgba::new(30, 41, 59, 240)
     };
-    let prompt_display = if draft.is_empty() {
-        state.status.clone()
-    } else {
-        draft.to_owned()
+    let prompt = div().flex_1().min_w_0().overflow_hidden();
+    let prompt = match draft {
+        None => prompt.child(div().line_clamp(2).child(state.status.clone())),
+        // The end of it, where the person types, stays in sight.
+        Some(draft) => prompt.flex().justify_end().child(
+            div()
+                .flex()
+                .flex_none()
+                .min_w_full()
+                .whitespace_nowrap()
+                .child(draft.to_owned())
+                .child(caret())
+                .when(draft.is_empty(), |empty| empty.child(hint(&state.status))),
+        ),
     };
 
     let mode_btn = div()
@@ -101,16 +119,28 @@ pub(crate) fn render(state: &SkydiveUiState, draft: &str, cx: &mut Context<Skydi
         )
         .child(mode_btn)
         .child(
-            div()
-                .flex_1()
+            prompt
                 .px(px(8.0))
                 .py(px(6.0))
                 .rounded(px(8.0))
                 .bg(gpui_rgba(Rgba::new(15, 23, 42, 180)))
                 .text_color(gpui_rgba(Rgba::text()))
                 .text_size(px(13.0))
-                .child(prompt_display),
+                .line_height(px(16.0)),
         )
         .child(mic_btn)
         .child(stop_btn)
+}
+
+fn caret() -> Div {
+    div()
+        .flex_none()
+        .w(px(1.0))
+        .h(px(16.0))
+        .bg(gpui_rgba(Rgba::accent()))
+}
+
+/// What the agent says, faded, until the person types over it.
+fn hint(status: &str) -> Div {
+    div().opacity(0.6).child(status.to_owned())
 }

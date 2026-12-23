@@ -2,7 +2,6 @@
 
 use derisk_skydive::{OverlayPrimitive, Rgba};
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
 
 /// One structured step emitted by the local vision-language model.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -35,10 +34,10 @@ pub enum SkydiveStep {
         x: i32,
         /// Vertical coordinate.
         y: i32,
-        /// Horizontal scroll delta.
+        /// Pixels to the right.
         #[serde(default)]
         dx: i32,
-        /// Vertical scroll delta.
+        /// Pixels down.
         #[serde(default)]
         dy: i32,
         /// Optional explanation.
@@ -103,9 +102,11 @@ impl SkydiveStep {
         )
     }
 
-    /// Converts a disallowed input step in Guide mode into an annotation.
+    /// Converts a disallowed input step in Guide mode into an annotation, in
+    /// row `row` of the cards if it has no place of its own on the screen.
     #[must_use]
-    pub fn to_guide_annotation(&self) -> Option<OverlayPrimitive> {
+    pub fn to_guide_annotation(&self, row: usize) -> Option<OverlayPrimitive> {
+        let y = 80.0 + row as f32 * 44.0;
         match self {
             Self::Click { x, y, note, .. } => Some(OverlayPrimitive::Circle {
                 x: *x as f32,
@@ -128,7 +129,7 @@ impl SkydiveStep {
             )),
             Self::Type { text, note } => Some(text_card(
                 48.0,
-                80.0,
+                y,
                 note.clone().unwrap_or_else(|| format!("Type: {text}")),
             )),
             Self::Key {
@@ -143,7 +144,7 @@ impl SkydiveStep {
                 };
                 Some(text_card(
                     48.0,
-                    80.0,
+                    y,
                     note.clone().unwrap_or_else(|| format!("Press {chord}")),
                 ))
             }
@@ -154,35 +155,11 @@ impl SkydiveStep {
                 ..
             } => Some(text_card(
                 48.0,
-                80.0,
+                y,
                 note.clone()
                     .unwrap_or_else(|| format!("Perform {action} on #{element}")),
             )),
             Self::OverlaySet { .. } | Self::OverlayClear | Self::Done { .. } => None,
-        }
-    }
-
-    /// Translates a synthetic input step into `derisk` live IPC `input` events.
-    #[must_use]
-    pub fn to_ipc_input_events(&self) -> Option<Vec<Value>> {
-        match self {
-            Self::Click { x, y, button, .. } => {
-                let mut ev = json!({"type": "click", "x": x, "y": y});
-                if let Some(btn) = button {
-                    ev["button"] = json!(btn);
-                }
-                Some(vec![ev])
-            }
-            Self::Type { text, .. } => Some(vec![json!({"type": "type", "text": text})]),
-            Self::Scroll { x, y, dx, dy, .. } => Some(vec![
-                json!({"type": "scroll", "x": x, "y": y, "dx": dx, "dy": dy}),
-            ]),
-            Self::Key {
-                name, modifiers, ..
-            } => Some(vec![
-                json!({"type": "key", "key": name, "modifiers": modifiers}),
-            ]),
-            _ => None,
         }
     }
 }

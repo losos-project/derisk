@@ -2,24 +2,23 @@
 
 use serde_json::Value;
 
-use crate::skydive::protocol::SkydiveStep;
+use crate::skydive::{protocol::SkydiveStep, screen::Screen};
 
-/// Parses one or more [`SkydiveStep`] values from a local model's text reply.
-pub fn parse_steps(raw: &str) -> Result<Vec<SkydiveStep>, String> {
+/// Parses one or more [`SkydiveStep`] values from a local model's text reply,
+/// placed on `screen`.
+pub fn parse_steps(raw: &str, screen: Screen) -> Result<Vec<SkydiveStep>, String> {
     let json_text = strip_code_fence(raw).trim();
-    if let Ok(steps) = serde_json::from_str::<Vec<SkydiveStep>>(json_text) {
-        return Ok(steps);
-    }
-    if let Ok(step) = serde_json::from_str::<SkydiveStep>(json_text) {
-        return Ok(vec![step]);
-    }
-    if let Ok(val) = serde_json::from_str::<Value>(json_text)
-        && let Some(arr) = val.get("steps")
-        && let Ok(steps) = serde_json::from_value::<Vec<SkydiveStep>>(arr.clone())
-    {
-        return Ok(steps);
-    }
-    Err(format!("invalid Skydive step payload: {json_text}"))
+    let unreadable = || format!("The model's reply is not a list of steps: {json_text}");
+    let mut reply: Value = serde_json::from_str(json_text).map_err(|_| unreadable())?;
+    screen.place(&mut reply);
+    let steps = match reply {
+        Value::Object(mut fields) => match fields.remove("steps") {
+            Some(steps) => steps,
+            None => Value::Array(vec![Value::Object(fields)]),
+        },
+        steps => steps,
+    };
+    serde_json::from_value(steps).map_err(|_| unreadable())
 }
 
 fn strip_code_fence(raw: &str) -> &str {
@@ -32,48 +31,97 @@ fn strip_code_fence(raw: &str) -> &str {
     }
 }
 
-/// Produces a compact text summary of `derisk`'s AccessKit `tree` response.
+/// Produces a compact text summary of `derisk`'s AccessKit `tree` response:
+/// what can be used there, with the middle of each on `screen`.
 #[must_use]
-pub fn compact_tree_summary(tree: &Value, max_nodes: usize) -> String {
-    let mut lines = Vec::new();
-    collect_nodes(tree, &mut lines, max_nodes);
+pub fn compact_tree_summary(tree: &Value, max_nodes: usize, screen: Screen) -> String {
+    let elements = tree["elements"].as_array();
+    let lines: Vec<String> = elements
+        .into_iter()
+        .flatten()
+        .filter_map(|element| line(element, screen))
+        .take(max_nodes)
+        .collect();
     if lines.is_empty() {
-        "(empty accessibility tree)".into()
+        "(nothing listed)".into()
     } else {
         lines.join("\n")
     }
 }
 
-fn collect_nodes(node: &Value, out: &mut Vec<String>, limit: usize) {
-    if out.len() >= limit {
-        return;
+/// `#7 button "Files" at 40,12`, or nothing for what only fills the screen.
+fn line(element: &Value, screen: Screen) -> Option<String> {
+    let text = |key: &str| element[key].as_str().unwrap_or_default().trim();
+    let (id, role, name) = (element["id"].as_u64()?, text("role"), text("name"));
+    let middle = &element["center"];
+    let (x, y) = (middle[0].as_f64()?, middle[1].as_f64()?);
+    let shown = (0.0..=f64::from(screen.width)).contains(&x)
+        && (0.0..=f64::from(screen.height)).contains(&y);
+    if !shown || (name.is_empty() && text("value").is_empty()) {
+        return None;
     }
-    if let Some(obj) = node.as_object() {
-        if let (Some(id), Some(role)) = (
-            obj.get("id").and_then(Value::as_u64),
-            obj.get("role").and_then(Value::as_str),
-        ) {
-            let name = obj.get("name").and_then(Value::as_str).unwrap_or("");
-            let bounds = obj
-                .get("bounds")
-                .map(ToString::to_string)
-                .unwrap_or_default();
-            out.push(
-                format!("#{id} [{role}] \"{name}\" {bounds}")
-                    .trim_end()
-                    .to_owned(),
+    let mut line = format!("#{id} {role} \"{name}\"");
+    if !text("value").is_empty() {
+        line += &format!(" containing \"{}\"", text("value").replace('\n', " "));
+    }
+    for state in ["focused", "disabled"] {
+        if element[state] == true {
+            line += &format!(" {state}");
+        }
+    }
+    Some(format!("{line} at {}", screen.say(x, y)))
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::{Screen, compact_tree_summary, parse_steps};
+    use crate::skydive::SkydiveStep;
+
+    const SCREEN: Screen = Screen {
+        width: 2000,
+        height: 1000,
+    };
+
+    #[test]
+    fn a_step_a_list_and_an_object_of_steps_are_all_read() {
+        let done = r#"{"step":"done","summary":"ok"}"#;
+        let expected = vec![SkydiveStep::Done {
+            summary: "ok".into(),
+            card: None,
+        }];
+        for reply in [
+            done.to_owned(),
+            format!("[{done}]"),
+            format!("{{\"steps\":[{done}]}}"),
+            format!("```json\n[{done}]\n```"),
+        ] {
+            assert_eq!(
+                parse_steps(&reply, SCREEN).as_ref(),
+                Ok(&expected),
+                "{reply}"
             );
         }
-        for key in ["nodes", "children", "windows", "elements"] {
-            if let Some(arr) = obj.get(key).and_then(Value::as_array) {
-                for child in arr {
-                    collect_nodes(child, out, limit);
-                }
-            }
-        }
-    } else if let Some(arr) = node.as_array() {
-        for child in arr {
-            collect_nodes(child, out, limit);
-        }
+        assert!(parse_steps("I would click Save.", SCREEN).is_err());
+    }
+
+    #[test]
+    fn the_summary_has_what_can_be_used_and_where() {
+        let tree = json!({"elements": [
+            {"id": 1, "role": "window", "name": "derisk"},
+            {"id": 7, "role": "button", "name": "Files", "center": [1000, 100]},
+            {"id": 8, "role": "group", "name": "", "center": [10, 10]},
+            {"id": 9, "role": "text_input", "name": "Name", "value": "a\nb", "focused": true, "center": [0, 0]},
+            {"id": 10, "role": "button", "name": "Below", "center": [10, 3000]},
+        ]});
+        assert_eq!(
+            compact_tree_summary(&tree, 9, SCREEN),
+            "#7 button \"Files\" at 500,100\n#9 text_input \"Name\" containing \"a b\" focused at 0,0"
+        );
+        assert_eq!(
+            compact_tree_summary(&json!({}), 9, SCREEN),
+            "(nothing listed)"
+        );
     }
 }

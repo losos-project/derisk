@@ -3,11 +3,12 @@
 //! new chat with the request typed in, or hands the request to the window
 //! already open. The other subcommands are what the window and its agents
 //! start: `derisk-agent mcp` (the Agent's MCP server for one chat),
-//! `derisk-agent routine run <id>` (a routine's systemd service).
+//! `derisk-agent routine run <id>` (a routine's systemd service), and
+//! `derisk-agent skydive` is what derisk starts with its Skydive overlay.
 
 use std::io::IsTerminal;
 
-use derisk_agent::{routines, store::Store, tools::ToolContext};
+use derisk_agent::{routines, skydive::Service, store::Store, tools::ToolContext};
 use miette::{Result, miette};
 use serde_json::json;
 use tracing_subscriber::EnvFilter;
@@ -15,11 +16,18 @@ use tracing_subscriber::EnvFilter;
 const USAGE: &str = "usage: derisk-agent [--ask TEXT | derisk-agent:ask?prompt=TEXT]
        derisk-agent mcp --project <id> [--chat <id>]
        derisk-agent routine run <id>
+       derisk-agent skydive [--socket <path>]
 ";
 
 fn main() -> Result<()> {
     logging();
     let args: Vec<String> = std::env::args().skip(1).collect();
+    let flag = |name: &str| {
+        args.iter()
+            .position(|arg| arg == name)
+            .and_then(|index| args.get(index + 1))
+            .cloned()
+    };
     match args.first().map(String::as_str) {
         None => derisk_agent::window::run(None),
         Some("--ask") => ask(args[1..].join(" ")),
@@ -27,19 +35,14 @@ fn main() -> Result<()> {
             Some(text) => ask(text),
             None => Err(miette!("{url} is not a link the Agent opens")),
         },
-        Some("mcp") => {
-            let flag = |name: &str| {
-                args.iter()
-                    .position(|arg| arg == name)
-                    .and_then(|index| args.get(index + 1))
-                    .cloned()
-            };
-            derisk_agent::mcp::serve_stdio(&ToolContext {
-                store: Store::open_default()?,
-                project_id: flag("--project")
-                    .ok_or_else(|| miette!("derisk-agent mcp needs --project <id>"))?,
-                chat_id: flag("--chat"),
-            })
+        Some("mcp") => derisk_agent::mcp::serve_stdio(&ToolContext {
+            store: Store::open_default()?,
+            project_id: flag("--project")
+                .ok_or_else(|| miette!("derisk-agent mcp needs --project <id>"))?,
+            chat_id: flag("--chat"),
+        }),
+        Some("skydive") => {
+            Service::run(flag("--socket").map(Into::into)).map_err(|error| miette!("{error}"))
         }
         Some("routine") => match (args.get(1).map(String::as_str), args.get(2)) {
             (Some("run"), Some(id)) => {
