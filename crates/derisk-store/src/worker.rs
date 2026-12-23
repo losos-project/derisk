@@ -417,8 +417,7 @@ mod threads {
         send(Event::Updates(updates))
     }
 
-    /// Reads the catalogue, fetching it first when there is none yet, and
-    /// sends it.
+    /// Reads the catalogue, fetching it first when there is none, and sends it.
     fn read(
         flatpak: &dyn Flatpak,
         events: &Sender<Event>,
@@ -426,11 +425,12 @@ mod threads {
         found: &Found,
     ) -> Result<(), ()> {
         let send = |event| events.send(event).map_err(drop);
-        send(Event::Doing("Reading Flathub's catalogue".into()))?;
+        let doing = |what: &str| send(Event::Doing(what.into()));
+        flatpak.wake(&mut || doing("The Store is starting").unwrap_or_default());
+        doing("Reading Flathub's catalogue")?;
         let mut catalogue = read_catalogue(flatpak);
         if catalogue.is_err() {
-            // A system that never fetched it: a fresh machine, a first boot
-            // without the network.
+            // Never fetched yet: a fresh machine, or a first boot offline.
             if let Err(error) = refresh(flatpak, events) {
                 catalogue = Err(error);
             } else {

@@ -99,6 +99,7 @@ mod gpui;
 mod guide;
 mod icons;
 mod lock;
+mod machine_state;
 mod osk;
 mod overlay;
 mod prompt;
@@ -171,7 +172,7 @@ struct Polled {
     clock: Clock,
     battery: Option<Battery>,
     failed_units: Vec<String>,
-    machines: Vec<WindowMachine>,
+    machines: derisk::bar::Machines,
     can_hibernate: bool,
     dimmed: bool,
     locked: bool,
@@ -1894,48 +1895,7 @@ impl compositor::Shell for Session {
         // another desktop doesn't quicken the person's own.
         let in_use = self.execute && !self.lock.is_locked() && !self.shell.dimmed;
         self.familiarity.tick(Instant::now(), in_use);
-        if let Some(machines) = &mut self.machines {
-            machines.poll(&mut self.commands);
-            // The machines themselves are shown only when the person asked
-            // for them. A machine's windows keep their label's frame
-            // either way, and its apps stay in the palette.
-            let show = self.settings.current().machines.show;
-            self.shell.machines = machines
-                .running()
-                .filter(|_| show)
-                .map(|m| WindowMachine {
-                    name: m.name.clone(),
-                    label: m.label,
-                })
-                .collect();
-            // Machines nobody can see are stopped once their apps are gone;
-            // a person who manages them stops them as they like.
-            if show {
-                machines.keep_all();
-            } else {
-                machines.tidy(&self.shell.machines_with_windows());
-            }
-            // Registered again each tick; the palette and the overview ask
-            // their plugins again only when what they read has changed.
-            let card = match show.then(|| machines.card()).flatten() {
-                Some(card) => self.shell.widgets.register(card, Some(SHELL)),
-                None => self.shell.widgets.remove(machines::SOURCE, Some(SHELL)),
-            };
-            let apps = if machines.any() {
-                self.shell.palette_sources.register(
-                    machines::SOURCE.into(),
-                    machines.palette(show),
-                    Some(SHELL),
-                )
-            } else {
-                self.shell
-                    .palette_sources
-                    .remove(machines::SOURCE, Some(SHELL))
-            };
-            if let Err(e) = card.and(apps) {
-                debug!(error = e, "machines are not in the palette and overview");
-            }
-        }
+        self.tick_machines();
         self.shell.clock = Clock::now_local();
         self.shell.battery = Battery::read(Path::new("/sys/class/power_supply"));
         if let Some(settings) = self.settings.poll() {

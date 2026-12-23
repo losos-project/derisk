@@ -1,0 +1,68 @@
+//! What the shell shows of virtual machines, read from libvirt each second.
+
+use std::time::Instant;
+
+use derisk::{bar::Machines, shell::WindowMachine};
+use derisk_machines::Phase;
+use tracing::debug;
+
+use super::{SHELL, Session};
+use crate::machines;
+
+impl Session {
+    pub(super) fn tick_machines(&mut self) {
+        if let Some(machines) = &mut self.machines {
+            machines.poll(&mut self.commands);
+            // The machines themselves are shown only when the person asked
+            // for them. A machine's windows keep their label's frame
+            // either way, and its apps stay in the palette.
+            let show = self.settings.current().machines.show;
+            self.shell.machines = Machines {
+                on: machines
+                    .running()
+                    .filter(|_| show)
+                    .map(|m| {
+                        let machine = WindowMachine {
+                            name: m.name.clone(),
+                            label: m.label,
+                        };
+                        (machine, m.phase() == Phase::Starting)
+                    })
+                    .collect(),
+                opening: machines.opening(),
+            };
+            for app in machines.take_unopened() {
+                let summary = format!("{} could not start", app.name);
+                self.notifications
+                    .notify_local(&summary, &app.why, Instant::now());
+            }
+            // Machines nobody can see are stopped once their apps are gone;
+            // a person who manages them stops them as they like.
+            if show {
+                machines.keep_all();
+            } else {
+                machines.tidy(&self.shell.machines_with_windows());
+            }
+            // Registered again each tick; the palette and the overview ask
+            // their plugins again only when what they read has changed.
+            let card = match show.then(|| machines.card()).flatten() {
+                Some(card) => self.shell.widgets.register(card, Some(SHELL)),
+                None => self.shell.widgets.remove(machines::SOURCE, Some(SHELL)),
+            };
+            let apps = if machines.any() {
+                self.shell.palette_sources.register(
+                    machines::SOURCE.into(),
+                    machines.palette(show),
+                    Some(SHELL),
+                )
+            } else {
+                self.shell
+                    .palette_sources
+                    .remove(machines::SOURCE, Some(SHELL))
+            };
+            if let Err(e) = card.and(apps) {
+                debug!(error = e, "machines are not in the palette and overview");
+            }
+        }
+    }
+}

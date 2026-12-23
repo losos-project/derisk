@@ -1,6 +1,6 @@
 //! A machine's apps as tiles, and where apps from the desktop open.
 
-use derisk_machines::{Apps, Machine, open_apps_note};
+use derisk_machines::{Apps, Machine, Phase, open_apps_note};
 use gpui::{Context, IntoElement, ParentElement, StatefulInteractiveElement as _, Styled, div, px};
 use mcsapi_components_gpui::{Checkbox, Separator, Spinner};
 
@@ -29,7 +29,10 @@ impl Machines {
                 .child(Spinner::new())
                 .child(Frame::note(
                     cx,
-                    format!("Asking {} which apps it has", machine.name),
+                    match self.model.phase_of(machine) {
+                        Phase::Starting => format!("{} is starting", machine.name),
+                        _ => format!("Asking {} which apps it has", machine.name),
+                    },
                 )),
             Apps::Empty => Frame::note(cx, "It has no apps to show here."),
             Apps::Some(apps) => {

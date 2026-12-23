@@ -138,10 +138,12 @@ impl Store {
                 .gap(px(10.0))
                 .p(px(24.0))
                 .child(Spinner::new())
-                .child(match self.model.machine() {
-                    Some(machine) => format!("Reading Flathub's catalogue in {machine}"),
-                    None => "Reading Flathub's catalogue".to_owned(),
-                }),
+                .child(
+                    self.model
+                        .doing
+                        .clone()
+                        .unwrap_or_else(|| "Reading Flathub's catalogue".to_owned()),
+                ),
         }
         .into_any_element()
     }

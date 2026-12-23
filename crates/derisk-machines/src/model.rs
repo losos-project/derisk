@@ -45,6 +45,11 @@ pub struct MachinesModel {
     pub machines: Vec<Machine>,
     /// Why libvirt cannot be reached, while it cannot.
     pub unavailable: Option<String>,
+    /// The OS's own machines, which are not the person's to manage: only
+    /// how far along each is.
+    pub services: Vec<Machine>,
+    /// The machine the person last had started, and whether it could not be.
+    pub(crate) started: Option<(String, bool)>,
     /// The machine the person picked.
     pub selected: Option<String>,
     /// What the worker is doing for the person, while it is.
@@ -90,6 +95,8 @@ impl MachinesModel {
             #[cfg(not(target_arch = "wasm32"))]
             worker: Worker::start(),
             machines: Vec::new(),
+            services: Vec::new(),
+            started: None,
             #[cfg(not(target_arch = "wasm32"))]
             unavailable: None,
             #[cfg(target_arch = "wasm32")]

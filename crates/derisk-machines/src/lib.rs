@@ -38,7 +38,9 @@ mod machine;
 pub mod model;
 mod open_in;
 mod orders;
+mod phases;
 pub mod setup;
+mod state;
 
 #[cfg(not(target_arch = "wasm32"))]
 pub mod display;
@@ -53,11 +55,12 @@ mod worker;
 
 pub use form::NewMachine;
 pub use label::{Label, UnknownLabel};
-pub use machine::{Machine, State, TemplateRef};
+pub use machine::{Machine, TemplateRef};
 pub use model::{Act, Confirm, MachinesModel};
 pub use open_in::{made_from, open_apps_note, removable, remove_note};
 #[cfg(not(target_arch = "wasm32"))]
 pub use orders::Apps;
+pub use state::{Agent, Phase, State};
 
 #[cfg(not(target_arch = "wasm32"))]
 pub use guest::{GUEST_RUN, GuestApp, list_apps, parse_apps, template_apps};

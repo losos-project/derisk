@@ -64,7 +64,8 @@ impl Machines {
                     open,
                 )
                 .child(Frame::dot(Frame::colour(machine.label.rgb()), 10.0))
-                .child(machine.name.clone())
+                .child(div().flex_1().min_w_0().child(machine.name.clone()))
+                .child(self.phase(machine, cx))
                 .on_click(cx.listener(move |this, _, _, cx| {
                     this.model.selected = Some(name.clone());
                     this.model.form = None;

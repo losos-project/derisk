@@ -10,6 +10,9 @@
 //! and a machine that has never answered offers the list its template
 //! ships (`derisk_machines::template_apps`). Picking one starts the machine.
 
+mod opened;
+mod opening;
+
 use std::{
     collections::{HashMap, HashSet},
     path::PathBuf,
@@ -19,7 +22,7 @@ use std::{
 
 use crossbeam_channel::{Receiver, Sender, bounded};
 use derisk_machines::{
-    GuestApp, Hypervisor, Machine,
+    GuestApp, Hypervisor, Machine, Phase,
     display::{self, Sockets},
     setup,
 };
@@ -28,6 +31,8 @@ use serde_json::{Value, json};
 use tracing::{info, warn};
 
 use derisk::widgets::{CustomWidget, MAX_ROWS, WidgetRow};
+use opened::{Opened, Verdict};
+use opening::{Heard, Openings, Unopened};
 
 /// How often libvirt is asked whether machines started or stopped.
 const WATCH: Duration = Duration::from_secs(1);
@@ -45,16 +50,6 @@ const APPS_UNANSWERED: Duration = Duration::from_secs(20);
 /// an app installed in it shows up without restarting anything.
 const APPS_FRESH: Duration = Duration::from_secs(300);
 
-/// How long a machine the desktop started for an app may take to show its
-/// first window before it is shut down again: a cold boot under emulation
-/// is slow, and an app that never draws one is not worth keeping a machine
-/// for.
-const BOOT_GRACE: Duration = Duration::from_secs(600);
-
-/// How long a machine the desktop started stays up after its last window
-/// closed, in case the person opens another app in it at once.
-const IDLE_AFTER: Duration = Duration::from_secs(120);
-
 /// The palette source and overview widget the session publishes its
 /// machines as, which only the session itself may register
 /// (`plugins/palette/machines`).
@@ -62,64 +57,6 @@ pub const SOURCE: &str = "machines";
 
 /// The overview button that opens the Machines app.
 pub const MANAGE: &str = "manage";
-
-/// A machine the desktop started for an app, and so stops again when the
-/// app is done: nobody else is looking after it.
-#[derive(Clone, Copy, Debug)]
-struct Opened {
-    /// When an app was last opened in it.
-    since: Instant,
-    /// Whether any window of it has been seen since.
-    seen: bool,
-    /// When a window of it was last seen.
-    last: Instant,
-}
-
-/// What [`Opened::verdict`] says to do with a machine.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-enum Verdict {
-    /// Leave it up (or still starting).
-    Keep,
-    /// Nothing is using it: shut it down.
-    ShutDown,
-    /// It stopped by itself or never started: stop looking after it.
-    Forget,
-}
-
-impl Opened {
-    fn new(now: Instant) -> Self {
-        Self {
-            since: now,
-            seen: false,
-            last: now,
-        }
-    }
-
-    /// What to do with the machine now: `running` is whether libvirt says
-    /// it runs, `windows` whether one of its windows is open.
-    fn verdict(&mut self, now: Instant, running: bool, windows: bool) -> Verdict {
-        if !running {
-            // Not up yet while the app waits for it to boot, or gone.
-            return if now.duration_since(self.since) < BOOT_GRACE {
-                Verdict::Keep
-            } else {
-                Verdict::Forget
-            };
-        }
-        if windows {
-            self.seen = true;
-            self.last = now;
-            return Verdict::Keep;
-        }
-        let waited = now.duration_since(if self.seen { self.last } else { self.since });
-        let limit = if self.seen { IDLE_AFTER } else { BOOT_GRACE };
-        if waited >= limit {
-            Verdict::ShutDown
-        } else {
-            Verdict::Keep
-        }
-    }
-}
 
 /// What the session asks of libvirt, carried out one after another on a
 /// thread of its own, since any of it can take seconds.
@@ -150,8 +87,10 @@ pub struct MachineDisplays {
     /// The machines this session started for an app, which it also stops
     /// when nothing of them is left on screen ([`Self::tidy`]).
     opened: HashMap<String, Opened>,
-    /// Each machine's apps, as its guest agent listed them.
-    listed: Receiver<(String, Vec<GuestApp>)>,
+    /// The apps asked for that have not opened yet.
+    openings: Openings,
+    /// What came of the orders.
+    heard: Receiver<Heard>,
     machines: Vec<Machine>,
     /// Each machine's apps: what it listed last, running or not, or what
     /// its template ships until it has listed its own.
@@ -211,10 +150,10 @@ impl MachineDisplays {
             warn!(error = %e, "cannot watch machines");
         }
         let (orders, orders_rx) = bounded::<Order>(ORDERS);
-        let (listed_tx, listed) = bounded(ORDERS);
+        let (heard_tx, heard) = bounded(ORDERS);
         let spawned = std::thread::Builder::new()
             .name("derisk-machines-orders".into())
-            .spawn(move || carry_out(&orders_rx, &listed_tx));
+            .spawn(move || carry_out(&orders_rx, &heard_tx));
         if let Err(e) = spawned {
             warn!(error = %e, "cannot drive machines");
         }
@@ -239,7 +178,8 @@ impl MachineDisplays {
             _stop: stop,
             orders,
             opened: HashMap::new(),
-            listed,
+            openings: Openings::default(),
+            heard,
             machines: Vec::new(),
             apps: HashMap::new(),
             answered: HashMap::new(),
@@ -264,12 +204,7 @@ impl MachineDisplays {
         if self.machine(machine).is_none() {
             return false;
         }
-        self.note_opened(machine);
-        self.send(Order::Open {
-            machine: machine.to_owned(),
-            app: app.to_owned(),
-        });
-        true
+        self.act("open", machine, Some(app))
     }
 
     /// Carries out a pick from the palette's machine rows or a press on
@@ -290,7 +225,7 @@ impl MachineDisplays {
         }
         let order = match (op, app) {
             ("open", Some(app)) => {
-                self.note_opened(machine);
+                self.note_opened(machine, app);
                 Order::Open {
                     machine: machine.to_owned(),
                     app: app.to_owned(),
@@ -304,9 +239,22 @@ impl MachineDisplays {
         true
     }
 
+    /// The names of the apps opening in machines that have not opened yet.
+    pub fn opening(&self) -> Vec<String> {
+        self.openings.names()
+    }
+
+    /// The apps that could not open since this was last asked.
+    pub fn take_unopened(&mut self) -> Vec<Unopened> {
+        self.openings.take_unopened()
+    }
+
     /// Remembers that an app was opened in `machine`, which makes it this
     /// session's to stop when the app's windows are gone.
-    fn note_opened(&mut self, machine: &str) {
+    fn note_opened(&mut self, machine: &str, app: &str) {
+        let apps = self.apps.get(machine).into_iter().flatten();
+        let name = apps.clone().find(|a| a.id == app).map_or(app, |a| &a.name);
+        self.openings.ask(machine, app, name);
         let now = Instant::now();
         self.opened
             .entry(machine.to_owned())
@@ -352,9 +300,13 @@ impl MachineDisplays {
         self.opened.clear();
     }
 
-    fn send(&self, order: Order) {
-        if self.orders.try_send(order).is_err() {
+    fn send(&mut self, order: Order) {
+        if let Err(refused) = self.orders.try_send(order) {
             warn!("too much asked of machines at once; dropped");
+            if let Order::Open { machine, app } = refused.into_inner() {
+                let why = "Too much was asked for at once".to_owned();
+                self.openings.over(&machine, &app, Some(why));
+            }
         }
     }
 
@@ -407,12 +359,9 @@ impl MachineDisplays {
             self.machines = latest;
             self.recall_apps();
         }
-        for (machine, apps) in self.listed.try_iter() {
-            self.answered.insert(machine.clone(), Instant::now());
-            if let Some(found) = self.machine(&machine) {
-                self.keep_apps(&found.uuid, &apps);
-            }
-            self.apps.insert(machine, apps);
+        let heard: Vec<Heard> = self.heard.try_iter().collect();
+        for heard in heard {
+            self.hear(heard);
         }
         self.ask_for_apps();
         // A waypipe client that died (killed, or crashed on a bad stream)
@@ -501,6 +450,24 @@ impl MachineDisplays {
     }
 }
 
+impl MachineDisplays {
+    fn hear(&mut self, heard: Heard) {
+        match heard {
+            Heard::Apps(machine, apps) => {
+                self.answered.insert(machine.clone(), Instant::now());
+                if let Some(found) = self.machine(&machine) {
+                    self.keep_apps(&found.uuid, &apps);
+                }
+                self.apps.insert(machine, apps);
+            }
+            Heard::Opened { machine, app } => self.openings.over(&machine, &app, None),
+            Heard::Failed { machine, app, why } => {
+                self.openings.over(&machine, &app, Some(why));
+            }
+        }
+    }
+}
+
 /// virt-viewer on `machine`'s screen, a client of `socket`.
 fn viewer(machine: &str, socket: &std::path::Path) -> std::process::Command {
     let mut command = std::process::Command::new("virt-viewer");
@@ -547,10 +514,11 @@ fn card(machines: &[Machine]) -> Option<CustomWidget> {
         return None;
     }
     let running = machines.iter().filter(|m| m.state.is_active()).count();
-    let mut rows = vec![WidgetRow::Text {
-        text: format!("{running} of {} running", machines.len()),
-        dim: true,
-    }];
+    let mut text = format!("{running} of {} running", machines.len());
+    for m in machines.iter().filter(|m| m.phase() == Phase::Starting) {
+        text.push_str(&format!(", {} is starting", m.name));
+    }
+    let mut rows = vec![WidgetRow::Text { text, dim: true }];
     // A button each, as many as fit beside the count and the Machines
     // button; the app lists every one.
     for m in machines.iter().take(MAX_ROWS - 2) {
@@ -734,7 +702,7 @@ fn apps_file(dir: &std::path::Path, uuid: &str) -> PathBuf {
 /// the apps machines list. A read-write connection, which polkit grants an
 /// administrator outright and asks anyone else about, made at the first
 /// order and kept.
-fn carry_out(orders: &Receiver<Order>, listed: &Sender<(String, Vec<GuestApp>)>) {
+fn carry_out(orders: &Receiver<Order>, heard: &Sender<Heard>) {
     let mut hypervisor = None;
     for order in orders {
         if hypervisor.is_none() {
@@ -742,6 +710,10 @@ fn carry_out(orders: &Receiver<Order>, listed: &Sender<(String, Vec<GuestApp>)>)
                 Ok(opened) => hypervisor = Some(opened),
                 Err(e) => {
                     warn!(error = %e, "cannot reach libvirt to drive a machine");
+                    if let Order::Open { machine, app } = order {
+                        let why = e.to_string();
+                        let _ = heard.send(Heard::Failed { machine, app, why });
+                    }
                     continue;
                 }
             }
@@ -751,8 +723,15 @@ fn carry_out(orders: &Receiver<Order>, listed: &Sender<(String, Vec<GuestApp>)>)
         };
         match order {
             Order::Open { machine, app } => match hypervisor.open_app(&machine, &app) {
-                Ok(()) => info!(machine, app, "opened an app in a machine"),
-                Err(e) => warn!(machine, app, error = %e, "cannot open an app in a machine"),
+                Ok(()) => {
+                    info!(machine, app, "opened an app in a machine");
+                    let _ = heard.send(Heard::Opened { machine, app });
+                }
+                Err(e) => {
+                    warn!(machine, app, error = %e, "cannot open an app in a machine");
+                    let why = e.to_string();
+                    let _ = heard.send(Heard::Failed { machine, app, why });
+                }
             },
             Order::Start(machine) => match hypervisor.start(&machine) {
                 Ok(()) => info!(machine, "started a machine"),
@@ -765,7 +744,7 @@ fn carry_out(orders: &Receiver<Order>, listed: &Sender<(String, Vec<GuestApp>)>)
             // A machine still booting has no agent yet; it is asked again.
             Order::Apps(machine) => match hypervisor.guest_apps(&machine) {
                 Ok(apps) => {
-                    if listed.send((machine, apps)).is_err() {
+                    if heard.send(Heard::Apps(machine, apps)).is_err() {
                         return;
                     }
                 }
@@ -802,14 +781,8 @@ mod tests {
             name: name.into(),
             uuid: String::new(),
             label,
-            template: None,
-            system: None,
-            screen: false,
-            memory_mib: 2048,
-            cpus: 2,
             state,
-            cid: None,
-            service: false,
+            ..Machine::default()
         }
     }
 
@@ -881,34 +854,6 @@ mod tests {
         assert_eq!(env[OsStr::new("WAYLAND_DISPLAY")], Some(socket.as_os_str()));
         assert_eq!(env[OsStr::new("GDK_BACKEND")], Some(OsStr::new("wayland")));
         assert_eq!(env[OsStr::new("DISPLAY")], None);
-    }
-
-    #[test]
-    fn a_machine_is_kept_while_it_boots_and_while_a_window_is_open() {
-        let start = Instant::now();
-        let mut o = Opened::new(start);
-        let at = |secs| start + Duration::from_secs(secs);
-        // Booting: not running yet.
-        assert_eq!(o.verdict(at(30), false, false), Verdict::Keep);
-        // Up, its first window not drawn yet.
-        assert_eq!(o.verdict(at(60), true, false), Verdict::Keep);
-        assert_eq!(o.verdict(at(90), true, true), Verdict::Keep);
-        // The window closes; a short while later nothing has changed.
-        assert_eq!(o.verdict(at(150), true, false), Verdict::Keep);
-        // Two minutes after the last window it is shut down.
-        assert_eq!(o.verdict(at(90 + 121), true, false), Verdict::ShutDown);
-    }
-
-    #[test]
-    fn a_machine_that_never_draws_is_shut_down_and_one_that_never_started_is_forgotten() {
-        let start = Instant::now();
-        let at = |secs| start + Duration::from_secs(secs);
-        let mut up = Opened::new(start);
-        assert_eq!(up.verdict(at(599), true, false), Verdict::Keep);
-        assert_eq!(up.verdict(at(600), true, false), Verdict::ShutDown);
-        let mut down = Opened::new(start);
-        assert_eq!(down.verdict(at(599), false, false), Verdict::Keep);
-        assert_eq!(down.verdict(at(600), false, false), Verdict::Forget);
     }
 
     #[test]

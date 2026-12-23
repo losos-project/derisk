@@ -24,6 +24,14 @@ pub enum Chip {
     Machine {
         /// The machine and its label colour.
         machine: Machine,
+        /// Whether it is still booting.
+        #[serde(default)]
+        starting: bool,
+    },
+    /// An app is opening in a machine, which may have to boot first.
+    Opening {
+        /// The app's name.
+        app: String,
     },
     /// An app keeps the screen on.
     KeptAwake,
@@ -48,7 +56,12 @@ impl Chip {
     pub fn label(&self) -> String {
         match self {
             Self::Attention { app, title, .. } => format!("{app} wants attention: {title}"),
-            Self::Machine { machine } => format!("{} is running", machine.name),
+            Self::Machine {
+                machine,
+                starting: true,
+            } => format!("{} is starting", machine.name),
+            Self::Machine { machine, .. } => format!("{} is running", machine.name),
+            Self::Opening { app } => format!("{app} is starting"),
             Self::KeptAwake => "An app is keeping the screen on".to_owned(),
             Self::Failed { count } => {
                 let noun = if *count == 1 { "service" } else { "services" };
