@@ -21,7 +21,9 @@ impl Program {
                 derisk_settings::Page::from_action(page_name).map(|_| page())
             }
             (Self::Store, "installed") | (Self::Android, "apps") => Some(page()),
+            // Without a file the viewer opens on the newest screenshot.
             (Self::Editor, "new-document")
+            | (Self::Viewer, "screenshots")
             | (Self::Monitor | Self::Calculator | Self::Machines, "new-window") => Some(Vec::new()),
             _ => None,
         }

@@ -3,7 +3,7 @@
 
 mod paint;
 
-use std::time::Instant;
+use std::{path::PathBuf, time::Instant};
 
 use derisk::{
     notification_stack::{DEFAULT_ACTION, Notification},
@@ -17,6 +17,8 @@ use super::{Session, overlay::Link};
 #[derive(Default)]
 pub(super) struct Layer {
     pub(super) link: Link<CardsView>,
+    /// The screenshots whose cards open them.
+    pub(super) pictures: Vec<(u32, PathBuf)>,
     shown: Option<Cards>,
 }
 
@@ -67,6 +69,9 @@ impl Session {
     /// Takes what the person did to a card.
     pub(super) fn cards_reply(&mut self, reply: Reply) {
         self.redraw = true;
+        if let Reply::Action(id, _) | Reply::Open(id) = reply {
+            self.open_picture(id);
+        }
         let input = match reply {
             Reply::Action(id, key) => NotificationInput::Action(id, key),
             Reply::Open(id) => NotificationInput::Action(id, DEFAULT_ACTION.to_owned()),

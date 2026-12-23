@@ -23,6 +23,7 @@ derisk-settings.workspace = true
 derisk-time.workspace = true
 derisk-store.workspace = true
 derisk-sys.workspace = true
+derisk-viewer.workspace = true
 mcsapi-theme.workspace = true
 async-channel = { workspace = true, optional = true }
 gpui = { workspace = true, optional = true }

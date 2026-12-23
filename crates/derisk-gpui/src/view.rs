@@ -13,7 +13,7 @@ use crate::{
     settings::SettingsWindow, store::Store,
 };
 #[cfg(not(target_family = "wasm"))]
-use crate::{android::Android, machines::Machines};
+use crate::{android::Android, machines::Machines, viewer::Viewer};
 
 /// What a program the browser cannot run shows if it is opened anyway.
 #[cfg(target_family = "wasm")]
@@ -56,9 +56,11 @@ impl Program {
             }
             #[cfg(not(target_family = "wasm"))]
             Self::Machines => cx.new(|cx| Machines::new(window, cx)).into(),
-            // They drive the machine's own tools, which a page has none of.
+            #[cfg(not(target_family = "wasm"))]
+            Self::Viewer => cx.new(|cx| Viewer::new(path, window, cx)).into(),
+            // They need the machine's own tools or pictures; a page has none.
             #[cfg(target_family = "wasm")]
-            Self::Android | Self::Machines => cx.new(|_| Unavailable).into(),
+            Self::Android | Self::Machines | Self::Viewer => cx.new(|_| Unavailable).into(),
             Self::Settings => {
                 let action = path.as_deref().and_then(std::path::Path::to_str);
                 cx.new(|cx| SettingsWindow::new(action, window, cx)).into()

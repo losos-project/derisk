@@ -1,0 +1,11 @@
+[package]
+name = "derisk-viewer"
+description = "derisk Image Viewer app: a folder's pictures one at a time, and how close they are"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+derisk-sys.workspace = true
