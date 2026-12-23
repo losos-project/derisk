@@ -1,59 +1,64 @@
-//! Skydive overlay session integration for the derisk compositor host.
+//! Skydive in the session: its overlay, what its agent may do, and Stop.
 
+mod agent;
 mod feed;
+mod shot;
+#[cfg(test)]
+mod tests;
 
 pub(crate) use feed::Layer;
-use feed::stop_reason_name;
+pub(super) use shot::Shot;
+
+use std::sync::mpsc;
 
 use super::Session;
 use crate::ipc::{
-    LiveRequest, skydive_mode_changed_event, skydive_started_event, skydive_stopped_event,
-    skydive_user_prompt_event,
+    LiveRequest, skydive_microphone_event, skydive_mode_changed_event, skydive_started_event,
+    skydive_stopped_event, skydive_user_prompt_event,
 };
+use agent::Process;
 use derisk_skydive::{OverlayPrimitive, SkydiveAction, SkydiveMode};
+use feed::stop_reason_name;
 use mcsapi::Geometry;
 use mcsapi_compositor::{Command, StopReason};
 use serde_json::{Value, json};
 
 impl Session {
-    /// When screenshots are redacted the accessibility tree is asked for
-    /// first, in the same frame, for where the password fields are.
-    pub(super) fn capture(&mut self) -> u64 {
-        if self.settings.current().privacy.redact_screenshots {
-            self.requests += 1;
-            let tree = self.requests;
-            self.commands.push(Command::Describe(tree));
-            self.redact_trees.insert(tree, tree + 1);
-            self.redact_hints.insert(tree + 1, Vec::new());
-        }
-        self.requests += 1;
-        self.commands.push(Command::Capture(self.requests));
-        self.requests
-    }
-
     pub(super) fn handle_skydive_live(
         &mut self,
+        conn: u64,
+        events: &mpsc::Sender<String>,
         request: LiveRequest,
-    ) -> Option<serde_json::Value> {
+    ) -> Result<Value, String> {
         match request {
             LiveRequest::SkydiveStart { mode } => {
                 self.skydive_start(mode);
-                Some(json!({"active": true, "mode": mode}))
+                Ok(json!({"active": true, "mode": mode}))
             }
+            LiveRequest::SkydiveSubscribe => Ok(self.skydive_subscribe(conn, events.clone())),
             LiveRequest::SkydiveStop => {
-                self.skydive_stop();
-                Some(json!({"active": false}))
+                self.skydive_stop(StopReason::Api);
+                Ok(json!({"active": false}))
+            }
+            _ if self.skydive_stopped_for(conn) => Err(Self::STOPPED.to_owned()),
+            LiveRequest::SkydiveStatus { text, listening } => {
+                self.skydive.state.status = text;
+                if let Some(listening) = listening {
+                    self.skydive.state.mic_listening = listening;
+                }
+                self.sync_skydive();
+                Ok(Value::Null)
             }
             LiveRequest::OverlaySet { primitives } => {
                 let n = primitives.len();
                 self.skydive_overlay_set(primitives);
-                Some(json!({"primitives": n}))
+                Ok(json!({"primitives": n}))
             }
             LiveRequest::OverlayClear => {
-                self.skydive_overlay_clear();
-                Some(json!({"cleared": true}))
+                self.skydive_overlay_set(Vec::new());
+                Ok(json!({"cleared": true}))
             }
-            _ => None,
+            _ => Err("not a Skydive request".to_owned()),
         }
     }
 
@@ -70,109 +75,92 @@ impl Session {
         self.skydive.feed.store(self.skydive.state.clone());
     }
 
-    pub(super) fn skydive_broadcast(&mut self, event: Value) {
-        let line = event.to_string();
-        self.listeners.retain(|_, tx| tx.send(line.clone()).is_ok());
-    }
-
-    pub(super) fn skydive_allows_input(&self) -> bool {
-        self.skydive.state.allows_synthetic_input()
-    }
-
-    pub(super) fn skydive_capture(&mut self, exclude_overlay: Option<bool>) -> u64 {
-        let exclude = exclude_overlay.unwrap_or(self.skydive.state.active);
-        if self.settings.current().privacy.redact_screenshots {
-            self.requests += 1;
-            let tree = self.requests;
-            self.commands.push(Command::Describe(tree));
-            self.redact_trees.insert(tree, tree + 1);
-            self.redact_hints.insert(tree + 1, Vec::new());
-        }
-        self.requests += 1;
-        self.commands.push(Command::CaptureWith {
-            id: self.requests,
-            exclude_overlay: exclude,
-        });
-        self.requests
-    }
-
-    pub(super) fn skydive_start(&mut self, mode: SkydiveMode) {
-        self.skydive.state.active = true;
-        self.skydive.state.mode = mode;
-        self.skydive.state.status = match mode {
-            SkydiveMode::Act => "Active",
-            SkydiveMode::Guide => "Guide mode",
-        }
-        .to_owned();
-        self.commands.push(Command::StartSkydive);
-        self.commands.push(Command::SetAgentCursor {
-            active: mode == SkydiveMode::Act,
-            x: self.output.0 / 2,
-            y: self.output.1 / 2,
-            clicking: false,
-            label: (mode == SkydiveMode::Act).then(|| "Skydive".to_owned()),
-        });
+    /// The output changed size: the pill moves with its bottom edge.
+    pub(super) fn skydive_output(&mut self, size: (i32, i32)) {
+        self.output = size;
         self.sync_skydive();
-        self.skydive_broadcast(skydive_started_event(mode));
     }
 
-    pub(super) fn skydive_stop(&mut self) {
-        self.commands.push(Command::StopSkydive(StopReason::Api));
+    fn skydive_start(&mut self, mode: SkydiveMode) {
+        if self.skydive.state.active {
+            return self.skydive_action(SkydiveAction::SetMode(mode));
+        }
+        self.skydive.state.mode = mode;
+        self.commands.push(Command::StartSkydive);
     }
 
-    pub(super) fn skydive_overlay_set(&mut self, primitives: Vec<OverlayPrimitive>) {
+    /// Ends Skydive. Its agent is cut off here and now, rather than when the
+    /// compositor gets to the command.
+    fn skydive_stop(&mut self, reason: StopReason) {
+        self.skydive.state.active = false;
+        self.skydive.agent.stop();
+        self.commands.push(Command::StopSkydive(reason));
+    }
+
+    fn skydive_overlay_set(&mut self, primitives: Vec<OverlayPrimitive>) {
         self.skydive.state.output_size = self.output;
         self.skydive.state.set_primitives(primitives);
         self.sync_skydive();
     }
 
-    pub(super) fn skydive_overlay_clear(&mut self) {
-        self.skydive.state.primitives.clear();
-        self.sync_skydive();
-    }
-
+    /// The compositor started Skydive, for the hotkey or a request.
     pub(super) fn on_skydive_started(&mut self) {
-        if !self.skydive.state.active {
-            self.skydive.state.active = true;
-            self.sync_skydive();
-            self.skydive_broadcast(skydive_started_event(self.skydive.state.mode));
-        }
+        let mode = self.skydive.state.mode;
+        self.skydive.state.active = true;
+        self.skydive.state.status = match Process::start(self.skydive.socket.as_deref()) {
+            Ok(process) => {
+                self.skydive.agent.process = Some(process);
+                "Ask for something".to_owned()
+            }
+            Err(error) => error,
+        };
+        self.skydive_cursor();
+        self.sync_skydive();
+        self.skydive_tell(&skydive_started_event(mode));
     }
 
+    /// The compositor stopped Skydive, whatever asked it to.
     pub(super) fn on_skydive_stopped(&mut self, reason: StopReason) {
-        self.skydive.state.active = false;
-        self.skydive.state.mic_listening = false;
-        self.skydive.state.primitives.clear();
-        self.skydive.state.status = "Stopped".to_owned();
+        self.skydive.agent.stop();
+        let state = &mut self.skydive.state;
+        state.active = false;
+        state.mic_listening = false;
+        state.primitives.clear();
+        "Stopped".clone_into(&mut state.status);
         self.sync_skydive();
-        self.skydive_broadcast(skydive_stopped_event(stop_reason_name(reason)));
+        self.skydive_tell(&skydive_stopped_event(stop_reason_name(reason)));
+    }
+
+    fn skydive_cursor(&mut self) {
+        let acts = self.skydive.state.mode == SkydiveMode::Act;
+        self.commands.push(Command::SetAgentCursor {
+            active: self.skydive.state.active && acts,
+            x: self.output.0 / 2,
+            y: self.output.1 / 2,
+            clicking: false,
+            label: acts.then(|| "Skydive".to_owned()),
+        });
     }
 
     fn skydive_action(&mut self, action: SkydiveAction) {
         match action {
-            SkydiveAction::Stop => self
-                .commands
-                .push(Command::StopSkydive(StopReason::StopButton)),
+            SkydiveAction::Stop => self.skydive_stop(StopReason::StopButton),
             SkydiveAction::SetMode(mode) => {
                 self.skydive.state.mode = mode;
-                self.commands.push(Command::SetAgentCursor {
-                    active: self.skydive.state.active && mode == SkydiveMode::Act,
-                    x: self.output.0 / 2,
-                    y: self.output.1 / 2,
-                    clicking: false,
-                    label: (mode == SkydiveMode::Act).then(|| "Skydive".to_owned()),
-                });
+                self.skydive_cursor();
                 self.sync_skydive();
-                self.skydive_broadcast(skydive_mode_changed_event(mode));
+                self.skydive_tell(&skydive_mode_changed_event(mode));
             }
             SkydiveAction::SubmitPrompt { text, source } => {
-                self.skydive.state.status = text.clone();
+                self.skydive.state.status.clone_from(&text);
                 self.sync_skydive();
-                self.skydive_broadcast(skydive_user_prompt_event(&text, source));
+                self.skydive_ask(skydive_user_prompt_event(&text, source));
             }
             SkydiveAction::ToggleMic => {
-                self.skydive.state.mic_listening = !self.skydive.state.mic_listening;
+                let listening = !self.skydive.state.mic_listening;
+                self.skydive.state.mic_listening = listening;
                 self.sync_skydive();
+                self.skydive_tell(&skydive_microphone_event(listening));
             }
         }
     }

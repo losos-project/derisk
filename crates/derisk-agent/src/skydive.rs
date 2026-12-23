@@ -3,26 +3,37 @@
 //! and AccessKit trees over `derisk`'s live socket, and executes structured
 //! annotation/action steps with strict Guide-mode and Stop enforcement.
 
-pub mod capture;
+pub mod desktop;
 pub mod endpoint;
 pub mod events;
+mod input;
 pub mod ipc;
+pub mod local;
+pub mod microphone;
+mod models;
 pub mod parse;
+mod plan;
 pub mod protocol;
 pub mod runner;
+pub mod screen;
+pub mod service;
 pub mod vad;
 pub mod vlm;
 pub mod voice;
 
 use derisk_skydive::SkydiveMode;
 
-pub use capture::{PipeWireCapture, emit_transcript};
+pub use desktop::{DesktopClient, DesktopError};
 pub use endpoint::{EndpointConfig, InferenceSource, LocalEndpoint, resolve_endpoint};
 pub use events::{ScreenshotFrame, SkydiveEvent};
-pub use ipc::{DesktopClient, UnixDesktopClient};
+pub use ipc::UnixDesktopClient;
+pub use local::LocalHttp;
+pub use microphone::Microphone;
 pub use parse::{compact_tree_summary, parse_steps};
 pub use protocol::SkydiveStep;
 pub use runner::SkydiveRunner;
+pub use screen::Screen;
+pub use service::Service;
 pub use vad::{FRAME_SAMPLES, SAMPLE_RATE, VadConfig, VadSegmenter, encode_wav_pcm16};
 pub use vlm::{Observation, OpenAiCompatVlm, VlmClient};
 pub use voice::{

@@ -5,14 +5,10 @@ use std::sync::Arc;
 use gpui::{
     App, AppContext as _, Bounds, Context, FocusHandle, Focusable, InteractiveElement, IntoElement,
     KeyDownEvent, ParentElement, Render, Styled, Window, WindowBackgroundAppearance, WindowBounds,
-    WindowDecorations, WindowOptions, div, point, px, rgb, size,
+    WindowDecorations, WindowOptions, div, point, px, size,
 };
 
 use crate::{PromptSource, SkydiveAction, SkydiveUiState, Wire, canvas, pill};
-
-/// Chroma-key colour painted on the root backdrop; `smithay-gpui` turns every
-/// pixel matching pixel (0, 0) fully transparent (`[0, 0, 0, 0]`).
-const TRANSPARENT_KEY: u32 = 0x010203;
 
 /// Topmost GPUI overlay view combining the click-through annotation canvas and
 /// the floating interactive control pill.
@@ -24,8 +20,13 @@ pub struct SkydiveOverlay {
 }
 
 impl SkydiveOverlay {
-    fn new(wire: Arc<dyn Wire>, cx: &mut Context<Self>) -> Self {
+    fn new(wire: Arc<dyn Wire>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let state = wire.state();
+        // The compositor says when the keyboard is the pill's.
+        let focus = cx.focus_handle();
+        window.focus(&focus, cx);
+        cx.observe_window_activation(window, |_, _, cx| cx.notify())
+            .detach();
         let poll = Arc::clone(&wire);
         cx.spawn(async move |this, cx| {
             loop {
@@ -55,7 +56,7 @@ impl SkydiveOverlay {
             wire,
             state,
             draft: String::new(),
-            focus: cx.focus_handle(),
+            focus,
         }
     }
 
@@ -108,20 +109,18 @@ impl Focusable for SkydiveOverlay {
 }
 
 impl Render for SkydiveOverlay {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let mut root = div()
             .size_full()
             .relative()
-            .bg(rgb(TRANSPARENT_KEY))
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::on_key_down));
 
         if self.state.active {
-            root = root.child(canvas::render(&self.state)).child(pill::render(
-                &self.state,
-                &self.draft,
-                cx,
-            ));
+            let draft = window.is_window_active().then_some(self.draft.as_str());
+            root =
+                root.child(canvas::render(&self.state))
+                    .child(pill::render(&self.state, draft, cx));
         }
         root
     }
@@ -144,6 +143,11 @@ pub fn start(wire: Arc<dyn Wire>) -> impl FnOnce(&mut App) + Send + 'static {
             window_background: WindowBackgroundAppearance::Transparent,
             ..WindowOptions::default()
         };
-        let _ = cx.open_window(options, |_, cx| cx.new(|cx| SkydiveOverlay::new(wire, cx)));
+        let opened = cx.open_window(options, |window, cx| {
+            cx.new(|cx| SkydiveOverlay::new(wire, window, cx))
+        });
+        if let Err(error) = opened {
+            tracing::error!(%error, "Skydive has no overlay");
+        }
     }
 }

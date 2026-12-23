@@ -13,7 +13,10 @@ pub struct VadConfig {
     pub energy_threshold: f32,
     /// Consecutive speech frames required to open an utterance.
     pub speech_frames: usize,
+    /// Frames kept from before the speech, which a soft first sound is in.
+    pub lead_frames: usize,
     /// Consecutive silent frames required to close and emit an utterance.
+    /// Longer than the pause for breath within a sentence.
     pub silence_frames: usize,
     /// Maximum frames per utterance before forcing a flush.
     pub max_frames: usize,
@@ -24,7 +27,8 @@ impl Default for VadConfig {
         Self {
             energy_threshold: 0.02,
             speech_frames: 3,
-            silence_frames: 15,
+            lead_frames: 15,
+            silence_frames: 45,
             max_frames: 750,
         }
     }
@@ -53,7 +57,6 @@ pub struct VadSegmenter {
     in_speech: bool,
     speech_run: usize,
     silence_run: usize,
-    frames_buffered: usize,
     buffer: Vec<i16>,
 }
 
@@ -66,7 +69,6 @@ impl VadSegmenter {
             in_speech: false,
             speech_run: 0,
             silence_run: 0,
-            frames_buffered: 0,
             buffer: Vec::new(),
         }
     }
@@ -74,32 +76,17 @@ impl VadSegmenter {
     /// Feeds one PCM16 frame and returns a completed utterance when speech ends.
     pub fn push_frame(&mut self, frame: &[i16]) -> Option<Vec<i16>> {
         let loud = frame_rms(frame) >= self.config.energy_threshold;
+        self.speech_run = if loud { self.speech_run + 1 } else { 0 };
+        self.silence_run = if loud { 0 } else { self.silence_run + 1 };
+        self.buffer.extend_from_slice(frame);
         if !self.in_speech {
-            if loud {
-                self.speech_run += 1;
-                self.buffer.extend_from_slice(frame);
-                self.frames_buffered += 1;
-                if self.speech_run >= self.config.speech_frames {
-                    self.in_speech = true;
-                    self.silence_run = 0;
-                }
-            } else {
-                self.reset();
-            }
+            self.in_speech = self.speech_run >= self.config.speech_frames;
+            let kept = (self.config.lead_frames + self.speech_run) * FRAME_SAMPLES;
+            self.buffer.drain(..self.buffer.len().saturating_sub(kept));
             return None;
         }
-
-        self.buffer.extend_from_slice(frame);
-        self.frames_buffered += 1;
-        if loud {
-            self.silence_run = 0;
-        } else {
-            self.silence_run += 1;
-        }
-
-        if self.silence_run >= self.config.silence_frames
-            || self.frames_buffered >= self.config.max_frames
-        {
+        let full = self.buffer.len() >= self.config.max_frames * FRAME_SAMPLES;
+        if full || self.silence_run >= self.config.silence_frames {
             return self.take_utterance();
         }
         None
@@ -125,7 +112,6 @@ impl VadSegmenter {
         self.in_speech = false;
         self.speech_run = 0;
         self.silence_run = 0;
-        self.frames_buffered = 0;
         self.buffer.clear();
     }
 }

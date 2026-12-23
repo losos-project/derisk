@@ -7,8 +7,8 @@ use std::{
 };
 
 use derisk_agent::skydive::{
-    DesktopClient, EndpointConfig, InferenceSource, LocalEndpoint, LoopConfig, LoopOutcome,
-    OpenAiCompatVlm, SkydiveRunner, UnixDesktopClient, resolve_endpoint,
+    EndpointConfig, InferenceSource, LocalEndpoint, LoopConfig, LoopOutcome, OpenAiCompatVlm,
+    SkydiveRunner, UnixDesktopClient, resolve_endpoint,
 };
 use derisk_skydive::SkydiveMode;
 use serde_json::{Value, json};
@@ -40,12 +40,8 @@ fn full_observe_annotate_act_done_loop_over_local_http_and_unix_ipc() {
     let unix_listener = UnixListener::bind(&sock_path).unwrap();
 
     let ipc_thread = thread::spawn(move || {
-        for stream in unix_listener.incoming().flatten() {
-            let mut reader = BufReader::new(&stream);
-            let mut line = String::new();
-            if reader.read_line(&mut line).unwrap_or(0) == 0 {
-                break;
-            }
+        let (stream, _) = unix_listener.accept().unwrap();
+        for line in BufReader::new(&stream).lines().map_while(Result::ok) {
             let req: Value = serde_json::from_str(&line).unwrap();
             let method = req["method"].as_str().unwrap_or("").to_owned();
             ipc_calls_srv.lock().unwrap().push(req);
@@ -54,15 +50,12 @@ fn full_observe_annotate_act_done_loop_over_local_http_and_unix_ipc() {
                     "width": 1280, "height": 800, "png_base64": "iVBORw0KGgo="
                 }}),
                 "tree" => json!({"ok": true, "result": {
-                    "nodes": [{"id": 7, "role": "button", "name": "Files"}]
+                    "elements": [{"id": 7, "role": "button", "name": "Files", "center": [128, 80]}]
                 }}),
                 _ => json!({"ok": true, "result": {}}),
             };
             let mut writer = &stream;
             let _ = writeln!(writer, "{reply}");
-            if method == "skydive_stop" {
-                break;
-            }
         }
     });
 
@@ -72,12 +65,19 @@ fn full_observe_annotate_act_done_loop_over_local_http_and_unix_ipc() {
     let port = http_listener.local_addr().unwrap().port();
 
     let http_thread = thread::spawn(move || {
+        // First it is asked whether it has the model.
+        let (mut stream, _) = http_listener.accept().unwrap();
+        read_http_body(&mut stream);
+        answer(
+            &mut stream,
+            &json!({"data": [{"id": "qwen3-vl:4b-instruct"}]}),
+        );
         let replies = [
             json!([
                 {"step": "overlay_set", "primitives": [
                     {"kind": "circle", "x": 120.0, "y": 80.0, "radius": 20.0, "label": "Files"}
                 ]},
-                {"step": "click", "x": 120, "y": 80}
+                {"step": "click", "x": 100, "y": 500}
             ]),
             json!({"step": "done", "summary": "Opened Files"}),
         ];
@@ -88,28 +88,22 @@ fn full_observe_annotate_act_done_loop_over_local_http_and_unix_ipc() {
                 .lock()
                 .unwrap()
                 .push(serde_json::from_str(&body).unwrap());
-            let resp_json = json!({
-                "choices": [{"message": {"content": reply_steps.to_string()}}]
-            })
-            .to_string();
-            let http = format!(
-                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
-                resp_json.len(),
-                resp_json
+            answer(
+                &mut stream,
+                &json!({"choices": [{"message": {"content": reply_steps.to_string()}}]}),
             );
-            stream.write_all(http.as_bytes()).unwrap();
         }
     });
 
     let endpoint = LocalEndpoint {
         source: InferenceSource::OnDevice,
         base_url: format!("http://127.0.0.1:{port}/v1"),
-        model: "qwen2.5vl:7b".into(),
+        model: "qwen3-vl:4b-instruct".into(),
         api_key: None,
     };
-    let desktop = UnixDesktopClient::new(sock_path);
+    let desktop = UnixDesktopClient::connect(&sock_path).unwrap();
     let mut runner = SkydiveRunner::new(
-        desktop,
+        &desktop,
         OpenAiCompatVlm::new(endpoint),
         LoopConfig {
             max_steps: 4,
@@ -126,7 +120,7 @@ fn full_observe_annotate_act_done_loop_over_local_http_and_unix_ipc() {
             steps: 2
         }
     );
-    let _ = runner.desktop().skydive_stop();
+    drop(desktop);
     http_thread.join().unwrap();
     ipc_thread.join().unwrap();
 
@@ -139,7 +133,12 @@ fn full_observe_annotate_act_done_loop_over_local_http_and_unix_ipc() {
     assert_eq!(shots[0]["exclude_overlay"], json!(true));
     assert_eq!(shots[0]["inline"], json!(true));
     assert!(calls.iter().any(|c| c["method"] == "overlay_set"));
-    assert!(calls.iter().any(|c| c["method"] == "input"));
+    let input = calls.iter().find(|c| c["method"] == "input").unwrap();
+    assert_eq!(
+        input["events"],
+        json!([{"type": "click", "x": 128, "y": 400, "button": "left"}]),
+        "a place on the model's scale lands on the screen"
+    );
 
     let vlm_reqs = vlm_requests.lock().unwrap();
     let img_url = vlm_reqs[0]["messages"][1]["content"][0]["image_url"]["url"]
@@ -149,7 +148,17 @@ fn full_observe_annotate_act_done_loop_over_local_http_and_unix_ipc() {
         .as_str()
         .unwrap();
     assert_eq!(img_url, "data:image/png;base64,iVBORw0KGgo=");
-    assert!(prompt_text.contains("#7 [button] \"Files\""));
+    assert!(prompt_text.contains("#7 button \"Files\" at 100,100"));
+    assert_eq!(vlm_reqs[0]["response_format"]["type"], "json_schema");
+}
+
+fn answer(stream: &mut std::net::TcpStream, reply: &Value) {
+    let reply = reply.to_string();
+    let http = format!(
+        "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{reply}",
+        reply.len(),
+    );
+    stream.write_all(http.as_bytes()).unwrap();
 }
 
 fn read_http_body(stream: &mut std::net::TcpStream) -> String {

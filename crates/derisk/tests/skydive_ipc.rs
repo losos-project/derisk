@@ -41,13 +41,15 @@ fn parses_screenshot_exclude_overlay_flag() {
         live_request(r#"{"method":"screenshot"}"#),
         Some(Ok(LiveRequest::Screenshot {
             inline: false,
+            fit: None,
             exclude_overlay: None,
         }))
     ));
     assert!(matches!(
-        live_request(r#"{"method":"screenshot","inline":true,"exclude_overlay":true}"#),
+        live_request(r#"{"method":"screenshot","inline":true,"fit":1280,"exclude_overlay":true}"#),
         Some(Ok(LiveRequest::Screenshot {
             inline: true,
+            fit: Some(1280),
             exclude_overlay: Some(true),
         }))
     ));
@@ -55,6 +57,7 @@ fn parses_screenshot_exclude_overlay_flag() {
         live_request(r#"{"method":"screenshot","exclude_overlay":false}"#),
         Some(Ok(LiveRequest::Screenshot {
             inline: false,
+            fit: None,
             exclude_overlay: Some(false),
         }))
     ));

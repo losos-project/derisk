@@ -20,10 +20,11 @@ impl Render for Editor {
             }))
         });
         let (monospace, monospace_size) = Frame::monospace(cx);
-        let editor = Frame::card(cx).flex_1().min_h_0().child(
+        let editor = Frame::card(cx).flex_1().min_h_0().flex().flex_col().child(
             div()
                 .id("editor-text")
-                .size_full()
+                .flex_1()
+                .min_h_0()
                 .overflow_y_scroll()
                 .font_family(monospace)
                 .text_size(gpui::px(monospace_size))

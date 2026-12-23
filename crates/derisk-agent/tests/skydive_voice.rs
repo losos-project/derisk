@@ -6,18 +6,19 @@ use std::{
 };
 
 use derisk_agent::skydive::{
-    FRAME_SAMPLES, InferenceSource, LocalWhisperClient, SAMPLE_RATE, SkydiveEvent, SttConfig,
-    SttEndpoint, VadConfig, VadSegmenter, VoiceTranscriber, emit_transcript, encode_wav_pcm16,
+    FRAME_SAMPLES, InferenceSource, LocalWhisperClient, Microphone, SAMPLE_RATE, SkydiveEvent,
+    SttConfig, SttEndpoint, VadConfig, VadSegmenter, VoiceTranscriber, encode_wav_pcm16,
     resolve_stt_endpoint,
 };
 use derisk_skydive::PromptSource;
 use serde_json::json;
 
 #[test]
-fn vad_detects_speech_and_flushes_after_trailing_silence() {
+fn an_utterance_keeps_the_moment_before_it_and_ends_after_a_silence() {
     let cfg = VadConfig {
         energy_threshold: 0.05,
         speech_frames: 2,
+        lead_frames: 1,
         silence_frames: 3,
         max_frames: 100,
     };
@@ -26,13 +27,15 @@ fn vad_detects_speech_and_flushes_after_trailing_silence() {
     let speech = vec![12_000i16; FRAME_SAMPLES];
 
     assert!(vad.push_frame(&silence).is_none());
+    assert!(vad.push_frame(&silence).is_none());
     assert!(vad.push_frame(&speech).is_none());
     assert!(vad.push_frame(&speech).is_none());
     assert!(vad.push_frame(&speech).is_none());
     assert!(vad.push_frame(&silence).is_none());
     assert!(vad.push_frame(&silence).is_none());
     let utterance = vad.push_frame(&silence).expect("utterance should flush");
-    assert_eq!(utterance.len(), 6 * FRAME_SAMPLES);
+    assert_eq!(utterance.len(), (1 + 3 + 3) * FRAME_SAMPLES);
+    assert_eq!(utterance[..FRAME_SAMPLES], silence);
 }
 
 #[test]
@@ -107,7 +110,20 @@ fn local_whisper_client_posts_wav_and_emits_voice_user_prompt() {
                 break;
             }
         }
-        assert!(buf.windows(4).any(|w| w == b"RIFF"));
+        let form = String::from_utf8_lossy(&buf[header_end.unwrap()..]);
+        let head = [
+            "------deriskSkydiveVoiceBoundary",
+            "Content-Disposition: form-data; name=\"model\"",
+            "",
+            "whisper-base.en",
+            "------deriskSkydiveVoiceBoundary",
+            "Content-Disposition: form-data; name=\"file\"; filename=\"audio.wav\"",
+            "Content-Type: audio/wav",
+            "",
+            "RIFF",
+        ];
+        assert!(form.starts_with(&head.join("\r\n")), "{form:.400}");
+        assert!(form.ends_with("\r\n------deriskSkydiveVoiceBoundary--\r\n"));
         assert!(buf.windows(4).any(|w| w == b"WAVE"));
 
         let resp = json!({"text": "open settings"}).to_string();
@@ -125,9 +141,12 @@ fn local_whisper_client_posts_wav_and_emits_voice_user_prompt() {
         model: "whisper-base.en".into(),
         api_key: None,
     });
-    let samples = vec![8_000i16; FRAME_SAMPLES * 2];
+    let sound: Vec<u8> = [8_000i16; FRAME_SAMPLES * 4]
+        .iter()
+        .flat_map(|sample| sample.to_le_bytes())
+        .collect();
     let (tx, rx) = mpsc::channel();
-    emit_transcript(&samples, &client, &tx).unwrap();
+    Microphone::pump(sound.as_slice(), VadConfig::default(), &client, &tx).unwrap();
     server.join().unwrap();
 
     assert_eq!(

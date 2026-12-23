@@ -259,7 +259,7 @@ pub struct Session {
     /// Agents waiting for the accessibility tree.
     trees: HashMap<u64, (mpsc::Sender<String>, TreeQuery)>,
     /// Agents waiting for a screenshot, and whether they want it inline.
-    shots: HashMap<u64, (mpsc::Sender<String>, bool)>,
+    shots: HashMap<u64, skydive::Shot>,
     /// Captures the person asked for with Print, and the pictures being
     /// saved from them: where each landed and what was blacked out, or why
     /// not.
@@ -1093,8 +1093,8 @@ impl Session {
                 action,
                 value,
             } => {
-                if !self.skydive_allows_input() {
-                    return respond(Err("synthetic input is disabled in guide mode".to_owned()));
+                if let Err(e) = self.skydive_allows_input(conn) {
+                    return respond(Err(e));
                 }
                 self.commands.push(Command::Act {
                     element,
@@ -1105,14 +1105,14 @@ impl Session {
             }
             LiveRequest::Screenshot {
                 inline,
+                fit,
                 exclude_overlay,
             } => {
-                let request = self.skydive_capture(exclude_overlay);
-                self.shots.insert(request, (reply, inline));
+                self.skydive_shot(skydive::Shot { reply, inline, fit }, exclude_overlay);
             }
             LiveRequest::Input { events } => {
-                if !self.skydive_allows_input() {
-                    return respond(Err("synthetic input is disabled in guide mode".to_owned()));
+                if let Err(e) = self.skydive_allows_input(conn) {
+                    return respond(Err(e));
                 }
                 match computer::inputs(&events) {
                     Ok(inputs) => {
@@ -1124,12 +1124,12 @@ impl Session {
                 }
             }
             other @ (LiveRequest::SkydiveStart { .. }
+            | LiveRequest::SkydiveSubscribe
+            | LiveRequest::SkydiveStatus { .. }
             | LiveRequest::SkydiveStop
             | LiveRequest::OverlaySet { .. }
             | LiveRequest::OverlayClear) => {
-                if let Some(value) = self.handle_skydive_live(other) {
-                    respond(Ok(value));
-                }
+                respond(self.handle_skydive_live(conn, events, other));
             }
             LiveRequest::Choose { title, options } => {
                 if options.is_empty() {
@@ -1179,7 +1179,7 @@ impl Session {
         self.shell.menus.disown(conn);
         self.shell.widgets.disown(conn);
         self.shell.palette_sources.disown(conn);
-        self.listeners.remove(&conn);
+        self.skydive_disconnected(conn);
     }
 
     /// Applies actions from any source and carries out their effects.
@@ -1743,7 +1743,7 @@ impl compositor::Shell for Session {
     }
 
     fn set_output(&mut self, size: (i32, i32)) {
-        self.output = size;
+        self.skydive_output(size);
         self.apply_output();
     }
 
@@ -2432,7 +2432,7 @@ impl compositor::Shell for Session {
             });
             return;
         }
-        let Some((reply, inline)) = self.shots.remove(&request) else {
+        let Some(shot) = self.shots.remove(&request) else {
             return;
         };
         // Encoding takes a while; keep it off the compositor thread.
@@ -2453,8 +2453,8 @@ impl compositor::Shell for Session {
                         "unread": r.unread,
                     })),
                 });
-                if inline {
-                    result["png_base64"] = json!(computer::base64(&png));
+                if shot.inline {
+                    result["png_base64"] = json!(computer::base64(&shot.fitted(&capture, png)?));
                 }
                 Ok(result)
             });
@@ -2462,7 +2462,7 @@ impl compositor::Shell for Session {
                 Ok(result) => json!({"ok": true, "result": result}),
                 Err(error) => json!({"ok": false, "error": error}),
             };
-            let _ = reply.send(line.to_string());
+            let _ = shot.reply.send(line.to_string());
         });
     }
 
@@ -2638,10 +2638,9 @@ pub fn run(options: Options) -> Result {
     chrome_bar::Layer::attach(&remote);
     let answers = remote.clone();
     remote.run(move |session: &mut Session| session.attach_overlays(&answers));
-    skydive::Layer::attach(&remote);
-    if let Some(path) = agent_socket(options.socket, remote.clone())? {
-        info!("agent protocol on {}", path.display());
-    }
+    let socket = agent_socket(options.socket, remote.clone())?;
+    info!("agent protocol on {socket:?}");
+    skydive::Layer::attach(&remote, socket);
     // Ask derisk's language model runs its tools as an agent connection of
     // its own.
     {

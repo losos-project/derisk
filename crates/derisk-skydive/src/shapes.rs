@@ -120,8 +120,19 @@ pub(crate) fn render_text_card(
         .into_any_element()
 }
 
-pub(crate) fn label_chip(text: &str, color: Rgba) -> Div {
+/// A label over a frame `height` tall whose top is at `y`, or under one that
+/// has no room above it, so that it hides nothing of what it names.
+pub(crate) fn label_beside(text: &str, color: Rgba, y: f32, height: f32) -> Div {
+    let top = if y < 28.0 { height + 2.0 } else { -26.0 };
+    label_chip(text, color)
+        .absolute()
+        .left(px(-2.0))
+        .top(px(top))
+}
+
+fn label_chip(text: &str, color: Rgba) -> Div {
     div()
+        .whitespace_nowrap()
         .px(px(6.0))
         .py(px(2.0))
         .rounded(px(4.0))

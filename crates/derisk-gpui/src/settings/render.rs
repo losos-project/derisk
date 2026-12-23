@@ -38,6 +38,8 @@ impl Render for SettingsWindow {
                     .flex_1()
                     .min_h_0()
                     .min_w_0()
+                    .flex()
+                    .flex_col()
                     .child(Page::new().show(phone, content)),
             );
         Frame::root(cx)

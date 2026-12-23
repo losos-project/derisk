@@ -1,7 +1,7 @@
 //! Strictly local inference endpoint resolution: prefers a configured
 //! LosOS Box on the local network and falls back to on-device localhost.
 
-use std::time::Duration;
+use crate::skydive::local::LocalHttp;
 
 /// Where local vision-language inference is served.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -34,7 +34,8 @@ pub struct EndpointConfig {
     pub local_url: String,
     /// Secondary on-device fallback (default: `http://127.0.0.1:8080/v1`).
     pub fallback_local_url: String,
-    /// Vision-language model name.
+    /// Vision-language model name. It has to place things on a scale of 0 to
+    /// 1000 across the screen, as Qwen3-VL does.
     pub model: String,
     /// Optional local server API key.
     pub api_key: Option<String>,
@@ -46,7 +47,7 @@ impl Default for EndpointConfig {
             box_url: None,
             local_url: "http://127.0.0.1:11434/v1".into(),
             fallback_local_url: "http://127.0.0.1:8080/v1".into(),
-            model: "qwen2.5vl:7b".into(),
+            model: "qwen3-vl:4b-instruct".into(),
             api_key: None,
         }
     }
@@ -99,55 +100,10 @@ pub fn normalize_v1_url(raw: &str) -> String {
     }
 }
 
-/// Returns `true` only when `url` targets loopback, a private LAN/tailnet IP,
-/// or a local mDNS/LAN hostname (never a public cloud API).
-#[must_use]
-pub fn is_local_or_private_url(url: &str) -> bool {
-    let Some(rest) = url
-        .strip_prefix("http://")
-        .or_else(|| url.strip_prefix("https://"))
-    else {
-        return false;
-    };
-    let authority = rest.split('/').next().unwrap_or("");
-    let host = if authority.starts_with('[') {
-        authority
-            .trim_start_matches('[')
-            .split(']')
-            .next()
-            .unwrap_or("")
-    } else {
-        authority.split(':').next().unwrap_or("")
-    }
-    .to_ascii_lowercase();
-
-    if host.is_empty() {
-        return false;
-    }
-    if matches!(host.as_str(), "localhost" | "127.0.0.1" | "::1")
-        || host.ends_with(".local")
-        || host.ends_with(".lan")
-        || host.ends_with(".box")
-        || host.ends_with(".internal")
-    {
-        return true;
-    }
-    let parts: Vec<u8> = host.split('.').filter_map(|p| p.parse().ok()).collect();
-    parts.len() == 4
-        && matches!(
-            (parts[0], parts[1]),
-            (127, _) | (10, _) | (192, 168) | (172, 16..=31) | (100, 64..=127)
-        )
-}
-
 /// Probes whether an OpenAI-compatible local endpoint answers `GET /models`.
 #[must_use]
 pub fn http_probe(base_url: &str) -> bool {
-    let agent = ureq::Agent::config_builder()
-        .timeout_global(Some(Duration::from_millis(800)))
-        .build()
-        .new_agent();
-    agent.get(&format!("{base_url}/models")).call().is_ok()
+    LocalHttp::answers(&format!("{base_url}/models"))
 }
 
 /// Resolves the active local endpoint using `probe`, preferring a reachable
@@ -158,7 +114,7 @@ where
 {
     if let Some(raw_box) = &config.box_url {
         let url = normalize_v1_url(raw_box);
-        if !is_local_or_private_url(&url) {
+        if !LocalHttp::reaches(&url) {
             return Err(format!("refusing non-local LosOS Box endpoint: {url}"));
         }
         if probe(&url) {
@@ -171,14 +127,14 @@ where
         }
     }
     let primary = normalize_v1_url(&config.local_url);
-    if !is_local_or_private_url(&primary) {
+    if !LocalHttp::reaches(&primary) {
         return Err(format!("refusing non-local inference endpoint: {primary}"));
     }
     let chosen = if probe(&primary) {
         primary
     } else {
         let fallback = normalize_v1_url(&config.fallback_local_url);
-        if is_local_or_private_url(&fallback) && probe(&fallback) {
+        if LocalHttp::reaches(&fallback) && probe(&fallback) {
             fallback
         } else {
             primary
