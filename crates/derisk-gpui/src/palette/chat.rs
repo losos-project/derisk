@@ -27,6 +27,7 @@ impl PaletteView {
         // It takes the search's place.
         let shown = self.motion.appear("chat", 0.0, f(14), ease::SMOOTH);
         let body = div()
+            .min_h_0()
             .flex()
             .flex_col()
             .gap(px(3.0))
@@ -38,7 +39,7 @@ impl PaletteView {
             return body.child(div().text_color(look.dim()).reads("hint", hint));
         }
         let mut turns = ScrollArea::down("turns")
-            .up_to(9.0 * 40.0)
+            .hug()
             .track(&self.list)
             .named(Role::Log, "Conversation")
             .w_full()
@@ -46,7 +47,7 @@ impl PaletteView {
         for turn in &chat.turns {
             turns = turns.child(self.turn(turn, chat.running, look, cx));
         }
-        body.child(turns)
+        body.child(Self::at_most(9.0 * 40.0, turns))
     }
 
     /// The line over the turns: who answers, and what can be done.
@@ -59,6 +60,7 @@ impl PaletteView {
         let stop = running.then(|| press("Stop", Press::Stop, cx));
         let clear = (!chat.turns.is_empty()).then(|| press("New", Press::Clear, cx));
         div()
+            .flex_none()
             .h(px(Self::LINE))
             .flex()
             .items_center()

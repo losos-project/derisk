@@ -37,10 +37,12 @@ impl Session {
             Body::Search(rows, self.ui.palette.selected())
         };
         let prompt = &self.ui.palette;
+        let screen = to_rect(self.shell.output());
         Palette {
             revision: prompt.revision(),
             query: prompt.query().to_owned(),
-            width: (to_rect(self.shell.output()).width() - 32.0).clamp(240.0, 680.0),
+            width: (screen.width() - 32.0).clamp(240.0, 680.0),
+            height: screen.bottom() - self.palette_top(screen) - 16.0,
             pace: self.pace(),
             body,
             message: prompt.message().map(str::to_owned),
