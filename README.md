@@ -632,8 +632,9 @@ screen and the session. `--dry-run --force` walks the pages without saving.
 backend's, started from the command after `--`, which speaks JSON lines
 (`crates/derisk-install/src/install.rs`): it says hello with the system's name and source, lists
 disks, installs one with its steps and output, and reboots. LosOS's backend
-is `losos-installer serve`. The installer names the disk and asks once more,
-with the only red button, before anything is erased.
+is `losos-installer serve`. Where the backend says it can, the Disk page takes
+several disks for one system. The installer names every disk picked and asks
+once more, with the only red button, before anything is erased.
 
 Both share the Network page: wired ports and Wi-Fi through NetworkManager,
 spoken to with `nmcli` (`crates/derisk-install/src/network.rs`). The setup
