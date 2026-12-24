@@ -20,6 +20,8 @@ impl Page {
     const ROUND: f32 = 190.0;
     /// The room under a page, where some looks count the pages.
     const FOOT: f32 = 64.0;
+    /// A window lower than this has no room for more than the words.
+    const SHORT: f32 = 560.0;
 
     /// The whole screen: the picture on `stage`, and the page with `body`.
     pub fn element(
@@ -39,13 +41,16 @@ impl Page {
             .line_height(relative(1.45))
             .children(picture);
         let sentence = self.sentence.take().filter(|_| stage.look().has_paper());
-        self.credit = stage.look().credit().filter(|_| self.hero);
+        self.credit = stage
+            .look()
+            .credit()
+            .filter(|_| self.hero && !Self::short(room));
         let arrived = stage.arrived();
         let words = room.words();
         let Some(sentence) = sentence else {
             let page = self.column(body, room, cx);
             return screen.child(
-                Self::at(words.x, words.w)
+                Self::at(room, true, words.x, words.w)
                     .opacity(arrived)
                     .top(px((1.0 - arrived) * 24.0))
                     .child(page),
@@ -56,35 +61,49 @@ impl Page {
             .flex_col()
             .max_h_full()
             .bg(Painter::colour(Brand::Ink.colour()))
-            .p(px(if room.is_narrow() { 20.0 } else { 38.0 }))
+            .p(px(match room.is_narrow() || Self::short(room) {
+                true => 20.0,
+                false => 38.0,
+            }))
             .child(self.column(body, room, cx).opacity(arrived));
         if room.is_narrow() {
-            return screen.child(Self::at(words.x, words.w).child(paper));
+            return screen.child(Self::at(room, false, words.x, words.w).child(paper));
         }
         let sheet = room.stage();
         let wide = (sheet.w - room.gutter()).min(660.0);
         screen
             .child(
-                Self::at(words.x, words.w).child(
+                Self::at(room, false, words.x, words.w).child(
                     div()
-                        .text_size(px((room.w * 0.031).clamp(26.0, 52.0)))
+                        .text_size(px((room.w * 0.031).min(room.h * 0.07).clamp(18.0, 52.0)))
                         .line_height(relative(1.24))
                         .font_weight(FontWeight::SEMIBOLD)
                         .child(sentence.element()),
                 ),
             )
-            .child(Self::at(room.w - room.gutter() - wide, wide).child(paper))
+            .child(Self::at(room, false, room.w - room.gutter() - wide, wide).child(paper))
     }
 
-    /// A column as tall as the window, what is in it in its middle.
-    fn at(x: f32, w: f32) -> Div {
+    fn short(room: Room) -> bool {
+        room.h < Self::SHORT
+    }
+
+    /// A column as tall as the window, what is in it in its middle, clear of
+    /// the `dots` that count the pages where a look has them.
+    fn at(room: Room, dots: bool, x: f32, w: f32) -> Div {
+        let (top, foot) = if Self::short(room) {
+            let foot = (room.gutter() * 0.8 + 14.0).max(54.0);
+            (16.0, if dots { foot } else { 16.0 })
+        } else {
+            (36.0, Self::FOOT)
+        };
         div()
             .absolute()
             .left(px(x))
             .w(px(w))
             .h_full()
-            .pt(px(36.0))
-            .pb(px(Self::FOOT))
+            .pt(px(top))
+            .pb(px(foot))
             .flex()
             .flex_col()
             .justify_center()
@@ -93,8 +112,13 @@ impl Page {
     /// The title, the body and the buttons under each other.
     fn column(self, body: impl IntoElement, room: Room, cx: &App) -> Div {
         let t = Tokens::get(cx);
-        let large = if self.hero { 0.054 } else { 0.036 };
+        let large = if self.hero && !Self::short(room) {
+            0.054
+        } else {
+            0.036
+        };
         let title = (room.w * large).clamp(30.0, Along::mix(60.0, 108.0, f32::from(self.hero)));
+        let title = title.min((room.h * 0.1).max(24.0));
         let buttons = div()
             .flex()
             .flex_none()

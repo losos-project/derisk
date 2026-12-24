@@ -56,9 +56,16 @@ impl Row {
             })
             .when(!selected, |row| row.hover(move |row| row.bg(hover)))
             .when(tickable, |row| row.child(Self::tick(t, selected)))
-            .child(div().flex_1().child(self.title.clone()))
             .child(
                 div()
+                    .flex_1()
+                    .min_w_0()
+                    .line_clamp(2)
+                    .child(self.title.clone()),
+            )
+            .child(
+                div()
+                    .flex_none()
                     .text_size(px(13.0))
                     .when(!selected, |detail| detail.text_color(t.muted_foreground))
                     .child(self.detail.clone()),
