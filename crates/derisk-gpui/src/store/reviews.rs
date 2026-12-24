@@ -69,7 +69,10 @@ impl Store {
             )
             .child(stars(average))
             .child(Frame::note(cx, count));
-        let mut bars = div().flex().flex_col().gap(px(4.0));
+        // Every count as wide as the longest, so the bars start and end alike.
+        let most = ratings.stars.iter().max().copied().unwrap_or_default();
+        let count: f32 = most.to_string().chars().map(|_| 8.0).sum();
+        let mut bars = div().flex_1().min_w_0().flex().flex_col().gap(px(4.0));
         for n in (1..=5).rev() {
             let votes = ratings.stars[n - 1];
             // In thousandths, which a 16-bit number holds.
@@ -80,9 +83,19 @@ impl Store {
                     .flex()
                     .items_center()
                     .gap(px(8.0))
-                    .child(div().w(px(30.0)).child(format!("{n} ★")))
-                    .child(div().w(px(160.0)).child(Frame::meter(cx, share)))
-                    .child(Frame::note(cx, votes.to_string())),
+                    .child(div().w(px(30.0)).flex_none().child(format!("{n} ★")))
+                    .child(
+                        div()
+                            .flex_1()
+                            .min_w_0()
+                            .max_w(px(160.0))
+                            .child(Frame::meter(cx, share)),
+                    )
+                    .child(
+                        Frame::note(cx, votes.to_string())
+                            .flex_none()
+                            .min_w(px(count)),
+                    ),
             );
         }
         div().flex().gap(px(16.0)).child(summary).child(bars)
@@ -107,6 +120,7 @@ impl Store {
             .child(stars(f32::from(review.stars)))
             .children((!review.summary.is_empty()).then(|| {
                 div()
+                    .min_w_0()
                     .font_weight(FontWeight::SEMIBOLD)
                     .child(review.summary.clone())
             }));

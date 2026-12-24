@@ -37,10 +37,10 @@ impl Store {
         if self.model.confirm.as_deref() == Some(app.id()) {
             let (remove, cancel) = (id.clone(), id.clone());
             return row
-                .child(format!(
+                .child(div().min_w_0().child(format!(
                     "Remove {}? Its data stays until you remove that too.",
                     app.component.name
-                ))
+                )))
                 .child(
                     button("Remove".into(), "confirm")
                         .variant(ButtonVariant::Destructive)

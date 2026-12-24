@@ -9,12 +9,14 @@ use crate::frame::{Frame, Page};
 
 impl Store {
     /// A page: its title and what it holds, with the search field and Back
-    /// at the right as every page has them, over `body`.
+    /// at the right as every page has them, over what is `above` the list and
+    /// `body`, which scrolls by itself.
     pub(super) fn shell(
         &self,
         phone: bool,
         title: &str,
         description: &str,
+        above: Option<AnyElement>,
         body: AnyElement,
         cx: &mut Context<Self>,
     ) -> AnyElement {
@@ -35,11 +37,18 @@ impl Store {
             vec![search, back],
         );
         // The list's own bar is beside the page, so the page reaches there.
+        let list = div()
+            .flex_1()
+            .flex()
+            .flex_col()
+            .gap(px(8.0))
+            .children(above)
+            .child(Frame::list(body).min_h(px(Self::LIST)));
         let content = ScrollArea::down("store-page")
             .gap(px(12.0))
             .pr(px(Frame::BESIDE))
             .child(header)
-            .child(Frame::list(body).min_h(px(Self::LIST)));
+            .child(list);
         let content = div()
             .flex_1()
             .min_h_0()
@@ -71,11 +80,8 @@ impl Store {
         } else {
             status.push(
                 match &model.status {
-                    Some(Ok(message)) => div().truncate().child(message.clone()),
-                    Some(Err(error)) => div()
-                        .truncate()
-                        .text_color(t.destructive)
-                        .child(error.clone()),
+                    Some(Ok(message)) => div().child(message.clone()),
+                    Some(Err(error)) => div().text_color(t.destructive).child(error.clone()),
                     None => Frame::note(
                         cx,
                         match model.machine() {
@@ -84,6 +90,9 @@ impl Store {
                         },
                     ),
                 }
+                // One line, which the bar scrolls: a reason is read nowhere else.
+                .flex_none()
+                .whitespace_nowrap()
                 .into_any_element(),
             );
         }

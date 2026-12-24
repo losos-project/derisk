@@ -73,6 +73,6 @@ impl Store {
             );
         }
         let body = page.child(card).into_any_element();
-        self.shell(phone, &title, &count, body, cx)
+        self.shell(phone, &title, &count, None, body, cx)
     }
 }

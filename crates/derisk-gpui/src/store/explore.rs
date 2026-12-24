@@ -30,7 +30,7 @@ impl Store {
             Some(catalog) => self.front(&catalog, phone, window, cx),
             None => self.pending(cx),
         };
-        self.shell(phone, "Explore", &description, body, cx)
+        self.shell(phone, "Explore", &description, None, body, cx)
     }
 
     fn front(
