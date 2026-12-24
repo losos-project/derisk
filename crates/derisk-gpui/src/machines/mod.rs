@@ -4,6 +4,7 @@
 //! from `derisk-machines`; this draws them in the shared frame.
 
 mod apps;
+mod confirm;
 mod form;
 mod page;
 mod phase;

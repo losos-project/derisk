@@ -76,6 +76,7 @@ impl Machines {
                     "Name",
                     div()
                         .w(px(220.0))
+                        .max_w_full()
                         .child(Input::new(&self.name))
                         .into_any_element(),
                 ),
@@ -124,6 +125,7 @@ impl Machines {
             .child(
                 div()
                     .flex_1()
+                    .min_w_0()
                     .text_color(t.destructive)
                     .children(problem.map(Into::<gpui::SharedString>::into)),
             )
