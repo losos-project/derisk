@@ -65,15 +65,14 @@ impl SettingsWindow {
                 .child("Found");
             for name in &status.boxes {
                 let pick = name.clone();
-                row = row.child(
-                    Button::new(name.clone())
-                        .id(format!("box-{name}"))
-                        .variant(ButtonVariant::Outline)
-                        .size(ButtonSize::Sm)
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            this.type_into(Field::BoxName, pick.clone(), cx);
-                        })),
-                );
+                let button = Button::new(name.clone())
+                    .id(format!("box-{name}"))
+                    .variant(ButtonVariant::Outline)
+                    .size(ButtonSize::Sm)
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.type_into(Field::BoxName, pick.clone(), cx);
+                    }));
+                row = row.child(button);
             }
             parts.push(row.into_any_element());
         }
