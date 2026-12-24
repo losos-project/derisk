@@ -30,10 +30,8 @@ pub struct LocalEndpoint {
 pub struct EndpointConfig {
     /// Optional LosOS Box base URL (e.g. `http://losos-box.local:11434/v1`).
     pub box_url: Option<String>,
-    /// Primary on-device base URL (default: `http://127.0.0.1:11434/v1`).
+    /// The on-device base URL (default: `http://127.0.0.1:11434/v1`).
     pub local_url: String,
-    /// Secondary on-device fallback (default: `http://127.0.0.1:8080/v1`).
-    pub fallback_local_url: String,
     /// Vision-language model name. It has to place things on a scale of 0 to
     /// 1000 across the screen, as Qwen3-VL does.
     pub model: String,
@@ -46,7 +44,6 @@ impl Default for EndpointConfig {
         Self {
             box_url: None,
             local_url: "http://127.0.0.1:11434/v1".into(),
-            fallback_local_url: "http://127.0.0.1:8080/v1".into(),
             model: "qwen3-vl:4b-instruct".into(),
             api_key: None,
         }
@@ -107,7 +104,8 @@ pub fn http_probe(base_url: &str) -> bool {
 }
 
 /// Resolves the active local endpoint using `probe`, preferring a reachable
-/// LosOS Box and falling back strictly to on-device loopback.
+/// LosOS Box to the server set up on this computer. No other address is
+/// tried: any program may listen on a port nobody named.
 pub fn resolve_endpoint<F>(config: &EndpointConfig, mut probe: F) -> Result<LocalEndpoint, String>
 where
     F: FnMut(&str) -> bool,
@@ -126,23 +124,13 @@ where
             });
         }
     }
-    let primary = normalize_v1_url(&config.local_url);
-    if !LocalHttp::reaches(&primary) {
-        return Err(format!("refusing non-local inference endpoint: {primary}"));
+    let base_url = normalize_v1_url(&config.local_url);
+    if !LocalHttp::reaches(&base_url) {
+        return Err(format!("refusing non-local inference endpoint: {base_url}"));
     }
-    let chosen = if probe(&primary) {
-        primary
-    } else {
-        let fallback = normalize_v1_url(&config.fallback_local_url);
-        if LocalHttp::reaches(&fallback) && probe(&fallback) {
-            fallback
-        } else {
-            primary
-        }
-    };
     Ok(LocalEndpoint {
         source: InferenceSource::OnDevice,
-        base_url: chosen,
+        base_url,
         model: config.model.clone(),
         api_key: config.api_key.clone(),
     })

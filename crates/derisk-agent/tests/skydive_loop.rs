@@ -23,7 +23,8 @@ fn endpoint_prefers_losos_box_and_falls_back_to_on_device_never_cloud() {
     assert_eq!(ep.source, InferenceSource::LososBox);
     assert_eq!(ep.base_url, "http://losos-box.local:11434/v1");
 
-    let fallback = resolve_endpoint(&cfg, |url| url.contains("127.0.0.1:11434")).unwrap();
+    // Also when only something on another port of this computer answers.
+    let fallback = resolve_endpoint(&cfg, |url| url.contains("127.0.0.1:8080")).unwrap();
     assert_eq!(fallback.source, InferenceSource::OnDevice);
     assert_eq!(fallback.base_url, "http://127.0.0.1:11434/v1");
 
