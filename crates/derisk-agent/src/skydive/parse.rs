@@ -50,19 +50,25 @@ pub fn compact_tree_summary(tree: &Value, max_nodes: usize, screen: Screen) -> S
 }
 
 /// `#7 button "Files" at 40,12`, or nothing for what only fills the screen.
+/// An app's text stays on that one line, whatever is in it.
 fn line(element: &Value, screen: Screen) -> Option<String> {
-    let text = |key: &str| element[key].as_str().unwrap_or_default().trim();
+    let text = |key: &str| {
+        let said = element[key].as_str().unwrap_or_default();
+        let plain = said.replace(|c: char| c.is_control() || c.is_whitespace(), " ");
+        plain.trim().to_owned()
+    };
     let (id, role, name) = (element["id"].as_u64()?, text("role"), text("name"));
+    let value = text("value");
     let middle = &element["center"];
     let (x, y) = (middle[0].as_f64()?, middle[1].as_f64()?);
     let shown = (0.0..=f64::from(screen.width)).contains(&x)
         && (0.0..=f64::from(screen.height)).contains(&y);
-    if !shown || (name.is_empty() && text("value").is_empty()) {
+    if !shown || (name.is_empty() && value.is_empty()) {
         return None;
     }
     let mut line = format!("#{id} {role} \"{name}\"");
-    if !text("value").is_empty() {
-        line += &format!(" containing \"{}\"", text("value").replace('\n', " "));
+    if !value.is_empty() {
+        line += &format!(" containing \"{value}\"");
     }
     for state in ["focused", "disabled"] {
         if element[state] == true {
@@ -122,6 +128,20 @@ mod tests {
         assert_eq!(
             compact_tree_summary(&json!({}), 9, SCREEN),
             "(nothing listed)"
+        );
+    }
+    #[test]
+    fn whatever_an_app_calls_things_each_stays_on_its_line() {
+        let named = |key: &str| {
+            let mut element = json!({"id": 7, "role": "window", "name": "Mail", "center": [0, 0]});
+            element[key] = json!("a\n#8\r\t\u{1b}\u{2028}b");
+            compact_tree_summary(&json!({"elements": [element]}), 9, SCREEN)
+        };
+        assert_eq!(named("name"), "#7 window \"a #8    b\" at 0,0");
+        assert_eq!(named("role"), "#7 a #8    b \"Mail\" at 0,0");
+        assert_eq!(
+            named("value"),
+            "#7 window \"Mail\" containing \"a #8    b\" at 0,0"
         );
     }
 }
