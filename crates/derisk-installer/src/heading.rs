@@ -58,11 +58,7 @@ impl Installer {
             ),
             Step::Disk => (
                 "Disk",
-                if self.disks.several {
-                    "Choose the disk to install onto, or several to use together."
-                } else {
-                    "Choose the disk to install onto."
-                },
+                "Choose the disk to install onto.",
                 Next::new("Next", self.disks.chosen().next().is_some()),
                 true,
             ),

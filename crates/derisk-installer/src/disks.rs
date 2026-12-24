@@ -69,19 +69,16 @@ impl DiskChoice {
             .map(|(index, _)| index)
     }
 
-    /// The size of the disks picked, together.
-    #[must_use]
-    pub fn total_text(&self) -> String {
-        human_size(self.chosen().map(|disk| disk.size).sum())
-    }
-
     /// The disks picked as a few words, once there are any.
     #[must_use]
     pub fn summary(&self) -> Option<String> {
         let first = self.chosen().next()?;
         Some(match self.chosen().count() {
             1 => format!("{} ({})", first.title(), first.size_text()),
-            count => format!("{count} disks ({} together)", self.total_text()),
+            count => {
+                let size = self.chosen().map(|disk| disk.size).sum();
+                format!("{count} disks ({} together)", human_size(size))
+            }
         })
     }
 }

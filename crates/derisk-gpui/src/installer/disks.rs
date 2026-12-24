@@ -49,13 +49,12 @@ impl InstallerView {
                 })
                 .element(cx),
         );
-        if choice.chosen().count() > 1 {
+        // Here before any is ticked: put in later, it would move the rows
+        // from under the pointer.
+        if several {
             page = page.child(notice(
                 &t,
-                format!(
-                    "{} together, as one system. It needs all of them to start, and if one of them fails, everyone's files are lost.",
-                    choice.total_text()
-                )));
+                "Tick several to use them as one system. It needs all of them to start, and if one fails, everyone's files are lost."));
         }
         filled(page)
     }
