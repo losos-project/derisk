@@ -1,7 +1,9 @@
 //! What the login screen shows, and the keys it answers.
 
 use derisk_login::greetd::Phase;
-use gpui::{Context, Div, IntoElement, ParentElement, Render, Styled, Subscription, Window, div};
+use gpui::{
+    AnyElement, Context, IntoElement, ParentElement, Render, Styled, Subscription, Window, div,
+};
 use mcsapi_components_gpui::Input;
 
 use super::{Greeter, stage::Stage};
@@ -53,17 +55,15 @@ impl Greeter {
             .position(|u| u.name == name && u.session.is_some())
     }
 
-    /// The column under the clock.
-    fn column(&self, cx: &mut Context<Self>) -> Div {
-        let mut column = div().w_full().flex().flex_col().items_center();
-        if self.shown.stage() == Stage::User {
-            if self.offers_people() {
-                column = column.child(self.people(cx));
-            }
+    /// What is under the clock, from top to bottom.
+    fn column(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let above = if self.shown.stage() == Stage::User {
+            self.offers_people().then(|| self.people(cx))
         } else {
-            column = column.child(LoginLook::who(self.login.username.clone()));
-        }
+            Some(LoginLook::who(self.login.username.clone()).into_any_element())
+        };
         let field = div()
+            .flex_none()
             .relative()
             .w_full()
             .child(
@@ -76,9 +76,9 @@ impl Greeter {
             Some(notice) => (notice.text.clone(), notice.error),
             None => (self.login.status().to_owned(), false),
         };
-        column
-            .child(field)
-            .child(LoginLook::status(cx, text, error))
+        let status = LoginLook::status(cx, text, error);
+        let under = [field.into_any_element(), status.into_any_element()];
+        above.into_iter().chain(under).collect()
     }
 }
 
