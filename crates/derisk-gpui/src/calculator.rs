@@ -247,7 +247,7 @@ impl Render for Calculator {
             )
             .child(entries);
 
-        // In a window shorter than the keypad the page scrolls.
+        // Scrolls in a short window, by how much taller its direct child is.
         let page = ScrollArea::down("calculator").gap(px(14.0));
         let calculator = div()
             .flex()
@@ -262,11 +262,11 @@ impl Render for Calculator {
                 .child(calculator.flex_1())
                 .child(history.h(px(168.0)).flex_none())
         } else {
-            page.flex_row()
-                .px(px(32.0))
-                .py(px(28.0))
-                .child(calculator.flex_1().max_w(px(560.0)))
-                .child(history.w(px(260.0)).flex_none())
+            let row = div().flex().flex_1().gap(px(14.0));
+            page.px(px(32.0)).py(px(28.0)).child(
+                row.child(calculator.flex_1().max_w(px(560.0)))
+                    .child(history.w(px(260.0)).flex_none()),
+            )
         };
         div()
             .size_full()
