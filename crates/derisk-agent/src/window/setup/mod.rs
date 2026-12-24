@@ -35,6 +35,7 @@ impl Agent {
         self.setup = Some(SetupState { form, fields });
         self.page = Page::Setup;
         self.view = CenterView::Chat;
+        self.pane = super::Pane::Center;
         cx.notify();
     }
 
