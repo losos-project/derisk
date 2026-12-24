@@ -146,6 +146,12 @@ pub fn parse_pid_rss(text: &str) -> u64 {
     kib_field(text, "VmRSS").unwrap_or(0)
 }
 
+/// Parses the real user ID (the first of `Uid`) from `/proc/<pid>/status`.
+pub fn parse_pid_uid(text: &str) -> Option<u32> {
+    let ids = text.lines().find_map(|line| line.strip_prefix("Uid:"))?;
+    ids.split_whitespace().next()?.parse().ok()
+}
+
 /// Formats seconds as `3d 4h 05m` or `4h 05m` or `5m`.
 pub fn format_duration(seconds: f64) -> String {
     let minutes = (seconds / 60.0) as u64;

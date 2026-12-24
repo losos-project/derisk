@@ -11,6 +11,8 @@ use super::{Node, Tree, insert};
 /// Clock ticks per second, `USER_HZ` on Linux.
 const HZ: f64 = 100.0;
 const CPUS: usize = 4;
+/// The demo person's user ID.
+const DEMO_UID: u32 = 1000;
 /// Seconds the machine was up when the page loaded.
 const BOOTED: f64 = 3.0 * 3600.0 + 12.0 * 60.0;
 const MEM_TOTAL: u64 = 16 * 1024 * 1024;
@@ -151,7 +153,12 @@ fn pid_stat(p: &Process, t: f64) -> String {
 }
 
 fn pid_status(p: &Process, t: f64) -> String {
-    let mut out = format!("Name:\t{}\nThreads:\t{}\n", p.name, p.threads);
+    // The session's processes come after the system's.
+    let uid = if p.pid < 1024 { 0 } else { DEMO_UID };
+    let mut out = format!(
+        "Name:\t{}\nUid:\t{uid}\t{uid}\t{uid}\t{uid}\nThreads:\t{}\n",
+        p.name, p.threads
+    );
     if p.rss > 0 {
         let breathing = (p.rss as f64 * 0.03 * (t / (p.period * 3.0)).sin()) as i64;
         out += &format!("VmRSS:\t{} kB\n", p.rss.saturating_add_signed(breathing));
@@ -164,6 +171,11 @@ pub(crate) fn seed(tree: &mut Tree) {
     insert(tree, "/proc/stat", text(stat));
     insert(tree, "/proc/meminfo", text(meminfo));
     insert(tree, "/proc/loadavg", text(loadavg));
+    insert(
+        tree,
+        "/proc/self/status",
+        Node::generated(|_| format!("Uid:\t{DEMO_UID}\n").into_bytes()),
+    );
     insert(
         tree,
         "/proc/uptime",
