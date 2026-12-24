@@ -80,3 +80,32 @@ fn settings_reach_the_agent_and_a_dragged_pill_stays_where_it_is() {
     assert_eq!(kept.skydive.instructions, "Use Danube");
     std::fs::remove_file(&path).expect("it was there");
 }
+
+/// How often the compositor was told to stop Skydive.
+fn stops(session: &mut Session) -> usize {
+    let stop = |c: &&Command| matches!(c, Command::StopSkydive(_));
+    session.take_commands().iter().filter(stop).count()
+}
+
+#[test]
+fn locking_the_screen_ends_it_and_its_microphone() {
+    let locks: [fn(&mut Session); 2] = [Session::lock_now, |s| s.session_locked(true)];
+    for lock in locks {
+        let mut session = skydiving();
+        let agent = Agent::new(1);
+        agent.subscribe(&mut session);
+        session.skydive_action(SkydiveAction::ToggleMic);
+        lock(&mut session);
+        assert_eq!(stops(&mut session), 1);
+        assert_eq!(agent.types(&mut session), Err(Session::STOPPED.to_owned()));
+        session.skydive_stopped(StopReason::Api);
+        assert!(!session.skydive.state.mic_listening);
+
+        session.skydive_started();
+        assert_eq!(stops(&mut session), 1, "the shortcut opens nothing");
+        assert!(!session.skydive.state.active);
+        session.skydive_stopped(StopReason::Api);
+        lock(&mut session);
+        assert_eq!(stops(&mut session), 0, "it was not running");
+    }
+}

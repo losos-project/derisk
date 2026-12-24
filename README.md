@@ -338,7 +338,8 @@ same theme.
   signal) and sets logind's `LockedHint`. While locked every agent request,
   `tree`, `screenshot` and `input` included, gets `"the session is locked"`,
   and the AT-SPI tree is empty and ignores actions, since window titles
-  would show through the lock.
+  would show through the lock. Skydive ends when the screen locks, and its
+  microphone with it, and its shortcut opens nothing until it is unlocked.
 - **Rendering.** On the bare seat the compositor draws with Mesa's llvmpipe on
   the processor, and the graphics card only scans the frame out, so its 3D
   engine stays free for virtual machines and games (mcsapi's compositor

@@ -2444,6 +2444,9 @@ impl compositor::Shell for Session {
     /// told, as for derisk's own lock, and derisk does not lock beneath it.
     fn session_locked(&mut self, locked: bool) {
         self.locked_elsewhere = locked;
+        if locked {
+            self.skydive_locked();
+        }
         self.shell.dimmed = false;
         if !self.lock.is_locked() {
             self.set_locked_hint(locked);
