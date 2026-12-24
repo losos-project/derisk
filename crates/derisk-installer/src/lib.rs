@@ -16,6 +16,7 @@
 #![deny(missing_docs)]
 
 mod backend;
+mod disks;
 mod heading;
 mod installer;
 mod nav;
@@ -26,6 +27,7 @@ mod step;
 mod tests;
 
 pub use backend::Backend;
+pub use disks::DiskChoice;
 pub use heading::{Heading, Next};
 pub use installer::Installer;
 pub use nav::Nav;

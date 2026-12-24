@@ -24,6 +24,13 @@
 //! ← {"method":"reboot"}
 //! ```
 //!
+//! A backend that can put one system on several disks says
+//! `"several_disks":true` in its hello, and an install names the rest of them:
+//!
+//! ```text
+//! ← {"method":"install","disk":"/dev/vda","more":["/dev/vdb"]}
+//! ```
+//!
 //! A backend that can encrypt the installed system's data says
 //! `"encryption":true` in its hello. An install that asks for a PIN at
 //! startup sends it, and hears the recovery key back before it ends:
@@ -54,16 +61,23 @@
 
 use serde::{Deserialize, Serialize};
 
+pub use crate::disk::{Disk, human_size};
+
 /// What the installer asks of the backend.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "method", rename_all = "snake_case")]
 pub enum Request {
     /// List the disks that can be installed onto.
     Disks,
-    /// Erase `disk` and install onto it.
+    /// Erase `disk`, and every one of `more`, and install onto them.
     Install {
         /// The disk's device node, from [`Disk::path`].
         disk: String,
+        /// The other disks' nodes, for one system across them all. Only to
+        /// a backend whose [`Event::Hello`] says `several_disks`, which
+        /// decides what each disk holds.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        more: Vec<String>,
         /// The PIN the installed system asks for at every start, its data
         /// encrypted with it, when the person asked for one. Only to a
         /// backend whose [`Event::Hello`] says `encryption`.
@@ -85,40 +99,6 @@ pub enum Request {
     ReportCancel,
     /// Run an ephemeral try session from the release on the medium.
     TryLive,
-}
-
-/// A disk the backend offers.
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
-pub struct Disk {
-    /// The device node, such as `/dev/nvme0n1`.
-    pub path: String,
-    /// The kernel's name for it, such as `nvme0n1`.
-    pub name: String,
-    /// The model, when the disk reports one.
-    #[serde(default)]
-    pub model: String,
-    /// Bytes.
-    pub size: u64,
-    /// Whether it is removable, such as a USB stick or an SD card.
-    #[serde(default)]
-    pub removable: bool,
-}
-
-impl Disk {
-    /// The size in decimal units, as drives are sold.
-    pub fn size_text(&self) -> String {
-        human_size(self.size)
-    }
-
-    /// How a list names it: the model, or the kernel name when there is
-    /// none.
-    pub fn title(&self) -> &str {
-        if self.model.trim().is_empty() {
-            &self.name
-        } else {
-            self.model.trim()
-        }
-    }
 }
 
 /// What the backend tells the installer.
@@ -150,6 +130,9 @@ pub enum Event {
         /// installing.
         #[serde(default)]
         live: bool,
+        /// Whether one install can take several disks.
+        #[serde(default)]
+        several_disks: bool,
     },
     /// The answer to [`Request::Disks`].
     Disks {
@@ -237,20 +220,4 @@ pub fn request_line(request: &Request) -> String {
     let mut line = serde_json::to_string(request).expect("requests always serialize");
     line.push('\n');
     line
-}
-
-/// Bytes in decimal units: `21.5 GB`.
-pub fn human_size(bytes: u64) -> String {
-    const UNITS: [&str; 5] = ["B", "KB", "MB", "GB", "TB"];
-    let mut value = bytes as f64;
-    let mut unit = 0;
-    while value >= 1000.0 && unit < UNITS.len() - 1 {
-        value /= 1000.0;
-        unit += 1;
-    }
-    if unit == 0 {
-        format!("{bytes} B")
-    } else {
-        format!("{value:.1} {}", UNITS[unit])
-    }
 }

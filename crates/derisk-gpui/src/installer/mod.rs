@@ -5,6 +5,7 @@
 //! [`derisk_installer::Installer`]'s; this draws them and moves the buttons'
 //! presses to it.
 
+mod disks;
 mod log;
 mod pages;
 mod progress;

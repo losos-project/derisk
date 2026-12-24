@@ -34,9 +34,12 @@ impl Story<'_> {
     pub fn sentence(self, worked: f32) -> Sentence {
         let state = self.0;
         let page = state.step.index().unwrap_or(Step::PAGES.len());
-        let disk = state.chosen().map_or("a disk".into(), |disk| {
-            format!("{} ({})", disk.title(), disk.size_text())
-        });
+        let disk = state.disks.summary().unwrap_or_else(|| "a disk".into());
+        let rest = if state.disks.chosen().count() > 1 {
+            "everything else on them"
+        } else {
+            "everything else on it"
+        };
         let mut sentence = Sentence::new(page, worked)
             .say("Fetch ")
             .gap(0, &state.name)
@@ -54,9 +57,6 @@ impl Story<'_> {
                 .gap(3, asked)
                 .say(" at every start");
         }
-        sentence
-            .say(" and erase ")
-            .gap(4, "everything else on it")
-            .say(".")
+        sentence.say(" and erase ").gap(4, rest).say(".")
     }
 }

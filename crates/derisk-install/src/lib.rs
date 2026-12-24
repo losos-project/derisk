@@ -16,6 +16,7 @@
 #![deny(missing_docs)]
 
 pub mod account;
+mod disk;
 pub mod install;
 pub mod locale;
 // NetworkManager is reached by running nmcli, which a browser page (the

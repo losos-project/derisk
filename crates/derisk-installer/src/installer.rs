@@ -3,12 +3,12 @@
 use std::sync::Arc;
 
 use derisk_install::{
-    install::{Disk, Event, Request},
+    install::{Event, Request},
     wifi::Wifi,
 };
 use derisk_report::{Event as ReportEvent, Report};
 
-use crate::{Backend, PinChoice, Progress, Step};
+use crate::{Backend, DiskChoice, PinChoice, Progress, Step};
 
 /// The installer's state: the page, the choices, and what the backend said.
 pub struct Installer {
@@ -30,10 +30,8 @@ pub struct Installer {
     pub backend_lost: bool,
     /// Networks, for the Network page.
     pub wifi: Arc<Wifi>,
-    /// The disks, once the backend listed them.
-    pub disks: Option<Vec<Disk>>,
-    /// The disk picked.
-    pub disk: Option<usize>,
+    /// The Disk page's choice.
+    pub disks: DiskChoice,
     /// Whether the backend can encrypt on this computer.
     pub encryption: bool,
     /// Whether the medium carries an ephemeral try image.
@@ -60,8 +58,7 @@ impl Installer {
             report: Report::default(),
             backend_lost: false,
             wifi,
-            disks: None,
-            disk: None,
+            disks: DiskChoice::default(),
             encryption: false,
             live: false,
             pin: PinChoice::default(),
@@ -89,6 +86,7 @@ impl Installer {
                 report,
                 encryption,
                 live,
+                several_disks,
             } => {
                 self.name = name;
                 self.source = source;
@@ -96,6 +94,7 @@ impl Installer {
                 self.reports_to = report;
                 self.encryption = encryption;
                 self.live = live;
+                self.disks.allow_several(several_disks);
                 if !encryption {
                     self.pin = PinChoice::default();
                 }
@@ -118,7 +117,7 @@ impl Installer {
             Event::ReportFailed { message } => {
                 self.report.apply(ReportEvent::ReportFailed { message });
             }
-            Event::Disks { disks } => self.listed(disks),
+            Event::Disks { disks } => self.disks.list(disks),
             Event::Failed { message } => {
                 if self.step == Step::Installing {
                     self.install.failed = true;
@@ -131,30 +130,14 @@ impl Installer {
         }
     }
 
-    fn listed(&mut self, disks: Vec<Disk>) {
-        if self.disk.is_some_and(|d| d >= disks.len()) {
-            self.disk = None;
-        }
-        if disks.len() == 1 {
-            self.disk = Some(0);
-        }
-        self.disks = Some(disks);
-    }
-
     /// Moves to `step`, asking for the disks on the way to their page.
     pub fn go(&mut self, step: Step) {
         self.error = None;
         if step == Step::Disk {
-            self.disks = None;
+            self.disks.listed = None;
             self.backend.send(&Request::Disks);
         }
         self.step = step;
-    }
-
-    /// The disk picked.
-    #[must_use]
-    pub fn chosen(&self) -> Option<&Disk> {
-        self.disks.as_ref()?.get(self.disk?)
     }
 
     /// Whether a cable that is up, or a release disk, makes the Network
