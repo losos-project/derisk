@@ -7,17 +7,19 @@ use derisk_bar::MenuEntry;
 use gpui::{
     AnyElement, AnyWindowHandle, AppContext as _, Context, InteractiveElement as _, IntoElement,
     ParentElement, Render, Role, SharedString, StatefulInteractiveElement as _, StyleRefinement,
-    Styled, Subscription, Window, div, px,
+    Styled, Subscription, Window, div, prelude::FluentBuilder as _, px,
 };
+use mcsapi_components_gpui::ScrollArea;
 
 use super::{
     Owner,
     look::MenuLook,
-    measure::{GAP, MARGIN, PAD, ROW, SEPARATOR},
+    measure::{BAR, GAP, MARGIN, PAD, ROW, SEPARATOR},
 };
 use crate::{
     bar::{look::Look, spots::Spots, wire::Wire},
     say::Named,
+    walk::Stops,
 };
 
 /// The popup's root: a column of the menu's entries.
@@ -32,6 +34,11 @@ pub struct MenuView {
     /// The submenu that is open, and which row opened it.
     pub(super) child: Option<(usize, AnyWindowHandle)>,
     pub(super) spots: Spots,
+    pub(super) stops: Stops,
+    /// Whether it is lower than its rows.
+    pub(super) scrolls: bool,
+    /// How high a menu may be.
+    pub(super) room: f32,
     /// The keys that walk it.
     pub(super) _walk: Subscription,
 }
@@ -124,9 +131,12 @@ impl MenuView {
 }
 
 impl Render for MenuView {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let entries = self.entries.clone();
         let colours = self.colours;
+        self.stops.follow(entries.len(), window, cx);
+        let rows = entries.iter().enumerate();
+        let rows = rows.map(|(index, entry)| self.stops.hold(index, self.row(index, entry, cx)));
         div()
             .id("menu")
             .named(Role::Menu, "Menu")
@@ -141,12 +151,13 @@ impl Render for MenuView {
             .rounded(px(6.0))
             .flex()
             .flex_col()
-            .gap(px(GAP))
-            .children(
-                entries
-                    .iter()
-                    .enumerate()
-                    .map(|(index, entry)| self.row(index, entry, cx)),
+            .child(
+                ScrollArea::down("rows")
+                    .track(&self.stops.list)
+                    .bar_outside(MARGIN)
+                    .gap(px(GAP))
+                    .when(self.scrolls, |rows| rows.pr(px(BAR)))
+                    .children(rows.collect::<Vec<_>>()),
             )
     }
 }

@@ -40,6 +40,10 @@ pub struct Look {
 }
 
 impl Look {
+    /// How far out the bar that scrolls a row is, for it to be at the very
+    /// bottom, under the buttons.
+    pub const BAR: f32 = 4.0;
+
     /// The look for a bar `height` tall, with a window focused or not.
     pub fn new(focused: bool, height: f32, cx: &App) -> Self {
         let theme = cx
