@@ -1,7 +1,7 @@
 //! The bars: the header every page has, the line along the bottom, and what
 //! a page shows before the catalogue is here.
 
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
+use gpui::{AnyElement, App, Context, IntoElement, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, ButtonVariant, Input, Progress, ScrollArea, Spinner, Tokens};
 
 use super::Store;
@@ -106,11 +106,17 @@ impl Store {
         Frame::action_bar(cx, status, buttons).into_any_element()
     }
 
+    /// What a page shows in place of its apps when there are none.
+    pub(super) fn message(cx: &App, title: &'static str, why: String) -> AnyElement {
+        let card = Frame::card(cx).child(Frame::empty(cx, title, why));
+        Self::scroller("message").child(card).into_any_element()
+    }
+
     /// What a page shows until the catalogue is here: a card saying it is
     /// being read, or why it could not be.
     pub(super) fn pending(&self, cx: &mut Context<Self>) -> AnyElement {
         let card = Frame::card(cx);
-        match &self.model.catalog_error {
+        let card = match &self.model.catalog_error {
             Some(error) => card
                 .flex()
                 .flex_col()
@@ -143,7 +149,7 @@ impl Store {
                         .clone()
                         .unwrap_or_else(|| "Reading Flathub's catalogue".to_owned()),
                 ),
-        }
-        .into_any_element()
+        };
+        Self::scroller("pending").child(card).into_any_element()
     }
 }

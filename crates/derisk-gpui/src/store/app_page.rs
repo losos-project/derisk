@@ -32,13 +32,11 @@ impl Store {
         };
         let body = match (&self.model.catalog, known) {
             (None, _) => self.pending(cx),
-            (Some(_), None) => Frame::card(cx)
-                .child(Frame::empty(
-                    cx,
-                    "No such app",
-                    format!("{id} is not in Flathub's catalogue."),
-                ))
-                .into_any_element(),
+            (Some(_), None) => Self::message(
+                cx,
+                "No such app",
+                format!("{id} is not in Flathub's catalogue."),
+            ),
             (Some(_), Some(app)) => self.app_sections(&app, phone, cx),
         };
         self.shell(phone, &title, &by, body, cx)
