@@ -52,8 +52,13 @@ impl SheetView {
                     window.focus(&self.focus, cx);
                 }
             }
-            "down" if rows > 0 => self.row = (self.row + 1).min(rows - 1),
-            "up" if rows > 0 => self.row = self.row.saturating_sub(1),
+            "down" | "up" if rows > 0 => {
+                self.row = match key {
+                    "down" => (self.row + 1).min(rows - 1),
+                    _ => self.row.saturating_sub(1),
+                };
+                self.list.scroll_to_item(self.row);
+            }
             _ => return false,
         }
         cx.notify();

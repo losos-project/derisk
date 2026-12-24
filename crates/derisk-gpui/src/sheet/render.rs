@@ -4,7 +4,7 @@ use gpui::{
     Context, Div, IntoElement, ParentElement, Render, Role, Styled, Window, div, prelude::*, px,
     relative,
 };
-use mcsapi_components_gpui::{Input, Select, Tokens};
+use mcsapi_components_gpui::{Input, ScrollArea, Select, Tokens};
 
 use super::{Field, Sheet, SheetView, Style};
 use crate::{
@@ -28,7 +28,14 @@ enum Gap {
 
 impl Gap {
     fn over(self, part: impl IntoElement) -> Div {
-        div().pt(px(f32::from(self as u8))).child(part)
+        div().flex_none().pt(px(f32::from(self as u8))).child(part)
+    }
+
+    /// Over a part that is lower on a short screen, `height` high at most.
+    fn over_up_to(self, height: f32, part: impl IntoElement) -> Div {
+        let gap = f32::from(self as u8);
+        let room = div().min_h_0().max_h(px(height + gap)).pt(px(gap));
+        room.flex().flex_col().child(part)
     }
 }
 
@@ -37,19 +44,27 @@ impl SheetView {
     const TEXT: f32 = 13.0;
     /// How tall a report's page is.
     const PAPER: f32 = 380.0;
+    /// How tall the options are before they scroll.
+    const ROWS: f32 = 320.0;
 
     fn body(&self, sheet: &Sheet, t: &Tokens, cx: &mut Context<Self>) -> Div {
+        let title = div().flex_none().text_size(px(18.0));
         let mut body = div()
             .flex()
             .flex_col()
-            .child(div().text_size(px(18.0)).child(sheet.title.clone()));
+            .max_h(px(sheet.height))
+            .child(title.child(sheet.title.clone()));
         if !sheet.text.is_empty() {
-            let text = div().text_color(t.muted_foreground);
+            let text = ScrollArea::down("text")
+                .hug()
+                .bar_outside(10.0)
+                .text_color(t.muted_foreground)
+                .child(div().flex_none().child(sheet.text.clone()));
             let gap = match (sheet.style, &sheet.field) {
                 (Style::Dialog, None) => Gap::Options,
                 _ => Gap::Text,
             };
-            body = body.child(gap.over(text.child(sheet.text.clone())));
+            body = body.child(gap.over_up_to(sheet.height, text));
         }
         if let Some(who) = self.who(sheet, cx) {
             body = body.child(Gap::Part.over(who));
@@ -66,15 +81,20 @@ impl SheetView {
                 filled: false,
             };
             let page = page.element(&paper.0, &self.note, cx);
-            // Its text scrolls; the other pages are as tall as they are.
+            // The report scrolls; the other pages are as tall as they are.
+            let page = if sheet.noted() { page } else { page.hug() };
             let page = div()
+                .min_h_0()
+                .flex()
+                .flex_col()
                 .text_color(look.quiet)
                 .when(sheet.noted(), |div| div.h(px(Self::PAPER)))
                 .child(page);
-            body = body.child(Gap::Options.over(page));
+            body = body.child(Gap::Options.over_up_to(sheet.height, page));
         }
         if !sheet.rows.is_empty() {
-            body = body.child(Gap::Options.over(self.rows(sheet, t, cx)));
+            let rows = self.rows(sheet, t, cx);
+            body = body.child(Gap::Options.over_up_to(Self::ROWS, rows));
         }
         body.child(Gap::Part.over(self.buttons(sheet, t, cx)))
     }
