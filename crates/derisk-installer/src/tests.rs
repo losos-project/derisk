@@ -122,3 +122,60 @@ fn a_pick_stays_with_its_disk_when_the_list_changes() {
     choice.list(vec![disk("sdc", 1)]);
     assert_eq!(picked(&choice), ["sdc"]);
 }
+
+#[test]
+fn another_disk_under_the_same_name_is_not_picked() {
+    let mut choice = DiskChoice::default();
+    choice.allow_several(true);
+    choice.list(vec![disk("sda", 1), disk("sdb", 1)]);
+    choice.click(1);
+    // Its node went to a disk plugged in after it was pulled out.
+    choice.list(vec![disk("sda", 1), disk("sdb", 2)]);
+    assert!(picked(&choice).is_empty());
+}
+
+#[test]
+fn a_click_on_the_only_disk_leaves_it_picked() {
+    let mut choice = DiskChoice::default();
+    choice.allow_several(true);
+    choice.list(vec![disk("sda", 1)]);
+    choice.click(0);
+    assert_eq!(picked(&choice), ["sda"]);
+}
+
+#[test]
+fn the_disk_page_says_when_several_can_be_picked() {
+    let mut installer = installer();
+    installer.step = Step::Disk;
+    installer.disks.allow_several(true);
+    installer.disks.list(vec![disk("sda", 1)]);
+    assert_eq!(
+        installer.heading().subtitle,
+        "Choose the disk to install onto."
+    );
+    installer.disks.list(vec![disk("sda", 1), disk("sdb", 1)]);
+    assert_eq!(
+        installer.heading().subtitle,
+        "Choose one or more disks to install onto."
+    );
+}
+
+#[test]
+fn a_refused_install_erased_nothing_and_has_no_report() {
+    let mut installer = installer();
+    installer.reports_to = Some("losos-project/desktop".into());
+    installer.step = Step::Installing;
+    installer.apply(Event::Failed {
+        message: "One of the disks has to be at least 49 GB.".into(),
+    });
+    let heading = installer.heading();
+    assert!(!heading.next.enabled && heading.back);
+    assert!(heading.subtitle.starts_with("Nothing was erased."));
+    // One that had started may have erased something, and can be reported.
+    installer.apply(Event::Steps {
+        labels: vec!["Partitioning the disk".into()],
+    });
+    let heading = installer.heading();
+    assert_eq!(heading.next.label, "Report the problem");
+    assert!(heading.subtitle.starts_with("Nothing was installed."));
+}
