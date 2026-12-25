@@ -1,7 +1,7 @@
 use derisk::{
     action::{Action, Effect},
     geom::rect,
-    shell::{DropTarget, Error, MAX_WORKSPACES, Mode, PointerOutcome, Shell},
+    shell::{DropTarget, Error, MAX_WORKSPACES, Mode, PointerOutcome, Shell, WindowMachine},
     snap::SnapZone,
     systemd::SessionOp,
 };
@@ -814,4 +814,30 @@ fn the_tour_covers_the_desktop_and_is_remembered_when_it_ends() {
             .unwrap(),
         vec![]
     );
+}
+
+#[test]
+fn a_machines_window_does_not_answer_a_launch_elsewhere() {
+    let blue = || WindowMachine {
+        name: "work".into(),
+        label: derisk_machines::Label::Blue,
+    };
+    let zone = SnapZone::Maximize;
+    let mut shell = desktop();
+    // Not the machine's, then the host's, then the machine's once apps open
+    // there.
+    let maximized = [Some(false), None, Some(true)].map(|asked| {
+        if asked.is_some() {
+            let app = "foot".to_owned();
+            let steps = [Action::Launch { app }, Action::Snap { window: None, zone }];
+            shell.run(steps).into_result().unwrap();
+        }
+        let foot = shell.insert_window("foot", "Foot");
+        if let Some(asked) = asked {
+            shell.window_from_machine(foot, blue(), asked).unwrap();
+        }
+        shell.window_identified(foot);
+        shell.mode(foot) == Some(Mode::Snapped { zone })
+    });
+    assert_eq!(maximized, [false, true, true]);
 }

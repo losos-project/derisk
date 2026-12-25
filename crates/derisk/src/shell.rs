@@ -208,6 +208,8 @@ struct WindowInfo {
     /// Whether it opened by itself from an untrusted machine and nobody has
     /// picked it since: until then it is never given the keyboard.
     waiting: bool,
+    /// Whether the person opened its app in its machine from here.
+    asked: bool,
     /// Whether it is kept above the windows that are not, whichever has the
     /// keyboard ([`Action::KeepOnTop`]).
     on_top: bool,
@@ -821,6 +823,7 @@ impl Shell {
                 machine: None,
                 opened_over,
                 waiting: false,
+                asked: false,
                 on_top: false,
             },
         );

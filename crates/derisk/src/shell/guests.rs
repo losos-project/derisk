@@ -54,6 +54,7 @@ impl Shell {
         asked: bool,
     ) -> Result<(), Error> {
         self.set_window_machine(window, machine)?;
+        self.info_mut(window)?.asked = asked;
         let over = self.windows[&window].opened_over;
         let from_machines_app = over
             .and_then(|w| self.windows.get(&w))
