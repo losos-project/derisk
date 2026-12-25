@@ -63,10 +63,12 @@ impl FilesApp {
             return;
         }
         self.drives.retain(|other| other != drive);
-        let open = self.browser.as_ref().map(Browser::cwd);
-        if open.is_some_and(|cwd| cwd.starts_with(&drive.path)) {
-            let home = derisk_sys::env::var_os("HOME");
-            self.open_place(&home.map_or_else(|| PathBuf::from("/"), PathBuf::from));
+        let home = derisk_sys::env::var_os("HOME").map(PathBuf::from);
+        for place in home.into_iter().chain([PathBuf::from("/")]) {
+            let open = self.browser.as_ref().map(Browser::cwd);
+            if open.is_some_and(|cwd| cwd.starts_with(&drive.path)) {
+                self.open_place(&place);
+            }
         }
         self.status = Some(drive.farewell());
     }
