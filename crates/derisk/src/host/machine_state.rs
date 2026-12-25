@@ -36,11 +36,11 @@ impl Session {
                     .collect(),
                 opening: machines.opening(),
             };
-            for app in machines.take_unopened() {
+            for failure in machines.take_failures() {
                 let failed = Incoming {
                     app_name: "derisk".into(),
-                    summary: format!("{} could not start", app.name),
-                    body: app.why,
+                    summary: failure.summary,
+                    body: failure.why,
                     expire_timeout: -1,
                     ..Incoming::default()
                 };

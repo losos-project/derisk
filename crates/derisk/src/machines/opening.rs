@@ -22,16 +22,18 @@ pub(super) enum Heard {
         app: String,
         why: String,
     },
+    /// Something else the person asked of a machine failed.
+    Refused(Failure),
     /// A machine's screen may be shown: polkit would not ask for a password
     /// first, or the person started the machine.
     Show(String),
 }
 
-/// An app that did not open.
+/// Something the person asked for that did not happen.
 #[derive(Debug, Eq, PartialEq)]
-pub struct Unopened {
-    /// The app's name.
-    pub name: String,
+pub struct Failure {
+    /// What did not happen, such as "Maps could not start".
+    pub summary: String,
     /// What went wrong.
     pub why: String,
 }
@@ -57,7 +59,7 @@ struct Expected {
 pub(super) struct Openings {
     waiting: Vec<Opening>,
     expected: Vec<Expected>,
-    unopened: Vec<Unopened>,
+    failures: Vec<Failure>,
 }
 
 impl Openings {
@@ -110,8 +112,10 @@ impl Openings {
                     self.expected[i].until = Some(now + WINDOW_WAIT);
                 }
             }
-            self.unopened
-                .extend(failed.map(|why| Unopened { name, why }));
+            self.failures.extend(failed.map(|why| Failure {
+                summary: format!("{name} could not start"),
+                why,
+            }));
         }
     }
 
@@ -122,9 +126,14 @@ impl Openings {
         names
     }
 
-    /// The apps that did not open since this was last asked.
-    pub(super) fn take_unopened(&mut self) -> Vec<Unopened> {
-        std::mem::take(&mut self.unopened)
+    /// Something else asked of a machine did not happen.
+    pub(super) fn refused(&mut self, failure: Failure) {
+        self.failures.push(failure);
+    }
+
+    /// What did not happen since this was last asked.
+    pub(super) fn take_failures(&mut self) -> Vec<Failure> {
+        std::mem::take(&mut self.failures)
     }
 }
 
@@ -144,12 +153,15 @@ mod tests {
         assert_eq!(openings.names(), ["Maps", "Foot"]);
         openings.over("flatpak", "org.gnome.Maps", None, now);
         assert_eq!(openings.names(), ["Foot"]);
-        assert!(openings.take_unopened().is_empty());
+        assert!(openings.take_failures().is_empty());
         openings.over("work", "foot", Some("no foot".into()), now);
         assert!(openings.names().is_empty());
-        let unopened = openings.take_unopened();
-        assert_eq!((&*unopened[0].name, &*unopened[0].why), ("Foot", "no foot"));
-        assert!(openings.take_unopened().is_empty());
+        let expected = Failure {
+            summary: "Foot could not start".into(),
+            why: "no foot".into(),
+        };
+        assert_eq!(openings.take_failures(), [expected]);
+        assert!(openings.take_failures().is_empty());
     }
 
     #[test]

@@ -4,13 +4,14 @@ use crossbeam_channel::{Receiver, Sender};
 use derisk_machines::Manager;
 use tracing::{debug, info, warn};
 
-use super::opening::Heard;
+use super::opening::{Failure, Heard};
 
 /// What the session asks of libvirt, carried out one after another on a
 /// thread of its own, since any of it can take seconds.
 ///
-/// The first three are the person's: polkit may ask for a password. The
-/// rest the desktop does by itself: nobody is asked for a password for it.
+/// The first three are the person's: polkit may ask for a password, and a
+/// failure is told. The rest the desktop does by itself: nobody is asked
+/// for a password for it, and nobody hears of its failures.
 #[derive(Debug)]
 pub(super) enum Order {
     /// Open an app (a desktop file ID) in a machine, starting it first if
@@ -93,10 +94,13 @@ impl Order {
 
     /// What the person hears when this could not be done, and `why`.
     pub(super) fn failed(self, why: String) -> Option<Heard> {
-        match self {
-            Self::Open { machine, app } => Some(Heard::Failed { machine, app, why }),
-            _ => None,
-        }
+        let summary = match self {
+            Self::Open { machine, app } => return Some(Heard::Failed { machine, app, why }),
+            Self::Start(machine) => format!("{machine} could not start"),
+            Self::ShutDown(machine) => format!("{machine} could not be shut down"),
+            Self::Tidy(_) | Self::Apps(_) | Self::Screen(_) => return None,
+        };
+        Some(Heard::Refused(Failure { summary, why }))
     }
 }
 
@@ -122,7 +126,8 @@ mod tests {
     }
 
     #[test]
-    fn what_a_person_asked_for_reaches_libvirt() {
+    fn what_a_person_asked_for_reaches_libvirt_and_says_so_when_it_fails() {
+        let why = "libvirt: reached".to_owned();
         let open = Order::Open {
             machine: "work".into(),
             app: "foot".into(),
@@ -130,9 +135,23 @@ mod tests {
         let failed = Heard::Failed {
             machine: "work".into(),
             app: "foot".into(),
-            why: "libvirt: reached".into(),
+            why: why.clone(),
         };
         assert_eq!(heard_of(open), Some(failed));
+        let refused = |summary: &str| {
+            Some(Heard::Refused(Failure {
+                summary: summary.into(),
+                why: why.clone(),
+            }))
+        };
+        assert_eq!(
+            heard_of(Order::Start("work".into())),
+            refused("work could not start")
+        );
+        assert_eq!(
+            heard_of(Order::ShutDown("work".into())),
+            refused("work could not be shut down")
+        );
     }
 
     #[test]

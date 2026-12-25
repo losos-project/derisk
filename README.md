@@ -157,7 +157,8 @@ Listing a machine's apps, showing its screen and stopping it all take a
 connection that polkit gives an administrator outright and asks anyone else
 an administrator's password for. The session asks polkit first
 (`derisk_machines::Manager`) and does by itself only what brings up no
-dialog; what a person presses may ask.
+dialog; what a person presses may ask. When starting or shutting down a
+machine they pressed for fails, a notification says why.
 
 Any window can be kept on top (Window › Keep on Top in the palette, "keep
 it on top" to the assistant, or `{"action":"keep_on_top"}` from an agent),

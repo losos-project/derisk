@@ -33,7 +33,7 @@ use tracing::{info, warn};
 
 use derisk::widgets::{CustomWidget, MAX_ROWS, WidgetRow};
 use opened::{Opened, Verdict};
-use opening::{Heard, Openings, Unopened};
+use opening::{Failure, Heard, Openings};
 use orders::Order;
 
 /// How often libvirt is asked whether machines started or stopped.
@@ -244,9 +244,9 @@ impl MachineDisplays {
         self.openings.take_expected(machine, Instant::now())
     }
 
-    /// The apps that could not open since this was last asked.
-    pub fn take_unopened(&mut self) -> Vec<Unopened> {
-        self.openings.take_unopened()
+    /// What the person asked for that failed since this was last asked.
+    pub fn take_failures(&mut self) -> Vec<Failure> {
+        self.openings.take_failures()
     }
 
     /// Remembers that an app was opened in `machine`, which makes it this
@@ -468,6 +468,7 @@ impl MachineDisplays {
                 self.openings
                     .over(&machine, &app, Some(why), Instant::now());
             }
+            Heard::Refused(failure) => self.openings.refused(failure),
             Heard::Show(machine) => self.show(machine),
         }
     }
