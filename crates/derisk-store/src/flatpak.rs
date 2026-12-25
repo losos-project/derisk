@@ -3,12 +3,19 @@
 //! [`Local`] is this computer's. LosOS Desktop's `flatpak` opens each app in
 //! a machine of its own, which changes nothing here.
 
+#[cfg(not(target_arch = "wasm32"))]
 mod local;
+#[cfg(not(target_arch = "wasm32"))]
 mod opened;
+#[cfg(not(target_arch = "wasm32"))]
+mod program;
 mod ref_file;
+mod stop;
 
+#[cfg(not(target_arch = "wasm32"))]
 pub use local::Local;
 pub use ref_file::RefFile;
+pub use stop::{Running, Stop, Stops};
 
 /// The remote the store offers apps from.
 pub const REMOTE: &str = "flathub";
@@ -35,8 +42,9 @@ pub type Failed = Box<dyn FnOnce(String) + Send>;
 pub trait Flatpak: Send + Sync {
     /// Runs `flatpak` with `args`, handing each line it prints, progress
     /// included, to `line` as it comes. Returns what it printed, or why it
-    /// failed in its own words.
-    fn run(&self, args: &[&str], line: &mut dyn FnMut(&str)) -> Result<String, String>;
+    /// failed in its own words. Once `stop` is asked it ends flatpak.
+    fn run(&self, args: &[&str], stop: &Stop, line: &mut dyn FnMut(&str))
+    -> Result<String, String>;
 
     /// The bytes of `path`, a file of the system installation.
     fn read(&self, path: &str) -> Result<Vec<u8>, String>;

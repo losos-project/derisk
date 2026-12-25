@@ -1,5 +1,5 @@
 #!/bin/sh
-# A stand-in for the flatpak program, for tests/local.rs: what it does goes
+# A stand-in for the flatpak program, for tests/opening.rs and tests/running.rs: what it does goes
 # by its arguments.
 case "$*" in
 "run org.example.Missing")
@@ -11,4 +11,27 @@ case "$*" in
 "run org.example.Quick") exit 0 ;;
 "run org.example.Long") exec sleep 5 ;;
 "say language") echo "$LANGUAGE" ;;
+"install slowly")
+    # A line, then nothing for longer than any test waits.
+    printf 'Installing 1/2… 5%%\rInstalling 1/2… 9%%\n'
+    exec sleep 60
+    ;;
+"install stubbornly")
+    trap '' TERM
+    echo "Installing 1/1…"
+    while :; do sleep 0.1; done
+    ;;
+"install and leave something")
+    # What it started keeps the pipe after it has ended.
+    sleep 60 2>&1 &
+    echo "$!"
+    ;;
+"install in vain")
+    echo "Installing 1/1…"
+    echo "error: no space" >&2
+    exit 1
+    ;;
+"install the last")
+    printf 'one\ntwo'
+    ;;
 esac

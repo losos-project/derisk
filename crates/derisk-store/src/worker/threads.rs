@@ -7,24 +7,29 @@ mod install;
 mod orders;
 mod update;
 
-use std::sync::{Arc, Mutex};
+use std::{
+    sync::{Arc, Mutex},
+    time::Duration,
+};
 
 use crossbeam_channel::{Receiver, Sender, bounded};
 
 use super::{Event, Order};
 use crate::{
     appstream::{self, Language},
-    flatpak::{self, Flatpak},
+    flatpak::{self, Flatpak, Stop, Stops},
     reviews,
 };
 use checks::Checks;
 use icons::icon_loop;
 use orders::Orders;
 
-/// The app's end of the threads. Dropping it ends them at their next look
-/// at the channels.
+/// The app's end of the threads. Dropping it ends the flatpaks they run,
+/// and them at their next look at the channels.
 pub(crate) struct Worker {
-    orders: Sender<Order>,
+    orders: Sender<(Order, Stop)>,
+    ordered: Stops,
+    checks: Stops,
     icons: Sender<(String, u32)>,
     reviews: Sender<String>,
     events: Receiver<Event>,
@@ -42,11 +47,14 @@ impl Worker {
         let (icons, icons_rx) = bounded::<(String, u32)>(256);
         let (reviews, reviews_rx) = bounded::<String>(16);
         let (events_tx, events) = bounded(512);
+        let (ordered, checks) = (Stops::default(), Stops::default());
+        let (stop, last, never) = (ordered.next(), ordered.last(), ordered.never());
+        let checked = checks.clone();
         let spawned = std::thread::Builder::new()
             .name("derisk-store".into())
             .spawn(move || {
                 let installation: Found = Mutex::new(None);
-                let checks = Checks::new(flatpak.clone(), events_tx.clone());
+                let checks = Checks::new(flatpak.clone(), events_tx.clone(), checked);
                 std::thread::scope(|scope| {
                     let (flatpak, events, installation) = (&flatpak, &events_tx, &installation);
                     scope.spawn(move || {
@@ -59,6 +67,9 @@ impl Worker {
                         found: installation,
                         checks,
                         language: Language::from_env(),
+                        stop,
+                        last,
+                        never,
                     }
                     .carry_out(&orders_rx);
                 });
@@ -68,6 +79,8 @@ impl Worker {
         }
         Worker {
             orders,
+            ordered,
+            checks,
             icons,
             reviews,
             events,
@@ -76,7 +89,12 @@ impl Worker {
 
     /// Hands `order` over; false when the threads have gone or are full.
     pub fn send(&self, order: Order) -> bool {
-        self.orders.try_send(order).is_ok()
+        self.orders.try_send((order, self.ordered.next())).is_ok()
+    }
+
+    /// Calls off every order given so far, the first load included.
+    pub fn cancel(&self) {
+        self.ordered.stop();
     }
 
     /// Asks for the icon `file`, cached at `size`; false when the queue is
@@ -96,6 +114,23 @@ impl Worker {
         self.events.try_iter()
     }
 }
+
+impl Drop for Worker {
+    /// A flatpak outlives the app that started it, so each is ended first:
+    /// nobody would see an install go on, or could stop it. A removal is
+    /// waited for.
+    fn drop(&mut self) {
+        self.ordered.close();
+        self.checks.close();
+        for stops in [&self.ordered, &self.checks] {
+            stops.ended(PATIENCE);
+        }
+    }
+}
+
+/// How long the app may stay for flatpak to end, longer than one that has
+/// to be killed takes.
+const PATIENCE: Duration = Duration::from_secs(6);
 
 /// Fetches the ratings and reviews asked for, one app at a time.
 fn reviews_loop(ids: &Receiver<String>, events: &Sender<Event>, fetch: reviews::Fetch) {

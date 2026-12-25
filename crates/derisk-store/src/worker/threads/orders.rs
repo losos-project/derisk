@@ -9,7 +9,7 @@ use super::{
 };
 use crate::{
     appstream::Language,
-    flatpak::{self, Flatpak},
+    flatpak::{self, Flatpak, Stop},
     unfetched::Unfetched,
 };
 
@@ -20,20 +20,30 @@ pub(super) struct Orders<'a> {
     pub(super) found: &'a Found,
     pub(super) checks: Checks,
     pub(super) language: Language,
+    /// Whether the order being carried out is called off.
+    pub(super) stop: Stop,
+    /// For what only closing the store ends.
+    pub(super) last: Stop,
+    /// For a removal, which is not left half done.
+    pub(super) never: Stop,
 }
 
 impl Orders<'_> {
     /// Loads the store, then carries out `orders` until the app has gone.
-    pub(super) fn carry_out(&self, orders: &Receiver<Order>) {
+    pub(super) fn carry_out(mut self, orders: &Receiver<(Order, Stop)>) {
         self.first();
         self.list();
         self.tell(Event::Idle);
         self.checks.ask();
-        while let Ok(order) = orders.recv() {
+        while let Ok((order, stop)) = orders.recv() {
+            self.stop = stop;
             // An open changes nothing; anything else may have changed what
             // is installed.
             let open = matches!(order, Order::Open(_));
-            let done = self.order(order);
+            let done = match self.order(order) {
+                Err(_) if self.stop.asked() => Ok("Cancelled".into()),
+                done => done,
+            };
             // Read again before saying it is done, so the page never shows
             // the old state with the buttons back on.
             if !open {
@@ -61,7 +71,7 @@ impl Orders<'_> {
             } => {
                 self.doing(&format!("Removing {name}"));
                 let flag = format!("--{installation}");
-                self.flatpak(&["uninstall", &flag, "-y", &id])
+                self.run(&["uninstall", &flag, "-y", &id], &self.never)
                     .map(|_| format!("Removed {name}"))
             }
             Order::Update(app) => self.update(app.as_ref()),
@@ -97,7 +107,19 @@ impl Orders<'_> {
 
     /// Says what the thread is doing now.
     pub(super) fn doing(&self, what: &str) {
-        self.tell(Event::Doing(what.to_owned()));
+        self.say(what, false);
+    }
+
+    /// Says what it is doing now, which can be cancelled.
+    pub(super) fn stoppable(&self, what: &str) {
+        self.say(what, true);
+    }
+
+    fn say(&self, what: &str, stoppable: bool) {
+        self.tell(Event::Doing {
+            what: what.to_owned(),
+            stoppable,
+        });
     }
 
     /// Runs flatpak, passing its lines on as events. Orders say `-y` and not
@@ -105,7 +127,11 @@ impl Orders<'_> {
     /// polkit ask for an administrator's password. Nothing waits for an
     /// answer: flatpak takes a stdin that is no terminal for a no.
     pub(super) fn flatpak(&self, args: &[&str]) -> Result<String, String> {
-        self.flatpak.run(args, &mut |line| {
+        self.run(args, &self.stop)
+    }
+
+    fn run(&self, args: &[&str], stop: &Stop) -> Result<String, String> {
+        self.flatpak.run(args, stop, &mut |line| {
             let _ = self.events.try_send(Event::Line {
                 line: flatpak::words(line),
                 progress: flatpak::progress(line),

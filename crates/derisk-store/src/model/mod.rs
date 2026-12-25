@@ -39,6 +39,8 @@ pub struct StoreModel {
     pub(crate) updates_asked: u64,
     /// What the thread is doing, while it is.
     pub doing: Option<String>,
+    /// Whether that can be cancelled: an install, an update or a fetch.
+    pub stoppable: bool,
     /// How far along it says it is, from 0 to 1.
     pub progress: Option<f32>,
     /// The last line flatpak printed.
@@ -112,6 +114,7 @@ impl StoreModel {
             updates_error: None,
             updates_asked: 0,
             doing: Some("Reading Flathub's catalogue".into()),
+            stoppable: false,
             progress: None,
             line: String::new(),
             status: None,

@@ -8,7 +8,7 @@ use std::{
 
 use derisk_store::{
     Category, Page, Said, StoreModel,
-    flatpak::{Failed, Flatpak},
+    flatpak::{Failed, Flatpak, Stop},
     reviews::{Ratings, Reviews},
 };
 
@@ -21,7 +21,7 @@ struct Fake {
 }
 
 impl Flatpak for Fake {
-    fn run(&self, args: &[&str], _: &mut dyn FnMut(&str)) -> Result<String, String> {
+    fn run(&self, args: &[&str], _: &Stop, _: &mut dyn FnMut(&str)) -> Result<String, String> {
         self.ran.lock().unwrap().push(args.join(" "));
         match args {
             ["list", ..] => Ok(self.installed.lock().unwrap().clone()),

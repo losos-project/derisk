@@ -11,7 +11,7 @@ impl Orders<'_> {
     /// do that gets it for themselves alone, from the app's own
     /// flatpakref, which needs no remote set up.
     pub(super) fn install(&self, id: &str, name: &str) -> Result<String, String> {
-        self.doing(&format!("Installing {name}"));
+        self.stoppable(&format!("Installing {name}"));
         let args = ["install", "--system", "-y", REMOTE, id];
         match self.flatpak(&args) {
             Ok(_) => Ok(format!("Installed {name}")),
@@ -46,7 +46,7 @@ impl Orders<'_> {
         let file = flatpak::RefFile::parse(&name, &contents)
             .ok_or_else(|| format!("{name} is not a .flatpakref or .flatpakrepo file"))?;
         let verb = if file.repo { "Adding" } else { "Installing" };
-        self.doing(&format!("{verb} {}", file.title));
+        self.stoppable(&format!("{verb} {}", file.title));
         let there = self.flatpak.put(&file.name, &contents)?;
         if file.repo {
             let (add, name) = (["remote-add", "--user", "--if-not-exists"], file.remote());

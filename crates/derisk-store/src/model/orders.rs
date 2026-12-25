@@ -64,6 +64,15 @@ impl StoreModel {
         self.order(Order::Open(id.to_owned()));
     }
 
+    /// Calls off what the thread is doing, if it can be. It ends soon
+    /// after, and what is done of it by then is told as it is.
+    pub fn cancel(&mut self) {
+        if std::mem::take(&mut self.stoppable) {
+            self.worker.cancel();
+            self.doing = Some("Cancelling".into());
+        }
+    }
+
     fn order(&mut self, order: Order) {
         if self.worker.send(order) {
             self.status = None;

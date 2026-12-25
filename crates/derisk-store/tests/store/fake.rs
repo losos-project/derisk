@@ -4,13 +4,16 @@ mod answer;
 
 use std::{
     collections::HashMap,
-    sync::{Arc, Mutex},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicUsize, Ordering},
+    },
     time::{Duration, Instant},
 };
 
 use derisk_store::{
     StoreModel,
-    flatpak::{Failed, Flatpak},
+    flatpak::{Failed, Flatpak, Stop, Stops},
     reviews::{Ratings, Review, Reviews},
 };
 
@@ -32,6 +35,8 @@ pub struct Fake {
     pub files: Mutex<Vec<(&'static str, Vec<u8>)>>,
     /// What fetching the catalogue writes over them, or nothing.
     pub fetched: Mutex<Option<Vec<u8>>>,
+    /// How many of its runs have not ended.
+    running: AtomicUsize,
     /// Its answers to the runs that start so.
     answers: Mutex<HashMap<&'static str, Answer>>,
 }
@@ -45,6 +50,7 @@ impl Default for Fake {
             put: Mutex::default(),
             files: Mutex::new(vec![("appstream.xml.gz", FIXTURE.into())]),
             fetched: Mutex::default(),
+            running: AtomicUsize::new(0),
             answers: Mutex::default(),
         }
     }
@@ -112,14 +118,14 @@ impl Fake {
     pub fn settle(store: &mut StoreModel) {
         Self::until(store, "idle", StoreModel::idle);
     }
-}
 
-impl Flatpak for Fake {
-    fn run(&self, args: &[&str], line: &mut dyn FnMut(&str)) -> Result<String, String> {
-        self.ran.lock().unwrap().push(args.join(" "));
-        if let Some(answer) = self.answered(&args.join(" ")) {
-            return answer;
-        }
+    /// How many of its runs have not ended.
+    pub fn running(&self) -> usize {
+        self.running.load(Ordering::SeqCst)
+    }
+
+    /// What it does by itself when asked to run `args`.
+    fn act(&self, args: &[&str], line: &mut dyn FnMut(&str)) -> Result<String, String> {
         match args {
             ["list", ..] => Ok(self.installed.lock().unwrap().clone()),
             ["remote-ls", ..] => Ok("org.example.Paint\n".into()),
@@ -137,6 +143,24 @@ impl Flatpak for Fake {
             _ => Ok(String::new()),
         }
     }
+}
+
+impl Flatpak for Fake {
+    fn run(
+        &self,
+        args: &[&str],
+        stop: &Stop,
+        line: &mut dyn FnMut(&str),
+    ) -> Result<String, String> {
+        let _running = stop.running().ok_or("Cancelled")?;
+        self.running.fetch_add(1, Ordering::SeqCst);
+        let all = args.join(" ");
+        self.ran.lock().unwrap().push(all.clone());
+        let answer = self.answered(&all, stop);
+        let answer = answer.unwrap_or_else(|| self.act(args, line));
+        self.running.fetch_sub(1, Ordering::SeqCst);
+        answer
+    }
 
     fn read(&self, path: &str) -> Result<Vec<u8>, String> {
         let files = self.files.lock().unwrap();
@@ -149,7 +173,7 @@ impl Flatpak for Fake {
 
     fn open(&self, id: &str, failed: Failed) -> Result<(), String> {
         self.opened.lock().unwrap().push(id.to_owned());
-        if let Some(Err(why)) = self.answered(&format!("run {id}")) {
+        if let Some(Err(why)) = self.answered(&format!("run {id}"), &Stops::default().next()) {
             failed(why);
         }
         Ok(())

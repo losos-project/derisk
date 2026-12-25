@@ -2,19 +2,16 @@
 //!
 //! flatpak asks Flathub for it, and with a network that stalls it waits
 //! for minutes. Each check has a thread of its own, so neither an order nor
-//! the next check waits for it, and a number, so its answer is dropped once
-//! a later check has answered.
+//! the next check waits for it. The next one ends it, and has a higher
+//! number, so an answer already on its way is dropped.
 
-use std::sync::{
-    Arc,
-    atomic::{AtomicU64, Ordering},
-};
+use std::sync::Arc;
 
 use crossbeam_channel::Sender;
 
 use super::super::Event;
 use crate::{
-    flatpak::{Flatpak, UPDATES},
+    flatpak::{Flatpak, Stop, Stops, UPDATES},
     unfetched::Unfetched,
 };
 
@@ -22,40 +19,45 @@ use crate::{
 pub(super) struct Checks {
     flatpak: Arc<dyn Flatpak>,
     events: Sender<Event>,
-    asked: AtomicU64,
+    stops: Stops,
 }
 
 impl Checks {
-    pub(super) fn new(flatpak: Arc<dyn Flatpak>, events: Sender<Event>) -> Self {
+    pub(super) fn new(flatpak: Arc<dyn Flatpak>, events: Sender<Event>, stops: Stops) -> Self {
         Self {
             flatpak,
             events,
-            asked: AtomicU64::new(0),
+            stops,
         }
     }
 
     /// Checks on a thread of its own, which sends the answer.
     pub(super) fn ask(&self) {
-        let check = self.next();
+        let (check, stop) = self.next();
         let spawned = std::thread::Builder::new()
             .name("derisk-store-updates".into())
-            .spawn(move || check.run());
+            .spawn(move || check.run(&stop));
         if let Err(error) = spawned {
             tracing::error!(%error, "cannot start the check for updates");
         }
     }
 
-    /// Checks on this thread, sends the answer and returns it too.
-    pub(super) fn wait(&self) -> Result<Vec<String>, String> {
-        self.next().run()
+    /// Checks on this thread for an order, which `stop` calls off, sends
+    /// the answer and returns it too.
+    pub(super) fn wait(&self, stop: &Stop) -> Result<Vec<String>, String> {
+        self.next().0.run(stop)
     }
 
-    fn next(&self) -> Check {
-        Check {
+    /// The next check, with what calls it off. It calls off those before.
+    fn next(&self) -> (Check, Stop) {
+        self.stops.stop();
+        let stop = self.stops.next();
+        let check = Check {
             flatpak: self.flatpak.clone(),
             events: self.events.clone(),
-            asked: self.asked.fetch_add(1, Ordering::Relaxed) + 1,
-        }
+            asked: stop.number(),
+        };
+        (check, stop)
     }
 }
 
@@ -67,16 +69,19 @@ struct Check {
 }
 
 impl Check {
-    fn run(self) -> Result<Vec<String>, String> {
+    fn run(self, stop: &Stop) -> Result<Vec<String>, String> {
         let updates = self
             .flatpak
-            .run(&UPDATES, &mut |_| {})
+            .run(&UPDATES, stop, &mut |_| {})
             .map(|out| Self::ids(&out))
             .map_err(|error| Unfetched::from(error).told());
-        let _ = self.events.send(Event::Updates {
-            asked: self.asked,
-            updates: updates.clone(),
-        });
+        // One that was called off knows nothing.
+        if !stop.asked() {
+            let _ = self.events.send(Event::Updates {
+                asked: self.asked,
+                updates: updates.clone(),
+            });
+        }
         updates
     }
 

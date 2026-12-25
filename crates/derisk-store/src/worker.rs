@@ -52,8 +52,9 @@ pub(crate) enum Order {
 /// never makes one.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub(crate) enum Event {
-    /// What the order thread is doing, while it does.
-    Doing(String),
+    /// What the order thread is doing, while it does, and whether that can
+    /// be cancelled.
+    Doing { what: String, stoppable: bool },
     /// The catalogue, read.
     Catalog(Result<Arc<Catalog>, String>),
     /// The installed apps, or why flatpak could not list them.

@@ -91,7 +91,7 @@ fn an_updated_app_waits_no_longer() {
         Ok("Updating…\nUpdating… 100%\nUpdates complete.\n"),
     );
     // Whatever the check after it finds.
-    fake.hold(CHECK);
+    fake.hold_until_stopped(CHECK);
     assert_eq!(update(&mut store), Ok("Updated Paint".into()));
     assert!(store.updates.is_empty());
 }

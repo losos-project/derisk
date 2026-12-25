@@ -1,4 +1,4 @@
-//! Running the flatpak program: `tests/data/flatpak` in its place.
+//! Opening apps with the flatpak program: `tests/data/flatpak` in its place.
 
 #![cfg(target_os = "linux")]
 
@@ -59,12 +59,4 @@ fn an_app_that_opens_is_not_waited_for_and_leaves_no_zombie() {
         std::thread::sleep(Duration::from_millis(10));
     }
     assert!(long.try_recv().is_err());
-}
-
-#[test]
-fn flatpak_says_its_own_words_untranslated() {
-    assert_eq!(
-        local().run(&["say", "language"], &mut |_| {}),
-        Ok("C\n".into())
-    );
 }

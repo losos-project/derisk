@@ -14,6 +14,8 @@ impl Worker {
         false
     }
 
+    pub fn cancel(&self) {}
+
     pub fn icon(&self, _: &str, _: u32) -> bool {
         false
     }

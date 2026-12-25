@@ -5,7 +5,7 @@ use super::{super::Event, orders::Orders};
 impl Orders<'_> {
     /// Updates `app` (its ID and name), or everything with an update.
     pub(super) fn update(&self, app: Option<&(String, String)>) -> Result<String, String> {
-        self.doing(&match app {
+        self.stoppable(&match app {
             Some((_, name)) => format!("Updating {name}"),
             None => "Updating every app".into(),
         });
@@ -22,8 +22,8 @@ impl Orders<'_> {
         }
         // Without a network flatpak says "Nothing to update" too, and that
         // it went well. Only a check that reached Flathub knows better.
-        self.doing("Checking for updates");
-        let left = self.checks.wait()?;
+        self.stoppable("Checking for updates");
+        let left = self.checks.wait(&self.stop)?;
         match app {
             _ if left.iter().any(|left| id.is_none_or(|id| left == id)) => {
                 Err("flatpak updated nothing, though there is an update".into())

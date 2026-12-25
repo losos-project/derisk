@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use derisk_store::{
     StoreModel,
-    flatpak::{Failed, Flatpak},
+    flatpak::{Failed, Flatpak, Stop},
 };
 
 use super::fake::Fake;
@@ -70,7 +70,7 @@ fn a_store_without_a_catalogue_says_why() {
     #[derive(Default)]
     struct Nothing;
     impl Flatpak for Nothing {
-        fn run(&self, _: &[&str], _: &mut dyn FnMut(&str)) -> Result<String, String> {
+        fn run(&self, _: &[&str], _: &Stop, _: &mut dyn FnMut(&str)) -> Result<String, String> {
             Err("no network".into())
         }
         fn read(&self, path: &str) -> Result<Vec<u8>, String> {

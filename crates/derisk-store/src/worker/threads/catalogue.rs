@@ -13,7 +13,7 @@ use crate::{
 impl Orders<'_> {
     /// Fetches Flathub's catalogue, which any user may do without a password.
     fn fetch(&self) -> Result<(), String> {
-        self.doing("Fetching Flathub's catalogue");
+        self.stoppable("Fetching Flathub's catalogue");
         self.flatpak(&["update", "--appstream", REMOTE])
             .map(drop)
             .map_err(|error| self.unfetched(error).told())
@@ -23,11 +23,14 @@ impl Orders<'_> {
     /// remote that is switched off or whose key is wrong as of no network,
     /// so listing the remote is asked, which tells them apart.
     fn unfetched(&self, error: String) -> Unfetched {
+        if self.stop.asked() {
+            return Unfetched::Failed("Fetching it was cancelled.".into());
+        }
         if !Unfetched::hides_why(&error) {
             return Unfetched::from(error);
         }
         let list = ["remote-ls", REMOTE, "--app", "--columns=application"];
-        match self.flatpak.run(&list, &mut |_| {}) {
+        match self.flatpak.run(&list, &self.stop, &mut |_| {}) {
             Ok(_) => Unfetched::Failed(error),
             Err(why) => Unfetched::from(why),
         }
@@ -111,7 +114,7 @@ impl Orders<'_> {
 
     /// Lists the installed apps and sends them, or why flatpak could not.
     pub(super) fn list(&self) {
-        let installed = self.flatpak.run(&LIST, &mut |_| {});
+        let installed = self.flatpak.run(&LIST, &self.last, &mut |_| {});
         self.tell(Event::Installed(
             installed.map(|out| flatpak::parse_installed(&out).collect()),
         ));

@@ -18,8 +18,9 @@ impl StoreModel {
         let mut icons = Vec::new();
         for event in events {
             match event {
-                Event::Doing(doing) => {
-                    self.doing = Some(doing);
+                Event::Doing { what, stoppable } => {
+                    self.doing = Some(what);
+                    self.stoppable = stoppable;
                     self.progress = None;
                     self.line.clear();
                 }
@@ -40,6 +41,7 @@ impl StoreModel {
                 Event::Updated(None) => self.updates.clear(),
                 Event::Idle => {
                     self.doing = None;
+                    self.stoppable = false;
                     self.progress = None;
                 }
                 Event::Line { line, progress } => {
@@ -50,6 +52,7 @@ impl StoreModel {
                 }
                 Event::Done(done) => {
                     self.doing = None;
+                    self.stoppable = false;
                     self.progress = None;
                     // An app that was opened says nothing, and may have
                     // said already that it did not open.
