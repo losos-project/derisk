@@ -42,12 +42,9 @@ pub fn find(text: &str) -> Vec<Found> {
         }
     };
     for c in LABELLED.captures_iter(text) {
-        let value = c.get(1).expect("the value group always matches");
+        let Some(value) = c.get(1) else { continue };
         let end = floor_char_boundary(text, (value.start() + MAX_VALUE).min(value.end()));
-        push(
-            value.start()..end,
-            labelled_kind(&text[c.get(0).unwrap().range()]),
-        );
+        push(value.start()..end, labelled_kind(&c[0]));
     }
     for m in KNOWN.find_iter(text).chain(PREFIXED.find_iter(text)) {
         push(m.range(), Kind::Key);
@@ -80,8 +77,7 @@ pub fn find(text: &str) -> Vec<Found> {
             push(m.range(), Kind::Phone);
         }
     }
-    for c in IPV4.captures_iter(text) {
-        let m = c.get(1).expect("the address group always matches");
+    for m in IPV4.captures_iter(text).filter_map(|c| c.get(1)) {
         if public_ipv4(m.as_str()) {
             push(m.range(), Kind::Address);
         }

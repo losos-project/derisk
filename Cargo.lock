@@ -2571,6 +2571,7 @@ dependencies = [
 name = "derisk-redact"
 version = "0.1.0"
 dependencies = [
+ "derisk-nearest",
  "ocrs",
  "png 0.18.1",
  "regex",
