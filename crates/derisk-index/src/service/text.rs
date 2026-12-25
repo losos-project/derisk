@@ -27,10 +27,11 @@ const SNIFF: usize = 8 << 10;
 /// PDF is found by its name: a scanned book can take minutes.
 const PDF_TIME: Duration = Duration::from_secs(20);
 
-/// The text of the file at `path`, at most [`TEXT_BYTES`] of it, with
-/// anything that is not UTF-8 replaced, or `None` for a file with no text
-/// to read: a binary file, which has a NUL in its first bytes, or a
-/// document whose text could not be had.
+/// The text of the file at `path`, at most [`TEXT_BYTES`] of it, or `None` for
+/// a binary file or a document whose text could not be had.
+///
+/// # Errors
+/// When the file cannot be read.
 pub fn read(path: &Path) -> io::Result<Option<String>> {
     let extension = path
         .extension()
@@ -58,6 +59,7 @@ fn plain(path: &Path) -> io::Result<Option<String>> {
     Ok(Some(lossy(bytes)))
 }
 
+/// `bytes` as text, with anything that is not UTF-8 replaced.
 fn lossy(bytes: Vec<u8>) -> String {
     match String::from_utf8(bytes) {
         Ok(text) => text,

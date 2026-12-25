@@ -41,7 +41,7 @@ pub(super) fn create_beside(path: &Path) -> io::Result<(PathBuf, fs::File)> {
             .open(&temporary)
         {
             Ok(file) => return Ok((temporary, file)),
-            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => continue,
+            Err(e) if e.kind() == io::ErrorKind::AlreadyExists => {}
             Err(e) => return Err(e),
         }
     }

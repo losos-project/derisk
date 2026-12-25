@@ -7,9 +7,8 @@
 //! `homectl`, which homed lets an owner do to their own account), the
 //! fingerprints in fprintd (`fprintd-enroll`), and the codes' secret in
 //! `~/.google_authenticator` ([`crate::totp`]). The commands run on a
-//! worker thread, each line they print shown as it comes, so a reader
-//! asking for the next touch or a key asking to be tapped is seen while it
-//! waits.
+//! worker thread, each line they print shown as it comes, so a reader or a
+//! key that asks for a touch is seen while it waits.
 //!
 //! What the system asks for at login is the system's to decide (its PAM
 //! stack); this page only sets up what the person brings.

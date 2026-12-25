@@ -150,7 +150,8 @@ pub fn file_text(secret: &Secret, recovery: &[u32]) -> String {
         secret.base32()
     );
     for code in recovery {
-        text.push_str(&format!("{code}\n"));
+        text.push_str(&code.to_string());
+        text.push('\n');
     }
     text
 }

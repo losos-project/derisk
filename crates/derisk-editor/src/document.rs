@@ -23,6 +23,9 @@ pub struct Document {
 
 impl Document {
     /// Reads a UTF-8 file of at most [`MAX_FILE_SIZE`] bytes.
+    ///
+    /// # Errors
+    /// When the file cannot be read, is too large, or is not UTF-8.
     pub fn open(path: &Path) -> io::Result<Self> {
         let size = fs::metadata(path)?.len();
         if size > MAX_FILE_SIZE {
@@ -60,7 +63,10 @@ impl Document {
         self.text != self.saved
     }
 
-    /// Saves to the document's file. Fails for an untitled document.
+    /// Saves to the document's file.
+    ///
+    /// # Errors
+    /// When the document has no file yet, or it cannot be written.
     pub fn save(&mut self) -> io::Result<()> {
         let path = self
             .path
@@ -70,6 +76,9 @@ impl Document {
     }
 
     /// Saves to `path` atomically and makes it the document's file.
+    ///
+    /// # Errors
+    /// When the file cannot be written or put in its place.
     pub fn save_as(&mut self, path: &Path) -> io::Result<()> {
         // Keep the original file's permissions, such as an executable bit,
         // and give a new file what a plain create would under the umask.

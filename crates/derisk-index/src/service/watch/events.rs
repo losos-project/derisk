@@ -40,7 +40,7 @@ pub struct Change {
 /// Reads inotify's events and passes them on until `changes` is dropped.
 /// On its own thread, since reading blocks.
 pub fn read(mut inotify: Inotify, changes: &Sender<Change>) {
-    let mut buffer = [0; 64 << 10];
+    let mut buffer = vec![0; 64 << 10];
     loop {
         let events = match inotify.read_events_blocking(&mut buffer) {
             Ok(events) => events,
@@ -70,7 +70,7 @@ const IGNORE_FILES: [&str; 2] = [".gitignore", ".ignore"];
 impl Indexer<'_> {
     /// Takes in one change: the folder it happened in goes into `dirty`.
     /// Returns whether changes were lost and home has to be walked again.
-    pub(super) fn note(&mut self, change: Change, dirty: &mut BTreeMap<PathBuf, bool>) -> bool {
+    pub(super) fn note(&mut self, change: &Change, dirty: &mut BTreeMap<PathBuf, bool>) -> bool {
         if change.mask.contains(EventMask::Q_OVERFLOW) {
             return true;
         }
