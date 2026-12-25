@@ -16,7 +16,7 @@ gpui = [
 
 [dependencies]
 derisk-geom.workspace = true
-derisk-settings.workspace = true
+derisk-settings-model.workspace = true
 gpui = { workspace = true, optional = true }
 mcsapi-components-gpui = { workspace = true, optional = true }
 serde.workspace = true

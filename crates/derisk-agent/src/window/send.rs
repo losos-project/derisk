@@ -4,7 +4,7 @@ use chrono::Utc;
 use gpui::Context;
 
 use super::{Agent, Page, fields::Field, setup::SetupState};
-use crate::{
+use derisk_agent_core::{
     agent,
     questions::AppSetup,
     store::{Entry, Role},
@@ -41,7 +41,7 @@ impl Agent {
                         id
                     }
                     Err(error) => {
-                        self.fail(&crate::describe(&error));
+                        self.fail(&derisk_agent_core::describe(&error));
                         return;
                     }
                 }
@@ -68,7 +68,7 @@ impl Agent {
                 Field::put(&self.forms.composer, "", cx);
                 self.scroll_to_end();
             }
-            Err(error) => self.fail(&crate::describe(&error)),
+            Err(error) => self.fail(&derisk_agent_core::describe(&error)),
         }
         cx.notify();
     }
@@ -97,7 +97,7 @@ impl Agent {
                 Field::put(&self.forms.composer, &form.prompt, cx);
                 self.send(cx);
             }
-            Err(error) => self.fail(&crate::describe(&error)),
+            Err(error) => self.fail(&derisk_agent_core::describe(&error)),
         }
     }
 

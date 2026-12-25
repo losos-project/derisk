@@ -4,14 +4,20 @@ use gpui::{AnyElement, App, IntoElement, ParentElement, Styled as _, div, px};
 use mcsapi_components_gpui::{Collapsible, Tokens};
 
 use super::nav::Nav;
-use crate::store::{Entry, Role};
+use derisk_agent_core::store::{Entry, Role};
 
-impl Entry {
-    /// This entry as a row of the transcript; `index` keeps the ones that
-    /// fold open apart.
-    pub(super) fn show(&self, index: usize, cx: &App) -> AnyElement {
+/// One entry of a chat as a row of the transcript.
+pub(super) struct Row<'a> {
+    pub(super) entry: &'a Entry,
+    /// Its place in the chat, which keeps the rows that fold open apart.
+    pub(super) index: usize,
+}
+
+impl Row<'_> {
+    pub(super) fn show(&self, cx: &App) -> AnyElement {
         let t = Tokens::get(cx);
-        match self.role {
+        let Self { entry, index } = *self;
+        match entry.role {
             Role::User => div()
                 .flex()
                 .justify_end()
@@ -23,12 +29,12 @@ impl Entry {
                         .py(px(8.0))
                         .rounded(t.card_radius())
                         .bg(t.muted)
-                        .child(self.text.clone()),
+                        .child(entry.text.clone()),
                 )
                 .into_any_element(),
-            Role::Assistant => div().child(self.text.clone()).into_any_element(),
+            Role::Assistant => div().child(entry.text.clone()).into_any_element(),
             Role::Tool => {
-                let (name, input) = self.text.split_once(' ').unwrap_or((&self.text, ""));
+                let (name, input) = entry.text.split_once(' ').unwrap_or((&entry.text, ""));
                 let name = name
                     .strip_prefix("mcp__")
                     .unwrap_or(name)
@@ -38,24 +44,22 @@ impl Entry {
                     .into_any_element()
             }
             Role::ToolResult => {
-                let first = self.text.lines().next().unwrap_or_default();
+                let first = entry.text.lines().next().unwrap_or_default();
                 Collapsible::new(
                     ("result", index),
                     format!("result · {}", Self::cut(first, 80)),
                 )
-                .child(Nav::code(cx, self.text.clone()))
+                .child(Nav::code(cx, entry.text.clone()))
                 .into_any_element()
             }
-            Role::Status => Nav::small_note(cx, self.text.clone()).into_any_element(),
+            Role::Status => Nav::small_note(cx, entry.text.clone()).into_any_element(),
             Role::Error => div()
                 .text_color(t.destructive)
-                .child(self.text.clone())
+                .child(entry.text.clone())
                 .into_any_element(),
         }
     }
-}
 
-impl Entry {
     /// `text` cut to `chars` characters, with an ellipsis when it was cut.
     fn cut(text: &str, chars: usize) -> String {
         if text.chars().count() > chars {
@@ -68,11 +72,11 @@ impl Entry {
 
 #[cfg(test)]
 mod tests {
-    use crate::store::Entry;
+    use super::Row;
 
     #[test]
     fn long_lines_are_cut_with_an_ellipsis() {
-        assert_eq!(Entry::cut("abcdef", 3), "abc…");
-        assert_eq!(Entry::cut("abc", 3), "abc");
+        assert_eq!(Row::cut("abcdef", 3), "abc…");
+        assert_eq!(Row::cut("abc", 3), "abc");
     }
 }

@@ -1,0 +1,20 @@
+[package]
+name = "derisk-gpui-wizard"
+description = "The pages derisk's installer, first-boot setup and guest setups share"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+derisk-gpui-kit.workspace = true
+derisk-install.workspace = true
+derisk-report.workspace = true
+derisk-scene.workspace = true
+derisk-time.workspace = true
+gpui.workspace = true
+image = { version = "0.25.10", default-features = false, features = ["png"] }
+mcsapi-components-gpui = { workspace = true, features = ["gpui"] }
+qrcode = { version = "0.15", default-features = false }
+tracing.workspace = true

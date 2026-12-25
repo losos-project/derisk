@@ -1,0 +1,34 @@
+//! The apps' icons, as the windows of the session's GPUI app take them.
+
+use std::collections::HashMap;
+
+use derisk_gpui_shell::icon::Icon;
+use derisk_shell::shell::Shell;
+
+/// Icon files by the icon theme's generation and the icon's name.
+#[derive(Default)]
+pub(super) struct Icons(HashMap<(u64, String), Option<String>>);
+
+impl Icons {
+    /// The size, in pixels, icons are looked up at: crisp on a HiDPI screen.
+    const SIDE: u32 = 64;
+
+    /// The icon of `app`: its own, else `glyph`, else its initial.
+    pub(super) fn app(&mut self, shell: &Shell, app: &str, glyph: &str) -> Icon {
+        let look = shell.apps.look(app);
+        // Changing the icon theme shows its icons.
+        let key = (derisk_icons::generation(), look.icon.to_owned());
+        let file = self.0.entry(key).or_insert_with(|| {
+            let file = derisk_icons::find(look.icon, Self::SIDE)?;
+            Some(file.to_string_lossy().into_owned())
+        });
+        match file {
+            Some(file) => Icon::File(file.clone()),
+            None if !glyph.is_empty() => Icon::Glyph(glyph.to_owned()),
+            None => {
+                let initial = look.name.chars().take(1).flat_map(char::to_uppercase);
+                Icon::Initial(initial.collect())
+            }
+        }
+    }
+}

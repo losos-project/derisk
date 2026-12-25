@@ -18,7 +18,7 @@ mod shapes;
 #[cfg(feature = "gpui")]
 mod view;
 
-pub use derisk_settings::{ActionSpeed, PillPlace};
+pub use derisk_settings_model::{ActionSpeed, PillPlace};
 pub use primitives::{OverlayPrimitive, Rgba, SkydiveMode};
 pub use state::{PromptSource, SkydiveAction, SkydiveUiState};
 pub use wire::Wire;

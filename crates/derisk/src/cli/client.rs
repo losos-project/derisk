@@ -6,7 +6,7 @@ use std::{
     path::PathBuf,
 };
 
-use derisk::ipc;
+use derisk_ipc::ipc;
 
 use super::{Result, usage::usage};
 
@@ -127,7 +127,7 @@ pub fn mcp() -> Result {
         if line.trim().is_empty() {
             continue;
         }
-        if let Some(reply) = derisk::mcp::respond(&line, &mut session) {
+        if let Some(reply) = derisk_ipc::mcp::respond(&line, &mut session) {
             writeln!(stdout, "{reply}")?;
             stdout.flush()?;
         }

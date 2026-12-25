@@ -2,7 +2,7 @@
 
 use std::io::{self, IsTerminal};
 
-use derisk::systemd;
+use derisk_actions::systemd;
 use tracing_subscriber::{EnvFilter, layer::SubscriberExt, util::SubscriberInitExt};
 
 /// Sends `tracing` events to journald, with their fields, when the journal

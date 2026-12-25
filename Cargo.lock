@@ -2040,46 +2040,64 @@ dependencies = [
 name = "derisk"
 version = "0.1.0"
 dependencies = [
- "crossbeam-channel",
+ "derisk-accounts",
+ "derisk-actions",
  "derisk-apps",
  "derisk-bar",
  "derisk-desktop",
+ "derisk-dm",
  "derisk-geom",
  "derisk-gpui",
- "derisk-icons",
- "derisk-index",
  "derisk-install",
- "derisk-installer",
+ "derisk-ipc",
+ "derisk-keyboard",
  "derisk-login",
  "derisk-machines",
  "derisk-motion",
- "derisk-plugin",
- "derisk-redact",
- "derisk-report",
- "derisk-settings",
+ "derisk-session",
+ "derisk-settings-model",
  "derisk-setup",
- "derisk-skydive",
+ "derisk-shell",
+ "derisk-shell-ui",
  "derisk-time",
- "image",
- "libc",
  "mcsapi",
  "mcsapi-canvas",
  "mcsapi-compositor",
  "mcsapi-hardened-malloc",
- "mcsapi-theme",
  "miette",
- "png 0.18.1",
- "qrcode",
- "serde",
  "serde_json",
  "thiserror 2.0.21",
- "tinycode",
- "tokio",
  "tracing",
  "tracing-journald",
  "tracing-subscriber",
- "ureq 3.6.0",
- "zbus 6.7.0",
+]
+
+[[package]]
+name = "derisk-accounts"
+version = "0.1.0"
+dependencies = [
+ "derisk-install",
+ "derisk-sys",
+ "hmac 0.13.0",
+ "qrcode",
+ "serde_json",
+ "sha1",
+]
+
+[[package]]
+name = "derisk-actions"
+version = "0.1.0"
+dependencies = [
+ "derisk-bar",
+ "derisk-geom",
+ "derisk-machines",
+ "derisk-report",
+ "derisk-settings-model",
+ "miette",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tracing",
 ]
 
 [[package]]
@@ -2088,19 +2106,32 @@ version = "0.1.0"
 dependencies = [
  "ashpd 0.14.3",
  "chrono",
+ "derisk-agent-core",
  "derisk-agent-preview",
- "derisk-gpui",
- "derisk-skydive",
- "dirs 7.0.0",
+ "derisk-agent-skydive",
+ "derisk-gpui-kit",
  "gpui",
  "mcsapi-components-gpui",
  "miette",
- "serde",
  "serde_json",
  "tempfile",
  "tokio",
  "tracing",
  "tracing-subscriber",
+]
+
+[[package]]
+name = "derisk-agent-core"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "derisk-agent-preview",
+ "dirs 7.0.0",
+ "miette",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tracing",
  "ureq 3.6.0",
  "uuid",
 ]
@@ -2111,6 +2142,18 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "derisk-agent-skydive"
+version = "0.1.0"
+dependencies = [
+ "derisk-skydive",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tracing",
+ "ureq 3.6.0",
 ]
 
 [[package]]
@@ -2142,6 +2185,21 @@ dependencies = [
 [[package]]
 name = "derisk-desktop"
 version = "0.1.0"
+
+[[package]]
+name = "derisk-dm"
+version = "0.1.0"
+dependencies = [
+ "derisk-actions",
+ "derisk-install",
+ "derisk-login",
+ "derisk-setup",
+ "libc",
+ "mcsapi",
+ "mcsapi-compositor",
+ "serde_json",
+ "tracing",
+]
 
 [[package]]
 name = "derisk-editor"
@@ -2183,39 +2241,136 @@ dependencies = [
 name = "derisk-gpui"
 version = "0.1.0"
 dependencies = [
- "async-channel",
- "derisk-bar",
+ "derisk-files",
+ "derisk-gpui-apps",
+ "derisk-gpui-flows",
+ "derisk-gpui-kit",
+ "derisk-gpui-settings",
+ "derisk-gpui-shell",
+ "derisk-guests",
+ "derisk-login",
+ "derisk-settings",
+ "derisk-viewer",
+ "gpui",
+ "gpui_platform",
+ "image",
+ "mcsapi-components-gpui",
+ "mcsapi-ui",
+ "miette",
+ "thiserror 2.0.21",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "derisk-gpui-apps"
+version = "0.1.0"
+dependencies = [
  "derisk-calculator",
  "derisk-editor",
  "derisk-files",
+ "derisk-gpui-kit",
+ "derisk-gpui-wizard",
  "derisk-guests",
  "derisk-icons",
+ "derisk-machines",
+ "derisk-monitor",
+ "derisk-store",
+ "derisk-sys",
+ "derisk-viewer",
+ "gpui",
+ "image",
+ "mcsapi-components-gpui",
+]
+
+[[package]]
+name = "derisk-gpui-flows"
+version = "0.1.0"
+dependencies = [
+ "derisk-gpui-kit",
+ "derisk-gpui-wizard",
  "derisk-install",
  "derisk-installer",
  "derisk-login",
- "derisk-machines",
- "derisk-monitor",
- "derisk-motion",
- "derisk-report",
  "derisk-scene",
- "derisk-settings",
+ "derisk-settings-model",
  "derisk-setup",
- "derisk-store",
+ "derisk-time",
+ "gpui",
+ "gpui_platform",
+ "mcsapi-components-gpui",
+ "mcsapi-theme",
+ "tracing",
+]
+
+[[package]]
+name = "derisk-gpui-kit"
+version = "0.1.0"
+dependencies = [
+ "derisk-icons",
+ "derisk-motion",
+ "derisk-settings-model",
  "derisk-sys",
  "derisk-time",
- "derisk-viewer",
+ "gpui",
+ "gpui_platform",
+ "mcsapi-components-gpui",
+ "mcsapi-theme",
+ "tracing",
+]
+
+[[package]]
+name = "derisk-gpui-settings"
+version = "0.1.0"
+dependencies = [
+ "derisk-accounts",
+ "derisk-gpui-kit",
+ "derisk-install",
+ "derisk-settings",
+ "derisk-settings-model",
+ "derisk-sys",
+ "derisk-system-settings",
+ "gpui",
+ "image",
+ "mcsapi-components-gpui",
+ "tracing",
+]
+
+[[package]]
+name = "derisk-gpui-shell"
+version = "0.1.0"
+dependencies = [
+ "async-channel",
+ "derisk-bar",
+ "derisk-gpui-kit",
+ "derisk-gpui-wizard",
+ "derisk-icons",
+ "derisk-motion",
+ "derisk-report",
  "gpui",
  "gpui_platform",
  "image",
  "mcsapi-components-gpui",
  "mcsapi-theme",
  "mcsapi-ui",
- "miette",
- "qrcode",
  "serde_json",
- "thiserror 2.0.21",
  "tracing",
- "tracing-subscriber",
+]
+
+[[package]]
+name = "derisk-gpui-wizard"
+version = "0.1.0"
+dependencies = [
+ "derisk-gpui-kit",
+ "derisk-install",
+ "derisk-report",
+ "derisk-scene",
+ "derisk-time",
+ "gpui",
+ "image",
+ "mcsapi-components-gpui",
+ "qrcode",
+ "tracing",
 ]
 
 [[package]]
@@ -2274,6 +2429,34 @@ dependencies = [
 ]
 
 [[package]]
+name = "derisk-ipc"
+version = "0.1.0"
+dependencies = [
+ "derisk-actions",
+ "derisk-bar",
+ "derisk-desktop",
+ "derisk-geom",
+ "derisk-index",
+ "derisk-settings-model",
+ "derisk-shell",
+ "derisk-skydive",
+ "derisk-time",
+ "mcsapi",
+ "serde",
+ "serde_json",
+ "tinycode",
+ "ureq 3.6.0",
+]
+
+[[package]]
+name = "derisk-keyboard"
+version = "0.1.0"
+dependencies = [
+ "derisk-geom",
+ "mcsapi",
+]
+
+[[package]]
 name = "derisk-libvirt"
 version = "0.1.0"
 
@@ -2292,7 +2475,7 @@ dependencies = [
  "base64 0.23.1",
  "crossbeam-channel",
  "derisk-libvirt",
- "derisk-settings",
+ "derisk-settings-model",
  "derisk-sys",
  "miette",
  "roxmltree",
@@ -2312,6 +2495,18 @@ dependencies = [
 [[package]]
 name = "derisk-motion"
 version = "0.1.0"
+
+[[package]]
+name = "derisk-notifications"
+version = "0.1.0"
+dependencies = [
+ "derisk-shell",
+ "derisk-shell-ui",
+ "mcsapi-compositor",
+ "tokio",
+ "tracing",
+ "zbus 6.7.0",
+]
 
 [[package]]
 name = "derisk-palette-sdk"
@@ -2335,11 +2530,24 @@ dependencies = [
 ]
 
 [[package]]
+name = "derisk-polkit"
+version = "0.1.0"
+dependencies = [
+ "derisk-dm",
+ "derisk-login",
+ "libc",
+ "mcsapi-compositor",
+ "tokio",
+ "tracing",
+ "zbus 6.7.0",
+]
+
+[[package]]
 name = "derisk-portal"
 version = "0.1.0"
 dependencies = [
  "ashpd 0.14.3",
- "derisk-settings",
+ "derisk-settings-model",
  "image",
  "miette",
  "serde_json",
@@ -2377,19 +2585,96 @@ dependencies = [
 ]
 
 [[package]]
+name = "derisk-screensaver"
+version = "0.1.0"
+dependencies = [
+ "mcsapi-compositor",
+ "tokio",
+ "tracing",
+ "zbus 6.7.0",
+]
+
+[[package]]
+name = "derisk-services"
+version = "0.1.0"
+dependencies = [
+ "crossbeam-channel",
+ "derisk-geom",
+ "derisk-index",
+ "derisk-ipc",
+ "derisk-machines",
+ "derisk-redact",
+ "derisk-shell",
+ "derisk-system-settings",
+ "mcsapi",
+ "mcsapi-compositor",
+ "png 0.18.1",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "zbus 6.7.0",
+]
+
+[[package]]
+name = "derisk-session"
+version = "0.1.0"
+dependencies = [
+ "crossbeam-channel",
+ "derisk-actions",
+ "derisk-apps",
+ "derisk-bar",
+ "derisk-desktop",
+ "derisk-dm",
+ "derisk-geom",
+ "derisk-gpui",
+ "derisk-gpui-shell",
+ "derisk-icons",
+ "derisk-ipc",
+ "derisk-keyboard",
+ "derisk-login",
+ "derisk-machines",
+ "derisk-motion",
+ "derisk-notifications",
+ "derisk-plugin",
+ "derisk-polkit",
+ "derisk-redact",
+ "derisk-screensaver",
+ "derisk-services",
+ "derisk-settings-model",
+ "derisk-shell",
+ "derisk-shell-ui",
+ "derisk-skydive",
+ "derisk-time",
+ "image",
+ "mcsapi",
+ "mcsapi-compositor",
+ "mcsapi-theme",
+ "serde_json",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
 name = "derisk-settings"
 version = "0.1.0"
 dependencies = [
- "derisk-install",
+ "derisk-accounts",
+ "derisk-settings-model",
  "derisk-sys",
- "hmac 0.13.0",
+ "derisk-system-settings",
+ "mcsapi-theme",
+ "mcsapi-ui",
+ "serde_json",
+]
+
+[[package]]
+name = "derisk-settings-model"
+version = "0.1.0"
+dependencies = [
+ "derisk-sys",
  "image",
  "mcsapi-canvas",
  "mcsapi-theme",
- "mcsapi-ui",
- "qrcode",
- "serde_json",
- "sha1",
 ]
 
 [[package]]
@@ -2403,11 +2688,55 @@ dependencies = [
 ]
 
 [[package]]
+name = "derisk-shell"
+version = "0.1.0"
+dependencies = [
+ "derisk-actions",
+ "derisk-bar",
+ "derisk-desktop",
+ "derisk-geom",
+ "derisk-icons",
+ "derisk-index",
+ "derisk-keyboard",
+ "derisk-machines",
+ "derisk-motion",
+ "derisk-plugin",
+ "derisk-settings-model",
+ "derisk-time",
+ "mcsapi",
+ "miette",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tracing",
+]
+
+[[package]]
+name = "derisk-shell-ui"
+version = "0.1.0"
+dependencies = [
+ "derisk-actions",
+ "derisk-desktop",
+ "derisk-geom",
+ "derisk-icons",
+ "derisk-keyboard",
+ "derisk-machines",
+ "derisk-motion",
+ "derisk-settings-model",
+ "derisk-shell",
+ "image",
+ "mcsapi",
+ "mcsapi-canvas",
+ "mcsapi-theme",
+ "tracing",
+]
+
+[[package]]
 name = "derisk-skydive"
 version = "0.1.0"
 dependencies = [
  "derisk-geom",
- "derisk-settings",
+ "derisk-settings-model",
  "gpui",
  "mcsapi-components-gpui",
  "serde",
@@ -2438,6 +2767,16 @@ version = "0.1.0"
 dependencies = [
  "js-sys",
  "web-time",
+]
+
+[[package]]
+name = "derisk-system-settings"
+version = "0.1.0"
+dependencies = [
+ "derisk-install",
+ "derisk-sys",
+ "mcsapi-ui",
+ "serde_json",
 ]
 
 [[package]]
@@ -2484,7 +2823,7 @@ version = "0.1.0"
 dependencies = [
  "derisk-files",
  "derisk-gpui",
- "derisk-settings",
+ "derisk-gpui-kit",
  "derisk-sys",
  "gpui",
  "gpui_web",

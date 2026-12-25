@@ -8,18 +8,10 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+derisk-accounts.workspace = true
+derisk-settings-model.workspace = true
 derisk-sys.workspace = true
-# Wallpaper thumbnails, in the formats the session decodes.
-image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp"] }
-mcsapi-canvas.workspace = true
+derisk-system-settings.workspace = true
 mcsapi-theme.workspace = true
 mcsapi-ui.workspace = true
-# The Sign-in page: verification codes are TOTP (HMAC-SHA1, RFC 6238), set
-# up from a QR code an authenticator app scans.
-hmac = "0.13"
-qrcode = { version = "0.15", default-features = false }
-sha1 = { version = "0.11", default-features = false }
 serde_json.workspace = true
-# The Users page shares first-boot setup's rules for an account, and the
-# Network page its Wi-Fi thread (which the browser demo builds without).
-derisk-install.workspace = true

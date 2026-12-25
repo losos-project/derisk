@@ -1,14 +1,14 @@
 //! The MCP tab: the servers every chat of the project gets, beside the
 //! Agent's own tools.
 
-use derisk_gpui::frame::Frame;
+use derisk_gpui_kit::frame::Frame;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
 use mcsapi_components_gpui::{
     Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Card, ScrollArea,
 };
 
 use super::{Agent, nav::Nav};
-use crate::{
+use derisk_agent_core::{
     mcp::{self},
     store::McpTransport,
     tools,

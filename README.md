@@ -64,7 +64,7 @@ everything. Type to search, in a single ranked list:
   never asks for the keyring's password, and without it there are no such
   rows. Nor are there any for someone who is not an administrator, since
   typing must not bring up a password dialog
-  (`crates/derisk/src/box_search.rs`, `plugins/palette/boxes`).
+  (`crates/derisk-services/src/box_search.rs`, `plugins/palette/boxes`).
 
 Anything else goes to the assistant: `open firefox and snap it left`,
 Enter, done. When a typed sentence is something the assistant understands
@@ -189,7 +189,7 @@ can read it (mcsapi-compositor's `host/clipboard.rs`).
 
 ## Agent-first
 
-Everything the shell can do is an `Action` (see `crates/derisk/src/action.rs`). The UI,
+Everything the shell can do is an `Action` (see `crates/derisk-actions/src/action.rs`). The UI,
 keyboard, assistant and external agents all go through the same actions, so
 anything a person can do an agent can do too, under the same rules.
 
@@ -197,7 +197,7 @@ anything a person can do an agent can do too, under the same rules.
   `open firefox and snap it left, then go to workspace 2`.
   Try it from a terminal with `derisk ask open firefox and snap it left`.
 - **Language model**: what the assistant's rules don't follow goes to a
-  small model on an Ollama-compatible server (`crates/derisk/src/model.rs`;
+  small model on an Ollama-compatible server (`crates/derisk-ipc/src/model.rs`;
   `http://localhost:11434` and `qwen3:4b-instruct` by default, changed in
   Settings › Assistant). It works through flat versions of the agent
   tools, as an agent connection, with a step per tool in the palette's
@@ -619,9 +619,10 @@ session knows, and `crates/derisk-portal/data/portal/derisk-portals.conf` leaves
 | Portal | What it does |
 | --- | --- |
 | Settings | `org.freedesktop.appearance` from the published `theme.json`, so GTK 4, Qt, Firefox and Electron apps follow dark mode and the accent, live |
-| Screenshot | The whole screen from the compositor, secrets blacked out (above, Screenshots), over the agent socket, saved to Pictures/Screenshots |
+| Screenshot | The whole screen from the compositor, or an area the person frames, secrets blacked out (above, Screenshots), over the agent socket, saved to Pictures/Screenshots. The color of a pixel they point at |
 | Wallpaper | Sets a picture as the background through `settings.conf`, which the session reloads |
 | Background | Which apps have windows, over the agent socket; apps running without one are allowed for that run and nothing is stored |
+| Inhibit | An app that asks for the screen to stay on keeps it on, and one that asks the machine not to sleep holds logind's weak `sleep` lock, so the person can still suspend. Logging out and switching users are only ever the person's doing, so nothing is held for those |
 | ScreenCast | Not derisk's: `derisk-portals.conf` gives it to xdg-desktop-portal-wlr (above, Screen sharing) |
 
 xdg-desktop-portal asks before a non-interactive screenshot or a wallpaper
@@ -629,9 +630,14 @@ without a preview. The interactive and preview cases are the backend's to
 confirm, and it asks with derisk's own consent dialog, `derisk-gpui ask`
 (an mcsapi `NativeDialog` on the desktop theme; `$DERISK_PORTAL_DIALOG` names
 another program). Where `derisk-gpui` is not installed it asks through the GTK
-backend's access dialog instead (`$DERISK_PORTAL_ACCESS` names another backend). There is no area picker or color
-picker yet, and the lock screen draws its own gradient, so a wallpaper for
-the lock screen alone is refused.
+backend's access dialog instead (`$DERISK_PORTAL_ACCESS` names another backend).
+
+An app outside a sandbox keeps the screen on through
+`org.freedesktop.ScreenSaver` on the session bus, which `derisk session`
+serves and the Inhibit portal uses. While an app asks, the session neither
+dims, locks nor suspends for want of use, and the top bar shows it. It ends
+when the app says so, leaves the bus, or the person locks the screen. Before
+the machine sleeps the session still locks.
 
 Install `crates/derisk-portal/data/portal/derisk.portal` to `share/xdg-desktop-portal/portals`,
 `derisk-portals.conf` to `share/xdg-desktop-portal`, the D-Bus service to
@@ -728,7 +734,16 @@ nothing but the workspace at the root:
 
 | Crate | What it holds |
 | --- | --- |
-| `derisk` | The shell (`shell`, `ui`, `palette`, `ipc`, ...) and the `derisk` binary with all its subcommands. |
+| `derisk` | The `derisk` binary with all its subcommands, and the shell's crates below under one name. |
+| `derisk-actions` | Everything the desktop can be asked to do, and the systemd calls, shortcuts, menus and requests that lead to it. |
+| `derisk-keyboard` | The on-screen keyboard: layouts, touch and word prediction. |
+| `derisk-shell` | The desktop's state, with nothing drawn: windows, the top bar, the overview, the palette, the widgets and the notifications on screen. |
+| `derisk-shell-ui` | What the shell paints itself: the wallpaper, the frames, the startup animation, the theme apps are told of. |
+| `derisk-ipc` | The agent protocol, its MCP server, and requests carried out by a language model. |
+| `derisk-session` | `derisk session`: the shell on mcsapi's compositor. |
+| `derisk-services` | What the session asks of the programs around it: machines, searches, GameMode, power profiles, screenshots. |
+| `derisk-notifications`, `derisk-screensaver`, `derisk-polkit` | The session's notification server, the screen saver apps ask to keep the screen on, and its polkit agent. |
+| `derisk-dm` | The display manager, the login screen's compositor, the installer and first-boot setup, and PAM, which no other crate talks to. |
 | `derisk-geom` | Geometry, snapping and server-side decorations. |
 | `derisk-desktop` | `.desktop` entries and app names and icons by app ID. |
 | `derisk-install` | The installer's backend protocol, locales and time zones, and the network. |
@@ -737,8 +752,15 @@ nothing but the workspace at the root:
 | `derisk-portal` | `xdg-desktop-portal-derisk`. |
 | `derisk-machines` | The libvirt machines apps run in (labels, states, starting and stopping them, running programs in them) and the Machines app. |
 | `derisk-apps`, `derisk-gpui`, `derisk-icons` and one crate per app | The core apps, below. |
+| `derisk-gpui-kit` | What every GPUI window is made of: the theme, the frame, icons and labels for screen readers. |
+| `derisk-gpui-apps`, `derisk-gpui-settings` | The core apps' windows; Settings, the largest, on its own. |
+| `derisk-settings`, `derisk-settings-model` | The Settings app without its window, and the settings file every other crate reads. |
+| `derisk-accounts`, `derisk-system-settings` | What Settings does outside that file: signing in and the people with an account; updates, backups, the network, Bluetooth and Schizo mode. |
+| `derisk-gpui-shell` | What the session draws over the desktop with GPUI: the top bar, the palette, the overview's cards, the dialogs. |
+| `derisk-gpui-flows`, `derisk-gpui-wizard` | The login and lock screens, the installer and first-boot setup, and the pages they share. |
 | `derisk-terminal` | Terminal, the `derisk-terminal` binary, below. |
-| `derisk-agent`, `derisk-agent-preview` | Agent, the `derisk-agent` binary, and the previews of the apps it builds, below. |
+| `derisk-agent`, `derisk-agent-core`, `derisk-agent-preview` | Agent: the `derisk-agent` binary and its window, what it does without one, and the previews of the apps it builds, below. |
+| `derisk-agent-skydive` | Skydive's side of the Agent: a local model that sees the desktop, hears the person and acts for them. |
 | `derisk-index` | The file index the palette searches files' text in: the `derisk-index` user service and the session's client. |
 | `derisk-redact` | Finds passwords, keys, card numbers and other secrets in a screenshot and blacks them out: OCR, patterns and the desktop's own hints. |
 | `derisk-faces` | Counts the faces in front of the camera for the privacy display: libfacedetection over low-resolution V4L2 frames, kept in memory. The `derisk-faces` binary is the camera side. |
@@ -751,17 +773,19 @@ LICENSE and any `data/`), and reaches its siblings only through the
 workspace's `[workspace.dependencies]`, so any crate can move to a
 repository of its own.
 
-The four shell crates have nothing of the shell's above them, so they build
-and test without the compositor; `derisk` re-exports each of their
-modules at the path it had before (`derisk::geom`, `derisk::install`, ...).
-The rest of the shell stays one crate because its modules use one another
-in a cycle (the shell's model and its drawing). A bare
-`cargo build` or `cargo test` at the root covers `derisk` and those four
-crates; `--workspace` adds the apps, the portal and GPUI.
+The shell's crates are layers, each using only those under it: `derisk-geom`,
+`derisk-desktop`, `derisk-install` and `derisk-login`, then `derisk-actions`,
+`derisk-keyboard`, `derisk-shell`, and `derisk-shell-ui` and `derisk-ipc` on
+top. They build and test without the compositor, and `derisk` re-exports each
+of their modules at the path it had before (`derisk::geom`, `derisk::shell`,
+...). The `host` feature adds the crates of a running session, with
+`derisk-session` above the others. A bare `cargo build` or `cargo test` at the
+root covers `derisk` and the shell's layers; `--workspace` adds the apps, the
+portal and GPUI.
 
 The core apps live under `crates/` too. Each app has its logic in a UI-free crate with its own
 tests, and an ID under `org.derisk.*`. `derisk-gpui` draws them all in one
-frame (`derisk_gpui::frame`): pages in a sidebar (tabs in a narrow window), a
+frame (`derisk_gpui_kit::frame`): pages in a sidebar (tabs in a narrow window), a
 header, cards, and an action bar, all coloured from the theme's tokens, so a
 theme restyles them together.
 
@@ -867,7 +891,7 @@ project setup, skills and previews moved here, and the editor did not.
   plugin, a Flatpak, ...), writes the starter files, and starts the chat
   with a prompt made of the answers.
 - **Previews**: an app the agent builds is a GPUI program (`preview_new`
-  scaffolds one from `crates/derisk-agent/templates/app`). The Preview tab
+  scaffolds one from `crates/derisk-agent-core/templates/app`). The Preview tab
   runs it with `derisk-agent-preview` as a window of its own and shows its
   status and stderr, with Stop and Restart.
 - **Routines** are prompts on a schedule, as systemd user timers that run

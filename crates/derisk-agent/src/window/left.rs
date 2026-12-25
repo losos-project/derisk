@@ -5,7 +5,7 @@ use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px
 use mcsapi_components_gpui::{Button, ScrollArea, Tokens};
 
 use super::{Agent, Page, nav::Nav};
-use crate::questions::AppSetup;
+use derisk_agent_core::questions::AppSetup;
 
 impl Agent {
     pub(super) fn left_column(&mut self, cx: &mut Context<Self>) -> AnyElement {

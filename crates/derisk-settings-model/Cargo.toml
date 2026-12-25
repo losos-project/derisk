@@ -1,0 +1,15 @@
+[package]
+name = "derisk-settings-model"
+description = "derisk's settings: the model, its file, the shortcuts and the choices they hold"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+derisk-sys.workspace = true
+# Wallpaper thumbnails, in the formats the session decodes.
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp"] }
+mcsapi-canvas.workspace = true
+mcsapi-theme.workspace = true

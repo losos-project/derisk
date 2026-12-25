@@ -1,66 +1,26 @@
-//! derisk Settings: appearance, desktop, input, notification, and power
-//! preferences, stored as `key = value` lines in
-//! `$XDG_CONFIG_HOME/derisk/settings.conf`.
+//! derisk Settings: [`SettingsApp`], the app that edits
+//! [`derisk_settings_model::Settings`], which `derisk-gpui-settings` draws.
 //!
-//! [`Settings`] is the model the shell and other apps read; [`SettingsApp`]
-//! is the app that edits it, which `derisk-gpui` draws.
-//!
-//! ```
-//! use derisk_settings::{Accent, Settings};
-//!
-//! let (settings, warnings) = Settings::parse("appearance.accent = sky\nbogus = 1\n");
-//! assert_eq!(settings.appearance.accent, Accent::Sky);
-//! assert_eq!(warnings.len(), 1);
-//! assert_eq!(Settings::parse(&settings.to_text()).0, settings);
-//! ```
+//! The pages about accounts are in `derisk-accounts`, and those about the
+//! machine in `derisk-system-settings`.
 
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
 mod access;
-mod admin;
-mod assistant;
-pub mod backup;
-pub mod bluetooth;
-mod candidates;
-pub mod choice;
-#[cfg(not(target_family = "wasm"))]
-pub mod encrypted_dns;
-pub mod familiarity;
 pub mod flatpak;
-mod model;
-#[cfg(not(target_family = "wasm"))]
-pub mod network;
 mod page;
 pub mod privacy;
-pub mod profiles;
 mod saving;
-#[cfg(not(target_family = "wasm"))]
-pub mod schizo;
-mod shortcuts;
-pub mod signin;
-mod skydive;
 pub mod stuck;
-pub mod system;
-mod thumbs;
-mod totp;
-pub mod users;
 
 use std::{path::PathBuf, time::Duration};
 
-pub use assistant::{AssistantPrefs, model_name, model_server_url};
-pub use candidates::{IMAGE_EXTENSIONS, candidates, wallpaper_dirs};
+use derisk_accounts::{signin, users};
+use derisk_settings_model::{Settings, choice};
+use derisk_system_settings::{backup, system};
 use mcsapi_ui::Error;
-pub use model::{
-    Accent, Appearance, BarPosition, ColorScheme, Defaults, DesktopPrefs, FileSearch, Fit, Input,
-    Layout, LowPower, MachinePrefs, Notifications, PanelOpacity, Power, Privacy, PrivacyDisplay,
-    Profile, Rgb, Settings, ThemeId, TopBar, Vrr, Wallpaper, WallpaperKind, Warning, WindowStyle,
-    default_path, machine_name, web_background_url,
-};
 pub use page::Page;
-pub use shortcuts::{Chord, Group, KeyName, Keys, Resolved, Shortcut, Shortcuts};
-pub use skydive::{ActionSpeed, PillPlace, SkydivePrefs};
-pub use thumbs::{Thumbnail, thumbnail_rgba};
 
 /// The Settings app.
 #[derive(Debug)]

@@ -7,11 +7,16 @@ members = ["crates/*", "plugins/palette/*", "plugins/widgets/*"]
 # by name (`-p`) or with `--workspace`.
 default-members = [
     "crates/derisk",
+    "crates/derisk-actions",
     "crates/derisk-desktop",
     "crates/derisk-geom",
     "crates/derisk-install",
+    "crates/derisk-ipc",
+    "crates/derisk-keyboard",
     "crates/derisk-login",
     "crates/derisk-plugin",
+    "crates/derisk-shell",
+    "crates/derisk-shell-ui",
 ]
 
 [workspace.package]
@@ -34,7 +39,20 @@ mcsapi-components-gpui = { git = "https://github.com/losos-project/mcsapi" }
 mcsapi-compositor = { git = "https://github.com/losos-project/mcsapi" }
 mcsapi-hardened-malloc = { git = "https://github.com/losos-project/mcsapi" }
 smithay-gpui = { git = "https://github.com/losos-project/mcsapi" }
+derisk-accounts = { path = "crates/derisk-accounts", version = "0.1.0" }
+derisk-settings-model = { path = "crates/derisk-settings-model", version = "0.1.0" }
 derisk-skydive = { path = "crates/derisk-skydive", version = "0.1.0" }
+derisk-actions = { path = "crates/derisk-actions", version = "0.1.0" }
+derisk-polkit = { path = "crates/derisk-polkit", version = "0.1.0" }
+derisk-dm = { path = "crates/derisk-dm", version = "0.1.0" }
+derisk-ipc = { path = "crates/derisk-ipc", version = "0.1.0" }
+derisk-keyboard = { path = "crates/derisk-keyboard", version = "0.1.0" }
+derisk-notifications = { path = "crates/derisk-notifications", version = "0.1.0" }
+derisk-screensaver = { path = "crates/derisk-screensaver", version = "0.1.0" }
+derisk-services = { path = "crates/derisk-services", version = "0.1.0" }
+derisk-session = { path = "crates/derisk-session", version = "0.1.0" }
+derisk-shell = { path = "crates/derisk-shell", version = "0.1.0" }
+derisk-shell-ui = { path = "crates/derisk-shell-ui", version = "0.1.0" }
 derisk-bar = { path = "crates/derisk-bar", version = "0.1.0" }
 derisk-desktop = { path = "crates/derisk-desktop", version = "0.1.0" }
 derisk-geom = { path = "crates/derisk-geom", version = "0.1.0" }
@@ -45,6 +63,7 @@ derisk-motion = { path = "crates/derisk-motion", version = "0.1.0" }
 derisk-scene = { path = "crates/derisk-scene", version = "0.1.0" }
 derisk-setup = { path = "crates/derisk-setup", version = "0.1.0" }
 derisk-report = { path = "crates/derisk-report", version = "0.1.0" }
+derisk-system-settings = { path = "crates/derisk-system-settings", version = "0.1.0" }
 derisk-time = { path = "crates/derisk-time", version = "0.1.0" }
 derisk-settings = { path = "crates/derisk-settings", version = "0.1.0" }
 derisk-files = { path = "crates/derisk-files", version = "0.1.0" }
@@ -56,8 +75,16 @@ derisk-calculator = { path = "crates/derisk-calculator", version = "0.1.0" }
 derisk-apps = { path = "crates/derisk-apps", version = "0.1.0" }
 derisk-icons = { path = "crates/derisk-icons", version = "0.1.0" }
 derisk-sys = { path = "crates/derisk-sys", version = "0.1.0" }
+derisk-agent-core = { path = "crates/derisk-agent-core", version = "0.1.0" }
+derisk-agent-skydive = { path = "crates/derisk-agent-skydive", version = "0.1.0" }
 derisk-agent-preview = { path = "crates/derisk-agent-preview", version = "0.1.0" }
 derisk-gpui = { path = "crates/derisk-gpui", version = "0.1.0" }
+derisk-gpui-kit = { path = "crates/derisk-gpui-kit", version = "0.1.0" }
+derisk-gpui-wizard = { path = "crates/derisk-gpui-wizard", version = "0.1.0" }
+derisk-gpui-flows = { path = "crates/derisk-gpui-flows", version = "0.1.0" }
+derisk-gpui-shell = { path = "crates/derisk-gpui-shell", version = "0.1.0" }
+derisk-gpui-apps = { path = "crates/derisk-gpui-apps", version = "0.1.0" }
+derisk-gpui-settings = { path = "crates/derisk-gpui-settings", version = "0.1.0" }
 derisk-libvirt = { path = "crates/derisk-libvirt", version = "0.1.0" }
 derisk-machines = { path = "crates/derisk-machines", version = "0.1.0" }
 derisk-terminal = { path = "crates/derisk-terminal", version = "0.1.0" }

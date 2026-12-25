@@ -6,7 +6,7 @@ use gpui::Context;
 use mcsapi_components_gpui::toast;
 
 use super::{Agent, FolderPulls};
-use crate::{forge, mcp, mcp::ToolInfo, store::McpServer};
+use derisk_agent_core::{forge, mcp, mcp::ToolInfo, store::McpServer};
 
 /// How often the store is checked for changes made by another process.
 const STORE_POLL: std::time::Duration = std::time::Duration::from_secs(1);
@@ -116,7 +116,7 @@ impl Agent {
                                 let pulls = forge::open_pull_requests(&repo)?;
                                 Ok((repo, pulls))
                             })
-                            .map_err(|error| crate::describe(&error));
+                            .map_err(|error| derisk_agent_core::describe(&error));
                         FolderPulls { folder, result }
                     })
                     .collect(),
@@ -130,7 +130,8 @@ impl Agent {
         self.tool_lists.remove(&name);
         self.spawn_job(move || Job::Tools {
             server: name,
-            result: mcp::list_tools(&transport).map_err(|error| crate::describe(&error)),
+            result: mcp::list_tools(&transport)
+                .map_err(|error| derisk_agent_core::describe(&error)),
         });
     }
 }

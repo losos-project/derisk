@@ -1,11 +1,11 @@
 //! The page of a routine: a prompt that runs on a schedule.
 
-use derisk_gpui::frame::Frame;
+use derisk_gpui_kit::frame::Frame;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
 use mcsapi_components_gpui::{Button, ButtonVariant, Input, ScrollArea, Switch, Textarea, toast};
 
 use super::{Agent, Page, Pane, fields::Field, jobs::Job, nav::Nav};
-use crate::routines;
+use derisk_agent_core::routines;
 
 impl Agent {
     /// Opens `id`'s page, with its name, prompt and schedule in the fields.
@@ -108,7 +108,11 @@ impl Agent {
     }
 
     /// The routine `id` with what the fields hold.
-    fn edited_routine(&self, id: &str, cx: &Context<Self>) -> Option<crate::store::Routine> {
+    fn edited_routine(
+        &self,
+        id: &str,
+        cx: &Context<Self>,
+    ) -> Option<derisk_agent_core::store::Routine> {
         let mut routine = self
             .routines
             .iter()
@@ -143,7 +147,7 @@ impl Agent {
                     }
                     .to_owned()
                 })
-                .map_err(|error| crate::describe(&error)),
+                .map_err(|error| derisk_agent_core::describe(&error)),
             name,
         });
         cx.notify();
@@ -158,7 +162,7 @@ impl Agent {
         self.spawn_job(move || Job::Routine {
             result: routines::run(&store, &routine_id)
                 .map(|_| "Finished; its chat is in the left column".to_owned())
-                .map_err(|error| crate::describe(&error)),
+                .map_err(|error| derisk_agent_core::describe(&error)),
             name: name.clone(),
         });
         toast(cx, routine.name, Some("Running in the background".into()));
@@ -178,7 +182,7 @@ impl Agent {
         self.spawn_job(move || Job::Routine {
             result: routines::uninstall(&doomed)
                 .map(|()| "Removed".to_owned())
-                .map_err(|error| crate::describe(&error)),
+                .map_err(|error| derisk_agent_core::describe(&error)),
             name,
         });
         cx.notify();

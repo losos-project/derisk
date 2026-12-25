@@ -1,0 +1,33 @@
+[package]
+name = "derisk-shell"
+description = "derisk's desktop state: windows, the top bar, the overview, the palette and the widgets"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+derisk-actions.workspace = true
+derisk-bar.workspace = true
+derisk-desktop.workspace = true
+derisk-geom.workspace = true
+derisk-icons.workspace = true
+# The client of the file index the palette searches files' text in; the
+# index itself is derisk-index's own service.
+derisk-index.workspace = true
+derisk-keyboard.workspace = true
+# The labels of the virtual machines windows come from, and on the host the
+# sockets and gate that bring their windows here.
+derisk-machines.workspace = true
+derisk-motion.workspace = true
+# The palette's plugin host; every palette row comes from a plugin.
+derisk-plugin.workspace = true
+derisk-settings-model.workspace = true
+derisk-time.workspace = true
+mcsapi.workspace = true
+miette.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true

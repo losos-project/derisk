@@ -6,7 +6,7 @@ use mcsapi_components_gpui::{
 };
 
 use super::{Agent, fields::Field};
-use crate::{
+use derisk_agent_core::{
     mcp::ToolInfo,
     store::{McpServer, McpTransport},
 };
