@@ -85,7 +85,10 @@ derisk-gpui-flows = { path = "crates/derisk-gpui-flows", version = "0.1.0" }
 derisk-gpui-shell = { path = "crates/derisk-gpui-shell", version = "0.1.0" }
 derisk-gpui-apps = { path = "crates/derisk-gpui-apps", version = "0.1.0" }
 derisk-gpui-settings = { path = "crates/derisk-gpui-settings", version = "0.1.0" }
-derisk-libvirt = { path = "crates/derisk-libvirt", version = "0.1.0" }
+# libvirt's RPC protocol, and the machines that run without libvirt: the
+# code LosOS and LosOS Desktop share.
+losos-libvirt = { git = "https://github.com/losos-project/common", rev = "da1b86e07cec90475145199700ec552d6047d2f1" }
+losos-machines = { git = "https://github.com/losos-project/common", rev = "da1b86e07cec90475145199700ec552d6047d2f1" }
 derisk-machines = { path = "crates/derisk-machines", version = "0.1.0" }
 derisk-terminal = { path = "crates/derisk-terminal", version = "0.1.0" }
 derisk-store = { path = "crates/derisk-store", version = "0.1.0" }
