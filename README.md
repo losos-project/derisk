@@ -347,6 +347,8 @@ same theme.
 - **logind.** Lock, suspend, hibernate, log out, reboot and power off from the
   command palette, assistant or agents, acting on this session
   (`XDG_SESSION_ID`): Log out ends the logind session, not just the target.
+  If logind refuses, as it does while firmware is being written, a
+  notification says so.
 - **Lock screen.** Locking hides every window and sends every key to a
   field that answers PAM (the `derisk` service, `crates/derisk/data/pam.d/derisk`)
   through a `derisk auth` child process speaking greetd's protocol, so

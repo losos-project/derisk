@@ -105,6 +105,7 @@ mod osk;
 mod overlay;
 mod pictures;
 mod prompt;
+mod refused;
 mod sandbox;
 mod sheet;
 mod skydive;
@@ -1441,7 +1442,10 @@ impl Session {
                         let session = self.session_id.as_deref();
                         let instance = systemd::instance(self.launches);
                         if let Some(argv) = systemd::effect_argv(&effect, instance, session) {
-                            let _ = systemd::run(&argv);
+                            let ran = systemd::run(&argv);
+                            if let Effect::Session { op } = &effect {
+                                self.tell_refused(*op, ran);
+                            }
                         }
                         if matches!(
                             effect,
@@ -1828,12 +1832,13 @@ impl compositor::Shell for Session {
         self.move_windows();
         if !self.ending.is_empty() && self.ui.has_shut() {
             let ending = std::mem::take(&mut self.ending);
+            // Before it runs, as a refusal opens the screen again itself.
+            self.ended = Some(Instant::now());
             self.perform(ending);
             self.redraw = true;
-            self.ended = Some(Instant::now());
         }
-        // Still here a while later (refused, or not --execute): the screen
-        // opens again.
+        // Still here a while later (not --execute, say): the screen opens
+        // again.
         if self
             .ended
             .is_some_and(|t| t.elapsed() >= Duration::from_secs(5))
