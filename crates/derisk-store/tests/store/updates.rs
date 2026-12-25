@@ -60,7 +60,7 @@ fn updates_that_cannot_be_checked_stay_and_say_why() {
     fake.answer(CHECK, Ok(""));
     store.refresh();
     Fake::until(&mut store, "no reason", |s| s.updates_error.is_none());
-    assert!(store.updates.is_empty());
+    assert_eq!(store.updates.len(), 0);
 }
 
 #[test]
@@ -99,7 +99,7 @@ fn an_updated_app_waits_no_longer() {
     // Whatever the check after it finds.
     fake.hold_until_stopped(CHECK);
     assert_eq!(update(&mut store), Ok("Updated Paint".into()));
-    assert!(store.updates.is_empty());
+    assert_eq!(store.updates.len(), 0);
 }
 
 #[test]

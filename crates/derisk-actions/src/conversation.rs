@@ -11,7 +11,7 @@
 //! gains one per tool the model calls, says what the model is doing while
 //! it works, and ends with the model's answer.
 
-use std::collections::VecDeque;
+use std::collections::{VecDeque, vec_deque};
 
 use crate::action::Action;
 
@@ -34,7 +34,7 @@ pub struct Conversation {
 impl Conversation {
     /// Recent turns, oldest first.
     #[must_use]
-    pub fn turns(&self) -> impl DoubleEndedIterator<Item = &Turn> {
+    pub fn turns(&self) -> vec_deque::Iter<'_, Turn> {
         self.turns.iter()
     }
 

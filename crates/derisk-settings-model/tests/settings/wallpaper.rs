@@ -69,7 +69,7 @@ fn a_web_background_is_an_http_address_or_a_local_file() {
     let (parsed, warnings) =
         Settings::parse("wallpaper.kind = web\nwallpaper.url = javascript:alert(1)\n");
     assert_eq!(warnings.len(), 1, "{warnings:?}");
-    assert!(parsed.wallpaper.url.is_empty());
+    assert_eq!(parsed.wallpaper.url, "");
 }
 
 #[test]

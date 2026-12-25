@@ -129,7 +129,7 @@ mod tests {
     fn unseen_answers_show_the_agents_chip_even_when_it_is_idle() {
         let mut bar = Bar::default();
         bar.agent_unseen(0);
-        assert!(bar.chips.is_empty());
+        assert_eq!(bar.chips.len(), 0);
         bar.agent_unseen(2);
         assert_eq!(
             bar.chips,

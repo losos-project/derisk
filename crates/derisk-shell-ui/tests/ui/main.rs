@@ -83,13 +83,13 @@ fn renders_every_form_factor_with_and_without_overview() {
         shell.failed_units = vec!["foo.service".into()];
         let mut desk = Desk::new(&shell, false);
         for ms in [0, 900, 5000] {
-            assert!(!desk.frame(&shell, 0.0, ms).is_empty());
+            assert_ne!(desk.frame(&shell, 0.0, ms).len(), 0);
         }
         shell
             .apply(Action::Overview {
                 visible: Some(true),
             })
             .unwrap();
-        assert!(!desk.frame(&shell, 0.0, 5000).is_empty());
+        assert_ne!(desk.frame(&shell, 0.0, 5000).len(), 0);
     }
 }

@@ -1,6 +1,6 @@
 //! System tray items with icons recolored to a single theme color.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, btree_map};
 
 use serde::{Deserialize, Serialize};
 
@@ -150,8 +150,7 @@ impl Tray {
     }
 
     /// Items in ID order.
-    #[must_use]
-    pub fn items(&self) -> impl ExactSizeIterator<Item = &TrayItem> + DoubleEndedIterator {
+    pub fn items(&self) -> btree_map::Values<'_, String, TrayItem> {
         self.items.values()
     }
 

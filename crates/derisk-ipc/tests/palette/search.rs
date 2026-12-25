@@ -53,7 +53,7 @@ fn scopes_narrow_the_search() {
             .all(|&i| entries[i].category == Category::Window)
     );
     let commands = palette::search(&entries, ">", &History::default());
-    assert!(!commands.is_empty());
+    assert_ne!(commands.len(), 0);
     assert!(
         commands
             .iter()

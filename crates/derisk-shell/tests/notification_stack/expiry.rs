@@ -48,7 +48,7 @@ fn replacing_restarts_the_clock() {
         ..incoming("a", 1000)
     };
     stack.notify(replacing, t1);
-    assert!(stack.expire(t0 + Duration::from_millis(1200)).is_empty());
+    assert_eq!(stack.expire(t0 + Duration::from_millis(1200)).len(), 0);
     assert_eq!(stack.expire(t1 + Duration::from_secs(1)), [id]);
 }
 
@@ -67,7 +67,7 @@ fn expired_ones_go_and_persistent_ones_stay() {
     assert_eq!(stack.next_expiry(), Some(now + Duration::from_millis(100)));
     assert_eq!(stack.expire(now + Duration::from_millis(100)), [quick]);
     assert_eq!(stack.expire(now + DEFAULT_TIMEOUT), [default]);
-    assert!(stack.expire(now + Duration::from_hours(24)).is_empty());
+    assert_eq!(stack.expire(now + Duration::from_hours(24)).len(), 0);
     let left: Vec<u32> = stack.shown(false).map(|n| n.id).collect();
     assert_eq!(left, [critical, forever]);
     assert_eq!(stack.next_expiry(), None);
@@ -80,7 +80,7 @@ fn holding_a_card_keeps_it() {
     let id = stack.notify(incoming("a", 1000), now);
     let later = now + Duration::from_millis(900);
     stack.hold(id, later);
-    assert!(stack.expire(now + Duration::from_secs(1)).is_empty());
+    assert_eq!(stack.expire(now + Duration::from_secs(1)).len(), 0);
     assert_eq!(stack.expire(later + HOLD), [id]);
     // A persistent one stays persistent.
     let forever = stack.notify(incoming("b", 0), now);

@@ -111,7 +111,7 @@ mod tests {
         let rows = ask("frobnicate", |t| {
             Err(format!("I don't know how to \"{t}\""))
         });
-        assert!(rows[0].actions.is_empty());
+        assert_eq!(rows[0].actions.len(), 0);
         assert_eq!(rows[0].detail, "I don't know how to \"frobnicate\"");
     }
 }

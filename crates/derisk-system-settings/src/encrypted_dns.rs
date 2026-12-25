@@ -137,7 +137,7 @@ mod tests {
         );
         let forced = parse_status("off\nforced to /run/losos-adblock/upstreams\n").unwrap();
         assert!(forced.forced);
-        assert!(forced.servers.is_empty());
+        assert_eq!(forced.servers.len(), 0);
         assert_eq!(parse_status("strict\n").unwrap().mode, Mode::Strict);
         assert_eq!(parse_status("usage: …"), None);
     }

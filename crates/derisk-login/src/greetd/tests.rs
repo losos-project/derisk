@@ -48,7 +48,7 @@ fn password_login_starts_the_session() {
             response: Some(ANSWER.into())
         })
     );
-    assert!(login.answer.is_empty());
+    assert_eq!(login.answer, "");
     assert_eq!(
         login.respond(Response::Success),
         Some(Request::StartSession {
@@ -119,7 +119,7 @@ fn escape_cancels_back_to_the_user_name() {
     let mut login = at_prompt();
     login.answer = ANSWER.into();
     assert_eq!(login.back(), Some(Request::CancelSession));
-    assert!(login.answer.is_empty());
+    assert_eq!(login.answer, "");
     assert_eq!(login.respond(Response::Success), None);
     assert_eq!(login.phase(), &Phase::User);
     assert_eq!(login.back(), None);
@@ -165,7 +165,7 @@ fn losing_greetd_returns_to_the_user_name() {
     login.answer = ANSWER.into();
     login.disconnected("broken pipe");
     assert_eq!(login.phase(), &Phase::User);
-    assert!(login.answer.is_empty());
+    assert_eq!(login.answer, "");
     assert_eq!(login.username, "alice");
 }
 

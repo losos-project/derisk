@@ -60,7 +60,7 @@ where
             }
         });
         self.caller = Some(caller);
-        server.start()
+        Box::new(server.start())
     }
 
     /// Lets the answers reach the session.

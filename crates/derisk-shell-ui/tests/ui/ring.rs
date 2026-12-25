@@ -41,7 +41,7 @@ fn the_focused_window_is_ringed_in_the_accent() {
     shell
         .apply(Action::ToggleMaximize { window: None })
         .unwrap();
-    assert!(focus_rings(&shell).is_empty());
+    assert_eq!(focus_rings(&shell).len(), 0);
 }
 
 #[test]

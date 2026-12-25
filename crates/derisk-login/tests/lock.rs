@@ -52,7 +52,7 @@ fn the_right_password_unlocks() {
     assert_eq!(lock.login.respond(Response::Success), None);
     assert!(lock.poll());
     assert!(!lock.is_locked());
-    assert!(lock.login.answer.is_empty());
+    assert_eq!(lock.login.answer, "");
 }
 
 #[test]

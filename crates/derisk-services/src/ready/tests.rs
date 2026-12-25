@@ -48,10 +48,10 @@ fn apps_are_readied_one_after_the_other_once_the_desktop_is_quiet() {
     assert_eq!(desk.after(8).next(), Some(Desk::MAIL));
     desk.drawn(Desk::MAIL, 7);
     assert_eq!(desk.after(1).next(), None);
-    assert!(desk.ready.finished(desk.now).is_empty());
+    assert_eq!(desk.ready.finished(desk.now).len(), 0);
     desk.after(1);
     assert_eq!(desk.ready.finished(desk.now), [7]);
-    assert!(desk.ready.finished(desk.now).is_empty());
+    assert_eq!(desk.ready.finished(desk.now).len(), 0);
     assert_eq!(desk.next(), Some(Desk::PAINT));
 }
 
@@ -62,7 +62,7 @@ fn an_app_that_never_stops_drawing_is_frozen_too() {
     for _ in 0..9 {
         desk.after(1);
         desk.ready.drew(7, desk.now);
-        assert!(desk.ready.finished(desk.now).is_empty());
+        assert_eq!(desk.ready.finished(desk.now).len(), 0);
     }
     desk.after(1);
     desk.ready.drew(7, desk.now);
@@ -88,7 +88,7 @@ fn an_app_that_comes_to_nothing_is_left_alone_for_a_while() {
     desk.after(8);
     desk.ready
         .started(Desk::MAIL, "app-mail.service".into(), desk.now);
-    assert!(desk.ready.lost(desk.now, |_| true).is_empty());
+    assert_eq!(desk.ready.lost(desk.now, |_| true).len(), 0);
     desk.after(60);
     assert_eq!(desk.ready.lost(desk.now, |_| true).len(), 1);
     assert_eq!(desk.next(), Some(Desk::PAINT));
@@ -107,5 +107,5 @@ fn an_app_that_ended_is_forgotten() {
     assert_eq!(lost[0].app, Desk::MAIL);
     assert_eq!(desk.ready.len(), 1);
     assert_eq!(desk.ready.beyond(0).len(), 1);
-    assert!(desk.ready.is_empty());
+    assert_eq!(desk.ready.len(), 0);
 }

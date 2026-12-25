@@ -126,7 +126,7 @@ mod tests {
                 enabled: true,
             }]
         );
-        assert!(read_servers(&dir.path().join("missing.json")).is_empty());
+        assert_eq!(read_servers(&dir.path().join("missing.json")).len(), 0);
         Ok(())
     }
 }

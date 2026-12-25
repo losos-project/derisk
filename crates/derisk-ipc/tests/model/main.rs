@@ -60,9 +60,9 @@ fn the_palette_offers_what_the_rules_dont_follow_to_the_model() {
     // nothing else did; offered to the model, it shows with the window.
     let query = "news";
     let hits = palette::search(&entries, query, &History::default());
-    assert!(!hits.is_empty());
+    assert_ne!(hits.len(), 0);
     let mut rows = palette::rows(&shell, query);
-    assert!(rows.ask.as_ref().unwrap().actions.is_empty());
+    assert_eq!(rows.ask.as_ref().unwrap().actions.len(), 0);
     rows.offer_model("qwen3:4b-instruct");
     assert!(rows.model);
     let listed = palette::list(&entries, &hits, &rows, query);
