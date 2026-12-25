@@ -4,8 +4,8 @@
 //! program it was pressed through `activate_widget`.
 //!
 //! derisk checks a registration before it gets here (`CustomWidget::check`
-//! in `crates/derisk/src/widgets.rs`); a card that does not parse is left
-//! out.
+//! in `crates/derisk/src/widgets/custom.rs`); a card that does not parse is
+//! left out.
 
 use derisk_widget_sdk::{
     Card, Guest, Inline, Input, Manifest, Registration, Text, Tone, Value, View, export, json,
