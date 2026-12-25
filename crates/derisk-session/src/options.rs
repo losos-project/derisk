@@ -65,16 +65,16 @@ pub fn parse_role(text: &str) -> std::result::Result<Role, String> {
 /// It comes back every login until there is a choice, as a choice screen
 /// should; it is a window like any other, and closing it skips it for now.
 pub(super) fn choice_needed() -> bool {
-    let settings = derisk_settings::default_path()
-        .and_then(|path| derisk_settings::Settings::load(&path).ok())
+    let settings = derisk_settings_model::default_path()
+        .and_then(|path| derisk_settings_model::Settings::load(&path).ok())
         .map(|(settings, _)| settings)
         .unwrap_or_default();
-    derisk_settings::choice::Policy::load().unanswered(&settings.defaults)
+    derisk_settings_model::choice::Policy::load().unanswered(&settings.defaults)
 }
 
 /// Whether Settings asks for the desktop to be drawn by the graphics card.
 pub(super) fn gpu_rendering() -> bool {
-    derisk_settings::default_path()
-        .and_then(|path| derisk_settings::Settings::load(&path).ok())
+    derisk_settings_model::default_path()
+        .and_then(|path| derisk_settings_model::Settings::load(&path).ok())
         .is_some_and(|(settings, _)| settings.power.gpu_rendering)
 }

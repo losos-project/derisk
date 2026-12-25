@@ -17,7 +17,7 @@ path = "src/main.rs"
 # backend, which derisk-portals.conf puts behind this one.
 ashpd = { version = "0.14.3", default-features = false, features = ["backend", "tokio", "settings", "screenshot", "wallpaper", "background"] }
 # The wallpaper portal writes the same settings file the Settings app does.
-derisk-settings.workspace = true
+derisk-settings-model.workspace = true
 # Reads the color picked and cuts out the area picked from the screenshot.
 image = { version = "0.25.10", default-features = false, features = ["png"] }
 serde_json = "1.0.145"

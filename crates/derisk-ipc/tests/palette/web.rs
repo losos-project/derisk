@@ -62,7 +62,7 @@ fn text_found_in_the_boxes_opens_in_the_boxes_pages() {
 
 #[test]
 fn web_search_needs_a_chosen_engine_and_opens_only_its_results() {
-    use derisk_settings::choice::SearchEngine;
+    use derisk_settings_model::choice::SearchEngine;
 
     let mut shell = shell();
     let web = |shell: &Shell, q: &str| {

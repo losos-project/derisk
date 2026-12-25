@@ -1,7 +1,7 @@
 //! The Assistant page: whether Ask derisk hands requests to a language
 //! model, and which one, where, and how Skydive works.
 
-use derisk_settings::AssistantPrefs;
+use derisk_settings_model::AssistantPrefs;
 use gpui::{AnyElement, Context, Div};
 use mcsapi_components_gpui::{Button, ButtonVariant};
 

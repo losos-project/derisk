@@ -23,7 +23,7 @@
 //! up) holds logind's `sleep` lock instead: the session still dims and
 //! locks, and suspends once nobody holds one ([`SleepLocks`]).
 
-use derisk_settings::Power;
+use derisk_settings_model::Power;
 
 mod sleep_locks;
 
@@ -117,7 +117,7 @@ mod tests {
             dim_after_min: dim,
             lock_after_min: lock,
             suspend_after_min: suspend,
-            ..derisk_settings::Settings::default().power
+            ..derisk_settings_model::Settings::default().power
         }
     }
 

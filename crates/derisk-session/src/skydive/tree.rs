@@ -78,7 +78,7 @@ impl Session {
 mod tests {
     use std::sync::mpsc;
 
-    use derisk_settings::Settings;
+    use derisk_settings_model::Settings;
     use derisk_shell::effects::SettingsWatch;
     use mcsapi::WindowId;
     use mcsapi_compositor::{

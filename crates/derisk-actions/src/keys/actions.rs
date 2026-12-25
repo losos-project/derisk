@@ -1,6 +1,6 @@
 //! What each shortcut does: the rebindable ones, and the fixed families.
 
-use derisk_settings::{KeyName, Shortcut};
+use derisk_settings_model::{KeyName, Shortcut};
 
 use crate::{
     action::{Action, LayoutKind},

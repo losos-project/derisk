@@ -14,7 +14,7 @@ derisk-geom.workspace = true
 # sockets and gate that bring their windows here.
 derisk-machines.workspace = true
 derisk-report.workspace = true
-derisk-settings.workspace = true
+derisk-settings-model.workspace = true
 miette.workspace = true
 serde.workspace = true
 serde_json.workspace = true

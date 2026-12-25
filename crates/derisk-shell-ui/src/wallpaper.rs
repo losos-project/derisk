@@ -24,7 +24,7 @@
 //!
 //! What fails to load falls back to derisk's gradient, logged once.
 
-use derisk_settings::{Fit, Wallpaper, WallpaperKind};
+use derisk_settings_model::{Fit, Wallpaper, WallpaperKind};
 use mcsapi::Geometry;
 use mcsapi_canvas::{Canvas, Filter, Image, TextureHandle};
 

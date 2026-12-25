@@ -7,7 +7,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use derisk_settings::{Fit, Wallpaper};
+use derisk_settings_model::{Fit, Wallpaper};
 use mcsapi_canvas::{Color32, Filter, Image, Painter, Rect, TextureHandle};
 
 use super::fit::{decode_size, placement};

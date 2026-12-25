@@ -5,11 +5,11 @@
 //!
 //! The profiles are read when the palette opens and again after a switch,
 //! on a thread of their own, since `powerprofilesctl` is a Python program
-//! that takes a moment to start (see `derisk_settings::profiles`, which the
+//! that takes a moment to start (see `derisk_system_settings::profiles`, which the
 //! Settings app's Power page uses the same way).
 
 use crossbeam_channel::{Receiver, bounded};
-use derisk_settings::profiles::{self, Profiles};
+use derisk_system_settings::profiles::{self, Profiles};
 use serde_json::{Value, json};
 
 /// The palette source the bundled plugin reads; only the shell registers it.

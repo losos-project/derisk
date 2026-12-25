@@ -94,7 +94,7 @@ fn files_found_by_their_text_join_the_files_found_by_name() {
         )
     };
     let mut shell = shell();
-    shell.effects.search = Some(derisk_settings::choice::SearchEngine::DuckDuckGo);
+    shell.effects.search = Some(derisk_settings_model::choice::SearchEngine::DuckDuckGo);
     let mut view = palette::view(&shell, &[]);
     view.file_matches = vec![
         found("notes/todo.md", None, None),

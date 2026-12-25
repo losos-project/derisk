@@ -1,6 +1,6 @@
 //! The Users page: who it lists, and the person being added.
 
-use derisk_settings::users::{NewPerson, Person, group_members, last_admin, parse_people};
+use derisk_accounts::users::{NewPerson, Person, group_members, last_admin, parse_people};
 
 // Shaped as userdbctl prints homed's records: the service and the home
 // area's state are in the status section, under the machine ID.

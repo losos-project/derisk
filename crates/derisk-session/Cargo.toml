@@ -35,7 +35,7 @@ derisk-plugin.workspace = true
 # patterns and the accessibility tree's password fields.
 derisk-redact.workspace = true
 derisk-services.workspace = true
-derisk-settings.workspace = true
+derisk-settings-model.workspace = true
 derisk-shell-ui.workspace = true
 derisk-shell.workspace = true
 derisk-skydive = { workspace = true, features = ["gpui"] }

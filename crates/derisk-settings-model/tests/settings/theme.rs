@@ -1,6 +1,6 @@
 //! The colours the settings select.
 
-use derisk_settings::{Accent, ColorScheme, Settings};
+use derisk_settings_model::{Accent, ColorScheme, Settings};
 use mcsapi_canvas::Theme;
 
 #[test]
@@ -17,7 +17,7 @@ fn theme_follows_scheme_and_accent() {
 
 #[test]
 fn a_named_theme_is_loaded_and_a_missing_one_falls_back() {
-    use derisk_settings::ThemeId;
+    use derisk_settings_model::ThemeId;
     let dir = std::env::temp_dir().join(format!("derisk-settings-themes-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(

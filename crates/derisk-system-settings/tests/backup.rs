@@ -1,6 +1,6 @@
 //! What `losos-backup` prints, and what the Backups page says of it.
 
-use derisk_settings::backup::{
+use derisk_system_settings::backup::{
     ago, every_label, parse_prompt, parse_status, signed_in_message, size, summary,
 };
 

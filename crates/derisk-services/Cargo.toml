@@ -21,7 +21,7 @@ derisk-machines.workspace = true
 # Blacks out the secrets in every screenshot before it is encoded: OCR,
 # patterns and the accessibility tree's password fields.
 derisk-redact.workspace = true
-derisk-settings.workspace = true
+derisk-system-settings.workspace = true
 derisk-shell.workspace = true
 mcsapi-compositor.workspace = true
 mcsapi.workspace = true

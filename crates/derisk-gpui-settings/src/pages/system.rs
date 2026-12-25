@@ -1,7 +1,7 @@
 //! The System page: updates, the security report, Secure Boot, virtual
 //! machines and the factory reset. None is derisk's own setting.
 
-use derisk_settings::system::{CADENCES, Check};
+use derisk_system_settings::system::{CADENCES, Check};
 use gpui::{
     AnyElement, Context, IntoElement, ParentElement, StatefulInteractiveElement, Styled, div, px,
 };

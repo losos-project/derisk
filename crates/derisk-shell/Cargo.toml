@@ -23,7 +23,7 @@ derisk-machines.workspace = true
 derisk-motion.workspace = true
 # The palette's plugin host; every palette row comes from a plugin.
 derisk-plugin.workspace = true
-derisk-settings.workspace = true
+derisk-settings-model.workspace = true
 derisk-time.workspace = true
 mcsapi.workspace = true
 miette.workspace = true

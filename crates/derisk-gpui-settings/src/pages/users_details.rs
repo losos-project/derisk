@@ -1,6 +1,6 @@
 //! The Users page's open person: name, role and removal.
 
-use derisk_settings::users::Person;
+use derisk_accounts::users::Person;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, ButtonVariant, Input, ToggleGroup};
 

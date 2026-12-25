@@ -1,7 +1,7 @@
 //! Skydive on the Assistant page: how fast it acts, what it keeps to, the
 //! shortcut that opens it and where its pill is.
 
-use derisk_settings::{ActionSpeed, SkydivePrefs};
+use derisk_settings_model::{ActionSpeed, SkydivePrefs};
 use gpui::{Context, Div, FontWeight, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Input, Tokens};
 

@@ -1,7 +1,7 @@
 use std::path::Path;
 
 use derisk_geom::geom::rect;
-use derisk_settings::{Fit, Rgb, Wallpaper, WallpaperKind};
+use derisk_settings_model::{Fit, Rgb, Wallpaper, WallpaperKind};
 use derisk_shell_ui::wallpaper::{
     VIDEO_FPS, covered, danube_args, decode_size, ffmpeg_args, lock_screen, placement, shuffled,
     slideshow_files, video_size,

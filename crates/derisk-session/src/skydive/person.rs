@@ -1,7 +1,7 @@
 //! What the person decides about Skydive: when they take over, whether it
 //! may go on, where its pill is, and its settings.
 
-use derisk_settings::{Settings, SkydivePrefs};
+use derisk_settings_model::{Settings, SkydivePrefs};
 use derisk_skydive::PillPlace;
 use mcsapi_compositor::{Command, StopReason};
 use tracing::warn;

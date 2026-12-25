@@ -1,6 +1,6 @@
 //! The Desktop page.
 
-use derisk_settings::{Layout, Profile, Vrr};
+use derisk_settings_model::{Layout, Profile, Vrr};
 use gpui::{AnyElement, Context};
 
 use crate::{SettingsWindow, dial::Dial};

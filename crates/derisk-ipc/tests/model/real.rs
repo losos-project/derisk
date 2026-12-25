@@ -19,7 +19,7 @@ fn a_real_model_snaps_windows() {
     let config = Config {
         url: url.clone(),
         model: std::env::var("DERISK_TEST_MODEL")
-            .unwrap_or_else(|_| derisk_settings::AssistantPrefs::DEFAULT_MODEL.into()),
+            .unwrap_or_else(|_| derisk_settings_model::AssistantPrefs::DEFAULT_MODEL.into()),
     };
     let request = "put firefox on the left and files on the right";
     let mut desktop = Headless::new(request);

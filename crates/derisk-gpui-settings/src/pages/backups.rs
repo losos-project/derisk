@@ -1,7 +1,7 @@
 //! The Backups page: how often and how it went, then the box and the
 //! accounts on it.
 
-use derisk_settings::backup::{EVERY, ago, every_label, summary};
+use derisk_system_settings::backup::{EVERY, ago, every_label, summary};
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, Checkbox, Select, Spinner};
 
@@ -59,7 +59,7 @@ impl SettingsWindow {
     }
 
     fn last_backup(
-        status: &derisk_settings::backup::Status,
+        status: &derisk_system_settings::backup::Status,
         free: bool,
         cx: &mut Context<Self>,
     ) -> AnyElement {
@@ -128,7 +128,10 @@ impl SettingsWindow {
     }
 
     /// When the last backup was and what it did.
-    fn how_it_went(status: &derisk_settings::backup::Status, cx: &mut Context<Self>) -> AnyElement {
+    fn how_it_went(
+        status: &derisk_system_settings::backup::Status,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let now = now();
         let mut lines = Vec::new();
         lines.push(if status.running {

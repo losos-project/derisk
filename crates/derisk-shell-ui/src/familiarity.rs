@@ -1,4 +1,4 @@
-//! The session's side of [`derisk_settings::familiarity`]: it counts the
+//! The session's side of [`derisk_settings_model::familiarity`]: it counts the
 //! time the person spends at the desktop, keeps the count on disk, and
 //! says how fast motion runs because of it.
 //!
@@ -12,7 +12,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use derisk_settings::familiarity as count;
+use derisk_settings_model::familiarity as count;
 use tracing::warn;
 
 /// How often the count reaches the disk.

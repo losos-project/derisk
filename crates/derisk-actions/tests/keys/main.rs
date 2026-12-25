@@ -79,7 +79,7 @@ fn alt_tab_cycles_focus() {
 #[test]
 fn rebound_shortcuts_move_and_free_their_chord() {
     use derisk_actions::keys::binding_with;
-    use derisk_settings::{Keys, Shortcut, Shortcuts};
+    use derisk_settings_model::{Keys, Shortcut, Shortcuts};
     let mut shortcuts = Shortcuts::default();
     shortcuts.set(Shortcut::Close, Keys::parse("Ctrl+Alt+W"));
     shortcuts.set(Shortcut::Float, None);
@@ -103,7 +103,7 @@ fn rebound_shortcuts_move_and_free_their_chord() {
 
 #[test]
 fn new_single_chords_and_families() {
-    use derisk_settings::KeyName;
+    use derisk_settings_model::KeyName;
     let alt = Mods {
         alt: true,
         ..Mods::default()

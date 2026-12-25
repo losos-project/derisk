@@ -1,6 +1,6 @@
 //! What the person decides reaches the agent, and lasts.
 
-use derisk_settings::{ActionSpeed, Settings};
+use derisk_settings_model::{ActionSpeed, Settings};
 use derisk_shell::effects::SettingsWatch;
 use derisk_skydive::PillPlace;
 

@@ -7,7 +7,7 @@ use derisk_gpui_shell::{
     overlay::Slot,
 };
 use derisk_motion::{ease, f};
-use derisk_settings::BarPosition;
+use derisk_settings_model::BarPosition;
 use derisk_shell_ui::{
     motion,
     ui::{NotificationInput, to_rect},

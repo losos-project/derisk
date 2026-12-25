@@ -1,6 +1,6 @@
 //! A miniature screen showing a wallpaper, and the pictures found to pick.
 
-use derisk_settings::{Fit, Rgb, Wallpaper, WallpaperKind};
+use derisk_settings_model::{Fit, Rgb, Wallpaper, WallpaperKind};
 use gpui::{
     Context, Div, Hsla, InteractiveElement as _, IntoElement, ObjectFit, ParentElement, Rgba,
     SharedString, StatefulInteractiveElement as _, Styled, StyledImage as _, div, img,

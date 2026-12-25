@@ -1,6 +1,6 @@
 //! The Wallpaper page: what the desktop and the lock screen show.
 
-use derisk_settings::{Fit, WallpaperKind};
+use derisk_settings_model::{Fit, WallpaperKind};
 use gpui::{AnyElement, Context, Div, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::Input;
 
@@ -16,7 +16,7 @@ impl SettingsWindow {
             .collect();
         let wide = self.room.fit(320.0);
         let preview = self.preview(&w, (wide, wide * 0.625), cx);
-        let kind = |s: &mut derisk_settings::Settings, kind| s.wallpaper.kind = kind;
+        let kind = |s: &mut derisk_settings_model::Settings, kind| s.wallpaper.kind = kind;
         // Seven kinds are more than a row of segments holds.
         let background = Self::pick(cx, "kind", &kinds, w.kind, kind);
         let mut rows = vec![
@@ -53,7 +53,7 @@ impl SettingsWindow {
     fn colour_row(&mut self, label: &'static str, which: Field, cx: &mut Context<Self>) -> Div {
         let input = self.field(which, cx);
         let typed = self.typed(which, cx);
-        let shown = derisk_settings::Rgb::parse(typed.trim());
+        let shown = derisk_settings_model::Rgb::parse(typed.trim());
         let t = mcsapi_components_gpui::Tokens::get(cx);
         let swatch = div()
             .size(px(28.0))

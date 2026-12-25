@@ -1,6 +1,7 @@
 //! The Power page.
 
-use derisk_settings::{LowPower, profiles};
+use derisk_settings_model::LowPower;
+use derisk_system_settings::profiles;
 use gpui::{AnyElement, Context, Div};
 use mcsapi_components_gpui::{Select, ToggleGroup};
 
@@ -76,7 +77,7 @@ impl SettingsWindow {
         cx: &mut Context<Self>,
         label: &'static str,
         value: u16,
-        apply: fn(&mut derisk_settings::Settings, f32),
+        apply: fn(&mut derisk_settings_model::Settings, f32),
     ) -> Div {
         let dial = Dial::new(label, f32::from(value), 0.0, 240.0)
             .suffix(" min")

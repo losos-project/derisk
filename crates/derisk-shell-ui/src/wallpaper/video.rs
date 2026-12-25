@@ -8,7 +8,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use derisk_settings::{Fit, Rgb};
+use derisk_settings_model::{Fit, Rgb};
 use mcsapi_canvas::{Painter, TextureHandle};
 
 use super::show_frame;

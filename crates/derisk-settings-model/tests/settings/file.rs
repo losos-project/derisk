@@ -1,10 +1,9 @@
-//! The settings file, and the app that edits it.
+//! The settings file.
 
 use std::path::PathBuf;
 
-use derisk_settings::{
-    Accent, ColorScheme, Layout, LowPower, Profile, Settings, SettingsApp, Vrr,
-    choice::SearchEngine,
+use derisk_settings_model::{
+    Accent, ColorScheme, Layout, LowPower, Profile, Settings, Vrr, choice::SearchEngine,
 };
 
 use super::temp_dir;
@@ -96,42 +95,8 @@ fn save_and_load_through_a_file() {
 }
 
 #[test]
-fn app_tracks_unsaved_changes() {
-    let dir = temp_dir("app");
-    let path = dir.join("settings.conf");
-    let mut app = SettingsApp::open(Some(path.clone()));
-    assert!(!app.is_dirty());
-    app.settings.notifications.sounds = false;
-    assert!(app.is_dirty());
-    app.revert();
-    assert!(app.settings.notifications.sounds);
-    app.settings.desktop.gaps = 4;
-    app.save();
-    assert!(!app.is_dirty());
-    assert_eq!(app.status(), Some("Saved"));
-    assert_eq!(Settings::load(&path).unwrap().0.desktop.gaps, 4);
-    std::fs::remove_dir_all(dir).unwrap();
-}
-
-#[test]
-fn app_reports_invalid_files() {
-    let dir = temp_dir("invalid");
-    let path = dir.join("settings.conf");
-    std::fs::write(&path, "desktop.gaps = lots\n").unwrap();
-    let app = SettingsApp::open(Some(path));
-    assert!(app.status().unwrap().contains("line 1"));
-    assert!(app.error().unwrap().is_warning());
-    assert!(app.error().unwrap().doc().is_some());
-    let mut memory_only = SettingsApp::open(None);
-    memory_only.settings.desktop.gaps = 2;
-    memory_only.save();
-    assert!(memory_only.is_dirty());
-    std::fs::remove_dir_all(dir).unwrap();
-}
-
-#[test]
 fn customization_round_trips() {
-    use derisk_settings::{BarPosition, Fit, Keys, Rgb, Shortcut, WallpaperKind};
+    use derisk_settings_model::{BarPosition, Fit, Keys, Rgb, Shortcut, WallpaperKind};
     let mut settings = Settings::default();
     settings.top_bar.position = BarPosition::Bottom;
     settings.top_bar.autohide = true;

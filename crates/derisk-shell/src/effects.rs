@@ -12,7 +12,7 @@
 //!
 //! ```
 //! use derisk_shell::{effects::Effects, overview::Battery};
-//! use derisk_settings::LowPower;
+//! use derisk_settings_model::LowPower;
 //!
 //! let effects = Effects { low_power: LowPower::OnBattery, ..Effects::default() };
 //! let plugged = effects.resolve(Some(Battery { percent: 80, charging: true, discharging: false }));
@@ -22,7 +22,7 @@
 //! assert_eq!((plugged.min_fps, unplugged.min_fps), (None, Some(60)));
 //! ```
 
-use derisk_settings::{LowPower, PanelOpacity, Settings, TopBar, Vrr, WindowStyle};
+use derisk_settings_model::{LowPower, PanelOpacity, Settings, TopBar, Vrr, WindowStyle};
 use mcsapi::Geometry;
 
 use crate::overview::Battery;
@@ -60,7 +60,7 @@ pub struct Effects {
     /// Window frame corners and shadows.
     pub windows: WindowStyle,
     /// The palette's web search engine, once one is chosen.
-    pub search: Option<derisk_settings::choice::SearchEngine>,
+    pub search: Option<derisk_settings_model::choice::SearchEngine>,
 }
 
 impl Default for Effects {

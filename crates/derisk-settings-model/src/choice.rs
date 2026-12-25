@@ -26,7 +26,7 @@
 //! palette's web search uses.
 //!
 //! ```
-//! use derisk_settings::choice::{Policy, SearchEngine};
+//! use derisk_settings_model::choice::{Policy, SearchEngine};
 //!
 //! let policy = Policy::parse("choice_screens.browser = true\n");
 //! assert!(policy.browser && !policy.search);

@@ -28,7 +28,7 @@ fn frame_of(shell: &Shell, window: WindowId) -> mcsapi::Geometry {
 
 #[test]
 fn the_bar_can_move_to_the_bottom_or_hide() {
-    use derisk_settings::BarPosition;
+    use derisk_settings_model::BarPosition;
     let mut shell = desktop();
     let bar = shell.profile().top_bar;
     assert_eq!(shell.work_area(), rect(0, bar, 1920, 1080 - bar));

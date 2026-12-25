@@ -9,8 +9,8 @@ use super::Result;
 #[cfg(feature = "host")]
 use super::usage::usage;
 #[cfg(feature = "host")]
-use derisk_dm::{auth, pam};
-use derisk_dm::{dm, firstboot, greeter, installer};
+use derisk_dm::{auth, dm, firstboot, greeter, installer, pam};
+#[cfg(feature = "host")]
 use derisk_session as host;
 
 #[cfg(feature = "host")]
@@ -55,10 +55,10 @@ pub fn session(args: &[String]) -> Result {
     // The Users page in Settings says why homed would refuse a new
     // person's password while it is typed, and makes the account under the
     // password age policy, as first-boot setup does.
-    derisk_settings::users::set_password_check(|password, user| {
+    derisk_accounts::users::set_password_check(|password, user| {
         derisk_setup::pwquality::Checker::load()?.weakness(password, user)
     });
-    derisk_settings::users::set_password_age(|| {
+    derisk_accounts::users::set_password_age(|| {
         derisk_setup::password_age::PasswordAge::system()
             .homectl_args()
             .collect()

@@ -2,7 +2,7 @@
 
 use std::time::Instant;
 
-use derisk_settings::WallpaperKind;
+use derisk_settings_model::WallpaperKind;
 use mcsapi_canvas::{Color32, Mesh, Painter, Rect, Theme};
 
 use super::{

@@ -1,7 +1,7 @@
 //! What a settings row holds: a control that edits one field of the
 //! settings through a function, so a row says which field and nothing else.
 
-use derisk_settings::Settings as Model;
+use derisk_settings_model::Settings as Model;
 use gpui::{AnyElement, Context, Div, IntoElement, ParentElement, SharedString, Styled, div, px};
 use mcsapi_components_gpui::{Checkbox, Select, ToggleGroup};
 

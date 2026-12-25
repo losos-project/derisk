@@ -1,7 +1,7 @@
 //! Following key presses over time: a shortcut of several chords, and a
 //! bare tap of Super.
 
-use derisk_settings::{Chord, Resolved, Shortcuts};
+use derisk_settings_model::{Chord, Resolved, Shortcuts};
 
 use super::{Key, Mods, action, actions::fixed, chord};
 use crate::action::Action;

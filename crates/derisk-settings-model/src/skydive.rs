@@ -111,7 +111,7 @@ impl SkydivePrefs {
 
     /// Leaves the pill where the person dragged it since these settings were
     /// `loaded` from `path`, unless they were told to move it.
-    pub(crate) fn keep_pill(&mut self, loaded: &Self, path: &Path) {
+    pub fn keep_pill(&mut self, loaded: &Self, path: &Path) {
         if self.pill == loaded.pill
             && let Ok((now, _)) = Settings::load(path)
         {

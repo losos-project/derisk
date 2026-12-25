@@ -1,7 +1,7 @@
 //! The Sign-in page: the password, fingerprints, verification codes and
 //! security keys. Each applies at once, as none of it is derisk's setting.
 
-use derisk_settings::{
+use derisk_accounts::{
     signin::Expiry,
     signin::{FINGERS, Reader, finger_label},
 };

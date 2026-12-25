@@ -2,7 +2,7 @@
 
 use std::{path::PathBuf, time::Instant};
 
-use derisk_settings::WallpaperKind;
+use derisk_settings_model::WallpaperKind;
 use mcsapi_canvas::Painter;
 
 use super::{

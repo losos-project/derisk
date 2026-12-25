@@ -14,7 +14,7 @@ use derisk_actions::{
 };
 use derisk_desktop::desktop::DesktopEntry;
 use derisk_login::backlight::PasswordDim;
-use derisk_settings::{Power, Privacy, Shortcuts};
+use derisk_settings_model::{Power, Privacy, Shortcuts};
 use derisk_shell::{
     effects::SettingsWatch,
     privacy_display::PrivacyDisplay,

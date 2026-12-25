@@ -11,7 +11,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use derisk_settings::Privacy;
+use derisk_settings_model::Privacy;
 
 /// `$XDG_DATA_HOME`, else `~/.local/share`.
 pub fn data_home() -> Option<PathBuf> {

@@ -1,7 +1,7 @@
 //! The Wallpaper page's pictures and videos, how long they stay, and the
 //! lock screen.
 
-use derisk_settings::{WallpaperKind, candidates, wallpaper_dirs};
+use derisk_settings_model::{WallpaperKind, candidates, wallpaper_dirs};
 use gpui::{Context, Div, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, ButtonVariant};
 

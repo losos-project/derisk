@@ -14,7 +14,7 @@ derisk-icons.workspace = true
 # sockets and gate that bring their windows here.
 derisk-machines.workspace = true
 derisk-motion.workspace = true
-derisk-settings.workspace = true
+derisk-settings-model.workspace = true
 derisk-shell.workspace = true
 # Wallpapers in the formats the Settings app offers.
 image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp"] }

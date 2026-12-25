@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 use derisk_actions::privacy::{Swept, deletion_date, empty_trash_before, sweep};
-use derisk_settings::{Privacy, Settings};
+use derisk_settings_model::{Privacy, Settings};
 
 fn temp_dir(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("derisk-sweep-{name}-{}", std::process::id()));

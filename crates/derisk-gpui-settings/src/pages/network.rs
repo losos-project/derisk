@@ -2,7 +2,7 @@
 //! Wi-Fi networks in range and the ones joined before.
 
 use derisk_install::{network::WiredState, wifi::Wifi};
-use derisk_settings::{
+use derisk_system_settings::{
     encrypted_dns::state::EncryptedDnsUi,
     network::{detail, headline},
     schizo::state::SchizoUi,

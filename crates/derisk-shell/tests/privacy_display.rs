@@ -2,7 +2,7 @@
 
 use std::time::{Duration, Instant};
 
-use derisk_settings::PrivacyDisplay as Prefs;
+use derisk_settings_model::PrivacyDisplay as Prefs;
 use derisk_shell::privacy_display::{
     Area, CLEAR_AFTER, Frame, PrivacyDisplay, Report, Situation, protected,
 };

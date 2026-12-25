@@ -1,6 +1,6 @@
 //! Which programs the browser choice screen lists.
 
-use derisk_settings::choice::{FLATHUB_BROWSERS, browsers, parse_browser};
+use derisk_settings_model::choice::{FLATHUB_BROWSERS, browsers, parse_browser};
 
 use derisk_sys::fs;
 

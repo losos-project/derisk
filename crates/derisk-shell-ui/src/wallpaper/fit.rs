@@ -1,6 +1,6 @@
 //! What size a wallpaper is decoded at, and where on the screen it lands.
 
-use derisk_settings::Fit;
+use derisk_settings_model::Fit;
 use mcsapi_canvas::Rect;
 
 /// The most pixels a video frame has; bigger screens stretch it. 1080p

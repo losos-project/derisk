@@ -1,6 +1,6 @@
 //! The desktop background, and the pictures offered for it.
 
-use derisk_settings::Settings;
+use derisk_settings_model::Settings;
 
 use super::temp_dir;
 
@@ -19,13 +19,13 @@ fn wallpaper_paths_must_be_absolute() {
     let (parsed, _) = Settings::parse("wallpaper.color = #102030 # a comment\n");
     assert_eq!(
         parsed.wallpaper.color,
-        derisk_settings::Rgb(0x10, 0x20, 0x30)
+        derisk_settings_model::Rgb(0x10, 0x20, 0x30)
     );
 }
 
 #[test]
 fn slideshow_candidates_are_folders_of_pictures() {
-    use derisk_settings::{WallpaperKind, candidates};
+    use derisk_settings_model::{WallpaperKind, candidates};
     let dir = temp_dir("candidates");
     std::fs::create_dir_all(dir.join("shots")).unwrap();
     std::fs::write(dir.join("shots/a.PNG"), b"").unwrap();
@@ -49,7 +49,7 @@ fn slideshow_candidates_are_folders_of_pictures() {
 
 #[test]
 fn a_web_background_is_an_http_address_or_a_local_file() {
-    use derisk_settings::{WallpaperKind, web_background_url};
+    use derisk_settings_model::{WallpaperKind, web_background_url};
     assert!(web_background_url("https://example.org/#top"));
     assert!(web_background_url("http://localhost:8080/"));
     assert!(web_background_url("file:///home/me/page/index.html"));
@@ -77,13 +77,13 @@ fn pictures_and_folders_get_thumbnails() {
     let dir = temp_dir("thumbs");
     let picture = image::RgbaImage::from_pixel(1600, 900, image::Rgba([10, 20, 30, 255]));
     picture.save(dir.join("wide.png")).unwrap();
-    let thumb = derisk_settings::thumbnail_rgba(&dir.join("wide.png")).unwrap();
+    let thumb = derisk_settings_model::thumbnail_rgba(&dir.join("wide.png")).unwrap();
     assert_eq!(thumb.source, [1600, 900]);
     assert_eq!(thumb.size, [320, 180]);
     // A folder shows its first picture.
-    let thumb = derisk_settings::thumbnail_rgba(&dir).unwrap();
+    let thumb = derisk_settings_model::thumbnail_rgba(&dir).unwrap();
     assert_eq!(thumb.source, [1600, 900]);
     std::fs::write(dir.join("broken.png"), b"not a png").unwrap();
-    assert!(derisk_settings::thumbnail_rgba(&dir.join("broken.png")).is_none());
+    assert!(derisk_settings_model::thumbnail_rgba(&dir.join("broken.png")).is_none());
     let _ = std::fs::remove_dir_all(&dir);
 }

@@ -302,7 +302,7 @@ data_dirs = [xdg("XDG_DATA_HOME", ".local/share"), os.path.join(home, ".icons")]
     d for d in (os.environ.get("XDG_DATA_DIRS") or "/usr/local/share:/usr/share").split(":") if os.path.isabs(d)]
 
 # The keys this skill may change, with derisk-settings' defaults and the
-# values its parser (crates/derisk-settings/src/model/text/set.rs)
+# values its parser (crates/derisk-settings-model/src/model/text/set.rs)
 # accepts. A value derisk rejects is skipped with a warning and the default
 # stays, so checking here is what makes a change actually land.
 def enum(*names):

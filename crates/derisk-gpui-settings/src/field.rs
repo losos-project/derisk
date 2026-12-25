@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use derisk_settings::{
+use derisk_settings_model::{
     AssistantPrefs, Keys, Rgb, Settings as Model, Shortcut, SkydivePrefs, model_name,
     model_server_url, web_background_url,
 };

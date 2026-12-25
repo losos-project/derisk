@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use derisk_settings::BarPosition;
+use derisk_settings_model::BarPosition;
 use mcsapi::{Desktop, Geometry, WorkspaceId};
 
 use super::{Shell, workspaces::MAX_WORKSPACES};

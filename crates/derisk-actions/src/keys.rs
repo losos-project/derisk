@@ -32,9 +32,9 @@
 //!
 //! Everything but the families (digits, arrows, Alt+Tab, Alt+F4) can be
 //! rebound in the Settings app, to one chord or a sequence of up to three
-//! (see [`derisk_settings::Keys`]); see [`Sequence`].
+//! (see [`derisk_settings_model::Keys`]); see [`Sequence`].
 
-use derisk_settings::{Chord, KeyName, Shortcuts};
+use derisk_settings_model::{Chord, KeyName, Shortcuts};
 
 use crate::action::Action;
 use derisk_geom::snap::Direction;

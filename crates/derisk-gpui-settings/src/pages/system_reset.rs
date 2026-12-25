@@ -1,6 +1,6 @@
 //! The System page's factory reset.
 
-use derisk_settings::system::Reset;
+use derisk_system_settings::system::Reset;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, ButtonVariant};
 

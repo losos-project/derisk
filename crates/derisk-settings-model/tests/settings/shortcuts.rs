@@ -2,7 +2,7 @@
 
 #[test]
 fn chords_parse_and_clash() {
-    use derisk_settings::{Chord, KeyName, Keys, Shortcut, Shortcuts};
+    use derisk_settings_model::{Chord, KeyName, Keys, Shortcut, Shortcuts};
     let chord = Chord::parse("shift + SUPER + m").unwrap();
     assert!(chord.logo && chord.shift && !chord.ctrl);
     assert_eq!(chord.key, KeyName::Letter('m'));

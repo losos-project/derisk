@@ -1,7 +1,7 @@
 //! Live compositor requests (including Skydive overlay/control) and event
 //! line builders for IPC subscribers.
 
-use derisk_settings::SkydivePrefs;
+use derisk_settings_model::SkydivePrefs;
 use derisk_skydive::{OverlayPrimitive, PromptSource, SkydiveMode};
 use serde::Deserialize;
 use serde_json::{Value, json};

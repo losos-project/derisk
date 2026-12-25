@@ -1,6 +1,6 @@
 //! The default browser, the machines and the assistant's model.
 
-use derisk_settings::{Page, Settings, SettingsApp, choice::Policy};
+use derisk_settings_model::Settings;
 
 #[test]
 fn the_default_browser_is_a_desktop_file_id_and_nothing_else() {
@@ -12,19 +12,6 @@ fn the_default_browser_is_a_desktop_file_id_and_nothing_else() {
     assert_eq!(warnings.len(), 3);
     assert_eq!(settings.defaults, Default::default());
     assert!(Settings::default().privacy.usage_ping);
-}
-
-#[test]
-fn default_apps_is_listed_only_when_the_policy_says() {
-    let app = SettingsApp::open(None);
-    assert!(app.listed(Page::Privacy));
-    let hidden = app.with_policy(Policy::default());
-    assert!(!hidden.listed(Page::DefaultApps));
-    let shown = hidden.with_policy(Policy {
-        browser: false,
-        search: true,
-    });
-    assert!(shown.listed(Page::DefaultApps));
 }
 
 #[test]

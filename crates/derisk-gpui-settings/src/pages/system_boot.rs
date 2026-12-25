@@ -1,6 +1,6 @@
 //! The System page's Secure Boot setup.
 
-use derisk_settings::system::{Key, SecureBoot, mok_steps, open_secure_boot_docs};
+use derisk_system_settings::system::{Key, SecureBoot, mok_steps, open_secure_boot_docs};
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, ButtonVariant};
 
@@ -156,7 +156,7 @@ impl SettingsWindow {
         cx: &mut Context<Self>,
         label: &'static str,
         free: bool,
-        run: fn(&mut derisk_settings::system::state::SystemUi),
+        run: fn(&mut derisk_system_settings::system::state::SystemUi),
     ) -> AnyElement {
         div()
             .flex()

@@ -73,7 +73,7 @@ pub struct ShellUi {
     shut: bool,
     /// How many times as fast as the film the chrome moves, set by the host
     /// from how used to the desktop the person is
-    /// ([`derisk_settings::familiarity`]).
+    /// ([`derisk_settings_model::familiarity`]).
     pub motion_speed: f32,
     /// The command palette.
     pub palette: Prompt,

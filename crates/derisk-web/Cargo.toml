@@ -19,7 +19,6 @@ crate-type = ["cdylib", "rlib"]
 derisk-files.workspace = true
 derisk-gpui = { workspace = true, features = ["gpui"] }
 derisk-gpui-kit.workspace = true
-derisk-settings.workspace = true
 derisk-sys.workspace = true
 gpui.workspace = true
 gpui_web.workspace = true

@@ -1,6 +1,6 @@
 //! The Backups page's sign-in to LosOS cloud and LosOS Git.
 
-use derisk_settings::backup::{Prompt, Status, state::BackupUi};
+use derisk_system_settings::backup::{Prompt, Status, state::BackupUi};
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, ButtonVariant};
 

@@ -28,7 +28,7 @@ fn super_tap_only_without_other_keys() {
 fn a_sequence_waits_for_its_second_key_and_holds_the_keyboard() {
     use derisk_actions::keys::{Sequence, Step};
     use derisk_geom::snap::SnapZone;
-    use derisk_settings::Shortcuts;
+    use derisk_settings_model::Shortcuts;
     let shortcuts = Shortcuts::default();
     let mut seq = Sequence::default();
     assert_eq!(
@@ -69,7 +69,7 @@ fn session_keys_ask_before_ending_the_session() {
         keys::{Sequence, Step},
         systemd::SessionOp,
     };
-    use derisk_settings::Shortcuts;
+    use derisk_settings_model::Shortcuts;
     let shortcuts = Shortcuts::default();
     let mut seq = Sequence::default();
     seq.press(&shortcuts, SUPER, Key::Letter('x'));

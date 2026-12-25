@@ -6,7 +6,7 @@ use std::{
     time::Duration,
 };
 
-use derisk_settings::SkydivePrefs;
+use derisk_settings_model::SkydivePrefs;
 use derisk_skydive::{SkydiveAction, SkydiveUiState, Wire};
 use mcsapi_compositor::{GpuiApp, Remote, StopReason};
 

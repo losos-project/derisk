@@ -18,6 +18,7 @@ derisk-login.workspace = true
 derisk-motion.workspace = true
 derisk-setup.workspace = true
 derisk-shell.workspace = true
+derisk-settings-model.workspace = true
 derisk-shell-ui.workspace = true
 derisk-time.workspace = true
 mcsapi.workspace = true
@@ -37,7 +38,7 @@ miette = { workspace = true, features = ["fancy"] }
 # default so the shell library and headless commands build without graphics.
 derisk-dm = { workspace = true, optional = true }
 derisk-session = { workspace = true, optional = true }
-derisk-settings = { workspace = true, optional = true }
+derisk-accounts = { workspace = true, optional = true }
 mcsapi-compositor = { workspace = true, optional = true }
 # GrapheneOS's hardened_malloc as the allocator (`hardened-malloc`). Links the
 # system's libhardened_malloc.so, so it is off by default: a build host
@@ -54,8 +55,11 @@ derisk-machines.workspace = true
 host = [
     "dep:derisk-dm",
     "dep:derisk-session",
-    "dep:derisk-settings",
+    "dep:derisk-accounts",
     "dep:mcsapi-compositor",
+    # For the tests: a workspace build with the host lints and tests the
+    # windows too.
+    "derisk-gpui/gpui",
 ]
 # Make hardened_malloc derisk's allocator, for the Rust heap and every C
 # library in the process. Turn it on only where the system has

@@ -10,7 +10,10 @@ repository.workspace = true
 [dependencies]
 derisk-gpui-kit.workspace = true
 derisk-install.workspace = true
+derisk-accounts.workspace = true
 derisk-settings.workspace = true
+derisk-settings-model.workspace = true
+derisk-system-settings.workspace = true
 derisk-sys.workspace = true
 gpui.workspace = true
 image = { version = "0.25.10", default-features = false, features = ["png"] }

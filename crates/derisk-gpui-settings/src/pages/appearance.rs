@@ -1,6 +1,6 @@
 //! The Appearance page: the theme, its colours and the text size.
 
-use derisk_settings::{Accent, ColorScheme, ThemeId};
+use derisk_settings_model::{Accent, ColorScheme, ThemeId};
 use gpui::{
     AnyElement, Context, Div, Hsla, InteractiveElement as _, ParentElement, Rgba,
     StatefulInteractiveElement as _, Styled, div, prelude::FluentBuilder as _, px,

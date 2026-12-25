@@ -1,6 +1,6 @@
 //! What covers the desktop: the overview, the palette, the tour and the keyboard.
 
-use derisk_settings::BarPosition;
+use derisk_settings_model::BarPosition;
 use mcsapi::Geometry;
 
 use super::{Shell, error::Error};

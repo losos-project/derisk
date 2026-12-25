@@ -2,7 +2,7 @@
 
 use std::{path::PathBuf, time::SystemTime};
 
-use derisk_settings::Settings;
+use derisk_settings_model::Settings;
 use mcsapi_theme::{Library, Theme};
 
 /// Follows the theme chosen in the settings file.
@@ -15,7 +15,7 @@ pub struct ThemeWatch {
 
 impl ThemeWatch {
     /// Watches the settings at `path` (usually
-    /// [`derisk_settings::default_path`]), loading themes from `library`.
+    /// [`derisk_settings_model::default_path`]), loading themes from `library`.
     pub fn new(path: Option<PathBuf>, library: Library) -> Self {
         Self {
             path,
@@ -55,7 +55,10 @@ impl ThemeWatch {
 impl Default for ThemeWatch {
     /// The user's settings and theme files.
     fn default() -> Self {
-        Self::new(derisk_settings::default_path(), Library::xdg("derisk"))
+        Self::new(
+            derisk_settings_model::default_path(),
+            Library::xdg("derisk"),
+        )
     }
 }
 

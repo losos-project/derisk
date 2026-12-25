@@ -1,6 +1,6 @@
 //! The lock screen's own picture, behind everything else on it.
 
-use derisk_settings::Settings;
+use derisk_settings_model::Settings;
 use gpui::{
     AnyElement, IntoElement, ObjectFit, ParentElement, Styled, StyledImage, div, img, rgba,
 };
@@ -16,7 +16,7 @@ impl LockView {
     /// can be any brightness, so it is darkened for the clock and the field
     /// to read the same over it.
     pub(super) fn picture() -> Option<AnyElement> {
-        let path = derisk_settings::default_path()?;
+        let path = derisk_settings_model::default_path()?;
         let (settings, _) = Settings::load(&path).ok()?;
         let picture = settings.wallpaper.lock_screen;
         if picture.as_os_str().is_empty() {

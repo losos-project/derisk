@@ -16,10 +16,11 @@ mod sections;
 mod sidebar;
 mod thumbs;
 
-use derisk_settings::{Page, SettingsApp, WallpaperKind};
+use derisk_settings::{Page, SettingsApp};
+use derisk_settings_model::WallpaperKind;
 use gpui::{Context, Window};
 
-use derisk_settings::bluetooth::state::BluetoothUi;
+use derisk_system_settings::bluetooth::state::BluetoothUi;
 use fields::Fields;
 #[cfg(not(target_family = "wasm"))]
 use pages::NetworkState;

@@ -39,6 +39,8 @@ mcsapi-components-gpui = { git = "https://github.com/losos-project/mcsapi" }
 mcsapi-compositor = { git = "https://github.com/losos-project/mcsapi" }
 mcsapi-hardened-malloc = { git = "https://github.com/losos-project/mcsapi" }
 smithay-gpui = { git = "https://github.com/losos-project/mcsapi" }
+derisk-accounts = { path = "crates/derisk-accounts", version = "0.1.0" }
+derisk-settings-model = { path = "crates/derisk-settings-model", version = "0.1.0" }
 derisk-skydive = { path = "crates/derisk-skydive", version = "0.1.0" }
 derisk-actions = { path = "crates/derisk-actions", version = "0.1.0" }
 derisk-polkit = { path = "crates/derisk-polkit", version = "0.1.0" }
@@ -60,6 +62,7 @@ derisk-motion = { path = "crates/derisk-motion", version = "0.1.0" }
 derisk-scene = { path = "crates/derisk-scene", version = "0.1.0" }
 derisk-setup = { path = "crates/derisk-setup", version = "0.1.0" }
 derisk-report = { path = "crates/derisk-report", version = "0.1.0" }
+derisk-system-settings = { path = "crates/derisk-system-settings", version = "0.1.0" }
 derisk-time = { path = "crates/derisk-time", version = "0.1.0" }
 derisk-settings = { path = "crates/derisk-settings", version = "0.1.0" }
 derisk-files = { path = "crates/derisk-files", version = "0.1.0" }

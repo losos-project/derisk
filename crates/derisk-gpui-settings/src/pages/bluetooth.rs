@@ -1,7 +1,7 @@
 //! The Bluetooth page: the adapter, the devices paired with it, and the
 //! ones nearby.
 
-use derisk_settings::bluetooth::{self, Device};
+use derisk_system_settings::bluetooth::{self, Device};
 use gpui::{AnyElement, Context, Div, IntoElement, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Checkbox, Spinner};
 

@@ -26,7 +26,7 @@
 
 use std::time::Instant;
 
-use derisk_settings::PrivacyDisplay as Prefs;
+use derisk_settings_model::PrivacyDisplay as Prefs;
 
 mod onlooker;
 

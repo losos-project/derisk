@@ -2,7 +2,7 @@
 
 use std::{collections::HashMap, path::Path, path::PathBuf, sync::Arc};
 
-use derisk_settings::{Thumbnail, thumbnail_rgba};
+use derisk_settings_model::{Thumbnail, thumbnail_rgba};
 use gpui::{Context, RenderImage};
 use image::{Frame, RgbaImage};
 

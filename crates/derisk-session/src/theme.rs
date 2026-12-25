@@ -26,8 +26,8 @@ impl Session {
         derisk_shell_ui::icons::set_theme(&theme.icons.theme);
         let id = match settings.appearance.theme {
             id if id.is_automatic() => match settings.appearance.scheme {
-                derisk_settings::ColorScheme::Dark => "derisk-dark".to_owned(),
-                derisk_settings::ColorScheme::Light => "derisk-light".to_owned(),
+                derisk_settings_model::ColorScheme::Dark => "derisk-dark".to_owned(),
+                derisk_settings_model::ColorScheme::Light => "derisk-light".to_owned(),
             },
             id => id.as_str().to_owned(),
         };

@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use derisk_settings::{Settings as Model, familiarity};
+use derisk_settings_model::{Settings as Model, familiarity};
 use gpui::{Context, Div, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, ButtonVariant};
 

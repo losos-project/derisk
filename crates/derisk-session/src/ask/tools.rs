@@ -7,7 +7,7 @@ use derisk_ipc::{
     ipc,
     model::{self, Desktop, Ran, Tool},
 };
-use derisk_settings::Settings;
+use derisk_settings_model::Settings;
 
 use super::desktop::{SessionDesktop, locked};
 
@@ -47,7 +47,7 @@ impl Desktop for SessionDesktop {
                 Some(true) => self.set(step, StepStatus::Waiting),
             }
         }
-        let settings = derisk_settings::default_path();
+        let settings = derisk_settings_model::default_path();
         let result = match tool {
             Tool::GetDesktop => self
                 .call(|session| model::describe(&ipc::state(&session.shell), &session.shell.apps))

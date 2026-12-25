@@ -5,7 +5,7 @@ use std::{
     time::SystemTime,
 };
 
-use derisk_settings::Settings;
+use derisk_settings_model::Settings;
 
 /// Reloads the settings when the file changes, so the Settings app applies
 /// live.
@@ -18,7 +18,7 @@ pub struct SettingsWatch {
 }
 
 impl SettingsWatch {
-    /// Watches `path`, usually [`derisk_settings::default_path`].
+    /// Watches `path`, usually [`derisk_settings_model::default_path`].
     pub fn new(path: Option<PathBuf>) -> Self {
         Self {
             path,

@@ -2,7 +2,7 @@
 
 use derisk_actions::keys::Key;
 use derisk_geom::snap::Direction;
-use derisk_settings::KeyName;
+use derisk_settings_model::KeyName;
 use mcsapi_compositor::Keysym;
 
 /// Layout-independent key for shortcuts, from the unmodified keysym.

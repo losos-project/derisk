@@ -1,6 +1,6 @@
 //! The Backups page's box, and signing in to what it offers.
 
-use derisk_settings::backup::Status;
+use derisk_system_settings::backup::Status;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Input};
 

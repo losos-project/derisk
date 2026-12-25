@@ -1,4 +1,4 @@
-//! What the Network, Bluetooth and System pages read from the system.
+//! What the Network, Bluetooth, Power and System pages read from the system.
 
 #[test]
 fn network_page_says_what_it_sees() {
@@ -6,7 +6,7 @@ fn network_page_says_what_it_sees() {
         network::{Network, Saved, Security},
         wifi::Status,
     };
-    use derisk_settings::network::{detail, headline};
+    use derisk_system_settings::network::{detail, headline};
 
     let home = Network {
         ssid: b"home".to_vec(),
@@ -43,7 +43,7 @@ fn network_page_says_what_it_sees() {
 
 #[test]
 fn bluetooth_reads_what_bluetoothctl_prints() {
-    use derisk_settings::bluetooth::{self, Adapter};
+    use derisk_system_settings::bluetooth::{self, Adapter};
 
     let show = "Controller 00:1A:7D:DA:71:13 (public)\n\
         \tManufacturer: 0x000a (10)\n\
@@ -107,7 +107,7 @@ fn bluetooth_reads_what_bluetoothctl_prints() {
 
 #[test]
 fn the_system_page_reads_the_report_and_the_reset() {
-    use derisk_settings::system::{self, Check, Reset};
+    use derisk_system_settings::system::{self, Check, Reset};
 
     let reply = r#"{"type":"aa{sv}","data":[[{"AppstreamId":{"type":"s","data":"io.losos.disk-encryption"},"Summary":{"type":"s","data":"Disk encryption"},"Description":{"type":"s","data":"Home is encrypted.\n\n/sys/block/dm-1/dm/uuid: CRYPT-LUKS2"},"HsiResult":{"type":"u","data":7},"HsiLevel":{"type":"u","data":1},"Flags":{"type":"t","data":8193}},{"Summary":{"type":"s","data":"Kernel lockdown"},"Description":{"type":"s","data":"none"},"Flags":{"type":"t","data":8192}}]]}"#;
     assert_eq!(
@@ -142,5 +142,30 @@ fn the_system_page_reads_the_report_and_the_reset() {
     assert_eq!(
         system::RESET_ARGV,
         ["systemctl", "start", "factory-reset.target"]
+    );
+}
+
+#[test]
+fn power_modes_are_read_from_powerprofilesctl() {
+    use derisk_system_settings::profiles;
+
+    let list = "  performance:\n\
+        \x20   CpuDriver:\tintel_pstate\n\
+        \x20   Degraded:   no\n\
+        \n\
+        * balanced:\n\
+        \x20   CpuDriver:\tintel_pstate\n\
+        \x20   PlatformDriver:\tplatform_profile\n\
+        \n\
+        \x20 power-saver:\n\
+        \x20   CpuDriver:\tintel_pstate\n";
+    let (all, active) = profiles::parse_list(list);
+    assert_eq!(all, ["performance", "balanced", "power-saver"]);
+    assert_eq!(active.as_deref(), Some("balanced"));
+    assert_eq!(profiles::parse_list(""), (Vec::new(), None));
+    assert_eq!(profiles::label("power-saver"), "Power saver");
+    assert_eq!(
+        profiles::set_argv("performance"),
+        ["powerprofilesctl", "set", "performance"]
     );
 }

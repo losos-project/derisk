@@ -1,7 +1,7 @@
 //! The part of the top bar the shell keeps when GPUI draws the rest: what is
 //! under the bar's picture, and where the picture goes.
 
-use derisk_settings::BarPosition;
+use derisk_settings_model::BarPosition;
 use mcsapi_canvas::{Canvas, Color32, Order, Pos2, Rect, Vec2};
 
 use super::{ShellUi, to_rect};

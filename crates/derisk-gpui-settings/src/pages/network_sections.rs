@@ -2,7 +2,7 @@
 //! network picked from the list.
 
 use derisk_install::{network::Network, wifi::Status};
-use derisk_settings::{
+use derisk_system_settings::{
     encrypted_dns::{Mode, describe as describe_dns},
     schizo::{Tor, describe},
 };

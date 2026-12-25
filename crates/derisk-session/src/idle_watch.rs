@@ -7,7 +7,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use derisk_actions::idle::{self, Event, SleepLocks};
-use derisk_settings::Power;
+use derisk_settings_model::Power;
 use tracing::{debug, warn};
 
 /// swayidle, its lines read on a thread of their own into `events`.

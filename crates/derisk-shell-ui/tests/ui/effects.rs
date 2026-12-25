@@ -3,7 +3,7 @@
 use derisk_actions::action::Action;
 use derisk_geom::geom::rect;
 use derisk_motion::StartupFrame;
-use derisk_settings::LowPower;
+use derisk_settings_model::LowPower;
 use derisk_shell::shell::Shell;
 use derisk_shell_ui::ui::{ShellUi, to_rect};
 use mcsapi_canvas::{Pos2, Shape, Vec2};

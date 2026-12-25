@@ -5,7 +5,7 @@ use std::{
     time::Duration,
 };
 
-use derisk_settings::{IMAGE_EXTENSIONS, Wallpaper};
+use derisk_settings_model::{IMAGE_EXTENSIONS, Wallpaper};
 
 /// The pictures directly inside `dir`, by name.
 pub fn slideshow_files(dir: &Path) -> Vec<PathBuf> {

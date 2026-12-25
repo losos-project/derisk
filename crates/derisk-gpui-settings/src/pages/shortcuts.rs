@@ -1,6 +1,6 @@
 //! The Shortcuts page: every rebindable shortcut as a field, by group.
 
-use derisk_settings::{Group, Shortcut};
+use derisk_settings_model::{Group, Shortcut};
 use gpui::{AnyElement, Context, Div, FontWeight, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Input, Tokens};
 

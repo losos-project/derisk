@@ -1,6 +1,6 @@
 //! The Top bar page.
 
-use derisk_settings::BarPosition;
+use derisk_settings_model::BarPosition;
 use gpui::{AnyElement, Context, ParentElement, Styled, div, px};
 
 use crate::SettingsWindow;

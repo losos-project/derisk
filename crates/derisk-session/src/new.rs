@@ -14,7 +14,7 @@ use derisk_geom::geom::rect;
 use derisk_keyboard::Predictor;
 use derisk_login::backlight::PasswordDim;
 use derisk_motion as animation;
-use derisk_settings::{Shortcuts, familiarity};
+use derisk_settings_model::{Shortcuts, familiarity};
 use derisk_shell::{
     effects::SettingsWatch, privacy_display::PrivacyDisplay, shell::Shell,
     window_motion::WindowMotion,
@@ -85,7 +85,7 @@ impl Session {
             installed_rx: None,
             core_apps,
             installed,
-            settings: SettingsWatch::new(derisk_settings::default_path()),
+            settings: SettingsWatch::new(derisk_settings_model::default_path()),
             model: None,
             asking: None,
             words,
@@ -98,7 +98,7 @@ impl Session {
             keyboard_for_field: false,
             shortcuts: Shortcuts::default(),
             wallpaper: WallpaperPainter::default(),
-            privacy: derisk_settings::Settings::default().privacy,
+            privacy: derisk_settings_model::Settings::default().privacy,
             last_sweep: None,
             requests: 0,
             trees: HashMap::new(),
@@ -131,7 +131,7 @@ impl Session {
             session_id,
             session_path,
             idle: None,
-            power: derisk_settings::Settings::default().power,
+            power: derisk_settings_model::Settings::default().power,
             idle_started: None,
             locked_elsewhere: false,
             machines: MachineDisplays::start(),

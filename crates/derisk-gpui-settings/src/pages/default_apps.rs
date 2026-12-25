@@ -1,7 +1,7 @@
 //! The Default apps page: the browser and the search engine, each a list
 //! with none chosen for the person until they choose.
 
-use derisk_settings::choice::SearchEngine;
+use derisk_settings_model::choice::SearchEngine;
 use gpui::{
     AnyElement, Context, IntoElement, ParentElement, StatefulInteractiveElement, Styled, div, px,
 };

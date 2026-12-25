@@ -17,7 +17,7 @@
 //!
 //! ```
 //! use std::time::Duration;
-//! use derisk_settings::familiarity::{MAX_SPEED, speed};
+//! use derisk_settings_model::familiarity::{MAX_SPEED, speed};
 //!
 //! assert_eq!(speed(Duration::ZERO), 1.0);
 //! let hours = |h: u64| Duration::from_secs(h * 3600);

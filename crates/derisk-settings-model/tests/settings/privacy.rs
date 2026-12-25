@@ -1,6 +1,6 @@
 //! What apps may reach, what is remembered, and the privacy display.
 
-use derisk_settings::Settings;
+use derisk_settings_model::Settings;
 
 #[test]
 fn privacy_settings_round_trip() {
