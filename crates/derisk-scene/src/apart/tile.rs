@@ -2,6 +2,8 @@
 
 use std::fmt::Write as _;
 
+use derisk_nearest::Nearest;
+
 use crate::{Brand, Colour};
 
 /// A tile on a sheet: left, top, width, height, and its colour's edge.
@@ -19,18 +21,18 @@ pub struct Tile<'a> {
 impl Tile<'_> {
     /// Draws it onto the end of `svg`.
     pub fn draw(&self, svg: &mut String) {
-        let [x, y, w, h] = self.at;
+        let [x, y, wide, tall] = self.at;
         let size = self.size;
         let _ = write!(
             svg,
-            r#"<rect x="{x}" y="{y}" width="{w}" height="{h}" fill="{}" stroke="{}" stroke-width="2"/>"#,
+            r#"<rect x="{x}" y="{y}" width="{wide}" height="{tall}" fill="{}" stroke="{}" stroke-width="2"/>"#,
             self.fill,
             Brand::Muted.to(Brand::Line, 0.55)
         );
         if let Some(edge) = self.edge {
             let _ = write!(
                 svg,
-                r#"<rect x="{x}" y="{y}" width="{w}" height="10" fill="{edge}"/>"#
+                r#"<rect x="{x}" y="{y}" width="{wide}" height="10" fill="{edge}"/>"#
             );
         }
         let _ = write!(
@@ -42,11 +44,12 @@ impl Tile<'_> {
             self.title
         );
         for (i, line) in self.text.lines().enumerate() {
+            let i: f32 = i.nearest();
             let _ = write!(
                 svg,
                 r#"<text x="{}" y="{}" font-size="{}" fill="{}" opacity=".8">{line}</text>"#,
                 x + 20.0,
-                y + size * (2.6 + i as f32 * 0.9),
+                y + size * (2.6 + i * 0.9),
                 size * 0.68,
                 self.ink
             );

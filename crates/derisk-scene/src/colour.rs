@@ -2,6 +2,8 @@
 
 use std::fmt;
 
+use derisk_nearest::Nearest;
+
 /// An opaque sRGB colour. It prints as `#rrggbb`.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Colour {
@@ -35,7 +37,7 @@ impl Colour {
 
 impl fmt::Display for Colour {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let [r, g, b] = [self.r, self.g, self.b].map(|v| v.round() as u8);
+        let [r, g, b]: [u8; 3] = [self.r, self.g, self.b].map(|v| v.round().nearest());
         write!(f, "#{r:02x}{g:02x}{b:02x}")
     }
 }

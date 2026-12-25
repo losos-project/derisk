@@ -2,6 +2,8 @@
 
 use std::fmt::Write as _;
 
+use derisk_nearest::Nearest;
+
 use crate::{Brand, Flow, Room, desktop::Desktop};
 
 /// The monitor's glass.
@@ -167,7 +169,8 @@ impl Screen {
     pub fn waves() -> String {
         let [_, _, w, h] = Glass::FRAME;
         let mut d = "M0 14".to_owned();
-        for _ in 0..(w * 2.0 / 40.0) as u16 {
+        let waves: u16 = (w * 2.0 / 40.0).nearest();
+        for _ in 0..waves {
             d += "q20-22 40 0";
         }
         let deep = Brand::Accent.to(Brand::Ground, 0.4);

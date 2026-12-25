@@ -3,6 +3,8 @@
 
 use std::fmt::Write as _;
 
+use derisk_nearest::Nearest;
+
 use crate::{Brand, random::Random};
 
 /// The river `river` wide, as SVG.
@@ -90,7 +92,8 @@ impl Works {
     ) -> String {
         let count = (width / every).ceil();
         let mut d = format!("M0 {y}");
-        for i in 1..=count as u16 {
+        let peaks: u16 = count.nearest();
+        for i in 1..=peaks {
             let (peak, dip) = (
                 (f32::from(i) - 0.5) * width / count,
                 f32::from(i) * width / count,
