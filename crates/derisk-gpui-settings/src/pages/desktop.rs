@@ -54,6 +54,16 @@ impl SettingsWindow {
                 "Variable refresh rate",
                 Self::choose(cx, "vrr", &vrr, d.vrr, |s, vrr| s.desktop.vrr = vrr),
             ),
+            self.row(
+                "Quick apps",
+                Self::check(cx, "ready", "Keep the apps you used last ready", d.ready_apps, |s, on| {
+                    s.desktop.ready_apps = on;
+                }),
+            ),
+            self.note_row(
+                cx,
+                "They open at once instead of in a few seconds. Up to four apps from the Store wait out of sight, with no processor time and no network until you open them. Each takes about 500 MB of memory, and is closed when memory runs short.",
+            ),
         ])
     }
 }

@@ -30,6 +30,7 @@ use super::{
     board, caption, cards, chrome_bar, cover, guide, icons, lock,
     options::Options,
     osk, prompt,
+    ready::ReadyApps,
     session::Session,
     sheet, skydive, stage,
 };
@@ -76,6 +77,7 @@ impl Session {
             motion_clock: animation::MotionClock::default(),
             motion_ms: 0.0,
             familiarity: Familiarity::open(familiarity::default_path()),
+            ready: ReadyApps::new(),
             shown: HashMap::new(),
             polled: None,
             redraw: true,

@@ -41,6 +41,13 @@ fn habits_suggest_apps_used_at_this_time() {
 }
 
 #[test]
+fn a_suggested_app_keeps_the_id_it_is_opened_by() {
+    let mut habits = Habits::default();
+    habits.record("org.gnome.Loupe.desktop", 9);
+    assert_eq!(habits.suggestions(9, 1), ["org.gnome.Loupe.desktop"]);
+}
+
+#[test]
 fn startup_animation_runs_to_completion() {
     let anim = StartupAnimation {
         reduced_motion: false,

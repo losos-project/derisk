@@ -52,6 +52,7 @@ impl Settings {
             "desktop.workspaces" => put(&mut d.workspaces, parse_in(value, 1, 9)),
             "desktop.profile" => put(&mut d.profile, Profile::parse(value)),
             "desktop.vrr" => put(&mut d.vrr, Vrr::parse(value)),
+            "desktop.ready_apps" => put(&mut d.ready_apps, parse_bool(value)),
             "input.natural_scroll" => put(&mut i.natural_scroll, parse_bool(value)),
             "input.tap_to_click" => put(&mut i.tap_to_click, parse_bool(value)),
             "input.repeat_delay_ms" => put(&mut i.repeat_delay_ms, parse_in(value, 100, 1000)),
