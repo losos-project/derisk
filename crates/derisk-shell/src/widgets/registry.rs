@@ -80,11 +80,13 @@ impl CustomWidgets {
     }
 
     /// The widgets, in the order the overview draws them.
+    #[must_use]
     pub fn list(&self) -> &[CustomWidget] {
         &self.widgets
     }
 
     /// Whether widget `id` has a button that sends `item`.
+    #[must_use]
     pub fn has_button(&self, id: &str, item: &str) -> bool {
         self.widgets
             .iter()
@@ -93,6 +95,7 @@ impl CustomWidgets {
 
     /// The connection to tell that `item` was pressed on widget `id`: its
     /// owner, when the widget has that button.
+    #[must_use]
     pub fn recipient(&self, id: &str, item: &str) -> Option<u64> {
         self.has_button(id, item)
             .then(|| self.owners.get(id).copied())
@@ -101,6 +104,7 @@ impl CustomWidgets {
 }
 
 /// The event line telling a widget's owner that a button was pressed.
+#[must_use]
 pub fn widget_event(id: &str, item: &str) -> Value {
     json!({"event": "widget", "id": id, "item": item})
 }

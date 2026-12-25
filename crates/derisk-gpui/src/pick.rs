@@ -73,6 +73,7 @@ impl Pick {
     }
 
     /// The line across the top of the screen.
+    #[must_use]
     pub fn banner(&self) -> String {
         let app = if self.app.is_empty() {
             "An app"

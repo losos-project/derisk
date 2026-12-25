@@ -68,6 +68,7 @@ impl Page {
     ];
 
     /// The page's sidebar label.
+    #[must_use]
     pub const fn label(self) -> &'static str {
         match self {
             Self::Appearance => "Appearance",
@@ -92,6 +93,7 @@ impl Page {
     }
 
     /// The line under the page's title, saying what it holds.
+    #[must_use]
     pub const fn description(self) -> &'static str {
         match self {
             Self::Appearance => "Theme, accent colour, text size, blur and motion.",

@@ -60,6 +60,7 @@ pub(super) fn list(value: &str) -> Vec<String> {
 /// because the palette launches without files; `%c` becomes the name,
 /// `%i` becomes `--icon <icon>`, and `%%` a literal `%`. Returns an empty
 /// list for a malformed line.
+#[must_use]
 pub fn exec_argv(exec: &str, name: &str, icon: &str) -> Vec<String> {
     // Values are string-unescaped first, then split.
     let exec = unescape(exec);

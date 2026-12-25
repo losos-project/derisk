@@ -50,6 +50,7 @@ pub struct Status {
 impl Status {
     /// The saved connection for `ssid`, if there is one, so a page can join
     /// it again without asking for its passphrase.
+    #[must_use]
     pub fn saved(&self, ssid: &[u8]) -> Option<&Saved> {
         self.saved.iter().find(|s| s.ssid == ssid)
     }
@@ -77,6 +78,7 @@ impl Wifi {
     /// Starts watching. With `save`, a network joined is kept by
     /// NetworkManager across reboots; a live installer has nothing to keep
     /// it on.
+    #[must_use]
     pub fn start(save: bool) -> Self {
         let status = Arc::new(Mutex::new(Status::default()));
         let (orders, rx) = mpsc::channel();
@@ -89,6 +91,7 @@ impl Wifi {
     }
 
     /// What the worker last saw.
+    #[must_use]
     pub fn status(&self) -> Status {
         self.status.lock().map(|s| s.clone()).unwrap_or_default()
     }

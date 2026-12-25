@@ -2,6 +2,7 @@
 
 use serde_json::{Value, json};
 
+#[must_use]
 pub fn definitions() -> Value {
     let dir = json!({"type": "string", "description": "Absolute path; defaults to the project's first folder"});
     json!([

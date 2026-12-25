@@ -54,7 +54,7 @@ fn guest_run(args: &[&str]) -> Program {
 }
 
 /// How long a machine that was off may take to boot far enough to answer.
-const BOOT_WAIT: Duration = Duration::from_secs(120);
+const BOOT_WAIT: Duration = Duration::from_mins(2);
 
 /// How long `losos-guest-run` may take to list the apps or start one.
 const LIST_WAIT: Duration = Duration::from_secs(10);

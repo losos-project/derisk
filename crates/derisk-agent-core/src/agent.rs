@@ -135,7 +135,7 @@ pub fn run_to_end(store: &Store, project: &Project, chat: &mut Chat, prompt: &st
     });
     store.save_chat(chat)?;
     let turn = start(project, chat, prompt, store, || {})?;
-    for event in turn.events.iter() {
+    for event in &turn.events {
         match event {
             AgentEvent::Started { session_id, .. } => chat.session_id = Some(session_id),
             AgentEvent::Entry(entry) => chat.entries.push(entry),

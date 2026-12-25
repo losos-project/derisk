@@ -17,6 +17,7 @@ pub fn unit_from_cgroup(cgroup: &str) -> Option<String> {
 }
 
 /// The unit owning `pid`, if it can be read.
+#[must_use]
 pub fn unit_of_pid(pid: u32) -> Option<String> {
     unit_from_cgroup(&std::fs::read_to_string(format!("/proc/{pid}/cgroup")).ok()?)
 }

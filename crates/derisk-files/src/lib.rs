@@ -129,11 +129,13 @@ impl FilesApp {
     }
 
     /// The latest status or error message.
+    #[must_use]
     pub fn status(&self) -> Option<&str> {
         self.status.as_deref()
     }
 
     /// The error the app is showing, with its causes and documentation.
+    #[must_use]
     pub fn error(&self) -> Option<&Error> {
         self.error.as_ref()
     }

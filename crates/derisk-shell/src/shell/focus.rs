@@ -7,6 +7,7 @@ use derisk_actions::action::Effect;
 
 impl Shell {
     /// The focused, visible window on the active workspace.
+    #[must_use]
     pub fn focused(&self) -> Option<WindowId> {
         self.desktop
             .active()

@@ -15,6 +15,7 @@ pub struct Device {
 }
 
 /// `nmcli -t -f DEVICE,TYPE,STATE device`, one device a line.
+#[must_use]
 pub fn parse_devices(text: &str) -> Vec<Device> {
     text.lines()
         .filter_map(|line| {
@@ -38,6 +39,7 @@ pub enum WiredState {
 
 impl WiredState {
     /// How the setup screens say it.
+    #[must_use]
     pub fn label(self) -> &'static str {
         match self {
             WiredState::NoCable => "no cable",
@@ -60,6 +62,7 @@ pub struct Wired {
 /// manages, which leaves out loopback, bridges, veths and the machines'
 /// ports, which it is told to leave alone. `unavailable` is NetworkManager's
 /// word for a port with no carrier.
+#[must_use]
 pub fn wired(devices: &[Device]) -> Vec<Wired> {
     let mut ports: Vec<Wired> = devices
         .iter()
@@ -80,6 +83,7 @@ pub fn wired(devices: &[Device]) -> Vec<Wired> {
 }
 
 /// The first Wi-Fi device among `devices`, by name.
+#[must_use]
 pub fn wifi_device(devices: &[Device]) -> Option<&Device> {
     devices
         .iter()
@@ -88,8 +92,9 @@ pub fn wifi_device(devices: &[Device]) -> Option<&Device> {
 }
 
 /// Whether a Wi-Fi device in `state` can scan and join: not while its radio
-/// is off or wpa_supplicant is not up yet (`unavailable`), nor when
+/// is off or `wpa_supplicant` is not up yet (`unavailable`), nor when
 /// NetworkManager does not manage it.
+#[must_use]
 pub fn wifi_ready(state: &str) -> bool {
     !matches!(state, "unavailable" | "unmanaged")
 }

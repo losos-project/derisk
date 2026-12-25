@@ -87,7 +87,7 @@ impl Shell {
     /// from the title instead.
     fn bar_menus(&self) -> (Vec<Menu>, Option<Menu>) {
         let focused = self.focused();
-        let mut menus: Vec<_> = self.menus.bar(focused.map(|w| w.get())).collect();
+        let mut menus: Vec<_> = self.menus.bar(focused.map(mcsapi::WindowId::get)).collect();
         let app = focused.and_then(|window| {
             let (app, title) = self.window_label(window).unwrap_or_default();
             let name = self.apps.look(app).name.to_string();

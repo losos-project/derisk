@@ -10,6 +10,7 @@ use mcsapi_compositor::Capture;
 
 /// Where screenshots go: `$XDG_RUNTIME_DIR/derisk/screenshots`, private to
 /// the user.
+#[must_use]
 pub fn screenshot_dir() -> Option<PathBuf> {
     std::env::var_os("XDG_RUNTIME_DIR").map(|d| PathBuf::from(d).join("derisk").join("screenshots"))
 }
@@ -82,6 +83,7 @@ pub fn save_picture(dir: &Path, stamp: &str, png: &[u8]) -> std::io::Result<Path
 const KEEP_SCREENSHOTS: u64 = 8;
 
 /// Standard base64 with padding.
+#[must_use]
 pub fn base64(bytes: &[u8]) -> String {
     const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);

@@ -23,11 +23,13 @@ pub struct Ratings {
 
 impl Ratings {
     /// How many people rated it.
+    #[must_use]
     pub fn total(&self) -> u32 {
         self.stars.iter().sum()
     }
 
     /// The mean number of stars, or `None` when nobody rated it.
+    #[must_use]
     pub fn average(&self) -> Option<f32> {
         let total = self.total();
         (total > 0).then(|| {
@@ -38,6 +40,7 @@ impl Ratings {
 }
 
 /// `stars` of five as filled and empty stars.
+#[must_use]
 pub fn stars(stars: f32) -> String {
     let full = stars.round().clamp(0.0, 5.0) as usize;
     format!("{}{}", "★".repeat(full), "☆".repeat(5 - full))
@@ -134,6 +137,7 @@ pub fn parse_reviews(json: &str) -> Result<Vec<Review>, String> {
 
 /// The locale ODRS picks reviews by, `en_US` from `en_US.UTF-8`, from the
 /// session's language as the catalogue's is.
+#[must_use]
 pub fn locale(lang: &str) -> String {
     let lang = lang.split(['.', '@']).next().unwrap_or_default();
     if lang.is_empty() || lang == "C" || lang == "POSIX" {
@@ -144,6 +148,7 @@ pub fn locale(lang: &str) -> String {
 }
 
 /// The body of a fetch for `id`'s reviews in `locale`.
+#[must_use]
 pub fn fetch_body(id: &str, locale: &str) -> String {
     serde_json::json!({
         "app_id": id,

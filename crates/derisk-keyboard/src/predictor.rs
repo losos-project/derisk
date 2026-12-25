@@ -23,6 +23,7 @@ const LEARNED_WEIGHT: u32 = 400;
 
 impl Predictor {
     /// A predictor that knows the built-in word list.
+    #[must_use]
     pub fn with_builtin_words() -> Self {
         let mut p = Self::default();
         let words: Vec<&str> = WORDS.split_whitespace().collect();
@@ -126,6 +127,7 @@ impl Predictor {
     }
 
     /// Whether something was learned since the last [`Predictor::save`].
+    #[must_use]
     pub fn is_dirty(&self) -> bool {
         self.dirty
     }

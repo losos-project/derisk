@@ -12,6 +12,7 @@ pub struct CpuTimes {
 
 impl CpuTimes {
     /// Busy share between two samples, from 0 to 100.
+    #[must_use]
     pub fn usage_since(self, earlier: Self) -> f32 {
         let total = self.total.saturating_sub(earlier.total);
         let idle = self.idle.saturating_sub(earlier.idle);
@@ -40,6 +41,7 @@ pub fn parse_stat(text: &str) -> Option<CpuTimes> {
 }
 
 /// Counts `cpuN` lines in `/proc/stat`.
+#[must_use]
 pub fn parse_cpu_count(text: &str) -> usize {
     text.lines()
         .filter(|line| {
@@ -64,11 +66,13 @@ pub struct Memory {
 
 impl Memory {
     /// Memory in use.
+    #[must_use]
     pub fn used(&self) -> u64 {
         self.total.saturating_sub(self.available)
     }
 
     /// Swap in use.
+    #[must_use]
     pub fn swap_used(&self) -> u64 {
         self.swap_total.saturating_sub(self.swap_free)
     }
@@ -82,6 +86,7 @@ fn kib_field(text: &str, key: &str) -> Option<u64> {
 }
 
 /// Parses `/proc/meminfo`.
+#[must_use]
 pub fn parse_meminfo(text: &str) -> Option<Memory> {
     let total = kib_field(text, "MemTotal")?;
     Some(Memory {
@@ -106,6 +111,7 @@ pub fn parse_loadavg(text: &str) -> Option<[f32; 3]> {
 }
 
 /// Parses seconds since boot from `/proc/uptime`.
+#[must_use]
 pub fn parse_uptime(text: &str) -> Option<f64> {
     text.split_whitespace().next()?.parse().ok()
 }
@@ -125,6 +131,7 @@ pub struct PidStat {
 
 /// Parses `/proc/<pid>/stat`. The name may contain spaces and parentheses,
 /// so it is everything between the first `(` and the last `)`.
+#[must_use]
 pub fn parse_pid_stat(text: &str) -> Option<PidStat> {
     let open = text.find('(')?;
     let close = text.rfind(')')?;
@@ -142,17 +149,20 @@ pub fn parse_pid_stat(text: &str) -> Option<PidStat> {
 
 /// Parses resident memory (`VmRSS`, KiB) from `/proc/<pid>/status`. Kernel
 /// threads have none.
+#[must_use]
 pub fn parse_pid_rss(text: &str) -> u64 {
     kib_field(text, "VmRSS").unwrap_or(0)
 }
 
 /// Parses the real user ID (the first of `Uid`) from `/proc/<pid>/status`.
+#[must_use]
 pub fn parse_pid_uid(text: &str) -> Option<u32> {
     let ids = text.lines().find_map(|line| line.strip_prefix("Uid:"))?;
     ids.split_whitespace().next()?.parse().ok()
 }
 
 /// Formats seconds as `3d 4h 05m` or `4h 05m` or `5m`.
+#[must_use]
 pub fn format_duration(seconds: f64) -> String {
     let minutes = (seconds / 60.0) as u64;
     let (days, hours, minutes) = (minutes / 1440, minutes / 60 % 24, minutes % 60);
@@ -164,6 +174,7 @@ pub fn format_duration(seconds: f64) -> String {
 }
 
 /// Formats KiB as MiB or GiB.
+#[must_use]
 pub fn format_kib(kib: u64) -> String {
     if kib >= 1024 * 1024 {
         format!("{:.1} GiB", kib as f64 / 1024.0 / 1024.0)

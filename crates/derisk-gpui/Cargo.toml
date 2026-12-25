@@ -56,3 +56,6 @@ gpui = [
 [[bin]]
 name = "derisk-gpui"
 required-features = ["gpui"]
+
+[lints]
+workspace = true

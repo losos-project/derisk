@@ -67,6 +67,7 @@ const SUGGESTED: usize = 5;
 
 /// The desktop as widget plugins see it; each sees only the parts its
 /// manifest asks for.
+#[must_use]
 pub fn view(shell: &Shell) -> View {
     let clock = shell.clock;
     View {

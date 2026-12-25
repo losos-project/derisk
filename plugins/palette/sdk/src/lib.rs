@@ -102,18 +102,21 @@ impl Entry {
     }
 
     /// Asks for a second Enter.
+    #[must_use]
     pub fn confirm(mut self, confirm: bool) -> Self {
         self.confirm = confirm;
         self
     }
 
     /// Places a `query` row.
+    #[must_use]
     pub fn at(mut self, position: Position) -> Self {
         self.position = position;
         self
     }
 
     /// The row's actions, parsed back, for tests.
+    #[must_use]
     pub fn parsed_actions(&self) -> Vec<Value> {
         self.actions
             .iter()
@@ -124,6 +127,7 @@ impl Entry {
 
 impl Manifest {
     /// A manifest for `name`, version 0.1.0, asking for nothing.
+    #[must_use]
     pub fn new(name: &str, summary: &str) -> Self {
         Self {
             name: name.to_owned(),
@@ -138,30 +142,35 @@ impl Manifest {
     }
 
     /// Sets the hooks to call.
+    #[must_use]
     pub fn hooks(mut self, hooks: &[Hook]) -> Self {
         self.hooks = hooks.to_vec();
         self
     }
 
     /// Sets the parts of the view to fill.
+    #[must_use]
     pub fn inputs(mut self, inputs: &[Input]) -> Self {
         self.inputs = inputs.to_vec();
         self
     }
 
     /// Sets the registered sources to read.
+    #[must_use]
     pub fn sources(mut self, sources: &[&str]) -> Self {
         self.sources = sources.iter().map(|s| (*s).to_owned()).collect();
         self
     }
 
     /// Sets the categories rows may have.
+    #[must_use]
     pub fn categories(mut self, categories: &[Category]) -> Self {
         self.categories = categories.to_vec();
         self
     }
 
     /// Sets the action kinds rows may run.
+    #[must_use]
     pub fn actions(mut self, actions: &[&str]) -> Self {
         self.actions = actions.iter().map(|s| (*s).to_owned()).collect();
         self

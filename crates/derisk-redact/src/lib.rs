@@ -69,6 +69,7 @@ const LARGE_HINT: u64 = 16;
 
 /// Finds the secrets in `image` with `hints` and, unless `ocr` is an
 /// error saying why there is none, the screen's text.
+#[must_use]
 pub fn find(image: &Image<'_>, hints: &[Hint], ocr: Result<&Ocr, &str>) -> Report {
     let mut report = Report::default();
     let screen = Rect {

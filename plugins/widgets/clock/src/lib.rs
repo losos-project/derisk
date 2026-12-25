@@ -16,6 +16,7 @@ impl Guest for Clock {
 }
 
 /// The card, apart from the export so tests can call it.
+#[must_use]
 pub fn card(view: &View) -> Card {
     Card::new("clock")
         .text(Text::plain(view.clock.time_label()).emphasis(Emphasis::Display))

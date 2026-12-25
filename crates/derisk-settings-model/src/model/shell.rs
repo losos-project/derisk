@@ -80,6 +80,7 @@ impl Vrr {
     pub const ALL: [Self; 3] = [Self::Automatic, Self::On, Self::Off];
 
     /// The mode's label in the Settings app.
+    #[must_use]
     pub const fn label(self) -> &'static str {
         match self {
             Self::Automatic => "Automatic",
@@ -89,6 +90,7 @@ impl Vrr {
     }
 
     /// Whether to treat the display as VRR, given what was detected.
+    #[must_use]
     pub const fn resolve(self, detected: bool) -> bool {
         match self {
             Self::Automatic => detected,

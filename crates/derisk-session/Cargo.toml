@@ -55,3 +55,6 @@ serde_json.workspace = true
 # derisk-portal through ashpd, so the workspace builds it one way.
 tokio = { version = "1.43", features = ["rt", "net", "io-util", "sync", "macros", "time"] }
 tracing.workspace = true
+
+[lints]
+workspace = true

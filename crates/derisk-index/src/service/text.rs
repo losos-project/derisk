@@ -118,6 +118,7 @@ const LEAD: usize = 24;
 /// `line` cut to at most `width` characters around byte offset `at`,
 /// starting a little before it, with `…` where it was cut and runs of
 /// whitespace, tabs included, as one space.
+#[must_use]
 pub fn cut(line: &str, at: usize, width: usize) -> String {
     let at = line.floor_char_boundary(at.min(line.len()));
     let before: Vec<char> = line[..at].chars().collect();

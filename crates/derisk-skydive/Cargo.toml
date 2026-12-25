@@ -30,3 +30,5 @@ smithay-gpui = { workspace = true, features = ["gpui"] }
 name = "offscreen"
 required-features = ["gpui"]
 
+[lints]
+workspace = true

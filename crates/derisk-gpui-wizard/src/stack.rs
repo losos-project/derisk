@@ -14,6 +14,7 @@ impl Stack {
     const ITEM_GAP: f32 = 3.0;
 
     /// An empty column.
+    #[must_use]
     pub fn new() -> Self {
         Self::default()
     }
@@ -25,6 +26,7 @@ impl Stack {
     }
 
     /// `by` more room under the last item.
+    #[must_use]
     pub fn space(mut self, by: f32) -> Self {
         if let Some((_, room)) = self.items.last_mut() {
             *room += by;
@@ -33,6 +35,7 @@ impl Stack {
     }
 
     /// The column as an element to put in a page.
+    #[must_use]
     pub fn into_div(self) -> Div {
         let mut column = div().flex().flex_col().gap(px(Self::ITEM_GAP));
         for (item, room) in self.items {

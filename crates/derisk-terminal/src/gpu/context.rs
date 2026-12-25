@@ -20,7 +20,7 @@ use winit::{
 
 use super::{Error, Failure, Renderer, STRIDE, shaders::program};
 
-/// Renderers whose GL_RENDERER says they rasterise on the CPU.
+/// Renderers whose `GL_RENDERER` says they rasterise on the CPU.
 const SOFTWARE: [&str; 4] = ["llvmpipe", "softpipe", "swrast", "SwiftShader"];
 
 impl Renderer {

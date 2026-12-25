@@ -66,12 +66,14 @@ pub trait Flatpak: Send + Sync {
 
 /// The architecture as flatpak names it, which for the two the OS runs on
 /// is Rust's own name.
+#[must_use]
 pub fn arch() -> &'static str {
     std::env::consts::ARCH
 }
 
 /// Where `remote`'s catalogue is in an installation: flatpak 1.x writes the
 /// compressed one, and the uncompressed one older trees still have.
+#[must_use]
 pub fn catalogue_paths(installation: &str, remote: &str) -> [String; 2] {
     let dir = format!("{installation}/appstream/{remote}/{}/active", arch());
     [
@@ -82,6 +84,7 @@ pub fn catalogue_paths(installation: &str, remote: &str) -> [String; 2] {
 
 /// Where a cached icon is: `icons/<size>x<size>/<file>` beside the
 /// catalogue.
+#[must_use]
 pub fn icon_path(installation: &str, remote: &str, file: &str, size: u32) -> String {
     format!(
         "{installation}/appstream/{remote}/{}/active/icons/{size}x{size}/{file}",
@@ -117,6 +120,7 @@ pub const UPDATES: [&str; 4] = ["remote-ls", "--updates", "--app", "--columns=ap
 
 /// The newest percentage in a line of flatpak's progress (`Installing…
 /// ████▍ 45%  1.2 MB/s`), as a fraction.
+#[must_use]
 pub fn progress(line: &str) -> Option<f32> {
     line.split_whitespace().rev().find_map(|word| {
         let number: f32 = word.strip_suffix('%')?.parse().ok()?;
@@ -126,6 +130,7 @@ pub fn progress(line: &str) -> Option<f32> {
 
 /// A line of flatpak's progress in words: without the bar it draws, as the
 /// store draws one of its own.
+#[must_use]
 pub fn words(line: &str) -> String {
     let bar = |word: &str| word.chars().all(|c| ('█'..='▏').contains(&c));
     if progress(line).is_none() {
@@ -139,6 +144,7 @@ pub fn words(line: &str) -> String {
 /// says what went wrong (`error: No remote refs found similar to ‘x’`). An
 /// update tells each app's failure in a line before that one, and then
 /// only that there were some.
+#[must_use]
 pub fn failure(stderr: &str, stdout: &str) -> String {
     let last = |text: &str| {
         text.lines()
@@ -147,11 +153,11 @@ pub fn failure(stderr: &str, stdout: &str) -> String {
             .rfind(|l| *l != "error: There were one or more errors")
             .map(str::to_owned)
     };
-    last(stderr)
-        .or_else(|| last(stdout))
-        .map(|l| {
+    last(stderr).or_else(|| last(stdout)).map_or_else(
+        || "flatpak failed".into(),
+        |l| {
             let said = l.strip_prefix("error: ").or(l.strip_prefix("Error: "));
             said.map(str::to_owned).unwrap_or(l)
-        })
-        .unwrap_or_else(|| "flatpak failed".into())
+        },
+    )
 }

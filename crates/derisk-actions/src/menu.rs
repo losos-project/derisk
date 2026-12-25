@@ -73,6 +73,7 @@ impl GlobalMenu {
     }
 
     /// The connection that owns a window's menus, if one does.
+    #[must_use]
     pub fn owner(&self, window: u64) -> Option<u64> {
         self.owners.get(&window).copied()
     }
@@ -81,6 +82,7 @@ impl GlobalMenu {
     /// its owner, when `item` is an enabled item it registered there. Shell
     /// items (`derisk.`) stay the shell's, and an agent's `activate_menu`
     /// with an ID the owner never listed is not passed on as a pick.
+    #[must_use]
     pub fn recipient(&self, window: u64, item: &str) -> Option<u64> {
         if item.starts_with(SHELL_PREFIX) {
             return None;
@@ -125,6 +127,7 @@ impl GlobalMenu {
 /// or the window, as macOS names its application menu (About, Settings,
 /// Hide, Quit). The bar opens that one from the window's title, which shows
 /// the same name, rather than showing the name twice.
+#[must_use]
 pub fn named_after(menus: &[Menu], names: &[&str]) -> bool {
     menus.first().is_some_and(|m| {
         let title = m.title.trim();

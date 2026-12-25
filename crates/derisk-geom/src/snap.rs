@@ -73,6 +73,7 @@ impl SnapZone {
     ///
     /// A maximized window has no neighbours to be separated from, so it
     /// takes the whole area rather than leaving a strip of wallpaper round it.
+    #[must_use]
     pub fn geometry(self, area: Geometry, gap: i32) -> Geometry {
         let whole = area;
         let ((area_before, area_after), (tile_before, tile_after)) = gap_insets(gap);
@@ -92,6 +93,7 @@ impl SnapZone {
     }
 
     /// The zone that "Snap Assist" offers to fill after snapping into `self`.
+    #[must_use]
     pub fn complement(self) -> Option<Self> {
         match self {
             Self::Left => Some(Self::Right),
@@ -105,6 +107,7 @@ impl SnapZone {
     }
 
     /// Windows' Super+arrow behaviour starting from `current` (`None` = floating/tiled).
+    #[must_use]
     pub fn nudge(current: Option<Self>, direction: Direction) -> Nudge {
         use Direction as D;
         use SnapZone as Z;
@@ -150,6 +153,7 @@ impl SnapZone {
 /// Like Windows: left/right edges snap halves, the top edge maximizes, and
 /// the ends of each edge snap quarters. The bottom edge only snaps corners.
 /// Points above the work area (e.g. over the top bar) count as the top edge.
+#[must_use]
 pub fn zone_at(point: Point, area: Geometry, config: SnapConfig) -> Option<SnapZone> {
     let (px, py) = point;
     let (left, top) = (area.loc.x, area.loc.y);

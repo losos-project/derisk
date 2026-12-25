@@ -36,7 +36,10 @@ impl Layer {
         pace: Pace,
     ) {
         let mut maker = Maker { shell, icons };
-        let names: Vec<&str> = widgets::plugins().iter().map(|p| p.name()).collect();
+        let names: Vec<&str> = widgets::plugins()
+            .iter()
+            .map(derisk_plugin::Plugin::name)
+            .collect();
         let cards = self.board.cards().enumerate();
         let cards = cards.map(|(index, (plugin, card))| Card {
             key: format!("{} {}", names[plugin], card.key),

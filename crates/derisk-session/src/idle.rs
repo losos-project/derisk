@@ -66,10 +66,13 @@ impl Session {
         }
         let power = self.awake.timeouts(self.power, self.covered());
         let changed = self.idle.as_ref().is_some_and(|w| w.power != power);
-        let running = self.idle.as_mut().is_some_and(|w| w.running());
+        let running = self
+            .idle
+            .as_mut()
+            .is_some_and(super::idle_watch::IdleWatch::running);
         let retry = self
             .idle_started
-            .is_none_or(|t| t.elapsed() >= Duration::from_secs(60));
+            .is_none_or(|t| t.elapsed() >= Duration::from_mins(1));
         if !changed && (running || !retry) {
             return;
         }
@@ -77,7 +80,11 @@ impl Session {
         // The old one goes first, so two never dim the screen at once.
         self.idle = None;
         self.idle = idle_watch::IdleWatch::start(power, &self.wayland_display);
-        if !self.idle.as_mut().is_some_and(|w| w.running()) {
+        if !self
+            .idle
+            .as_mut()
+            .is_some_and(super::idle_watch::IdleWatch::running)
+        {
             warn!("swayidle did not start: the screen will not dim, lock or suspend when idle");
         }
     }

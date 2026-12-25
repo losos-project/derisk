@@ -41,6 +41,7 @@ pub enum SessionOp {
 
 impl SessionOp {
     /// Whether the operation loses unsaved work and needs explicit confirmation.
+    #[must_use]
     pub fn is_destructive(self) -> bool {
         matches!(self, Self::Logout | Self::Reboot | Self::PowerOff)
     }
@@ -115,6 +116,7 @@ pub fn stop_headless_agent_argv() -> Vec<String> {
 ///
 /// Session operations name it, so Lock and Log out act on this session and
 /// not on every session of the user.
+#[must_use]
 pub fn session_id() -> Option<String> {
     std::env::var("XDG_SESSION_ID")
         .ok()

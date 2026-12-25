@@ -27,6 +27,7 @@ pub enum PointerOutcome {
 
 impl Shell {
     /// The topmost window frame under `point`.
+    #[must_use]
     pub fn window_at(&self, point: Point) -> Option<WindowPlacement> {
         self.placements()
             .into_iter()

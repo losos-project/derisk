@@ -25,6 +25,7 @@ pub struct Watch {
 
 impl Watch {
     /// Watches `path`, usually [`published_path`].
+    #[must_use]
     pub fn new(path: Option<PathBuf>) -> Self {
         Self {
             path,

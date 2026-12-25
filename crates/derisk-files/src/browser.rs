@@ -80,11 +80,13 @@ impl Browser {
     }
 
     /// The current directory.
+    #[must_use]
     pub fn cwd(&self) -> &Path {
         &self.cwd
     }
 
     /// The trash, when available.
+    #[must_use]
     pub fn trash(&self) -> Option<&Trash> {
         self.trash.as_ref()
     }
@@ -100,6 +102,7 @@ impl Browser {
     }
 
     /// Current sort column and direction.
+    #[must_use]
     pub fn sort(&self) -> (SortKey, bool) {
         (self.sort, self.descending)
     }
@@ -140,11 +143,13 @@ impl Browser {
     }
 
     /// Selected paths.
+    #[must_use]
     pub fn selection(&self) -> &BTreeSet<PathBuf> {
         &self.selection
     }
 
     /// Whether `path` is selected.
+    #[must_use]
     pub fn is_selected(&self, path: &Path) -> bool {
         self.selection.contains(path)
     }

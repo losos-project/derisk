@@ -86,6 +86,7 @@ impl Default for MonitorApp {
 
 impl MonitorApp {
     /// Shows samples from `sampler`, refreshing every second.
+    #[must_use]
     pub fn new(sampler: Sampler) -> Self {
         Self {
             sampler,
@@ -108,6 +109,7 @@ impl MonitorApp {
     }
 
     /// Visible processes, filtered and sorted.
+    #[must_use]
     pub fn rows(&self) -> Vec<&Process> {
         let filter = self.filter.to_lowercase();
         let mut rows: Vec<&Process> = self

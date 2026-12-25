@@ -12,6 +12,7 @@ pub struct Rgb(pub u8, pub u8, pub u8);
 
 impl Rgb {
     /// Parses `#rrggbb`.
+    #[must_use]
     pub fn parse(text: &str) -> Option<Self> {
         let hex = text.strip_prefix('#')?;
         if hex.len() != 6 || !hex.is_ascii() {
@@ -22,11 +23,13 @@ impl Rgb {
     }
 
     /// The color as `#rrggbb`.
+    #[must_use]
     pub fn to_hex(self) -> String {
         format!("#{:02x}{:02x}{:02x}", self.0, self.1, self.2)
     }
 
     /// The color to paint with.
+    #[must_use]
     pub const fn color(self) -> Color32 {
         Color32::from_rgb(self.0, self.1, self.2)
     }
@@ -65,6 +68,7 @@ impl WallpaperKind {
     ];
 
     /// The kind's label in the Settings app.
+    #[must_use]
     pub const fn label(self) -> &'static str {
         match self {
             Self::Default => "derisk",

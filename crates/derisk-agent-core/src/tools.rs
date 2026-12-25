@@ -44,6 +44,7 @@ pub struct ToolOutput {
     pub is_error: bool,
 }
 
+#[must_use]
 pub fn call(context: &ToolContext, name: &str, arguments: &Value) -> ToolOutput {
     match run(context, name, arguments) {
         Ok(text) => ToolOutput {

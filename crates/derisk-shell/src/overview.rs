@@ -31,6 +31,7 @@ pub struct OverviewLayout {
 
 impl OverviewLayout {
     /// Splits `area`.
+    #[must_use]
     pub fn new(area: Geometry) -> Self {
         let area = inset(area, 16);
         let (x, y, w, h) = (area.loc.x, area.loc.y, area.size.w, area.size.h);
@@ -46,6 +47,7 @@ impl OverviewLayout {
 }
 
 /// `count` equal cells side by side across `area` (the workspace strip).
+#[must_use]
 pub fn row(count: usize, area: Geometry, gap: i32) -> Vec<Geometry> {
     if count == 0 {
         return Vec::new();
@@ -88,6 +90,7 @@ pub fn grid(count: usize, area: Geometry, gap: i32) -> impl Iterator<Item = Geom
 }
 
 /// Scales a window frame to fit a cell, preserving its aspect ratio.
+#[must_use]
 pub fn fit(window: Geometry, cell: Geometry) -> Geometry {
     let scale = (f64::from(cell.size.w) / f64::from(window.size.w.max(1)))
         .min(f64::from(cell.size.h) / f64::from(window.size.h.max(1)))
@@ -102,6 +105,7 @@ pub fn fit(window: Geometry, cell: Geometry) -> Geometry {
 /// Where `frame`, a window on a screen whose work area is `area`, sits in
 /// `screen`, that work area drawn in miniature (from [`fit`]): the
 /// overview's workspace cells show their windows where they really are.
+#[must_use]
 pub fn miniature(frame: Geometry, area: Geometry, screen: Geometry) -> Geometry {
     let sx = f64::from(screen.size.w) / f64::from(area.size.w.max(1));
     let sy = f64::from(screen.size.h) / f64::from(area.size.h.max(1));

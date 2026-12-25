@@ -15,6 +15,7 @@ pub struct Rect {
 
 impl Rect {
     /// The smallest rectangle holding both.
+    #[must_use]
     pub fn union(self, other: Self) -> Self {
         let x = self.x.min(other.x);
         let y = self.y.min(other.y);
@@ -29,6 +30,7 @@ impl Rect {
     }
 
     /// Whether the two share any pixel.
+    #[must_use]
     pub fn intersects(self, other: Self) -> bool {
         self.x < other.x + other.width
             && other.x < self.x + self.width

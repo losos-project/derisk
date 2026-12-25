@@ -19,6 +19,7 @@ pub struct SettingsWatch {
 
 impl SettingsWatch {
     /// Watches `path`, usually [`derisk_settings_model::default_path`].
+    #[must_use]
     pub fn new(path: Option<PathBuf>) -> Self {
         Self {
             path,
@@ -29,12 +30,14 @@ impl SettingsWatch {
     }
 
     /// The watched file.
+    #[must_use]
     pub fn path(&self) -> Option<&Path> {
         self.path.as_deref()
     }
 
     /// The settings from the last [`SettingsWatch::poll`] that returned
     /// some, or the defaults before that.
+    #[must_use]
     pub fn current(&self) -> &Settings {
         &self.current
     }

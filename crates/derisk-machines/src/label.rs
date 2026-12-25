@@ -45,11 +45,13 @@ impl Label {
     /// near anything else (a mail attachment, a site they do not know).
     /// The desktop gives such a machine's windows less: they cannot be kept
     /// on top of other windows, nor take the keyboard or the front.
+    #[must_use]
     pub fn is_untrusted(self) -> bool {
         self == Label::Red
     }
 
     /// The name with a capital first letter, as it reads on its own.
+    #[must_use]
     pub fn title(self) -> String {
         let name = self.name();
         let mut chars = name.chars();
@@ -60,6 +62,7 @@ impl Label {
     }
 
     /// The name pm and the domain's metadata use.
+    #[must_use]
     pub fn name(self) -> &'static str {
         match self {
             Label::Red => "red",
@@ -78,6 +81,7 @@ impl Label {
     /// The Tango palette's, as Qubes draws them: saturated enough to read
     /// on a window border two pixels wide against a dark or light theme.
     /// A theme that wants others maps [`Label::name`] to its own.
+    #[must_use]
     pub fn rgb(self) -> [u8; 3] {
         match self {
             Label::Red => [0xcc, 0x00, 0x00],
@@ -141,7 +145,7 @@ mod tests {
     #[test]
     fn colours_differ() {
         let mut colours: Vec<_> = Label::ALL.into_iter().map(Label::rgb).collect();
-        colours.sort();
+        colours.sort_unstable();
         colours.dedup();
         assert_eq!(colours.len(), Label::ALL.len());
     }

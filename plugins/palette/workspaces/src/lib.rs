@@ -43,6 +43,7 @@ fn move_window(n: u32, title: String, keywords: &str) -> Entry {
 }
 
 /// The catalog, apart from the export so tests can call it.
+#[must_use]
 pub fn entries(view: &View) -> Vec<Entry> {
     let desk = &view.desk;
     let mut out = Vec::new();

@@ -35,9 +35,7 @@ forge_pull_requests to see open pull or merge requests, and artifact_save to \
 list documents and other files you produce in the sidebar.";
 
 pub(super) fn claude_program() -> PathBuf {
-    std::env::var_os("DERISK_AGENT_CLAUDE")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("claude"))
+    std::env::var_os("DERISK_AGENT_CLAUDE").map_or_else(|| PathBuf::from("claude"), PathBuf::from)
 }
 
 /// The `claude` command line for `prompt` in `chat`.

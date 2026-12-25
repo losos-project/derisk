@@ -24,6 +24,7 @@ const SECRET_APPS: &[&str] = &[
 ];
 
 /// Whether `app_id` is a password manager's or an authenticator's.
+#[must_use]
 pub fn secret_app(app_id: &str) -> bool {
     let app_id = app_id.to_ascii_lowercase();
     SECRET_APPS.iter().any(|part| app_id.contains(part))
@@ -75,6 +76,7 @@ pub fn redaction_hints(
 
 /// `hints` in logical coordinates moved to a screenshot's pixels, `scale`
 /// pixels to the logical unit, rounded outwards.
+#[must_use]
 pub fn scale_hints(hints: Vec<derisk_redact::Hint>, scale: f64) -> Vec<derisk_redact::Hint> {
     use derisk_redact::{Hint, Rect};
     let scale_rect = |r: Rect| {

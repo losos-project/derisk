@@ -30,10 +30,7 @@ impl Greeter {
             loop {
                 let wait = this.update(cx, |this, _| this.pace()).unwrap_or(Self::IDLE);
                 cx.background_executor().timer(wait).await;
-                if this
-                    .update_in(cx, |this, window, cx| this.tick(window, cx))
-                    .is_err()
-                {
+                if this.update_in(cx, super::Greeter::tick).is_err() {
                     break;
                 }
             }

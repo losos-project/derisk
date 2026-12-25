@@ -15,6 +15,7 @@ pub use uri::{path_from_uri, uri_from_path};
 /// The extension for a picture the wallpaper can show, from its first
 /// bytes rather than its name: a file from an app's sandbox can be called
 /// anything.
+#[must_use]
 pub fn image_extension(head: &[u8]) -> Option<&'static str> {
     if head.starts_with(b"\x89PNG\r\n\x1a\n") {
         Some("png")
@@ -29,6 +30,7 @@ pub fn image_extension(head: &[u8]) -> Option<&'static str> {
 
 /// The user's pictures folder: `XDG_PICTURES_DIR` from
 /// `user-dirs.dirs` under `config`, else `~/Pictures`.
+#[must_use]
 pub fn pictures_dir(home: &Path, config: &Path) -> PathBuf {
     let dirs = fs::read_to_string(config.join("user-dirs.dirs")).unwrap_or_default();
     for line in dirs.lines() {
@@ -69,6 +71,7 @@ pub fn data_home() -> Option<PathBuf> {
 
 /// The UTC date and time `seconds` after the epoch, as
 /// `2026-10-05 07:48:09`. Howard Hinnant's `civil_from_days`.
+#[must_use]
 pub fn utc_timestamp(seconds: u64) -> String {
     let days = (seconds / 86_400) as i64;
     let rem = seconds % 86_400;

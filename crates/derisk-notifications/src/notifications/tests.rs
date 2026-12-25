@@ -122,7 +122,7 @@ async fn serves_the_spec_on_a_bus() {
     shared
         .lock()
         .unwrap()
-        .expire(Instant::now() + Duration::from_secs(60));
+        .expire(Instant::now() + Duration::from_mins(1));
     // `quick` never expires (timeout 0), so nothing is sent for it yet.
     let short: u32 = proxy
         .call(
@@ -143,7 +143,7 @@ async fn serves_the_spec_on_a_bus() {
     shared
         .lock()
         .unwrap()
-        .expire(Instant::now() + Duration::from_secs(60));
+        .expire(Instant::now() + Duration::from_mins(1));
     let signal = next(&mut closed).await;
     let body: (u32, u32) = signal.body().deserialize().unwrap();
     assert_eq!(body, (short, 1));

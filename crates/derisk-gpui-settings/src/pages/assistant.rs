@@ -69,12 +69,12 @@ impl SettingsWindow {
         let valid = self.typed_valid(Field::Model, cx);
         rows.push(self.note_row(
             cx,
-            if !valid {
-                "Type a model's name as the server spells it, such as qwen3:4b-instruct."
-            } else {
+            if valid {
                 "The server downloads it the first time you ask, 2.5 GB for the default. \
                  It needs to support tool calling; granite4:micro is smaller, and a bigger \
                  model is better at long requests."
+            } else {
+                "Type a model's name as the server spells it, such as qwen3:4b-instruct."
             },
         ));
         if self.app.settings.assistant.model != AssistantPrefs::DEFAULT_MODEL {

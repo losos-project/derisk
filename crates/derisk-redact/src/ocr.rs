@@ -122,6 +122,7 @@ impl Ocr {
 /// Where the models are: `$DERISK_OCR_MODELS`, then `share/derisk/ocr`
 /// beside the running program's `bin` (how Nix installs them), then
 /// `derisk/ocr` under each of `$XDG_DATA_DIRS`.
+#[must_use]
 pub fn models_dir() -> Option<PathBuf> {
     let has_models =
         |dir: &Path| dir.join(DETECTION_MODEL).is_file() && dir.join(RECOGNITION_MODEL).is_file();
@@ -131,17 +132,18 @@ pub fn models_dir() -> Option<PathBuf> {
     let beside = std::env::current_exe()
         .ok()
         .and_then(|exe| Some(exe.parent()?.parent()?.join("share/derisk/ocr")));
-    let data_dirs = std::env::var_os("XDG_DATA_DIRS")
-        .map(|dirs| {
-            std::env::split_paths(&dirs)
-                .map(|d| d.join("derisk/ocr"))
-                .collect()
-        })
-        .unwrap_or_else(|| {
+    let data_dirs = std::env::var_os("XDG_DATA_DIRS").map_or_else(
+        || {
             vec![
                 PathBuf::from("/usr/local/share/derisk/ocr"),
                 PathBuf::from("/usr/share/derisk/ocr"),
             ]
-        });
+        },
+        |dirs| {
+            std::env::split_paths(&dirs)
+                .map(|d| d.join("derisk/ocr"))
+                .collect()
+        },
+    );
     beside.into_iter().chain(data_dirs).find(|d| has_models(d))
 }

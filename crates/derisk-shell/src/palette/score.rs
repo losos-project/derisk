@@ -7,6 +7,7 @@ use super::entry::Entry;
 ///
 /// Contiguous matches beat scattered ones, and matches at the start of the
 /// text or of a word beat matches inside a word.
+#[must_use]
 pub fn fuzzy(text: &str, query: &str) -> Option<u32> {
     let text: Vec<char> = text.to_lowercase().chars().collect();
     let query: Vec<char> = query.to_lowercase().chars().collect();

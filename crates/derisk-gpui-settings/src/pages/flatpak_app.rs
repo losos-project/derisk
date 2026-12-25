@@ -124,7 +124,7 @@ impl SettingsWindow {
                 move |this, on: &bool, _, cx| {
                     let (value, on) = (value.clone(), *on);
                     this.change_app(index, move |app, global| {
-                        app.switch(global, key, &value, on)
+                        app.switch(global, key, &value, on);
                     });
                     cx.notify();
                 },

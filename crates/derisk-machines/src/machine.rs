@@ -159,6 +159,7 @@ impl Machine {
     }
 
     /// How far along it is, for a person to read.
+    #[must_use]
     pub fn phase(&self) -> Phase {
         // A system installed from a CD has no guest agent until its owner
         // adds one, so its silence says nothing.
@@ -167,12 +168,14 @@ impl Machine {
     }
 
     /// Whether pm made it: only those carry a template or a system.
+    #[must_use]
     pub fn from_pm(&self) -> bool {
         self.template.is_some() || self.system.is_some()
     }
 
     /// Whether it runs Windows, which has no `losos-guest-run` and no
     /// waypipe: its windows are its screen, or WinApps'.
+    #[must_use]
     pub fn is_windows(&self) -> bool {
         self.system.as_deref() == Some("windows")
     }

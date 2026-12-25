@@ -91,6 +91,7 @@ pub fn empty_trash_before(trash: &Path, cutoff: i64) -> io::Result<usize> {
 /// The `DeletionDate=YYYY-MM-DDThh:mm:ss` of a `.trashinfo`, as Unix
 /// seconds. The spec stores local time without a zone; reading it as UTC
 /// is off by at most a day's fraction, which a days-long setting absorbs.
+#[must_use]
 pub fn deletion_date(trashinfo: &str) -> Option<i64> {
     let value = trashinfo
         .lines()

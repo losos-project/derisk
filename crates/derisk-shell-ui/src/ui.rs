@@ -38,6 +38,7 @@ pub use ring::FOCUS_RING;
 pub use startup::paint_startup;
 
 /// Converts a logical geometry to a rectangle.
+#[must_use]
 pub fn to_rect(g: Geometry) -> Rect {
     Rect::from_min_size(
         Pos2::new(g.loc.x as f32, g.loc.y as f32),
@@ -107,6 +108,7 @@ pub struct ShellUi {
 impl ShellUi {
     /// Creates UI state; `reduced_motion` shortens the startup animation, as
     /// do the reduce motion setting and low power mode.
+    #[must_use]
     pub fn new(shell: &Shell, reduced_motion: bool) -> Self {
         Self {
             theme: Theme::default(),
@@ -144,6 +146,7 @@ impl ShellUi {
 
     /// Whether the shell animates: not when reduced motion was asked for,
     /// nor when the Look setting (or low power mode) turns animation off.
+    #[must_use]
     pub fn animates(&self, shell: &Shell) -> bool {
         !self.reduced_motion && shell.look().animate
     }

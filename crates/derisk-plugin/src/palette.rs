@@ -76,6 +76,7 @@ pub type Plugins = crate::Plugins<Palette>;
 
 impl Category {
     /// Group heading shown above rows of this kind.
+    #[must_use]
     pub fn heading(self) -> &'static str {
         match self {
             Self::App => "Apps",

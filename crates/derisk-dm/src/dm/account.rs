@@ -23,10 +23,10 @@ pub(super) fn account(name: &str) -> Option<Account> {
         let mut result = ptr::null_mut();
         let status = libc::getpwnam_r(
             cname.as_ptr(),
-            &mut entry,
+            &raw mut entry,
             buf.as_mut_ptr(),
             buf.len(),
-            &mut result,
+            &raw mut result,
         );
         if status != 0 || result.is_null() {
             return None;

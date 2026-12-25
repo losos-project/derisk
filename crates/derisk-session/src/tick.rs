@@ -167,7 +167,7 @@ impl Session {
     fn sweep(&mut self) {
         if self
             .last_sweep
-            .is_some_and(|t| t.elapsed() < Duration::from_secs(300))
+            .is_some_and(|t| t.elapsed() < Duration::from_mins(5))
         {
             return;
         }
@@ -180,7 +180,7 @@ impl Session {
             .map_or(0, |d| d.as_secs() as i64);
         match privacy::sweep(&self.privacy, &data, now) {
             Ok(swept) if swept.trashed > 0 => {
-                info!("emptied {} old item(s) from the trash", swept.trashed)
+                info!("emptied {} old item(s) from the trash", swept.trashed);
             }
             Ok(_) => {}
             Err(e) => warn!("privacy sweep: {e}"),

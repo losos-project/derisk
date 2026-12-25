@@ -3,6 +3,7 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Formats a time as `YYYY-MM-DDThh:mm:ss` in UTC.
+#[must_use]
 pub fn timestamp(time: SystemTime) -> String {
     let secs = time.duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs()) as i64;
     let (days, rem) = (secs.div_euclid(86_400), secs.rem_euclid(86_400));
@@ -25,6 +26,7 @@ pub fn timestamp(time: SystemTime) -> String {
 }
 
 /// Formats a byte count, for example `1.5 KiB`.
+#[must_use]
 pub fn human_size(bytes: u64) -> String {
     const UNITS: [&str; 6] = ["B", "KiB", "MiB", "GiB", "TiB", "PiB"];
     let mut value = bytes as f64;

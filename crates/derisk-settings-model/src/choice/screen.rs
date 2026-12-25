@@ -42,6 +42,7 @@ impl Default for ChoiceUi {
 
 impl ChoiceUi {
     /// Reads browsers from `dirs` instead of the standard places.
+    #[must_use]
     pub fn with_dirs(dirs: Vec<PathBuf>) -> Self {
         let mut engines = SearchEngine::ALL.to_vec();
         shuffle(&mut engines, seed());
@@ -57,16 +58,19 @@ impl ChoiceUi {
     }
 
     /// The browsers in the order shown.
+    #[must_use]
     pub fn browsers(&self) -> &[Browser] {
         &self.browsers
     }
 
     /// The engines in the order shown.
+    #[must_use]
     pub fn engines(&self) -> &[SearchEngine] {
         &self.engines
     }
 
     /// The latest install message.
+    #[must_use]
     pub fn status(&self) -> Option<&str> {
         self.status.as_deref()
     }
@@ -105,6 +109,7 @@ impl ChoiceUi {
     }
 
     /// The Flathub ID being installed.
+    #[must_use]
     pub fn installing(&self) -> Option<&'static str> {
         self.install.as_ref().map(|i| i.flathub)
     }

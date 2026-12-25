@@ -146,6 +146,7 @@ pub fn register_menu(
 
 /// The event line telling a menu's owner that the person picked `item`
 /// from `window`'s menus.
+#[must_use]
 pub fn menu_event(window: u64, item: &str) -> Value {
     json!({"event": "menu", "window": window, "item": item})
 }

@@ -104,12 +104,11 @@ impl WindowMotion {
                         pulse: None,
                     };
                     if opened {
-                        t.moving = Some(match slide_from(p.frame, area) {
-                            Some(from) => (from, now, f(26), ease::OUT),
-                            None => {
-                                t.fading = Some(now);
-                                (frame.scaled(OPEN_SCALE), now, f(22), ease::OUT)
-                            }
+                        t.moving = Some(if let Some(from) = slide_from(p.frame, area) {
+                            (from, now, f(26), ease::OUT)
+                        } else {
+                            t.fading = Some(now);
+                            (frame.scaled(OPEN_SCALE), now, f(22), ease::OUT)
                         });
                     }
                     t

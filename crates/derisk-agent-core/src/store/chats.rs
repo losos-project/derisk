@@ -60,7 +60,7 @@ impl Store {
                 match files::read::<Chat>(&path) {
                     Ok(chat) => chats.push(chat),
                     Err(error) => {
-                        tracing::warn!("skipping {}: {}", path.display(), crate::describe(&error))
+                        tracing::warn!("skipping {}: {}", path.display(), crate::describe(&error));
                     }
                 }
             }

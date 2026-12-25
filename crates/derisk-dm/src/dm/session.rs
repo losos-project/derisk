@@ -78,7 +78,7 @@ fn shell_argv(cmd: &[String]) -> Result<Vec<CString>> {
 pub(super) fn exited(pid: libc::pid_t) -> bool {
     let mut status = 0;
     // SAFETY: waitpid on our own child.
-    let r = unsafe { libc::waitpid(pid, &mut status, libc::WNOHANG) };
+    let r = unsafe { libc::waitpid(pid, &raw mut status, libc::WNOHANG) };
     r == pid || r == -1
 }
 
@@ -87,7 +87,7 @@ pub(super) fn wait(pid: libc::pid_t) {
     let mut status = 0;
     loop {
         // SAFETY: waitpid on our own child.
-        let r = unsafe { libc::waitpid(pid, &mut status, 0) };
+        let r = unsafe { libc::waitpid(pid, &raw mut status, 0) };
         if r == pid || (r == -1 && io::Error::last_os_error().kind() != ErrorKind::Interrupted) {
             return;
         }

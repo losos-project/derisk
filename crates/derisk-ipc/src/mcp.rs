@@ -42,6 +42,7 @@ pub fn request_for(name: &str, arguments: &Value) -> Result<Value, String> {
 }
 
 /// The `tools/call` result for the session's response line to a request.
+#[must_use]
 pub fn call_result(response: &Value) -> Value {
     if response["ok"] != true {
         let error = response["error"].as_str().unwrap_or("the session refused");

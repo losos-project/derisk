@@ -1,6 +1,6 @@
 //! derisk Terminal: a small terminal emulator for the derisk desktop.
 //!
-//! - **Emulation** is alacritty_terminal's: the VT parser, the grid and its
+//! - **Emulation** is `alacritty_terminal`'s: the VT parser, the grid and its
 //!   scrollback, selection, and the pty ([`pty`]).
 //! - **Glyphs** come from the theme's monospace family through its Nerd
 //!   Font build, so the icons prompts and TUIs print draw like letters
@@ -69,6 +69,7 @@ pub enum Renderer {
 }
 
 impl Renderer {
+    #[must_use]
     pub fn parse(text: &str) -> Option<Self> {
         match text {
             "auto" => Some(Self::Auto),

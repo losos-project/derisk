@@ -32,6 +32,7 @@ impl Portal {
     ];
 
     /// The permission store table and object ID.
+    #[must_use]
     pub const fn store(self) -> (&'static str, &'static str) {
         match self {
             Self::Background => ("background", "background"),
@@ -44,6 +45,7 @@ impl Portal {
     }
 
     /// What it means, for the Settings app.
+    #[must_use]
     pub const fn label(self) -> &'static str {
         match self {
             Self::Background => "Run in the background",
@@ -57,6 +59,7 @@ impl Portal {
 
     /// The values that grant and deny it. The location portal stores an
     /// accuracy level and a timestamp; the others store yes or no.
+    #[must_use]
     pub const fn values(self, allow: bool) -> &'static [&'static str] {
         match (self, allow) {
             (Self::Location, true) => &["EXACT", "0"],
@@ -68,6 +71,7 @@ impl Portal {
 
     /// Reads a stored first value: `Some(true)` granted, `Some(false)`
     /// denied.
+    #[must_use]
     pub fn parse(self, value: &str) -> Option<bool> {
         match (self, value) {
             (Self::Location, "NONE") | (_, "no") => Some(false),

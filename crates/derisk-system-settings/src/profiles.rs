@@ -41,6 +41,7 @@ pub fn parse_list(output: &str) -> Profiles {
 }
 
 /// What a profile is called on the page.
+#[must_use]
 pub fn label(profile: &str) -> &str {
     match profile {
         "power-saver" => "Power saver",
@@ -51,12 +52,14 @@ pub fn label(profile: &str) -> &str {
 }
 
 /// The command that switches to `profile`.
+#[must_use]
 pub fn set_argv(profile: &str) -> [&str; 3] {
     ["powerprofilesctl", "set", profile]
 }
 
 /// What power-profiles-daemon offers now, or `None` without it. It runs
 /// `powerprofilesctl`, so it blocks: call it off the UI thread.
+#[must_use]
 pub fn read() -> Option<Profiles> {
     let out = Command::new("powerprofilesctl")
         .arg("list")

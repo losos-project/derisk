@@ -6,6 +6,7 @@ use qrcode::{Color, QrCode};
 /// `code` drawn `side` pixels wide: dark modules on white, with the quiet
 /// zone scanners need, whatever the theme. It never shrinks: what is left
 /// of one cannot be read.
+#[must_use]
 pub fn qr(code: &QrCode, side: f32) -> impl IntoElement {
     let width = code.width();
     let modules = code.to_colors();

@@ -106,6 +106,7 @@ fn serve_keymaps(path: &Path, remote: Remote<Bare>) -> std::io::Result<()> {
 
 /// Where the setup's keymap socket goes: `/run` for root, which `derisk
 /// setup` is, and the temporary directory elsewhere.
+#[must_use]
 pub fn keymap_socket() -> PathBuf {
     let run = Path::new("/run");
     let dir = if std::fs::metadata(run).is_ok_and(|m| !m.permissions().readonly()) {
@@ -117,6 +118,7 @@ pub fn keymap_socket() -> PathBuf {
 }
 
 /// `derisk-gpui`, when it is installed beside this executable.
+#[must_use]
 pub fn gpui_beside() -> Option<std::path::PathBuf> {
     let path = std::env::current_exe().ok()?.with_file_name("derisk-gpui");
     path.is_file().then_some(path)

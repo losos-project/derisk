@@ -21,6 +21,7 @@ impl Guest for Suggestions {
 const SHOWN: usize = 5;
 
 /// The card, apart from the export so tests can call it.
+#[must_use]
 pub fn card(view: &View) -> Card {
     let card = Card::new("suggestions").text(Text::heading("Suggested"));
     if view.suggested.is_empty() {

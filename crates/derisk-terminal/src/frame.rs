@@ -61,6 +61,7 @@ pub struct Layout {
 
 impl Layout {
     /// The grid that fits `width`×`height` pixels with `padding` around it.
+    #[must_use]
     pub fn fit(width: u32, height: u32, padding: u32, cell: font::Cell) -> Self {
         let inner = |side: u32| side.saturating_sub(2 * padding);
         Self {

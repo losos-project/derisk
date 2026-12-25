@@ -6,6 +6,7 @@ pub const LAUNCHER: &str = "derisk";
 pub const APP_SLICE: &str = "app-graphical.slice";
 
 /// Escapes a string for use in a unit name, like `systemd-escape`.
+#[must_use]
 pub fn escape(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for (i, b) in s.bytes().enumerate() {
@@ -23,6 +24,7 @@ pub fn escape(s: &str) -> String {
 ///
 /// Paths, arguments and shell syntax are rejected so that agents can only
 /// start installed applications, not arbitrary command lines.
+#[must_use]
 pub fn is_launchable(app: &str) -> bool {
     !app.is_empty()
         && app.len() <= 128
@@ -37,11 +39,13 @@ pub fn is_launchable(app: &str) -> bool {
 /// while the user's manager, and an app unit something in its cgroup keeps
 /// up, can outlive one; systemd refuses a second unit of the same name, so
 /// that app would not start again until the old unit went.
+#[must_use]
 pub fn instance(launches: u64) -> u64 {
     (u64::from(std::process::id()) << 20) | launches
 }
 
 /// The transient unit name for an app instance.
+#[must_use]
 pub fn app_unit(app: &str, instance: u64) -> String {
     format!(
         "app-{LAUNCHER}-{}@{instance:x}.service",
@@ -53,6 +57,7 @@ pub fn app_unit(app: &str, instance: u64) -> String {
 ///
 /// A desktop-file ID (`foo.desktop`) runs the command `foo`. Returns `None`
 /// for names rejected by [`is_launchable`].
+#[must_use]
 pub fn launch_argv(app: &str, instance: u64) -> Option<Vec<String>> {
     if !is_launchable(app) {
         return None;

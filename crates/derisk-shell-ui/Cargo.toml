@@ -28,3 +28,6 @@ tracing.workspace = true
 derisk-desktop.workspace = true
 derisk-geom.workspace = true
 derisk-keyboard.workspace = true
+
+[lints]
+workspace = true

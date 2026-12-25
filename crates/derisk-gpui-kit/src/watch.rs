@@ -16,6 +16,7 @@ pub struct ThemeWatch {
 impl ThemeWatch {
     /// Watches the settings at `path` (usually
     /// [`derisk_settings_model::default_path`]), loading themes from `library`.
+    #[must_use]
     pub fn new(path: Option<PathBuf>, library: Library) -> Self {
         Self {
             path,
@@ -25,6 +26,7 @@ impl ThemeWatch {
     }
 
     /// The theme the settings choose now.
+    #[must_use]
     pub fn theme(&self) -> Theme {
         let settings = self
             .path

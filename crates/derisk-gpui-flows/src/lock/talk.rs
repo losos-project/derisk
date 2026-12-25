@@ -32,10 +32,7 @@ impl LockView {
         cx.spawn_in(window, async move |this, cx| {
             loop {
                 cx.background_executor().timer(Self::TICK).await;
-                if this
-                    .update_in(cx, |this, window, cx| this.tick(window, cx))
-                    .is_err()
-                {
+                if this.update_in(cx, super::LockView::tick).is_err() {
                     break;
                 }
             }

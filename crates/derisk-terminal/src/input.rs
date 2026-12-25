@@ -20,6 +20,7 @@ fn parameter(mods: ModifiersState) -> u8 {
 
 /// The bytes for `key` (with the text it typed, if any), or `None` for a
 /// key that sends nothing, such as Shift alone.
+#[must_use]
 pub fn encode(
     key: &Key,
     text: Option<&str>,
@@ -149,6 +150,7 @@ fn control(key: &str) -> Option<u8> {
 /// (`ESC [200~` ... `ESC [201~`), with any end marker inside taken out so
 /// pasted text cannot end the paste early and be run as typed; otherwise
 /// with newlines as Enter.
+#[must_use]
 pub fn paste(text: &str, mode: TermMode) -> Vec<u8> {
     if mode.contains(TermMode::BRACKETED_PASTE) {
         let inner = text.replace("\x1b[201~", "");

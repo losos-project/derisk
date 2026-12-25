@@ -6,6 +6,7 @@ use super::{AppSetup, PWA_MANIFEST};
 impl AppSetup {
     /// The prompt the answers add up to: everything the agent needs to start,
     /// in the order it will do it.
+    #[must_use]
     pub fn prompt(&self) -> String {
         let metadata = &self.metadata;
         let name = metadata.name.trim();
@@ -127,6 +128,7 @@ impl AppSetup {
     }
 
     /// What every later chat in the project is told about the app.
+    #[must_use]
     pub fn instructions(&self) -> String {
         let mut kinds = Vec::new();
         if self.flatpak {

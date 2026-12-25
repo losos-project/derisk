@@ -53,7 +53,7 @@ pub struct Renderer {
     // Drop the surface before the context it was made current with.
     surface: Surface<WindowSurface>,
     context: PossiblyCurrentContext,
-    /// GL_RENDERER, for the log.
+    /// `GL_RENDERER`, for the log.
     pub name: String,
 }
 

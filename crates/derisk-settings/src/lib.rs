@@ -50,6 +50,7 @@ pub struct SettingsApp {
 
 impl SettingsApp {
     /// Reads Flatpak apps from `dirs` instead of the standard places.
+    #[must_use]
     pub fn with_flatpak_dirs(mut self, dirs: flatpak::Dirs) -> Self {
         self.privacy = privacy::state::PrivacyUi::with_dirs(dirs);
         self
@@ -62,6 +63,7 @@ impl SettingsApp {
     }
 
     /// Shows the choice screens as `policy` says, instead of the policy file.
+    #[must_use]
     pub fn with_policy(mut self, policy: choice::Policy) -> Self {
         self.policy = policy;
         self
@@ -69,27 +71,32 @@ impl SettingsApp {
 
     /// Whether `page` is in the sidebar: every page but Default apps, which
     /// shows only once the policy turns a choice screen on.
+    #[must_use]
     pub fn listed(&self, page: Page) -> bool {
         page != Page::DefaultApps || self.policy.any()
     }
 
     /// The file being edited.
+    #[must_use]
     pub fn path(&self) -> Option<&std::path::Path> {
         self.path.as_deref()
     }
 
     /// Whether there are unsaved changes.
+    #[must_use]
     pub fn is_dirty(&self) -> bool {
         self.settings != self.saved
     }
 
     /// The latest status or error message.
+    #[must_use]
     pub fn status(&self) -> Option<&str> {
         self.status.as_deref()
     }
 
     /// The error or warning the app is showing, with its causes and
     /// documentation.
+    #[must_use]
     pub fn error(&self) -> Option<&Error> {
         self.error.as_ref()
     }

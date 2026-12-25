@@ -16,6 +16,7 @@ pub enum Button {
 /// A mouse report for a program that asked for them, or `None` when it
 /// did not ask for this kind of event. `motion` is a move with `button`
 /// held; `pressed` is false for a release. Columns and lines start at 0.
+#[must_use]
 pub fn mouse(
     button: Button,
     pressed: bool,

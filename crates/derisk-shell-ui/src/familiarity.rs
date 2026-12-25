@@ -16,7 +16,7 @@ use derisk_settings_model::familiarity as count;
 use tracing::warn;
 
 /// How often the count reaches the disk.
-const SAVE_EVERY: Duration = Duration::from_secs(60);
+const SAVE_EVERY: Duration = Duration::from_mins(1);
 
 /// A gap between two ticks longer than this is the machine asleep or the
 /// session stalled, not use.
@@ -47,11 +47,13 @@ impl Familiarity {
     }
 
     /// The time at the desktop so far.
+    #[must_use]
     pub fn active(&self) -> Duration {
         self.saved + self.unsaved
     }
 
     /// How many times as fast as the film motion runs now.
+    #[must_use]
     pub fn speed(&self) -> f32 {
         count::speed(self.active())
     }
@@ -115,8 +117,8 @@ mod tests {
         for n in 50_001..=50_030 {
             f.tick(s(n), true);
         }
-        assert_eq!(f.active(), Duration::from_secs(60));
-        assert_eq!(count::read(&path), Duration::from_secs(60));
+        assert_eq!(f.active(), Duration::from_mins(1));
+        assert_eq!(count::read(&path), Duration::from_mins(1));
         // Started over in Settings.
         count::reset(&path).unwrap();
         f.tick(s(50_031), true);

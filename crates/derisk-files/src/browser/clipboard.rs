@@ -14,6 +14,7 @@ impl Browser {
     }
 
     /// The clipboard's operation and paths.
+    #[must_use]
     pub fn clipboard(&self) -> Option<(ClipboardOp, &[PathBuf])> {
         self.clipboard
             .as_ref()

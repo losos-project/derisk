@@ -55,9 +55,10 @@ impl Session {
             let home = std::env::var_os("HOME").map_or_else(|| "/".into(), PathBuf::from);
             let args = derisk_gpui::Program::from_id(core.id)
                 .and_then(|program| program.action_args(id, &home));
-            match args {
-                Some(args) => self.open_core(core.id, &args),
-                None => info!("{} has no action {id:?}", core.id),
+            if let Some(args) = args {
+                self.open_core(core.id, &args)
+            } else {
+                info!("{} has no action {id:?}", core.id)
             }
             return;
         }

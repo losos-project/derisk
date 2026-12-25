@@ -10,6 +10,7 @@ use super::{Forge, ForgeRepo};
 /// recognised when their host says what they run (`gitlab.example.com`,
 /// `forgejo.example.org`), or through `DERISK_AGENT_FORGE_<HOST>` set to `github`,
 /// `gitlab` or `forgejo`, with the host's dots and dashes as underscores.
+#[must_use]
 pub fn parse_remote(url: &str) -> Option<ForgeRepo> {
     let url = url.trim();
     let rest = if let Some(rest) = url

@@ -10,7 +10,7 @@ use super::catalog;
 #[test]
 fn keeps_apps_once_with_their_stable_branch() {
     let catalog = catalog();
-    let ids: Vec<&str> = catalog.apps().iter().map(|a| a.id()).collect();
+    let ids: Vec<&str> = catalog.apps().iter().map(derisk_store::App::id).collect();
     // No runtime, no add-on, Blaster once.
     assert_eq!(
         ids,
@@ -47,12 +47,12 @@ fn sorts_apps_into_categories_from_all_they_say() {
 
     let games: Vec<&str> = catalog
         .in_category(Category::Games, None)
-        .map(|a| a.id())
+        .map(derisk_store::App::id)
         .collect();
     assert_eq!(games, ["org.example.Blaster", "org.example.Chess"]);
     let arcade: Vec<&str> = catalog
         .in_category(Category::Games, Some("ArcadeGame"))
-        .map(|a| a.id())
+        .map(derisk_store::App::id)
         .collect();
     assert_eq!(arcade, ["org.example.Blaster"]);
     assert_eq!(

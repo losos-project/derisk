@@ -23,7 +23,7 @@ pub(super) fn attribute(element: &BytesStart<'_>, name: &[u8]) -> Option<String>
         .and_then(|a| {
             a.normalized_value(quick_xml::XmlVersion::Implicit1_0)
                 .ok()
-                .map(|v| v.into_owned())
+                .map(std::borrow::Cow::into_owned)
         })
 }
 

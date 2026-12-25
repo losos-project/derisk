@@ -25,6 +25,7 @@ pub fn set_enabled(canvas: &Canvas, enabled: bool) {
 }
 
 /// Whether motion is on in `canvas`.
+#[must_use]
 pub fn enabled(canvas: &Canvas) -> bool {
     !canvas.recall(Id::new("derisk-motion-off")).unwrap_or(false)
 }
@@ -36,6 +37,7 @@ pub fn set_speed(canvas: &Canvas, speed: f32) {
 }
 
 /// The motion clock, in milliseconds: the canvas's, sped up by [`set_speed`].
+#[must_use]
 pub fn now(canvas: &Canvas) -> f64 {
     clock(canvas, |_| ())
 }
@@ -54,6 +56,7 @@ fn clock(canvas: &Canvas, change: impl FnOnce(&mut MotionClock)) -> f64 {
 
 /// Eased progress through `ms` since `since` (ms on [`now`]'s clock),
 /// asking for frames until it is done.
+#[must_use]
 pub fn since(canvas: &Canvas, since: f64, ms: f32, ease: Ease) -> f32 {
     if !enabled(canvas) {
         return 1.0;
@@ -74,6 +77,7 @@ struct Tween {
 
 /// A value that eases to `target` over `ms` each time the target changes,
 /// starting from wherever it was. The first call starts at the target.
+#[must_use]
 pub fn tween(canvas: &Canvas, id: Id, target: f32, ms: f32, ease: Ease) -> f32 {
     let now = now(canvas);
     let mut tw = canvas.recall(id).unwrap_or(Tween {
@@ -115,6 +119,7 @@ struct Seen {
 /// When `id` was first asked about without a break of a frame: the time
 /// it appeared, for fading it in. Something that goes away and comes back
 /// appears again.
+#[must_use]
 pub fn appeared(canvas: &Canvas, id: Id) -> f64 {
     let now = now(canvas);
     let frame = canvas.frame().number;
@@ -126,6 +131,7 @@ pub fn appeared(canvas: &Canvas, id: Id) -> f64 {
 
 /// Eased progress, over `ms`, of `id` appearing (see [`appeared`]), with
 /// a `delay` first.
+#[must_use]
 pub fn appear(canvas: &Canvas, id: Id, delay: f32, ms: f32, ease: Ease) -> f32 {
     let first = appeared(canvas, id);
     since(canvas, first + f64::from(delay), ms, ease)
@@ -142,6 +148,7 @@ struct Glide {
 /// place moves it glides to the new one over `ms` instead of jumping: an
 /// offset that starts at the old place and eases to zero. Something seen
 /// for the first time doesn't glide.
+#[must_use]
 pub fn glide(canvas: &Canvas, id: Id, at: Pos2, ms: f32, ease: Ease) -> Vec2 {
     let now = now(canvas);
     let frame = canvas.frame().number;

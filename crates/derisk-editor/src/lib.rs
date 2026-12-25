@@ -81,16 +81,19 @@ impl EditorApp {
     }
 
     /// An untitled document.
+    #[must_use]
     pub fn new() -> Self {
         Self::default()
     }
 
     /// The latest status or error message.
+    #[must_use]
     pub fn status(&self) -> Option<&str> {
         self.status.as_deref()
     }
 
     /// The error the app is showing, with its causes and documentation.
+    #[must_use]
     pub fn error(&self) -> Option<&Error> {
         self.error.as_ref()
     }
@@ -156,6 +159,7 @@ impl EditorApp {
 
     /// Whether Save has something to do: changes, or a location other
     /// than the open file's.
+    #[must_use]
     pub fn can_save(&self) -> bool {
         let location = self.location.trim();
         self.document.is_dirty()

@@ -117,6 +117,7 @@ pub enum LiveRequest {
 }
 
 /// Parses a [`LiveRequest`], if `line` is one.
+#[must_use]
 pub fn live_request(line: &str) -> Option<Result<LiveRequest, String>> {
     let method = serde_json::from_str::<Value>(line)
         .ok()?

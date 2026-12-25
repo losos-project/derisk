@@ -15,3 +15,6 @@ thiserror.workspace = true
 # V4L2 straight through the kernel's ioctls (its `v4l2` feature), no libv4l.
 v4l = { version = "0.14.0", default-features = false, features = ["v4l2"] }
 crossbeam-channel.workspace = true
+
+[lints]
+workspace = true

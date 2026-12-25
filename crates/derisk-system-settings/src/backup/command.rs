@@ -51,6 +51,7 @@ pub struct Prompt {
 }
 
 /// Reads the line `losos-backup sign-in box` prints first.
+#[must_use]
 pub fn parse_prompt(line: &str) -> Option<Prompt> {
     let v: Value = serde_json::from_str(line).ok()?;
     let link = v.get("link")?.as_str()?;

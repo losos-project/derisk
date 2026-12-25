@@ -17,3 +17,6 @@ ureq = { version = "3.6.0", default-features = false, features = ["rustls", "jso
 
 [dev-dependencies]
 tempfile = "3.20.0"
+
+[lints]
+workspace = true

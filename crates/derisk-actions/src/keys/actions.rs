@@ -25,6 +25,7 @@ const MONITOR: &str = "org.derisk.monitor";
 const CALCULATOR: &str = "org.derisk.calculator";
 
 /// The action a shortcut performs.
+#[must_use]
 pub fn action(shortcut: Shortcut) -> Action {
     let snap = |zone| Action::Snap { window: None, zone };
     let launch = |app: &str| Action::Launch { app: app.into() };

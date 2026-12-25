@@ -72,16 +72,15 @@ impl Session {
                 Effect::MenuActivated { window, item } => {
                     // A pick from menus a connection registered goes back to
                     // it; unowned menus have nobody to tell yet.
-                    match self
+                    if let Some(events) = self
                         .shell
                         .menus
                         .recipient(*window, item)
                         .and_then(|conn| self.listeners.get(&conn))
                     {
-                        Some(events) => {
-                            let _ = events.send(ipc::menu_event(*window, item).to_string());
-                        }
-                        None => info!("{}", serde_json::to_string(&effect).unwrap_or_default()),
+                        let _ = events.send(ipc::menu_event(*window, item).to_string());
+                    } else {
+                        info!("{}", serde_json::to_string(&effect).unwrap_or_default())
                     }
                 }
                 Effect::WidgetActivated { id, item }
@@ -90,25 +89,25 @@ impl Session {
                     self.machines_pressed(item);
                 }
                 Effect::WidgetActivated { id, item } => {
-                    match self
+                    if let Some(events) = self
                         .shell
                         .widgets
                         .recipient(id, item)
                         .and_then(|conn| self.listeners.get(&conn))
                     {
-                        Some(events) => {
-                            let _ = events.send(widgets::widget_event(id, item).to_string());
-                        }
-                        None => info!("{}", serde_json::to_string(&effect).unwrap_or_default()),
+                        let _ = events.send(widgets::widget_event(id, item).to_string());
+                    } else {
+                        info!("{}", serde_json::to_string(&effect).unwrap_or_default())
                     }
                 }
                 Effect::PaletteCommand { source, command }
                     if self.shell.palette_sources.recipient(source) == Some(SHELL)
                         && source == power::SOURCE =>
                 {
-                    match power::picked(command) {
-                        Some(profile) => self.power_modes.start(Some(profile.to_owned())),
-                        None => warn!(%command, "no such power mode"),
+                    if let Some(profile) = power::picked(command) {
+                        self.power_modes.start(Some(profile.to_owned()))
+                    } else {
+                        warn!(%command, "no such power mode")
                     }
                 }
                 Effect::PaletteCommand { source, command }
@@ -125,20 +124,19 @@ impl Session {
                     }
                 }
                 Effect::PaletteCommand { source, command } => {
-                    match self
+                    if let Some(events) = self
                         .shell
                         .palette_sources
                         .recipient(source)
                         .and_then(|conn| self.listeners.get(&conn))
                     {
-                        Some(events) => {
-                            let _ = events.send(palette::event(source, command).to_string());
-                        }
-                        None => info!("{}", serde_json::to_string(&effect).unwrap_or_default()),
+                        let _ = events.send(palette::event(source, command).to_string());
+                    } else {
+                        info!("{}", serde_json::to_string(&effect).unwrap_or_default())
                     }
                 }
                 Effect::TrayActivated { .. } => {
-                    info!("{}", serde_json::to_string(&effect).unwrap_or_default())
+                    info!("{}", serde_json::to_string(&effect).unwrap_or_default());
                 }
             }
         }

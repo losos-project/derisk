@@ -48,12 +48,14 @@ impl Store {
         Ok(Self { root })
     }
 
+    #[must_use]
     pub fn root(&self) -> &Path {
         &self.root
     }
 
     /// The newest modification time of anything in the store, for a window that
     /// reloads when another process wrote.
+    #[must_use]
     pub fn modified(&self) -> Option<SystemTime> {
         let files = ["projects.json", "routines.json", "artifacts.json"]
             .iter()
@@ -71,6 +73,7 @@ impl Store {
     }
 }
 
+#[must_use]
 pub fn new_id() -> String {
     uuid::Uuid::now_v7().simple().to_string()
 }

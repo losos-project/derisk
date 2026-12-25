@@ -8,6 +8,7 @@ use derisk_motion::{DOT, RING_RADIUS, RING_WIDTH, StartupFrame, arc};
 impl ShellUi {
     /// The startup animation's frame `elapsed_ms` after start. Low power mode
     /// skips the animation; reduced motion turns it into a cross-fade.
+    #[must_use]
     pub fn startup_frame(&self, elapsed_ms: u32) -> StartupFrame {
         if self.look.low_power {
             StartupFrame::DONE
@@ -18,6 +19,7 @@ impl ShellUi {
 
     /// Whether the startup animation had finished by the last
     /// [`ShellUi::show`].
+    #[must_use]
     pub fn startup_done(&self) -> bool {
         self.startup_frame(self.startup_ms).done
     }
@@ -44,7 +46,7 @@ pub fn paint_startup(
         if iris < outer {
             painter.circle_stroke(
                 center,
-                (iris + outer) / 2.0,
+                f32::midpoint(iris, outer),
                 Stroke::new(outer - iris, theme.background),
             );
         }

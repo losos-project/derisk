@@ -93,7 +93,7 @@ fn every_bundled_plugin_loads_with_a_manifest() {
     let readers: Vec<_> = plugins
         .iter()
         .filter(|p| p.reads(Input::Files))
-        .map(|p| p.name())
+        .map(derisk_plugin::Plugin::name)
         .collect();
     assert_eq!(readers, ["files"]);
 }

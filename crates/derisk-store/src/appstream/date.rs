@@ -14,6 +14,7 @@ fn days_from_civil(year: i64, month: i64, day: i64) -> i64 {
 
 /// A release's `date` (`2024-05-01`, maybe with a time after it) in seconds
 /// since 1970, at midnight UTC.
+#[must_use]
 pub fn parse_date(date: &str) -> Option<i64> {
     let mut parts = date.get(..10)?.split('-');
     let year = parts.next()?.parse().ok()?;

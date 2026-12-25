@@ -41,6 +41,7 @@ pub enum Block {
 
 impl Block {
     /// The block's text.
+    #[must_use]
     pub fn text(&self) -> &str {
         match self {
             Self::Paragraph(text) | Self::Item(text) => text,

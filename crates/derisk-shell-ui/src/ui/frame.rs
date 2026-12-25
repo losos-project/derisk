@@ -75,6 +75,7 @@ impl ShellUi {
 
     /// Areas to blur under the translucent panels shown by the last
     /// [`ShellUi::show`], bottom to top. Empty when blur is off.
+    #[must_use]
     pub fn blur_regions(&self) -> &[BlurArea] {
         &self.blurs
     }

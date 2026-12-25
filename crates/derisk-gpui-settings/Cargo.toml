@@ -19,3 +19,6 @@ gpui.workspace = true
 image = { version = "0.25.10", default-features = false, features = ["png"] }
 mcsapi-components-gpui = { workspace = true, features = ["gpui"] }
 tracing.workspace = true
+
+[lints]
+workspace = true

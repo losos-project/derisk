@@ -51,6 +51,7 @@ impl PermissionMode {
         Self::BypassPermissions,
     ];
 
+    #[must_use]
     pub fn flag(self) -> &'static str {
         match self {
             Self::Default => "default",
@@ -60,6 +61,7 @@ impl PermissionMode {
         }
     }
 
+    #[must_use]
     pub fn label(self) -> &'static str {
         match self {
             Self::Default => "Ask for every tool",

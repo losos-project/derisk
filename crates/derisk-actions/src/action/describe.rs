@@ -6,6 +6,7 @@ use derisk_geom::snap::SnapZone;
 
 impl Action {
     /// A short human description, for the palette's agent conversation.
+    #[must_use]
     pub fn label(&self) -> String {
         let which = |window: &Option<u64>| match window {
             Some(w) => format!("window {w}"),
@@ -104,6 +105,7 @@ impl Action {
 
     /// Whether this action operates on "the focused window" implicitly, so
     /// after a `Launch` it should wait for the launched app's window.
+    #[must_use]
     pub fn targets_new_window(&self) -> bool {
         matches!(
             self,

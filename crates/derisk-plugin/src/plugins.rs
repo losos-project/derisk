@@ -39,16 +39,19 @@ impl<K: Kind> Plugins<K> {
     }
 
     /// How many are loaded.
+    #[must_use]
     pub fn len(&self) -> usize {
         self.plugins.len()
     }
 
     /// Whether none are.
+    #[must_use]
     pub fn is_empty(&self) -> bool {
         self.plugins.is_empty()
     }
 
     /// Whether a plugin named `name` is loaded.
+    #[must_use]
     pub fn has(&self, name: &str) -> bool {
         self.plugins.iter().any(|p| p.name() == name)
     }

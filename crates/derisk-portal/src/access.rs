@@ -24,6 +24,7 @@ pub use dialog::{dialog_args, dialog_program, run_closable};
 
 /// The backend whose access dialog is used: `$DERISK_PORTAL_ACCESS`, else
 /// the GTK backend's bus name.
+#[must_use]
 pub fn backend() -> String {
     std::env::var("DERISK_PORTAL_ACCESS")
         .unwrap_or_else(|_| "org.freedesktop.impl.portal.desktop.gtk".to_owned())
@@ -31,6 +32,7 @@ pub fn backend() -> String {
 
 /// The request object path the dialog is shown under, unique per portal
 /// request so `close` can find it.
+#[must_use]
 pub fn handle(token: &str) -> String {
     format!("/org/freedesktop/portal/desktop/request/derisk/{token}")
 }
@@ -103,7 +105,7 @@ async fn ask_gtk(
 pub async fn close(connection: &zbus::Connection, token: &str) {
     let derisk = SHOWING
         .lock()
-        .unwrap_or_else(|e| e.into_inner())
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
         .as_mut()
         .and_then(|showing| showing.remove(token));
     if let Some(close) = derisk {

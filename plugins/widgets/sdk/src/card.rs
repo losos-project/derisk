@@ -18,12 +18,14 @@ impl Text {
     }
 
     /// Sets its color.
+    #[must_use]
     pub fn tone(mut self, tone: Tone) -> Self {
         self.tone = tone;
         self
     }
 
     /// Sets its prominence.
+    #[must_use]
     pub fn emphasis(mut self, emphasis: Emphasis) -> Self {
         self.emphasis = emphasis;
         self
@@ -58,12 +60,14 @@ impl Card {
     }
 
     /// Adds `part` below the others.
+    #[must_use]
     pub fn part(mut self, part: Part) -> Self {
         self.parts.push(part);
         self
     }
 
     /// Adds a paragraph.
+    #[must_use]
     pub fn text(self, text: Text) -> Self {
         self.part(Part::Text(text))
     }
@@ -79,11 +83,13 @@ impl Card {
     }
 
     /// Adds a progress bar filled to `value`, 0.0 to 1.0.
+    #[must_use]
     pub fn progress(self, value: f32, label: Option<String>) -> Self {
         self.part(Part::Progress(Progress { value, label }))
     }
 
     /// Every action the card's buttons run, parsed back, for tests.
+    #[must_use]
     pub fn parsed_actions(&self) -> Vec<Value> {
         let inline = |item: &Inline| match item {
             Inline::Button(b) => b.actions.clone(),
@@ -101,6 +107,7 @@ impl Card {
     }
 
     /// Every piece of text the card shows, for tests.
+    #[must_use]
     pub fn texts(&self) -> Vec<String> {
         self.parts
             .iter()

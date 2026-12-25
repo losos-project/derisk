@@ -11,6 +11,7 @@ pub struct Language {
 
 /// The session's locale name, `pt_BR.UTF-8` or `de`, from the variables
 /// gettext reads, in its order; empty when none is set.
+#[must_use]
 pub fn session_locale() -> String {
     let value = ["LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"]
         .into_iter()
@@ -24,11 +25,13 @@ pub fn session_locale() -> String {
 impl Language {
     /// From `LANGUAGE`, `LC_ALL`, `LC_MESSAGES` or `LANG`, the first set.
     /// `C` and `POSIX` mean untranslated.
+    #[must_use]
     pub fn from_env() -> Self {
         Self::new(&session_locale())
     }
 
     /// From a locale name such as `pt_BR.UTF-8` or `de`.
+    #[must_use]
     pub fn new(locale: &str) -> Self {
         let full = locale
             .split(['.', '@'])

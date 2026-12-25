@@ -4,6 +4,7 @@ use crate::model::Settings;
 
 impl Settings {
     /// Serializes every setting, one `key = value` per line.
+    #[must_use]
     pub fn to_text(&self) -> String {
         let (a, d, i, n, p) = (
             &self.appearance,

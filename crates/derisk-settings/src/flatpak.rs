@@ -69,12 +69,14 @@ impl Dirs {
     }
 
     /// The user override file for `app` (`global` for every app).
+    #[must_use]
     pub fn override_path(&self, app: &str) -> PathBuf {
         self.user.join("overrides").join(app)
     }
 
     /// Installed apps, user installations first, by name. An app installed
     /// both ways is listed once, as flatpak runs the user's copy.
+    #[must_use]
     pub fn apps(&self) -> Vec<App> {
         let mut apps: Vec<App> = Vec::new();
         let roots =
@@ -129,6 +131,7 @@ impl Dirs {
 
     /// The overrides every app gets (`flatpak override --user` without an
     /// app).
+    #[must_use]
     pub fn global_overrides(&self) -> Context {
         fs::read_to_string(self.override_path("global"))
             .map(|t| Context::parse(&t))

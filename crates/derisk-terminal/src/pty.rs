@@ -1,6 +1,6 @@
 //! The shell's pty, and the two threads that move bytes through it.
 //!
-//! alacritty_terminal opens the pty and starts the shell as its session
+//! `alacritty_terminal` opens the pty and starts the shell as its session
 //! leader. Reading and writing are this crate's: a reader thread hands what
 //! the shell prints to the window's thread over a bounded channel (when the
 //! window falls behind, the reader waits, so the shell does too, rather than

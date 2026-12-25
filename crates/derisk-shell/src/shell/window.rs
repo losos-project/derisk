@@ -79,6 +79,7 @@ impl Shell {
     }
 
     /// A window's app ID and title.
+    #[must_use]
     pub fn window_label(&self, window: WindowId) -> Option<(&str, &str)> {
         self.windows
             .get(&window)
@@ -86,11 +87,13 @@ impl Shell {
     }
 
     /// Whether a window is minimized.
+    #[must_use]
     pub fn is_minimized(&self, window: WindowId) -> bool {
         self.windows.get(&window).is_some_and(|i| i.minimized)
     }
 
     /// A window's placement mode.
+    #[must_use]
     pub fn mode(&self, window: WindowId) -> Option<Mode> {
         self.windows.get(&window).map(|i| i.mode)
     }
@@ -117,6 +120,7 @@ impl Shell {
     }
 
     /// Whether a window is kept on top ([`Action::KeepOnTop`](derisk_actions::action::Action::KeepOnTop)).
+    #[must_use]
     pub fn is_on_top(&self, window: WindowId) -> bool {
         self.windows.get(&window).is_some_and(|info| info.on_top)
     }

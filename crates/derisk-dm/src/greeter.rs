@@ -8,8 +8,8 @@
 //! command and exits; greetd starts the session when the greeter is gone.
 //!
 //! Nothing here checks a password. greetd owns PAM and the logind session,
-//! which is what lets the session it opens be a real login (pam_systemd,
-//! pam_systemd_home unlocking the home area) rather than a process the
+//! which is what lets the session it opens be a real login (`pam_systemd`,
+//! `pam_systemd_home` unlocking the home area) rather than a process the
 //! greeter forked.
 
 pub mod bare;

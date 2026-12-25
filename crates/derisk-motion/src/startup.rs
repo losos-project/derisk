@@ -41,6 +41,7 @@ pub enum Reveal {
 impl Reveal {
     /// The radius the desktop shows within, when the screen's corners are
     /// `corner` from its centre.
+    #[must_use]
     pub fn radius(self, corner: f32) -> f32 {
         match self {
             Self::Hidden => 0.0,
@@ -108,6 +109,7 @@ pub struct StartupAnimation {
 
 impl StartupAnimation {
     /// Total length in milliseconds.
+    #[must_use]
     pub fn duration_ms(&self) -> u32 {
         if self.reduced_motion {
             300
@@ -117,6 +119,7 @@ impl StartupAnimation {
     }
 
     /// Samples the animation `elapsed_ms` after start.
+    #[must_use]
     pub fn frame(&self, elapsed_ms: u32) -> StartupFrame {
         let now = elapsed_ms as f32;
         let done = elapsed_ms >= self.duration_ms();

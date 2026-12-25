@@ -1,5 +1,5 @@
 //! Verification codes for logging in: TOTP (RFC 6238), the six digits an
-//! authenticator app shows, in the file pam_google_authenticator reads.
+//! authenticator app shows, in the file `pam_google_authenticator` reads.
 //!
 //! The secret lives in `~/.google_authenticator`, the format the module and
 //! the `google-authenticator` tool share: the secret in base32 on the first

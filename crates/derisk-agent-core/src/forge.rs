@@ -24,6 +24,7 @@ pub enum Forge {
 
 impl Forge {
     /// What the forge calls a change proposal.
+    #[must_use]
     pub fn noun(self) -> &'static str {
         match self {
             Self::GitHub | Self::Forgejo => "pull request",
@@ -31,6 +32,7 @@ impl Forge {
         }
     }
 
+    #[must_use]
     pub fn name(self) -> &'static str {
         match self {
             Self::GitHub => "GitHub",
@@ -61,6 +63,7 @@ pub struct PullRequest {
 /// An HTTP client that trusts the system's certificate store (and
 /// `SSL_CERT_FILE`), so a forge behind a company or distribution CA works, and
 /// that goes through `HTTPS_PROXY` when one is set.
+#[must_use]
 pub fn http_agent(timeout: Duration) -> ureq::Agent {
     ureq::Agent::config_builder()
         .tls_config(

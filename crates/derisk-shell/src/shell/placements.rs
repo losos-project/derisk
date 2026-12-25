@@ -31,6 +31,7 @@ impl Shell {
     ///
     /// Tiled windows come first (only the topmost in monocle), then snapped and
     /// floating windows in stacking order. Minimized windows are omitted.
+    #[must_use]
     pub fn placements(&self) -> Vec<WindowPlacement> {
         let mut out = self.arranged();
         if let Some(keyboard) = self.keyboard_area() {
@@ -46,6 +47,7 @@ impl Shell {
     /// were the active one (the overview draws each workspace in
     /// miniature from these). Only the active workspace has a focused
     /// window.
+    #[must_use]
     pub fn placements_on(&self, workspace: WorkspaceId) -> Vec<WindowPlacement> {
         if workspace == self.desktop.active().id() {
             return self.arranged();
@@ -129,6 +131,7 @@ impl Shell {
 /// inside `area`: its bottom edge rises to the keyboard's top when enough of
 /// it is left, and otherwise the whole window slides up. A frame the
 /// keyboard does not cover is returned as it is.
+#[must_use]
 pub fn clear_of_keyboard(frame: Geometry, keyboard: Geometry, area: Geometry) -> Geometry {
     let top = keyboard.loc.y;
     let overlaps_x = frame.loc.x < keyboard.loc.x + keyboard.size.w

@@ -6,6 +6,7 @@ use tinycode::provider::ToolSpec;
 use derisk_actions::action::Action;
 
 /// The tools, as the provider sends them.
+#[must_use]
 pub fn tools() -> Vec<ToolSpec> {
     let window = || json!({"type": "integer", "description": "Window ID from get_desktop"});
     let tool = |name: &'static str,
@@ -151,6 +152,7 @@ pub fn tools() -> Vec<ToolSpec> {
 /// What a tool that ran `action` tells the model. Saying which step was
 /// done, not just that one was, keeps a small model from losing track of
 /// the steps left and calling the request done after the first.
+#[must_use]
 pub fn did(action: &Action) -> String {
     format!("Done: {}.", action.label())
 }

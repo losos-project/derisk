@@ -34,11 +34,13 @@ pub struct Sequence {
 
 impl Sequence {
     /// The chords pressed so far; empty when no sequence is under way.
+    #[must_use]
     pub fn typed(&self) -> &[Chord] {
         &self.typed
     }
 
     /// Whether a sequence is waiting for its next chord.
+    #[must_use]
     pub fn is_pending(&self) -> bool {
         !self.typed.is_empty()
     }

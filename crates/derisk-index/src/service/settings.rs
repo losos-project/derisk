@@ -34,6 +34,7 @@ impl Settings {
     /// The settings in `$XDG_CONFIG_HOME/derisk/settings.conf`, or under
     /// `~/.config` without it. A missing or unreadable file is the
     /// defaults: home indexed, nothing else.
+    #[must_use]
     pub fn read() -> Self {
         path()
             .and_then(|path| fs::read_to_string(path).ok())

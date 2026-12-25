@@ -67,6 +67,7 @@ impl RefFile {
 
     /// The remote a `.flatpakrepo` is added as: its file name without the
     /// extension, as `flatpak remote-add` would be asked by hand.
+    #[must_use]
     pub fn remote(&self) -> &str {
         self.name.strip_suffix(".flatpakrepo").unwrap_or(&self.name)
     }

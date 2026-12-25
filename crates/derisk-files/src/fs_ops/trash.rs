@@ -29,11 +29,13 @@ impl Trash {
     }
 
     /// A trash rooted at `root`, which holds `files` and `info`.
+    #[must_use]
     pub fn at(root: PathBuf) -> Self {
         Self { root }
     }
 
     /// Where trashed files live; browse this to see the trash.
+    #[must_use]
     pub fn files_dir(&self) -> PathBuf {
         self.root.join("files")
     }

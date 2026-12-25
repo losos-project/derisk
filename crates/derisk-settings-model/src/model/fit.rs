@@ -31,6 +31,7 @@ impl Fit {
     /// Where a `size` picture lands on `screen`, as the rectangle to draw and
     /// the part of the texture to sample (in 0–1 texture coordinates; above 1
     /// repeats, for tiling).
+    #[must_use]
     pub fn place(self, size: [usize; 2], screen: Rect) -> (Rect, Rect) {
         let full = Rect::WHOLE;
         let (w, h) = (size[0].max(1) as f32, size[1].max(1) as f32);
@@ -70,6 +71,7 @@ impl Fit {
     }
 
     /// The mode's label in the Settings app.
+    #[must_use]
     pub const fn label(self) -> &'static str {
         match self {
             Self::Fill => "Fill",

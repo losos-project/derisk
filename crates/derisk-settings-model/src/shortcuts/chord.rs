@@ -21,6 +21,7 @@ pub struct Chord {
 
 impl Chord {
     /// A key with no modifiers.
+    #[must_use]
     pub const fn bare(key: KeyName) -> Self {
         Self {
             logo: false,
@@ -35,11 +36,13 @@ impl Chord {
     /// A chord that starts a shortcut needs Super, Ctrl or Alt, so a plain
     /// letter can never be taken away from the focused app; only keys that
     /// type nothing, such as Print and F1…F12, may go without.
+    #[must_use]
     pub fn parse(text: &str) -> Option<Self> {
-        Self::parse_any(text).filter(|c| c.can_start())
+        Self::parse_any(text).filter(Chord::can_start)
     }
 
     /// Whether the chord may be the first of a shortcut (see [`Chord::parse`]).
+    #[must_use]
     pub fn can_start(&self) -> bool {
         self.logo || self.ctrl || self.alt || self.key.types_nothing()
     }
@@ -96,6 +99,7 @@ impl Keys {
     pub const MAX: usize = 3;
 
     /// One chord.
+    #[must_use]
     pub fn one(chord: Chord) -> Self {
         Self {
             chords: [chord; Self::MAX],
@@ -105,6 +109,7 @@ impl Keys {
 
     /// Up to [`Keys::MAX`] chords, the first of which can start a shortcut
     /// ([`Chord::can_start`]).
+    #[must_use]
     pub fn new(chords: &[Chord]) -> Option<Self> {
         let first = *chords.first()?;
         if chords.len() > Self::MAX || !first.can_start() {
@@ -120,6 +125,7 @@ impl Keys {
     /// commas too: `Super+W Left`, `Ctrl+K, Ctrl+S`. The first chord needs
     /// a modifier, as [`Chord::parse`] says; the rest may be bare keys,
     /// since the shell already holds the keyboard by then.
+    #[must_use]
     pub fn parse(text: &str) -> Option<Self> {
         let chords: Vec<Chord> = text
             .split_whitespace()
@@ -137,11 +143,13 @@ impl Keys {
     }
 
     /// The chords, in the order they are pressed.
+    #[must_use]
     pub fn chords(&self) -> &[Chord] {
         &self.chords[..usize::from(self.len)]
     }
 
     /// Whether these keys begin with `prefix` (or are it).
+    #[must_use]
     pub fn starts_with(&self, prefix: &[Chord]) -> bool {
         self.chords().starts_with(prefix)
     }

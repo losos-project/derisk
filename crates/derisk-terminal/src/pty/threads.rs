@@ -43,7 +43,7 @@ fn wait(fd: &impl AsFd, flags: PollFlags, stop: &Stop) -> bool {
 /// Copies the shell's output to `output` until the shell is gone, the
 /// window's end of the channel is, or `stop` is signalled; `wake` is called
 /// after each chunk so the window's event loop looks at the channel. The pty
-/// is non-blocking (alacritty_terminal sets it so), hence the poll.
+/// is non-blocking (`alacritty_terminal` sets it so), hence the poll.
 pub fn read(mut pty: &File, stop: &Stop, output: Sender<Vec<u8>>, wake: impl Fn()) {
     let mut buffer = vec![0; 64 * 1024];
     loop {

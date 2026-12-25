@@ -24,6 +24,7 @@ impl Guest for Windows {
 }
 
 /// The catalog, apart from the export so tests can call it.
+#[must_use]
 pub fn entries(view: &View) -> Vec<Entry> {
     view.windows
         .iter()

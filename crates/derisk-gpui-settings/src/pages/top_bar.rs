@@ -31,7 +31,7 @@ impl SettingsWindow {
                 },
             ))
             .child(Self::check(cx, "date", "Date", bar.date, |s, on| {
-                s.top_bar.date = on
+                s.top_bar.date = on;
             }))
             .child(Self::check(
                 cx,

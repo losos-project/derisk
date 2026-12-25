@@ -85,6 +85,7 @@ impl Default for View {
 
 impl Manifest {
     /// A manifest for `name`, at this crate's version, asking for nothing.
+    #[must_use]
     pub fn new(name: &str, summary: &str) -> Self {
         Self {
             name: name.to_owned(),
@@ -96,12 +97,14 @@ impl Manifest {
     }
 
     /// Sets the parts of the view to fill.
+    #[must_use]
     pub fn inputs(mut self, inputs: &[Input]) -> Self {
         self.inputs = inputs.to_vec();
         self
     }
 
     /// Sets the action kinds its buttons may run.
+    #[must_use]
     pub fn actions(mut self, actions: &[&str]) -> Self {
         self.actions = actions.iter().map(|&a| a.to_owned()).collect();
         self

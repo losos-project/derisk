@@ -16,6 +16,7 @@ pub struct LoginUser {
 
 impl LoginUser {
     /// What the list calls them.
+    #[must_use]
     pub fn display_name(&self) -> &str {
         if self.real_name.trim().is_empty() {
             &self.name
@@ -28,6 +29,7 @@ impl LoginUser {
 /// Regular users, from userdb (which includes systemd-homed's) and then
 /// /etc/passwd, sorted and without repeats, each with their running session
 /// on this seat if they have one.
+#[must_use]
 pub fn regular_users() -> Vec<LoginUser> {
     let output = |program: &str, args: &[&str]| {
         std::process::Command::new(program)

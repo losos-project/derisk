@@ -72,6 +72,7 @@ fn spawn(argv: &[String]) -> io::Result<(Child, ChildStdin, Receiver<Event>)> {
 }
 
 /// `PROGRAM serve`.
+#[must_use]
 pub fn command() -> Vec<String> {
     vec![PROGRAM.to_owned(), "serve".to_owned()]
 }
@@ -146,6 +147,7 @@ impl Drop for Reporter {
 /// Where `argv`'s reports go, from its `hello`: `None` when this system
 /// sends none, or the reporter is not installed (derisk runs on more than
 /// LosOS). Blocks until it answers, so it belongs on a thread.
+#[must_use]
 pub fn probe(argv: &[String]) -> Option<String> {
     let (mut child, stdin, events) = spawn(argv).ok()?;
     let answer = match events.recv() {

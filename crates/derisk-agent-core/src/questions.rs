@@ -54,6 +54,7 @@ impl Default for AppSetup {
 }
 
 impl AppSetup {
+    #[must_use]
     pub fn display_name(&self) -> String {
         let display = self.metadata.display_name.trim();
         if !display.is_empty() {
@@ -74,6 +75,7 @@ impl AppSetup {
             .join(" ")
     }
 
+    #[must_use]
     pub fn folder(&self) -> PathBuf {
         let folder = self.metadata.folder.trim();
         if let Some(rest) = folder.strip_prefix("~/")

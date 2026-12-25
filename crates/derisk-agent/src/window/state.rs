@@ -81,7 +81,7 @@ impl Agent {
         cx.spawn(async move |this, cx| {
             loop {
                 cx.background_executor().timer(POLL).await;
-                if this.update(cx, |this, cx| this.poll(cx)).is_err() {
+                if this.update(cx, super::Agent::poll).is_err() {
                     break;
                 }
             }

@@ -5,6 +5,7 @@ use derisk_palette_sdk::{Category, Entry, View, json};
 use crate::{command, registered, text};
 
 /// The catalog: Danube's tabs, a new tab, and its extensions.
+#[must_use]
 pub fn entries(view: &View) -> Vec<Entry> {
     let Some(data) = registered(view) else {
         return Vec::new();

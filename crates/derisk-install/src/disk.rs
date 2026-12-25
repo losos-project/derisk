@@ -25,12 +25,14 @@ pub struct Disk {
 
 impl Disk {
     /// The size in decimal units, as drives are sold.
+    #[must_use]
     pub fn size_text(&self) -> String {
         human_size(self.size)
     }
 
     /// How a list names it: the model, or the kernel name when there is
     /// none.
+    #[must_use]
     pub fn title(&self) -> &str {
         if self.model.trim().is_empty() {
             &self.name
@@ -41,6 +43,7 @@ impl Disk {
 }
 
 /// Bytes in decimal units: `21.5 GB`.
+#[must_use]
 pub fn human_size(bytes: u64) -> String {
     const UNITS: [&str; 5] = ["B", "KB", "MB", "GB", "TB"];
     let mut value = bytes as f64;

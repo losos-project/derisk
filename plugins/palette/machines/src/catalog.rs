@@ -6,6 +6,7 @@ use derisk_palette_sdk::{Category, Entry, Value, View, json};
 use crate::{SOURCE, command, text};
 
 /// The catalog: each machine's apps, and starting or shutting it down.
+#[must_use]
 pub fn entries(view: &View) -> Vec<Entry> {
     let Some(registration) = view.registered.iter().find(|r| r.source == SOURCE) else {
         return Vec::new();

@@ -1,4 +1,4 @@
-//! The palette alacritty_terminal indexes a cell's colour by.
+//! The palette `alacritty_terminal` indexes a cell's colour by.
 
 use alacritty_terminal::{term::color::COUNT, vte::ansi::Rgb};
 use mcsapi_theme::Scheme;
@@ -19,9 +19,10 @@ const LIGHT: [u32; 16] = [
 ];
 
 impl Look {
-    /// The 269 colours alacritty_terminal indexes cells by: the sixteen ANSI
+    /// The 269 colours `alacritty_terminal` indexes cells by: the sixteen ANSI
     /// colours, the 6×6×6 cube and grey ramp xterm defines, then the
     /// foreground, background, cursor and dim variants.
+    #[must_use]
     pub fn palette(&self) -> [Rgb; COUNT] {
         let mut colors = [Rgb::default(); COUNT];
         let ansi = match self.scheme {

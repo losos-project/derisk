@@ -46,7 +46,7 @@ impl IdleWatch {
                 let Ok(line) = line else { return };
                 match Event::parse(&line) {
                     Some(Event::Suspend) => {
-                        let minute = Duration::from_secs(60);
+                        let minute = Duration::from_mins(1);
                         let wait = SuspendWait::start(send.clone(), minute, SleepLocks::held);
                         waiting = Some(wait);
                     }
@@ -158,7 +158,7 @@ mod tests {
         let queue = [Event::Dim, Event::Lock, Event::Suspend, Event::Sleep];
         let queued = || queue.iter().for_each(|event| send.send(*event).unwrap());
         queued();
-        let last = Instant::now().checked_sub(Duration::from_secs(60));
+        let last = Instant::now().checked_sub(Duration::from_mins(1));
         assert_eq!(
             IdleWatch::current(&events, last),
             [Event::Lock, Event::Sleep]

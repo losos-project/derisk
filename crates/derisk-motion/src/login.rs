@@ -7,6 +7,7 @@ use crate::{Reveal, StartupAnimation, StartupFrame, ease, f, progress};
 /// type sized from the screen's height, the salmon a fifth of it, the
 /// caption under the salmon and the line under the caption. The caption's
 /// height is DejaVu Sans Bold's line height at the size the script asks for.
+#[must_use]
 pub fn plymouth_line(w: f32, h: f32) -> [f32; 4] {
     let size = (h / 54.0).floor().max(11.0);
     let logo_h = (h * 0.2).floor();
@@ -53,6 +54,7 @@ impl LoginAnimation {
     pub const LEAVE_MS: f32 = f(46);
 
     /// The arrival, `elapsed_ms` after the login screen's first frame.
+    #[must_use]
     pub fn frame(&self, elapsed_ms: u32) -> LoginFrame {
         let now = elapsed_ms as f32;
         if now < Self::COLLAPSE_MS {
@@ -67,6 +69,7 @@ impl LoginAnimation {
     }
 
     /// Whether the arrival is over.
+    #[must_use]
     pub fn arrived(&self, elapsed_ms: u32) -> bool {
         matches!(self.frame(elapsed_ms), LoginFrame::Startup(f) if f.done)
     }
@@ -74,6 +77,7 @@ impl LoginAnimation {
     /// The exit, `ms` after the session was started: the field's outline
     /// folds into the dot (16 frames), then the screen closes round it as it
     /// flies back to the middle (30).
+    #[must_use]
     pub fn leaving(&self, ms: f32) -> StartupFrame {
         let fold = progress(ms, 0.0, f(16), ease::OUT);
         let close = progress(ms, f(16), Self::LEAVE_MS, ease::IN);

@@ -11,6 +11,7 @@ impl Shell {
     }
 
     /// Whether the latest input was synthetic.
+    #[must_use]
     pub fn synthetic_input(&self) -> bool {
         self.synthetic_input
     }
@@ -27,17 +28,20 @@ impl Shell {
 
     /// Whether what is happening now may not come from the person: an
     /// agent's request, or input an agent injected.
+    #[must_use]
     pub fn untrusted(&self) -> bool {
         self.agent_depth > 0 || self.synthetic_input
     }
 
     /// A destructive session operation an agent or injected input asked
     /// for, waiting for [`Action::Confirm`](derisk_actions::action::Action::Confirm) from real input.
+    #[must_use]
     pub fn pending_confirmation(&self) -> Option<SessionOp> {
         self.confirmation
     }
 
     /// Whether an agent asked for the pending confirmation, not the person.
+    #[must_use]
     pub fn confirmation_from_agent(&self) -> bool {
         self.confirmation_from_agent
     }

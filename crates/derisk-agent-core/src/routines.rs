@@ -29,10 +29,12 @@ fn unit_dir() -> Result<PathBuf> {
         .join("user"))
 }
 
+#[must_use]
 pub fn unit_name(routine: &Routine) -> String {
     format!("derisk-agent-routine-{}", routine.id)
 }
 
+#[must_use]
 pub fn service_unit(routine: &Routine, executable: &Path, store_root: &Path) -> String {
     format!(
         "[Unit]\n\
@@ -49,6 +51,7 @@ pub fn service_unit(routine: &Routine, executable: &Path, store_root: &Path) -> 
     )
 }
 
+#[must_use]
 pub fn timer_unit(routine: &Routine) -> String {
     format!(
         "[Unit]\n\

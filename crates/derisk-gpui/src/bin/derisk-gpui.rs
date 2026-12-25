@@ -28,11 +28,7 @@ fn main() -> miette::Result<()> {
         let question = derisk_gpui::ask::Question::from_args(args.skip(1)).map_err(AskUsage)?;
         // The answer is the exit status, which is all the portal reads:
         // 0 grants, 1 declines or closes.
-        std::process::exit(if derisk_gpui::ask::ask(question) {
-            0
-        } else {
-            1
-        });
+        std::process::exit(i32::from(!derisk_gpui::ask::ask(question)));
     }
     if args.peek().map(String::as_str) == Some("greeter") {
         let rest: Vec<String> = args.skip(1).collect();

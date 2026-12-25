@@ -49,6 +49,7 @@ pub enum Error {
 }
 
 /// Formats a result with up to 12 significant digits and no trailing zeros.
+#[must_use]
 pub fn format_number(value: f64) -> String {
     if value != 0.0 && !(1e-6..1e15).contains(&value.abs()) {
         return format!("{value:.6e}");
@@ -93,11 +94,13 @@ pub struct CalculatorApp {
 
 impl CalculatorApp {
     /// The previous result, or zero.
+    #[must_use]
     pub fn ans(&self) -> f64 {
         self.history.last().map_or(0.0, |(_, value)| *value)
     }
 
     /// The error from the last [`CalculatorApp::submit`], if any.
+    #[must_use]
     pub fn error(&self) -> Option<&Error> {
         self.error.as_ref()
     }

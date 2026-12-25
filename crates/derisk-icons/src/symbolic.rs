@@ -2,6 +2,7 @@
 
 /// What to draw for symbolic icon `name` when no Papirus theme has it: a
 /// glyph, or `•` for a name this table lacks.
+#[must_use]
 pub fn glyph(name: &str) -> &'static str {
     match name {
         "view-app-grid" => "◆",
@@ -61,6 +62,7 @@ pub fn glyph(name: &str) -> &'static str {
 }
 
 /// The symbolic battery icon for `percent`, in Papirus's steps of ten.
+#[must_use]
 pub fn battery(percent: u8, charging: bool) -> String {
     let level = (u32::from(percent.min(100)) + 5) / 10 * 10;
     if charging {

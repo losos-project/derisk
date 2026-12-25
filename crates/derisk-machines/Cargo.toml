@@ -34,3 +34,6 @@ base64 = "0.23.1"
 tracing.workspace = true
 # The desktop's end of a guest's windows: AF_VSOCK, which std has no type for.
 vsock = "0.5.4"
+
+[lints]
+workspace = true

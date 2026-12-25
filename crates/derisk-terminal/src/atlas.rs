@@ -54,6 +54,7 @@ impl Default for Atlas {
 }
 
 impl Atlas {
+    #[must_use]
     pub fn new() -> Self {
         Self {
             width: SIDE,
@@ -66,15 +67,18 @@ impl Atlas {
         }
     }
 
+    #[must_use]
     pub fn width(&self) -> u32 {
         self.width
     }
 
+    #[must_use]
     pub fn height(&self) -> u32 {
         self.height
     }
 
     /// Coverage, one byte per pixel, row by row.
+    #[must_use]
     pub fn pixels(&self) -> &[u8] {
         &self.pixels
     }

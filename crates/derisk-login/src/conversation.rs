@@ -77,12 +77,14 @@ impl Conversation {
     }
 
     /// Sends `request`. `false` once the process is gone.
+    #[must_use]
     pub fn send(&self, request: Request) -> bool {
         self.to.send(request).is_ok()
     }
 
     /// The next answer, if one arrived. `Some(Err)` once the process is
     /// gone.
+    #[must_use]
     pub fn poll(&self) -> Option<io::Result<Response>> {
         match self.from.try_recv() {
             Ok(answer) => Some(answer),
@@ -103,6 +105,7 @@ impl Drop for Conversation {
 
 /// Whether the system offers the fingerprint reader on the lock screen: it
 /// does by installing the PAM service for it.
+#[must_use]
 pub fn fingerprint_offered() -> bool {
     ["/etc/pam.d", "/usr/lib/pam.d"]
         .iter()

@@ -34,6 +34,7 @@ pub fn parse(line: &str) -> Option<Picked> {
 
 /// The `derisk-gpui` arguments that pick `mode` (`color` or `area`) from
 /// `image` for `app`.
+#[must_use]
 pub fn args(mode: &str, image: &Path, app: &str) -> Vec<String> {
     let mut args = vec![
         "pick".to_owned(),

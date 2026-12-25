@@ -22,6 +22,7 @@ pub struct SnapAssist {
 
 impl Shell {
     /// The pending Snap Assist offer, if any.
+    #[must_use]
     pub fn snap_assist(&self) -> Option<&SnapAssist> {
         self.snap_assist.as_ref()
     }

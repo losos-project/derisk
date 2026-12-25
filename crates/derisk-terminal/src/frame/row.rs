@@ -116,7 +116,7 @@ pub(super) fn draw_row(
                 height: stroke,
                 atlas: None,
                 color: item.fg,
-            })
+            });
         };
         let underline = (cell.baseline + cell.underline).min(cell.height as i32 - stroke as i32);
         if item.flags.intersects(Flags::ALL_UNDERLINES) {

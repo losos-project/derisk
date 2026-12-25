@@ -37,6 +37,7 @@ impl Guest for Commands {
 }
 
 /// The catalog, which needs nothing from the view.
+#[must_use]
 pub fn entries() -> Vec<Entry> {
     let commands: [(&str, &str, Value, Option<&str>, &str); 10] = [
         (

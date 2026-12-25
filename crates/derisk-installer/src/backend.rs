@@ -66,6 +66,7 @@ impl Backend {
 
     /// The next event, `Some(None)` once the backend is gone, `None` when
     /// nothing has come.
+    #[must_use]
     pub fn next(&self) -> Option<Option<Event>> {
         self.events.try_recv().ok()
     }

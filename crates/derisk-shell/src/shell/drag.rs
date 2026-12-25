@@ -44,11 +44,13 @@ pub(super) struct Drag {
 
 impl Shell {
     /// The active drag's drop target, for drawing a preview.
+    #[must_use]
     pub fn drag_target(&self) -> Option<DropTarget> {
         self.drag.filter(|d| d.started).map(|d| d.target)
     }
 
     /// The window the pointer is dragging, once the drag has started.
+    #[must_use]
     pub fn dragged(&self) -> Option<WindowId> {
         self.drag.filter(|d| d.started).map(|d| d.window)
     }
@@ -106,14 +108,13 @@ impl Shell {
                 drag.grab = (gx, gy);
             }
         }
-        let size = match self.windows[&drag.window].mode {
-            Mode::Floating { frame } => (frame.w, frame.h),
-            _ => {
-                let restore = self.windows[&drag.window]
-                    .restore
-                    .unwrap_or_else(|| self.default_float());
-                (restore.size.w, restore.size.h)
-            }
+        let size = if let Mode::Floating { frame } = self.windows[&drag.window].mode {
+            (frame.w, frame.h)
+        } else {
+            let restore = self.windows[&drag.window]
+                .restore
+                .unwrap_or_else(|| self.default_float());
+            (restore.size.w, restore.size.h)
         };
         // Its top stays below the top bar: with no title bar to hold, a
         // window pushed up past it by Super+drag would hide its top edge.

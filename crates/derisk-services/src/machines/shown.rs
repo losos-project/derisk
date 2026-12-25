@@ -17,6 +17,7 @@ impl MachineDisplays {
     /// `show` is whether the person asked to see the machines
     /// (`machines.show`): when not, the plugin offers the apps of the OS's
     /// own machines under their own names and nothing about the machines.
+    #[must_use]
     pub fn palette(&self, show: bool) -> Value {
         palette(&self.machines, &self.apps, show)
     }
@@ -24,6 +25,7 @@ impl MachineDisplays {
     /// The overview's card: how many machines run, a button starting or
     /// shutting down each, and one opening the Machines app. `None` when
     /// there are no machines, so the overview has no empty card.
+    #[must_use]
     pub fn card(&self) -> Option<CustomWidget> {
         card(&self.people())
     }

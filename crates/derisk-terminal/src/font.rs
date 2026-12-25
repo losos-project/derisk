@@ -34,6 +34,7 @@ pub enum Style {
 }
 
 impl Style {
+    #[must_use]
     pub fn new(bold: bool, italic: bool) -> Self {
         match (bold, italic) {
             (false, false) => Self::Regular,
@@ -126,11 +127,13 @@ impl Fonts {
     }
 
     /// The cell at this size.
+    #[must_use]
     pub fn cell(&self) -> Cell {
         self.cell
     }
 
     /// The size in physical pixels.
+    #[must_use]
     pub fn size(&self) -> f32 {
         self.size
     }
@@ -144,6 +147,7 @@ impl Fonts {
 
 /// Whether `c` is one of the icons Nerd Fonts adds: they live in the
 /// Private Use Areas, which nothing else a terminal prints uses.
+#[must_use]
 pub fn is_icon(c: char) -> bool {
     matches!(c, '\u{e000}'..='\u{f8ff}' | '\u{f0000}'..='\u{ffffd}' | '\u{100000}'..='\u{10fffd}')
 }

@@ -18,6 +18,7 @@ use canvas::Canvas;
 use crate::font::{Cell, Raster};
 
 /// `c` drawn to fill `cell`, if it is a line or block character drawn here.
+#[must_use]
 pub fn raster(c: char, cell: Cell) -> Option<Raster> {
     let mut canvas = Canvas::new(cell.width, cell.height);
     match arms::arms(c) {

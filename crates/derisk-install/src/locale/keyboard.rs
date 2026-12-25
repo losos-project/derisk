@@ -65,6 +65,7 @@ fn base_lst_paths() -> impl Iterator<Item = PathBuf> {
 /// The keyboard layouts xkeyboard-config describes. When its list cannot be
 /// found, the names from `localectl list-x11-keymap-layouts`, described by
 /// themselves.
+#[must_use]
 pub fn installed_layouts() -> Vec<Layout> {
     if let Some(text) = base_lst_paths().find_map(|p| fs::read_to_string(p).ok()) {
         let found = layouts(&text);
@@ -94,6 +95,7 @@ pub struct Keyboard {
 }
 
 /// Reads the `Option "Xkb..." "..."` lines of localed's keyboard file.
+#[must_use]
 pub fn parse_x11_keyboard(conf: &str) -> Keyboard {
     let mut keyboard = Keyboard::default();
     for line in conf.lines() {
@@ -115,6 +117,7 @@ pub fn parse_x11_keyboard(conf: &str) -> Keyboard {
 }
 
 /// The saved keyboard, or the default (empty) when none was saved.
+#[must_use]
 pub fn saved_keyboard(path: &Path) -> Keyboard {
     fs::read_to_string(path)
         .map(|c| parse_x11_keyboard(&c))
@@ -137,6 +140,7 @@ pub fn xkb_environment(keyboard: &Keyboard) -> impl Iterator<Item = String> {
 
 /// The command that saves `layout` as the keyboard, for Wayland and X11
 /// sessions and, converted by localed, the text console.
+#[must_use]
 pub fn set_keyboard_argv(layout: &str) -> Vec<String> {
     vec!["localectl".into(), "set-x11-keymap".into(), layout.into()]
 }

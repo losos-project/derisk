@@ -41,6 +41,7 @@ pub struct Appearance {
 impl Appearance {
     /// Reads the `"portal"` block of a `theme.json`. `None` when the file
     /// has none or it is malformed, so the GTK backend's answer stands.
+    #[must_use]
     pub fn parse(json: &str) -> Option<Self> {
         let theme: Json = serde_json::from_str(json).ok()?;
         let portal = theme.get("portal")?;
@@ -67,6 +68,7 @@ impl Appearance {
 
     /// One key's value, typed as the spec says: `u` for the scheme and
     /// contrast, `(ddd)` for the accent.
+    #[must_use]
     pub fn get(&self, key: &str) -> Option<OwnedVariant> {
         let value = match key {
             COLOR_SCHEME => Variant::from(self.color_scheme),
@@ -79,6 +81,7 @@ impl Appearance {
     }
 
     /// Every key and its value.
+    #[must_use]
     pub fn namespace(&self) -> HashMap<String, OwnedVariant> {
         [COLOR_SCHEME, ACCENT_COLOR, CONTRAST]
             .into_iter()
@@ -111,6 +114,7 @@ impl Appearance {
 /// Whether `ReadAll`'s `namespaces` ask for `namespace`. An empty list asks
 /// for everything, and a pattern ending in `*` matches by prefix, as the
 /// portal spec allows (`org.freedesktop.*`).
+#[must_use]
 pub fn requested(patterns: &[String], namespace: &str) -> bool {
     patterns.is_empty()
         || patterns

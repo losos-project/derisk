@@ -55,6 +55,7 @@ impl Default for Detector {
 
 impl Detector {
     /// A detector. The library's weights are filled on the first search.
+    #[must_use]
     pub fn new() -> Self {
         Self {
             results: Box::new([0; RESULT_WORDS]),
@@ -74,7 +75,7 @@ impl Detector {
         let count = {
             let _library = LIBRARY
                 .lock()
-                .unwrap_or_else(|poisoned| poisoned.into_inner());
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
             // SAFETY: the result buffer is FACEDETECTION_RESULT_BUFFER_SIZE
             // bytes, aligned for the int and shorts written into it; the
             // image is our own copy, `stride * (height - 1) + width * 3`

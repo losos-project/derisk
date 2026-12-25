@@ -1,5 +1,5 @@
 //! Folders picked in the desktop's file dialog, through xdg-desktop-portal's
-//! FileChooser rather than a dialog of the Agent's own. In a machine, such
+//! `FileChooser` rather than a dialog of the Agent's own. In a machine, such
 //! as the one LosOS runs the Agent in, the portal is the way to the person's
 //! files: their dialog runs outside it, and what they pick is handed to the
 //! machine as a copy whose changes go back. A typed path names only what is

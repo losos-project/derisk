@@ -49,6 +49,7 @@ pub const MAX_SPEED: f32 = 4.0;
 /// How many times as fast as the film motion runs after `active` at the
 /// desktop: 1 for the first [`LEARNING_H`] hours, then easing towards
 /// [`MAX_SPEED`].
+#[must_use]
 pub fn speed(active: Duration) -> f32 {
     let past = active.as_secs_f64() / 3600.0 - LEARNING_H;
     if past <= 0.0 {
@@ -70,6 +71,7 @@ pub fn default_path() -> Option<PathBuf> {
 
 /// The time at the desktop counted in `path`. A missing or unreadable file
 /// counts as none: the worst it does is show the film's motion again.
+#[must_use]
 pub fn read(path: &Path) -> Duration {
     fs::read_to_string(path)
         .ok()
@@ -149,9 +151,9 @@ mod tests {
         );
         assert_eq!(
             add(&path, Duration::from_secs(30)).unwrap(),
-            Duration::from_secs(120)
+            Duration::from_mins(2)
         );
-        assert_eq!(read(&path), Duration::from_secs(120));
+        assert_eq!(read(&path), Duration::from_mins(2));
         reset(&path).unwrap();
         reset(&path).unwrap();
         assert_eq!(read(&path), Duration::ZERO);

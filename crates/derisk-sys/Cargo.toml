@@ -13,3 +13,6 @@ repository.workspace = true
 [target.'cfg(target_family = "wasm")'.dependencies]
 js-sys = "0.3.106"
 web-time = "1.1.0"
+
+[lints]
+workspace = true

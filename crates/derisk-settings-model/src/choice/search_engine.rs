@@ -35,6 +35,7 @@ impl SearchEngine {
     ];
 
     /// The settings file's name for it.
+    #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::DuckDuckGo => "duckduckgo",
@@ -49,11 +50,13 @@ impl SearchEngine {
     }
 
     /// The engine named `text` in the settings file.
+    #[must_use]
     pub fn parse(text: &str) -> Option<Self> {
         Self::ALL.into_iter().find(|e| e.as_str() == text)
     }
 
     /// Its name.
+    #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
             Self::DuckDuckGo => "DuckDuckGo",
@@ -68,6 +71,7 @@ impl SearchEngine {
     }
 
     /// One line about it, in the same plain register for every engine.
+    #[must_use]
     pub const fn summary(self) -> &'static str {
         match self {
             Self::DuckDuckGo => "Private search without a profile of you",
@@ -83,6 +87,7 @@ impl SearchEngine {
 
     /// The results page for `query`. The query is percent-encoded, so the
     /// URL is always one of these sites and nothing a query can redirect.
+    #[must_use]
     pub fn url(self, query: &str) -> String {
         let base = match self {
             Self::DuckDuckGo => "https://duckduckgo.com/?q=",

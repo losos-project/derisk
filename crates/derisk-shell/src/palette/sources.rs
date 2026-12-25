@@ -95,11 +95,13 @@ impl Sources {
     }
 
     /// Whether `source` is registered.
+    #[must_use]
     pub fn has(&self, source: &str) -> bool {
         self.data.contains_key(source)
     }
 
     /// The connection to tell of a pick from `source`'s rows.
+    #[must_use]
     pub fn recipient(&self, source: &str) -> Option<u64> {
         self.owners.get(source).copied()
     }
@@ -112,6 +114,7 @@ impl Sources {
 
 /// The event a source's owner hears when a row of its is picked:
 /// `{"event":"palette","source":"danube","command":{...}}`.
+#[must_use]
 pub fn event(source: &str, command: &serde_json::Value) -> serde_json::Value {
     serde_json::json!({"event": "palette", "source": source, "command": command})
 }

@@ -86,7 +86,7 @@ fn overview_grid_and_battery() {
     let cells: Vec<_> = grid(5, rect(0, 0, 1000, 600), 10).collect();
     assert_eq!(cells.len(), 5);
     for pair in cells.windows(2) {
-        assert!(pair[0] != pair[1]);
+        assert_ne!(pair[0], pair[1]);
     }
     let dir = std::env::temp_dir().join(format!("derisk-psu-{}", std::process::id()));
     let bat = dir.join("BAT0");

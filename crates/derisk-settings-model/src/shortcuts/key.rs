@@ -56,6 +56,7 @@ pub enum KeyName {
 impl KeyName {
     /// Whether the key never types text, so it may start a shortcut without
     /// a modifier (Print, F1…F12) and no app loses a character to it.
+    #[must_use]
     pub fn types_nothing(self) -> bool {
         matches!(self, Self::Print | Self::Function(_))
     }

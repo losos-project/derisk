@@ -15,6 +15,7 @@ use tokio::{
 
 /// `$DERISK_AGENT_SOCKET`, else `$XDG_RUNTIME_DIR/derisk/agent.sock`: the
 /// same lookup `derisk` itself makes.
+#[must_use]
 pub fn socket_path() -> Option<PathBuf> {
     if let Some(path) = std::env::var_os("DERISK_AGENT_SOCKET") {
         return Some(path.into());
@@ -68,6 +69,7 @@ pub enum Visibility {
 }
 
 /// Each app with a window in a `state` result, at its most visible.
+#[must_use]
 pub fn apps(state: &Value) -> BTreeMap<String, Visibility> {
     let mut apps = BTreeMap::new();
     for window in state["windows"].as_array().into_iter().flatten() {

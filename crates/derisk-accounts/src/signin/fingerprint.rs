@@ -3,6 +3,7 @@
 use super::Job;
 
 /// Enrolls `finger` (fprintd's name, such as `right-index-finger`).
+#[must_use]
 pub fn enroll(finger: &str) -> Job {
     Job {
         label: "Adding a fingerprint",
@@ -14,6 +15,7 @@ pub fn enroll(finger: &str) -> Job {
 }
 
 /// Deletes all of `user`'s fingerprints.
+#[must_use]
 pub fn delete_fingerprints(user: &str) -> Job {
     Job {
         label: "Removing fingerprints",
@@ -37,6 +39,7 @@ pub const FINGERS: [(&str, &str); 10] = [
 ];
 
 /// What finger `name` (as fprintd lists it) is called to the person.
+#[must_use]
 pub fn finger_label(name: &str) -> &str {
     FINGERS
         .iter()
@@ -54,6 +57,7 @@ pub enum Reader {
 }
 
 /// Reads `fprintd-list <user>`'s output.
+#[must_use]
 pub fn parse_fprintd_list(output: &str) -> Reader {
     if output.trim().is_empty() || output.contains("No devices available") {
         return Reader::None;
@@ -70,6 +74,7 @@ pub fn parse_fprintd_list(output: &str) -> Reader {
 
 /// Says what one of `fprintd-enroll`'s lines means for the person at the
 /// reader, or `None` for lines that are not news.
+#[must_use]
 pub fn enroll_message(line: &str) -> Option<&'static str> {
     // GLib's words when 25 seconds pass without an answer: fprintd gives
     // none until polkit has the person's password.

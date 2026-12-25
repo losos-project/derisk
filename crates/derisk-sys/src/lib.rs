@@ -88,6 +88,7 @@ pub mod env {
 
     /// `std::env::var_os`. The demo system's environment is fixed: a user
     /// called `demo` with its home in `/home/demo`.
+    #[must_use]
     pub fn var_os(key: &str) -> Option<OsString> {
         #[cfg(target_family = "wasm")]
         return crate::demo::env(key).map(OsString::from);
@@ -118,6 +119,7 @@ pub mod time {
 
     /// `SystemTime::now()`. In a browser this is the page's clock, as a
     /// std `SystemTime` so it compares with file times.
+    #[must_use]
     pub fn now() -> SystemTime {
         #[cfg(target_family = "wasm")]
         return crate::demo::now();
@@ -129,6 +131,7 @@ pub mod time {
 /// The running process.
 pub mod process {
     /// `std::process::id()`. The demo system is one process, number 1.
+    #[must_use]
     pub fn id() -> u32 {
         #[cfg(target_family = "wasm")]
         return 1;

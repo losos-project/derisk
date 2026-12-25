@@ -21,6 +21,7 @@ pub enum State {
 
 impl State {
     /// From libvirt's `virDomainState`, as `virDomainGetState` returns it.
+    #[must_use]
     pub fn from_libvirt(state: u32) -> State {
         // VIR_DOMAIN_NOSTATE (0) is a domain libvirt has not looked at yet,
         // which only happens to one that is starting.
@@ -35,6 +36,7 @@ impl State {
     }
 
     /// Whether the machine has a QEMU process, and so can have windows.
+    #[must_use]
     pub fn is_active(self) -> bool {
         matches!(
             self,
@@ -94,6 +96,7 @@ pub enum Phase {
 
 impl Phase {
     /// The phase of a machine in `state` whose guest agent is `silent`.
+    #[must_use]
     pub fn new(state: State, silent: bool) -> Self {
         match state {
             State::Running if silent => Self::Starting,
@@ -107,6 +110,7 @@ impl Phase {
     }
 
     /// The word for it.
+    #[must_use]
     pub fn describe(self) -> &'static str {
         match self {
             Self::Off => "Off",

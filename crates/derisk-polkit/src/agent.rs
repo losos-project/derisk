@@ -30,7 +30,7 @@ pub(super) struct Agent<S> {
     /// Who is logged in, asked first when polkit accepts them.
     pub(super) user: String,
     /// Each running request's channel, by cookie, so polkitd's
-    /// CancelAuthentication reaches it.
+    /// `CancelAuthentication` reaches it.
     pub(super) running: Arc<Mutex<HashMap<String, mpsc::UnboundedSender<Reply>>>>,
 }
 

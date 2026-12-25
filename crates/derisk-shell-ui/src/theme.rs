@@ -147,6 +147,7 @@ pub fn cursor_theme_argv(cursor: &str) -> impl Iterator<Item = Vec<String>> + us
 ///
 /// `system_config_dirs` is the session's `XDG_CONFIG_DIRS`; the published
 /// GTK settings go in front of it (default `/etc/xdg`).
+#[must_use]
 pub fn environment(
     dir: &Path,
     theme: &Theme,

@@ -112,6 +112,7 @@ pub fn preload() {
 
 /// Everything the palette's catalog holds for `shell`, `apps` and `files`,
 /// from the loaded [`plugins`], asked afresh.
+#[must_use]
 pub fn entries(shell: &Shell, apps: &[App], files: &[File]) -> Vec<Entry> {
     Catalog::default()
         .entries(plugins(), &view(shell, apps), files, Can::of(shell))
@@ -119,6 +120,7 @@ pub fn entries(shell: &Shell, apps: &[App], files: &[File]) -> Vec<Entry> {
 }
 
 /// The rows for typed `query` in `shell`, from the loaded [`plugins`].
+#[must_use]
 pub fn rows(shell: &Shell, query: &str) -> Rows {
     Catalog::default()
         .rows(plugins(), &view(shell, &[]), query)
@@ -126,6 +128,7 @@ pub fn rows(shell: &Shell, query: &str) -> Rows {
 }
 
 /// The assistant's row for `text`: what it would do, or why it can't.
+#[must_use]
 pub fn ask(text: &str) -> Entry {
     let rows = Catalog::default()
         .rows(plugins(), &View::default(), text)

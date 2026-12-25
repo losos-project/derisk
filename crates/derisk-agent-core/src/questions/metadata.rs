@@ -15,6 +15,7 @@ pub enum FlatpakRuntime {
 impl FlatpakRuntime {
     pub const ALL: [Self; 3] = [Self::Freedesktop, Self::Gnome, Self::Kde];
 
+    #[must_use]
     pub fn id(self) -> &'static str {
         match self {
             Self::Freedesktop => "org.freedesktop.Platform",
@@ -23,6 +24,7 @@ impl FlatpakRuntime {
         }
     }
 
+    #[must_use]
     pub fn sdk(self) -> &'static str {
         match self {
             Self::Freedesktop => "org.freedesktop.Sdk",
@@ -32,6 +34,7 @@ impl FlatpakRuntime {
     }
 
     /// A version that exists; the user can type a newer one.
+    #[must_use]
     pub fn default_version(self) -> &'static str {
         match self {
             Self::Freedesktop => "25.08",
@@ -60,6 +63,7 @@ impl PwaDisplay {
         Self::Browser,
     ];
 
+    #[must_use]
     pub fn value(self) -> &'static str {
         match self {
             Self::Standalone => "standalone",

@@ -111,7 +111,7 @@ pub(super) fn fill(
                 height,
                 atlas: None,
                 color: cursor_color,
-            })
+            });
         };
         match cursor.shape {
             CursorShape::Beam => rect(x, y, thick, cell.height),

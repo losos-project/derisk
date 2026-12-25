@@ -47,6 +47,7 @@ pub struct Checker {
 
 impl Checker {
     /// Loads libpwquality, or `None` where it is not installed.
+    #[must_use]
     pub fn load() -> Option<Self> {
         // SAFETY: a soname and a flag; a null handle is checked below.
         let library = unsafe { libc::dlopen(c"libpwquality.so.1".as_ptr(), libc::RTLD_NOW) };
@@ -100,12 +101,12 @@ impl Checker {
         // defaults, as systemd does.
         unsafe {
             let mut aux = std::ptr::null_mut();
-            let read = read_config(settings, std::ptr::null(), &mut aux);
+            let read = read_config(settings, std::ptr::null(), &raw mut aux);
             if read != 0 {
                 checker.message(read, aux);
             }
             let mut path = std::ptr::null();
-            if get_str(settings, DICT_PATH, &mut path) == 0
+            if get_str(settings, DICT_PATH, &raw mut path) == 0
                 && !path.is_null()
                 && let Ok(path) = CStr::from_ptr(path).to_str()
                 && !path.is_empty()
@@ -120,6 +121,7 @@ impl Checker {
     /// Why homed would refuse `password` for `user`, in libpwquality's
     /// words ("The password is shorter than 8 characters"), or `None` when
     /// it would take it.
+    #[must_use]
     pub fn weakness(&self, password: &str, user: &str) -> Option<String> {
         let password = CString::new(password).ok()?;
         let user = CString::new(user).ok()?;
@@ -132,7 +134,7 @@ impl Checker {
                 password.as_ptr(),
                 std::ptr::null(),
                 user.as_ptr(),
-                &mut aux,
+                &raw mut aux,
             )
         };
         // A negative score is an error code; zero and up are accepted.

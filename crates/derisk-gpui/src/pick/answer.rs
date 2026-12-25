@@ -62,6 +62,7 @@ impl FromStr for Answer {
 
 /// The screenshot's pixel under `at`, a point in a window of `view` size
 /// that shows the whole screenshot of `image` size stretched over it.
+#[must_use]
 pub fn to_image(at: (f32, f32), view: (f32, f32), image: (u32, u32)) -> (u32, u32) {
     let axis = |at: f32, view: f32, size: u32| {
         if view <= 0.0 || size == 0 {
@@ -75,6 +76,7 @@ pub fn to_image(at: (f32, f32), view: (f32, f32), image: (u32, u32)) -> (u32, u3
 
 /// The area between two corners a drag went from and to, in the
 /// screenshot's pixels, including both corner pixels.
+#[must_use]
 pub fn area(from: (u32, u32), to: (u32, u32)) -> Answer {
     let (x, y) = (from.0.min(to.0), from.1.min(to.1));
     Answer::Area {

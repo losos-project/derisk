@@ -110,6 +110,7 @@ fn chord(mods: Mods, key: Key) -> Chord {
 }
 
 /// The action bound to a single chord with the default shortcuts, if any.
+#[must_use]
 pub fn binding(mods: Mods, key: Key) -> Option<Action> {
     binding_with(&Shortcuts::default(), mods, key)
 }
@@ -118,6 +119,7 @@ pub fn binding(mods: Mods, key: Key) -> Option<Action> {
 /// from `shortcuts` (the Settings app's Shortcuts page). A rebound shortcut
 /// leaves its old chord free. A chord that only starts a sequence binds
 /// nothing on its own; [`Sequence`] waits for the rest.
+#[must_use]
 pub fn binding_with(shortcuts: &Shortcuts, mods: Mods, key: Key) -> Option<Action> {
     fixed(mods, key).or_else(|| shortcuts.lookup(chord(mods, key)).map(action))
 }

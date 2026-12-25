@@ -30,6 +30,7 @@ impl MotionClock {
     }
 
     /// The speed set last.
+    #[must_use]
     pub fn speed(&self) -> f32 {
         self.speed
     }

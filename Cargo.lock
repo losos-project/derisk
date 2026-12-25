@@ -2494,6 +2494,13 @@ name = "derisk-motion"
 version = "0.1.0"
 
 [[package]]
+name = "derisk-nearest"
+version = "0.1.0"
+dependencies = [
+ "num-traits",
+]
+
+[[package]]
 name = "derisk-notifications"
 version = "0.1.0"
 dependencies = [

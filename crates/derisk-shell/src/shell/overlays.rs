@@ -15,21 +15,25 @@ pub const KEYBOARD_MAX_WIDTH: i32 = 960;
 
 impl Shell {
     /// Whether the overview is showing.
+    #[must_use]
     pub fn overview_visible(&self) -> bool {
         self.overview
     }
 
     /// Whether the command palette is showing.
+    #[must_use]
     pub fn palette_visible(&self) -> bool {
         self.palette
     }
 
     /// Whether the list of keyboard shortcuts is showing.
+    #[must_use]
     pub fn shortcut_help_visible(&self) -> bool {
         self.shortcut_help
     }
 
     /// Whether the tour of the desktop is showing.
+    #[must_use]
     pub fn tutorial_visible(&self) -> bool {
         self.tutorial
     }
@@ -54,6 +58,7 @@ impl Shell {
     }
 
     /// Whether the on-screen keyboard is showing.
+    #[must_use]
     pub fn keyboard_visible(&self) -> bool {
         self.keyboard
     }
@@ -66,6 +71,7 @@ impl Shell {
     /// (see [`Shell::placements`]). Other windows keep their places, so
     /// showing the keyboard never reshuffles the desktop. On a desktop its
     /// width is capped rather than stretching keys across the whole output.
+    #[must_use]
     pub fn keyboard_area(&self) -> Option<Geometry> {
         if !self.keyboard {
             return None;

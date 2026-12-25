@@ -90,6 +90,7 @@ pub struct App<'a> {
 }
 
 impl<'a> App<'a> {
+    #[must_use]
     pub fn new(
         choice: Choice,
         name: crate::Name,

@@ -81,6 +81,7 @@ pub struct Login {
 impl Login {
     /// A login that starts `cmd` with `env` once authenticated, with
     /// `username` filled in.
+    #[must_use]
     pub fn new(username: String, cmd: Vec<String>, env: Vec<String>) -> Self {
         Self {
             username,
@@ -97,6 +98,7 @@ impl Login {
     /// A conversation that unlocks `username`'s running session: it never
     /// asks who is logging in, and ends at [`Phase::Started`] once PAM
     /// accepts, without a session to start.
+    #[must_use]
     pub fn unlock(username: String) -> Self {
         Self {
             unlock: true,
@@ -105,11 +107,13 @@ impl Login {
     }
 
     /// Whether this conversation unlocks a running session.
+    #[must_use]
     pub fn is_unlock(&self) -> bool {
         self.unlock
     }
 
     /// What the current prompt asks for, if PAM is asking.
+    #[must_use]
     pub fn ask(&self) -> Option<Ask> {
         match &self.phase {
             Phase::Prompt { text, .. } => Some(Ask::of(text)),
@@ -118,16 +122,19 @@ impl Login {
     }
 
     /// Where the conversation is.
+    #[must_use]
     pub fn phase(&self) -> &Phase {
         &self.phase
     }
 
     /// The line to show under the field, if any.
+    #[must_use]
     pub fn notice(&self) -> Option<&Notice> {
         self.notice.as_ref()
     }
 
     /// Whether the user can type: picking a user, or answering a prompt.
+    #[must_use]
     pub fn editable(&self) -> bool {
         matches!(self.phase, Phase::User | Phase::Prompt { .. })
     }

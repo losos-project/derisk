@@ -82,6 +82,7 @@ pub struct Person {
 
 impl Person {
     /// What to call them: the full name, or the user name without one.
+    #[must_use]
     pub fn display_name(&self) -> &str {
         if self.real_name.trim().is_empty() {
             &self.user_name
@@ -91,6 +92,7 @@ impl Person {
     }
 
     /// The letter on their picture.
+    #[must_use]
     pub fn initial(&self) -> String {
         self.display_name()
             .chars()
@@ -101,6 +103,7 @@ impl Person {
 
     /// The groups their record should list once `admin` is set: theirs,
     /// with [`ADMIN_GROUP`] added or taken out.
+    #[must_use]
     pub fn groups_with_admin(&self, admin: bool) -> Vec<String> {
         let mut groups: Vec<String> = self
             .groups
@@ -118,6 +121,7 @@ impl Person {
 /// Why `person` cannot stop administering the machine (they are the last
 /// administrator), or `None`. Without one nobody could install updates,
 /// change the system or add anyone again.
+#[must_use]
 pub fn last_admin(people: &[Person], person: &Person) -> Option<&'static str> {
     let admins = people.iter().filter(|p| p.admin).count();
     (person.admin && admins <= 1)

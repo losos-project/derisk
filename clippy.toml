@@ -1,0 +1,27 @@
+# Product names that are written as names in doc comments, not as code.
+# `..` keeps clippy's own list.
+doc-valid-idents = [
+    "..",
+    "AppImages",
+    "AppStream",
+    "BlueZ",
+    "DejaVu",
+    "DigitalOcean",
+    "DuckDuckGo",
+    "GameMode",
+    "GLib",
+    "GSettings",
+    "GStreamer",
+    "HiDPI",
+    "LosOS",
+    "MokManager",
+    "NetworkManager",
+    "OpenAI",
+    "OpenDocument",
+    "OSTree",
+    "PureDarwin",
+    "PyPI",
+    "TZif",
+    "WezTerm",
+    "WinApps",
+]

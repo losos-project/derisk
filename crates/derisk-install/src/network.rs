@@ -9,8 +9,8 @@
 //! nmcli is NetworkManager's own client, does the D-Bus and polkit work, and
 //! keeps a passphrase out of any command line by reading it from a pipe.
 //!
-//! wpa_supplicant's control socket and networkd's state files were spoken to
-//! directly before, and went with networkd: on NetworkManager, wpa_supplicant
+//! `wpa_supplicant`'s control socket and networkd's state files were spoken to
+//! directly before, and went with networkd: on NetworkManager, `wpa_supplicant`
 //! has no control socket and networkd does not run.
 
 mod connection;
@@ -48,6 +48,7 @@ pub fn nmcli(args: &[&str]) -> io::Result<String> {
 }
 
 /// An error from nmcli's stderr.
+#[must_use]
 pub fn nmcli_error(stderr: &str) -> io::Error {
     let line = stderr
         .lines()
@@ -65,6 +66,7 @@ pub fn nmcli_error(stderr: &str) -> io::Error {
 
 /// One line of terse output, split at the colons that are not escaped, with
 /// the escapes undone.
+#[must_use]
 pub fn fields(line: &str) -> Vec<String> {
     let mut out = vec![String::new()];
     let mut chars = line.chars();

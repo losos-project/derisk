@@ -2,7 +2,7 @@
 //! where it meets the others.
 
 use super::{
-    arms::W::{self, *},
+    arms::W::{self, D, H, L, N},
     canvas::Canvas,
 };
 use crate::font::Cell;

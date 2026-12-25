@@ -34,6 +34,7 @@ pub use theme::{current_theme, generation, set_theme, theme_chain};
 
 /// The file for icon `name` (a theme name or an absolute path) closest to
 /// `want` pixels square, from the XDG icon directories.
+#[must_use]
 pub fn find(name: &str, want: u32) -> Option<PathBuf> {
     let (icons, pixmaps) = roots();
     let themes = theme_chain(&current_theme(), &icons);
@@ -99,12 +100,14 @@ pub fn find_in(
 /// Every `<theme>/<a>/<b>/` directory is searched, which covers Papirus's
 /// `symbolic/actions/`, Adwaita's `scalable/actions/` and `16x16/actions/`,
 /// and Breeze's `actions/16/`.
+#[must_use]
 pub fn find_action(name: &str) -> Option<PathBuf> {
     let (icons, _) = roots();
     find_action_in(name, &icons, &theme_chain(&current_theme(), &icons))
 }
 
 /// [`find_action`] in the given `icons` roots and `themes`.
+#[must_use]
 pub fn find_action_in(name: &str, icons: &[PathBuf], themes: &[String]) -> Option<PathBuf> {
     if name.is_empty() || name.contains('/') || name.starts_with('.') {
         return None;

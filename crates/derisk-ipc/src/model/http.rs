@@ -18,6 +18,7 @@ pub struct Http {
 
 impl Http {
     /// A client for the server at `url`.
+    #[must_use]
     pub fn new(url: &str) -> Self {
         Self {
             url: url.trim_end_matches('/').to_owned(),

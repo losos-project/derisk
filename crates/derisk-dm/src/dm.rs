@@ -11,8 +11,8 @@
 //!    (`$GREETD_SOCK`), running `pam_authenticate` for whoever it names and
 //!    relaying PAM's prompts as the conversation;
 //! 3. once the greeter asked to start a session for an authenticated user and
-//!    exited, opens that user's PAM session (pam_systemd registers it with
-//!    logind; pam_systemd_home unlocks a homed home area) and runs the
+//!    exited, opens that user's PAM session (`pam_systemd` registers it with
+//!    logind; `pam_systemd_home` unlocks a homed home area) and runs the
 //!    session command as the user, on the VT the greeter had.
 //!
 //! Several people can be logged in at once, each session on a VT of its

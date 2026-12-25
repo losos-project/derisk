@@ -10,11 +10,13 @@ use crate::plugin::check_actions;
 
 impl Plugin {
     /// Whether it may see `input`.
+    #[must_use]
     pub fn reads(&self, input: Input) -> bool {
         self.manifest.inputs.contains(&input)
     }
 
     /// `view` with only what this plugin may see; everything else empty.
+    #[must_use]
     pub fn view(&self, view: &View) -> View {
         let mut out = View::default();
         if self.reads(Input::Clock) {

@@ -10,6 +10,7 @@ use image::RgbaImage;
 const MAX_BYTES: u64 = 4 << 20;
 
 /// Decodes a PNG or SVG icon to at most `size` pixels square.
+#[must_use]
 pub fn load(path: &Path, size: u32) -> Option<RgbaImage> {
     if fs::metadata(path).ok()?.len() > MAX_BYTES {
         return None;

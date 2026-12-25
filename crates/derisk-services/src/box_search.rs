@@ -34,6 +34,7 @@ pub const MIN_CHARS: usize = 3;
 
 /// The registration for `text`'s `hits`: the plugin shows the hits only
 /// while the palette's text is still the one they answer.
+#[must_use]
 pub fn palette(text: &str, hits: Vec<Value>) -> Value {
     json!({"text": text, "hits": hits})
 }

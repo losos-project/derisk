@@ -34,6 +34,7 @@ pub struct Thumbnail {
 
 /// A thumbnail of a picture, a video, or a folder's first picture. It
 /// decodes, so call it off the UI thread.
+#[must_use]
 pub fn thumbnail_rgba(path: &Path) -> Option<Thumbnail> {
     if derisk_sys::fs::is_dir(path) {
         let mut pictures: Vec<PathBuf> = derisk_sys::fs::read_dir(path)

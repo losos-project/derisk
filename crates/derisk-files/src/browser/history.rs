@@ -29,11 +29,13 @@ impl Browser {
     }
 
     /// Whether [`Browser::go_back`] would do anything.
+    #[must_use]
     pub fn can_go_back(&self) -> bool {
         !self.back.is_empty()
     }
 
     /// Whether [`Browser::go_forward`] would do anything.
+    #[must_use]
     pub fn can_go_forward(&self) -> bool {
         !self.forward.is_empty()
     }

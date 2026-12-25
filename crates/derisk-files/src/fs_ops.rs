@@ -48,6 +48,7 @@ pub struct Entry {
 
 impl Entry {
     /// Whether the name starts with a dot.
+    #[must_use]
     pub fn is_hidden(&self) -> bool {
         self.name.starts_with('.')
     }
@@ -66,10 +67,10 @@ impl Entry {
             _ => Kind::Other,
         };
         Ok(Self {
-            name: path
-                .file_name()
-                .map(|name| name.to_string_lossy().into_owned())
-                .unwrap_or_else(|| path.display().to_string()),
+            name: path.file_name().map_or_else(
+                || path.display().to_string(),
+                |name| name.to_string_lossy().into_owned(),
+            ),
             size: match (&target, kind) {
                 (Some(m), Kind::File) => m.len(),
                 _ => 0,
@@ -112,6 +113,7 @@ pub fn validate_name(name: &str) -> Result<&str, &'static str> {
 
 /// Returns `dir/name`, or `dir/name (copy)`, `dir/name (copy 2)`, ... with
 /// the suffix before the extension, whichever does not exist yet.
+#[must_use]
 pub fn unused_path(dir: &Path, name: &OsStr) -> PathBuf {
     let candidate = dir.join(name);
     if fs::symlink_metadata(&candidate).is_err() {

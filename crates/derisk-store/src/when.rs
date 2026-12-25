@@ -6,6 +6,7 @@ pub struct When;
 
 impl When {
     /// Seconds since 1970, now.
+    #[must_use]
     pub fn now() -> i64 {
         derisk_sys::time::now()
             .duration_since(std::time::UNIX_EPOCH)
@@ -13,6 +14,7 @@ impl When {
     }
 
     /// How long ago `then` was, the way a person says it.
+    #[must_use]
     pub fn ago(now: i64, then: i64) -> String {
         let days = (now - then).div_euclid(86_400);
         match days {
@@ -25,6 +27,7 @@ impl When {
     }
 
     /// A day as `17 October 2026`, in UTC, which is what AppStream dates are.
+    #[must_use]
     pub fn date(timestamp: i64) -> String {
         const MONTHS: [&str; 12] = [
             "January",

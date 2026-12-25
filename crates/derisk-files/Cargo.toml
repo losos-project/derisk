@@ -16,3 +16,6 @@ mcsapi-ui.workspace = true
 # architecture. A browser build copies without them (fs_ops::copy::copy_into).
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
+
+[lints]
+workspace = true

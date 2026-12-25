@@ -66,6 +66,7 @@ impl Keyboard {
     }
 
     /// The suggestion strip's cells inside `area`.
+    #[must_use]
     pub fn suggestion_cells(area: Geometry) -> [Geometry; SUGGESTIONS] {
         let n = SUGGESTIONS as i32;
         let w = area.size.w / n;

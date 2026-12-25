@@ -12,3 +12,6 @@ derisk-install.workspace = true
 derisk-report.workspace = true
 qrcode = { version = "0.15", default-features = false }
 tracing.workspace = true
+
+[lints]
+workspace = true

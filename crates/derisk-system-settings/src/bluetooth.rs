@@ -7,7 +7,7 @@
 //! worker thread with `--timeout`, because bluetoothctl waits for
 //! bluetoothd forever when the daemon is not running.
 //!
-//! Pairing registers bluetoothctl's agent as NoInputNoOutput: there is no
+//! Pairing registers bluetoothctl's agent as `NoInputNoOutput`: there is no
 //! terminal for it to show a passkey on or read one from, so headphones,
 //! speakers, mice and controllers, which pair with "just works", pair
 //! here, and a keyboard that asks for a typed passkey does not yet.
@@ -32,6 +32,7 @@ pub struct Adapter {
 }
 
 /// Reads `bluetoothctl show`: `None` without an adapter.
+#[must_use]
 pub fn parse_show(output: &str) -> Option<Adapter> {
     if !output.lines().any(|l| l.starts_with("Controller ")) {
         return None;
@@ -67,6 +68,7 @@ impl Device {
     /// Whether the device never said its name, so BlueZ named it after its
     /// address. A scan finds many of these, and a list of them helps nobody
     /// pick one.
+    #[must_use]
     pub fn unnamed(&self) -> bool {
         self.name
             .replace('-', ":")
@@ -85,6 +87,7 @@ pub fn parse_devices(output: &str) -> impl Iterator<Item = (String, String)> + '
 }
 
 /// Every device from the three `devices` listings, paired ones first.
+#[must_use]
 pub fn merge(all: &str, paired: &str, connected: &str) -> Vec<Device> {
     let paired: Vec<String> = parse_devices(paired).map(|(a, _)| a).collect();
     let connected: Vec<String> = parse_devices(connected).map(|(a, _)| a).collect();
@@ -119,6 +122,7 @@ pub(crate) fn bluetoothctl(timeout: &str, args: &[&str]) -> Vec<String> {
 }
 
 /// Turns the adapter's radio on or off.
+#[must_use]
 pub fn power(on: bool) -> Job {
     Job {
         label: if on {
@@ -135,6 +139,7 @@ pub fn power(on: bool) -> Job {
 }
 
 /// Looks for devices nearby.
+#[must_use]
 pub fn scan() -> Job {
     Job {
         label: "Looking for devices".into(),
@@ -144,6 +149,7 @@ pub fn scan() -> Job {
 
 /// Pairs with `device`, trusts it so it may reconnect by itself, and
 /// connects to it.
+#[must_use]
 pub fn pair(device: &Device) -> Job {
     let a = device.address.as_str();
     Job {
@@ -157,6 +163,7 @@ pub fn pair(device: &Device) -> Job {
 }
 
 /// Connects to a paired device.
+#[must_use]
 pub fn connect(device: &Device) -> Job {
     Job {
         label: format!("Connecting to {}", device.name),
@@ -165,6 +172,7 @@ pub fn connect(device: &Device) -> Job {
 }
 
 /// Disconnects a device.
+#[must_use]
 pub fn disconnect(device: &Device) -> Job {
     Job {
         label: format!("Disconnecting {}", device.name),
@@ -173,6 +181,7 @@ pub fn disconnect(device: &Device) -> Job {
 }
 
 /// Unpairs a device, which BlueZ then forgets.
+#[must_use]
 pub fn forget(device: &Device) -> Job {
     Job {
         label: format!("Forgetting {}", device.name),

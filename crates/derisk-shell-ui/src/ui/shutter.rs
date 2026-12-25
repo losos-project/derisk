@@ -37,6 +37,7 @@ impl ShellUi {
     }
 
     /// Whether the screen has shut since [`ShellUi::shut_down`].
+    #[must_use]
     pub fn has_shut(&self) -> bool {
         self.shut
     }

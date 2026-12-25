@@ -18,6 +18,7 @@ const BROWSER_TYPES: [&str; 4] = [
 
 /// `mimeapps.list` with `id` as the default for links and web pages.
 /// Everything else in the file stays as it was.
+#[must_use]
 pub fn with_default_browser(text: &str, id: &str) -> String {
     let mut out = String::new();
     let mut in_defaults = false;

@@ -153,6 +153,7 @@ impl Apps {
     }
 
     /// The name and icon to show for windows of `app_id`.
+    #[must_use]
     pub fn look<'a>(&'a self, app_id: &'a str) -> AppLook<'a> {
         let key = app_id.to_lowercase();
         // The palette launches apps by desktop file ID, `.desktop` and all.

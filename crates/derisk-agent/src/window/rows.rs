@@ -192,7 +192,7 @@ impl Agent {
         let result = self
             .store
             .update_routines(|routines| routines.push(routine));
-        self.report(result.map(|_| ()));
+        self.report(result);
         self.reload();
         self.open_routine(&id, cx);
     }

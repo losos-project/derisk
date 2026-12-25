@@ -3,7 +3,7 @@
 //! concerns them and hands back the rest.
 //!
 //! - [`action`]: everything the shell can do, as one enum, and its effects.
-//! - [`systemd`]: apps as transient units, sd_notify, socket activation,
+//! - [`systemd`]: apps as transient units, `sd_notify`, socket activation,
 //!   journald, logind session actions and focus-aware resource weights.
 //! - [`keys`]: keyboard shortcuts, [`menu`] and [`tray`]: the global menu and
 //!   the tray, and [`assistant`]: requests in words, each made into actions.

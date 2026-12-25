@@ -51,7 +51,9 @@ impl Picker {
 /// Shows the picker until the person picks or cancels.
 pub fn pick(pick: Pick) -> Option<Answer> {
     let pixels = image::open(&pick.image).ok().map(|i| i.to_rgba8());
-    let size = pixels.as_ref().map_or((0, 0), |p| p.dimensions());
+    let size = pixels
+        .as_ref()
+        .map_or((0, 0), image::ImageBuffer::dimensions);
     if size.0 == 0 || size.1 == 0 {
         tracing::error!("cannot read the screenshot {}", pick.image.display());
         return None;

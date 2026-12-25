@@ -14,3 +14,6 @@ derisk-install.workspace = true
 derisk-sys.workspace = true
 mcsapi-ui.workspace = true
 serde_json.workspace = true
+
+[lints]
+workspace = true

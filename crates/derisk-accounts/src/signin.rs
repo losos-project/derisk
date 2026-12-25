@@ -29,6 +29,7 @@ pub(crate) use job::{Running, spawn};
 pub(crate) use state::wipe;
 
 /// Changes `user`'s password from `current` to `new`.
+#[must_use]
 pub fn change_password(user: &str, current: &str, new: &str) -> Job {
     Job {
         label: "Changing the password",
@@ -44,6 +45,7 @@ pub fn change_password(user: &str, current: &str, new: &str) -> Job {
 /// Makes the security key plugged in now the one that unlocks `user`'s
 /// account, with `pin` when it has one. homectl replaces any key set up
 /// before: it enrolls the list it is given.
+#[must_use]
 pub fn set_up_key(user: &str, password: &str, pin: &str) -> Job {
     let mut env = vec![("PASSWORD".into(), password.into())];
     if !pin.is_empty() {
@@ -66,6 +68,7 @@ pub fn set_up_key(user: &str, password: &str, pin: &str) -> Job {
 }
 
 /// Removes every security key from `user`'s account.
+#[must_use]
 pub fn remove_keys(user: &str, password: &str) -> Job {
     Job {
         label: "Removing security keys",

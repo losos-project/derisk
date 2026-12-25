@@ -124,6 +124,7 @@ pub struct Exit {
 
 impl Exit {
     /// Whether it exited with code 0.
+    #[must_use]
     pub fn success(&self) -> bool {
         self.code == Some(0)
     }

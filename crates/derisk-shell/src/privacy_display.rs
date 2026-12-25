@@ -62,6 +62,7 @@ fn app(id: &str) -> &str {
 
 /// What `prefs` protects in `now`, if anything: the screen wins over the
 /// pop-ups, since it covers them too.
+#[must_use]
 pub fn protected(prefs: &Prefs, now: &Situation<'_>) -> Option<Area> {
     if !prefs.enabled {
         return None;

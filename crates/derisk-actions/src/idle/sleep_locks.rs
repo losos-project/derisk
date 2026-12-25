@@ -29,6 +29,7 @@ impl SleepLocks {
 
     /// Whether `busctl`'s answer, a line such as `s "shutdown:sleep"` for
     /// each property, has sleep in it.
+    #[must_use]
     pub fn sleep_in(output: &str) -> bool {
         output
             .lines()
@@ -40,6 +41,7 @@ impl SleepLocks {
     /// Whether anything holds a lock against sleeping now. No when logind
     /// does not say, so that a machine nobody uses does suspend. A logind
     /// without weak locks answers for the strong ones alone.
+    #[must_use]
     pub fn held() -> bool {
         systemd::run(&Self::argv())
             .is_ok_and(|output| Self::sleep_in(&String::from_utf8_lossy(&output.stdout)))

@@ -18,19 +18,19 @@ fn a_tween_eases_from_where_it_was() {
     let id = Id::new("t");
     let mut v = 0.0;
     frame(&canvas, 0.0, |c| {
-        v = tween(c, id, 10.0, 100.0, ease::SMOOTH)
+        v = tween(c, id, 10.0, 100.0, ease::SMOOTH);
     });
     assert_eq!(v, 10.0);
     frame(&canvas, 1.0, |c| {
-        v = tween(c, id, 20.0, 100.0, ease::SMOOTH)
+        v = tween(c, id, 20.0, 100.0, ease::SMOOTH);
     });
     assert_eq!(v, 10.0);
     frame(&canvas, 1.05, |c| {
-        v = tween(c, id, 20.0, 100.0, ease::SMOOTH)
+        v = tween(c, id, 20.0, 100.0, ease::SMOOTH);
     });
     assert!((v - 15.0).abs() < 0.1);
     frame(&canvas, 1.2, |c| {
-        v = tween(c, id, 20.0, 100.0, ease::SMOOTH)
+        v = tween(c, id, 20.0, 100.0, ease::SMOOTH);
     });
     assert_eq!(v, 20.0);
 }
@@ -47,7 +47,7 @@ fn motion_off_jumps_to_the_end() {
     frame(&canvas, 0.01, |c| v = tween(c, id, 5.0, 100.0, ease::OUT));
     assert_eq!(v, 5.0);
     frame(&canvas, 0.02, |c| {
-        v = appear(c, Id::new("a"), 0.0, 100.0, ease::OUT)
+        v = appear(c, Id::new("a"), 0.0, 100.0, ease::OUT);
     });
     assert_eq!(v, 1.0);
 }
@@ -65,7 +65,7 @@ fn a_quicker_desktop_finishes_sooner() {
     assert_eq!(v, 0.0);
     // A quarter of the film's 100 ms.
     frame(&canvas, 1.026, |c| {
-        v = tween(c, id, 1.0, 100.0, ease::SMOOTH)
+        v = tween(c, id, 1.0, 100.0, ease::SMOOTH);
     });
     assert_eq!(v, 1.0);
 }
@@ -76,15 +76,15 @@ fn a_moved_thing_glides_and_a_new_one_does_not() {
     let id = Id::new("g");
     let mut off = Vec2::ZERO;
     frame(&canvas, 0.0, |c| {
-        off = glide(c, id, Pos2::new(0.0, 0.0), 100.0, ease::OUT)
+        off = glide(c, id, Pos2::new(0.0, 0.0), 100.0, ease::OUT);
     });
     assert_eq!(off, Vec2::ZERO);
     frame(&canvas, 0.01, |c| {
-        off = glide(c, id, Pos2::new(0.0, 50.0), 100.0, ease::OUT)
+        off = glide(c, id, Pos2::new(0.0, 50.0), 100.0, ease::OUT);
     });
     assert_eq!(off, Vec2::new(0.0, -50.0));
     frame(&canvas, 0.2, |c| {
-        off = glide(c, id, Pos2::new(0.0, 50.0), 100.0, ease::OUT)
+        off = glide(c, id, Pos2::new(0.0, 50.0), 100.0, ease::OUT);
     });
     assert_eq!(off, Vec2::ZERO);
 }

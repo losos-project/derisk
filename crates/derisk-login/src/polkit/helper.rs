@@ -24,6 +24,7 @@ impl HelperLine {
     /// Parses one line the helper wrote, the newline already removed. The
     /// helper escapes each message as `g_strescape` does; anything it never
     /// writes is `None`.
+    #[must_use]
     pub fn parse(line: &str) -> Option<Self> {
         let line = compress(line);
         let message = |prefix: &str| line.strip_prefix(prefix).map(str::to_owned);
@@ -48,6 +49,7 @@ impl HelperLine {
 /// Undoes `g_strescape`: `\n`, `\t` and the other C escapes, octal bytes,
 /// and a backslash before anything else as that character, as
 /// `g_strcompress` reads them. Octal bytes are UTF-8 put back together.
+#[must_use]
 pub fn compress(text: &str) -> String {
     let mut out = Vec::with_capacity(text.len());
     let mut bytes = text.bytes().peekable();

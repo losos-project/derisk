@@ -9,7 +9,7 @@ pub(super) enum W {
     D,
 }
 
-use W::*;
+use W::{D, H, L, N};
 
 /// Up, right, down, left, for U+2500 to U+257F; `None` for the diagonals.
 /// Dashed lines are drawn solid.

@@ -4,6 +4,7 @@ use super::{AppSetup, PWA_MANIFEST};
 
 impl AppSetup {
     /// The web app manifest for the PWA build, when there is one.
+    #[must_use]
     pub fn pwa_manifest(&self) -> Option<serde_json::Value> {
         let metadata = &self.metadata;
         if !self.wasm || !metadata.pwa {

@@ -112,12 +112,14 @@ impl Shell {
     /// Whether a window comes from an untrusted machine
     /// ([`derisk_machines::Label::is_untrusted`]), which limits what it may
     /// do to the rest of the desktop.
+    #[must_use]
     pub fn is_untrusted(&self, window: WindowId) -> bool {
         self.window_machine(window)
             .is_some_and(|machine| machine.label.is_untrusted())
     }
 
     /// The names of the virtual machines that have a window open now.
+    #[must_use]
     pub fn machines_with_windows(&self) -> std::collections::HashSet<String> {
         self.windows
             .values()
@@ -127,6 +129,7 @@ impl Shell {
     }
 
     /// The virtual machine a window came from, if it came from one.
+    #[must_use]
     pub fn window_machine(&self, window: WindowId) -> Option<&WindowMachine> {
         self.windows.get(&window)?.machine.as_ref()
     }

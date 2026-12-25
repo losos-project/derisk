@@ -73,6 +73,7 @@ fn text<'a>(value: &'a Value, key: &str) -> &'a str {
 /// The row opening a typed address. One with a scheme, or `localhost`, is
 /// plainly an address and goes first; a bare `name.tld` could as well be a
 /// file being searched for, so it goes after what the catalog matched.
+#[must_use]
 pub fn query(view: &View, text: &str) -> Option<Entry> {
     let url = address(text)?;
     let plain = text.contains("://") || text.to_ascii_lowercase().starts_with("localhost");

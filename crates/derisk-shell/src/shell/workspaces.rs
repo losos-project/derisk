@@ -10,17 +10,20 @@ pub const MAX_WORKSPACES: u64 = 9;
 
 impl Shell {
     /// The underlying mcsapi policy (workspaces, focus, layout).
+    #[must_use]
     pub fn desktop(&self) -> &Desktop {
         &self.desktop
     }
 
     /// Open workspaces in display order. Workspace number `n` (as used by
     /// actions, keys and IPC) is the `n`th entry.
+    #[must_use]
     pub fn workspaces(&self) -> &[WorkspaceId] {
         &self.open
     }
 
     /// The 1-based number of an open workspace.
+    #[must_use]
     pub fn workspace_number(&self, workspace: WorkspaceId) -> Option<u64> {
         self.open
             .iter()
@@ -29,12 +32,14 @@ impl Shell {
     }
 
     /// The active workspace's number.
+    #[must_use]
     pub fn active_workspace(&self) -> u64 {
         self.workspace_number(self.desktop.active().id())
             .expect("the active workspace is open")
     }
 
     /// Whether another workspace can be opened.
+    #[must_use]
     pub fn can_add_workspace(&self) -> bool {
         (self.open.len() as u64) < MAX_WORKSPACES
     }
@@ -52,7 +57,7 @@ impl Shell {
         let id = self
             .desktop
             .workspaces()
-            .map(|w| w.id())
+            .map(mcsapi::Workspace::id)
             .find(|id| !self.open.contains(id))
             .expect("fewer than MAX_WORKSPACES are open");
         // A reused workspace starts fresh, with the profile's layout.
@@ -143,14 +148,16 @@ impl Shell {
     }
 
     /// The workspace containing a window.
+    #[must_use]
     pub fn workspace_of(&self, window: WindowId) -> Option<WorkspaceId> {
         self.desktop
             .workspaces()
             .find(|ws| ws.windows().any(|w| w == window))
-            .map(|ws| ws.id())
+            .map(mcsapi::Workspace::id)
     }
 
     /// Windows on a workspace, in tiling order.
+    #[must_use]
     pub fn windows_on(&self, workspace: WorkspaceId) -> Vec<WindowId> {
         self.desktop
             .workspaces()
@@ -160,6 +167,7 @@ impl Shell {
     }
 
     /// Whether a window on `workspace` asks for attention.
+    #[must_use]
     pub fn workspace_wants_attention(&self, workspace: WorkspaceId) -> bool {
         self.desktop
             .workspaces()

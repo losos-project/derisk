@@ -47,3 +47,6 @@ service = [
     "dep:thiserror",
     "dep:tracing-subscriber",
 ]
+
+[lints]
+workspace = true

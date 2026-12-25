@@ -22,3 +22,6 @@ gpui_platform.workspace = true
 mcsapi-components-gpui = { workspace = true, features = ["gpui"] }
 mcsapi-theme.workspace = true
 tracing.workspace = true
+
+[lints]
+workspace = true

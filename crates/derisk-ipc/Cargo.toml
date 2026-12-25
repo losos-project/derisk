@@ -29,3 +29,6 @@ ureq = { version = "3", features = ["json"] }
 
 [dev-dependencies]
 derisk-index.workspace = true
+
+[lints]
+workspace = true

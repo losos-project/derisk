@@ -41,6 +41,7 @@ impl Document {
     }
 
     /// The file this document is saved to, if any.
+    #[must_use]
     pub fn path(&self) -> Option<&Path> {
         self.path.as_deref()
     }
@@ -54,6 +55,7 @@ impl Document {
     }
 
     /// Whether the text differs from what was last opened or saved.
+    #[must_use]
     pub fn is_dirty(&self) -> bool {
         self.text != self.saved
     }
@@ -90,6 +92,7 @@ impl Document {
 
     /// Byte offsets of every case-insensitive match of `needle` (exact-case
     /// when the text has characters whose lowercase form changes length).
+    #[must_use]
     pub fn find(&self, needle: &str) -> Vec<usize> {
         if needle.is_empty() {
             return Vec::new();
@@ -124,6 +127,7 @@ impl Document {
     }
 
     /// 1-based line and column of a character index into the text.
+    #[must_use]
     pub fn line_column(&self, char_index: usize) -> (usize, usize) {
         let before: String = self.text.chars().take(char_index).collect();
         let line = before.matches('\n').count() + 1;

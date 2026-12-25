@@ -10,3 +10,6 @@ repository.workspace = true
 [dependencies]
 derisk-sys.workspace = true
 mcsapi-ui.workspace = true
+
+[lints]
+workspace = true

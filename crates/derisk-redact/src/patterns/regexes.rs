@@ -76,7 +76,7 @@ pub(super) static PHONE: LazyLock<Regex> =
 pub(super) static IPV4: LazyLock<Regex> =
     LazyLock::new(|| regex(r"(?:^|[^\d.])((?:\d{1,3}\.){3}\d{1,3})(?:$|[^\d.])"));
 
-/// A global unicast IPv6 address (2000::/3) with at least three colons, so
+/// A global unicast IPv6 address (`2000::/3`) with at least three colons, so
 /// a time such as 12:30:45 never matches.
 pub(super) static IPV6: LazyLock<Regex> =
     LazyLock::new(|| regex(r"(?i)\b[23][0-9a-f]{3}(?::[0-9a-f]{0,4}){3,7}\b"));

@@ -50,7 +50,7 @@ impl Agent {
             .flex_col()
             .gap(px(6.0))
             .child(permission(cx, "GPU", metadata.flatpak_gpu, |m, on| {
-                m.flatpak_gpu = on
+                m.flatpak_gpu = on;
             }))
             .child(permission(
                 cx,

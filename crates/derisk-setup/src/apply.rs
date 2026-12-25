@@ -56,9 +56,10 @@ pub fn execute(task: &Task) -> std::result::Result<(), String> {
     if status.success() {
         return Ok(());
     }
-    Err(setup::task_failure(&said)
-        .map(str::to_owned)
-        .unwrap_or_else(|| format!("{} failed ({status})", task.argv[0])))
+    Err(setup::task_failure(&said).map_or_else(
+        || format!("{} failed ({status})", task.argv[0]),
+        str::to_owned,
+    ))
 }
 
 /// Answers "cancel" to every password question process `pid` is waiting
@@ -86,6 +87,7 @@ fn cancel_questions(pid: u32) {
 }
 
 /// Whether a regular user exists, by userdb (which includes homed's).
+#[must_use]
 pub fn configured() -> bool {
     Process::new("userdbctl")
         .args([
@@ -96,6 +98,5 @@ pub fn configured() -> bool {
         ])
         .stderr(Stdio::null())
         .output()
-        .map(|o| setup::has_regular_users(&String::from_utf8_lossy(&o.stdout)))
-        .unwrap_or(false)
+        .is_ok_and(|o| setup::has_regular_users(&String::from_utf8_lossy(&o.stdout)))
 }

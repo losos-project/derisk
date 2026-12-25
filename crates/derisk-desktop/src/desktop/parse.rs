@@ -9,6 +9,7 @@ impl DesktopEntry {
     /// Parses a `.desktop` file. Returns `None` for anything that is not a
     /// visible-in-derisk application: other types, `Hidden=true`, an
     /// `OnlyShowIn` without derisk or a `NotShowIn` with it, or no `Exec`.
+    #[must_use]
     pub fn parse(id: &str, text: &str) -> Option<Self> {
         let mut entry = Self {
             id: id.to_owned(),

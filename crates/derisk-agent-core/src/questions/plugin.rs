@@ -19,6 +19,7 @@ impl PluginTemplate {
     pub const ALL: [Self; 2] = [Self::Palette, Self::Widget];
 
     /// What the plugin adds to the desktop, for the prompt.
+    #[must_use]
     pub fn name(self) -> &'static str {
         match self {
             Self::Palette => "derisk command palette plugin",
@@ -27,6 +28,7 @@ impl PluginTemplate {
     }
 
     /// The folder its crate goes in, under the project's.
+    #[must_use]
     pub fn folder(self) -> &'static str {
         match self {
             Self::Palette => "palette-plugin",
@@ -36,6 +38,7 @@ impl PluginTemplate {
 
     /// The folder derisk loads this kind of plugin from, under
     /// `$XDG_DATA_HOME`.
+    #[must_use]
     pub fn install_dir(self) -> &'static str {
         match self {
             Self::Palette => "derisk/palette-plugins",
@@ -86,6 +89,7 @@ impl PluginTemplate {
 impl AppSetup {
     /// The starter files for `plugin`, with the answers filled in, by path
     /// under the project's folder.
+    #[must_use]
     pub fn plugin_files(&self, plugin: PluginTemplate) -> Vec<(PathBuf, String)> {
         let metadata = &self.metadata;
         let name = metadata.name.trim();

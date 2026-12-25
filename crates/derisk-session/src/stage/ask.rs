@@ -101,8 +101,8 @@ impl Session {
     /// arranged. Its number is in a corner clear of the windows.
     fn stage_workspace(&mut self, n: u64, at: Geometry) -> Part {
         let size = (at.size.w as f32, at.size.h as f32);
-        let (ground, marks) = match self.shell.workspaces().get(n as usize - 1).copied() {
-            Some(workspace) => {
+        let (ground, marks) =
+            if let Some(workspace) = self.shell.workspaces().get(n as usize - 1).copied() {
                 let area = self.shell.work_area();
                 let screen = fit(area, inset(at, 8));
                 let mut marks = Vec::new();
@@ -123,8 +123,7 @@ impl Session {
                 }
                 marks.push(Mark::Number(n.to_string()));
                 (Ground::Surface, marks)
-            }
-            None => {
+            } else {
                 let hot = self.stage_hot(n);
                 let plus = Mark::Icon {
                     at: (size.0 / 2.0, size.1 / 2.0),
@@ -134,8 +133,7 @@ impl Session {
                 };
                 let grounds = [Ground::Background, Ground::Surface];
                 (grounds[usize::from(hot)], vec![plus])
-            }
-        };
+            };
         Part {
             id: Name::Workspace(n).id(),
             size,

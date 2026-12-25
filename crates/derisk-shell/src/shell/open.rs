@@ -24,6 +24,7 @@ const LAUNCHER_EXTENSIONS: &[&str] = &[
 
 /// The link that opens the Agent (`derisk-agent`) on a new chat with `text`
 /// typed in for the person to send.
+#[must_use]
 pub fn agent_url(text: &str) -> String {
     let mut url = String::from("derisk-agent:ask?prompt=");
     for byte in text.trim().bytes() {

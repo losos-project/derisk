@@ -71,7 +71,7 @@ impl Arrival {
 
     fn since_leaving(&self) -> f32 {
         self.left.map_or(0.0, |at| {
-            at.elapsed().min(Duration::from_secs(60)).as_secs_f32() * 1000.0
+            at.elapsed().min(Duration::from_mins(1)).as_secs_f32() * 1000.0
         })
     }
 
@@ -142,7 +142,13 @@ impl Arrival {
         } else if iris.is_finite() && iris < corner + 2.0 {
             // Everything outside the iris: a ring out past the corners.
             let outer = corner + 2.0;
-            brush.ring(centre, (iris + outer) / 2.0, outer - iris, 1.0, ground);
+            brush.ring(
+                centre,
+                f32::midpoint(iris, outer),
+                outer - iris,
+                1.0,
+                ground,
+            );
         }
         if frame.cover > 0.0 {
             brush.cover(bounds, ground.opacity(frame.cover));

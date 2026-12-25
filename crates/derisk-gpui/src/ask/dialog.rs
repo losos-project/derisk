@@ -62,6 +62,7 @@ impl Render for Consent {
 
 /// Shows the dialog until the person answers or closes it: `true` only
 /// when they grant.
+#[must_use]
 pub fn ask(question: Question) -> bool {
     let granted = Rc::new(Cell::new(false));
     let answer = granted.clone();

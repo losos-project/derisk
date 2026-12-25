@@ -43,6 +43,7 @@ pub struct Look {
 
 impl Look {
     /// The look of a theme.
+    #[must_use]
     pub fn from_theme(theme: &Theme) -> Self {
         let p = &theme.palette;
         Self {

@@ -12,6 +12,7 @@
 use derisk_install::{network::Network, wifi::Status};
 
 /// The line at the top of the page.
+#[must_use]
 pub fn headline(status: &Status) -> String {
     if let Some(name) = &status.joining {
         format!("Joining {name}…")
@@ -26,6 +27,7 @@ pub fn headline(status: &Status) -> String {
 }
 
 /// What a network's row says under its name.
+#[must_use]
 pub fn detail(network: &Network, status: &Status) -> String {
     let mut parts = vec![signal(network.signal), network.security.label()];
     if status.connected.as_deref() == Some(network.name().as_str()) {

@@ -14,6 +14,7 @@ use derisk_actions::{
 /// [`Catalog`](super::Catalog) adds only for a plugin that reads them, and without what the
 /// file index found for the typed text, which the caller adds once it has
 /// answered.
+#[must_use]
 pub fn view(shell: &Shell, apps: &[App]) -> View {
     let focused = shell.focused();
     let mut windows = Vec::new();

@@ -34,6 +34,7 @@ pub struct Identity {
 /// Picks who is asked first: the person at the desktop when polkit accepts
 /// them (an action that only needs them to prove it is them, or an
 /// administrator acting as themselves), else the first administrator.
+#[must_use]
 pub fn pick(identities: &[Identity], user: &str) -> usize {
     identities
         .iter()
@@ -62,6 +63,7 @@ pub struct AuthDialog {
 
 impl AuthDialog {
     /// A dialog for `message`, asking `identities[chosen]`.
+    #[must_use]
     pub fn new(message: &str, action: &str, identities: Vec<Identity>, chosen: usize) -> Self {
         Self {
             message: message.to_owned(),
@@ -73,6 +75,7 @@ impl AuthDialog {
     }
 
     /// Whom the field authenticates.
+    #[must_use]
     pub fn who(&self) -> Option<&Identity> {
         self.identities.get(self.chosen)
     }
@@ -140,16 +143,19 @@ impl AuthDialog {
     }
 
     /// What PAM asks for now, if it asks for anything.
+    #[must_use]
     pub fn ask(&self) -> Option<Ask> {
         self.prompt.as_ref().map(|(text, _)| Ask::of(text))
     }
 
     /// Whether the field takes typing: PAM asked and nothing is on its way.
+    #[must_use]
     pub fn editable(&self) -> bool {
         self.prompt.is_some() && !self.waiting
     }
 
     /// Whether what is typed is hidden.
+    #[must_use]
     pub fn secret(&self) -> bool {
         self.prompt.as_ref().is_none_or(|(_, echo)| !echo)
     }
@@ -166,6 +172,7 @@ impl AuthDialog {
     }
 
     /// The field's placeholder.
+    #[must_use]
     pub fn hint(&self) -> &str {
         match (&self.prompt, self.ask()) {
             (Some(_), Some(Ask::Code)) => "Verification code",
@@ -178,6 +185,7 @@ impl AuthDialog {
     }
 
     /// The line under the field: PAM's last message, else what to do.
+    #[must_use]
     pub fn status(&self) -> (&str, bool) {
         if let Some(notice) = &self.notice {
             return (&notice.text, notice.error);

@@ -13,3 +13,6 @@ derisk-sys.workspace = true
 image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp"] }
 mcsapi-canvas.workspace = true
 mcsapi-theme.workspace = true
+
+[lints]
+workspace = true

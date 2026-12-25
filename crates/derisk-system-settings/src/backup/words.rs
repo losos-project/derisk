@@ -6,6 +6,7 @@ use serde_json::Value;
 use super::Run;
 
 /// How long ago `then` was, from `now`, in words.
+#[must_use]
 pub fn ago(now: u64, then: u64) -> String {
     let secs = now.saturating_sub(then);
     let (n, unit) = match secs {
@@ -18,6 +19,7 @@ pub fn ago(now: u64, then: u64) -> String {
 }
 
 /// `bytes` in the largest unit that keeps a number above one.
+#[must_use]
 pub fn size(bytes: u64) -> String {
     const UNITS: [&str; 5] = ["bytes", "KB", "MB", "GB", "TB"];
     let mut value = bytes as f64;
@@ -34,6 +36,7 @@ pub fn size(bytes: u64) -> String {
 }
 
 /// What the last run did, in one line.
+#[must_use]
 pub fn summary(run: &Run) -> String {
     let mut parts = Vec::new();
     if run.uploaded > 0 {
@@ -127,6 +130,7 @@ pub const EVERY: [u64; 5] = [1, 6, 12, 24, 168];
 
 /// How often, in words, for a number of hours between backups.
 /// How `hours` between backups reads.
+#[must_use]
 pub fn every_label(hours: u64) -> String {
     match hours {
         1 => "every hour".to_owned(),

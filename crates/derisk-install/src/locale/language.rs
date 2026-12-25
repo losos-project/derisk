@@ -54,6 +54,7 @@ const NAMES: &[(&str, &str)] = &[
 ];
 
 /// The native name of `locale`, if derisk knows it.
+#[must_use]
 pub fn language_name(locale: &str) -> Option<&'static str> {
     let base = locale.split(['.', '@']).next().unwrap_or(locale);
     NAMES.iter().find(|(l, _)| *l == base).map(|(_, n)| *n)
@@ -97,6 +98,7 @@ pub fn languages(list_locales: &str) -> Vec<Language> {
 
 /// The plain letter under a Latin letter with a diacritic, for the letters
 /// European names use; anything else unchanged.
+#[must_use]
 pub fn fold_accent(c: char) -> char {
     const FROM: &str = "àáâãäåāăąçćčďđèéêëēėęěìíîïīįłľĺñńňòóôõöøōőŕřśšşťţùúûüūůűųýÿźżž";
     const TO: &str = "aaaaaaaaacccddeeeeeeeeiiiiiilllnnnoooooooorrsssttuuuuuuuuyyzzz";
@@ -116,6 +118,7 @@ fn sort_key(name: &str) -> String {
 }
 
 /// The installed languages, from `locale -a` or `localectl list-locales`.
+#[must_use]
 pub fn installed_languages() -> Vec<Language> {
     // glibc's own list first: it reads the archive `LOCALE_ARCHIVE` names,
     // which is where NixOS keeps it. localectl only looks under
@@ -129,6 +132,7 @@ pub fn installed_languages() -> Vec<Language> {
 }
 
 /// The command that saves `locale` as the system's language.
+#[must_use]
 pub fn set_locale_argv(locale: &str) -> Vec<String> {
     vec![
         "localectl".into(),

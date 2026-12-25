@@ -23,6 +23,7 @@ pub use screenshot::{base64, png, save_picture, save_screenshot, screenshot_dir}
 pub use tree::{find_json, tree_json};
 
 /// The accessibility action `action` stands for.
+#[must_use]
 pub fn element_action(action: ElementAction) -> Action {
     match action {
         ElementAction::Click => Action::Click,
@@ -56,6 +57,7 @@ fn action_name(action: Action) -> Option<&'static str> {
 
 /// The protocol name of an action on a registered node, for the event
 /// sent to the program that registered it.
+#[must_use]
 pub fn action_event(window: WindowId, node: NodeId, action: Action, value: Option<&str>) -> Value {
     json!({
         "event": "action",

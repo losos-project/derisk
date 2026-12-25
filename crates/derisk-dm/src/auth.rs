@@ -5,13 +5,13 @@
 //! greeter speaks to `derisk display-manager`: `create_session` starts PAM,
 //! every PAM message comes back as an `auth_message`, and `success` means
 //! the screen may unlock. A process rather than a thread because a PAM
-//! module cannot be interrupted: pam_fprintd waits for a finger, and once the
+//! module cannot be interrupted: `pam_fprintd` waits for a finger, and once the
 //! person types their password instead, the lock screen ends the reader's
 //! conversation by killing its process, the way GDM ends its worker.
 //!
 //! It answers only for the user it runs as. Checking anyone else's password
 //! is what the display manager is for; here the unprivileged stack could not
-//! do it anyway (unix_chkpwd refuses), and saying so plainly is better than
+//! do it anyway (`unix_chkpwd` refuses), and saying so plainly is better than
 //! a confusing refusal.
 
 use std::io::{self, Read, Write};
