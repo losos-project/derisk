@@ -27,89 +27,12 @@
         pkgs:
         let
           craneLib = import ./nix/crane.nix { inherit crane pkgs; };
-
-          # Cargo sources plus runtime and test data.
-          src = lib.fileset.toSource {
-            root = ./.;
-            fileset = lib.fileset.unions [
-              ./Cargo.toml
-              ./Cargo.lock
-              ./crates/derisk/data
-              ./crates/derisk-portal/data
-              ./crates/derisk-apps/data
-              # The store's AppStream fixture, which its tests include_str!.
-              ./crates/derisk-store/tests/data
-              # The Agent's built-in skills, which it include_str!s.
-              ./crates/derisk-agent/skills
-              # The screenshot derisk-redact's OCR test redacts.
-              ./crates/derisk-redact/tests/data
-              (lib.fileset.fileFilter (f: f.hasExt "rs" || f.hasExt "webp" || f.name == "Cargo.toml") ./crates)
-              # The palette's and the overview's plugins, which
-              # derisk-plugin's build script compiles to WebAssembly, and the
-              # interfaces they are built against.
-              (lib.fileset.fileFilter (f: f.hasExt "rs" || f.name == "Cargo.toml") ./plugins)
-              ./crates/derisk-plugin/wit
-              # libfacedetection's C++ source, built into the privacy
-              # display's face counter.
-              ./crates/libfacedetection-sys/vendor
-            ];
-          };
+          libs = import ./nix/libs.nix { inherit pkgs; };
+          inherit (libs) runtimeLibs;
+          commonArgs = import ./nix/common-args.nix { inherit pkgs libs; };
 
           # The models derisk-redact reads screenshots with.
           ocrModels = import ./nix/ocr-models.nix { inherit pkgs; };
-
-          # Linked at build time by Smithay and GPUI.
-          buildLibs = with pkgs; [
-            libxkbcommon
-            wayland
-            libGL
-            # The lock screen authenticates through PAM.
-            linux-pam
-            # The compositor's bare-seat backend.
-            libinput
-            udev
-            libgbm
-            libdrm
-            seatd
-            fontconfig
-            freetype
-          ];
-
-          # dlopen'd at run time by winit, Smithay's EGL renderer and GPUI.
-          runtimeLibs = with pkgs; [
-            libGL
-            libxkbcommon
-            wayland
-            libx11
-            libxcursor
-            libxi
-            libxrandr
-            libxcb
-            fontconfig
-            vulkan-loader
-          ];
-
-          commonArgs = {
-            inherit src;
-            strictDeps = true;
-            pname = "derisk-workspace";
-            version = "0.1.0";
-            nativeBuildInputs = [
-              pkgs.pkg-config
-              # nixpkgs' rustc carries wasm32-unknown-unknown's std, for the
-              # palette plugins, but links it with lld from PATH rather than
-              # a bundled rust-lld.
-              pkgs.lld
-              # libfacedetection-sys generates its bindings with bindgen,
-              # which needs libclang and the C++ headers' paths.
-              pkgs.rustPlatform.bindgenHook
-            ];
-            buildInputs = buildLibs;
-            LD_LIBRARY_PATH = lib.makeLibraryPath runtimeLibs;
-            # The checks build with the dev profile (below); without debug
-            # info its test binaries are a fraction of the disk and memory.
-            CARGO_PROFILE_DEV_DEBUG = "0";
-          };
 
           # The CI matrix (default and host).
           variants = {
@@ -127,45 +50,19 @@
                 cargoExtraArgs = "--locked --workspace ${features}";
               }
             );
-          # Clippy and the tests build with the dev profile, as the check job
-          # does. Release is fat LTO with one codegen unit, and linking every
-          # test binary that way, each carrying wasmtime for the palette's
-          # plugins, beside the two packages' own links had the CI runner
-          # shut down mid-build.
-          deps = lib.mapAttrs (_: depsFor "dev") variants;
           releaseDeps = depsFor "release" variants.host;
 
-          variantChecks = lib.concatMapAttrs (
-            name: features:
-            let
-              args = commonArgs // {
-                pname = "derisk-workspace";
-                CARGO_PROFILE = "dev";
-                cargoArtifacts = deps.${name};
-                cargoExtraArgs = "--locked --workspace ${features}";
-              };
-            in
-            {
-              "clippy-${name}" = craneLib.cargoClippy (
-                args
-                // {
-                  cargoClippyExtraArgs = "--all-targets -- -D warnings";
-                }
-              );
-              # With the OCR models, so derisk-redact's test reads a real
-              # screenshot instead of skipping, and Mesa's software Vulkan
-              # and a font, so derisk-skydive's test can draw its overlay.
-              "test-${name}" = craneLib.cargoTest (
-                args
-                // {
-                  DERISK_OCR_MODELS = ocrModels;
-                  FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
-                  LD_LIBRARY_PATH = lib.makeLibraryPath (runtimeLibs ++ [ pkgs.vulkan-loader ]);
-                  VK_DRIVER_FILES = "${pkgs.mesa}/share/vulkan/icd.d/lvp_icd.${pkgs.stdenv.hostPlatform.parsed.cpu.name}.json";
-                }
-              );
-            }
-          ) variants;
+          variantChecks = import ./nix/variant-checks.nix {
+            inherit
+              pkgs
+              craneLib
+              commonArgs
+              runtimeLibs
+              ocrModels
+              variants
+              depsFor
+              ;
+          };
 
           # Binaries find the GL, Wayland and X11 libraries they dlopen. A link
           # leads to another package, whose own build has done this.
@@ -176,39 +73,16 @@
           '';
 
           packages = rec {
-            derisk = craneLib.buildPackage (
-              commonArgs
-              // {
-                pname = "derisk";
-                cargoArtifacts = releaseDeps;
-                # derisk-faces: the privacy display's face counter, which the
-                # session runs from PATH beside derisk.
-                cargoExtraArgs = "--locked -p derisk -p derisk-portal -p derisk-faces --features derisk/host";
-                doCheck = false;
-                postInstall = ''
-                  # derisk looks for it beside its own executable.
-                  ln -s ${derisk-gpui}/bin/derisk-gpui $out/bin/derisk-gpui
-                  install -Dm644 -t $out/share/systemd/user crates/derisk/data/systemd/user/* crates/derisk-portal/data/systemd/user/*
-                  # The OCR models redacted screenshots are read with, where
-                  # derisk looks: share/derisk/ocr beside its bin.
-                  install -Dm644 -t $out/share/derisk/ocr ${ocrModels}/*
-                  # Run this build's derisk, not whichever one is on the manager's PATH.
-                  substituteInPlace $out/share/systemd/user/derisk-agent.service \
-                    --replace-fail "ExecStart=derisk " "ExecStart=$out/bin/derisk "
-                  # The portal backend: xdg-desktop-portal finds derisk.portal and the
-                  # portals.conf under share/, and D-Bus needs an absolute Exec=.
-                  install -Dm644 -t $out/share/xdg-desktop-portal/portals crates/derisk-portal/data/portal/derisk.portal
-                  install -Dm644 -t $out/share/xdg-desktop-portal crates/derisk-portal/data/portal/derisk-portals.conf
-                  install -Dm644 -t $out/share/dbus-1/services crates/derisk-portal/data/dbus-1/services/*
-                  substituteInPlace $out/share/dbus-1/services/org.freedesktop.impl.portal.desktop.derisk.service \
-                    --replace-fail "Exec=xdg-desktop-portal-derisk" "Exec=$out/bin/xdg-desktop-portal-derisk"
-                  substituteInPlace $out/share/systemd/user/xdg-desktop-portal-derisk.service \
-                    --replace-fail "ExecStart=xdg-desktop-portal-derisk" "ExecStart=$out/bin/xdg-desktop-portal-derisk"
-                '';
-                postFixup = withRuntimeRpath;
-                meta.mainProgram = "derisk";
-              }
-            );
+            derisk = import ./nix/derisk.nix {
+              inherit
+                craneLib
+                commonArgs
+                releaseDeps
+                derisk-gpui
+                ocrModels
+                ;
+              postFixup = withRuntimeRpath;
+            };
             derisk-gpui = import ./nix/derisk-gpui.nix {
               inherit pkgs craneLib commonArgs;
               postFixup = withRuntimeRpath;
@@ -248,27 +122,7 @@
             ];
           };
 
-          formatter = pkgs.treefmt.withConfig {
-            runtimeInputs = [
-              pkgs.nixfmt
-              pkgs.rustfmt
-            ];
-            settings = {
-              tree-root-file = "flake.nix";
-              formatter.nixfmt = {
-                command = "nixfmt";
-                includes = [ "*.nix" ];
-              };
-              formatter.rustfmt = {
-                command = "rustfmt";
-                options = [
-                  "--edition"
-                  "2024"
-                ];
-                includes = [ "*.rs" ];
-              };
-            };
-          };
+          formatter = import ./nix/formatter.nix { inherit pkgs; };
         };
 
       all = forAllSystems perSystem;

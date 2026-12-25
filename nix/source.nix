@@ -1,0 +1,27 @@
+# What the crates are built from: Cargo sources plus runtime and test data.
+{ lib }:
+lib.fileset.toSource {
+  root = ../.;
+  fileset = lib.fileset.unions [
+    ../Cargo.toml
+    ../Cargo.lock
+    ../crates/derisk/data
+    ../crates/derisk-portal/data
+    ../crates/derisk-apps/data
+    # The store's AppStream fixture, which its tests include_str!.
+    ../crates/derisk-store/tests/data
+    # The Agent's built-in skills, which it include_str!s.
+    ../crates/derisk-agent/skills
+    # The screenshot derisk-redact's OCR test redacts.
+    ../crates/derisk-redact/tests/data
+    (lib.fileset.fileFilter (f: f.hasExt "rs" || f.hasExt "webp" || f.name == "Cargo.toml") ../crates)
+    # The palette's and the overview's plugins, which
+    # derisk-plugin's build script compiles to WebAssembly, and the
+    # interfaces they are built against.
+    (lib.fileset.fileFilter (f: f.hasExt "rs" || f.name == "Cargo.toml") ../plugins)
+    ../crates/derisk-plugin/wit
+    # libfacedetection's C++ source, built into the privacy
+    # display's face counter.
+    ../crates/libfacedetection-sys/vendor
+  ];
+}

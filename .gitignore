@@ -27,3 +27,6 @@ rustc-ice-*.txt
 .direnv/
 result
 result-*
+
+# Python: scripts/showcase.py imports a module beside it
+__pycache__/
