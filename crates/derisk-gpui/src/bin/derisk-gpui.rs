@@ -37,22 +37,24 @@ fn main() -> miette::Result<()> {
     if args.peek().map(String::as_str) == Some("greeter") {
         let rest: Vec<String> = args.skip(1).collect();
         let options = derisk_login::session::Options::parse(&rest).map_err(AskUsage)?;
-        return derisk_gpui::greeter::run(options).map_err(|error| miette::miette!("{error}"));
+        return derisk_gpui_flows::greeter::run(options)
+            .map_err(|error| miette::miette!("{error}"));
     }
     if args.peek().map(String::as_str) == Some("bar") {
         // The top bar, a panel the compositor starts (`session --runtime`).
-        derisk_gpui::bar::run();
+        derisk_gpui_shell::bar::run();
         return Ok(());
     }
     if args.peek().map(String::as_str) == Some("lock") {
         let rest: Vec<String> = args.skip(1).collect();
-        let options = derisk_gpui::lock::Options::parse(&rest).map_err(AskUsage)?;
-        derisk_gpui::lock::run(options);
+        let options = derisk_gpui_flows::lock::Options::parse(&rest).map_err(AskUsage)?;
+        derisk_gpui_flows::lock::run(options);
         return Ok(());
     }
     if args.peek().map(String::as_str) == Some("installer") {
         let backend: Vec<String> = args.skip(1).skip_while(|arg| arg != "--").skip(1).collect();
-        return derisk_gpui::installer::run(&backend).map_err(|error| miette::miette!("{error}"));
+        return derisk_gpui_flows::installer::run(&backend)
+            .map_err(|error| miette::miette!("{error}"));
     }
     if args.peek().map(String::as_str) == Some("setup") {
         let rest: Vec<String> = args.skip(1).collect();
@@ -62,7 +64,7 @@ fn main() -> miette::Result<()> {
             .position(|arg| arg == "--keymap-socket")
             .and_then(|i| rest.get(i + 1))
             .map(std::path::PathBuf::from);
-        derisk_gpui::setup::run(dry_run, keymap);
+        derisk_gpui_flows::setup::run(dry_run, keymap);
         return Ok(());
     }
     if args.peek().map(String::as_str) == Some("pick") {

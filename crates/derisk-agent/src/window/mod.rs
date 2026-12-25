@@ -3,7 +3,7 @@
 //! running app, pull requests and MCP servers on the right.
 //!
 //! [`Agent`] is the window's one view. What it shows is the store's data
-//! (`crate::store`) and the processes it started (`crate::agent`,
+//! (`derisk_agent_core::store`) and the processes it started (`derisk_agent_core::agent`,
 //! `crate::control`); this module keeps them apart from how they are drawn.
 
 mod artifact;
@@ -42,10 +42,9 @@ use std::{
 
 use derisk_agent_preview::Preview;
 
-use crate::{
+use crate::{code::CodeView, control::ControlRequest};
+use derisk_agent_core::{
     agent::Turn,
-    code::CodeView,
-    control::ControlRequest,
     forge::{ForgeRepo, PullRequest},
     mcp::ToolInfo,
     store::{Artifact, Chat, Project, Routine, Store},

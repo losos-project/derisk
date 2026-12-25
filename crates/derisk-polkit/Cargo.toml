@@ -1,0 +1,21 @@
+[package]
+name = "derisk-polkit"
+description = "The derisk session's polkit agent: asks the person when an action needs someone to authenticate"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+derisk-dm.workspace = true
+derisk-login.workspace = true
+# The lock screen's PAM conversation allocates with libc, which PAM frees.
+libc = "0.2"
+mcsapi-compositor.workspace = true
+# The polkit agent: polkitd calls it on the system bus, on a thread of its
+# own with a small tokio runtime. zbus runs on tokio here, as it does in
+# derisk-portal through ashpd, so the workspace builds it one way.
+tokio = { version = "1.43", features = ["rt", "net", "io-util", "sync", "macros", "time"] }
+tracing.workspace = true
+zbus = { version = "6.1", default-features = false, features = ["tokio", "proxy", "service"] }

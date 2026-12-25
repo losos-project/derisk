@@ -24,12 +24,12 @@ pub struct ControlRequest {
     pub reply: mpsc::Sender<Value>,
 }
 
-/// Listens on [`crate::tools::control_socket`] for `derisk-agent mcp`'s preview
+/// Listens on [`derisk_agent_core::tools::control_socket`] for `derisk-agent mcp`'s preview
 /// and store messages and for `derisk-agent --ask`. `None` when another
 /// window owns the socket, or none can be made.
 #[must_use]
 pub fn start() -> Option<mpsc::Receiver<ControlRequest>> {
-    let path = crate::tools::control_socket();
+    let path = derisk_agent_core::tools::control_socket();
     if let Some(parent) = path.parent()
         && let Err(error) = std::fs::create_dir_all(parent)
     {

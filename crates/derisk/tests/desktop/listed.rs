@@ -62,7 +62,6 @@ fn scan_follows_xdg_precedence_and_desktop_file_ids() {
     fs::remove_dir_all(&root).unwrap();
 }
 
-#[cfg(feature = "host")]
 #[test]
 fn core_apps_ship_desktop_files_whose_actions_they_implement() {
     use std::path::Path;

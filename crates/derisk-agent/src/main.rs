@@ -8,7 +8,8 @@
 
 use std::io::IsTerminal;
 
-use derisk_agent::{routines, skydive::Service, store::Store, tools::ToolContext};
+use derisk_agent_core::{routines, store::Store, tools::ToolContext};
+use derisk_agent_skydive::Service;
 use miette::{Result, miette};
 use serde_json::json;
 use tracing_subscriber::EnvFilter;
@@ -35,7 +36,7 @@ fn main() -> Result<()> {
             Some(text) => ask(text),
             None => Err(miette!("{url} is not a link the Agent opens")),
         },
-        Some("mcp") => derisk_agent::mcp::serve_stdio(&ToolContext {
+        Some("mcp") => derisk_agent_core::mcp::serve_stdio(&ToolContext {
             store: Store::open_default()?,
             project_id: flag("--project")
                 .ok_or_else(|| miette!("derisk-agent mcp needs --project <id>"))?,
@@ -63,7 +64,7 @@ fn main() -> Result<()> {
 /// Hands `text` to the open window, or opens one with it. One window per
 /// person: it owns the control socket the agents' tools talk to.
 fn ask(text: String) -> Result<()> {
-    match derisk_agent::tools::control(&json!({"method": "ask", "text": text})) {
+    match derisk_agent_core::tools::control(&json!({"method": "ask", "text": text})) {
         Ok(reply) if reply["ok"] == true => Ok(()),
         _ => derisk_agent::window::run(Some(text)),
     }

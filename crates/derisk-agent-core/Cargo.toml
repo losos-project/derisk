@@ -1,0 +1,23 @@
+[package]
+name = "derisk-agent-core"
+description = "What derisk Agent does without its window: chats and projects on disk, its agent, tools, MCP servers, forges and routines"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+chrono = { version = "0.4.42", default-features = false, features = ["clock", "serde", "std"] }
+derisk-agent-preview.workspace = true
+dirs = "7.0.0"
+miette.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+# Forges' REST APIs and MCP servers over HTTP.
+ureq = { version = "3.6.0", default-features = false, features = ["rustls", "json", "platform-verifier"] }
+uuid = { version = "1.27.0", features = ["v4", "v7"] }
+
+[dev-dependencies]
+tempfile = "3.20.0"
