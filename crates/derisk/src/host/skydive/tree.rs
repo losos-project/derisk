@@ -11,7 +11,8 @@ use mcsapi_compositor::{
 };
 use serde_json::json;
 
-use super::super::{Session, computer};
+use super::super::Session;
+use crate::computer;
 
 /// What of a tree is hidden: the windows that are secret as a whole.
 pub(super) struct Hidden(HashSet<WindowId>);
