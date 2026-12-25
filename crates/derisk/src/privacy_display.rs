@@ -24,19 +24,16 @@
 //!
 //! Off unless the user turns it on in Settings, on the Privacy page.
 
-use std::time::{Duration, Instant};
+use std::time::Instant;
 
 use derisk_settings::PrivacyDisplay as Prefs;
 
+mod onlooker;
+
+pub use onlooker::{CLEAR_AFTER, ONLOOKER_SEARCHES, Onlooker, Report};
+
 /// The helper that counts faces, and how it is run.
 pub const HELPER: [&str; 2] = ["derisk-faces", "watch"];
-
-/// How many searches in a row must see a second face before the screen is
-/// covered: one could be a face on a poster caught at an angle.
-pub const ONLOOKER_SEARCHES: u32 = 2;
-
-/// How long without a second face before the cover lifts.
-pub const CLEAR_AFTER: Duration = Duration::from_millis(1500);
 
 /// What a condition protects.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -78,64 +75,6 @@ pub fn protected(prefs: &Prefs, now: &Situation<'_>) -> Option<Area> {
         Some(Area::Notifications)
     } else {
         None
-    }
-}
-
-/// A line of the helper's output.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Report {
-    /// How many faces the last search found.
-    Faces(u32),
-    /// There is no camera; the helper has exited.
-    NoCamera,
-}
-
-impl Report {
-    /// The report `line` makes, if it is one.
-    pub fn parse(line: &str) -> Option<Self> {
-        match line.trim().split_once(' ')? {
-            ("faces", n) => n.parse().ok().map(Self::Faces),
-            ("camera", "none") => Some(Self::NoCamera),
-            _ => None,
-        }
-    }
-}
-
-/// Whether someone besides the user is looking, from the face counts.
-#[derive(Clone, Copy, Debug, Default)]
-pub struct Onlooker {
-    /// Whether any search has reported yet.
-    searched: bool,
-    /// Searches in a row that saw a second face.
-    streak: u32,
-    /// When a second face was last seen.
-    seen: Option<Instant>,
-}
-
-impl Onlooker {
-    /// Takes the count of one search at `now`.
-    pub fn faces(&mut self, faces: u32, now: Instant) {
-        self.searched = true;
-        if faces >= 2 {
-            self.streak = self.streak.saturating_add(1);
-            if self.streak >= ONLOOKER_SEARCHES {
-                self.seen = Some(now);
-            }
-        } else {
-            self.streak = 0;
-        }
-    }
-
-    /// Whether someone else is looking at `now`.
-    pub fn looking(&self, now: Instant) -> bool {
-        self.seen
-            .is_some_and(|seen| now.saturating_duration_since(seen) < CLEAR_AFTER)
-    }
-
-    /// Whether it cannot yet say nobody else is looking: no search has
-    /// reported, or the last saw a second face that is not yet confirmed.
-    pub fn unsure(&self) -> bool {
-        !self.searched || self.streak > 0
     }
 }
 
@@ -205,157 +144,5 @@ impl PrivacyDisplay {
             cover,
             dim: cover.is_some() && prefs.maximum,
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn prefs() -> Prefs {
-        Prefs {
-            enabled: true,
-            apps: vec!["org.mozilla.firefox.desktop".into()],
-            ..Prefs::default()
-        }
-    }
-
-    #[test]
-    fn conditions_pick_what_to_protect() {
-        let p = prefs();
-        let none = Situation::default();
-        assert_eq!(protected(&p, &none), None);
-        let password = Situation {
-            password: true,
-            ..none
-        };
-        assert_eq!(protected(&p, &password), Some(Area::Screen));
-        let firefox = Situation {
-            focused_app: Some("org.mozilla.firefox"),
-            ..none
-        };
-        assert_eq!(protected(&p, &firefox), Some(Area::Screen));
-        let other = Situation {
-            focused_app: Some("org.derisk.files"),
-            notifications: true,
-            ..none
-        };
-        assert_eq!(protected(&p, &other), Some(Area::Notifications));
-        let off = Prefs {
-            enabled: false,
-            ..prefs()
-        };
-        assert_eq!(protected(&off, &password), None);
-        let no_passwords = Prefs {
-            passwords: false,
-            ..prefs()
-        };
-        assert_eq!(protected(&no_passwords, &password), None);
-    }
-
-    #[test]
-    fn the_helper_speaks_in_lines() {
-        assert_eq!(Report::parse("faces 2\n"), Some(Report::Faces(2)));
-        assert_eq!(Report::parse("camera none"), Some(Report::NoCamera));
-        assert_eq!(Report::parse("faces many"), None);
-        assert_eq!(Report::parse(""), None);
-    }
-
-    #[test]
-    fn a_second_face_twice_covers_and_lifts_a_moment_after_it_goes() {
-        let p = Prefs {
-            maximum: true,
-            ..prefs()
-        };
-        let s = Situation {
-            password: true,
-            ..Situation::default()
-        };
-        let mut d = PrivacyDisplay::default();
-        let t = Instant::now();
-        assert_eq!(
-            d.update(&p, &s, t),
-            Frame {
-                camera: true,
-                cover: None,
-                dim: false
-            }
-        );
-        d.report(Report::Faces(1), t);
-        d.report(Report::Faces(2), t);
-        assert_eq!(d.update(&p, &s, t).cover, None, "one search is not enough");
-        d.report(Report::Faces(2), t);
-        let covered = d.update(&p, &s, t);
-        assert_eq!(covered.cover, Some(Area::Screen));
-        assert!(covered.dim);
-        d.report(Report::Faces(1), t + Duration::from_millis(250));
-        assert!(
-            d.update(&p, &s, t + Duration::from_millis(500))
-                .cover
-                .is_some()
-        );
-        assert_eq!(d.update(&p, &s, t + CLEAR_AFTER).cover, None);
-    }
-
-    #[test]
-    fn a_pop_up_stays_hidden_until_the_camera_has_looked() {
-        let p = prefs();
-        let s = Situation {
-            notifications: true,
-            ..Situation::default()
-        };
-        let mut d = PrivacyDisplay::default();
-        let t = Instant::now();
-        assert_eq!(d.update(&p, &s, t).cover, Some(Area::Notifications));
-        d.report(Report::Faces(1), t);
-        assert_eq!(d.update(&p, &s, t).cover, None);
-        d.report(Report::Faces(2), t);
-        assert_eq!(d.update(&p, &s, t).cover, Some(Area::Notifications));
-        d.report(Report::Faces(1), t);
-        assert_eq!(d.update(&p, &s, t).cover, None, "one search is not enough");
-        // Without a camera there is nothing to wait for.
-        let mut d = PrivacyDisplay::default();
-        d.update(&p, &s, t);
-        d.report(Report::NoCamera, t);
-        assert_eq!(d.update(&p, &s, t).cover, None);
-    }
-
-    #[test]
-    fn show_anyway_holds_until_the_condition_ends() {
-        let p = prefs();
-        let s = Situation {
-            password: true,
-            ..Situation::default()
-        };
-        let mut d = PrivacyDisplay::default();
-        let t = Instant::now();
-        d.update(&p, &s, t);
-        d.report(Report::Faces(3), t);
-        d.report(Report::Faces(3), t);
-        assert!(d.update(&p, &s, t).cover.is_some());
-        d.show_anyway();
-        assert_eq!(d.update(&p, &s, t).cover, None);
-        // The prompt goes, and with it the camera and the exception.
-        assert_eq!(d.update(&p, &Situation::default(), t), Frame::default());
-        d.update(&p, &s, t);
-        d.report(Report::Faces(2), t);
-        d.report(Report::Faces(2), t);
-        assert!(d.update(&p, &s, t).cover.is_some());
-    }
-
-    #[test]
-    fn no_camera_means_no_retrying_until_the_condition_ends() {
-        let p = prefs();
-        let s = Situation {
-            password: true,
-            ..Situation::default()
-        };
-        let mut d = PrivacyDisplay::default();
-        let t = Instant::now();
-        assert!(d.update(&p, &s, t).camera);
-        d.report(Report::NoCamera, t);
-        assert!(!d.update(&p, &s, t).camera);
-        d.update(&p, &Situation::default(), t);
-        assert!(d.update(&p, &s, t).camera);
     }
 }

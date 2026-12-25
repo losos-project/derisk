@@ -1,11 +1,14 @@
 //! The sidebar's places: home and its folders, the trash, the computer and
 //! the drives, and letting go of a drive.
 
-use std::{io, path::PathBuf};
+use std::{
+    io,
+    path::{Path, PathBuf},
+};
 
 use mcsapi_ui::Error;
 
-use crate::{Browser, Drive, FilesApp, doc};
+use crate::{Browser, Drive, FilesApp, doc, xdg_open};
 
 impl FilesApp {
     /// The places above the drives: symbolic icon, label and folder.
@@ -43,6 +46,18 @@ impl FilesApp {
             .map(|(_, label, _)| label.to_owned())
             .or_else(|| cwd.file_name().map(|n| n.to_string_lossy().into_owned()))
             .unwrap_or_else(|| cwd.display().to_string())
+    }
+
+    /// Opens a place from the sidebar.
+    pub fn open_place(&mut self, dir: &Path) {
+        if self.browser.is_some() {
+            self.go(|b| b.navigate(dir));
+        } else {
+            *self = Self::new(
+                Browser::new(dir),
+                std::mem::replace(&mut self.opener, Box::new(xdg_open)),
+            );
+        }
     }
 
     /// Looks for drives again. Whether any came or went.

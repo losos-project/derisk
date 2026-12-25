@@ -30,11 +30,19 @@
 //! demand by the bus, and that takes a moment.
 
 mod actions;
+mod cadence;
+mod secure_boot;
 pub mod state;
 
 use serde_json::Value;
 
-use crate::admin::{Program, Unit};
+use crate::admin::Program;
+
+pub use cadence::{CADENCE_ARGV, CADENCES, Cadence, parse_cadence, set_cadence_argv};
+pub use secure_boot::{
+    CANCEL_ARGV, ENROLL_ARGV, FIRMWARE_ARGV, Key, RESTART_ARGV, SECURE_BOOT_ARGV, SecureBoot,
+    mok_steps, open_secure_boot_docs, parse_secure_boot,
+};
 
 /// One check from the security report.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -92,109 +100,6 @@ pub const REPORT_ARGV: [&str; 8] = [
     "GetHostSecurityAttrs",
 ];
 
-/// One release cadence LosOS publishes, as `losos-update-channel` names it.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub struct Cadence {
-    /// The name `losos-update-channel` and its unit take.
-    pub id: &'static str,
-    /// What the page calls it.
-    pub name: &'static str,
-    /// One line on how often it brings an update.
-    pub detail: &'static str,
-}
-
-/// Every cadence, fastest first.
-pub const CADENCES: [Cadence; 4] = [
-    Cadence {
-        id: "nightly",
-        name: "Nightly",
-        detail: "Every build that passes its checks, often more than once a day.",
-    },
-    Cadence {
-        id: "weekly",
-        name: "Weekly",
-        detail: "One release each week, out on Monday.",
-    },
-    Cadence {
-        id: "monthly",
-        name: "Monthly",
-        detail: "One release each month, out on the 1st.",
-    },
-    Cadence {
-        id: "yearly",
-        name: "Yearly",
-        detail: "One release each year, out on 1 January. The release GitHub shows as latest.",
-    },
-];
-
-/// The command that prints the cadence this machine follows.
-pub const CADENCE_ARGV: [&str; 1] = ["losos-update-channel"];
-
-/// The command that makes the machine follow `cadence`.
-pub fn set_cadence_argv(cadence: &str) -> [String; 3] {
-    Unit::instance("losos-update-channel", cadence).start_argv()
-}
-
-/// Reads `losos-update-channel`'s answer: the cadence's name on one line.
-pub fn parse_cadence(out: &str) -> Option<&'static str> {
-    let name = out.lines().next()?.trim();
-    CADENCES.iter().find(|c| c.id == name).map(|c| c.id)
-}
-
-/// Where LosOS's key stands in shim's MOK list.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Key {
-    /// Not there, and not asked for.
-    Missing,
-    /// Asked for: MokManager enrolls it at the next start.
-    Requested,
-    /// There: shim starts what the key signed.
-    Enrolled,
-}
-
-/// Where Secure Boot stands, as `losos-secure-boot` prints it.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct SecureBoot {
-    /// Whether the firmware enforces it.
-    pub on: bool,
-    /// Where LosOS's key stands.
-    pub key: Key,
-    /// The code MokManager asks for, while a request is waiting and this
-    /// start made it.
-    pub code: Option<String>,
-}
-
-/// The command that says where Secure Boot stands.
-pub const SECURE_BOOT_ARGV: [&str; 1] = ["losos-secure-boot"];
-
-/// The command that asks shim to enroll LosOS's key at the next start.
-pub const ENROLL_ARGV: [&str; 3] = ["losos-system", "start", "losos-secure-boot-enroll.service"];
-
-/// The command that takes that request back.
-pub const CANCEL_ARGV: [&str; 3] = ["losos-system", "start", "losos-secure-boot-cancel.service"];
-
-/// The command that restarts the machine.
-pub const RESTART_ARGV: [&str; 2] = ["systemctl", "reboot"];
-
-/// The command that restarts into the firmware's own settings.
-pub const FIRMWARE_ARGV: [&str; 3] = ["systemctl", "reboot", "--firmware-setup"];
-
-/// Reads `losos-secure-boot`'s line: `{"secure_boot": …, "key": …, "code": …}`.
-pub fn parse_secure_boot(json: &str) -> Option<SecureBoot> {
-    let v: Value = serde_json::from_str(json.trim()).ok()?;
-    let key = match v.get("key")?.as_str()? {
-        "missing" => Key::Missing,
-        "requested" => Key::Requested,
-        "enrolled" => Key::Enrolled,
-        _ => return None,
-    };
-    Some(SecureBoot {
-        on: v.get("secure_boot")?.as_bool()?,
-        key,
-        code: v.get("code").and_then(Value::as_str).map(str::to_owned),
-    })
-}
-
 /// systemd's factory reset Varlink socket.
 const FACTORY_RESET: &str = "/run/systemd/io.systemd.FactoryReset";
 
@@ -238,76 +143,4 @@ fn varlink(method: &str) -> String {
         "{}",
     ])
     .unwrap_or_default()
-}
-
-/// Opens the documentation of how Secure Boot works on LosOS.
-pub fn open_secure_boot_docs() {
-    let _ = mcsapi_ui::Docs::from_env().open(&mcsapi_ui::DocLink::new("secure-boot"));
-}
-
-/// What MokManager shows, step by step, once a request is waiting. Its
-/// menus are in English whatever the desktop's language, so the names are
-/// quoted as it shows them.
-pub fn mok_steps(code: &str) -> [String; 4] {
-    [
-        "Restart this machine.".into(),
-        "A blue screen says \"Press any key to perform MOK management\". Press any key.".into(),
-        "Choose \"Enroll MOK\", then \"Continue\", then \"Yes\".".into(),
-        format!("Type {code}, press Enter, then choose \"Reboot\"."),
-    ]
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_cadence_is_one_settings_knows() {
-        assert_eq!(parse_cadence("weekly\n"), Some("weekly"));
-        assert_eq!(parse_cadence("yearly"), Some("yearly"));
-        assert_eq!(parse_cadence("hourly\n"), None);
-        assert_eq!(parse_cadence(""), None);
-    }
-
-    #[test]
-    fn secure_boot_reads_losos_secure_boot() {
-        assert_eq!(
-            parse_secure_boot(r#"{"secure_boot":false,"key":"requested","code":"01234567"}"#),
-            Some(SecureBoot {
-                on: false,
-                key: Key::Requested,
-                code: Some("01234567".into()),
-            })
-        );
-        assert_eq!(
-            parse_secure_boot("{\"secure_boot\":true,\"key\":\"enrolled\",\"code\":null}\n"),
-            Some(SecureBoot {
-                on: true,
-                key: Key::Enrolled,
-                code: None,
-            })
-        );
-        assert_eq!(
-            parse_secure_boot(r#"{"secure_boot":false,"key":"lost"}"#),
-            None
-        );
-        assert_eq!(parse_secure_boot(""), None);
-    }
-
-    #[test]
-    fn the_steps_name_the_code() {
-        assert!(mok_steps("01234567")[3].contains("01234567"));
-    }
-
-    #[test]
-    fn a_cadence_is_set_through_its_unit() {
-        assert_eq!(
-            set_cadence_argv("monthly"),
-            [
-                "losos-system",
-                "start",
-                "losos-update-channel@monthly.service"
-            ]
-        );
-    }
 }

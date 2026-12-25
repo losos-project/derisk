@@ -4,6 +4,9 @@
 //! so the portal, an async D-Bus service with no windows of its own, shows it
 //! by spawning a process.
 
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
+mod dialog;
+
 use mcsapi_ui::dialog::ParentWindow;
 
 /// What the dialog asks, as the portal's `Access` dialog takes it.
@@ -80,136 +83,4 @@ impl Question {
 }
 
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
-mod dialog {
-    use std::{cell::Cell, rc::Rc};
-
-    use gpui::{
-        App, Context, FocusHandle, IntoElement, ParentElement, Render, Styled, Window, div, px,
-    };
-    use mcsapi_components_gpui::{NativeDialog, Tokens, typography};
-    use mcsapi_ui::dialog::{ActionRole, DialogAction};
-
-    use super::Question;
-    use crate::ThemeWatch;
-
-    struct Consent {
-        question: Question,
-        focus: FocusHandle,
-        granted: Rc<Cell<bool>>,
-    }
-
-    impl Consent {
-        fn answer(&self, granted: bool, window: &mut Window) {
-            self.granted.set(granted);
-            window.remove_window();
-        }
-    }
-
-    impl Render for Consent {
-        fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-            let t = Tokens::get(cx);
-            let q = &self.question;
-            let mut content = div()
-                .flex()
-                .flex_col()
-                .gap(px(8.0))
-                .child(typography::large(&t, q.title.clone()));
-            if !q.subtitle.is_empty() {
-                content = content.child(typography::p(&t, q.subtitle.clone()));
-            }
-            if !q.body.is_empty() {
-                content = content.child(typography::muted(&t, q.body.clone()));
-            }
-            // Declining comes first and granting is the default, so Enter
-            // grants only when the person reaches for it as for any OK.
-            let actions = [
-                DialogAction::new(q.deny.clone(), ActionRole::Cancel),
-                DialogAction::new(q.grant.clone(), ActionRole::Default),
-            ];
-            let this = cx.entity().downgrade();
-            let row = NativeDialog::actions(&actions, move |index, window, cx| {
-                let granted = *index == 1;
-                let _ = this.update(cx, |this, _| this.answer(granted, window));
-            })
-            .mt(px(8.0));
-            let content = content.child(row);
-            let focus = self.focus.clone();
-            let this = cx.entity().downgrade();
-            NativeDialog::frame(window, cx, &focus, content, move |window, cx| {
-                let _ = this.update(cx, |this, _| this.answer(false, window));
-            })
-        }
-    }
-
-    /// Shows the dialog until the person answers or closes it: `true` only
-    /// when they grant.
-    pub fn ask(question: Question) -> bool {
-        let granted = Rc::new(Cell::new(false));
-        let answer = granted.clone();
-        gpui_platform::application()
-            .with_assets(mcsapi_components_gpui::Assets::new())
-            .run(move |cx: &mut App| {
-                mcsapi_components_gpui::bind_text_input_keys(cx);
-                crate::theme::install(ThemeWatch::default().poll().unwrap_or_default(), cx);
-                let title = if question.app.is_empty() {
-                    question.title.clone()
-                } else {
-                    question.app.clone()
-                };
-                let opened = NativeDialog::new(title)
-                    .parent(question.parent.clone())
-                    .open(cx, |_, cx| Consent {
-                        question,
-                        focus: cx.focus_handle(),
-                        granted: answer,
-                    });
-                if let Err(error) = opened {
-                    tracing::error!("opening the consent dialog: {error}");
-                    cx.quit();
-                    return;
-                }
-                // Closing the window from the window system declines.
-                cx.on_window_closed(|cx, _| cx.quit()).detach();
-                cx.activate(true);
-            });
-        granted.get()
-    }
-}
-
-#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub use dialog::ask;
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn args(list: &[&str]) -> Vec<String> {
-        list.iter().map(|s| (*s).to_owned()).collect()
-    }
-
-    #[test]
-    fn reads_what_it_writes() {
-        let question = Question {
-            app: "Firefox".into(),
-            title: "Take a screenshot?".into(),
-            subtitle: "Firefox wants a picture of the whole screen.".into(),
-            body: String::new(),
-            grant: "Take Screenshot".into(),
-            deny: "Cancel".into(),
-            parent: ParentWindow::Wayland("abc".into()),
-        };
-        assert_eq!(Question::from_args(question.to_args()), Ok(question));
-    }
-
-    #[test]
-    fn needs_a_title_and_values() {
-        assert!(Question::from_args(args(&[])).is_err());
-        assert!(Question::from_args(args(&["--title"])).is_err());
-        assert!(Question::from_args(args(&["--title", "x", "--bogus", "y"])).is_err());
-        let question = Question::from_args(args(&["--title", "x"])).unwrap();
-        assert_eq!(
-            (question.grant.as_str(), question.deny.as_str()),
-            ("Allow", "Deny")
-        );
-    }
-}
