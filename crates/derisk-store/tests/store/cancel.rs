@@ -52,6 +52,21 @@ fn an_order_that_is_cancelled_is_no_failure() {
 }
 
 #[test]
+fn an_app_the_helper_finished_all_the_same_is_shown() {
+    let (fake, mut store) = Arc::new(Fake::default()).loaded();
+    fake.hold_until_stopped("install");
+    store.install(CHESS);
+    cancel(&mut store);
+    assert_eq!(store.status, cancelled());
+    assert!(!store.installed.contains_key(CHESS));
+    // Flatpak has ended, and its system helper puts the app in place.
+    *fake.installed.lock().unwrap() = format!("{CHESS}\t1\tstable\tflathub\tsystem\n");
+    Fake::until(&mut store, "the app", |store| {
+        store.installed.contains_key(CHESS)
+    });
+}
+
+#[test]
 fn the_check_after_an_update_can_be_cancelled_too() {
     let (fake, mut store) = Arc::new(Fake::default()).loaded();
     fake.answer("update", Ok("Nothing to update.\n"));

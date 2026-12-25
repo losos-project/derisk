@@ -96,7 +96,7 @@ fn no_order_is_quiet_about_how_far_along_it_is() {
         Fake::settle(&mut store);
     }
     for ran in [
-        "install --system -y flathub org.example.Chess",
+        "install --system -y flathub app/org.example.Chess/x86_64/stable",
         "update -y org.example.Chess",
         "uninstall --system -y org.example.Chess",
     ] {

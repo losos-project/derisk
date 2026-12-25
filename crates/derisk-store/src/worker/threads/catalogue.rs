@@ -1,4 +1,4 @@
-//! Reading what flatpak knows: Flathub's catalogue and the installed apps.
+//! Fetching and reading Flathub's catalogue.
 
 use std::sync::Arc;
 
@@ -6,7 +6,7 @@ use super::{super::Event, orders::Orders};
 use crate::{
     appstream,
     catalog::Catalog,
-    flatpak::{self, LIST, REMOTE},
+    flatpak::{self, REMOTE},
     unfetched::Unfetched,
 };
 
@@ -110,13 +110,5 @@ impl Orders<'_> {
             return Err("there is no app in it".into());
         }
         Ok(catalog)
-    }
-
-    /// Lists the installed apps and sends them, or why flatpak could not.
-    pub(super) fn list(&self) {
-        let installed = self.flatpak.run(&LIST, &self.last, &mut |_| {});
-        self.tell(Event::Installed(
-            installed.map(|out| flatpak::parse_installed(&out).collect()),
-        ));
     }
 }

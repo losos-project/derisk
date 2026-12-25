@@ -44,7 +44,7 @@ fn installs_and_knows_an_app_by_its_flatpaks_id() {
     store.install("org.kde.kate");
     Fake::settle(&mut store);
     assert!(
-        fake.has_run("install --system -y flathub org.kde.kate"),
+        fake.has_run("install --system -y flathub app/org.kde.kate/x86_64/stable"),
         "{:?}",
         fake.ran
     );

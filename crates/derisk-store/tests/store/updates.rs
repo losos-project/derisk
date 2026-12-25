@@ -70,6 +70,12 @@ fn nothing_to_update_offline_is_not_up_to_date() {
     fake.answer("update", Ok("Looking for updates…\n\nNothing to update.\n"));
     fake.answer(CHECK, Err(OFFLINE));
     assert_eq!(update(&mut store), Err(OFFLINE.into()));
+    // And when its catalogue is a day old.
+    fake.answer(
+        "update",
+        Ok("Looking for updates…\n\nNothing to update.\n\
+            Updating appstream data for remote flathub\n"),
+    );
     store.update(None);
     Fake::settle(&mut store);
     assert_eq!(store.status, Some(Err(OFFLINE.into())));

@@ -48,6 +48,11 @@ impl Checks {
         self.next().0.run(stop)
     }
 
+    /// Something else that the next check calls off.
+    pub(super) fn until_next(&self) -> Stop {
+        self.stops.next()
+    }
+
     /// The next check, with what calls it off. It calls off those before.
     fn next(&self) -> (Check, Stop) {
         self.stops.stop();

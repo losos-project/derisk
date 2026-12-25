@@ -9,10 +9,16 @@ impl Orders<'_> {
     /// Installs `id` for the whole system, which the OS lets its
     /// administrators do without a password. A person flatpak does not let
     /// do that gets it for themselves alone, from the app's own
-    /// flatpakref, which needs no remote set up.
-    pub(super) fn install(&self, id: &str, name: &str) -> Result<String, String> {
+    /// flatpakref, which needs no remote set up. The whole ref says which
+    /// branch: of an app with several, flatpak would ask.
+    pub(super) fn install(
+        &self,
+        id: &str,
+        whole: Option<&str>,
+        name: &str,
+    ) -> Result<String, String> {
         self.stoppable(&format!("Installing {name}"));
-        let args = ["install", "--system", "-y", REMOTE, id];
+        let args = ["install", "--system", "-y", REMOTE, whole.unwrap_or(id)];
         match self.flatpak(&args) {
             Ok(_) => Ok(format!("Installed {name}")),
             Err(error) if Self::refused(&error) => {

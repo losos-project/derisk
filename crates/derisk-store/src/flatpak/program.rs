@@ -51,7 +51,7 @@ impl Program {
     /// Reads `pipe` on a thread of its own, so a full pipe on either side
     /// never stops flatpak, and waiting for one never keeps it from being
     /// ended. The thread ends with the pipe.
-    fn read(pipe: Option<impl Read + Send + 'static>) -> Receiver<Vec<u8>> {
+    pub(super) fn read(pipe: Option<impl Read + Send + 'static>) -> Receiver<Vec<u8>> {
         let (send, chunks) = channel();
         std::thread::spawn(move || {
             let mut pipe = pipe?;

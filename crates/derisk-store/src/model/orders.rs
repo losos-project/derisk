@@ -34,8 +34,11 @@ impl StoreModel {
     /// Installs app `id` from Flathub.
     pub fn install(&mut self, id: &str) {
         let name = self.name(id);
+        let app = self.catalog.as_ref().and_then(|catalog| catalog.get(id));
+        let whole = app.and_then(|app| app.component.bundle.clone());
         self.order(Order::Install {
             id: id.to_owned(),
+            whole,
             name,
         });
     }

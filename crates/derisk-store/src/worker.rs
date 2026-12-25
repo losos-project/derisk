@@ -30,8 +30,13 @@ pub(crate) use threads::Worker;
 pub(crate) enum Order {
     /// Fetch Flathub's catalogue anew, then load.
     Refresh,
-    /// Install an app from Flathub: its ID, and its name to tell the person.
-    Install { id: String, name: String },
+    /// Install an app from Flathub: its ID, its whole ref when the
+    /// catalogue has it, and its name to tell the person.
+    Install {
+        id: String,
+        whole: Option<String>,
+        name: String,
+    },
     /// Remove an installed app from its installation.
     Remove {
         id: String,

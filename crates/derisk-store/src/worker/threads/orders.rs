@@ -6,6 +6,7 @@ use super::{
     super::{Event, Order},
     Found,
     checks::Checks,
+    listing::Listing,
 };
 use crate::{
     appstream::Language,
@@ -19,11 +20,10 @@ pub(super) struct Orders<'a> {
     pub(super) events: &'a Sender<Event>,
     pub(super) found: &'a Found,
     pub(super) checks: Checks,
+    pub(super) listing: Listing,
     pub(super) language: Language,
     /// Whether the order being carried out is called off.
     pub(super) stop: Stop,
-    /// For what only closing the store ends.
-    pub(super) last: Stop,
     /// For a removal, which is not left half done.
     pub(super) never: Stop,
 }
@@ -32,7 +32,7 @@ impl Orders<'_> {
     /// Loads the store, then carries out `orders` until the app has gone.
     pub(super) fn carry_out(mut self, orders: &Receiver<(Order, Stop)>) {
         self.first();
-        self.list();
+        let _ = self.listing.send();
         self.tell(Event::Idle);
         self.checks.ask();
         while let Ok((order, stop)) = orders.recv() {
@@ -40,20 +40,24 @@ impl Orders<'_> {
             // An open changes nothing; anything else may have changed what
             // is installed.
             let open = matches!(order, Order::Open(_));
-            let done = match self.order(order) {
-                Err(_) if self.stop.asked() => Ok("Cancelled".into()),
-                done => done,
+            let done = self.order(order);
+            let cancelled = done.is_err() && self.stop.asked();
+            let done = if cancelled {
+                Ok("Cancelled".into())
+            } else {
+                done
             };
             // Read again before saying it is done, so the page never shows
             // the old state with the buttons back on.
-            if !open {
-                self.list();
-            }
+            let listed = (!open).then(|| self.listing.send());
             if self.events.send(Event::Done(done)).is_err() {
                 return;
             }
-            if !open {
+            if let Some(listed) = listed {
                 self.checks.ask();
+                if cancelled {
+                    self.listing.send_later(listed, self.checks.until_next());
+                }
             }
         }
     }
@@ -63,7 +67,7 @@ impl Orders<'_> {
         let done = match order {
             // Which tells the reason itself.
             Order::Refresh => return self.refresh(),
-            Order::Install { id, name } => self.install(&id, &name),
+            Order::Install { id, whole, name } => self.install(&id, whole.as_deref(), &name),
             Order::Remove {
                 id,
                 name,
@@ -123,9 +127,9 @@ impl Orders<'_> {
     }
 
     /// Runs flatpak, passing its lines on as events. Orders say `-y` and not
-    /// `--noninteractive`, which prints no percentages and does not let
-    /// polkit ask for an administrator's password. Nothing waits for an
-    /// answer: flatpak takes a stdin that is no terminal for a no.
+    /// `--noninteractive`, which prints no percentages. Nothing waits for an
+    /// answer: with either polkit asks for no password, and flatpak takes a
+    /// stdin that is no terminal for a no.
     pub(super) fn flatpak(&self, args: &[&str]) -> Result<String, String> {
         self.run(args, &self.stop)
     }

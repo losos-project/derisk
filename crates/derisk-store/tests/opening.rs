@@ -44,6 +44,8 @@ fn an_app_that_does_not_open_says_why() {
     assert_eq!(why, "app/org.example.Missing/x86_64/master not installed");
     let why = open("org.example.Silent").recv_timeout(soon).unwrap();
     assert_eq!(why, "it ended at once, with exit status: 3");
+    let why = open("org.example.Chatty").recv_timeout(soon).unwrap();
+    assert_eq!(why, "enough said");
 }
 
 #[test]

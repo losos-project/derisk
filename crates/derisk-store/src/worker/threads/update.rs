@@ -34,10 +34,18 @@ impl Orders<'_> {
     }
 
     /// Whether flatpak did anything, by the lines it prints of each thing
-    /// it does: `Updating…`, `Updating 1/3… 8%`.
+    /// it does: `Updating…`, `Updating 1/3… 8%`. `Updating appstream data
+    /// for remote flathub` is none: it says that offline too.
     fn changed(out: &str) -> bool {
         let done = ["Updating", "Installing", "Uninstalling"];
         out.lines()
-            .any(|line| done.iter().any(|done| line.trim_start().starts_with(done)))
+            .filter_map(|line| {
+                done.iter()
+                    .find_map(|done| line.trim_start().strip_prefix(done))
+            })
+            .any(|rest| {
+                let rest = rest.trim_start();
+                rest.starts_with(|c: char| c == '…' || c.is_ascii_digit())
+            })
     }
 }

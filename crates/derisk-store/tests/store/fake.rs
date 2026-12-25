@@ -129,7 +129,9 @@ impl Fake {
         match args {
             ["list", ..] => Ok(self.installed.lock().unwrap().clone()),
             ["remote-ls", ..] => Ok("org.example.Paint\n".into()),
-            ["install", .., id] => {
+            ["install", .., app] => {
+                // A whole ref has the ID second, between its slashes.
+                let id = app.split('/').nth(1).unwrap_or(app);
                 line("Installing 1/1… 50%");
                 *self.installed.lock().unwrap() += &format!("{id}\t1\tstable\tflathub\tsystem\n");
                 Ok(String::new())

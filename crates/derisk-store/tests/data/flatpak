@@ -9,6 +9,12 @@ case "$*" in
     ;;
 "run org.example.Silent") exit 3 ;;
 "run org.example.Quick") exit 0 ;;
+"run org.example.Chatty")
+    # More than any pipe holds, and then the reason.
+    yes "a line nobody needs" | head -c 300000 >&2
+    echo "error: enough said" >&2
+    exit 1
+    ;;
 "run org.example.Long") exec sleep 5 ;;
 "say language") echo "$LANGUAGE" ;;
 "install slowly")

@@ -26,7 +26,9 @@ impl Flatpak for Fake {
         match args {
             ["list", ..] => Ok(self.installed.lock().unwrap().clone()),
             ["remote-ls", ..] => Ok("org.example.Paint\n".into()),
-            ["install", .., id] => {
+            ["install", .., app] => {
+                // A whole ref has the ID second, between its slashes.
+                let id = app.split('/').nth(1).unwrap_or(app);
                 *self.installed.lock().unwrap() += &format!("{id}\t1\tstable\tflathub\tsystem\n");
                 Ok(String::new())
             }
@@ -125,7 +127,7 @@ fn loads_pages_and_orders_without_a_window() {
     let ran = fake.ran.lock().unwrap();
     assert!(
         ran.iter()
-            .any(|run| run == "install --system -y flathub org.example.Chess"),
+            .any(|run| run == "install --system -y flathub app/org.example.Chess/x86_64/stable"),
         "{ran:?}"
     );
 }

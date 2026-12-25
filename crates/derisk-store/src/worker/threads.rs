@@ -4,6 +4,7 @@ mod catalogue;
 mod checks;
 mod icons;
 mod install;
+mod listing;
 mod orders;
 mod update;
 
@@ -22,6 +23,7 @@ use crate::{
 };
 use checks::Checks;
 use icons::icon_loop;
+use listing::Listing;
 use orders::Orders;
 
 /// The app's end of the threads. Dropping it ends the flatpaks they run,
@@ -55,6 +57,7 @@ impl Worker {
             .spawn(move || {
                 let installation: Found = Mutex::new(None);
                 let checks = Checks::new(flatpak.clone(), events_tx.clone(), checked);
+                let listing = Listing::new(flatpak.clone(), events_tx.clone(), last);
                 std::thread::scope(|scope| {
                     let (flatpak, events, installation) = (&flatpak, &events_tx, &installation);
                     scope.spawn(move || {
@@ -66,9 +69,9 @@ impl Worker {
                         events,
                         found: installation,
                         checks,
+                        listing,
                         language: Language::from_env(),
                         stop,
-                        last,
                         never,
                     }
                     .carry_out(&orders_rx);
