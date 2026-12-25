@@ -16,11 +16,13 @@ use crate::Task;
 /// How often a running task is looked at for a password question.
 const ASK_POLL: Duration = Duration::from_millis(200);
 
-/// Runs one task, returning what it said on failure. A task that stops to
-/// ask for a password is answered "cancel" ([`cancel_questions`]), so it
+/// Runs one task. One that stops to ask for a password is answered "cancel", so it
 /// fails with its reason instead of waiting for an answer nobody can give.
-/// The display manager runs its homectl update through this too.
+///
+/// # Errors
+/// What the task said when it failed, or why it could not be started.
 pub fn execute(task: &Task) -> std::result::Result<(), String> {
+    // The display manager runs its homectl update through this too.
     let mut child = Process::new(&task.argv[0])
         .args(&task.argv[1..])
         .envs(task.env.iter().map(|(k, v)| (k, v)))

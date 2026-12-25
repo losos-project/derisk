@@ -107,9 +107,9 @@ pub fn parse_x11_keyboard(conf: &str) -> Keyboard {
             continue;
         };
         match key {
-            "XkbLayout" => keyboard.layout = value.to_owned(),
-            "XkbVariant" => keyboard.variant = value.to_owned(),
-            "XkbOptions" => keyboard.options = value.to_owned(),
+            "XkbLayout" => value.clone_into(&mut keyboard.layout),
+            "XkbVariant" => value.clone_into(&mut keyboard.variant),
+            "XkbOptions" => value.clone_into(&mut keyboard.options),
             _ => {}
         }
     }

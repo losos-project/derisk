@@ -114,7 +114,8 @@ pub fn parse_event(line: &str) -> Option<Event> {
 /// One request as a line to write to the backend.
 #[must_use]
 pub fn request_line(request: &Request) -> String {
-    let mut line = serde_json::to_string(request).expect("requests always serialize");
+    // A request is made of strings, which always serialize.
+    let mut line = serde_json::to_string(request).unwrap_or_default();
     line.push('\n');
     line
 }

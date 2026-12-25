@@ -63,7 +63,7 @@ impl InstallerView {
     fn recovery_key(&self, cx: &mut Context<Self>) -> AnyElement {
         let t = Tokens::get(cx);
         let (mono, _) = Frame::monospace(cx);
-        let Some((key, code)) = &self.state.install.recovery else {
+        let Some(key) = &self.state.install.recovery else {
             return div().into_any_element();
         };
         let mut body = Stack::new()
@@ -73,22 +73,23 @@ impl InstallerView {
                     .font_weight(FontWeight::MEDIUM)
                     .child("Recovery key"),
             )
-            .item(Self::key_lines(key, mono, t.foreground))
+            .item(Self::key_lines(&key.text, mono, t.foreground))
             .space(5.0);
-        if let Some(code) = code {
+        if let Some(code) = &key.code {
             body = body.item(qr(code, 150.0)).space(7.0);
         }
-        let kept = self.state.install.recovery_kept;
         body = body
             .item(notice(
                 &t,
                 "Write this down or scan it, and keep it apart from the computer. It unlocks the system's data without the PIN, and it is not shown again."))
             .item(
                 div().flex().child(
-                    Checkbox::new("recovery-kept", kept)
+                    Checkbox::new("recovery-kept", key.kept)
                         .label("I have kept the recovery key")
                         .on_change(cx.listener(|this, on: &bool, _, cx| {
-                            this.state.install.recovery_kept = *on;
+                            if let Some(key) = &mut this.state.install.recovery {
+                                key.kept = *on;
+                            }
                             cx.notify();
                         })),
                 ),

@@ -8,6 +8,7 @@
 //! frame; a page reads the latest [`Status`] it published.
 
 mod join;
+mod look;
 mod worker;
 
 use std::{
@@ -18,7 +19,7 @@ use std::{
     thread,
 };
 
-use worker::worker;
+use worker::Worker;
 
 use crate::network::{Network, Saved, Wired};
 
@@ -83,10 +84,14 @@ impl Wifi {
         let status = Arc::new(Mutex::new(Status::default()));
         let (orders, rx) = mpsc::channel();
         let shared = Arc::clone(&status);
-        thread::Builder::new()
+        let started = thread::Builder::new()
             .name("derisk-wifi".into())
-            .spawn(move || worker(&shared, &rx, save))
-            .expect("a thread can be started");
+            .spawn(move || Worker::new(&shared, save).run(&rx));
+        if let Err(e) = started
+            && let Ok(mut status) = status.lock()
+        {
+            status.message = Some(format!("The network cannot be watched: {e}"));
+        }
         Self { status, orders }
     }
 

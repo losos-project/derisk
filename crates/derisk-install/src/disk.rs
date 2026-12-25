@@ -1,5 +1,6 @@
 //! A disk the backend offers, and how a list names it.
 
+use derisk_nearest::Nearest;
 use serde::{Deserialize, Serialize};
 
 /// A disk the backend offers.
@@ -46,7 +47,7 @@ impl Disk {
 #[must_use]
 pub fn human_size(bytes: u64) -> String {
     const UNITS: [&str; 5] = ["B", "KB", "MB", "GB", "TB"];
-    let mut value = bytes as f64;
+    let mut value: f64 = bytes.nearest();
     let mut unit = 0;
     while value >= 1000.0 && unit < UNITS.len() - 1 {
         value /= 1000.0;

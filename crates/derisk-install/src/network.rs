@@ -31,8 +31,10 @@ pub use security::{Security, Settings};
 /// NetworkManager's client, from the system profile.
 pub const NMCLI: &str = "nmcli";
 
-/// Runs `nmcli -t` with `args` and returns what it printed. Its own error
-/// line, without the `Error: ` in front, is the error; a polkit refusal is
+/// Runs `nmcli -t` with `args` and returns what it printed.
+///
+/// # Errors
+/// When nmcli cannot be started, or with its own error line; a polkit refusal is
 /// [`io::ErrorKind::PermissionDenied`].
 pub fn nmcli(args: &[&str]) -> io::Result<String> {
     let out = Command::new(NMCLI)
@@ -68,19 +70,17 @@ pub fn nmcli_error(stderr: &str) -> io::Error {
 /// the escapes undone.
 #[must_use]
 pub fn fields(line: &str) -> Vec<String> {
-    let mut out = vec![String::new()];
+    let mut out = Vec::new();
+    let mut field = String::new();
     let mut chars = line.chars();
     while let Some(c) = chars.next() {
         match c {
-            '\\' => {
-                if let Some(next) = chars.next() {
-                    out.last_mut().expect("never empty").push(next);
-                }
-            }
-            ':' => out.push(String::new()),
-            c => out.last_mut().expect("never empty").push(c),
+            '\\' => field.extend(chars.next()),
+            ':' => out.push(std::mem::take(&mut field)),
+            c => field.push(c),
         }
     }
+    out.push(field);
     out
 }
 

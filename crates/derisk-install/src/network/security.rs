@@ -71,9 +71,11 @@ impl Security {
         }
     }
 
-    /// The `nmcli connection add` settings for this network beside its SSID,
-    /// and the secret to hand over when it is brought up, as a line of
-    /// nmcli's `passwd-file`.
+    /// The `nmcli connection add` settings for this network beside its SSID, and the
+    /// secret to hand over when it is brought up, as a line of nmcli's `passwd-file`.
+    ///
+    /// # Errors
+    /// When `passphrase` cannot be one for this network, or it cannot be joined at all.
     pub fn settings(self, passphrase: &str) -> io::Result<(Settings, Option<String>)> {
         match self {
             Security::Open => Ok((Vec::new(), None)),

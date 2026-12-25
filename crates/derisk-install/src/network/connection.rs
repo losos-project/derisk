@@ -88,9 +88,11 @@ pub fn add_args(
 /// this is also how long it takes to say so.
 pub const CONNECT_SECONDS: u32 = 30;
 
-/// Brings up the connection `uuid` in the background, handing `secret` (a
-/// `passwd-file` line) through a pipe. The child's exit says whether the
-/// join worked.
+/// Brings up the connection `uuid` in the background, handing `secret` (a `passwd-file`
+/// line) through a pipe. The child's exit says whether the join worked.
+///
+/// # Errors
+/// When nmcli cannot be started or does not take the secret.
 pub fn bring_up(uuid: &str, secret: Option<&str>) -> io::Result<Child> {
     let wait = CONNECT_SECONDS.to_string();
     let mut command = Command::new(NMCLI);

@@ -56,8 +56,10 @@ fn wipe(secret: &mut String) {
     std::hint::black_box(&bytes);
 }
 
-/// Leaves a ticket for `user` at `path`, readable by its owner only. Fails
-/// rather than replacing a file already there.
+/// Leaves a ticket for `user` at `path`, readable by its owner only.
+///
+/// # Errors
+/// When `path` exists or cannot be written, `user` is empty, or there is a NUL.
 pub fn write(path: &Path, user: &str, password: &str) -> io::Result<()> {
     if user.is_empty() || user.contains('\0') || password.contains('\0') {
         return Err(io::Error::new(

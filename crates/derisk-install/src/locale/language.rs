@@ -71,7 +71,8 @@ pub fn languages(list_locales: &str) -> Vec<Language> {
         .filter(|l| {
             let upper = l.to_ascii_uppercase();
             let charset = upper.split('@').next().unwrap_or_default();
-            (charset.ends_with(".UTF-8") || charset.ends_with(".UTF8")) && !upper.starts_with("C.")
+            let utf8 = matches!(charset.rsplit_once('.'), Some((_, "UTF-8" | "UTF8")));
+            utf8 && !upper.starts_with("C.")
         })
         .map(|locale| {
             let locale = match locale.split_once('.') {

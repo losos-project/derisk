@@ -59,7 +59,7 @@ fn restart_waits_for_the_recovery_key_to_be_kept() {
     installer.apply(Event::RecoveryKey { key: "abc".into() });
     installer.apply(Event::Installed);
     assert!(!installer.install.can_restart());
-    installer.install.recovery_kept = true;
+    installer.install.recovery.as_mut().unwrap().kept = true;
     assert!(installer.install.can_restart());
 }
 
