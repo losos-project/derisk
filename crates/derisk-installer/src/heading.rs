@@ -109,7 +109,7 @@ impl Installer {
         // The backend has no report of an install it did not start.
         let reports = install.failed && !install.refused() && self.reports_to.is_some();
         let subtitle = if install.refused() {
-            "Nothing was erased. Go back to try again, or pick another disk."
+            "This time nothing was erased. Go back to try again, or pick another disk."
         } else if reports {
             "Nothing was installed. Report the problem, or go back to try again."
         } else if install.failed {

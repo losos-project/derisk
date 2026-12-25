@@ -15,7 +15,7 @@
 //! ```text
 //! → {"event":"hello","name":"LosOS Desktop","source":"https://…","release":null}
 //! ← {"method":"disks"}
-//! → {"event":"disks","disks":[{"path":"/dev/vda","name":"vda","model":"","size":21474836480,"removable":false}]}
+//! → {"event":"disks","disks":[{"path":"/dev/vda","name":"vda","model":"","size":21474836480,"removable":false,"seq":9}]}
 //! ← {"method":"install","disk":"/dev/vda"}
 //! → {"event":"steps","labels":["Partitioning the disk","…"]}
 //! → {"event":"step","index":0,"count":4,"label":"Partitioning the disk"}

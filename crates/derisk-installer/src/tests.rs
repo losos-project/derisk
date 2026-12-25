@@ -70,6 +70,7 @@ fn disk(name: &str, size: u64) -> Disk {
         model: String::new(),
         size,
         removable: false,
+        seq: 1,
     }
 }
 
@@ -129,8 +130,12 @@ fn another_disk_under_the_same_name_is_not_picked() {
     choice.allow_several(true);
     choice.list(vec![disk("sda", 1), disk("sdb", 1)]);
     choice.click(1);
-    // Its node went to a disk plugged in after it was pulled out.
-    choice.list(vec![disk("sda", 1), disk("sdb", 2)]);
+    // Its node went to one of the same kind plugged in after it was pulled out.
+    let twin = Disk {
+        seq: 9,
+        ..disk("sdb", 1)
+    };
+    choice.list(vec![disk("sda", 1), twin]);
     assert!(picked(&choice).is_empty());
 }
 
@@ -170,7 +175,11 @@ fn a_refused_install_erased_nothing_and_has_no_report() {
     });
     let heading = installer.heading();
     assert!(!heading.next.enabled && heading.back);
-    assert!(heading.subtitle.starts_with("Nothing was erased."));
+    assert!(
+        heading
+            .subtitle
+            .starts_with("This time nothing was erased.")
+    );
     // One that had started may have erased something, and can be reported.
     installer.apply(Event::Steps {
         labels: vec!["Partitioning the disk".into()],
