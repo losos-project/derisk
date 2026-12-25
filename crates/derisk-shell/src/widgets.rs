@@ -78,7 +78,7 @@ pub fn view(shell: &Shell) -> View {
             hour: clock.hour,
             minute: clock.minute,
             weekday: clock.weekday,
-            twenty_four_hour: shell.effects.top_bar.clock_24h,
+            twenty_four_hour: shell.effects.top_bar.clock.hours_24,
         },
         battery: shell.battery.map(|b| Battery {
             percent: b.percent,

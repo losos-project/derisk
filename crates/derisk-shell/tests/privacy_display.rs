@@ -41,10 +41,8 @@ fn conditions_pick_what_to_protect() {
         ..prefs()
     };
     assert_eq!(protected(&off, &password), None);
-    let no_passwords = Prefs {
-        passwords: false,
-        ..prefs()
-    };
+    let mut no_passwords = prefs();
+    no_passwords.when.passwords = false;
     assert_eq!(protected(&no_passwords, &password), None);
 }
 

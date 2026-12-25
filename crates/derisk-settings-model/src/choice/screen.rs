@@ -13,14 +13,15 @@ pub fn shuffle<T>(items: &mut [T], seed: u64) {
         state ^= state << 13;
         state ^= state >> 7;
         state ^= state << 17;
-        items.swap(i, (state % (i as u64 + 1)) as usize);
+        let other = usize::try_from(state % (i as u64 + 1)).unwrap_or(i);
+        items.swap(i, other);
     }
 }
 
 fn seed() -> u64 {
     derisk_sys::time::now()
         .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_nanos() as u64)
+        .map_or(0, |d| u64::try_from(d.as_nanos()).unwrap_or_default())
 }
 
 /// The screens' state: the lists in the order they are shown, and any

@@ -31,6 +31,7 @@ use std::{
     time::Duration,
 };
 
+use derisk_nearest::Nearest;
 use derisk_sys::fs;
 
 /// Hours at the desktop before motion starts to quicken: while it is all
@@ -55,8 +56,8 @@ pub fn speed(active: Duration) -> f32 {
     if past <= 0.0 {
         return 1.0;
     }
-    let settled = 1.0 - (-past / SETTLE_H).exp();
-    1.0 + (MAX_SPEED - 1.0) * settled as f32
+    let settled: f32 = (1.0 - (-past / SETTLE_H).exp()).nearest();
+    1.0 + (MAX_SPEED - 1.0) * settled
 }
 
 /// The count of time at the desktop: `$XDG_STATE_HOME/derisk/familiarity`,
@@ -89,10 +90,13 @@ fn parse(text: &str) -> Option<Duration> {
     })
 }
 
-/// Adds `more` to the count in `path`, creating it, and returns the new
-/// total. The file is read again first, so a [`reset`] made since, or a
-/// second session of the same person, is added to rather than overwritten.
+/// Adds `more` to the count in `path`, creating it, and returns the new total.
+///
+/// # Errors
+/// When the file cannot be written.
 pub fn add(path: &Path, more: Duration) -> io::Result<Duration> {
+    // Read again first: a reset made since, or a second session of the same
+    // person, is added to rather than overwritten.
     let total = read(path) + more;
     if let Some(dir) = path.parent() {
         fs::create_dir_all(dir)?;
@@ -113,6 +117,9 @@ pub fn add(path: &Path, more: Duration) -> io::Result<Duration> {
 }
 
 /// Starts the count over, so motion runs as filmed again.
+///
+/// # Errors
+/// When the file is there but cannot be removed.
 pub fn reset(path: &Path) -> io::Result<()> {
     match fs::remove_file(path) {
         Err(error) if error.kind() != io::ErrorKind::NotFound => Err(error),
@@ -127,7 +134,7 @@ mod tests {
     #[test]
     fn motion_runs_as_filmed_at_first_and_only_ever_quickens() {
         let hours = |h: f64| Duration::from_secs_f64(h * 3600.0);
-        assert_eq!(speed(hours(1.9)), 1.0);
+        assert!((speed(hours(1.9)) - 1.0).abs() < f32::EPSILON);
         let mut last = 1.0;
         for h in 3..300 {
             let s = speed(hours(f64::from(h)));

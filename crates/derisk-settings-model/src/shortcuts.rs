@@ -13,6 +13,7 @@
 mod chord;
 mod key;
 mod list;
+mod modifiers;
 #[cfg(test)]
 mod tests;
 mod text;
@@ -20,6 +21,7 @@ mod text;
 pub use chord::{Chord, Keys};
 pub use key::KeyName;
 pub use list::{Group, Shortcut};
+pub use modifiers::{Modifier, Modifiers};
 use text::EDITION;
 
 /// What a sequence of chords typed so far means.

@@ -34,7 +34,7 @@ impl Shell {
         let prefs = self.effects.top_bar;
         let focused = self.focused();
         let clock = &self.clock;
-        let time = if prefs.clock_24h {
+        let time = if prefs.clock.hours_24 {
             clock.time_label()
         } else {
             clock.time_label_12h()
@@ -44,15 +44,15 @@ impl Shell {
         Bar {
             overview: self.overview_visible(),
             palette: self.palette_visible(),
-            search: prefs.search,
-            focused: focused.map(|window| self.bar_window(window, prefs.app_name)),
+            search: prefs.shows.search,
+            focused: focused.map(|window| self.bar_window(window, prefs.shows.app_name)),
             menus: menus.0,
             app_menu: menus.1,
             time,
-            date: prefs.date.then(|| clock.date_label()),
+            date: prefs.clock.date.then(|| clock.date_label()),
             battery: self
                 .battery
-                .filter(|_| prefs.battery)
+                .filter(|_| prefs.shows.battery)
                 .map(|battery| Charge {
                     percent: battery.percent,
                     charging: battery.charging,

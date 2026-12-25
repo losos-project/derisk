@@ -2,9 +2,10 @@
 
 #[test]
 fn chords_parse_and_clash() {
-    use derisk_settings_model::{Chord, KeyName, Keys, Shortcut, Shortcuts};
+    use derisk_settings_model::{Chord, KeyName, Keys, Modifier, Shortcut, Shortcuts};
     let chord = Chord::parse("shift + SUPER + m").unwrap();
-    assert!(chord.logo && chord.shift && !chord.ctrl);
+    let held = [Modifier::Super, Modifier::Shift];
+    assert_eq!(chord.held, held.into_iter().collect());
     assert_eq!(chord.key, KeyName::Letter('m'));
     assert_eq!(chord.to_string(), "Super+Shift+M");
     // A plain key would steal typing from apps.

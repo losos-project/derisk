@@ -113,6 +113,9 @@ impl Dirs {
     }
 
     /// Writes `app`'s overrides, removing the file when none are left.
+    ///
+    /// # Errors
+    /// When the file cannot be written or removed.
     pub fn save_overrides(&self, app: &str, overrides: &Context) -> io::Result<()> {
         let path = self.override_path(app);
         let old = fs::read_to_string(&path).unwrap_or_default();
@@ -123,7 +126,9 @@ impl Dirs {
                 _ => Ok(()),
             };
         }
-        fs::create_dir_all(path.parent().expect("overrides dir"))?;
+        if let Some(dir) = path.parent() {
+            fs::create_dir_all(dir)?;
+        }
         let tmp = path.with_extension("derisk-tmp");
         fs::write(&tmp, text)?;
         fs::rename(tmp, path)

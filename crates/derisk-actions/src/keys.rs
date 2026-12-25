@@ -35,6 +35,7 @@
 //! (see [`derisk_settings_model::Keys`]); see [`Sequence`].
 
 use derisk_settings_model::{Chord, KeyName, Shortcuts};
+pub use derisk_settings_model::{Modifier, Modifiers};
 
 use crate::action::Action;
 use derisk_geom::snap::Direction;
@@ -45,47 +46,6 @@ pub use actions::{TERMINAL, action};
 pub use sequence::{Sequence, Step, SuperTap};
 
 use actions::fixed;
-
-/// A modifier key.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum Modifier {
-    /// The Super (logo) key.
-    Logo,
-    /// Shift.
-    Shift,
-    /// Control.
-    Ctrl,
-    /// Alt.
-    Alt,
-}
-
-/// The modifiers held for a chord; none by default.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub struct Mods {
-    /// Whether each [`Modifier`] is held, in the order they are listed.
-    held: [bool; 4],
-}
-
-impl Mods {
-    /// These modifiers and `modifier`.
-    #[must_use]
-    pub fn with(mut self, modifier: Modifier) -> Self {
-        self.held[modifier as usize] = true;
-        self
-    }
-
-    /// Whether `modifier` is held.
-    #[must_use]
-    pub fn has(self, modifier: Modifier) -> bool {
-        self.held[modifier as usize]
-    }
-}
-
-impl FromIterator<Modifier> for Mods {
-    fn from_iter<I: IntoIterator<Item = Modifier>>(modifiers: I) -> Self {
-        modifiers.into_iter().fold(Self::default(), Self::with)
-    }
-}
 
 /// A key, independent of keyboard layout.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -127,19 +87,16 @@ impl Key {
     }
 }
 
-fn chord(mods: Mods, key: Key) -> Chord {
+fn chord(held: Modifiers, key: Key) -> Chord {
     Chord {
-        logo: mods.has(Modifier::Logo),
-        shift: mods.has(Modifier::Shift),
-        ctrl: mods.has(Modifier::Ctrl),
-        alt: mods.has(Modifier::Alt),
+        held,
         key: key.name(),
     }
 }
 
 /// The action bound to a single chord with the default shortcuts, if any.
 #[must_use]
-pub fn binding(mods: Mods, key: Key) -> Option<Action> {
+pub fn binding(mods: Modifiers, key: Key) -> Option<Action> {
     binding_with(&Shortcuts::default(), mods, key)
 }
 
@@ -148,6 +105,6 @@ pub fn binding(mods: Mods, key: Key) -> Option<Action> {
 /// leaves its old chord free. A chord that only starts a sequence binds
 /// nothing on its own; [`Sequence`] waits for the rest.
 #[must_use]
-pub fn binding_with(shortcuts: &Shortcuts, mods: Mods, key: Key) -> Option<Action> {
+pub fn binding_with(shortcuts: &Shortcuts, mods: Modifiers, key: Key) -> Option<Action> {
     fixed(mods, key).or_else(|| shortcuts.lookup(chord(mods, key)).map(action))
 }

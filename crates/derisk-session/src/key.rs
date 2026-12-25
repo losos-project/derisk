@@ -2,7 +2,7 @@
 
 use derisk_actions::{
     action::Action,
-    keys::{Modifier, Mods, Step},
+    keys::{Modifier, Modifiers, Step},
 };
 use mcsapi_compositor::{KeyInput, KeyRoute, Keysym};
 
@@ -116,8 +116,8 @@ impl Session {
         if !key.pressed {
             return false;
         }
-        let mods: Mods = [
-            (Modifier::Logo, key.mods.logo),
+        let mods: Modifiers = [
+            (Modifier::Super, key.mods.logo),
             (Modifier::Shift, key.mods.shift),
             (Modifier::Ctrl, key.mods.ctrl),
             (Modifier::Alt, key.mods.alt),

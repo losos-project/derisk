@@ -76,7 +76,7 @@ fn parse_bool(text: &str) -> Option<bool> {
     }
 }
 
-fn parse_in<T: std::str::FromStr + PartialOrd>(text: &str, min: T, max: T) -> Option<T> {
+fn parse_in<T: std::str::FromStr + PartialOrd + Copy>(text: &str, min: T, max: T) -> Option<T> {
     text.parse().ok().filter(|v| *v >= min && *v <= max)
 }
 

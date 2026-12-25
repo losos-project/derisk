@@ -5,12 +5,8 @@ use std::path::PathBuf;
 /// Privacy preferences.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Privacy {
-    /// Apps may ask for the location. Off denies it to every Flatpak app.
-    pub location: bool,
-    /// Apps may ask for the camera. Off denies it to every Flatpak app.
-    pub camera: bool,
-    /// Apps may ask for the microphone. Off denies it to every Flatpak app.
-    pub microphone: bool,
+    /// What apps may ask for.
+    pub devices: DeviceAccess,
     /// Keep a list of recently used files and palette picks.
     pub remember_recent: bool,
     /// Days after which trashed files are deleted for good; 0 keeps them.
@@ -23,6 +19,17 @@ pub struct Privacy {
     /// secrets in every screenshot: the person's own, an app's through the
     /// portal and an agent's (derisk-redact).
     pub redact_screenshots: bool,
+}
+
+/// What apps may ask for. Off denies it to every Flatpak app.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct DeviceAccess {
+    /// The location.
+    pub location: bool,
+    /// The camera.
+    pub camera: bool,
+    /// The microphone.
+    pub microphone: bool,
 }
 
 /// File search: what derisk-index indexes for the palette. The index
@@ -54,22 +61,31 @@ impl Default for FileSearch {
 pub struct PrivacyDisplay {
     /// Whether it is on at all.
     pub enabled: bool,
-    /// While a password is asked for: the lock screen, a polkit dialog.
-    pub passwords: bool,
-    /// Over notification pop-ups alone, while one is on screen.
-    pub notifications: bool,
+    /// What is on screen while the camera looks.
+    pub when: CoverWhen,
     /// While one of these apps (by app ID) has the focus.
     pub apps: Vec<String>,
     /// Also turn the backlight down while covered.
     pub maximum: bool,
 }
 
+/// What has to be on screen for the camera to look for a second face.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct CoverWhen {
+    /// While a password is asked for: the lock screen, a polkit dialog.
+    pub passwords: bool,
+    /// Over notification pop-ups alone, while one is on screen.
+    pub notifications: bool,
+}
+
 impl Default for PrivacyDisplay {
     fn default() -> Self {
         Self {
             enabled: false,
-            passwords: true,
-            notifications: true,
+            when: CoverWhen {
+                passwords: true,
+                notifications: true,
+            },
             apps: Vec::new(),
             maximum: false,
         }

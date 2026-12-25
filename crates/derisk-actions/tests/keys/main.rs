@@ -4,12 +4,12 @@ mod sequences;
 
 use derisk_actions::{
     action::{Action, LayoutKind},
-    keys::{Key, Modifier, Mods, binding},
+    keys::{Key, Modifier, Modifiers, binding},
 };
 use derisk_geom::snap::Direction;
 
-fn super_key() -> Mods {
-    Mods::default().with(Modifier::Logo)
+fn super_key() -> Modifiers {
+    Modifiers::default().with(Modifier::Super)
 }
 
 #[test]
@@ -50,15 +50,18 @@ fn super_chords_map_to_actions() {
 
 #[test]
 fn plain_keys_reach_clients() {
-    assert_eq!(binding(Mods::default(), Key::Letter('q')), None);
-    assert_eq!(binding(Mods::default(), Key::Arrow(Direction::Up)), None);
+    assert_eq!(binding(Modifiers::default(), Key::Letter('q')), None);
+    assert_eq!(
+        binding(Modifiers::default(), Key::Arrow(Direction::Up)),
+        None
+    );
     let ctrl_super = super_key().with(Modifier::Ctrl);
     assert_eq!(binding(ctrl_super, Key::Letter('q')), None);
 }
 
 #[test]
 fn alt_tab_cycles_focus() {
-    let alt = Mods::default().with(Modifier::Alt);
+    let alt = Modifiers::default().with(Modifier::Alt);
     assert_eq!(binding(alt, Key::Tab), Some(Action::FocusNext));
     let alt_shift = alt.with(Modifier::Shift);
     assert_eq!(binding(alt_shift, Key::Tab), Some(Action::FocusPrevious));
@@ -71,7 +74,9 @@ fn rebound_shortcuts_move_and_free_their_chord() {
     let mut shortcuts = Shortcuts::default();
     shortcuts.set(Shortcut::Close, Keys::parse("Ctrl+Alt+W"));
     shortcuts.set(Shortcut::Float, None);
-    let ctrl_alt = Mods::default().with(Modifier::Ctrl).with(Modifier::Alt);
+    let ctrl_alt = Modifiers::default()
+        .with(Modifier::Ctrl)
+        .with(Modifier::Alt);
     assert_eq!(
         binding_with(&shortcuts, ctrl_alt, Key::Letter('w')),
         Some(Action::Close { window: None })
@@ -94,13 +99,13 @@ fn rebound_shortcuts_move_and_free_their_chord() {
 #[test]
 fn new_single_chords_and_families() {
     use derisk_settings_model::KeyName;
-    let alt = Mods::default().with(Modifier::Alt);
+    let alt = Modifiers::default().with(Modifier::Alt);
     assert_eq!(
         binding(alt, Key::Other(KeyName::Function(4))),
         Some(Action::Close { window: None })
     );
     assert_eq!(
-        binding(Mods::default(), Key::Other(KeyName::Print)),
+        binding(Modifiers::default(), Key::Other(KeyName::Print)),
         Some(Action::Screenshot)
     );
     assert_eq!(
@@ -140,6 +145,8 @@ fn super_enter_opens_the_terminal_and_shift_promotes() {
     let shifted = super_key().with(Modifier::Shift);
     assert_eq!(binding(shifted, Key::Enter), Some(Action::Promote));
     // Ctrl+Alt+T was the terminal's before; it is free now.
-    let ctrl_alt = Mods::default().with(Modifier::Ctrl).with(Modifier::Alt);
+    let ctrl_alt = Modifiers::default()
+        .with(Modifier::Ctrl)
+        .with(Modifier::Alt);
     assert_eq!(binding(ctrl_alt, Key::Letter('t')), None);
 }

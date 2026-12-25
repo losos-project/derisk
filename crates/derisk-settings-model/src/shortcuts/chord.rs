@@ -2,19 +2,13 @@
 
 use std::fmt;
 
-use super::KeyName;
+use super::{KeyName, Modifier, Modifiers};
 
 /// A key with modifiers, such as `Super+Shift+M`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
 pub struct Chord {
-    /// Super (logo) key.
-    pub logo: bool,
-    /// Shift.
-    pub shift: bool,
-    /// Control.
-    pub ctrl: bool,
-    /// Alt.
-    pub alt: bool,
+    /// What is held with it.
+    pub held: Modifiers,
     /// The key.
     pub key: KeyName,
 }
@@ -24,10 +18,7 @@ impl Chord {
     #[must_use]
     pub const fn bare(key: KeyName) -> Self {
         Self {
-            logo: false,
-            shift: false,
-            ctrl: false,
-            alt: false,
+            held: Modifiers::none(),
             key,
         }
     }
@@ -44,7 +35,8 @@ impl Chord {
     /// Whether the chord may be the first of a shortcut (see [`Chord::parse`]).
     #[must_use]
     pub fn can_start(&self) -> bool {
-        self.logo || self.ctrl || self.alt || self.key.types_nothing()
+        let held = [Modifier::Super, Modifier::Ctrl, Modifier::Alt];
+        held.into_iter().any(|modifier| self.held.has(modifier)) || self.key.types_nothing()
     }
 
     /// Parses a chord with or without modifiers: what may follow the first
@@ -53,16 +45,11 @@ impl Chord {
         let mut parts: Vec<&str> = text.split('+').map(str::trim).collect();
         let mut chord = Self::bare(KeyName::parse(parts.pop()?)?);
         for part in parts {
-            let flag = match part.to_ascii_lowercase().as_str() {
-                "super" | "logo" | "meta" | "win" => &mut chord.logo,
-                "shift" => &mut chord.shift,
-                "ctrl" | "control" => &mut chord.ctrl,
-                "alt" => &mut chord.alt,
-                _ => return None,
-            };
-            if std::mem::replace(flag, true) {
+            let modifier = Modifier::parse(part)?;
+            if chord.held.has(modifier) {
                 return None;
             }
+            chord.held = chord.held.with(modifier);
         }
         Some(chord)
     }
@@ -70,17 +57,7 @@ impl Chord {
 
 impl fmt::Display for Chord {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        for (on, name) in [
-            (self.logo, "Super+"),
-            (self.ctrl, "Ctrl+"),
-            (self.alt, "Alt+"),
-            (self.shift, "Shift+"),
-        ] {
-            if on {
-                f.write_str(name)?;
-            }
-        }
-        write!(f, "{}", self.key)
+        write!(f, "{}{}", self.held, self.key)
     }
 }
 
@@ -117,7 +94,7 @@ impl Keys {
         }
         let mut keys = Self::one(first);
         keys.chords[..chords.len()].copy_from_slice(chords);
-        keys.len = chords.len() as u8;
+        keys.len = u8::try_from(chords.len()).ok()?;
         Some(keys)
     }
 

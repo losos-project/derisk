@@ -1,5 +1,6 @@
 //! How a background fills a screen of a different shape.
 
+use derisk_nearest::Nearest;
 use mcsapi_canvas::{Pos2, Rect, Vec2};
 
 /// How a picture or video fills a screen of a different shape.
@@ -34,7 +35,7 @@ impl Fit {
     #[must_use]
     pub fn place(self, size: [usize; 2], screen: Rect) -> (Rect, Rect) {
         let full = Rect::WHOLE;
-        let (w, h) = (size[0].max(1) as f32, size[1].max(1) as f32);
+        let [w, h]: [f32; 2] = size.map(|side| side.max(1).nearest());
         match self {
             Fit::Stretch => (screen, full),
             Fit::Fill => {

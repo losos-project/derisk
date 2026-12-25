@@ -40,14 +40,13 @@ impl ThemeId {
             && text
                 .bytes()
                 .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'));
-        valid.then(|| {
-            let mut bytes = [0; Self::MAX];
-            bytes[..text.len()].copy_from_slice(text.as_bytes());
-            Self {
-                bytes,
-                len: text.len() as u8,
-            }
-        })
+        if !valid {
+            return None;
+        }
+        let mut bytes = [0; Self::MAX];
+        bytes[..text.len()].copy_from_slice(text.as_bytes());
+        let len = u8::try_from(text.len()).ok()?;
+        Some(Self { bytes, len })
     }
 
     /// Whether this follows the scheme and accent settings.

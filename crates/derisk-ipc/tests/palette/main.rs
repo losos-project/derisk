@@ -9,7 +9,7 @@ mod windows;
 
 use derisk_actions::{
     action::Action,
-    keys::{self, Key, Modifier, Mods},
+    keys::{self, Key, Modifier, Modifiers},
 };
 use derisk_geom::geom::rect;
 use derisk_shell::{
@@ -46,7 +46,7 @@ fn titles(entries: &[Entry], hits: &[usize]) -> Vec<String> {
 
 #[test]
 fn super_space_toggles_the_palette() {
-    let super_ = Mods::default().with(Modifier::Logo);
+    let super_ = Modifiers::default().with(Modifier::Super);
     assert_eq!(
         keys::binding(super_, Key::Space),
         Some(Action::Palette { visible: None })

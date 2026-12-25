@@ -1,6 +1,6 @@
 //! The default browser, the machines and the assistant's model.
 
-use derisk_settings_model::Settings;
+use derisk_settings_model::{Defaults, Settings};
 
 #[test]
 fn the_default_browser_is_a_desktop_file_id_and_nothing_else() {
@@ -10,7 +10,7 @@ fn the_default_browser_is_a_desktop_file_id_and_nothing_else() {
          defaults.search = altavista\n",
     );
     assert_eq!(warnings.len(), 3);
-    assert_eq!(settings.defaults, Default::default());
+    assert_eq!(settings.defaults, Defaults::default());
     assert!(Settings::default().privacy.usage_ping);
 }
 

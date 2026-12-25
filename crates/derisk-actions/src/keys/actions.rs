@@ -8,7 +8,7 @@ use crate::{
 };
 use derisk_geom::snap::{Direction, SnapZone};
 
-use super::{Key, Modifier, Mods};
+use super::{Key, Modifier, Modifiers};
 
 /// The terminal Super+Enter opens: derisk-terminal, which the image ships
 /// in place of foot, by its desktop file ID, which is how installed apps
@@ -83,9 +83,9 @@ pub fn action(shortcut: Shortcut) -> Action {
 }
 
 /// The fixed families: one rule over many keys each, not rebindable.
-pub(super) fn fixed(mods: Mods, key: Key) -> Option<Action> {
+pub(super) fn fixed(mods: Modifiers, key: Key) -> Option<Action> {
     let [logo, shift, ctrl, alt] = [
-        Modifier::Logo,
+        Modifier::Super,
         Modifier::Shift,
         Modifier::Ctrl,
         Modifier::Alt,

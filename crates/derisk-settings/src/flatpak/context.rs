@@ -168,7 +168,7 @@ impl Context {
                     })
                     .collect();
                 if !values.is_empty() {
-                    out.push_str(&format!("{}={};\n", key.name(), values.join(";")));
+                    out.extend([key.name(), "=", &values.join(";"), ";\n"]);
                 }
             }
         }

@@ -8,6 +8,7 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+derisk-nearest.workspace = true
 derisk-sys.workspace = true
 # Wallpaper thumbnails, in the formats the session decodes.
 image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp"] }

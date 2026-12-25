@@ -3,7 +3,7 @@
 
 use derisk_settings_model::{Chord, Resolved, Shortcuts};
 
-use super::{Key, Mods, action, actions::fixed, chord};
+use super::{Key, Modifiers, action, actions::fixed, chord};
 use crate::action::Action;
 
 /// What one key press did to a [`Sequence`].
@@ -51,12 +51,12 @@ impl Sequence {
     }
 
     /// Feeds a key press.
-    pub fn press(&mut self, shortcuts: &Shortcuts, mods: Mods, key: Key) -> Step {
+    pub fn press(&mut self, shortcuts: &Shortcuts, mods: Modifiers, key: Key) -> Step {
         if self.typed.is_empty() {
             if let Some(action) = fixed(mods, key) {
                 return Step::Action(action);
             }
-        } else if key == Key::Escape && mods == Mods::default() {
+        } else if key == Key::Escape && mods == Modifiers::default() {
             self.typed.clear();
             return Step::Cancelled;
         }

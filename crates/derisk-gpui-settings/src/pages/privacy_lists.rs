@@ -47,9 +47,9 @@ impl SettingsWindow {
                     cx,
                     "pd-pw",
                     "When a password is asked for",
-                    d.passwords,
+                    d.when.passwords,
                     |s, v| {
-                        s.privacy_display.passwords = v;
+                        s.privacy_display.when.passwords = v;
                     },
                 )
                 .into_any_element(),
@@ -59,9 +59,9 @@ impl SettingsWindow {
                     cx,
                     "pd-n",
                     "Over notification pop-ups",
-                    d.notifications,
+                    d.when.notifications,
                     |s, v| {
-                        s.privacy_display.notifications = v;
+                        s.privacy_display.when.notifications = v;
                     },
                 )
                 .into_any_element(),

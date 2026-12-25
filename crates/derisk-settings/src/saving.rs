@@ -117,7 +117,7 @@ impl SettingsApp {
             .context("Could not save")
             .doc(doc("settings-could-not-be-read-or-saved"));
         if let Err(error) = saved {
-            self.fail(error)
+            self.fail(error);
         } else {
             let before = std::mem::replace(&mut self.saved, self.settings.clone());
             if before.search != self.settings.search {

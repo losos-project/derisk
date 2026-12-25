@@ -1,5 +1,7 @@
 //! The web search engines the screen offers and the palette can use.
 
+use std::fmt::Write as _;
+
 /// A web search engine the palette can send a query to.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum SearchEngine {
@@ -106,7 +108,9 @@ impl SearchEngine {
                     url.push(byte as char);
                 }
                 b' ' => url.push('+'),
-                _ => url.push_str(&format!("%{byte:02X}")),
+                _ => {
+                    let _ = write!(url, "%{byte:02X}");
+                }
             }
         }
         url

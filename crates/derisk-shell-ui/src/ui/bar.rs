@@ -140,6 +140,6 @@ impl ShellUi {
             )
         };
         self.overview_rect = Some(button(10.0));
-        self.search_rect = prefs.search.then(|| button(38.0));
+        self.search_rect = prefs.shows.search.then(|| button(38.0));
     }
 }
