@@ -1,5 +1,6 @@
 //! Where a screenshot may show secrets, for `derisk_redact` to black out.
 
+use derisk_nearest::Nearest;
 use mcsapi::WindowId;
 use mcsapi_compositor::{a11y::Snapshot, accesskit::Role};
 
@@ -85,10 +86,10 @@ pub fn scale_hints(hints: Vec<derisk_redact::Hint>, scale: f64) -> Vec<derisk_re
         let right = (f64::from(r.x + r.width) * scale).ceil();
         let bottom = (f64::from(r.y + r.height) * scale).ceil();
         Rect {
-            x: x as u32,
-            y: y as u32,
-            width: (right - x) as u32,
-            height: (bottom - y) as u32,
+            x: x.nearest(),
+            y: y.nearest(),
+            width: (right - x).nearest(),
+            height: (bottom - y).nearest(),
         }
     };
     hints
@@ -109,15 +110,15 @@ pub fn scale_hints(hints: Vec<derisk_redact::Hint>, scale: f64) -> Vec<derisk_re
 /// An element's bounds as a redaction rectangle, cut to what is right of
 /// and below the output's corner; `None` when nothing of it is.
 fn logical_rect(b: mcsapi::Geometry) -> Option<derisk_redact::Rect> {
-    let x = b.loc.x.max(0);
-    let y = b.loc.y.max(0);
-    let right = b.loc.x + b.size.w;
-    let bottom = b.loc.y + b.size.h;
+    let on_screen = |at: i32| at.max(0).unsigned_abs();
+    let (x, y) = (on_screen(b.loc.x), on_screen(b.loc.y));
+    let right = on_screen(b.loc.x + b.size.w);
+    let bottom = on_screen(b.loc.y + b.size.h);
     (right > x && bottom > y).then(|| derisk_redact::Rect {
-        x: x as u32,
-        y: y as u32,
-        width: (right - x) as u32,
-        height: (bottom - y) as u32,
+        x,
+        y,
+        width: right - x,
+        height: bottom - y,
     })
 }
 

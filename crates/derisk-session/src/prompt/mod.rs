@@ -23,6 +23,8 @@ use super::overlay::Link;
 #[derive(Default)]
 pub(super) struct Layer {
     pub(super) link: Link<PaletteView>,
+    /// Whether it was open when the session last looked.
+    pub(super) open: bool,
     shown: Option<Palette>,
     /// What was typed before the window took over the query.
     early: Vec<(Input, Hand)>,

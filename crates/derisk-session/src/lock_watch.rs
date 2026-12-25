@@ -90,10 +90,10 @@ fn wait_for_lock(
         if stopping.load(Ordering::SeqCst) {
             return Ok(false);
         }
-        let (program, args) = argv.split_first().ok_or(std::io::ErrorKind::InvalidInput)?;
+        let (program, arguments) = argv.split_first().ok_or(std::io::ErrorKind::InvalidInput)?;
         *slot = Some(
             ProcessCommand::new(program)
-                .args(args)
+                .args(arguments)
                 .stdin(Stdio::null())
                 .stdout(Stdio::null())
                 .stderr(Stdio::piped())

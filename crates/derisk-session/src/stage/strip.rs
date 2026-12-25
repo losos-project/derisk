@@ -2,12 +2,20 @@
 
 use derisk_motion::{ease, f};
 use derisk_shell_ui::motion;
+use mcsapi::WorkspaceId;
 use mcsapi_compositor::canvas::{Canvas, Color32, Order, Painter, Rect, Stroke, StrokeKind};
 
 use super::{atlas::Atlas, part::Name};
 use crate::Session;
 
 impl Session {
+    /// The workspace numbered `n`, from 1, or `None` for the slot after the
+    /// last one.
+    pub(super) fn stage_open(&self, n: u64) -> Option<WorkspaceId> {
+        let index = usize::try_from(n.checked_sub(1)?).ok()?;
+        self.shell.workspaces().get(index).copied()
+    }
+
     /// Paints workspace `n`, or the slot that opens it, at `rect`.
     pub(super) fn stage_cell(
         &self,
@@ -19,7 +27,7 @@ impl Session {
     ) {
         let theme = self.ui.theme;
         let hot = self.stage_hot(n);
-        let open = n as usize <= self.shell.workspaces().len();
+        let open = self.stage_open(n).is_some();
         let fill = if open || hot {
             theme.surface
         } else {

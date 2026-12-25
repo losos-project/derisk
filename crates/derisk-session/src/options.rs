@@ -24,6 +24,9 @@ pub struct Options {
 
 /// Parses a `--runtime` role: `app`, `overlay`, or
 /// `panel:<top|bottom|left|right>:<size>[:keyboard]`.
+///
+/// # Errors
+/// Says which part of `text` is not a role, an edge, a size or the flag.
 pub fn parse_role(text: &str) -> std::result::Result<Role, String> {
     let mut parts = text.split(':');
     let role = match (parts.next(), parts.next(), parts.next(), parts.next()) {

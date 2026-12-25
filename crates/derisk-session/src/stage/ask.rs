@@ -5,6 +5,7 @@ use derisk_gpui_shell::{
     icon::Icon,
     sketch::{Ground, Ink, Mark, Part, Sketch},
 };
+use derisk_nearest::Nearest;
 use derisk_shell::overview::{Target, Tile, fit, miniature};
 use derisk_shell_ui::ui::to_rect;
 use mcsapi::{Geometry, WindowId};
@@ -100,40 +101,39 @@ impl Session {
     /// app's icon, so a workspace reads as what is open on it and how it is
     /// arranged. Its number is in a corner clear of the windows.
     fn stage_workspace(&mut self, n: u64, at: Geometry) -> Part {
-        let size = (at.size.w as f32, at.size.h as f32);
-        let (ground, marks) =
-            if let Some(workspace) = self.shell.workspaces().get(n as usize - 1).copied() {
-                let area = self.shell.work_area();
-                let screen = fit(area, inset(at, 8));
-                let mut marks = Vec::new();
-                for p in self.shell.placements_on(workspace) {
-                    let mini = miniature(p.frame, area, screen);
-                    let mini = to_rect(mini).translate(-to_rect(at).min.to_vec2());
-                    let (width, height) = (mini.width(), mini.height());
-                    marks.push(Mark::Window([mini.left(), mini.top(), width, height]));
-                    let side = (height.min(width) * 0.5).min(28.0);
-                    if side >= 10.0 {
-                        marks.push(Mark::Icon {
-                            at: (mini.center().x, mini.center().y),
-                            side,
-                            icon: self.stage_label(p.window).icon,
-                            ink: Ink::Normal,
-                        });
-                    }
+        let size = (at.size.w.nearest(), at.size.h.nearest());
+        let (ground, marks) = if let Some(workspace) = self.stage_open(n) {
+            let area = self.shell.work_area();
+            let screen = fit(area, inset(at, 8));
+            let mut marks = Vec::new();
+            for p in self.shell.placements_on(workspace) {
+                let mini = miniature(p.frame, area, screen);
+                let mini = to_rect(mini).translate(-to_rect(at).min.to_vec2());
+                let (width, height) = (mini.width(), mini.height());
+                marks.push(Mark::Window([mini.left(), mini.top(), width, height]));
+                let edge = (height.min(width) * 0.5).min(28.0);
+                if edge >= 10.0 {
+                    marks.push(Mark::Icon {
+                        at: (mini.center().x, mini.center().y),
+                        side: edge,
+                        icon: self.stage_label(p.window).icon,
+                        ink: Ink::Normal,
+                    });
                 }
-                marks.push(Mark::Number(n.to_string()));
-                (Ground::Surface, marks)
-            } else {
-                let hot = self.stage_hot(n);
-                let plus = Mark::Icon {
-                    at: (size.0 / 2.0, size.1 / 2.0),
-                    side: 20.0,
-                    icon: Icon::Action("list-add".to_owned()),
-                    ink: if hot { Ink::Accent } else { Ink::Normal },
-                };
-                let grounds = [Ground::Background, Ground::Surface];
-                (grounds[usize::from(hot)], vec![plus])
+            }
+            marks.push(Mark::Number(n.to_string()));
+            (Ground::Surface, marks)
+        } else {
+            let hot = self.stage_hot(n);
+            let plus = Mark::Icon {
+                at: (size.0 / 2.0, size.1 / 2.0),
+                side: 20.0,
+                icon: Icon::Action("list-add".to_owned()),
+                ink: if hot { Ink::Accent } else { Ink::Normal },
             };
+            let grounds = [Ground::Background, Ground::Surface];
+            (grounds[usize::from(hot)], vec![plus])
+        };
         Part {
             id: Name::Workspace(n).id(),
             size,

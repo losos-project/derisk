@@ -72,7 +72,7 @@ impl Focus {
                             return;
                         }
                     };
-                    let me = std::process::id() as i32;
+                    let me = std::process::id().cast_signed();
                     let mut told = false;
                     while let Some(request) = queue.recv().await {
                         let proxy = match GameModeProxy::new(&connection).await {
@@ -84,10 +84,10 @@ impl Focus {
                         };
                         let answer = match request {
                             Request::Register(pid) => {
-                                proxy.register_game_by_pid(me, pid as i32).await
+                                proxy.register_game_by_pid(me, pid.cast_signed()).await
                             }
                             Request::Unregister(pid) => {
-                                proxy.unregister_game_by_pid(me, pid as i32).await
+                                proxy.unregister_game_by_pid(me, pid.cast_signed()).await
                             }
                         };
                         match answer {

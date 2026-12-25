@@ -4,6 +4,9 @@ use derisk_ipc::ipc::{InputEvent, MouseButton};
 use mcsapi_compositor::{Input, Keysym, Modifiers};
 
 /// A key chord such as `ctrl+shift+t` or `super+space`.
+///
+/// # Errors
+/// When it names no key, or a key or modifier that is not known.
 pub fn parse_chord(chord: &str) -> Result<(Keysym, Modifiers), String> {
     let mut mods = Modifiers::default();
     let parts: Vec<&str> = chord.split('+').map(str::trim).collect();
@@ -43,22 +46,25 @@ pub fn parse_chord(chord: &str) -> Result<(Keysym, Modifiers), String> {
         "right" => Keysym::Right,
         "super" => Keysym::Super_L,
         "menu" => Keysym::Menu,
-        f if f.len() > 1
-            && f.starts_with('f')
-            && f[1..].parse::<u32>().is_ok_and(|n| (1..=12).contains(&n)) =>
-        {
-            Keysym::new(Keysym::F1.raw() + f[1..].parse::<u32>().expect("checked") - 1)
-        }
-        _ => {
+        other => {
             let mut chars = key.chars();
-            match (chars.next(), chars.next()) {
+            match (function_key(other), chars.next(), chars.next()) {
+                (Some(sym), ..) => sym,
                 // Chords name the unshifted key: ctrl+s, not ctrl+S.
-                (Some(c), None) => Keysym::from_char(c.to_ascii_lowercase()),
+                (None, Some(c), None) => Keysym::from_char(c.to_ascii_lowercase()),
                 _ => return Err(format!("unknown key {key:?}")),
             }
         }
     };
     Ok((sym, mods))
+}
+
+/// The function key called `f1` to `f12`.
+fn function_key(name: &str) -> Option<Keysym> {
+    let number: u32 = name.strip_prefix('f')?.parse().ok()?;
+    (1..=12)
+        .contains(&number)
+        .then(|| Keysym::new(Keysym::F1.raw() + number - 1))
 }
 
 fn button(b: MouseButton) -> mcsapi_compositor::MouseButton {
@@ -71,6 +77,9 @@ fn button(b: MouseButton) -> mcsapi_compositor::MouseButton {
 
 /// Compositor input for protocol events; checks every event first, so a
 /// bad one leaves nothing half done.
+///
+/// # Errors
+/// When an event names a chord [`parse_chord`] does not know.
 pub fn inputs(events: &[InputEvent]) -> Result<Vec<Input>, String> {
     let mut out = Vec::new();
     for event in events {

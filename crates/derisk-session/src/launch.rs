@@ -11,7 +11,7 @@ use derisk_services::machines;
 
 impl Session {
     pub(super) fn session_started(&mut self, wayland_display: &str) {
-        self.wayland_display = wayland_display.to_owned();
+        wayland_display.clone_into(&mut self.wayland_display);
         if self.execute {
             for argv in systemd::session_start_argv(wayland_display) {
                 let _ = systemd::run(&argv);
@@ -56,9 +56,9 @@ impl Session {
             let args = derisk_gpui::Program::from_id(core.id)
                 .and_then(|program| program.action_args(id, &home));
             if let Some(args) = args {
-                self.open_core(core.id, &args)
+                self.open_core(core.id, &args);
             } else {
-                info!("{} has no action {id:?}", core.id)
+                info!("{} has no action {id:?}", core.id);
             }
             return;
         }

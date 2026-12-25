@@ -2,6 +2,7 @@
 
 use derisk_gpui_shell::{overlay::Slot, widgets::WidgetsView};
 use derisk_motion::{ease, f};
+use derisk_nearest::Nearest;
 use derisk_shell::overview::OverviewLayout;
 use derisk_shell_ui::{motion, ui::to_rect};
 use mcsapi_compositor::{
@@ -81,7 +82,7 @@ impl Session {
         self.stage.widgets = self.board.refresh(&self.shell);
         let rises = (0..self.stage.widgets).map(|index| cascade.widget(index));
         let rises: Vec<f64> = rises.collect();
-        let after = |at: &f64| (at - cascade.since) as f32;
+        let after = |at: &f64| -> f32 { (at - cascade.since).nearest() };
         let after: Vec<f32> = rises.iter().map(after).collect();
         let (size, pace) = ((column.width(), column.height()), self.pace());
         self.board
@@ -97,9 +98,9 @@ impl Session {
         for (index, at) in rises.iter().enumerate() {
             let id = WidgetsView::slot(self.board.opening, index);
             if let Some(slot) = slots.iter().find(|slot| slot.id == id) {
-                let risen = motion::since(canvas, *at, f(30), ease::OUT);
-                let painter = canvas.painter(Order::Background).faded(risen);
-                let rising = (Cascade::RISE * (1.0 - risen)).round();
+                let shown = motion::since(canvas, *at, f(30), ease::OUT);
+                let painter = canvas.painter(Order::Background).faded(shown);
+                let rising = (Cascade::RISE * (1.0 - shown)).round();
                 let line = self.ui.theme.border;
                 Layer::card(&painter, column, &picture, slot, rising, line);
             }

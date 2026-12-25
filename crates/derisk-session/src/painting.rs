@@ -120,11 +120,11 @@ impl Session {
             .collect()
     }
 
-    pub(super) fn frame_interval(&self, timing: &OutputTiming) -> Duration {
+    pub(super) fn frame_interval(&self, timing: OutputTiming) -> Duration {
         let look = self.shell.look();
         let timing = OutputTiming {
             vrr: look.vrr.unwrap_or(timing.vrr),
-            ..*timing
+            ..timing
         };
         match look.min_fps {
             Some(fps) => timing.interval_at_least(fps),

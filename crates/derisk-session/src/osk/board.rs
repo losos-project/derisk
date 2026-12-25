@@ -5,6 +5,7 @@ use derisk_gpui_shell::{
     overlay::Pace,
 };
 use derisk_keyboard::{Key, Keyboard, Shift, Target, Touch};
+use derisk_nearest::Nearest;
 use mcsapi::Geometry;
 
 use super::Layer;
@@ -22,29 +23,30 @@ impl Layer {
 
     fn board(&self, area: Geometry, pace: Pace) -> Board {
         let down = self.touch.down();
-        let place = |cell: Geometry, (x, y): (f32, f32)| Place {
-            left: (cell.loc.x - area.loc.x) as f32 + x,
-            top: (cell.loc.y - area.loc.y) as f32 + y,
-            width: cell.size.w as f32 - 2.0 * x,
-            height: cell.size.h as f32 - 2.0 * y,
+        let px = |length: i32| -> f32 { length.nearest() };
+        let spot = |cell: Geometry, (x, y): (f32, f32)| Place {
+            left: px(cell.loc.x - area.loc.x) + x,
+            top: px(cell.loc.y - area.loc.y) + y,
+            width: px(cell.size.w) - 2.0 * x,
+            height: px(cell.size.h) - 2.0 * y,
         };
         let mut suggested = self.keyboard.suggestions().into_iter();
         let cells = Keyboard::suggestion_cells(area).into_iter().enumerate();
         let words = cells.map(|(index, cell)| Word {
-            place: place(cell, (0.0, 0.0)),
+            place: spot(cell, (0.0, 0.0)),
             text: suggested.next(),
             held: down == Some(Target::Word(index)),
         });
         let caps = self.keyboard.keys(area).map(|(key, cell)| Cap {
             name: key.name(),
-            place: place(cell, Touch::GAP),
+            place: spot(cell, Touch::GAP),
             face: self.face(key),
             fill: self.fill(key, down == Some(Target::Key(key))),
             typed: self.touch.typed(key),
         });
         Board {
             opening: self.opening,
-            size: (area.size.w as f32, area.size.h as f32),
+            size: (px(area.size.w), px(area.size.h)),
             pace,
             words: words.collect(),
             caps: caps.collect(),

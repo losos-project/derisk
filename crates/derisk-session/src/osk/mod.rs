@@ -19,6 +19,9 @@ pub(super) struct Layer {
     keyboard: Keyboard,
     touch: Touch,
     shown: Option<Board>,
+    /// Whether a focused text field brought it up, so leaving the field takes
+    /// it down again; one the person opened stays.
+    pub(super) for_field: bool,
     /// Counts the times it came up.
     opening: u64,
     /// Whether it and the palette were on screen last frame.

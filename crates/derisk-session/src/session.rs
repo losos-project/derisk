@@ -28,7 +28,7 @@ use mcsapi_compositor::{Command, Keysym, Reserved, a11y::Subtree};
 use super::{
     access::TreeQuery, apps::Index, awake::Awake, board, caption, captures::Saving, cards,
     chrome_bar, cover, dialogs::Choice, guide, hung::Hung, icons, idle_watch, lock, osk,
-    painting::Polled, privacy::FacesWatch, prompt, sheet, skydive, stage,
+    painting::Polled, privacy::FacesWatch, prompt, sheet, skydive, stage, tour::Tour,
 };
 use crate::ask;
 use derisk_notifications::notifications;
@@ -73,7 +73,6 @@ pub struct Session {
     pub(super) redraw: bool,
     pub(super) last_tick: Option<Instant>,
     pub(super) last_sleep_check: Option<Instant>,
-    pub(super) palette_open: bool,
     pub(super) index: Option<mpsc::Receiver<Index>>,
     pub(super) installed_rx: Option<mpsc::Receiver<Vec<DesktopEntry>>>,
     pub(super) core_apps: Vec<DesktopEntry>,
@@ -88,11 +87,8 @@ pub struct Session {
     /// last wrote them.
     pub(super) words: Option<PathBuf>,
     pub(super) words_saved: Instant,
-    /// Where finishing the tour is remembered, and whether this login has
-    /// looked for that yet: once the startup animation ends, a login that
-    /// has not seen the tour starts it.
-    pub(super) tutorial_mark: Option<PathBuf>,
-    pub(super) tutorial_checked: bool,
+    /// The tour a login starts when nobody has seen it yet.
+    pub(super) tour: Tour,
     /// The backlight, turned down while the lock screen or a polkit dialog
     /// has a password typed into it, and while the privacy display covers
     /// the screen at maximum protection.
@@ -101,9 +97,6 @@ pub struct Session {
     /// conditions holds.
     pub(super) privacy_display: PrivacyDisplay,
     pub(super) faces: Option<FacesWatch>,
-    /// Whether a focused text field brought the on-screen keyboard up, so
-    /// leaving the field takes it down again; one the person opened stays.
-    pub(super) keyboard_for_field: bool,
     pub(super) shortcuts: Shortcuts,
     pub(super) wallpaper: WallpaperPainter,
     pub(super) privacy: Privacy,
@@ -159,9 +152,9 @@ pub struct Session {
     /// one shown.
     pub(super) choices: Vec<Choice>,
     /// This logind session, from `XDG_SESSION_ID`.
-    pub(super) session_id: Option<String>,
+    pub(super) logind_id: Option<String>,
     /// Its logind object path, for the lock signal and the locked hint.
-    pub(super) session_path: Option<String>,
+    pub(super) logind_path: Option<String>,
     /// swayidle, telling the session when nobody uses it (see
     /// [`derisk_actions::idle`]), with the Power settings it was started for.
     pub(super) idle: Option<idle_watch::IdleWatch>,

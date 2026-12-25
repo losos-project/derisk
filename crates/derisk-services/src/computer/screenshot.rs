@@ -16,6 +16,9 @@ pub fn screenshot_dir() -> Option<PathBuf> {
 }
 
 /// Encodes a capture as PNG.
+///
+/// # Errors
+/// When the capture has no pixels, or not as many as its size says.
 pub fn png(capture: &Capture) -> Result<Vec<u8>, String> {
     let mut out = Vec::new();
     let mut encoder = png::Encoder::new(&mut out, capture.width, capture.height);
@@ -31,6 +34,9 @@ pub fn png(capture: &Capture) -> Result<Vec<u8>, String> {
 
 /// Writes `png` as screenshot number `n` in `dir`, readable only by the
 /// user, keeping the last few.
+///
+/// # Errors
+/// When `dir` cannot be made or the file cannot be written.
 pub fn save_screenshot(dir: &Path, n: u64, png: &[u8]) -> std::io::Result<PathBuf> {
     std::fs::DirBuilder::new()
         .recursive(true)
@@ -51,10 +57,11 @@ pub fn save_screenshot(dir: &Path, n: u64, png: &[u8]) -> std::io::Result<PathBu
     Ok(path)
 }
 
-/// Saves a screenshot the person took (Print) in `dir`, normally
-/// `~/Pictures/Screenshots`, as `Screenshot <stamp>.png`, numbering it when
-/// two land in the same minute. Unlike an agent's screenshots these are the
-/// person's own pictures, kept until they delete them.
+/// Saves a screenshot the person took (Print) in `dir` as `Screenshot <stamp>.png`,
+/// numbering it when two land in the same minute. It is kept until they delete it.
+///
+/// # Errors
+/// When `dir` cannot be made or the file cannot be written.
 pub fn save_picture(dir: &Path, stamp: &str, png: &[u8]) -> std::io::Result<PathBuf> {
     std::fs::create_dir_all(dir)?;
     for n in 1u32.. {

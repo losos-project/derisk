@@ -144,13 +144,11 @@ fn the_microphone_button_tells_the_agent_which_can_turn_it_off() {
 fn the_pill_follows_the_output() {
     let mut session = skydiving();
     session.set_output((1920, 1080));
-    let regions = session.take_commands().into_iter().rev();
-    let last = regions
-        .filter_map(|command| match command {
-            Command::SetSkydiveHitRegions(regions) => regions.first().copied(),
-            _ => None,
-        })
-        .next();
+    let mut regions = session.take_commands().into_iter().rev();
+    let last = regions.find_map(|command| match command {
+        Command::SetSkydiveHitRegions(regions) => regions.first().copied(),
+        _ => None,
+    });
     assert_eq!(
         last,
         Some(Geometry::new((680, 1008).into(), (560, 52).into()))

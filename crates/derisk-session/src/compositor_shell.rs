@@ -107,7 +107,7 @@ impl compositor::Shell for Session {
         self.blur_regions()
     }
     fn frame_interval(&self, timing: &OutputTiming) -> Duration {
-        self.frame_interval(timing)
+        self.frame_interval(*timing)
     }
     fn spawn_argv(&mut self, app: &str) -> Vec<String> {
         self.spawn_argv(app)
@@ -146,7 +146,7 @@ impl compositor::Shell for Session {
         self.shell.set_synthetic_input(synthetic);
     }
     fn window_hint(&mut self, window: WindowId, hint: WindowHint) {
-        self.window_hint(window, hint);
+        self.window_hint(window, &hint);
     }
     fn bell(&mut self, window: Option<WindowId>) {
         self.bell(window);

@@ -1,6 +1,7 @@
 //! The current workspace's windows, side by side.
 
 use derisk_motion::f;
+use derisk_nearest::Nearest;
 use derisk_shell::overview::{Target, Tile};
 use derisk_shell_ui::{motion, ui::to_rect};
 use mcsapi::WindowId;
@@ -83,7 +84,8 @@ impl Session {
         let Some((_, at)) = pressed.filter(|_| motion::enabled(canvas)) else {
             return 0.0;
         };
-        let t = (motion::now(canvas) - at) as f32 / f(6);
+        let since: f32 = (motion::now(canvas) - at).nearest();
+        let t = since / f(6);
         if t < 2.0 {
             canvas.request_repaint();
         }
@@ -97,8 +99,7 @@ impl Session {
         };
         let lifted = |tile: &&Tile| tile.target == Target::Window(window);
         let tile = tiles.iter().find(lifted).map(|tile| to_rect(tile.at));
-        let pointer = canvas.frame().pointer;
-        let Some((tile, at)) = tile.zip(pointer) else {
+        let Some((tile, at)) = tile.zip(canvas.frame().pointer) else {
             return;
         };
         let size: Vec2 = Layer::ghost(tile.size());
