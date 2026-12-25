@@ -111,9 +111,8 @@ impl Shell {
         // Windows kept on top go above the rest, in the order they are
         // stacked among themselves, so focusing another window raises it
         // only as far as the first of them.
-        let (mut kept, rest): (Vec<_>, Vec<_>) = out
-            .into_iter()
-            .partition(|p| self.windows[&p.window].on_top);
+        let (mut kept, rest): (Vec<_>, Vec<_>) =
+            out.into_iter().partition(|p| self.is_on_top(p.window));
         let mut out = rest;
         out.append(&mut kept);
         out

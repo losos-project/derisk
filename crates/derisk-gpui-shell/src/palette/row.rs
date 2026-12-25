@@ -1,6 +1,7 @@
 //! One thing the palette found.
 
 use derisk_motion::{ease, f};
+use derisk_nearest::Nearest;
 use gpui::{
     ClickEvent, Context, InteractiveElement as _, IntoElement, ParentElement, Role, SharedString,
     StatefulInteractiveElement as _, Styled, div, prelude::FluentBuilder as _, px,
@@ -28,7 +29,10 @@ impl PaletteView {
         let shown = self.motion.appear(&row.key, 0.0, f(10), ease::SMOOTH);
         let shift = self.motion.glide(&row.key, top, f(18), ease::OUT);
         let keys = row.shortcut.as_ref();
-        let keys_width = keys.map_or(0.0, |keys| keys.len() as f32 * 7.0 + 16.0);
+        let keys_width = keys.map_or(0.0, |keys| {
+            let letters: f32 = keys.len().nearest();
+            letters * 7.0 + 16.0
+        });
         let title = Bar::elide(&row.title, (width - 56.0 - keys_width) * 0.6, 15.0);
         let key = row.key.clone();
         let accent = look.accent;

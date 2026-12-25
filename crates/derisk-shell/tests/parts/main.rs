@@ -11,6 +11,11 @@ use derisk_shell::{
     overview::{Battery, grid, miniature},
 };
 
+/// Checks that `value` is `expected`, but for rounding.
+fn assert_near(value: f32, expected: f32) {
+    assert!((value - expected).abs() < 1e-6, "{value} is not {expected}");
+}
+
 #[test]
 fn profiles_adapt_to_the_output() {
     assert_eq!(
@@ -48,7 +53,7 @@ fn startup_animation_runs_to_completion() {
     };
     let start = anim.frame(0);
     assert_eq!(start.reveal, Reveal::Hidden);
-    assert_eq!(start.bar_offset, -28.0);
+    assert_near(start.bar_offset, -28.0);
     assert!(!start.done);
     // The ring has swept round before it blooms open.
     assert!(anim.frame(950).sweep > 0.99);
@@ -56,15 +61,15 @@ fn startup_animation_runs_to_completion() {
     let end = anim.frame(anim.duration_ms());
     assert!(end.done);
     assert_eq!(end.reveal, Reveal::Shown);
-    assert_eq!(end.open, 1.0);
-    assert_eq!(end.bar_offset, 0.0);
+    assert_near(end.open, 1.0);
+    assert_near(end.bar_offset, 0.0);
     let reduced = StartupAnimation {
         reduced_motion: true,
         bar_height: 28.0,
     };
     assert!(reduced.duration_ms() < anim.duration_ms());
     assert_eq!(reduced.frame(0).reveal, Reveal::Shown);
-    assert_eq!(reduced.frame(0).cover, 1.0);
+    assert_near(reduced.frame(0).cover, 1.0);
 }
 
 #[test]

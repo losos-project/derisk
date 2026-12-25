@@ -112,7 +112,7 @@ impl Session {
         let name = self.shell.apps.look(app).name;
         let can_quit = self.pids.contains_key(&window);
         let mut buttons = Vec::new();
-        if self.shell.can_report {
+        if self.shell.can.report {
             buttons.push(("Report", ActionRole::Other, Act::Report));
         }
         if can_quit {

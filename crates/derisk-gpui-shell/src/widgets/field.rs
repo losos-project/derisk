@@ -1,5 +1,6 @@
 //! The cards' text fields.
 
+use derisk_nearest::Nearest;
 use gpui::{
     AppContext as _, ClickEvent, Context, Div, Entity, Focusable as _, InteractiveElement as _,
     ParentElement, Stateful, StatefulInteractiveElement as _, Styled, div,
@@ -24,10 +25,11 @@ impl WidgetsView {
         let focused = self.typed.as_deref() == Some(key);
         let (accent, ink, line) = (look.accent, look.ink, look.quiet);
         let focus = field.clone();
+        let rows: f32 = lines.nearest();
         div()
             .id(key.to_owned())
             .relative()
-            .min_h(px(16.0 * lines as f32 + 4.0))
+            .min_h(px(16.0 * rows + 4.0))
             .px(px(3.0))
             .py(px(1.0))
             .rounded(px(2.0))

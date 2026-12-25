@@ -21,8 +21,8 @@ impl Bar {
     const RING: f32 = 3.0;
 
     pub(super) fn right(&self, look: &Look, cx: &mut Context<Self>) -> AnyElement {
-        let keyboard = self.bar.keyboard_button.then(|| {
-            let color = if self.bar.keyboard {
+        let keyboard = self.content.keyboard.button.then(|| {
+            let color = if self.content.keyboard.showing {
                 look.accent
             } else {
                 look.ink
@@ -34,14 +34,14 @@ impl Bar {
         });
         // The chips are in order from the right edge.
         let chips = self
-            .bar
+            .content
             .chips
             .iter()
             .enumerate()
             .rev()
             .map(|(index, chip)| self.chip(look, index, chip, cx))
             .collect::<Vec<_>>();
-        let battery = self.bar.battery.map(|charge| {
+        let battery = self.content.battery.map(|charge| {
             let name = derisk_icons::battery(charge.percent, charge.charging);
             div()
                 .flex_none()
@@ -51,9 +51,9 @@ impl Bar {
                 .child(self.glyphs.show(&name, 16.0, look.ink))
                 .child(div().reads("battery", format!("{}%", charge.percent)))
         });
-        let clock = match &self.bar.date {
-            Some(date) => format!("{date}  {}", self.bar.time),
-            None => self.bar.time.clone(),
+        let clock = match &self.content.date {
+            Some(date) => format!("{date}  {}", self.content.time),
+            None => self.content.time.clone(),
         };
         let status = self.tray(look, cx).into_iter();
         let status = status.chain(keyboard).chain(chips).enumerate();

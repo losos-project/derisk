@@ -138,7 +138,7 @@ pub fn expiry(timeout: i32, hints: &Hints, now: Instant) -> Option<Instant> {
     }
     match timeout {
         0 if !hints.transient => None,
-        ms if ms > 0 => Some(now + Duration::from_millis(ms as u64)),
+        ms if ms > 0 => Some(now + Duration::from_millis(ms.unsigned_abs().into())),
         // -1, the spec's "server default", and any other negative number,
         // which the spec leaves undefined; and a transient one with 0.
         _ => Some(now + DEFAULT_TIMEOUT),

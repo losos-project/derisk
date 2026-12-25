@@ -7,6 +7,7 @@ use derisk_geom::{
     geom::{Point, contains, rect},
     snap::{SnapZone, zone_at},
 };
+use derisk_nearest::Nearest;
 
 /// Pointer travel, in logical pixels, before a press that moves a window
 /// (Super held, or on its title in the top bar) becomes a drag.
@@ -86,9 +87,9 @@ impl Shell {
             let info = &self.windows[&drag.window];
             if !matches!(info.mode, Mode::Floating { .. }) {
                 let restore = info.restore.unwrap_or_else(|| self.default_float());
-                let scale = |grab: i32, from: i32, to: i32| {
+                let scale = |grab: i32, from: i32, to: i32| -> i32 {
                     let ratio = f64::from(grab) / f64::from(from.max(1));
-                    (ratio * f64::from(to)) as i32
+                    (ratio * f64::from(to)).nearest()
                 };
                 // A title grabbed in the top bar can be off to one side of
                 // its window: the window then comes out centred on the

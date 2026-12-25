@@ -41,7 +41,8 @@ pub use wire::Wire;
 /// The bar's window root.
 pub struct Bar {
     link: Arc<dyn Wire>,
-    bar: derisk_bar::Bar,
+    /// What it shows, as the session last said.
+    content: derisk_bar::Bar,
     icons: tray::Icons,
     glyphs: derisk_gpui_kit::glyph::Glyphs,
     spots: spots::Spots,
@@ -82,7 +83,7 @@ impl Bar {
         .detach();
         Self {
             link,
-            bar: derisk_bar::Bar::default(),
+            content: derisk_bar::Bar::default(),
             icons: tray::Icons::default(),
             glyphs: derisk_gpui_kit::glyph::Glyphs::default(),
             spots: spots::Spots::default(),
@@ -100,13 +101,13 @@ impl Bar {
             self.icons.replace(bar.tray_generation, &items);
             cx.notify();
         }
-        if self.bar != bar {
+        if self.content != bar {
             let window = |bar: &derisk_bar::Bar| bar.focused.as_ref().map(|focused| focused.window);
-            if window(&self.bar) != window(&bar) {
+            if window(&self.content) != window(&bar) {
                 // Another window's menus start at the first.
                 self.menus.list.set_offset(gpui::Point::default());
             }
-            self.bar = bar;
+            self.content = bar;
             cx.notify();
         }
     }

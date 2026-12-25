@@ -20,9 +20,11 @@ pub struct Sources {
 }
 
 impl Sources {
-    /// Registers or replaces `source`'s data on behalf of `owner` (none for
-    /// a headless agent). A source another connection owns is refused, so
-    /// one program cannot speak for another.
+    /// Registers `source`'s data for `owner` (none for a headless agent).
+    ///
+    /// # Errors
+    /// Another connection owns it, its name is not allowed, its data is too
+    /// big or there are too many.
     pub fn register(
         &mut self,
         source: String,
@@ -38,6 +40,7 @@ impl Sources {
                 "palette source {source:?} must be 1-32 characters of a-z, 0-9 and -"
             ));
         }
+        // One program cannot speak for another.
         if let Some(&other) = self.owners.get(&source)
             && Some(other) != owner
         {
@@ -64,7 +67,10 @@ impl Sources {
         Ok(())
     }
 
-    /// Removes `source`, unless another connection than `owner` owns it.
+    /// Removes `source`, which `owner` registered.
+    ///
+    /// # Errors
+    /// Another connection owns it, or there is no such source.
     pub fn remove(&mut self, source: &str, owner: Option<u64>) -> Result<(), String> {
         if let Some(&other) = self.owners.get(source)
             && Some(other) != owner

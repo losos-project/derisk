@@ -15,10 +15,10 @@ const CLICK: f32 = 4.0;
 impl Render for Bar {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let size = window.viewport_size();
-        let look = Look::new(self.bar.focused.is_some(), f32::from(size.height), cx);
-        self.menus.follow(self.bar.menus.len(), window, cx);
+        let look = Look::new(self.content.focused.is_some(), f32::from(size.height), cx);
+        self.menus.follow(self.content.menus.len(), window, cx);
         self.status.follow(
-            self.icons.items().len() + 1 + self.bar.chips.len(),
+            self.icons.items().len() + 1 + self.content.chips.len(),
             window,
             cx,
         );
@@ -85,7 +85,8 @@ impl Bar {
             return;
         };
         let moved = f32::from(at.x - from.x).hypot(f32::from(at.y - from.y));
-        let (Some(menu), Some(focused)) = (self.bar.app_menu.clone(), self.bar.focused.as_ref())
+        let (Some(menu), Some(focused)) =
+            (self.content.app_menu.clone(), self.content.focused.as_ref())
         else {
             return;
         };

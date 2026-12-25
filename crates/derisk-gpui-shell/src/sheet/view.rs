@@ -26,7 +26,7 @@ pub struct SheetView {
     typing: bool,
     /// What the field was made for: another question gets another field.
     field: Field,
-    _typed: Subscription,
+    typed: Subscription,
     _keys: Subscription,
 }
 
@@ -50,7 +50,7 @@ impl Overlay for SheetView {
             answers,
             typing: false,
             field: Field::default(),
-            _typed: typed,
+            typed,
             _keys: Self::watch_keys(cx),
         }
     }
@@ -72,7 +72,7 @@ impl Overlay for SheetView {
         let field = field.unwrap_or_default();
         if !same || (&field.hint, field.secret) != (&self.field.hint, self.field.secret) {
             self.typing(false);
-            (self.input, self._typed) = Self::field(&field, cx);
+            (self.input, self.typed) = Self::field(&field, cx);
         }
         let editable = field.editable;
         self.input

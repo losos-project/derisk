@@ -34,8 +34,9 @@ impl Shell {
     /// The active workspace's number.
     #[must_use]
     pub fn active_workspace(&self) -> u64 {
+        // The active workspace is always open.
         self.workspace_number(self.desktop.active().id())
-            .expect("the active workspace is open")
+            .unwrap_or(1)
     }
 
     /// Whether another workspace can be opened.
@@ -47,11 +48,10 @@ impl Shell {
     /// The open workspace numbered `n`, opening a new empty one at the end
     /// when `n` is one past the last.
     pub(super) fn workspace(&mut self, n: u64) -> Result<WorkspaceId, Error> {
-        let count = self.open.len() as u64;
-        if (1..=count).contains(&n) {
-            return Ok(self.open[n as usize - 1]);
+        if let Some((_, open)) = (1..).zip(&self.open).find(|(number, _)| *number == n) {
+            return Ok(*open);
         }
-        if n != count + 1 || !self.can_add_workspace() {
+        if n != self.open.len() as u64 + 1 || !self.can_add_workspace() {
             return Err(Error::UnknownWorkspace(n));
         }
         let id = self

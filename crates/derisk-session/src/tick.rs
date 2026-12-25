@@ -61,7 +61,7 @@ impl Session {
             if let Some(to) = &to {
                 info!(to, "problems can be reported");
             }
-            self.shell.can_report = to.is_some();
+            self.shell.can.report = to.is_some();
         }
         if self.execute {
             self.shell.failed_units = systemd::failed_units();
@@ -72,7 +72,7 @@ impl Session {
                 .is_none_or(|t| t.elapsed() >= Duration::from_secs(30))
             {
                 self.last_sleep_check = Some(Instant::now());
-                self.shell.can_hibernate = systemd::can_hibernate();
+                self.shell.can.hibernate = systemd::can_hibernate();
             }
         }
         self.save_words();

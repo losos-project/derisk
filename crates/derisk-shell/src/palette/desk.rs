@@ -4,6 +4,8 @@ use derisk_plugin::palette::{
     App, Desk, MenuCommand, Registration, TrayItem, View, Window, Workspace,
 };
 
+use derisk_nearest::Nearest;
+
 use crate::shell::Shell;
 use derisk_actions::{
     action::Action,
@@ -24,12 +26,11 @@ pub fn view(shell: &Shell, apps: &[App]) -> View {
         can_add_workspace: shell.can_add_workspace(),
     };
     let active = shell.active_workspace();
-    for (i, &ws) in shell.workspaces().iter().enumerate() {
-        let number = i as u32 + 1;
+    for (number, &ws) in (1_u32..).zip(shell.workspaces()) {
         let on = shell.windows_on(ws);
         desk.workspaces.push(Workspace {
             number,
-            windows: on.len() as u32,
+            windows: on.len().nearest(),
             active: u64::from(number) == active,
         });
         for w in on {

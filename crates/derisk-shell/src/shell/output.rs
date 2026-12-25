@@ -1,14 +1,15 @@
 //! The output, and the parts of it the bar and the windows get.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use derisk_settings_model::BarPosition;
 use mcsapi::{Desktop, Geometry, WorkspaceId};
 
-use super::{Shell, workspaces::MAX_WORKSPACES};
+use super::{Shell, pointer::Press, trust::InputSource, workspaces::MAX_WORKSPACES};
 use crate::{
     adaptive::{Habits, Profile},
     effects::{Effects, Look},
+    palette::Can,
     widgets::CustomWidgets,
 };
 use derisk_actions::{conversation::Conversation, menu::GlobalMenu, tray::Tray};
@@ -18,6 +19,9 @@ use derisk_time::Clock;
 
 impl Shell {
     /// Creates a shell for an output with one open workspace.
+    ///
+    /// # Panics
+    /// If mcsapi refuses the workspace IDs, which are always 1 to 9.
     pub fn new(output: Geometry, touch: bool) -> Self {
         let desktop = Desktop::new((1..=MAX_WORKSPACES).filter_map(WorkspaceId::new))
             .expect("workspace IDs are unique and nonzero");
@@ -31,12 +35,8 @@ impl Shell {
             output,
             profile: Profile::detect(output.size.w, output.size.h, touch),
             drag: None,
-            move_modifier: false,
-            overview: false,
-            palette: false,
-            confirmation_from_agent: false,
-            shortcut_help: false,
-            tutorial: false,
+            press: Press::GoesToApp,
+            overlays: BTreeSet::new(),
             desktop_shown: Vec::new(),
             gaps: None,
             snap_assist: None,
@@ -53,11 +53,9 @@ impl Shell {
             battery: None,
             failed_units: Vec::new(),
             machines: crate::bar::Machines::default(),
-            can_hibernate: false,
-            can_report: false,
+            can: Can::default(),
             effects: Effects::default(),
-            keyboard: false,
-            synthetic_input: false,
+            latest_input: InputSource::Person,
             agent_depth: 0,
             confirmation: None,
             apps: Apps::default(),

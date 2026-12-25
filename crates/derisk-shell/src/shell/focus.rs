@@ -99,6 +99,9 @@ impl Shell {
 
     /// Asks for the person's attention on `window`, or stops asking. A
     /// focused window needs none; focusing it later clears it.
+    ///
+    /// # Errors
+    /// There is no such window.
     pub fn set_attention(&mut self, window: WindowId, on: bool) -> Result<(), Error> {
         let focused = self.focused() == Some(window);
         self.info_mut(window)?.attention = on && !focused;

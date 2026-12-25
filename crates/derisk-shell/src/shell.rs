@@ -21,22 +21,24 @@ mod trust;
 mod window;
 mod workspaces;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use drag::Drag;
 use mcsapi::{Desktop, Geometry, WindowId, WorkspaceId};
+use overlays::Overlay;
+use pointer::Press;
 use requests::Pending;
+use trust::{Confirmation, InputSource};
 use window::WindowInfo;
 
 use crate::{
     adaptive::{Habits, Profile},
     effects::Effects,
     overview::Battery,
+    palette::Can,
     widgets::CustomWidgets,
 };
-use derisk_actions::{
-    conversation::Conversation, menu::GlobalMenu, systemd::SessionOp, tray::Tray,
-};
+use derisk_actions::{conversation::Conversation, menu::GlobalMenu, tray::Tray};
 use derisk_desktop::apps::Apps;
 use derisk_time::Clock;
 
@@ -61,10 +63,9 @@ pub struct Shell {
     output: Geometry,
     profile: Profile,
     drag: Option<Drag>,
-    /// Super is held: a press anywhere on a window moves it.
-    move_modifier: bool,
-    overview: bool,
-    palette: bool,
+    press: Press,
+    /// What is showing over the windows.
+    overlays: BTreeSet<Overlay>,
     snap_assist: Option<SnapAssist>,
     pending: Vec<Pending>,
     /// Global menus registered by apps.
@@ -96,33 +97,17 @@ pub struct Shell {
     /// Virtual machines that run and the apps opening in them, updated by
     /// the host from libvirt, for the top bar.
     pub machines: crate::bar::Machines,
-    /// Whether logind says the machine can hibernate, updated by the host
-    /// (see [`derisk_actions::systemd::can_hibernate`]). The palette offers Hibernate only
-    /// when it can.
-    pub can_hibernate: bool,
-    /// Whether problems can be reported from here, updated by the host
-    /// (see [`derisk_actions::report::probe`]). The palette offers to report a failed
-    /// service only when they can.
-    pub can_report: bool,
+    /// What this machine can do that not every one can, updated by the host
+    /// (see [`derisk_actions::systemd::can_hibernate`] and
+    /// [`derisk_actions::report::probe`]).
+    pub can: Can,
     /// Effect preferences, updated by the host from the settings file.
     pub effects: Effects,
-    /// Whether the on-screen keyboard is showing (see
-    /// [`Shell::keyboard_area`]).
-    keyboard: bool,
-    /// Whether the latest input was injected by an agent or came from an
-    /// AT-SPI action, rather than from the keyboard or pointer.
-    synthetic_input: bool,
+    latest_input: InputSource,
     /// Nesting depth of agent requests being handled ([`Shell::as_agent`]).
     agent_depth: u32,
     /// A destructive session operation waiting for the person to confirm.
-    confirmation: Option<SessionOp>,
-    /// Whether an agent or injected input asked for [`Shell::confirmation`],
-    /// rather than the person's own keys.
-    confirmation_from_agent: bool,
-    /// Whether the list of keyboard shortcuts is showing.
-    shortcut_help: bool,
-    /// The tour of the desktop is showing.
-    tutorial: bool,
+    confirmation: Option<Confirmation>,
     /// The windows [`ShowDesktop`](derisk_actions::action::Action::ShowDesktop)
     /// minimized, to bring back when it is pressed again; emptied once any
     /// of them is restored another way.

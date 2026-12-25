@@ -65,7 +65,7 @@ impl SheetView {
             };
             body = body.child(gap.over_up_to(sheet.height, text));
         }
-        if let Some(who) = self.who(sheet, cx) {
+        if let Some(who) = Self::who(sheet, cx) {
             body = body.child(Gap::Part.over(who));
         }
         if let Some(field) = &sheet.field {
@@ -99,7 +99,7 @@ impl SheetView {
     }
 
     /// Whom the field authenticates: a choice when several may.
-    fn who(&self, sheet: &Sheet, cx: &mut Context<Self>) -> Option<Div> {
+    fn who(sheet: &Sheet, cx: &mut Context<Self>) -> Option<Div> {
         let chosen = sheet.people.get(sheet.person)?;
         if sheet.people.len() == 1 {
             return Some(div().child(div().reads("who", chosen.clone())));

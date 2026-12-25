@@ -18,11 +18,12 @@ use mcsapi::{Geometry, WindowId};
 use crate::shell::{Mode, WindowPlacement};
 use derisk_geom::snap::SnapZone;
 use derisk_motion::{ease, f};
+use derisk_nearest::Nearest;
 
 mod rect;
 mod track;
 
-use rect::{RectF, slide_from};
+use rect::RectF;
 use track::Track;
 
 /// Where a window is drawn this frame, when that is not its frame.
@@ -33,9 +34,6 @@ pub struct Shown {
     /// From 0 (not drawn) to 255 (opaque).
     pub opacity: u8,
 }
-
-/// How far an opening window starts scaled down.
-const OPEN_SCALE: f32 = 0.94;
 
 /// The windows' motion, kept between frames.
 #[derive(Default)]
@@ -89,31 +87,16 @@ impl WindowMotion {
         for p in placements {
             let frame = RectF::of(p.frame);
             let opened = known.as_ref().is_some_and(|k| !k.contains(&p.window));
-            let mut track = match self.tracks.get(&p.window) {
-                // Seen last frame.
-                Some(t) => *t,
-                // Opened just now, or back from another workspace (which
-                // doesn't move).
-                None => {
-                    let mut t = Track {
-                        frame: p.frame,
-                        mode: p.mode,
-                        drawn: frame,
-                        moving: None,
-                        fading: None,
-                        pulse: None,
-                    };
-                    if opened {
-                        t.moving = Some(if let Some(from) = slide_from(p.frame, area) {
-                            (from, now, f(26), ease::OUT)
-                        } else {
-                            t.fading = Some(now);
-                            (frame.scaled(OPEN_SCALE), now, f(22), ease::OUT)
-                        });
-                    }
-                    t
+            let seen = self.tracks.get(&p.window).copied();
+            let mut track = seen.unwrap_or_else(|| {
+                let still = Track::still(p.frame, p.mode);
+                if opened {
+                    still.opening(area, now)
+                } else {
+                    // Back from another workspace, which doesn't move.
+                    still
                 }
-            };
+            });
             if let Some((_, from, start)) = self.grow.take_if(|(w, ..)| *w == p.window) {
                 track.moving = Some((RectF::of(from), start, f(54), ease::CAM));
                 track.fading = None;
@@ -133,7 +116,8 @@ impl WindowMotion {
             } else if track.mode != p.mode
                 && matches!(p.mode, Mode::Snapped { zone } if zone != SnapZone::Maximize)
             {
-                let across = if frame.x + frame.w / 2.0 > (area.loc.x + area.size.w / 2) as f32 {
+                let middle: f32 = (area.loc.x + area.size.w / 2).nearest();
+                let across = if frame.x + frame.w / 2.0 > middle {
                     -1.0
                 } else {
                     1.0

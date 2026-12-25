@@ -12,6 +12,7 @@ derisk-actions.workspace = true
 derisk-bar.workspace = true
 derisk-desktop.workspace = true
 derisk-geom.workspace = true
+derisk-nearest.workspace = true
 derisk-icons.workspace = true
 # The client of the file index the palette searches files' text in; the
 # index itself is derisk-index's own service.

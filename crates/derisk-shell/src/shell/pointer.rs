@@ -25,6 +25,15 @@ pub enum PointerOutcome {
     },
 }
 
+/// What a press on a window does.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum Press {
+    /// It goes to the window's app.
+    GoesToApp,
+    /// It moves the window, as Super is held.
+    MovesWindow,
+}
+
 impl Shell {
     /// The topmost window frame under `point`.
     #[must_use]
@@ -35,11 +44,11 @@ impl Shell {
             .find(|p| contains(p.frame, point))
     }
 
-    /// Handles a primary-button press at `point` (logical, output-relative).
+    /// Handles a primary-button press at `point` (logical, output-relative),
+    /// which focuses the window under it.
     ///
-    /// Focuses the window under it. With Super held (see
-    /// [`Shell::set_move_modifier`]) the press arms a drag wherever it
-    /// lands on the window; otherwise it belongs to the client.
+    /// # Errors
+    /// The window under it cannot be focused.
     pub fn pointer_down(&mut self, point: Point, _time_ms: u64) -> Result<PointerOutcome, Error> {
         let Some(hit) = self.window_at(point) else {
             self.snap_assist = None;
@@ -53,7 +62,8 @@ impl Shell {
                 effects: Vec::new(),
             });
         }
-        if self.move_modifier {
+        // Wherever on the window it landed.
+        if self.press == Press::MovesWindow {
             self.arm_drag(window, hit.frame, point);
             return Ok(PointerOutcome::Handled {
                 effects: Vec::new(),
@@ -67,7 +77,11 @@ impl Shell {
 
     /// Whether Super is held, which turns a press on a window into a move.
     pub fn set_move_modifier(&mut self, held: bool) {
-        self.move_modifier = held;
+        self.press = if held {
+            Press::MovesWindow
+        } else {
+            Press::GoesToApp
+        };
     }
 
     /// Arms a drag of the focused window from its title in the top bar at

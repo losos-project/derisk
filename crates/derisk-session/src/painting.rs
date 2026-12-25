@@ -44,7 +44,7 @@ impl Session {
             battery: self.shell.battery,
             failed_units: self.shell.failed_units.clone(),
             machines: self.shell.machines.clone(),
-            can_hibernate: self.shell.can_hibernate,
+            can_hibernate: self.shell.can.hibernate,
             dimmed: self.shell.dimmed,
             locked: self.lock.is_locked(),
             cover: self.shell.privacy_cover,

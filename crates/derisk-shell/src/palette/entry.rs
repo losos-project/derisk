@@ -3,7 +3,6 @@
 use derisk_plugin::palette::Category;
 use tracing::warn;
 
-use crate::shell::Shell;
 use derisk_actions::{action::Action, systemd::SessionOp};
 
 /// One thing the palette can do.
@@ -49,18 +48,21 @@ impl Entry {
     }
 
     /// Sets the secondary text.
+    #[must_use]
     pub fn detail(mut self, detail: impl Into<String>) -> Self {
         self.detail = detail.into();
         self
     }
 
     /// Sets extra search terms.
+    #[must_use]
     pub fn keywords(mut self, keywords: impl Into<String>) -> Self {
         self.keywords = keywords.into();
         self
     }
 
     /// Sets the shortcut hint.
+    #[must_use]
     pub fn shortcut(mut self, shortcut: impl Into<String>) -> Self {
         self.shortcut = Some(shortcut.into());
         self
@@ -141,15 +143,4 @@ pub struct Can {
     pub hibernate: bool,
     /// Report a problem, when a reporter says where reports go.
     pub report: bool,
-}
-
-impl Can {
-    /// What `shell`'s host found the machine can do.
-    #[must_use]
-    pub fn of(shell: &Shell) -> Self {
-        Self {
-            hibernate: shell.can_hibernate,
-            report: shell.can_report,
-        }
-    }
 }

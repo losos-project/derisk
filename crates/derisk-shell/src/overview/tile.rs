@@ -6,6 +6,7 @@ use super::{OverviewLayout, fit, grid, inset, row};
 use crate::shell::Shell;
 use derisk_actions::action::Action;
 use derisk_geom::snap::SnapZone;
+use derisk_nearest::Nearest;
 
 /// What a tile stands for.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -59,9 +60,7 @@ impl Target {
             if title.is_empty() { app } else { title }.to_owned()
         };
         match self {
-            Self::Workspace(n) if n as usize > shell.workspaces().len() => {
-                "New workspace".to_owned()
-            }
+            Self::Workspace(n) if n > shell.workspaces().len() as u64 => "New workspace".to_owned(),
             Self::Workspace(n) => format!("Workspace {n}"),
             Self::Window(window) => title(window),
             Self::Offer(window, _) => format!("Snap {}", title(window)),
@@ -82,7 +81,7 @@ impl Tile {
             target: Target::Workspace(n),
             at,
         });
-        let windows = shell.windows_on(open[shell.active_workspace() as usize - 1]);
+        let windows = shell.windows_on(shell.desktop().active().id());
         let placements = shell.placements();
         let cells = grid(windows.len(), layout.windows, 24);
         let windows = windows.iter().zip(cells).map(|(&window, cell)| {
@@ -113,8 +112,9 @@ impl Tile {
     /// Whether the point is on it.
     #[must_use]
     pub fn has(&self, (x, y): (f32, f32)) -> bool {
-        let (left, top) = (self.at.loc.x as f32, self.at.loc.y as f32);
-        let (width, height) = (self.at.size.w as f32, self.at.size.h as f32);
+        let Geometry { loc, size } = self.at;
+        let [left, top, width, height]: [f32; 4] =
+            [loc.x, loc.y, size.w, size.h].map(Nearest::nearest);
         (left..left + width).contains(&x) && (top..top + height).contains(&y)
     }
 }

@@ -127,6 +127,6 @@ pub fn state(shell: &Shell) -> State {
         low_power: shell.look().low_power,
         failed_units: shell.failed_units.clone(),
         awaiting_confirmation: shell.pending_confirmation(),
-        can_report: shell.can_report,
+        can_report: shell.can.report,
     }
 }

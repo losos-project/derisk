@@ -1,5 +1,7 @@
 //! How well an entry matches the typed text.
 
+use derisk_nearest::Nearest;
+
 use super::entry::Entry;
 
 /// Scores how well `query` matches `text`, ignoring case; `None` if some
@@ -14,18 +16,19 @@ pub fn fuzzy(text: &str, query: &str) -> Option<u32> {
     if query.is_empty() {
         return Some(0);
     }
+    let typed: u32 = query.len().nearest();
     let word_start = |i: usize| i == 0 || !text[i - 1].is_alphanumeric();
     // A contiguous substring, best at a word start.
     let substring = (0..text.len())
         .filter(|&i| text[i..].starts_with(&query))
         .map(|i| {
-            let mut score = 100 + 10 * query.len() as u32;
+            let mut score = 100 + 10 * typed;
             if i == 0 {
                 score += 60;
             } else if word_start(i) {
                 score += 40;
             }
-            score.saturating_sub(i as u32)
+            score.saturating_sub(i.nearest())
         })
         .max();
     if substring.is_some() {

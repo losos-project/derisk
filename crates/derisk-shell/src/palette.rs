@@ -115,7 +115,7 @@ pub fn preload() {
 #[must_use]
 pub fn entries(shell: &Shell, apps: &[App], files: &[File]) -> Vec<Entry> {
     Catalog::default()
-        .entries(plugins(), &view(shell, apps), files, Can::of(shell))
+        .entries(plugins(), &view(shell, apps), files, shell.can)
         .to_vec()
 }
 

@@ -5,10 +5,11 @@
 
 mod press;
 
-use derisk_bar::{Bar, Charge, Chip, Focused, Machine, Menu, Pixels, TrayIcon};
+use derisk_bar::{Bar, Charge, Chip, Focused, Keyboard, Machine, Menu, Pixels, TrayIcon};
 
 use crate::shell::{Shell, WindowMachine};
 use derisk_actions::menu;
+use derisk_nearest::Nearest;
 
 /// The size, in pixels, app icons are looked up at: twice the icon's size
 /// on the bar, so a scaled output still draws it sharp.
@@ -57,11 +58,13 @@ impl Shell {
                     charging: battery.charging,
                 }),
             chips: self.bar_chips(),
-            keyboard_button: self.profile().touch || self.keyboard_visible(),
-            keyboard: self.keyboard_visible(),
+            keyboard: Keyboard {
+                button: self.profile().touch || self.keyboard_visible(),
+                showing: self.keyboard_visible(),
+            },
             tray_generation: generation,
             tray: (tray != Some(generation)).then(|| self.bar_tray()),
-            room: (self.output().size.h - self.profile().top_bar) as f32,
+            room: (self.output().size.h - self.profile().top_bar).nearest(),
         }
     }
 
