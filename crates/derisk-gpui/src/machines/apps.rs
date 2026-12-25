@@ -2,7 +2,7 @@
 
 use derisk_machines::{Apps, Machine, Phase, open_apps_note};
 use gpui::{Context, IntoElement, ParentElement, StatefulInteractiveElement as _, Styled, div, px};
-use mcsapi_components_gpui::{Checkbox, Separator, Spinner};
+use mcsapi_components_gpui::{Button, ButtonVariant, Checkbox, Separator, Spinner};
 
 use super::Machines;
 use crate::frame::Frame;
@@ -34,6 +34,26 @@ impl Machines {
                         _ => format!("Asking {} which apps it has", machine.name),
                     },
                 )),
+            Apps::Password => {
+                let name = machine.name.clone();
+                div()
+                    .flex()
+                    .flex_col()
+                    .items_start()
+                    .gap(px(8.0))
+                    .child(Frame::note(
+                        cx,
+                        "Seeing its apps takes an administrator's password.",
+                    ))
+                    .child(
+                        Button::new("Show its apps")
+                            .variant(ButtonVariant::Outline)
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.model.list_apps(&name);
+                                cx.notify();
+                            })),
+                    )
+            }
             Apps::Empty => Frame::note(cx, "It has no apps to show here."),
             Apps::Some(apps) => {
                 let tiles = apps.into_iter().enumerate().map(|(index, app)| {

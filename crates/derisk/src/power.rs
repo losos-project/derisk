@@ -15,10 +15,19 @@ use serde_json::{Value, json};
 /// The palette source the bundled plugin reads; only the shell registers it.
 pub const SOURCE: &str = "power";
 
+/// What a read found, after the switch it followed.
+#[derive(Debug)]
+pub struct Read {
+    /// `None` when power-profiles-daemon is not there.
+    pub profiles: Option<Profiles>,
+    /// Why the switch failed.
+    pub failed: Option<String>,
+}
+
 /// The last read of the profiles, and one under way.
 #[derive(Debug, Default)]
 pub struct PowerModes {
-    pending: Option<Receiver<Option<Profiles>>>,
+    pending: Option<Receiver<Read>>,
 }
 
 impl PowerModes {
@@ -28,17 +37,17 @@ impl PowerModes {
     pub fn start(&mut self, set: Option<String>) {
         let (tx, rx) = bounded(1);
         std::thread::spawn(move || {
-            if let Some(profile) = set {
-                profiles::set(&profile);
-            }
-            let _ = tx.send(profiles::read());
+            let set = set.map_or(Ok(()), |profile| profiles::set(&profile));
+            let _ = tx.send(Read {
+                profiles: profiles::read(),
+                failed: set.err(),
+            });
         });
         self.pending = Some(rx);
     }
 
-    /// What the last read found once it is done: `Some(None)` when
-    /// power-profiles-daemon is not there.
-    pub fn poll(&mut self) -> Option<Option<Profiles>> {
+    /// What the last read found once it is done.
+    pub fn poll(&mut self) -> Option<Read> {
         let read = self.pending.as_ref()?.try_recv().ok()?;
         self.pending = None;
         Some(read)
@@ -82,6 +91,14 @@ mod tests {
             data["profiles"][2],
             json!({"id": "power-saver", "name": "Power saver"})
         );
+    }
+
+    #[test]
+    fn a_failed_switch_is_told() {
+        let mut modes = PowerModes::default();
+        modes.start(Some("no-such-mode".into()));
+        let read = modes.pending.take().unwrap().recv().unwrap();
+        assert!(read.failed.is_some());
     }
 
     #[test]

@@ -6,41 +6,31 @@
 //! `losos-boxes` and `losos`, the boxes' client with its tokens, are LosOS
 //! Desktop's (`docs/losos-boxes.md` there, "In the command palette"). They
 //! live in the LosOS boxes machine, the machine made from the
-//! [`TEMPLATE`] template, and not on the host: the search runs there
-//! through the guest agent, as [`IN_MACHINE`], and only while the machine
-//! runs. Anywhere else there is no box to search, and nothing is asked.
+//! [`machine::TEMPLATE`] template, and not on the host: the search runs there
+//! through the guest agent, as [`machine::IN_MACHINE`], and only while the machine
+//! runs. Anywhere else there is no box to search, and nothing is asked. Nor
+//! is anything searched for a person polkit would ask for an administrator's
+//! password first, since running a program in a machine takes one.
 //!
 //! A search takes a second or two, a box's round trip and its own search,
 //! so only one is under way at a time, and the text typed meanwhile is
 //! asked next.
 
-use std::time::Duration;
+mod machine;
 
 use crossbeam_channel::{Receiver, Sender, TrySendError, bounded};
-use derisk_machines::{Hypervisor, Program, State};
 use serde_json::{Value, json};
 use tracing::{debug, warn};
+
+use machine::BoxesMachine;
 
 /// The palette source the bundled `boxes` plugin reads; only the shell
 /// registers it.
 pub const SOURCE: &str = "boxes";
 
-/// The template of the LosOS boxes machine (losos-desktop's
-/// `nixos/guest/boxes.nix`), which pm records on the machine.
-pub const TEMPLATE: &str = "losos-boxes";
-
-/// What runs the search in that machine: `losos-boxes search` as the
-/// machine's user, on that user's bus, where `losos` finds its tokens. The
-/// guest agent runs a program as root with an empty environment and needs
-/// its full path.
-pub const IN_MACHINE: &str = "/run/current-system/sw/bin/losos-boxes-search";
-
 /// Fewer characters than this find too much to be worth a box's search,
 /// as the box's own palette has it.
 pub const MIN_CHARS: usize = 3;
-
-/// How long one search may take before its answer is given up on.
-const WAIT: Duration = Duration::from_secs(10);
 
 /// The registration for `text`'s `hits`: the plugin shows the hits only
 /// while the palette's text is still the one they answer.
@@ -98,16 +88,11 @@ impl BoxSearch {
     }
 }
 
-/// The searching thread: one search at a time, in the LosOS boxes machine
-/// running for that search.
+/// The searching thread: one search at a time.
 fn search(queries: &Receiver<String>, found: &Sender<(String, Vec<Value>)>) {
-    let mut hypervisor: Option<Hypervisor> = None;
+    let mut boxes = BoxesMachine::default();
     for text in queries {
-        let hits = match (boxes_machine(&mut hypervisor), &hypervisor) {
-            (Some(machine), Some(hypervisor)) => in_machine(hypervisor, &machine, &text),
-            _ => Ok(Vec::new()),
-        }
-        .unwrap_or_else(|e| {
+        let hits = boxes.search(&text).unwrap_or_else(|e| {
             debug!(error = %e, "the LosOS boxes were not searched");
             Vec::new()
         });
@@ -117,73 +102,9 @@ fn search(queries: &Receiver<String>, found: &Sender<(String, Vec<Value>)>) {
     }
 }
 
-/// The LosOS boxes machine that is running now, if one is. A machine that is
-/// off is not started for a search.
-fn boxes_machine(hypervisor: &mut Option<Hypervisor>) -> Option<String> {
-    if hypervisor.is_none() {
-        *hypervisor = Hypervisor::open().ok();
-    }
-    let listed = hypervisor.as_ref().map(|open| {
-        open.machines().map(|machines| {
-            machines
-                .filter(|m| {
-                    m.state == State::Running
-                        && m.template.as_ref().is_some_and(|t| t.name == TEMPLATE)
-                })
-                .map(|m| m.name)
-                .next()
-        })
-    });
-    match listed {
-        Some(Ok(running)) => return running,
-        // libvirtd went away; opened again for the next search.
-        Some(Err(e)) => {
-            debug!(error = %e, "libvirt did not list the machines");
-            *hypervisor = None;
-        }
-        None => {}
-    }
-    None
-}
-
-/// Runs the search in the LosOS boxes machine.
-fn in_machine(hypervisor: &Hypervisor, machine: &str, text: &str) -> Result<Vec<Value>, String> {
-    let program = Program {
-        path: IN_MACHINE.into(),
-        args: vec![text.to_owned()],
-        env: Vec::new(),
-        capture_output: true,
-        input: Vec::new(),
-    };
-    let exit = hypervisor
-        .run(machine, &program, WAIT)
-        .map_err(|e| e.to_string())?;
-    if !exit.success() {
-        return Err(String::from_utf8_lossy(&exit.stderr).trim().to_owned());
-    }
-    hits(&exit.stdout)
-}
-
-/// The rows in `losos-boxes search`'s output, `{"hits": [...]}`.
-fn hits(out: &[u8]) -> Result<Vec<Value>, String> {
-    let printed: Value = serde_json::from_slice(out).map_err(|e| e.to_string())?;
-    Ok(printed["hits"].as_array().cloned().unwrap_or_default())
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn reads_the_rows_printed() {
-        let out = br#"{"hits":[{"box":"mattbox","title":"budget.md"}]}"#;
-        assert_eq!(
-            hits(out).unwrap(),
-            [json!({"box": "mattbox", "title": "budget.md"})]
-        );
-        assert_eq!(hits(b"{}").unwrap(), Vec::<Value>::new());
-        assert!(hits(b"not json").is_err());
-    }
 
     #[test]
     fn a_short_text_is_not_asked() {

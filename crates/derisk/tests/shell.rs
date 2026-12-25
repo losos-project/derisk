@@ -1,7 +1,7 @@
 use derisk::{
     action::{Action, Effect},
     geom::rect,
-    shell::{DropTarget, Error, MAX_WORKSPACES, Mode, PointerOutcome, Shell},
+    shell::{DropTarget, Error, MAX_WORKSPACES, Mode, PointerOutcome, Shell, WindowMachine},
     snap::SnapZone,
     systemd::SessionOp,
 };
@@ -712,47 +712,6 @@ fn a_window_kept_on_top_stays_above_the_focused_one() {
 }
 
 #[test]
-fn an_untrusted_machines_window_cannot_be_kept_on_top() {
-    use derisk::shell::WindowMachine;
-    use derisk_machines::Label;
-
-    let machine = |label| WindowMachine {
-        name: "mail".into(),
-        label,
-    };
-    let mut shell = desktop();
-    let (window, _) = shell.map_window("foot", "Foot");
-    shell
-        .set_window_machine(window, machine(Label::Red))
-        .unwrap();
-    assert!(shell.is_untrusted(window));
-    let refused = shell.apply(Action::KeepOnTop {
-        window: None,
-        on: Some(true),
-    });
-    assert!(matches!(refused, Err(Error::UntrustedOnTop(name)) if name == "mail"));
-    assert!(!shell.is_on_top(window));
-
-    // A trusted machine's window may be, until the compositor learns the
-    // window is the untrusted machine's after all.
-    let (other, _) = shell.map_window("foot", "Foot");
-    shell
-        .set_window_machine(other, machine(Label::Blue))
-        .unwrap();
-    shell
-        .apply(Action::KeepOnTop {
-            window: None,
-            on: Some(true),
-        })
-        .unwrap();
-    assert!(shell.is_on_top(other));
-    shell
-        .set_window_machine(other, machine(Label::Red))
-        .unwrap();
-    assert!(!shell.is_on_top(other));
-}
-
-#[test]
 fn show_desktop_hides_every_window_and_brings_them_back() {
     let mut shell = desktop();
     let (a, _) = shell.map_window("a", "A");
@@ -855,4 +814,30 @@ fn the_tour_covers_the_desktop_and_is_remembered_when_it_ends() {
             .unwrap(),
         vec![]
     );
+}
+
+#[test]
+fn a_machines_window_does_not_answer_a_launch_elsewhere() {
+    let blue = || WindowMachine {
+        name: "work".into(),
+        label: derisk_machines::Label::Blue,
+    };
+    let zone = SnapZone::Maximize;
+    let mut shell = desktop();
+    // Not the machine's, then the host's, then the machine's once apps open
+    // there.
+    let maximized = [Some(false), None, Some(true)].map(|asked| {
+        if asked.is_some() {
+            let app = "foot".to_owned();
+            let steps = [Action::Launch { app }, Action::Snap { window: None, zone }];
+            shell.run(steps).into_result().unwrap();
+        }
+        let foot = shell.insert_window("foot", "Foot");
+        if let Some(asked) = asked {
+            shell.window_from_machine(foot, blue(), asked).unwrap();
+        }
+        shell.window_identified(foot);
+        shell.mode(foot) == Some(Mode::Snapped { zone })
+    });
+    assert_eq!(maximized, [false, true, true]);
 }

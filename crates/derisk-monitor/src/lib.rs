@@ -17,6 +17,7 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+mod end;
 pub mod proc;
 mod snapshot;
 
@@ -32,7 +33,8 @@ use proc::CpuTimes;
 /// How many CPU samples the history graph keeps.
 pub const HISTORY: usize = 60;
 
-pub use snapshot::{Process, Snapshot};
+pub use end::terminate;
+pub use snapshot::{Owner, Process, Snapshot};
 
 /// Reads `/proc` and turns cumulative counters into rates.
 #[derive(Debug)]
@@ -82,6 +84,10 @@ impl Sampler {
         }
         self.history.push_back(cpu);
 
+        let me = self
+            .read("self/status")
+            .as_deref()
+            .and_then(proc::parse_pid_uid);
         let mut processes = Vec::new();
         let mut ticks = HashMap::new();
         if let Ok(dir) = fs::read_dir(&self.root) {
@@ -100,9 +106,7 @@ impl Sampler {
                 else {
                     continue;
                 };
-                let rss = self
-                    .read(format!("{pid}/status"))
-                    .map_or(0, |status| proc::parse_pid_rss(&status));
+                let status = self.read(format!("{pid}/status")).unwrap_or_default();
                 let used = self
                     .previous_ticks
                     .get(&pid)
@@ -117,8 +121,9 @@ impl Sampler {
                     } else {
                         (used as f64 * 100.0 / elapsed as f64).min(100.0) as f32
                     },
-                    rss,
+                    rss: proc::parse_pid_rss(&status),
                     threads: stat.threads,
+                    owner: Owner::of(proc::parse_pid_uid(&status), me),
                 });
             }
         }
@@ -160,26 +165,6 @@ pub enum SortKey {
     Pid,
     /// Name, A to Z.
     Name,
-}
-
-/// Sends SIGTERM to a process with the `kill` command.
-#[cfg(not(target_family = "wasm"))]
-pub fn terminate(pid: u32) -> std::io::Result<()> {
-    let status = std::process::Command::new("kill")
-        .args(["-TERM", &pid.to_string()])
-        .status()?;
-    if status.success() {
-        Ok(())
-    } else {
-        Err(std::io::Error::other(format!("kill exited with {status}")))
-    }
-}
-
-/// Ends one of the browser demo's made-up processes by taking it out of
-/// its `/proc`, the way an ended process leaves.
-#[cfg(target_family = "wasm")]
-pub fn terminate(pid: u32) -> std::io::Result<()> {
-    fs::remove_dir_all(format!("/proc/{pid}"))
 }
 
 /// System Monitor's pages.

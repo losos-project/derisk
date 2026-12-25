@@ -23,16 +23,6 @@ impl Shell {
         (window, self.window_identified(window))
     }
 
-    /// Applies the actions an agent queued for a new window's app, now that
-    /// it is settled which app that is.
-    pub fn window_identified(&mut self, window: WindowId) -> Vec<Effect> {
-        let Some(info) = self.windows.get(&window) else {
-            return Vec::new();
-        };
-        let app = info.app_id.clone();
-        self.apply_pending(&app)
-    }
-
     /// Names a window's app by what its sandbox calls it; what its client
     /// calls itself, which could be any app, is ignored from then on.
     ///
@@ -63,14 +53,19 @@ impl Shell {
             return Ok(Vec::new());
         }
         app_id.clone_into(&mut info.app_id);
-        Ok(self.apply_pending(app_id))
+        Ok(self.window_identified(window))
     }
 
-    /// Carries on with a request that was waiting for `app_id`'s window:
-    /// the launch's own step is done now that its window is here, and the
-    /// steps after it run (and may wait again, for the next launch).
-    fn apply_pending(&mut self, app_id: &str) -> Vec<Effect> {
-        let key = app_id.to_lowercase();
+    /// Carries on with a request that was waiting for `window`'s app, now
+    /// that it is settled which app that is: the launch's own step is done,
+    /// and the steps after it run (and may wait again, for the next launch).
+    /// A machine's window answers only a launch that went to that machine.
+    pub fn window_identified(&mut self, window: WindowId) -> Vec<Effect> {
+        let info = self.windows.get(&window);
+        let Some(info) = info.filter(|i| i.machine.is_none() || i.asked) else {
+            return Vec::new();
+        };
+        let key = info.app_id.to_lowercase();
         let Some(i) = self
             .pending
             .iter()

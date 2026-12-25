@@ -58,7 +58,8 @@ pub fn set_argv(mode: Mode) -> [String; 3] {
 pub struct Status {
     /// What it is set to.
     pub mode: Mode,
-    /// Off because schizo mode or an edge's tunnel decides where names go.
+    /// Set aside because schizo mode, a VPN or an edge decides where names
+    /// go.
     pub forced: bool,
     /// The servers it asks, as their URLs.
     pub servers: Vec<String>,
@@ -98,7 +99,7 @@ pub fn describe(status: &Status) -> String {
         status.servers.join(", ")
     };
     match (status.mode, status.forced) {
-        (_, true) => "Set aside while schizo mode or an edge decides where names go.".into(),
+        (_, true) => "Set aside while schizo mode, a VPN or an edge decides where names go.".into(),
         (Mode::On, _) => format!(
             "Names go to {servers}, encrypted. Behind a hotel's or a train's sign-in page they go to the network's server until you are signed in."
         ),
@@ -143,7 +144,10 @@ mod tests {
         assert!(describe(&status).contains("tls://dns.example"));
         assert!(describe(&status).contains("or not at all"));
         status.forced = true;
-        assert!(describe(&status).contains("schizo"));
+        assert_eq!(
+            describe(&status),
+            "Set aside while schizo mode, a VPN or an edge decides where names go."
+        );
         status = parse_status("off").unwrap();
         assert!(describe(&status).contains("sees every one"));
     }

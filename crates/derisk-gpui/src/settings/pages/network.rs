@@ -24,6 +24,16 @@ pub struct NetworkState {
     pub(in crate::settings) dns: EncryptedDnsUi,
 }
 
+impl NetworkState {
+    /// Takes in schizo mode's answers. A switch sets encrypted DNS aside or
+    /// brings it back, so that is read again after one.
+    pub(super) fn poll_schizo(&mut self) {
+        if self.schizo.poll() {
+            self.dns.refresh();
+        }
+    }
+}
+
 impl SettingsWindow {
     pub(super) fn network(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let wifi = self.network.wifi.get_or_insert_with(|| Wifi::start(true));
