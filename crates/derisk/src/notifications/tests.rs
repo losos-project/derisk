@@ -1,0 +1,139 @@
+//! The server on a bus, as an app meets it.
+
+mod bus;
+
+use std::{
+    collections::HashMap,
+    sync::{Arc, Mutex},
+    time::{Duration, Instant},
+};
+
+use derisk::ui::NotificationInput;
+use zbus::Variant;
+
+use super::{
+    NAME, PATH,
+    center::Center,
+    serve,
+    server::{Job, Run, relay},
+};
+use bus::{Bus, next};
+
+#[tokio::test]
+async fn serves_the_spec_on_a_bus() {
+    let Some(bus) = Bus::start() else {
+        eprintln!("skipped: dbus-daemon did not start");
+        return;
+    };
+    let shared = Arc::new(Mutex::new(Center::default()));
+    let run = |shared: Arc<Mutex<Center>>| -> Run {
+        Box::new(move |job: Job| {
+            job(&mut shared.lock().unwrap());
+            true
+        })
+    };
+    let (connection, events) = serve(bus.builder(), run(shared.clone()))
+        .await
+        .unwrap()
+        .expect("the name was free");
+    tokio::spawn(async move { relay(&connection, events).await });
+
+    let client = bus.builder().build().await.unwrap();
+    let proxy = zbus::Proxy::new(&client, NAME, PATH, NAME).await.unwrap();
+    let mut closed = Box::pin(proxy.receive_signal("NotificationClosed").await.unwrap());
+    let mut invoked = Box::pin(proxy.receive_signal("ActionInvoked").await.unwrap());
+
+    let capabilities: Vec<String> = proxy.call("GetCapabilities", &()).await.unwrap();
+    assert_eq!(capabilities, ["actions", "body", "persistence"]);
+    let info: (String, String, String, String) =
+        proxy.call("GetServerInformation", &()).await.unwrap();
+    assert_eq!((info.0.as_str(), info.3.as_str()), ("derisk", "1.2"));
+
+    let notify = |replaces: u32, value: i32| {
+        let hints = HashMap::from([
+            ("value", Variant::from(value)),
+            ("urgency", Variant::from(1u8)),
+        ]);
+        let proxy = proxy.clone();
+        async move {
+            let id: u32 = proxy
+                .call(
+                    "Notify",
+                    &(
+                        "Danube",
+                        replaces,
+                        "",
+                        "report.pdf",
+                        "Downloading",
+                        vec!["cancel", "Cancel"],
+                        hints,
+                        0i32,
+                    ),
+                )
+                .await
+                .unwrap();
+            id
+        }
+    };
+    let first = notify(0, 10).await;
+    let second = notify(0, 0).await;
+    assert_eq!((first, second), (1, 2));
+    // Updated in place: the same id, the new progress.
+    assert_eq!(notify(first, 60).await, first);
+    {
+        let center = shared.lock().unwrap();
+        assert_eq!(center.stack().len(), 2);
+        assert_eq!(center.stack().get(first).unwrap().hints.value, Some(60));
+    }
+
+    let _: () = proxy.call("CloseNotification", &(second,)).await.unwrap();
+    let signal = next(&mut closed).await;
+    let body: (u32, u32) = signal.body().deserialize().unwrap();
+    assert_eq!(body, (second, 3));
+
+    shared.lock().unwrap().input(
+        NotificationInput::Action(first, "cancel".into()),
+        Instant::now(),
+    );
+    let signal = next(&mut invoked).await;
+    let body: (u32, String) = signal.body().deserialize().unwrap();
+    assert_eq!(body, (first, "cancel".to_owned()));
+    let signal = next(&mut closed).await;
+    let body: (u32, u32) = signal.body().deserialize().unwrap();
+    assert_eq!(body, (first, 2));
+
+    let quick = notify(0, 0).await;
+    shared
+        .lock()
+        .unwrap()
+        .expire(Instant::now() + Duration::from_secs(60));
+    // `quick` never expires (timeout 0), so nothing is sent for it yet.
+    let short: u32 = proxy
+        .call(
+            "Notify",
+            &(
+                "app",
+                0u32,
+                "",
+                "Saved",
+                "",
+                Vec::<&str>::new(),
+                HashMap::<&str, Variant>::new(),
+                -1i32,
+            ),
+        )
+        .await
+        .unwrap();
+    shared
+        .lock()
+        .unwrap()
+        .expire(Instant::now() + Duration::from_secs(60));
+    let signal = next(&mut closed).await;
+    let body: (u32, u32) = signal.body().deserialize().unwrap();
+    assert_eq!(body, (short, 1));
+    assert!(shared.lock().unwrap().stack().get(quick).is_some());
+
+    // A second server finds the name taken and leaves it.
+    let other = Arc::new(Mutex::new(Center::default()));
+    assert!(serve(bus.builder(), run(other)).await.unwrap().is_none());
+}
