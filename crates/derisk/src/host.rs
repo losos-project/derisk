@@ -681,11 +681,10 @@ impl Session {
         {
             let _ = watch.stdin.write_all(idle::SLEEP_DONE);
         }
-        let events: Vec<IdleEvent> = self
+        let events = self
             .idle
             .as_ref()
-            .map(|w| w.events.try_iter().collect())
-            .unwrap_or_default();
+            .map_or_else(Vec::new, |w| w.reported(self.last_tick));
         for event in events {
             match event {
                 IdleEvent::Dim => self.shell.dimmed = true,

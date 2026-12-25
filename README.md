@@ -379,7 +379,8 @@ same theme.
   an app is keeping the screen on. A logind lock against sleeping
   (`systemd-inhibit --what=sleep`, `--mode=block-weak` to leave the person's
   own Suspend working) puts off only the suspend, until it is let go; the
-  screen still dims and locks.
+  screen still dims and locks. Coming back to a session with Switch user
+  never suspends the computer for the time that session was out of sight.
 - **Other screen lockers.** swaylock or any `ext_session_lock_v1` locker
   can lock the session; derisk sets logind's `LockedHint` for it and does
   not lock again underneath.
