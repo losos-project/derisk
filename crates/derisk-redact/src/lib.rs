@@ -20,65 +20,15 @@
 
 pub mod ocr;
 pub mod patterns;
-
-use std::collections::BTreeMap;
+mod rect;
+mod report;
+#[cfg(test)]
+mod tests;
 
 pub use ocr::Ocr;
 pub use patterns::Kind;
-
-/// A rectangle in the screenshot's pixels.
-#[derive(Clone, Copy, Debug, Default, Eq, Hash, PartialEq)]
-pub struct Rect {
-    /// Left edge.
-    pub x: u32,
-    /// Top edge.
-    pub y: u32,
-    /// Width.
-    pub width: u32,
-    /// Height.
-    pub height: u32,
-}
-
-impl Rect {
-    /// The smallest rectangle holding both.
-    pub fn union(self, other: Self) -> Self {
-        let x = self.x.min(other.x);
-        let y = self.y.min(other.y);
-        let right = (self.x + self.width).max(other.x + other.width);
-        let bottom = (self.y + self.height).max(other.y + other.height);
-        Self {
-            x,
-            y,
-            width: right - x,
-            height: bottom - y,
-        }
-    }
-
-    /// Whether the two share any pixel.
-    pub fn intersects(self, other: Self) -> bool {
-        self.x < other.x + other.width
-            && other.x < self.x + self.width
-            && self.y < other.y + other.height
-            && other.y < self.y + self.height
-    }
-
-    /// Grown by `dx` left and right and `dy` up and down, without going
-    /// past zero.
-    fn grown(self, dx: u32, dy: u32) -> Self {
-        let x = self.x.saturating_sub(dx);
-        let y = self.y.saturating_sub(dy);
-        Self {
-            x,
-            y,
-            width: self.x + self.width + dx - x,
-            height: self.y + self.height + dy - y,
-        }
-    }
-
-    fn area(self) -> u64 {
-        u64::from(self.width) * u64::from(self.height)
-    }
-}
+pub use rect::Rect;
+pub use report::Report;
 
 /// A screenshot: rows top to bottom, 4 bytes (RGBA) per pixel.
 #[derive(Clone, Copy, Debug)]
@@ -110,47 +60,6 @@ pub enum Hint {
         /// What it says.
         text: String,
     },
-}
-
-/// What was blacked out.
-#[derive(Clone, Debug, Default, PartialEq)]
-pub struct Report {
-    /// The boxes, with what each covers.
-    pub boxes: Vec<(Rect, Kind)>,
-    /// Why the screen's text could not be read, if it could not: only the
-    /// hints were used then.
-    pub unread: Option<String>,
-}
-
-impl Report {
-    /// How many of each kind, in [`Kind::ALL`]'s order.
-    pub fn counts(&self) -> Vec<(Kind, usize)> {
-        let mut counts = BTreeMap::new();
-        for (_, kind) in &self.boxes {
-            *counts.entry(*kind).or_insert(0) += 1;
-        }
-        Kind::ALL
-            .iter()
-            .filter_map(|k| counts.get(k).map(|n| (*k, *n)))
-            .collect()
-    }
-
-    /// "2 emails and 1 key", or `None` when nothing was blacked out.
-    pub fn summary(&self) -> Option<String> {
-        let parts: Vec<String> = self
-            .counts()
-            .into_iter()
-            .map(|(kind, n)| match n {
-                1 => format!("1 {}", kind.singular()),
-                n => format!("{n} {}", kind.plural()),
-            })
-            .collect();
-        match parts.as_slice() {
-            [] => None,
-            [one] => Some(one.clone()),
-            [rest @ .., last] => Some(format!("{} and {last}", rest.join(", "))),
-        }
-    }
 }
 
 /// Text hints larger than this share of the screen (a document, a whole
@@ -258,117 +167,4 @@ fn line_box(line: &ocr::Line, range: &std::ops::Range<usize>) -> Option<Rect> {
         .map(|(_, rect)| *rect)
         .reduce(Rect::union)?;
     Some(rect.grown((rect.height / 5).max(2), (rect.height / 10).max(1)))
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn rect(x: u32, y: u32, width: u32, height: u32) -> Rect {
-        Rect {
-            x,
-            y,
-            width,
-            height,
-        }
-    }
-
-    #[test]
-    fn secret_hints_are_always_black() {
-        let mut rgba = vec![200; 8 * 4 * 4];
-        let report = redact(
-            8,
-            4,
-            &mut rgba,
-            &[Hint::Secret {
-                rect: rect(2, 1, 3, 2),
-                kind: Kind::Password,
-            }],
-            Err("no OCR in this test"),
-        );
-        assert_eq!(report.summary().as_deref(), Some("1 password"));
-        assert_eq!(report.unread.as_deref(), Some("no OCR in this test"));
-        for y in 0..4 {
-            for x in 0..8 {
-                let black = (2..5).contains(&x) && (1..3).contains(&y);
-                let px = &rgba[(y * 8 + x) * 4..][..4];
-                assert_eq!(px == [0, 0, 0, 255], black, "({x}, {y})");
-            }
-        }
-    }
-
-    #[test]
-    fn text_hints_are_black_only_with_a_secret_in_them() {
-        let image = Image {
-            width: 100,
-            height: 100,
-            rgba: &[0; 100 * 100 * 4],
-        };
-        let hints = [
-            Hint::Text {
-                rect: rect(0, 0, 10, 5),
-                text: "Signed in as someone@example.org".into(),
-            },
-            Hint::Text {
-                rect: rect(0, 10, 10, 5),
-                text: "Weather".into(),
-            },
-        ];
-        let report = find(&image, &hints, Err("none"));
-        assert_eq!(report.boxes, [(rect(0, 0, 10, 5), Kind::Email)]);
-    }
-
-    #[test]
-    fn large_text_hints_defer_to_what_ocr_read_in_them() {
-        let image = Image {
-            width: 100,
-            height: 100,
-            rgba: &[0; 100 * 100 * 4],
-        };
-        let document = rect(0, 0, 100, 50);
-        let hints = [Hint::Text {
-            rect: document,
-            text: "a long document with password=abc in it".into(),
-        }];
-        // Nothing was read there, so the whole document goes black.
-        assert_eq!(
-            find(&image, &hints, Err("none")).boxes,
-            [(document, Kind::Password)]
-        );
-    }
-
-    #[test]
-    fn boxes_cover_just_the_secret_characters() {
-        let text = "mail me@x.io now";
-        let boxes = (0..text.len() as u32)
-            .map(|i| rect(i * 10, 20, 10, 10))
-            .collect();
-        let line = ocr::Line {
-            text: text.into(),
-            boxes,
-        };
-        let found = patterns::find(&line.text);
-        assert_eq!(found.len(), 1);
-        // "me@x.io" is characters 5 to 11, grown by 2 left and right and
-        // by 1 up and down.
-        assert_eq!(line_box(&line, &found[0].range), Some(rect(48, 19, 74, 12)));
-    }
-
-    #[test]
-    fn summaries() {
-        let report = Report {
-            boxes: vec![
-                (rect(0, 0, 1, 1), Kind::Email),
-                (rect(0, 0, 1, 1), Kind::Key),
-                (rect(0, 0, 1, 1), Kind::Email),
-                (rect(0, 0, 1, 1), Kind::Password),
-            ],
-            unread: None,
-        };
-        assert_eq!(
-            report.summary().as_deref(),
-            Some("1 password, 1 key and 2 emails")
-        );
-        assert_eq!(Report::default().summary(), None);
-    }
 }

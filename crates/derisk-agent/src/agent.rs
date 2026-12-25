@@ -4,45 +4,22 @@
 // A turn runs on a thread of its own, never on the UI thread.
 #![allow(clippy::disallowed_methods)]
 
+mod command;
+mod stream;
+
 use std::{
     io::{BufRead as _, BufReader},
-    path::PathBuf,
-    process::{Child, Command, Stdio},
+    process::{Child, Stdio},
     sync::mpsc,
 };
 
 use chrono::Utc;
 use miette::{Context as _, IntoDiagnostic as _, Result};
-use serde_json::Value;
 
-use crate::{
-    mcp, skills,
-    store::{Chat, Entry, Project, Role, Store},
-};
+pub use command::command;
+pub use stream::parse_line;
 
-/// How the Agent's chats are told to use the desktop. Appended to Claude Code's own
-/// system prompt, after the project's instructions.
-const DESKTOP_PROMPT: &str = "\
-You are working inside derisk's Agent, a desktop app for building software on LosOS. \
-The user sees this chat in the middle of the window and, on the right, a tab that \
-runs the apps you build.
-
-When the user wants an app, build a real, fully-featured one and run it: \
-call the desktop preview_new tool to create a Rust app that draws with GPUI and \
-mcsapi-components-gpui, write the app in its src/main.rs, then call preview_build. \
-The app opens as a window of its own on the desktop, so the user can use it. \
-Read cargo's errors from preview_build, fix them and build again until it runs, \
-then check it with preview_status. Log to stderr: the Agent shows its last \
-lines.
-
-LosOS is a NixOS system whose desktop is derisk. Use nix_build and nix_eval \
-for the LosOS flake and Nix packages, and derisk_state, derisk_tools and \
-derisk_dispatch, or the derisk server's tools, to see and arrange the user's \
-desktop. The derisk skills (customize-desktop, create-skill, \
-reduce-online-fingerprint) say how to restyle the desktop, write new skills \
-and delete unused online accounts; use them when the user asks for those. Use \
-forge_pull_requests to see open pull or merge requests, and artifact_save to \
-list documents and other files you produce in the sidebar.";
+use crate::store::{Chat, Entry, Project, Role, Store};
 
 /// What a running turn reports.
 #[derive(Debug)]
@@ -81,69 +58,6 @@ impl Drop for Turn {
     }
 }
 
-fn claude_program() -> PathBuf {
-    std::env::var_os("DERISK_AGENT_CLAUDE")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("claude"))
-}
-
-/// The `claude` command line for `prompt` in `chat`.
-pub fn command(project: &Project, chat: &Chat, prompt: &str, store: &Store) -> Result<Command> {
-    let mut command = Command::new(claude_program());
-    command
-        .arg("--print")
-        .arg(prompt)
-        .args(["--output-format", "stream-json", "--verbose"])
-        .args(["--permission-mode", project.permission_mode.flag()])
-        // The Agent's own tools and derisk's run without a prompt: there is
-        // no terminal in `--print` mode for Claude Code to ask on. derisk
-        // asks on screen itself before anything that logs out or loses work.
-        .args(["--allowedTools", "mcp__desktop", "mcp__derisk"])
-        // And the servers the person put in every chat (mcp::global_file).
-        .args(
-            mcp::global_servers()
-                .iter()
-                .map(|server| format!("mcp__{}", server.name)),
-        )
-        .arg("--mcp-config")
-        .arg(mcp::claude_config(project, &chat.id)?.to_string())
-        // The built-in skills, for this turn only.
-        .arg("--plugin-dir")
-        .arg(skills::install(store.root())?);
-    let mut system = String::new();
-    if !project.instructions.trim().is_empty() {
-        system.push_str("Project instructions:\n");
-        system.push_str(project.instructions.trim());
-        system.push_str("\n\n");
-    }
-    system.push_str(DESKTOP_PROMPT);
-    command.arg("--append-system-prompt").arg(system);
-    match &chat.session_id {
-        Some(session) => {
-            command.arg("--resume").arg(session);
-        }
-        None => {
-            // Chosen here so the chat knows its session before the first event.
-            command
-                .arg("--session-id")
-                .arg(uuid::Uuid::new_v4().to_string());
-        }
-    }
-    let mut folders = project.folders.iter();
-    match folders.next() {
-        Some(first) => {
-            command.current_dir(first);
-        }
-        None => {
-            command.current_dir(store.root());
-        }
-    }
-    for folder in folders {
-        command.arg("--add-dir").arg(folder);
-    }
-    Ok(command)
-}
-
 /// Starts a turn; events arrive on [`Turn::events`] and `notify` runs after
 /// each, so a window can repaint.
 pub fn start(
@@ -162,7 +76,7 @@ pub fn start(
         .with_context(|| {
             format!(
                 "starting {}; install Claude Code or set DERISK_AGENT_CLAUDE",
-                claude_program().display()
+                command::claude_program().display()
             )
         })?;
     let stdout = child.stdout.take().context("no stdout")?;
@@ -211,107 +125,6 @@ pub fn start(
     Ok(Turn { child, events })
 }
 
-fn entry(role: Role, text: impl Into<String>) -> AgentEvent {
-    AgentEvent::Entry(Entry {
-        role,
-        text: text.into(),
-        at: Utc::now(),
-    })
-}
-
-/// One `stream-json` line to zero or more events.
-pub fn parse_line(line: &str) -> Vec<AgentEvent> {
-    let Ok(message) = serde_json::from_str::<Value>(line) else {
-        return Vec::new();
-    };
-    match message["type"].as_str() {
-        Some("system") if message["subtype"] == "init" => vec![AgentEvent::Started {
-            session_id: message["session_id"]
-                .as_str()
-                .unwrap_or_default()
-                .to_owned(),
-            servers: message["mcp_servers"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .map(|server| {
-                    (
-                        server["name"].as_str().unwrap_or_default().to_owned(),
-                        server["status"].as_str().unwrap_or_default().to_owned(),
-                    )
-                })
-                .collect(),
-        }],
-        Some("assistant") => message["message"]["content"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter_map(|block| match block["type"].as_str()? {
-                "text" => Some(entry(Role::Assistant, block["text"].as_str()?)),
-                "tool_use" => Some(entry(
-                    Role::Tool,
-                    format!(
-                        "{} {}",
-                        block["name"].as_str().unwrap_or("tool"),
-                        compact(&block["input"])
-                    ),
-                )),
-                _ => None,
-            })
-            .collect(),
-        Some("user") => message["message"]["content"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter(|block| block["type"] == "tool_result")
-            .map(|block| {
-                let text = match &block["content"] {
-                    Value::String(text) => text.clone(),
-                    Value::Array(parts) => parts
-                        .iter()
-                        .filter_map(|part| part["text"].as_str())
-                        .collect::<Vec<_>>()
-                        .join("\n"),
-                    other => other.to_string(),
-                };
-                let role = if block["is_error"] == true {
-                    Role::Error
-                } else {
-                    Role::ToolResult
-                };
-                entry(role, text)
-            })
-            .collect(),
-        Some("result") => {
-            let seconds = message["duration_ms"].as_f64().unwrap_or_default() / 1000.0;
-            let cost = message["total_cost_usd"].as_f64().unwrap_or_default();
-            let mut events = Vec::new();
-            if message["is_error"] == true {
-                events.push(entry(
-                    Role::Error,
-                    message["result"].as_str().unwrap_or("the turn failed"),
-                ));
-            }
-            events.push(entry(
-                Role::Status,
-                format!("Finished in {seconds:.1}s, ${cost:.4}"),
-            ));
-            events
-        }
-        _ => Vec::new(),
-    }
-}
-
-fn compact(input: &Value) -> String {
-    let text = input.to_string();
-    if text.chars().count() > 300 {
-        let cut: String = text.chars().take(300).collect();
-        format!("{cut}…")
-    } else {
-        text
-    }
-}
-
 /// Runs a whole turn on the calling thread, saving the chat as it goes. Used by
 /// routines, which have no window.
 pub fn run_to_end(store: &Store, project: &Project, chat: &mut Chat, prompt: &str) -> Result<()> {
@@ -342,42 +155,4 @@ pub fn run_to_end(store: &Store, project: &Project, chat: &mut Chat, prompt: &st
     }
     chat.updated = Utc::now();
     store.save_chat(chat)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn stream_json_lines_become_entries() {
-        let init = parse_line(
-            r#"{"type":"system","subtype":"init","session_id":"abc","mcp_servers":[{"name":"desktop","status":"connected"}]}"#,
-        );
-        assert!(
-            matches!(&init[..], [AgentEvent::Started { session_id, servers }] if session_id == "abc" && servers[0].1 == "connected")
-        );
-
-        let assistant = parse_line(
-            r#"{"type":"assistant","message":{"content":[{"type":"text","text":"Building it."},{"type":"tool_use","name":"mcp__desktop__preview_build","input":{"dir":"/tmp/app"}}]}}"#,
-        );
-        assert_eq!(assistant.len(), 2);
-        assert!(
-            matches!(&assistant[1], AgentEvent::Entry(entry) if entry.role == Role::Tool && entry.text.starts_with("mcp__desktop__preview_build"))
-        );
-
-        let result = parse_line(
-            r#"{"type":"user","message":{"content":[{"type":"tool_result","is_error":true,"content":[{"type":"text","text":"cargo build failed"}]}]}}"#,
-        );
-        assert!(
-            matches!(&result[..], [AgentEvent::Entry(entry)] if entry.role == Role::Error && entry.text == "cargo build failed")
-        );
-
-        let done = parse_line(
-            r#"{"type":"result","subtype":"success","is_error":false,"duration_ms":2500,"total_cost_usd":0.0123,"result":"ok"}"#,
-        );
-        assert!(
-            matches!(&done[..], [AgentEvent::Entry(entry)] if entry.text == "Finished in 2.5s, $0.0123")
-        );
-        assert!(parse_line("not json").is_empty());
-    }
 }
