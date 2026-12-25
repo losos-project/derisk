@@ -40,6 +40,8 @@ pub struct Job {
     pub argv: Vec<String>,
     /// `KEY=VALUE` pairs homectl reads instead of asking: `PASSWORD`,
     /// `NEWPASSWORD`, `PIN`. Never on the command line, where `ps` shows it.
+    /// Beside them, `SYSTEMD_BUS_TIMEOUT` is how long loginctl waits, since
+    /// an administrator may need more than its 25 seconds to come and type.
     pub env: Vec<(String, String)>,
 }
 

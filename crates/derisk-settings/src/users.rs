@@ -269,7 +269,7 @@ pub fn sign_out(user: &str) -> Job {
     Job {
         label: "Signing them out",
         argv: vec!["loginctl".into(), "terminate-user".into(), user.into()],
-        env: Vec::new(),
+        env: vec![("SYSTEMD_BUS_TIMEOUT".into(), "2min".into())],
     }
 }
 
