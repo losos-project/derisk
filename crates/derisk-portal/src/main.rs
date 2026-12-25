@@ -10,7 +10,7 @@ use std::{
 use ashpd::{backend::Builder, zbus};
 use derisk_portal::{
     BUS_NAME,
-    portal::{self, Apps, Screenshots, Settings, Wallpaper},
+    portal::{self, Background, Screenshots, Settings, Wallpaper},
 };
 use miette::{IntoDiagnostic, WrapErr};
 use tracing_subscriber::EnvFilter;
@@ -28,7 +28,11 @@ async fn main() -> miette::Result<()> {
         connection.clone(),
         Arc::clone(&appearance),
     ));
-    tokio::spawn(portal::watch_apps(connection.clone()));
+    Background
+        .serve(&connection)
+        .await
+        .into_diagnostic()
+        .wrap_err("serving the Background portal")?;
     Builder::new(BUS_NAME)
         .into_diagnostic()
         .wrap_err_with(|| format!("serving {BUS_NAME}"))?
@@ -39,7 +43,6 @@ async fn main() -> miette::Result<()> {
         .wallpaper(Wallpaper {
             connection: connection.clone(),
         })
-        .background(Apps)
         // Serves until the bus connection closes.
         .build_with_connection(connection)
         .await

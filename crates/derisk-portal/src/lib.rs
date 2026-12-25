@@ -24,6 +24,7 @@ pub mod access;
 pub mod agent;
 pub mod appearance;
 pub mod files;
+mod frontend;
 pub mod pick;
 pub mod portal;
 
