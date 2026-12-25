@@ -22,16 +22,17 @@ impl Press {
             (t.primary, t.primary_foreground)
         };
         let label = forward.label.into();
-        Self::button(
-            "wizard-forward",
-            label,
-            forward.enabled,
-            forward.on_click,
-            t,
-        )
-        .bg(fill)
-        .border_color(fill)
-        .text_color(words)
+        // Another button to GPUI, so the focus a click left on Next is not on
+        // the one that erases, where Enter would press it.
+        let id = if forward.destructive {
+            "wizard-erase"
+        } else {
+            "wizard-forward"
+        };
+        Self::button(id, label, forward.enabled, forward.on_click, t)
+            .bg(fill)
+            .border_color(fill)
+            .text_color(words)
     }
 
     /// The one that goes back.
