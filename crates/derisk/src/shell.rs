@@ -30,6 +30,7 @@ use crate::{
     widgets::CustomWidgets,
 };
 
+mod guests;
 mod identity;
 mod open;
 
@@ -202,6 +203,11 @@ struct WindowInfo {
     attention: bool,
     /// The virtual machine it came from, when it came from one.
     machine: Option<WindowMachine>,
+    /// The window that had the keyboard when this one opened.
+    opened_over: Option<WindowId>,
+    /// Whether it opened by itself from an untrusted machine and nobody has
+    /// picked it since: until then it is never given the keyboard.
+    waiting: bool,
     /// Whether it is kept above the windows that are not, whichever has the
     /// keyboard ([`Action::KeepOnTop`]).
     on_top: bool,
@@ -662,7 +668,7 @@ impl Shell {
                 info.minimized = true;
             }
         }
-        self.focus_visible(true);
+        self.focus_visible(true, false);
     }
 
     /// Whether the overview is showing.
@@ -774,7 +780,7 @@ impl Shell {
         self.desktop
             .active()
             .focused()
-            .filter(|w| !self.is_minimized(*w))
+            .filter(|w| !self.is_minimized(*w) && !self.is_waiting(*w))
     }
 
     /// Starts managing a new toplevel on the active workspace and focuses it.
@@ -797,6 +803,7 @@ impl Shell {
         } else {
             Mode::Tiled
         };
+        let opened_over = self.focused();
         self.desktop.insert(id).expect("fresh IDs are unique");
         self.windows.insert(
             id,
@@ -812,6 +819,8 @@ impl Shell {
                 modal: false,
                 attention: false,
                 machine: None,
+                opened_over,
+                waiting: false,
                 on_top: false,
             },
         );
@@ -832,6 +841,10 @@ impl Shell {
         }
         self.stack.retain(|w| *w != window);
         self.menus.unregister(window.get());
+        let next = self.desktop.active().focused();
+        if next.is_some_and(|w| self.is_waiting(w)) {
+            self.focus_visible(true, false);
+        }
         self.prune_workspaces();
         if self.drag.is_some_and(|d| d.window == window) {
             self.drag = None;
@@ -851,47 +864,9 @@ impl Shell {
         Ok(())
     }
 
-    /// Marks a window as one from a virtual machine. A window from an
-    /// untrusted machine stops being kept on top, should it have been
-    /// before the compositor knew where it came from.
-    pub fn set_window_machine(
-        &mut self,
-        window: WindowId,
-        machine: WindowMachine,
-    ) -> Result<(), Error> {
-        let info = self.info_mut(window)?;
-        if machine.label.is_untrusted() {
-            info.on_top = false;
-        }
-        info.machine = Some(machine);
-        Ok(())
-    }
-
-    /// Whether a window comes from an untrusted machine
-    /// ([`derisk_machines::Label::is_untrusted`]), which limits what it may
-    /// do to the rest of the desktop.
-    pub fn is_untrusted(&self, window: WindowId) -> bool {
-        self.window_machine(window)
-            .is_some_and(|machine| machine.label.is_untrusted())
-    }
-
     /// Whether a window is kept on top ([`Action::KeepOnTop`]).
     pub fn is_on_top(&self, window: WindowId) -> bool {
         self.windows.get(&window).is_some_and(|info| info.on_top)
-    }
-
-    /// The names of the virtual machines that have a window open now.
-    pub fn machines_with_windows(&self) -> std::collections::HashSet<String> {
-        self.windows
-            .values()
-            .filter_map(|w| w.machine.as_ref())
-            .map(|m| m.name.clone())
-            .collect()
-    }
-
-    /// The virtual machine a window came from, if it came from one.
-    pub fn window_machine(&self, window: WindowId) -> Option<&WindowMachine> {
-        self.windows.get(&window)?.machine.as_ref()
     }
 
     fn info_mut(&mut self, window: WindowId) -> Result<&mut WindowInfo, Error> {
@@ -923,13 +898,13 @@ impl Shell {
         self.desktop.switch_to(ws)?;
         let info = self.info_mut(window)?;
         info.minimized = false;
-        info.attention = false;
+        info.picked();
         self.raise(window);
         let target = match self.modal_over(window) {
             Some(dialog) => {
                 let info = self.info_mut(dialog)?;
                 info.minimized = false;
-                info.attention = false;
+                info.picked();
                 self.raise(dialog);
                 dialog
             }
@@ -962,7 +937,7 @@ impl Shell {
 
     /// Records the window `window` belongs to (`None`: none any more). A
     /// dialog floats centred on its parent, on the parent's workspace,
-    /// rather than taking a tile of its own.
+    /// rather than taking a tile of its own, unless it may not come forward.
     pub fn set_parent(&mut self, window: WindowId, parent: Option<WindowId>) -> Result<(), Error> {
         let parent = parent.filter(|p| *p != window && self.windows.contains_key(p));
         let info = self.info_mut(window)?;
@@ -970,7 +945,7 @@ impl Shell {
             return Ok(());
         }
         info.parent = parent;
-        let Some(parent) = parent else {
+        let Some(parent) = parent.filter(|_| self.may_come_forward(window)) else {
             return Ok(());
         };
         if let Some(ws) = self.workspace_of(parent)
@@ -1074,7 +1049,9 @@ impl Shell {
             })
     }
 
-    fn focus_visible(&mut self, forward: bool) {
+    /// Focuses the next visible window, or the previous one. Only when the
+    /// person picks it (`picked`) may that be one that waits for them.
+    fn focus_visible(&mut self, forward: bool, picked: bool) {
         let count = self.desktop.active().windows().len();
         for _ in 0..count {
             let next = if forward {
@@ -1082,7 +1059,11 @@ impl Shell {
             } else {
                 self.desktop.focus_previous()
             };
-            if let Some(w) = next.filter(|w| !self.is_minimized(*w)) {
+            let next = next.filter(|w| !self.is_minimized(*w));
+            if let Some(w) = next.filter(|w| picked || !self.is_waiting(*w)) {
+                if let Some(info) = self.windows.get_mut(&w).filter(|_| picked) {
+                    info.picked();
+                }
                 self.raise(w);
                 return;
             }
@@ -1226,8 +1207,8 @@ impl Shell {
                 let w = self.target(Some(window))?;
                 self.focus(w)?;
             }
-            Action::FocusNext => self.focus_visible(true),
-            Action::FocusPrevious => self.focus_visible(false),
+            Action::FocusNext => self.focus_visible(true, true),
+            Action::FocusPrevious => self.focus_visible(false, true),
             Action::Promote => {
                 let w = self.target(None)?;
                 self.set_mode(w, Mode::Tiled)?;
@@ -1299,7 +1280,7 @@ impl Shell {
                 let w = self.target(window)?;
                 self.info_mut(w)?.minimized = true;
                 if self.desktop.active().focused() == Some(w) {
-                    self.focus_visible(true);
+                    self.focus_visible(true, false);
                 }
             }
             Action::Restore { window } => {

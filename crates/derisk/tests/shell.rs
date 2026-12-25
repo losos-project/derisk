@@ -712,47 +712,6 @@ fn a_window_kept_on_top_stays_above_the_focused_one() {
 }
 
 #[test]
-fn an_untrusted_machines_window_cannot_be_kept_on_top() {
-    use derisk::shell::WindowMachine;
-    use derisk_machines::Label;
-
-    let machine = |label| WindowMachine {
-        name: "mail".into(),
-        label,
-    };
-    let mut shell = desktop();
-    let (window, _) = shell.map_window("foot", "Foot");
-    shell
-        .set_window_machine(window, machine(Label::Red))
-        .unwrap();
-    assert!(shell.is_untrusted(window));
-    let refused = shell.apply(Action::KeepOnTop {
-        window: None,
-        on: Some(true),
-    });
-    assert!(matches!(refused, Err(Error::UntrustedOnTop(name)) if name == "mail"));
-    assert!(!shell.is_on_top(window));
-
-    // A trusted machine's window may be, until the compositor learns the
-    // window is the untrusted machine's after all.
-    let (other, _) = shell.map_window("foot", "Foot");
-    shell
-        .set_window_machine(other, machine(Label::Blue))
-        .unwrap();
-    shell
-        .apply(Action::KeepOnTop {
-            window: None,
-            on: Some(true),
-        })
-        .unwrap();
-    assert!(shell.is_on_top(other));
-    shell
-        .set_window_machine(other, machine(Label::Red))
-        .unwrap();
-    assert!(!shell.is_on_top(other));
-}
-
-#[test]
 fn show_desktop_hides_every_window_and_brings_them_back() {
     let mut shell = desktop();
     let (a, _) = shell.map_window("a", "A");

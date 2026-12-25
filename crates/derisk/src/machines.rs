@@ -244,6 +244,12 @@ impl MachineDisplays {
         self.openings.names()
     }
 
+    /// Whether the window `machine` just opened is that of an app, or the
+    /// screen, the person opened there.
+    pub fn asked_for_window(&mut self, machine: &str) -> bool {
+        self.openings.take_expected(machine, Instant::now())
+    }
+
     /// The apps that could not open since this was last asked.
     pub fn take_unopened(&mut self) -> Vec<Unopened> {
         self.openings.take_unopened()
@@ -305,7 +311,8 @@ impl MachineDisplays {
             warn!("too much asked of machines at once; dropped");
             if let Order::Open { machine, app } = refused.into_inner() {
                 let why = "Too much was asked for at once".to_owned();
-                self.openings.over(&machine, &app, Some(why));
+                self.openings
+                    .over(&machine, &app, Some(why), Instant::now());
             }
         }
     }
@@ -460,9 +467,12 @@ impl MachineDisplays {
                 }
                 self.apps.insert(machine, apps);
             }
-            Heard::Opened { machine, app } => self.openings.over(&machine, &app, None),
+            Heard::Opened { machine, app } => {
+                self.openings.over(&machine, &app, None, Instant::now());
+            }
             Heard::Failed { machine, app, why } => {
-                self.openings.over(&machine, &app, Some(why));
+                self.openings
+                    .over(&machine, &app, Some(why), Instant::now());
             }
         }
     }
@@ -584,6 +594,7 @@ impl MachineDisplays {
             match viewer(name, &socket).spawn() {
                 Ok(child) => {
                     info!(machine = name, "showing the machine's screen");
+                    self.openings.screen(name, Instant::now());
                     self.viewers.insert(name.clone(), child);
                 }
                 Err(e) => {

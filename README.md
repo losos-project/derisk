@@ -158,6 +158,11 @@ above every window that is not, whichever has the keyboard. A red
 machine's windows are untrusted, as in Qubes: they cannot be kept on top,
 and when one asks to come forward (xdg-activation) it only asks for
 attention, since the machine can produce the click its token stands for.
+Nor does one take the keyboard, the front or the workspace by opening or by
+asking to be maximised: it waits behind the other windows, with a chip in
+the top bar, until you pick it. An app you open in the machine comes forward
+as anywhere else (the first window within 20 seconds of its start), and so
+do windows it opens while you are using one of that machine's.
 
 A window from an app's own sandbox (Flatpak's, or the machine an app has
 to itself, whose windows come through `waypipe --secctx`) goes by the app ID

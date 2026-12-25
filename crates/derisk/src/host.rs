@@ -1695,9 +1695,13 @@ impl compositor::Shell for Session {
             .and_then(|m| m.machine(&name))
             .map(|m| m.label)
             .unwrap_or_default();
+        let asked = self
+            .machines
+            .as_mut()
+            .is_some_and(|m| m.asked_for_window(&name));
         let _ = self
             .shell
-            .set_window_machine(window, WindowMachine { name, label });
+            .window_from_machine(window, WindowMachine { name, label }, asked);
     }
 
     fn set_output(&mut self, size: (i32, i32)) {
@@ -2101,14 +2105,17 @@ impl compositor::Shell for Session {
         if self.lock.is_locked() {
             return;
         }
-        let window = Some(window.get());
         let action = match request {
-            ClientRequest::Maximize => Action::ToggleMaximize { window },
-            ClientRequest::Minimize => Action::Minimize { window },
+            ClientRequest::Maximize => self.shell.maximize_asked(window),
+            ClientRequest::Minimize => Some(Action::Minimize {
+                window: Some(window.get()),
+            }),
             // Requests added to the compositor later are ignored until handled.
-            _ => return,
+            _ => None,
         };
-        self.dispatch(vec![action]);
+        if let Some(action) = action {
+            self.dispatch(vec![action]);
+        }
     }
 
     /// The chrome asks the canvas for the frames its own motion needs; this adds
