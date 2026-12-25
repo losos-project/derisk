@@ -8,6 +8,7 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+derisk-nearest.workspace = true
 libfacedetection-sys = { path = "../libfacedetection-sys", version = "0.1.0" }
 thiserror.workspace = true
 

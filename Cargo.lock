@@ -2215,6 +2215,7 @@ name = "derisk-faces"
 version = "0.1.0"
 dependencies = [
  "crossbeam-channel",
+ "derisk-nearest",
  "libfacedetection-sys",
  "thiserror 2.0.21",
  "v4l",

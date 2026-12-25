@@ -1,5 +1,7 @@
 //! The picture the detector reads, and making one from a webcam's frame.
 
+use derisk_nearest::Nearest;
+
 /// What a picture cannot be read as.
 #[derive(Debug, thiserror::Error, PartialEq, Eq)]
 pub enum ImageError {
@@ -34,8 +36,11 @@ pub struct Bgr<'a> {
 }
 
 impl<'a> Bgr<'a> {
-    /// A view of `data` as a `width`×`height` BGR image with rows `stride`
-    /// bytes apart, if it holds that much.
+    /// `data` as a BGR image of that size with rows `stride` bytes apart.
+    ///
+    /// # Errors
+    ///
+    /// When a side is 0, a number does not fit an `i32`, or `data` is too short.
     pub fn new(data: &'a [u8], width: u32, height: u32, stride: usize) -> Result<Self, ImageError> {
         let fits = |n: u32| n > 0 && i32::try_from(n).is_ok();
         if !fits(width) || !fits(height) || i32::try_from(stride).is_err() {
@@ -79,15 +84,14 @@ pub fn yuyv_to_bgr(yuyv: &[u8], width: u32, height: u32, out: &mut Vec<u8>) {
     let pixels = width as usize * height as usize;
     out.clear();
     out.reserve(pixels * 3);
-    let clamp = |v: i32| v.clamp(0, 255) as u8;
     for quad in yuyv.as_chunks::<4>().0.iter().take(pixels / 2) {
         let (u, v) = (i32::from(quad[1]) - 128, i32::from(quad[3]) - 128);
         for y in [quad[0], quad[2]] {
             let c = 298 * (i32::from(y) - 16);
-            out.extend([
-                clamp((c + 516 * u + 128) >> 8),
-                clamp((c - 100 * u - 208 * v + 128) >> 8),
-                clamp((c + 409 * v + 128) >> 8),
+            out.extend::<[u8; 3]>([
+                ((c + 516 * u + 128) >> 8).nearest(),
+                ((c - 100 * u - 208 * v + 128) >> 8).nearest(),
+                ((c + 409 * v + 128) >> 8).nearest(),
             ]);
         }
     }

@@ -64,7 +64,7 @@ pub fn watch(args: &[String]) -> Result<(), String> {
     let (frames, searched) = crossbeam_channel::bounded::<Vec<u8>>(1);
     let period = Duration::from_secs(1) / fps;
     std::thread::scope(|scope| {
-        let searcher = scope.spawn(move || -> Result<(), String> {
+        let search = scope.spawn(move || -> Result<(), String> {
             let mut detector = Detector::new();
             let mut bgr = Vec::new();
             let mut out = std::io::stdout().lock();
@@ -104,10 +104,10 @@ pub fn watch(args: &[String]) -> Result<(), String> {
             }
         };
         drop(frames);
-        let searched = searcher
+        let found = search
             .join()
             .unwrap_or_else(|_| Err("the search panicked".into()));
-        captured.and(searched)
+        captured.and(found)
     })
 }
 
