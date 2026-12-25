@@ -30,7 +30,6 @@ impl Session {
                 client: p.client,
                 focused: p.focused,
                 tiled: tiled_edges(p.mode),
-                keeps_awake: true,
                 maximized: p.mode
                     == (Mode::Snapped {
                         zone: SnapZone::Maximize,
@@ -39,6 +38,7 @@ impl Session {
                     shown: s.frame,
                     opacity: s.opacity,
                 }),
+                keeps_awake: true,
             })
             .collect()
     }

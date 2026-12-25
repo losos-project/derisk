@@ -165,7 +165,7 @@ impl compositor::Shell for Session {
     }
     /// Shown in the top bar, so a screen that does not dim has a reason.
     fn idle_inhibited(&mut self, inhibited: bool) {
-        self.shell.kept_awake = inhibited;
+        self.window_keeps_awake(inhibited);
     }
     fn session_locked(&mut self, locked: bool) {
         self.session_locked(locked);

@@ -19,7 +19,8 @@
 //! takes every key, so no window sees what is typed into it. It is also the
 //! session's notification server (`derisk_notifications::notifications`): apps'
 //! notifications show as cards in the top-right corner, which take the
-//! pointer over them but never the keyboard or the focus.
+//! pointer over them but never the keyboard or the focus. And it is the
+//! screen saver (`derisk_screensaver`) apps ask to keep the screen on.
 //!
 //! [`Shell`]: derisk_shell::shell::Shell
 //! [`ShellUi`]: derisk_shell_ui::ui::ShellUi
@@ -31,6 +32,7 @@ mod agent_socket;
 mod apps;
 mod ask;
 mod asking;
+mod awake;
 mod board;
 mod caption;
 mod captures;
@@ -92,6 +94,7 @@ use tracing::info;
 
 use derisk_dm::pam;
 use derisk_notifications::notifications::{self, Notified};
+use derisk_screensaver::ScreenSaver;
 
 pub use options::{Options, parse_role};
 pub use session::Session;
@@ -156,6 +159,7 @@ pub fn run(options: Options) -> Result {
     // owns the name.
     if options.execute {
         notifications::start(remote.clone());
+        ScreenSaver::start(remote.clone());
     }
     let lock_watch = lock_path.map(|path| LockWatch::start(path, remote.clone()));
     for app in options.launch {

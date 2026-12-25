@@ -7,7 +7,7 @@ mod wallpaper;
 
 use ashpd::{MaybeAppID, PortalError};
 
-pub use background::{Apps, watch_apps};
+pub use background::Background;
 pub use screenshot::Screenshots;
 pub use settings::{Settings, Shared, watch_theme};
 pub use wallpaper::Wallpaper;

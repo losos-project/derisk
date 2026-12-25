@@ -26,9 +26,9 @@ use mcsapi::WindowId;
 use mcsapi_compositor::{Command, Keysym, Reserved, a11y::Subtree};
 
 use super::{
-    access::TreeQuery, apps::Index, ask, board, caption, captures::Saving, cards, chrome_bar,
-    cover, dialogs::Choice, guide, hung::Hung, icons, idle_watch, lock, osk, painting::Polled,
-    privacy::FacesWatch, prompt, ready::ReadyApps, sheet, skydive, stage,
+    access::TreeQuery, apps::Index, ask, awake::Awake, board, caption, captures::Saving, cards,
+    chrome_bar, cover, dialogs::Choice, guide, hung::Hung, icons, idle_watch, lock, osk,
+    painting::Polled, privacy::FacesWatch, prompt, ready::ReadyApps, sheet, skydive, stage,
 };
 use derisk_notifications::notifications;
 use derisk_services::{
@@ -165,9 +165,9 @@ pub struct Session {
     /// swayidle, telling the session when nobody uses it (see
     /// [`derisk_actions::idle`]), with the Power settings it was started for.
     pub(super) idle: Option<idle_watch::IdleWatch>,
+    pub(super) awake: Awake,
     pub(super) power: Power,
-    /// When swayidle was last started, so one that keeps exiting (or is
-    /// not installed) is retried once a minute rather than every second.
+    /// When swayidle was last started: one that exits is retried each minute.
     pub(super) idle_started: Option<Instant>,
     /// Whether a screen locker other than derisk's own (swaylock, through
     /// `ext_session_lock_v1`) has the session locked.

@@ -20,8 +20,8 @@ use crate::{
     agent, files, pick,
 };
 
-/// `org.freedesktop.impl.portal.Screenshot`: the whole screen, from the
-/// session's compositor.
+/// `org.freedesktop.impl.portal.Screenshot`: the whole screen or an area
+/// of it, from the session's compositor.
 pub struct Screenshots {
     /// For the access dialog.
     pub connection: zbus::Connection,
@@ -37,7 +37,7 @@ impl RequestImpl for Screenshots {
 #[async_trait]
 impl ScreenshotImpl for Screenshots {
     fn available_targets(&self) -> AvailableTargets {
-        AvailableTargets::SCREEN
+        AvailableTargets::SCREEN | AvailableTargets::AREA
     }
 
     async fn screenshot(
@@ -51,8 +51,20 @@ impl ScreenshotImpl for Screenshots {
         let interactive = options.interactive() == Some(true);
         // An interactive screenshot is the person's to frame: derisk's
         // picker shows the screen frozen and shares only what they drag
-        // over, or all of it on Enter, which is also their consent.
-        if interactive && let Some(program) = access::dialog_program() {
+        // over, or all of it on Enter, which is also their consent. So is an
+        // area, whoever asked them before; an app that wants the screen gets
+        // no less than that.
+        let area = options.target() == Some(AvailableTargets::AREA);
+        let screen = options.target() == Some(AvailableTargets::SCREEN);
+        let picker = access::dialog_program();
+        if area && picker.is_none() {
+            return Err(PortalError::NotAllowed(
+                "derisk-gpui, which picks an area, is not installed".into(),
+            ));
+        }
+        if (area || (interactive && !screen))
+            && let Some(program) = picker
+        {
             let capture = capture().await?;
             let mut command = tokio::process::Command::new(&program);
             command.args(pick::args("area", &capture, &app));
@@ -65,12 +77,11 @@ impl ScreenshotImpl for Screenshots {
             let _ = std::fs::remove_file(&area);
             return kept;
         }
-        // The frontend asks before a non-interactive screenshot and says so
-        // in `permission_store_checked`. An interactive one is left to the
-        // backend, so without the picker, ask here; the answer covers the
-        // whole screen.
-        let asked = options.permission_store_checked() == Some(true);
-        if !asked && interactive {
+        // The frontend asks before a screenshot that is not interactive, and
+        // leaves an interactive one to the backend, though it says
+        // `permission_store_checked` for both. So without the picker, or for
+        // the whole screen, ask here; the answer covers the whole screen.
+        if interactive {
             let parent = window_identifier.map(|w| w.to_string()).unwrap_or_default();
             let id = app_id.as_ref().map(ToString::to_string).unwrap_or_default();
             let granted = access::ask(

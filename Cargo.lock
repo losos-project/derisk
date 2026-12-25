@@ -2585,6 +2585,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "derisk-screensaver"
+version = "0.1.0"
+dependencies = [
+ "mcsapi-compositor",
+ "tokio",
+ "tracing",
+ "zbus 6.7.0",
+]
+
+[[package]]
 name = "derisk-services"
 version = "0.1.0"
 dependencies = [
@@ -2628,6 +2638,7 @@ dependencies = [
  "derisk-plugin",
  "derisk-polkit",
  "derisk-redact",
+ "derisk-screensaver",
  "derisk-services",
  "derisk-settings-model",
  "derisk-shell",

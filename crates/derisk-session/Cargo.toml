@@ -34,6 +34,8 @@ derisk-plugin.workspace = true
 # Blacks out the secrets in every screenshot before it is encoded: OCR,
 # patterns and the accessibility tree's password fields.
 derisk-redact.workspace = true
+# Apps that keep the screen on.
+derisk-screensaver.workspace = true
 derisk-services.workspace = true
 derisk-settings-model.workspace = true
 derisk-shell-ui.workspace = true

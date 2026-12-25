@@ -26,6 +26,7 @@ use mcsapi_compositor::Reserved;
 
 use super::{
     apps::{app_index, core_desktop_entries, installed_apps, palette_apps},
+    awake::Awake,
     board, caption, cards, chrome_bar, cover, guide, icons, lock,
     options::Options,
     osk, prompt,
@@ -133,6 +134,7 @@ impl Session {
             session_id,
             session_path,
             idle: None,
+            awake: Awake::default(),
             power: derisk_settings_model::Settings::default().power,
             idle_started: None,
             locked_elsewhere: false,
