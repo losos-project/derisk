@@ -20,6 +20,7 @@ impl Stack {
     }
 
     /// `item` under the ones so far.
+    #[must_use]
     pub fn item(mut self, item: impl IntoElement) -> Self {
         self.items.push((item.into_any_element(), 0.0));
         self

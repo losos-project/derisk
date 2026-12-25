@@ -76,7 +76,7 @@ impl LockView {
         view.watch_field(cx);
         view.watch_keys(cx);
         view.focus(window, cx);
-        view.start_ticking(window, cx);
+        Self::start_ticking(window, cx);
         window.set_window_title("derisk lock");
         view
     }

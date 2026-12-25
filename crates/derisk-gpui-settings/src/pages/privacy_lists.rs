@@ -7,7 +7,7 @@ use crate::{SettingsWindow, field::Field};
 
 impl SettingsWindow {
     /// `parts` one under the other, filling the control column.
-    pub(super) fn stack(&self, parts: Vec<AnyElement>) -> Div {
+    pub(super) fn stack(parts: Vec<AnyElement>) -> Div {
         div()
             .w_full()
             .flex()
@@ -18,7 +18,7 @@ impl SettingsWindow {
     }
 
     /// A line of explanation as an element.
-    pub(super) fn small(&self, cx: &gpui::App, text: &'static str) -> AnyElement {
+    pub(super) fn small(cx: &gpui::App, text: &'static str) -> AnyElement {
         derisk_gpui_kit::frame::Frame::note(cx, text)
             .w_full()
             .into_any_element()
@@ -35,7 +35,7 @@ impl SettingsWindow {
                 |s, v| s.privacy_display.enabled = v,
             )
             .into_any_element(),
-            self.small(
+            Self::small(
                 cx,
                 "While one of the conditions below holds, the camera looks for a second face. \
                  Pictures stay in memory and are never saved or sent anywhere.",
@@ -82,9 +82,14 @@ impl SettingsWindow {
                     .into_any_element(),
             );
             for (i, id) in d.apps.iter().enumerate() {
-                parts.push(self.removable(cx, ("pd-app", i), id.clone(), move |this| {
-                    this.app.settings.privacy_display.apps.remove(i);
-                }));
+                parts.push(Self::removable(
+                    cx,
+                    ("pd-app", i),
+                    id.clone(),
+                    move |this| {
+                        this.app.settings.privacy_display.apps.remove(i);
+                    },
+                ));
             }
             parts.push(self.adder(cx, Field::NewApp, "pd-add", |text, this| {
                 let ok = !text.is_empty()
@@ -96,7 +101,7 @@ impl SettingsWindow {
                 ok
             }));
         }
-        self.row("Privacy display", self.stack(parts))
+        self.row("Privacy display", Self::stack(parts))
     }
 
     pub(super) fn file_search(&mut self, cx: &mut Context<Self>) -> Div {
@@ -112,7 +117,7 @@ impl SettingsWindow {
                 },
             )
             .into_any_element(),
-            self.small(
+            Self::small(
                 cx,
                 "The palette searches the names and text of your files, PDFs and office \
                  documents included. Off deletes the index; files are then not found at all.",
@@ -120,7 +125,7 @@ impl SettingsWindow {
         ];
         if search.index {
             for (i, folder) in search.folders.iter().enumerate() {
-                parts.push(self.removable(
+                parts.push(Self::removable(
                     cx,
                     ("folder", i),
                     folder.display().to_string(),
@@ -141,8 +146,8 @@ impl SettingsWindow {
                     ok
                 }),
             );
-            parts.push(self.small(cx, "Your home folder is always indexed."));
+            parts.push(Self::small(cx, "Your home folder is always indexed."));
         }
-        self.row("File search", self.stack(parts))
+        self.row("File search", Self::stack(parts))
     }
 }

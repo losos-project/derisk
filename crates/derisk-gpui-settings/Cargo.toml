@@ -10,6 +10,7 @@ repository.workspace = true
 [dependencies]
 derisk-gpui-kit.workspace = true
 derisk-install.workspace = true
+derisk-nearest.workspace = true
 derisk-accounts.workspace = true
 derisk-settings.workspace = true
 derisk-settings-model.workspace = true

@@ -13,6 +13,7 @@ derisk-gpui-wizard.workspace = true
 derisk-install.workspace = true
 derisk-installer.workspace = true
 derisk-login.workspace = true
+derisk-nearest.workspace = true
 derisk-scene.workspace = true
 derisk-settings-model.workspace = true
 derisk-setup.workspace = true

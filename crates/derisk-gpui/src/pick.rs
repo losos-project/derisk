@@ -46,6 +46,10 @@ pub struct Pick {
 
 impl Pick {
     /// Reads `color` or `area`, then `--image <path>` and `--app <name>`.
+    ///
+    /// # Errors
+    /// The mode is neither, an option is unknown or has no value, or there
+    /// is no image.
     pub fn from_args(args: impl IntoIterator<Item = String>) -> Result<Self, String> {
         let mut args = args.into_iter();
         let mode = match args.next().as_deref() {

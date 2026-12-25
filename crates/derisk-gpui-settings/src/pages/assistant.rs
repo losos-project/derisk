@@ -60,7 +60,7 @@ impl SettingsWindow {
             let reset = Button::new("Use this computer")
                 .variant(ButtonVariant::Outline)
                 .on_click(cx.listener(|this, _, _, cx| {
-                    this.app.settings.assistant.url = AssistantPrefs::DEFAULT_URL.to_owned();
+                    AssistantPrefs::DEFAULT_URL.clone_into(&mut this.app.settings.assistant.url);
                     this.type_into(Field::ModelUrl, AssistantPrefs::DEFAULT_URL.to_owned(), cx);
                 }));
             rows.push(self.row("", reset));
@@ -81,7 +81,8 @@ impl SettingsWindow {
             let reset = Button::new(format!("Use {}", AssistantPrefs::DEFAULT_MODEL))
                 .variant(ButtonVariant::Outline)
                 .on_click(cx.listener(|this, _, _, cx| {
-                    this.app.settings.assistant.model = AssistantPrefs::DEFAULT_MODEL.to_owned();
+                    AssistantPrefs::DEFAULT_MODEL
+                        .clone_into(&mut this.app.settings.assistant.model);
                     this.type_into(Field::Model, AssistantPrefs::DEFAULT_MODEL.to_owned(), cx);
                 }));
             rows.push(self.row("", reset));

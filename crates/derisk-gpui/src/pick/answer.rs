@@ -2,6 +2,8 @@
 
 use std::{fmt, str::FromStr};
 
+use derisk_nearest::Nearest;
+
 /// What was picked, in the screenshot's pixels.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Answer {
@@ -69,7 +71,9 @@ pub fn to_image(at: (f32, f32), view: (f32, f32), image: (u32, u32)) -> (u32, u3
             return 0;
         }
         // Truncating picks the pixel the point falls inside.
-        ((at / view * size as f32).max(0.0) as u32).min(size - 1)
+        let across: f32 = size.nearest();
+        let pixel: u32 = (at / view * across).nearest();
+        pixel.min(size - 1)
     };
     (axis(at.0, view.0, image.0), axis(at.1, view.1, image.1))
 }

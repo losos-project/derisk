@@ -57,12 +57,12 @@ impl SettingsWindow {
             );
         }
         if adapter.powered {
-            parts.extend(self.devices(&snapshot.devices, busy, cx));
+            parts.extend(Self::devices(&snapshot.devices, busy, cx));
         }
         Self::section(parts).into_any_element()
     }
 
-    fn devices(&self, devices: &[Device], busy: bool, cx: &mut Context<Self>) -> Vec<AnyElement> {
+    fn devices(devices: &[Device], busy: bool, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let mut parts = vec![Self::heading("My devices").mt(px(8.0)).into_any_element()];
         let paired: Vec<&Device> = devices.iter().filter(|d| d.paired).collect();
         if paired.is_empty() {
@@ -71,13 +71,13 @@ impl SettingsWindow {
         parts.extend(
             paired
                 .into_iter()
-                .map(|device| self.paired_row(device, busy, cx)),
+                .map(|device| Self::paired_row(device, busy, cx)),
         );
-        parts.push(self.nearby(devices, busy, cx));
+        parts.push(Self::nearby(devices, busy, cx));
         parts
     }
 
-    fn paired_row(&self, device: &Device, busy: bool, cx: &mut Context<Self>) -> AnyElement {
+    fn paired_row(device: &Device, busy: bool, cx: &mut Context<Self>) -> AnyElement {
         let status = if device.connected {
             "Connected"
         } else {
@@ -126,7 +126,7 @@ impl SettingsWindow {
             .into_any_element()
     }
 
-    fn nearby(&self, devices: &[Device], busy: bool, cx: &mut Context<Self>) -> AnyElement {
+    fn nearby(devices: &[Device], busy: bool, cx: &mut Context<Self>) -> AnyElement {
         let mut parts: Vec<AnyElement> = vec![
             div()
                 .mt(px(8.0))

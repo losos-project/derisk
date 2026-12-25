@@ -25,7 +25,7 @@ impl Greeter {
     const IDLE: Duration = Duration::from_millis(250);
 
     /// Looks again, now and then, for what arrives between frames.
-    pub(super) fn start_ticking(&self, window: &Window, cx: &mut Context<Self>) {
+    pub(super) fn start_ticking(window: &Window, cx: &mut Context<Self>) {
         cx.spawn_in(window, async move |this, cx| {
             loop {
                 let wait = this.update(cx, |this, _| this.pace()).unwrap_or(Self::IDLE);

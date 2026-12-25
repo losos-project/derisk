@@ -5,12 +5,23 @@ use std::{path::PathBuf, time::SystemTime};
 use derisk_settings_model::Settings;
 use mcsapi_theme::{Library, Theme};
 
+/// What the last look at the settings file found.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum Seen {
+    /// Nobody looked yet.
+    Nothing,
+    /// No file, or one without a modification time.
+    NoFile,
+    /// The file, as it was changed then.
+    File(SystemTime),
+}
+
 /// Follows the theme chosen in the settings file.
 #[derive(Debug)]
 pub struct ThemeWatch {
     path: Option<PathBuf>,
     library: Library,
-    modified: Option<Option<SystemTime>>,
+    seen: Seen,
 }
 
 impl ThemeWatch {
@@ -21,7 +32,7 @@ impl ThemeWatch {
         Self {
             path,
             library,
-            modified: None,
+            seen: Seen::Nothing,
         }
     }
 
@@ -46,10 +57,11 @@ impl ThemeWatch {
                 .and_then(|m| m.modified())
                 .ok()
         });
-        if self.modified == Some(modified) {
+        let now = modified.map_or(Seen::NoFile, Seen::File);
+        if self.seen == now {
             return None;
         }
-        self.modified = Some(modified);
+        self.seen = now;
         Some(self.theme())
     }
 }

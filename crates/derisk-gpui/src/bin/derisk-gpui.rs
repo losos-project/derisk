@@ -60,7 +60,7 @@ fn main() -> miette::Result<()> {
             .position(|arg| arg == "--keymap-socket")
             .and_then(|i| rest.get(i + 1))
             .map(std::path::PathBuf::from);
-        derisk_gpui_flows::setup::run(dry_run, keymap);
+        derisk_gpui_flows::setup::run(dry_run, keymap.as_deref());
         return Ok(());
     }
     if args.peek().map(String::as_str) == Some("pick") {

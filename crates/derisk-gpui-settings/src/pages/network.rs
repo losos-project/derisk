@@ -141,7 +141,7 @@ impl SettingsWindow {
             );
         }
         parts.push(Self::section(list).into_any_element());
-        parts.extend(self.saved_away(status, cx));
+        parts.extend(Self::saved_away(status, cx));
         parts
     }
 }

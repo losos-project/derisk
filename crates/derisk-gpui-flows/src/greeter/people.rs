@@ -1,5 +1,6 @@
 //! The list of people to log in, when there are several to pick from.
 
+use derisk_nearest::Nearest;
 use gpui::{
     AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement as _, ParentElement,
     StatefulInteractiveElement as _, Styled, div, prelude::FluentBuilder as _, px,
@@ -30,7 +31,8 @@ impl Greeter {
             .hug()
             .bar_outside(10.0)
             .gap(px(Self::BETWEEN));
-        let least = self.users.len().min(2) as f32 * (Self::ROW + Self::BETWEEN);
+        let two: f32 = self.users.len().min(2).nearest();
+        let least = two * (Self::ROW + Self::BETWEEN);
         for (index, user) in self.users.iter().enumerate() {
             let picked = self.login.username == user.name;
             let initial: String = user

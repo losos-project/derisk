@@ -10,6 +10,7 @@ repository.workspace = true
 [dependencies]
 derisk-gpui-kit.workspace = true
 derisk-install.workspace = true
+derisk-nearest.workspace = true
 derisk-report.workspace = true
 derisk-scene.workspace = true
 derisk-time.workspace = true

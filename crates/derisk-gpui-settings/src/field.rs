@@ -110,10 +110,9 @@ impl Field {
             Self::ModelUrl => model_server_url(text.trim_end_matches('/')),
             Self::Model => model_name(text),
             Self::WebUrl => text.is_empty() || web_background_url(&Self::web_address(text)),
-            Self::Path => text.is_empty() || PathBuf::from(text).is_absolute(),
-            Self::LockPath => text.is_empty() || PathBuf::from(text).is_absolute(),
+            Self::Path | Self::LockPath => text.is_empty() || PathBuf::from(text).is_absolute(),
             Self::Color | Self::Color2 => Rgb::parse(text).is_some(),
-            Self::Chord(_) => Self::chord(text).is_some(),
+            Self::Chord(_) => text.eq_ignore_ascii_case("none") || Keys::parse(text).is_some(),
             Self::SkydiveChord => SkydivePrefs::parse_shortcut(text).is_some(),
             Self::SkydiveWishes => text.chars().count() <= SkydivePrefs::LONGEST,
             _ => true,
@@ -129,15 +128,6 @@ impl Field {
         }
     }
 
-    /// `Some(None)` for "none", the keys for a chord, `None` for neither.
-    fn chord(text: &str) -> Option<Option<Keys>> {
-        if text.trim().eq_ignore_ascii_case("none") {
-            Some(None)
-        } else {
-            Keys::parse(text).map(Some)
-        }
-    }
-
     /// Puts `text` in the setting, if it is valid.
     pub(super) fn apply(self, s: &mut Model, text: &str) {
         if !self.valid(text) || self.scratch() {
@@ -145,18 +135,15 @@ impl Field {
         }
         let text = text.trim();
         match self {
-            Self::ModelUrl => s.assistant.url = text.trim_end_matches('/').to_owned(),
-            Self::Model => s.assistant.model = text.to_owned(),
+            Self::ModelUrl => text.trim_end_matches('/').clone_into(&mut s.assistant.url),
+            Self::Model => text.clone_into(&mut s.assistant.model),
             Self::WebUrl => s.wallpaper.url = Self::web_address(text),
             Self::Path => s.wallpaper.path = PathBuf::from(text),
             Self::LockPath => s.wallpaper.lock_screen = PathBuf::from(text),
             Self::Color => s.wallpaper.color = Rgb::parse(text).unwrap_or(s.wallpaper.color),
             Self::Color2 => s.wallpaper.color2 = Rgb::parse(text).unwrap_or(s.wallpaper.color2),
-            Self::Chord(shortcut) => {
-                if let Some(keys) = Self::chord(text) {
-                    s.shortcuts.set(shortcut, keys);
-                }
-            }
+            // The one valid text that is no keys is "none".
+            Self::Chord(shortcut) => s.shortcuts.set(shortcut, Keys::parse(text)),
             Self::SkydiveChord => {
                 if let Some(chord) = SkydivePrefs::parse_shortcut(text) {
                     s.skydive.shortcut = chord;

@@ -13,7 +13,7 @@ impl SettingsWindow {
                 self.privacy_display(cx),
                 self.row(
                     "Devices",
-                    self.stack(vec![
+                    Self::stack(vec![
                     Self::check(cx, "location", "Location services", p.location, |s, v| {
                         s.privacy.location = v;
                     })
@@ -24,7 +24,7 @@ impl SettingsWindow {
                         s.privacy.microphone = v;
                     })
                     .into_any_element(),
-                    self.small(
+                    Self::small(
                         cx,
                         "Off denies it to every Flatpak app when you save; on lets them ask again.",
                     ),
@@ -32,7 +32,7 @@ impl SettingsWindow {
                 ),
                 self.row(
                     "History",
-                    self.stack(vec![
+                    Self::stack(vec![
                         Self::check(
                             cx,
                             "recent",
@@ -41,12 +41,12 @@ impl SettingsWindow {
                             |s, v| s.privacy.remember_recent = v,
                         )
                         .into_any_element(),
-                        self.small(cx, "Off also clears the list and the palette's picks."),
+                        Self::small(cx, "Off also clears the list and the palette's picks."),
                     ]),
                 ),
                 self.row(
                     "Screenshots",
-                    self.stack(vec![
+                    Self::stack(vec![
                     Self::check(
                         cx,
                         "redact",
@@ -55,7 +55,7 @@ impl SettingsWindow {
                         |s, v| s.privacy.redact_screenshots = v,
                     )
                     .into_any_element(),
-                    self.small(
+                    Self::small(
                         cx,
                         "Passwords, keys and tokens, card numbers, IBANs, email addresses, phone \
                          numbers, onion, wallet and public IP addresses, and password managers' \
@@ -77,7 +77,7 @@ impl SettingsWindow {
                 ),
                 self.row(
                     "Usage count",
-                    self.stack(vec![
+                    Self::stack(vec![
                         Self::check(
                             cx,
                             "ping",
@@ -86,7 +86,7 @@ impl SettingsWindow {
                             |s, v| s.privacy.usage_ping = v,
                         )
                         .into_any_element(),
-                        self.small(
+                        Self::small(
                             cx,
                             "Once a day the system sends an anonymous id that changes every month, \
                          and nothing else about you, so the project knows how many people use it.",
