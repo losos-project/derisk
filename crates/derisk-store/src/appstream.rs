@@ -64,7 +64,8 @@ pub struct Release {
 /// One component of the catalogue, with what the store shows of it.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Component {
-    /// Its AppStream ID, which for a Flatpak is its application ID.
+    /// Its AppStream ID, which for a Flatpak is mostly its application ID:
+    /// [`crate::App::id`] says which that is.
     pub id: String,
     /// What it is.
     pub kind: Kind,

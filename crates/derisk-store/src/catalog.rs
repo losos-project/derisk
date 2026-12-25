@@ -46,17 +46,18 @@ impl Catalog {
             }
             let stable =
                 |c: &Component| c.bundle.as_deref().is_some_and(|b| b.ends_with("/stable"));
-            match catalog.by_id.get(&component.id) {
+            let app = App::new(component);
+            match catalog.by_id.get(app.id()) {
                 Some(&at) => {
-                    if !stable(&catalog.apps[at].component) && stable(&component) {
-                        catalog.apps[at] = App::new(component);
+                    if !stable(&catalog.apps[at].component) && stable(&app.component) {
+                        catalog.apps[at] = app;
                     }
                 }
                 None => {
                     catalog
                         .by_id
-                        .insert(component.id.clone(), catalog.apps.len());
-                    catalog.apps.push(App::new(component));
+                        .insert(app.id().to_owned(), catalog.apps.len());
+                    catalog.apps.push(app);
                 }
             }
         }

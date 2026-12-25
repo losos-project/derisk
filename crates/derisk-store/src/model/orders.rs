@@ -59,15 +59,7 @@ impl StoreModel {
 
     /// Opens installed `app` on the desktop.
     pub fn open(&mut self, app: &App) {
-        let desktop = app
-            .component
-            .launchable
-            .as_deref()
-            .map_or(app.id(), |launchable| {
-                launchable.trim_end_matches(".desktop")
-            })
-            .to_owned();
-        self.order(Order::Open(desktop));
+        self.order(Order::Open(app.id().to_owned()));
     }
 
     fn order(&mut self, order: Order) {

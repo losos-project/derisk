@@ -41,7 +41,7 @@ pub(crate) enum Order {
     /// Update one app (its ID and name), or with `None` every app with an
     /// update.
     Update(Option<(String, String)>),
-    /// Open an installed app through its desktop file ID.
+    /// Open an installed app, by its ID.
     Open(String),
     /// Install the app a `.flatpakref` names, or add the remote a
     /// `.flatpakrepo` describes: a file opened in the store.

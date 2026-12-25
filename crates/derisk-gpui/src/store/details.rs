@@ -19,7 +19,7 @@ impl Store {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let mut rows = vec![
-            ("App ID", app.component.id.clone()),
+            ("App ID", app.id().to_owned()),
             ("Licence", app.component.license.clone()),
         ];
         if let Some(installed) = installed {

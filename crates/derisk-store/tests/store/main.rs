@@ -2,6 +2,8 @@
 
 mod answers;
 mod catalogue;
+mod fake;
+mod ids;
 mod threads;
 mod xml;
 
