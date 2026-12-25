@@ -104,6 +104,7 @@ mod machine_state;
 mod osk;
 mod overlay;
 mod pictures;
+mod power_modes;
 mod prompt;
 mod refused;
 mod sandbox;
@@ -1234,24 +1235,7 @@ impl Session {
             self.ui.palette.set_files(files);
             self.index = None;
         }
-        if let Some(read) = self.power_modes.poll() {
-            // Without power-profiles-daemon there is nothing to switch, so
-            // there are no rows rather than dead ones.
-            let shown = match read {
-                Some(profiles) => self.shell.palette_sources.register(
-                    power::SOURCE.into(),
-                    power::palette(&profiles),
-                    Some(SHELL),
-                ),
-                None => self
-                    .shell
-                    .palette_sources
-                    .remove(power::SOURCE, Some(SHELL)),
-            };
-            if let Err(e) = shown {
-                debug!(error = e, "power modes are not in the palette");
-            }
-        }
+        self.poll_power_modes();
     }
 
     /// Runs `argv` for `app`: as a transient unit with `--execute`,

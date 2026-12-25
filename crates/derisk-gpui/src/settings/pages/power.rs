@@ -11,6 +11,8 @@ pub struct PowerModes {
     /// `Some(None)` once read and the daemon is not there.
     read: Option<Option<profiles::Profiles>>,
     busy: bool,
+    /// Why the last switch failed.
+    error: Option<String>,
 }
 
 impl SettingsWindow {
@@ -58,6 +60,10 @@ impl SettingsWindow {
         // row is left out rather than shown dead.
         if let Some(Some((profiles, active))) = self.power_modes.read.clone() {
             rows.push(self.power_mode_row(&profiles, active, cx));
+            if let Some(error) = &self.power_modes.error {
+                let line = format!("Could not change the power mode: {error}");
+                rows.push(self.row("", Self::failure(cx, line)));
+            }
             rows.push(self.note_row(cx, "Applies at once, to the whole machine."));
         }
         Self::rows(rows)
@@ -109,17 +115,16 @@ impl SettingsWindow {
     fn switch_power_mode(&mut self, set: Option<String>, cx: &mut Context<Self>) {
         self.power_modes.busy = true;
         cx.spawn(async move |this, cx| {
-            let read = cx
+            let (read, error) = cx
                 .background_executor()
                 .spawn(async move {
-                    if let Some(profile) = set {
-                        profiles::set(&profile);
-                    }
-                    profiles::read()
+                    let set = set.map_or(Ok(()), |profile| profiles::set(&profile));
+                    (profiles::read(), set.err())
                 })
                 .await;
             this.update(cx, |this, cx| {
                 this.power_modes.read = Some(read);
+                this.power_modes.error = error;
                 this.power_modes.busy = false;
                 cx.notify();
             })
