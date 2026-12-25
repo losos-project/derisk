@@ -17,6 +17,10 @@ pub struct Disk {
     /// Whether it is removable, such as a USB stick or an SD card.
     #[serde(default)]
     pub removable: bool,
+    /// The kernel's number for it, which another disk under the same name
+    /// does not get. 0 from a backend that does not say.
+    #[serde(default)]
+    pub seq: u64,
 }
 
 impl Disk {

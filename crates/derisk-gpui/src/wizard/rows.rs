@@ -56,7 +56,14 @@ impl Row {
             })
             .when(!selected, |row| row.hover(move |row| row.bg(hover)))
             .when(tickable, |row| row.child(Self::tick(t, selected)))
-            .child(div().flex_1().child(self.title.clone()))
+            // A long name wraps, so the detail is never pushed out of the row.
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .line_clamp(2)
+                    .child(self.title.clone()),
+            )
             .child(
                 div()
                     .text_size(px(13.0))
@@ -67,7 +74,7 @@ impl Row {
             .id(ElementId::NamedInteger(list.clone(), index as u64))
             .when(tickable, |row| {
                 row.role(Role::CheckBox)
-                    .aria_label(self.title.clone())
+                    .aria_label(format!("{}, {}", self.title, self.detail))
                     .aria_toggled(Toggled::from(selected))
             })
             .w_full()
