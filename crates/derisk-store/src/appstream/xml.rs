@@ -109,6 +109,9 @@ pub(super) fn parse_xml(input: impl BufRead, language: &Language) -> Result<Vec<
                     path.pop();
                 }
             }
+            Event::Eof if draft.is_some() => {
+                return Err(Error("it ends in the middle of an app".into()));
+            }
             Event::Eof => break,
             _ => {}
         }

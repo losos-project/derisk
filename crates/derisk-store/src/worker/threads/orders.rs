@@ -1,161 +1,149 @@
 //! The order thread: installs, updates and removals, one at a time.
 
+use std::path::Path;
+
 use crossbeam_channel::{Receiver, Sender};
 
 use super::{
     super::{Event, Order},
     Found,
-    catalogue::{load, refresh},
 };
 use crate::{
     appstream::Language,
     flatpak::{self, Flatpak, REMOTE},
 };
 
-pub(super) fn order_loop(
-    flatpak: &dyn Flatpak,
-    orders: &Receiver<Order>,
-    events: &Sender<Event>,
-    found: &Found,
-) {
-    let language = Language::from_env();
-    if load(flatpak, events, &language, found, true).is_err() || events.send(Event::Idle).is_err() {
-        return;
+/// What the order thread carries out orders with.
+pub(super) struct Orders<'a> {
+    pub(super) flatpak: &'a dyn Flatpak,
+    pub(super) events: &'a Sender<Event>,
+    pub(super) found: &'a Found,
+    pub(super) language: Language,
+}
+
+impl Orders<'_> {
+    /// Loads the store, then carries out `orders` until the app has gone.
+    pub(super) fn carry_out(&self, orders: &Receiver<Order>) {
+        self.first();
+        self.list();
+        self.tell(Event::Idle);
+        while let Ok(order) = orders.recv() {
+            // An open changes nothing; anything else may have changed what
+            // is installed.
+            let open = matches!(order, Order::Open(_));
+            let done = self.order(order);
+            // Read again before saying it is done, so the page never shows
+            // the old state with the buttons back on.
+            if !open {
+                self.list();
+            }
+            if self.events.send(Event::Done(done)).is_err() {
+                return;
+            }
+        }
     }
-    while let Ok(order) = orders.recv() {
-        // Only a refresh changes the catalogue; anything else changes
-        // what is installed, and an open changes nothing.
-        let (done, reread) = match order {
-            Order::Refresh => (
-                refresh(flatpak, events).map(|()| "Flathub's catalogue is up to date".into()),
-                Some(true),
-            ),
-            Order::Install { id, name } => (install(flatpak, events, &id, &name), Some(false)),
+
+    /// Carries out one order, and says what to tell the person of it.
+    fn order(&self, order: Order) -> Result<String, String> {
+        match order {
+            Order::Refresh => self.refresh(),
+            Order::Install { id, name } => self.install(&id, &name),
             Order::Remove {
                 id,
                 name,
                 installation,
             } => {
-                let _ = events.send(Event::Doing(format!("Removing {name}")));
+                self.doing(&format!("Removing {name}"));
                 let flag = format!("--{installation}");
-                let args = ["uninstall", &flag, "--noninteractive", "-y", &id];
-                (
-                    run(flatpak, events, &args).map(|_| format!("Removed {name}")),
-                    Some(false),
-                )
+                self.flatpak(&["uninstall", &flag, "--noninteractive", "-y", &id])
+                    .map(|_| format!("Removed {name}"))
             }
-            Order::Update(app) => {
-                let _ = events.send(Event::Doing(match &app {
-                    Some((_, name)) => format!("Updating {name}"),
-                    None => "Updating every app".into(),
-                }));
-                let mut args = vec!["update", "--noninteractive", "-y"];
-                args.extend(app.as_ref().map(|(id, _)| id.as_str()));
-                let done = run(flatpak, events, &args).map(|_| match &app {
-                    Some((_, name)) => format!("Updated {name}"),
-                    None => "Every app is up to date".into(),
-                });
-                (done, Some(false))
+            Order::Update(app) => self.update(app.as_ref()),
+            Order::Open(id) => self.flatpak.open(&id).map(|()| String::new()),
+            Order::File(path) => {
+                let done = self.file(&path);
+                // It may have brought Flathub to a computer without it.
+                if done.is_ok() && !self.has_catalogue() {
+                    self.first();
+                }
+                done
             }
-            Order::Open(id) => (flatpak.open(&id).map(|()| String::new()), None),
-            Order::File(path) => (from_file(flatpak, events, &path), Some(true)),
-        };
-        // Read again before saying it is done, so the page never shows
-        // the old state with the buttons back on.
-        if let Some(catalogue) = reread
-            && load(flatpak, events, &language, found, catalogue).is_err()
-        {
-            return;
-        }
-        if events.send(Event::Done(done)).is_err() {
-            return;
         }
     }
-}
 
-/// Runs flatpak, passing its lines on as events.
-pub(super) fn run(
-    flatpak: &dyn Flatpak,
-    events: &Sender<Event>,
-    args: &[&str],
-) -> Result<String, String> {
-    flatpak.run(args, &mut |line| {
-        let _ = events.try_send(Event::Line {
-            line: line.to_owned(),
-            progress: flatpak::progress(line),
+    /// Hands `event` to the app. One that has gone is noticed when the
+    /// order is done.
+    pub(super) fn tell(&self, event: Event) {
+        let _ = self.events.send(event);
+    }
+
+    /// Says what the thread is doing now.
+    pub(super) fn doing(&self, what: &str) {
+        self.tell(Event::Doing(what.to_owned()));
+    }
+
+    /// Runs flatpak, passing its lines on as events.
+    pub(super) fn flatpak(&self, args: &[&str]) -> Result<String, String> {
+        self.flatpak.run(args, &mut |line| {
+            let _ = self.events.try_send(Event::Line {
+                line: line.to_owned(),
+                progress: flatpak::progress(line),
+            });
+        })
+    }
+
+    /// Updates `app` (its ID and name), or everything with an update.
+    fn update(&self, app: Option<&(String, String)>) -> Result<String, String> {
+        self.doing(&match app {
+            Some((_, name)) => format!("Updating {name}"),
+            None => "Updating every app".into(),
         });
-    })
-}
+        let mut args = vec!["update", "--noninteractive", "-y"];
+        args.extend(app.map(|(id, _)| id.as_str()));
+        self.flatpak(&args).map(|_| match app {
+            Some((_, name)) => format!("Updated {name}"),
+            None => "Every app is up to date".into(),
+        })
+    }
 
-/// Installs `id` for the whole system, which the OS lets its
-/// administrators do without a password; failing that on this computer,
-/// for this person alone, from the app's own flatpakref, which needs no
-/// remote set up.
-fn install(
-    flatpak: &dyn Flatpak,
-    events: &Sender<Event>,
-    id: &str,
-    name: &str,
-) -> Result<String, String> {
-    let _ = events.send(Event::Doing(format!("Installing {name}")));
-    let system = run(
-        flatpak,
-        events,
-        &["install", "--system", "--noninteractive", "-y", REMOTE, id],
-    );
-    match system {
-        Ok(_) => Ok(format!("Installed {name}")),
-        Err(_) => {
-            let flatpakref = format!("https://dl.flathub.org/repo/appstream/{id}.flatpakref");
-            run(
-                flatpak,
-                events,
-                &["install", "--user", "--noninteractive", "-y", &flatpakref],
-            )
-            .map(|_| format!("Installed {name} for you"))
+    /// Installs `id` for the whole system, which the OS lets its
+    /// administrators do without a password; failing that on this computer,
+    /// for this person alone, from the app's own flatpakref, which needs no
+    /// remote set up.
+    fn install(&self, id: &str, name: &str) -> Result<String, String> {
+        self.doing(&format!("Installing {name}"));
+        let args = ["install", "--system", "--noninteractive", "-y", REMOTE, id];
+        match self.flatpak(&args) {
+            Ok(_) => Ok(format!("Installed {name}")),
+            Err(_) => {
+                let flatpakref = format!("https://dl.flathub.org/repo/appstream/{id}.flatpakref");
+                self.flatpak(&["install", "--user", "--noninteractive", "-y", &flatpakref])
+                    .map(|_| format!("Installed {name} for you"))
+            }
         }
     }
-}
 
-/// Installs from a `.flatpakref` or adds a `.flatpakrepo`'s remote,
-/// for this person alone, from a copy under a name flatpak takes.
-fn from_file(
-    flatpak: &dyn Flatpak,
-    events: &Sender<Event>,
-    path: &std::path::Path,
-) -> Result<String, String> {
-    let contents = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
-    let name = path
-        .file_name()
-        .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_default();
-    let file = flatpak::RefFile::parse(&name, &contents)
-        .ok_or_else(|| format!("{name} is not a .flatpakref or .flatpakrepo file"))?;
-    let _ = events.send(Event::Doing(if file.repo {
-        format!("Adding {}", file.title)
-    } else {
-        format!("Installing {}", file.title)
-    }));
-    let there = flatpak.put(&file.name, &contents)?;
-    if file.repo {
-        let args = [
-            "remote-add",
-            "--user",
-            "--if-not-exists",
-            "--from",
-            file.remote(),
-            &there,
-        ];
-        run(flatpak, events, &args).map(|_| format!("Added {}", file.title))
-    } else {
-        let args = [
-            "install",
-            "--user",
-            "--noninteractive",
-            "-y",
-            "--from",
-            &there,
-        ];
-        run(flatpak, events, &args).map(|_| format!("Installed {}", file.title))
+    /// Installs from a `.flatpakref` or adds a `.flatpakrepo`'s remote,
+    /// for this person alone, from a copy under a name flatpak takes.
+    fn file(&self, path: &Path) -> Result<String, String> {
+        let contents = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
+        let name = path
+            .file_name()
+            .map(|n| n.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        let file = flatpak::RefFile::parse(&name, &contents)
+            .ok_or_else(|| format!("{name} is not a .flatpakref or .flatpakrepo file"))?;
+        let verb = if file.repo { "Adding" } else { "Installing" };
+        self.doing(&format!("{verb} {}", file.title));
+        let there = self.flatpak.put(&file.name, &contents)?;
+        if file.repo {
+            let (add, name) = (["remote-add", "--user", "--if-not-exists"], file.remote());
+            self.flatpak(&[add.as_slice(), &["--from", name, &there]].concat())
+                .map(|_| format!("Added {}", file.title))
+        } else {
+            let install = ["install", "--user", "--noninteractive", "-y"];
+            self.flatpak(&[install.as_slice(), &["--from", &there]].concat())
+                .map(|_| format!("Installed {}", file.title))
+        }
     }
 }

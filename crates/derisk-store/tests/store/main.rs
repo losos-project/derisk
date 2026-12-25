@@ -4,6 +4,7 @@ mod answers;
 mod catalogue;
 mod fake;
 mod ids;
+mod reading;
 mod threads;
 mod xml;
 

@@ -26,6 +26,8 @@ pub struct Fake {
     pub put: Mutex<Vec<(String, Vec<u8>)>>,
     /// The catalogue's files, by the end of their paths.
     pub files: Mutex<Vec<(&'static str, Vec<u8>)>>,
+    /// What fetching the catalogue writes over them, or nothing.
+    pub fetched: Mutex<Option<Vec<u8>>>,
 }
 
 impl Default for Fake {
@@ -36,6 +38,7 @@ impl Default for Fake {
             opened: Mutex::default(),
             put: Mutex::default(),
             files: Mutex::new(vec![("appstream.xml.gz", FIXTURE.into())]),
+            fetched: Mutex::default(),
         }
     }
 }
@@ -58,6 +61,12 @@ impl Fake {
     /// Whether it was asked to run exactly `what`.
     pub fn has_run(&self, what: &str) -> bool {
         self.ran.lock().unwrap().iter().any(|ran| ran == what)
+    }
+
+    /// How often it was asked to run something starting with `what`.
+    pub fn times(&self, what: &str) -> usize {
+        let ran = self.ran.lock().unwrap();
+        ran.iter().filter(|ran| ran.starts_with(what)).count()
     }
 
     /// Reviews as ODRS would give them, without asking it.
@@ -107,6 +116,12 @@ impl Flatpak for Fake {
             ["install", .., id] => {
                 line("Installing 1/1… 50%");
                 *self.installed.lock().unwrap() += &format!("{id}\t1\tstable\tflathub\tsystem\n");
+                Ok(String::new())
+            }
+            ["update", "--appstream", ..] => {
+                if let Some(fetched) = self.fetched.lock().unwrap().clone() {
+                    *self.files.lock().unwrap() = vec![("appstream.xml.gz", fetched)];
+                }
                 Ok(String::new())
             }
             _ => Ok(String::new()),

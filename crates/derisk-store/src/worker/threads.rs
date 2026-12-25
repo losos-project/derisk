@@ -10,12 +10,12 @@ use crossbeam_channel::{Receiver, Sender, bounded};
 
 use super::{Event, Order};
 use crate::{
-    appstream,
+    appstream::{self, Language},
     flatpak::{self, Flatpak},
     reviews,
 };
 use icons::icon_loop;
-use orders::order_loop;
+use orders::Orders;
 
 /// The app's end of the threads. Dropping it ends them at their next look
 /// at the channels.
@@ -48,7 +48,13 @@ impl Worker {
                         icon_loop(flatpak.as_ref(), &icons_rx, events, installation)
                     });
                     scope.spawn(move || reviews_loop(&reviews_rx, events, fetch));
-                    order_loop(flatpak.as_ref(), &orders_rx, events, installation);
+                    Orders {
+                        flatpak: flatpak.as_ref(),
+                        events,
+                        found: installation,
+                        language: Language::from_env(),
+                    }
+                    .carry_out(&orders_rx);
                 });
             });
         if let Err(error) = spawned {
