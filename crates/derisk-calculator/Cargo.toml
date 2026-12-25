@@ -8,6 +8,7 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+derisk-nearest.workspace = true
 miette.workspace = true
 thiserror.workspace = true
 

@@ -1,6 +1,8 @@
 //! Parsers for Linux `/proc` files. Each takes the file's text, so they are
 //! testable without a real `/proc`.
 
+use derisk_nearest::Nearest;
+
 /// Aggregate CPU time from the first line of `/proc/stat`, in clock ticks.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct CpuTimes {
@@ -16,12 +18,17 @@ impl CpuTimes {
     pub fn usage_since(self, earlier: Self) -> f32 {
         let total = self.total.saturating_sub(earlier.total);
         let idle = self.idle.saturating_sub(earlier.idle);
-        if total == 0 {
-            0.0
-        } else {
-            (total.saturating_sub(idle) as f64 * 100.0 / total as f64) as f32
-        }
+        percent(total.saturating_sub(idle), total)
     }
+}
+
+/// How much of `whole` is `part`, in percent; 0 when there is no whole.
+pub(crate) fn percent(part: u64, whole: u64) -> f32 {
+    if whole == 0 {
+        return 0.0;
+    }
+    let (part, whole): (f64, f64) = (part.nearest(), whole.nearest());
+    (part * 100.0 / whole).nearest()
 }
 
 /// Parses the aggregate `cpu` line of `/proc/stat`.
@@ -164,7 +171,7 @@ pub fn parse_pid_uid(text: &str) -> Option<u32> {
 /// Formats seconds as `3d 4h 05m` or `4h 05m` or `5m`.
 #[must_use]
 pub fn format_duration(seconds: f64) -> String {
-    let minutes = (seconds / 60.0) as u64;
+    let minutes: u64 = (seconds / 60.0).nearest();
     let (days, hours, minutes) = (minutes / 1440, minutes / 60 % 24, minutes % 60);
     match (days, hours) {
         (0, 0) => format!("{minutes}m"),
@@ -176,9 +183,11 @@ pub fn format_duration(seconds: f64) -> String {
 /// Formats KiB as MiB or GiB.
 #[must_use]
 pub fn format_kib(kib: u64) -> String {
+    let size: f64 = kib.nearest();
+    let mib = size / 1024.0;
     if kib >= 1024 * 1024 {
-        format!("{:.1} GiB", kib as f64 / 1024.0 / 1024.0)
+        format!("{:.1} GiB", mib / 1024.0)
     } else {
-        format!("{:.0} MiB", kib as f64 / 1024.0)
+        format!("{mib:.0} MiB")
     }
 }

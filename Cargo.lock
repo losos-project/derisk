@@ -2178,6 +2178,7 @@ dependencies = [
 name = "derisk-calculator"
 version = "0.1.0"
 dependencies = [
+ "derisk-nearest",
  "miette",
  "thiserror 2.0.21",
 ]
@@ -2486,6 +2487,7 @@ dependencies = [
 name = "derisk-monitor"
 version = "0.1.0"
 dependencies = [
+ "derisk-nearest",
  "derisk-sys",
 ]
 

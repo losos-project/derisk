@@ -19,6 +19,8 @@ mod token;
 
 pub use parser::evaluate;
 
+use derisk_nearest::Nearest;
+
 /// Why an expression could not be evaluated.
 #[derive(Clone, Debug, PartialEq, thiserror::Error, miette::Diagnostic)]
 pub enum Error {
@@ -57,7 +59,8 @@ pub fn format_number(value: f64) -> String {
     let integer_digits = if value.abs() < 1.0 {
         0
     } else {
-        value.abs().log10().floor() as usize + 1
+        let zeros: usize = value.abs().log10().floor().nearest();
+        zeros + 1
     };
     let digits = 12 - integer_digits.min(12);
     let text = format!("{value:.digits$}");
@@ -137,5 +140,3 @@ impl CalculatorApp {
         }
     }
 }
-
-impl CalculatorApp {}
