@@ -3,12 +3,42 @@
 
 use std::{net::IpAddr, time::Duration};
 
-use ureq::http::Uri;
+use tracing::warn;
+use ureq::{
+    http::{Uri, uri::Authority},
+    tls::{RootCerts, TlsConfig},
+};
 
-/// HTTP to this computer and the network around it.
+/// HTTP to this computer, and HTTPS to the network around it.
 pub struct LocalHttp;
 
 impl LocalHttp {
+    /// Refuses `url`, in words for the person, unless it leads to this
+    /// computer or, over HTTPS, to one [`Self::reaches`]. Anyone on the
+    /// network could read and answer plain HTTP.
+    pub fn check(url: &str) -> Result<(), String> {
+        let uri: Uri = url.parse().unwrap_or_default();
+        if !Self::reaches(url) {
+            Err(format!(
+                "Skydive only uses servers on this computer or its own network, not {url}"
+            ))
+        } else if uri.scheme_str() == Some("https") || Self::is_here(url) {
+            Ok(())
+        } else {
+            Err(format!(
+                "Skydive needs an https:// address for a server on another computer, not {url}"
+            ))
+        }
+    }
+
+    /// Whether `url` leads to this computer.
+    #[must_use]
+    pub fn is_here(url: &str) -> bool {
+        let uri: Uri = url.parse().unwrap_or_default();
+        let host = uri.authority().map(Self::host).unwrap_or_default();
+        host == "localhost" || host.parse().is_ok_and(|ip: IpAddr| ip.is_loopback())
+    }
+
     /// Whether `url` is on this computer, a private network or a tailnet. It
     /// is read as the client reads it, so the two cannot disagree on where
     /// it leads.
@@ -20,13 +50,18 @@ impl LocalHttp {
         let Some(authority) = uri.authority() else {
             return false;
         };
-        let host = authority.host().to_ascii_lowercase();
-        let host = host.trim_start_matches('[').trim_end_matches(']');
+        let host = Self::host(authority);
         matches!(uri.scheme_str(), Some("http" | "https"))
             && !authority.as_str().contains('@')
             && host
                 .parse()
-                .map_or_else(|_| Self::is_local_name(host), Self::is_private)
+                .map_or_else(|_| Self::is_local_name(&host), Self::is_private)
+    }
+
+    /// The name or the address in `authority`, without an IPv6 one's brackets.
+    fn host(authority: &Authority) -> String {
+        let host = authority.host().to_ascii_lowercase();
+        host.trim_matches(['[', ']']).to_owned()
     }
 
     /// Names no public DNS server answers for.
@@ -49,10 +84,14 @@ impl LocalHttp {
     }
 
     /// A client that goes straight there: a proxy would see what it sends,
-    /// and a redirect could take it anywhere.
+    /// and a redirect could take it anywhere. It trusts the certificates the
+    /// system does, with those its owner added for a server of their own.
     #[must_use]
     pub fn client(timeout: Duration) -> ureq::Agent {
+        let certificates = RootCerts::PlatformVerifier;
+        let tls = TlsConfig::builder().root_certs(certificates).build();
         ureq::Agent::config_builder()
+            .tls_config(tls)
             .proxy(None)
             .max_redirects(0)
             .http_status_as_error(false)
@@ -61,17 +100,55 @@ impl LocalHttp {
             .new_agent()
     }
 
-    /// Whether a server answers at `url`, whatever it says.
+    /// Whether a server answers at `url`, whatever it says. The log has why
+    /// not, such as a certificate the system does not trust.
     #[must_use]
     pub fn answers(url: &str) -> bool {
         let client = Self::client(Duration::from_millis(800));
-        client.get(url).call().is_ok()
+        let answer = client.get(url).call();
+        answer
+            .inspect_err(|error| warn!(%error, "{url} does not answer"))
+            .is_ok()
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use std::time::Duration;
+
+    use ureq::tls::RootCerts;
+
     use super::LocalHttp;
+
+    #[test]
+    fn another_computer_is_only_used_over_https() {
+        for url in [
+            "http://localhost:11434/v1",
+            "http://127.0.0.1:8178/inference",
+            "http://[::1]:11434/v1",
+            "https://losos-box.local/v1",
+            "https://192.168.1.20:8443/inference",
+        ] {
+            assert_eq!(LocalHttp::check(url), Ok(()), "{url}");
+        }
+        for url in [
+            "http://losos-box.local:11434/v1",
+            "HTTP://192.168.1.20/v1",
+            "http://[fd12:3456::1]/v1",
+            "http://localhost.lan/v1",
+        ] {
+            let why = LocalHttp::check(url).unwrap_err();
+            assert!(why.contains("https://"), "{why}");
+        }
+        assert!(LocalHttp::check("https://api.example.com/v1").is_err());
+    }
+
+    #[test]
+    fn it_trusts_what_the_system_trusts() {
+        let client = LocalHttp::client(Duration::from_secs(1));
+        let trusted = client.config().tls_config().root_certs();
+        assert!(matches!(trusted, RootCerts::PlatformVerifier));
+    }
 
     #[test]
     fn this_computer_and_private_networks_are_local() {

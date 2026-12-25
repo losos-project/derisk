@@ -140,8 +140,8 @@ impl DesktopClient for UnixDesktopClient {
         ScreenshotFrame::from_json(&shot)
             .ok_or_else(|| DesktopError::Refused("the screenshot has no picture".to_owned()))
     }
-    fn tree(&self) -> Result<Value, DesktopError> {
-        self.call(&json!({"method": "tree"}))
+    fn tree(&self, leave: bool) -> Result<Value, DesktopError> {
+        self.call(&json!({"method": "tree", "redact": leave}))
     }
     fn input(&self, events: Vec<Value>) -> Result<(), DesktopError> {
         self.call(&json!({"method": "input", "events": events}))

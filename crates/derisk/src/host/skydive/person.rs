@@ -3,7 +3,7 @@
 
 use derisk_settings::{Settings, SkydivePrefs};
 use derisk_skydive::PillPlace;
-use mcsapi_compositor::Command;
+use mcsapi_compositor::{Command, StopReason};
 use tracing::warn;
 
 use super::super::Session;
@@ -17,6 +17,14 @@ impl Session {
     pub(in crate::host) fn on_skydive_taken_over(&mut self, taken: bool) {
         self.skydive.taken_over = taken;
         self.skydive_tell(&skydive_paused_event(taken));
+    }
+
+    /// The screen was locked, here or by another locker. Nobody is there to
+    /// see what Skydive does or that its microphone is on, so it ends.
+    pub(in crate::host) fn skydive_locked(&mut self) {
+        if self.skydive.state.active {
+            self.skydive_stop(StopReason::Api);
+        }
     }
 
     /// The person answered what the agent asked. A press on a question that

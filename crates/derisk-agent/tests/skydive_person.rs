@@ -9,7 +9,8 @@ use std::sync::{
 
 use common::{FakeDesktop, FnVlm};
 use derisk_agent::skydive::{
-    LoopConfig, LoopOutcome, Observation, SkydiveEvent, SkydiveRunner, SkydiveStep,
+    LoopConfig, LoopOutcome, Observation, SkydiveEvent, SkydiveRunner, SkydiveStep, Thought,
+    VlmClient,
 };
 use derisk_skydive::{ActionSpeed, PromptSource};
 use serde_json::{Value, json};
@@ -66,6 +67,38 @@ fn it_asks_before_it_sends_and_does_as_told() {
         assert_eq!(actions.contains(&"act".to_owned()), allowed);
         assert_eq!(history[0].contains("did not allow"), !allowed);
     }
+}
+
+/// A model on another computer.
+struct Remote<V>(V);
+
+impl<V: VlmClient> VlmClient for Remote<V> {
+    fn is_remote(&self) -> bool {
+        true
+    }
+    fn think(&self, seen: &Observation) -> Thought {
+        assert!(seen.tree_summary.contains("button \"•\""));
+        self.0.think(seen)
+    }
+}
+
+#[test]
+fn a_model_elsewhere_hears_no_secrets_and_the_person_is_asked_with_the_whole_name() {
+    let desktop = FakeDesktop::default();
+    desktop.0.elements.lock().unwrap().push(button("Send"));
+    *desktop.0.answer.lock().unwrap() = Some(true);
+    let vlm = Remote(FnVlm(|obs: &Observation| {
+        steps(if obs.history.is_empty() {
+            json!([press()])
+        } else {
+            json!([{"step": "done", "summary": "ok"}])
+        })
+    }));
+    let mut runner = SkydiveRunner::new(&desktop, vlm, fast());
+    runner.run("Goal").unwrap();
+    let actions = desktop.actions();
+    assert!(actions.contains(&"review:Press “Send”?".to_owned()));
+    assert!(actions.contains(&"act".to_owned()));
 }
 
 #[test]

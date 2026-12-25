@@ -53,8 +53,13 @@ impl Session {
         self.shots.insert(request, shot);
     }
 
+    /// Whether what an agent sees of the screen has its secrets blacked out.
+    pub(super) fn redacts(&self) -> bool {
+        self.settings.current().privacy.redact_screenshots
+    }
+
     fn capture_as(&mut self, exclude_overlay: bool) -> u64 {
-        if self.settings.current().privacy.redact_screenshots {
+        if self.redacts() {
             self.requests += 1;
             let tree = self.requests;
             self.commands.push(Command::Describe(tree));

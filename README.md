@@ -237,7 +237,7 @@ what is on screen. The same tree is published over AT-SPI, so screen
 readers such as Orca read it too.
 
 ```console
-{"method":"tree"}                                   # every element: stable id, role, name, value, bounds, state, actions
+{"method":"tree"}                                   # every element: stable id, role, name, value, bounds, state, actions; "redact":true to send it on without the secrets
 {"method":"find","role":"button","name":"Save"}     # elements matching a role and/or name (case-insensitive substring)
 {"method":"act","element":42,"action":"click"}      # click, focus, set_value (with "value"), expand, collapse, scroll_*, ...
 {"method":"screenshot"}                             # PNG path under $XDG_RUNTIME_DIR/derisk/screenshots, secrets blacked out; "inline":true for base64
@@ -347,7 +347,8 @@ same theme.
   signal) and sets logind's `LockedHint`. While locked every agent request,
   `tree`, `screenshot` and `input` included, gets `"the session is locked"`,
   and the AT-SPI tree is empty and ignores actions, since window titles
-  would show through the lock.
+  would show through the lock. Skydive ends when the screen locks, and its
+  microphone with it, and its shortcut opens nothing until it is unlocked.
 - **Rendering.** On the bare seat the compositor draws with Mesa's llvmpipe on
   the processor, and the graphics card only scans the frame out, so its 3D
   engine stays free for virtual machines and games (mcsapi's compositor
@@ -567,10 +568,14 @@ picture is encoded, so they never reach a file:
 - Every other element's name and value in the tree is checked too, which
   needs no reading and is never misread.
 
+`tree` with `"redact":true` has dots for the same secrets in its text.
+Skydive asks for that when its model is on another computer; on this one the
+model gets the text as it is.
+
 Reading a 1080p screen takes a second or two, on the thread that encodes
 the picture. The notification says what was blacked out, and an agent's
 result says it in `redacted`. Settings → Privacy → Screenshots turns it off
-(`privacy.redact_screenshots`).
+(`privacy.redact_screenshots`), for the tree's text too.
 
 OCR needs two model files, `text-detection.onnx` and
 `text-recognition.onnx` from ocrs (about 12 MB), in `$DERISK_OCR_MODELS`,

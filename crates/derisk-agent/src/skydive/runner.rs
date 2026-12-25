@@ -171,7 +171,11 @@ impl<'a, D: DesktopClient, V: VlmClient> SkydiveRunner<'a, D, V> {
 
     fn observe(&mut self) -> Result<(Observation, Value), DesktopError> {
         let frame = self.desktop.screenshot_clean(ScreenshotFrame::WIDEST)?;
-        let tree = self.desktop.tree()?;
+        let tree = self.desktop.tree(false)?;
+        // What a step may do is judged from the whole text, and stays here.
+        let remote = self.vlm.is_remote();
+        let redacted = remote.then(|| self.desktop.tree(true)).transpose()?;
+        let told = redacted.as_ref().unwrap_or(&tree);
         self.touched = false;
         let screen = Screen::of(&frame);
         let seen = Observation {
@@ -179,7 +183,7 @@ impl<'a, D: DesktopClient, V: VlmClient> SkydiveRunner<'a, D, V> {
             film: self.film.pictures(),
             width: frame.width,
             height: frame.height,
-            tree_summary: compact_tree_summary(&tree, self.config.max_tree_nodes, screen),
+            tree_summary: compact_tree_summary(told, self.config.max_tree_nodes, screen),
             mode: self.config.mode,
             goal: self.goal.clone(),
             instructions: self.config.instructions.clone(),

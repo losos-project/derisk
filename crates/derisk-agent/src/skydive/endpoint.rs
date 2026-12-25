@@ -25,15 +25,22 @@ pub struct LocalEndpoint {
     pub api_key: Option<String>,
 }
 
+impl LocalEndpoint {
+    /// Whether it is on another computer. A box is, also at the end of a
+    /// tunnel that begins on this one.
+    #[must_use]
+    pub fn is_remote(&self) -> bool {
+        self.source == InferenceSource::LososBox || !LocalHttp::is_here(&self.base_url)
+    }
+}
+
 /// Configuration for local endpoint discovery.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct EndpointConfig {
-    /// Optional LosOS Box base URL (e.g. `http://losos-box.local:11434/v1`).
+    /// Optional LosOS Box base URL (e.g. `https://losos-box.local/v1`).
     pub box_url: Option<String>,
-    /// Primary on-device base URL (default: `http://127.0.0.1:11434/v1`).
+    /// The on-device base URL (default: `http://127.0.0.1:11434/v1`).
     pub local_url: String,
-    /// Secondary on-device fallback (default: `http://127.0.0.1:8080/v1`).
-    pub fallback_local_url: String,
     /// Vision-language model name. It has to place things on a scale of 0 to
     /// 1000 across the screen, as Qwen3-VL does.
     pub model: String,
@@ -46,7 +53,6 @@ impl Default for EndpointConfig {
         Self {
             box_url: None,
             local_url: "http://127.0.0.1:11434/v1".into(),
-            fallback_local_url: "http://127.0.0.1:8080/v1".into(),
             model: "qwen3-vl:4b-instruct".into(),
             api_key: None,
         }
@@ -107,16 +113,15 @@ pub fn http_probe(base_url: &str) -> bool {
 }
 
 /// Resolves the active local endpoint using `probe`, preferring a reachable
-/// LosOS Box and falling back strictly to on-device loopback.
+/// LosOS Box to the server set up on this computer. No other address is
+/// tried: any program may listen on a port nobody named.
 pub fn resolve_endpoint<F>(config: &EndpointConfig, mut probe: F) -> Result<LocalEndpoint, String>
 where
     F: FnMut(&str) -> bool,
 {
     if let Some(raw_box) = &config.box_url {
         let url = normalize_v1_url(raw_box);
-        if !LocalHttp::reaches(&url) {
-            return Err(format!("refusing non-local LosOS Box endpoint: {url}"));
-        }
+        LocalHttp::check(&url)?;
         if probe(&url) {
             return Ok(LocalEndpoint {
                 source: InferenceSource::LososBox,
@@ -126,24 +131,45 @@ where
             });
         }
     }
-    let primary = normalize_v1_url(&config.local_url);
-    if !LocalHttp::reaches(&primary) {
-        return Err(format!("refusing non-local inference endpoint: {primary}"));
-    }
-    let chosen = if probe(&primary) {
-        primary
-    } else {
-        let fallback = normalize_v1_url(&config.fallback_local_url);
-        if LocalHttp::reaches(&fallback) && probe(&fallback) {
-            fallback
-        } else {
-            primary
-        }
-    };
+    let base_url = normalize_v1_url(&config.local_url);
+    LocalHttp::check(&base_url)?;
     Ok(LocalEndpoint {
         source: InferenceSource::OnDevice,
-        base_url: chosen,
+        base_url,
         model: config.model.clone(),
         api_key: config.api_key.clone(),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{EndpointConfig, InferenceSource, resolve_endpoint};
+
+    #[test]
+    fn endpoint_prefers_losos_box_and_falls_back_to_on_device_never_cloud() {
+        let mut cfg = EndpointConfig {
+            box_url: Some("https://losos-box.local:11434".into()),
+            ..EndpointConfig::default()
+        };
+        let ep = resolve_endpoint(&cfg, |url| url.contains("losos-box.local")).unwrap();
+        assert_eq!(ep.source, InferenceSource::LososBox);
+        assert!(ep.is_remote());
+        assert_eq!(ep.base_url, "https://losos-box.local:11434/v1");
+
+        // Also when only something on another port of this computer answers.
+        let fallback = resolve_endpoint(&cfg, |url| url.contains("127.0.0.1:8080")).unwrap();
+        assert_eq!(fallback.source, InferenceSource::OnDevice);
+        assert!(!fallback.is_remote());
+        assert_eq!(fallback.base_url, "http://127.0.0.1:11434/v1");
+
+        for refused in ["https://api.example.com/v1", "http://losos-box.local:11434"] {
+            cfg.box_url = Some(refused.into());
+            assert!(resolve_endpoint(&cfg, |_| true).is_err(), "{refused}");
+        }
+        cfg.box_url = None;
+        cfg.local_url = "http://192.168.1.20:11434".into();
+        assert!(resolve_endpoint(&cfg, |_| true).is_err());
+        cfg.local_url = "https://192.168.1.20".into();
+        assert!(resolve_endpoint(&cfg, |_| true).unwrap().is_remote());
+    }
 }

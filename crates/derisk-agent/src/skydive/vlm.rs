@@ -45,6 +45,8 @@ pub trait VlmClient {
     fn prepare(&mut self, _say: &dyn Fn(&str)) -> Result<(), String> {
         Ok(())
     }
+    /// Whether what it sees leaves this computer.
+    fn is_remote(&self) -> bool;
     /// Starts on the next steps for what is `seen`.
     fn think(&self, seen: &Observation) -> Thought;
 }
@@ -105,6 +107,10 @@ impl VlmClient for OpenAiCompatVlm {
         Models(&self.endpoint).fetch(say)
     }
 
+    fn is_remote(&self) -> bool {
+        self.endpoint.is_remote()
+    }
+
     fn think(&self, seen: &Observation) -> Thought {
         let question = Question {
             endpoint: self.endpoint.clone(),
@@ -131,6 +137,10 @@ impl VlmClient for NearestVlm {
     fn prepare(&mut self, say: &dyn Fn(&str)) -> Result<(), String> {
         let endpoint = resolve_endpoint(&EndpointConfig::from_env(), http_probe)?;
         self.0.insert(OpenAiCompatVlm::new(endpoint)).prepare(say)
+    }
+
+    fn is_remote(&self) -> bool {
+        self.0.as_ref().is_none_or(VlmClient::is_remote)
     }
 
     fn think(&self, seen: &Observation) -> Thought {

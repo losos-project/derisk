@@ -17,6 +17,9 @@ pub enum LiveRequest {
         /// Only this window's part.
         #[serde(default)]
         window: Option<u64>,
+        /// Without the secrets, as in a screenshot, to send it elsewhere.
+        #[serde(default)]
+        redact: bool,
     },
     /// Elements whose role and name match.
     Find {

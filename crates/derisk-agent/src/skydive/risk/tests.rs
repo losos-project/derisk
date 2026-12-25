@@ -98,3 +98,58 @@ fn delete_is_only_harmless_in_a_text() {
     let send = json!({"step": "key", "name": "enter", "modifiers": ["ctrl"]});
     assert!(Case::new("text_input", "Body", "").asks(send).is_some());
 }
+
+#[test]
+fn a_focused_button_is_asked_about_whatever_key_presses_it() {
+    let key = |name: &str| json!({"step": "key", "name": name});
+    let held = |name: &str| json!({"step": "key", "name": name, "modifiers": ["Control"]});
+    let text = |text: &str| json!({"step": "type", "text": text});
+    let steps = || {
+        let keys = ["enter", "Return", "space", "shift+space", "ctrl+m", "d"].map(key);
+        let typed = [" ", "\n", "\r", "d"].map(text);
+        keys.into_iter().chain(["m", "J"].map(held)).chain(typed)
+    };
+    for step in steps() {
+        let asks = |role, name| Case::new(role, name, "").asks(step.clone());
+        assert_eq!(
+            asks("button", "Delete forever"),
+            Some("Press “Delete forever”?".to_owned()),
+            "{step}"
+        );
+        assert_eq!(asks("button", "Open"), None, "{step}");
+        assert_eq!(asks("search_input", "Search"), None, "{step}");
+        assert_eq!(asks("window", "Delete.txt"), None, "{step}");
+    }
+    let noted = json!({"step": "key", "name": "space", "note": "Send the message."});
+    assert!(Case::new("button", "Odoslať", "").asks(noted).is_some());
+}
+
+#[test]
+fn whatever_runs_the_line_in_a_terminal_is_asked_about() {
+    let run = Some("Run “rm -rf ~”?".to_owned());
+    for role in ["terminal", "window"] {
+        let typed = Case::new(role, "Terminal", "rm -rf ~");
+        for name in ["enter", "ctrl+m", "ctrl+j", "control+M", "ctrl+o"] {
+            assert_eq!(typed.asks(json!({"step": "key", "name": name})), run);
+        }
+        for text in ["\r", "\n", "\rls\r"] {
+            assert_eq!(typed.asks(json!({"step": "type", "text": text})), run);
+        }
+        let whole = json!({"step": "type", "text": "ls\rrm -rf ~\r"});
+        assert_eq!(Case::new(role, "Terminal", "").asks(whole), run);
+    }
+    let send = json!({"step": "key", "name": "control+return"});
+    assert!(Case::new("text_input", "Body", "").asks(send).is_some());
+}
+
+#[test]
+fn text_that_presses_keys_out_of_sight_is_asked_about() {
+    let asks =
+        |text| Case::new("text_input", "Name", "").asks(json!({"step": "type", "text": text}));
+    for text in ["Jana\t ", "Jana\t\r", "\u{7f}", "\u{1b}"] {
+        assert!(asks(text).is_some(), "{text:?}");
+    }
+    for text in ["Jana\tMrkva", "Jana Mrkva\t", "Jana\n"] {
+        assert_eq!(asks(text), None, "{text:?}");
+    }
+}

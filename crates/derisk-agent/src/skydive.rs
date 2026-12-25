@@ -12,6 +12,7 @@ mod glance;
 mod hearing;
 mod input;
 pub mod ipc;
+mod keys;
 pub mod local;
 pub mod microphone;
 mod models;

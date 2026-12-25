@@ -47,6 +47,7 @@ impl Session {
     /// [`Session::lock_exited`]).
     pub(super) fn lock_now(&mut self) {
         self.shell.pointer_up();
+        self.skydive_locked();
         self.start_lock_screen();
         self.set_locked_hint(true);
         info!("screen locked");
