@@ -38,6 +38,7 @@ impl Session {
                     shown: s.frame,
                     opacity: s.opacity,
                 }),
+                keeps_awake: !self.shell.is_untrusted(p.window),
             })
             .collect()
     }
