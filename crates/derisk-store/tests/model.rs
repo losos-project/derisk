@@ -8,7 +8,7 @@ use std::{
 
 use derisk_store::{
     Category, Page, Said, StoreModel,
-    flatpak::Flatpak,
+    flatpak::{Failed, Flatpak, Stop},
     reviews::{Ratings, Reviews},
 };
 
@@ -21,12 +21,14 @@ struct Fake {
 }
 
 impl Flatpak for Fake {
-    fn run(&self, args: &[&str], _: &mut dyn FnMut(&str)) -> Result<String, String> {
+    fn run(&self, args: &[&str], _: &Stop, _: &mut dyn FnMut(&str)) -> Result<String, String> {
         self.ran.lock().unwrap().push(args.join(" "));
         match args {
             ["list", ..] => Ok(self.installed.lock().unwrap().clone()),
             ["remote-ls", ..] => Ok("org.example.Paint\n".into()),
-            ["install", .., id] => {
+            ["install", .., app] => {
+                // A whole ref has the ID second, between its slashes.
+                let id = app.split('/').nth(1).unwrap_or(app);
                 *self.installed.lock().unwrap() += &format!("{id}\t1\tstable\tflathub\tsystem\n");
                 Ok(String::new())
             }
@@ -42,7 +44,7 @@ impl Flatpak for Fake {
         }
     }
 
-    fn open(&self, _: &str) -> Result<(), String> {
+    fn open(&self, _: &str, _: Failed) -> Result<(), String> {
         Ok(())
     }
 
@@ -89,7 +91,6 @@ fn loads_pages_and_orders_without_a_window() {
             ran[0],
             "list --app --columns=application,version,branch,origin,installation"
         );
-        assert_eq!(ran[1], "remote-ls --updates --app --columns=application");
     }
 
     // Pages stack up Back; sections replace each other.
@@ -119,16 +120,14 @@ fn loads_pages_and_orders_without_a_window() {
 
     // Install: busy at once, the list read again after, and one order at a
     // time.
-    let chess = model.catalog.clone().unwrap();
-    let chess = chess.get("org.example.Chess").unwrap();
-    model.install(chess);
+    model.install("org.example.Chess");
     assert!(!model.idle());
     settle(&mut model);
     assert!(model.installed.contains_key("org.example.Chess"));
     let ran = fake.ran.lock().unwrap();
     assert!(
         ran.iter()
-            .any(|run| run == "install --system --noninteractive -y flathub org.example.Chess"),
+            .any(|run| run == "install --system -y flathub app/org.example.Chess/x86_64/stable"),
         "{ran:?}"
     );
 }

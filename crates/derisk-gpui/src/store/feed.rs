@@ -102,7 +102,7 @@ impl Store {
             let app = catalog.get(&id);
             let name = app.map_or_else(|| id.clone(), |app| app.component.name.clone());
             let icon = app.map(|app| self.icon(app, 32.0, cx));
-            let (open, update) = (id.clone(), (id.clone(), name.clone()));
+            let (open, update) = (id.clone(), id.clone());
             card = card.child(
                 div()
                     .flex()
@@ -122,7 +122,7 @@ impl Store {
                             .variant(ButtonVariant::Outline)
                             .enabled(idle)
                             .on_click(cx.listener(move |this, _, _, cx| {
-                                this.model.update_named(&update.0, &update.1);
+                                this.model.update(Some(&update));
                                 cx.notify();
                             })),
                     ),

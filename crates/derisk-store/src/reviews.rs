@@ -159,7 +159,8 @@ pub fn fetch_body(id: &str, locale: &str) -> String {
 /// Where reviews come from: [`fetch`], or a stand-in.
 pub type Fetch = fn(&str, &str) -> Result<Reviews, String>;
 
-/// Asks ODRS for `id`'s ratings and reviews.
+/// Asks ODRS for `id`'s ratings and reviews. It counts what was said of
+/// `org.kde.kate` and of `org.kde.kate.desktop` as one, so either will do.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn fetch(id: &str, locale: &str) -> Result<Reviews, String> {
     use std::time::Duration;

@@ -2,8 +2,8 @@
 
 use derisk_store::Page;
 use gpui::{
-    AnyElement, Context, IntoElement, ParentElement, StatefulInteractiveElement as _, Styled, div,
-    px,
+    AnyElement, App, Context, IntoElement, ParentElement, StatefulInteractiveElement as _, Styled,
+    div, px,
 };
 use mcsapi_components_gpui::Tokens;
 
@@ -19,7 +19,7 @@ impl Store {
             1 => "1 app from Flathub".to_owned(),
             n => format!("{n} apps from Flathub"),
         };
-        let mut page = Self::scroller("installed");
+        let mut page = Self::scroller("installed").children(self.unknown(cx));
         if !self.model.updates.is_empty() {
             page = page
                 .child(self.updates_section(&catalog, cx))
@@ -29,10 +29,10 @@ impl Store {
         apps.sort_by_cached_key(|item| self.model.name(&item.id).to_lowercase());
         let mut card = Frame::card(cx).flex().flex_col().gap(px(10.0)).p(px(14.0));
         if apps.is_empty() {
-            card = card.child(if self.model.doing.is_some() {
-                Frame::empty(cx, "Looking…", "")
-            } else {
-                Frame::empty(cx, "No apps from Flathub yet", "Explore finds some.")
+            card = card.child(match &self.model.installed_error {
+                _ if self.model.doing.is_some() => Frame::empty(cx, "Looking…", ""),
+                Some(why) => Frame::empty(cx, Self::UNLISTED, why.clone()),
+                None => Frame::empty(cx, "No apps from Flathub yet", "Explore finds some."),
             });
         }
         for item in apps {
@@ -70,5 +70,24 @@ impl Store {
         }
         let body = page.child(card).into_any_element();
         self.shell(phone, "Installed", &count, body, cx)
+    }
+
+    const UNLISTED: &str = "The installed apps could not be listed";
+
+    /// What could not be found out about the apps below, and why.
+    fn unknown(&self, cx: &App) -> Option<AnyElement> {
+        // With no apps to show, the page says why in their place.
+        let unlisted = self.model.installed_error.as_ref();
+        let unlisted = unlisted.filter(|_| !self.model.installed.is_empty());
+        let unchecked = self.model.updates_error.as_ref();
+        let lines: Vec<_> = [
+            (Self::UNLISTED, unlisted),
+            ("Updates could not be checked", unchecked),
+        ]
+        .into_iter()
+        .filter_map(|(what, why)| Some(Frame::note(cx, format!("{what}. {}", why?))))
+        .collect();
+        let card = Frame::card(cx).flex().flex_col().gap(px(8.0)).p(px(14.0));
+        (!lines.is_empty()).then(|| card.children(lines).into_any_element())
     }
 }
