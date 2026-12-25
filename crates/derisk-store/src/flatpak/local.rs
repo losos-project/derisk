@@ -21,6 +21,9 @@ impl Flatpak for Local {
     fn run(&self, args: &[&str], line: &mut dyn FnMut(&str)) -> Result<String, String> {
         let mut child = Command::new(Self::program())
             .args(args)
+            // Its own words, which the store looks for some of, and which
+            // would otherwise be the only ones in another language.
+            .env("LANGUAGE", "C")
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())

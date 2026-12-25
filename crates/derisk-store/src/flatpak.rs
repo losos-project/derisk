@@ -112,16 +112,22 @@ pub fn progress(line: &str) -> Option<f32> {
 }
 
 /// What to tell the person of a failed flatpak: its last error line, which
-/// says what went wrong (`error: No remote refs found similar to ‘x’`).
+/// says what went wrong (`error: No remote refs found similar to ‘x’`). An
+/// update tells each app's failure in a line before that one, and then
+/// only that there were some.
 pub fn failure(stderr: &str, stdout: &str) -> String {
     let last = |text: &str| {
         text.lines()
             .map(str::trim)
-            .rfind(|l| !l.is_empty())
+            .filter(|l| !l.is_empty() && !l.starts_with("Hint: "))
+            .rfind(|l| *l != "error: There were one or more errors")
             .map(str::to_owned)
     };
     last(stderr)
         .or_else(|| last(stdout))
-        .map(|l| l.strip_prefix("error: ").map(str::to_owned).unwrap_or(l))
+        .map(|l| {
+            let said = l.strip_prefix("error: ").or(l.strip_prefix("Error: "));
+            said.map(str::to_owned).unwrap_or(l)
+        })
         .unwrap_or_else(|| "flatpak failed".into())
 }

@@ -1,7 +1,5 @@
 //! The order thread: installs, updates and removals, one at a time.
 
-use std::path::Path;
-
 use crossbeam_channel::{Receiver, Sender};
 
 use super::{
@@ -11,7 +9,8 @@ use super::{
 };
 use crate::{
     appstream::Language,
-    flatpak::{self, Flatpak, REMOTE},
+    flatpak::{self, Flatpak},
+    unfetched::Unfetched,
 };
 
 /// What the order thread carries out orders with.
@@ -51,8 +50,9 @@ impl Orders<'_> {
 
     /// Carries out one order, and says what to tell the person of it.
     fn order(&self, order: Order) -> Result<String, String> {
-        match order {
-            Order::Refresh => self.refresh(),
+        let done = match order {
+            // Which tells the reason itself.
+            Order::Refresh => return self.refresh(),
             Order::Install { id, name } => self.install(&id, &name),
             Order::Remove {
                 id,
@@ -74,7 +74,8 @@ impl Orders<'_> {
                 }
                 done
             }
-        }
+        };
+        done.map_err(|error| Unfetched::from(error).told())
     }
 
     /// Hands `event` to the app. One that has gone is noticed when the
@@ -96,46 +97,5 @@ impl Orders<'_> {
                 progress: flatpak::progress(line),
             });
         })
-    }
-
-    /// Installs `id` for the whole system, which the OS lets its
-    /// administrators do without a password; failing that on this computer,
-    /// for this person alone, from the app's own flatpakref, which needs no
-    /// remote set up.
-    fn install(&self, id: &str, name: &str) -> Result<String, String> {
-        self.doing(&format!("Installing {name}"));
-        let args = ["install", "--system", "--noninteractive", "-y", REMOTE, id];
-        match self.flatpak(&args) {
-            Ok(_) => Ok(format!("Installed {name}")),
-            Err(_) => {
-                let flatpakref = format!("https://dl.flathub.org/repo/appstream/{id}.flatpakref");
-                self.flatpak(&["install", "--user", "--noninteractive", "-y", &flatpakref])
-                    .map(|_| format!("Installed {name} for you"))
-            }
-        }
-    }
-
-    /// Installs from a `.flatpakref` or adds a `.flatpakrepo`'s remote,
-    /// for this person alone, from a copy under a name flatpak takes.
-    fn file(&self, path: &Path) -> Result<String, String> {
-        let contents = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
-        let name = path
-            .file_name()
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_default();
-        let file = flatpak::RefFile::parse(&name, &contents)
-            .ok_or_else(|| format!("{name} is not a .flatpakref or .flatpakrepo file"))?;
-        let verb = if file.repo { "Adding" } else { "Installing" };
-        self.doing(&format!("{verb} {}", file.title));
-        let there = self.flatpak.put(&file.name, &contents)?;
-        if file.repo {
-            let (add, name) = (["remote-add", "--user", "--if-not-exists"], file.remote());
-            self.flatpak(&[add.as_slice(), &["--from", name, &there]].concat())
-                .map(|_| format!("Added {}", file.title))
-        } else {
-            let install = ["install", "--user", "--noninteractive", "-y"];
-            self.flatpak(&[install.as_slice(), &["--from", &there]].concat())
-                .map(|_| format!("Installed {}", file.title))
-        }
     }
 }

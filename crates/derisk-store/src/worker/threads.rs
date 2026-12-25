@@ -3,6 +3,7 @@
 mod catalogue;
 mod checks;
 mod icons;
+mod install;
 mod orders;
 mod update;
 

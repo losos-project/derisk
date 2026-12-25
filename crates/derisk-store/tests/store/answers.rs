@@ -23,6 +23,21 @@ fn reads_flatpaks_answers() {
         "No remote refs found for ‘x’"
     );
     assert_eq!(flatpak::failure("", ""), "flatpak failed");
+    // An update sums up what it said, and a hint is not the reason.
+    assert_eq!(
+        flatpak::failure(
+            "Error: While pulling x: no space\nerror: There were one or more errors\n",
+            ""
+        ),
+        "While pulling x: no space"
+    );
+    assert_eq!(
+        flatpak::failure(
+            "error: Remote \"flathub\" not found\nHint: Use flatpak remote-add\n",
+            ""
+        ),
+        "Remote \"flathub\" not found"
+    );
     let [gz, xml] = flatpak::catalogue_paths("/var/lib/flatpak", "flathub");
     assert!(
         gz.starts_with("/var/lib/flatpak/appstream/flathub/"),

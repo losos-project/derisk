@@ -16,7 +16,21 @@ impl Orders<'_> {
         self.doing("Fetching Flathub's catalogue");
         self.flatpak(&["update", "--appstream", REMOTE])
             .map(drop)
-            .map_err(|error| Unfetched::from(error).told())
+            .map_err(|error| self.unfetched(error).told())
+    }
+
+    /// Why the catalogue could not be fetched. flatpak says the same of a
+    /// remote that is switched off or whose key is wrong as of no network,
+    /// so listing the remote is asked, which tells them apart.
+    fn unfetched(&self, error: String) -> Unfetched {
+        if !Unfetched::hides_why(&error) {
+            return Unfetched::from(error);
+        }
+        let list = ["remote-ls", REMOTE, "--app", "--columns=application"];
+        match self.flatpak.run(&list, &mut |_| {}) {
+            Ok(_) => Unfetched::Failed(error),
+            Err(why) => Unfetched::from(why),
+        }
     }
 
     /// Reads the catalogue and sends it, or why there is none. Only when
