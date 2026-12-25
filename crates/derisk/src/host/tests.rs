@@ -1,8 +1,14 @@
 //! Tests of the session host.
 
-use compositor::Shell as _;
+use std::{
+    sync::atomic::AtomicBool,
+    time::{Duration, Instant},
+};
 
-use super::*;
+use mcsapi::WindowId;
+use mcsapi_compositor::{self as compositor, ClientRequest, Role, Shell as _};
+
+use super::{lock_watch::sleep_unless_stopped, *};
 
 #[test]
 fn retry_sleep_ends_early_when_stopped() {

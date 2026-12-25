@@ -1,0 +1,146 @@
+//! Where each key goes: the lock screen, a dialog, a shortcut or a window.
+
+use derisk::{
+    action::Action,
+    keys::{Mods, Step},
+};
+use mcsapi_compositor::{KeyInput, KeyRoute, Keysym};
+
+use super::{layout_key::layout_key, session::Session};
+
+impl Session {
+    pub(super) fn key(&mut self, key: &KeyInput) -> KeyRoute {
+        // Tracked before anything can return early, so a release behind
+        // the lock screen still lets go of Super+drag.
+        if matches!(key.sym, Keysym::Super_L | Keysym::Super_R) {
+            self.shell.set_move_modifier(key.pressed);
+        }
+        // Every key goes to the lock screen's field: no shortcut, and no
+        // client.
+        if self.lock.is_locked() {
+            self.super_tap.cancel();
+            return KeyRoute::Client;
+        }
+        // So do polkit's dialog, so nothing typed into it reaches a window
+        // or triggers a shortcut, and a choice, a report or a hung window's
+        // card, so Enter answers it.
+        if self.dialog_open() {
+            self.super_tap.cancel();
+            return self.sheet_key(key);
+        }
+        let is_super = matches!(key.sym, Keysym::Super_L | Keysym::Super_R);
+        if self.super_tap.key(is_super, key.pressed) {
+            // A tap while a sequence waits takes it back, rather than
+            // opening the overview over a half-typed shortcut.
+            if self.sequence.is_pending() {
+                self.cancel_sequence();
+            } else {
+                self.dispatch(vec![Action::Overview { visible: None }]);
+            }
+            return KeyRoute::Consume;
+        }
+        if is_super {
+            return KeyRoute::Consume;
+        }
+        if !key.pressed
+            && let Some(i) = self.swallowed.iter().position(|s| *s == key.sym)
+        {
+            self.swallowed.swap_remove(i);
+            return KeyRoute::Consume;
+        }
+        // The confirmation dialog takes every key until it is answered.
+        if self.shell.pending_confirmation().is_some() {
+            return self.sheet_key(key);
+        }
+        // Super+B moves keyboard focus into the top bar; Tab and Shift+Tab
+        // walk it, Escape hands the keyboard back to the window.
+        if key.mods.logo && !key.mods.ctrl && !key.mods.alt && key.sym == Keysym::b {
+            if key.pressed {
+                self.bar_focus();
+            }
+            return KeyRoute::Consume;
+        }
+        if key.pressed {
+            let mods = Mods {
+                logo: key.mods.logo,
+                shift: key.mods.shift,
+                ctrl: key.mods.ctrl,
+                alt: key.mods.alt,
+            };
+            let step = match layout_key(key.sym) {
+                Some(k) => self.sequence.press(&self.shortcuts, mods, k),
+                // Shift, Ctrl and the like between two chords of a sequence
+                // are how the next chord is typed, not the end of it.
+                None if self.sequence.is_pending() => return KeyRoute::Consume,
+                None => Step::Unbound,
+            };
+            if step != Step::Unbound {
+                // A release lost to a focus change must not pile up.
+                if self.swallowed.len() >= 8 {
+                    self.swallowed.remove(0);
+                }
+                self.swallowed.push(key.sym);
+                self.guide_hint();
+            }
+            match step {
+                Step::Action(action) => {
+                    self.dispatch(vec![action]);
+                    return KeyRoute::Consume;
+                }
+                Step::Pending | Step::Cancelled => return KeyRoute::Consume,
+                Step::Unbound => {}
+            }
+        }
+        if let Some(route) = self.guide_key(key) {
+            return route;
+        }
+        if self.shell.palette_visible() {
+            if key.pressed && key.sym == Keysym::Escape {
+                self.dispatch(vec![Action::Palette {
+                    visible: Some(false),
+                }]);
+                return KeyRoute::Consume;
+            }
+            return self.palette_key(key);
+        }
+        if self.bar_key(key) {
+            return KeyRoute::Consume;
+        }
+        let overview = self.shell.overview_visible();
+        if overview && (self.widgets_key(key) || self.stage_key(key)) {
+            return KeyRoute::Consume;
+        }
+        // With no window to type into, the search button has the focus (the
+        // startup's dot lands there): typing opens the palette with it. The
+        // overview is the same, since the assistant lives in the palette.
+        if (overview || self.shell.focused().is_none())
+            && key.pressed
+            && !key.mods.ctrl
+            && !key.mods.alt
+            && key
+                .text
+                .is_some_and(|c| !(c.is_control() || overview && c.is_whitespace()))
+        {
+            self.dispatch(vec![Action::Palette {
+                visible: Some(true),
+            }]);
+            return self.palette_key(key);
+        }
+        if self.shell.overview_visible() {
+            if key.pressed && key.sym == Keysym::Escape {
+                self.dispatch(vec![Action::Overview {
+                    visible: Some(false),
+                }]);
+                return KeyRoute::Consume;
+            }
+            return KeyRoute::Chrome;
+        }
+        KeyRoute::Client
+    }
+
+    /// Forgets a multi-key shortcut typed so far, and its hint.
+    fn cancel_sequence(&mut self) {
+        self.sequence.cancel();
+        self.guide_hint();
+    }
+}
