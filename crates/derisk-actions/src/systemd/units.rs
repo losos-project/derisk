@@ -12,7 +12,7 @@ pub const DEFAULT_WEIGHT: u32 = 100;
 pub fn unit_from_cgroup(cgroup: &str) -> Option<String> {
     let path = cgroup.lines().find_map(|l| l.strip_prefix("0::"))?;
     path.rsplit('/')
-        .find(|c| c.ends_with(".service") || c.ends_with(".scope"))
+        .find(|name| matches!(name.rsplit_once('.'), Some((_, "service" | "scope"))))
         .map(str::to_owned)
 }
 

@@ -1,5 +1,7 @@
 //! Starting apps as transient units.
 
+use std::fmt::Write;
+
 /// The launcher component of app unit names.
 pub const LAUNCHER: &str = "derisk";
 /// The slice graphical apps run in.
@@ -14,7 +16,10 @@ pub fn escape(s: &str) -> String {
             b'/' => out.push('-'),
             b'.' if i == 0 => out.push_str("\\x2e"),
             b'a'..=b'z' | b'A'..=b'Z' | b'0'..=b'9' | b':' | b'_' | b'.' => out.push(b as char),
-            _ => out.push_str(&format!("\\x{b:02x}")),
+            _ => {
+                // Writing to a String cannot fail.
+                let _ = write!(out, "\\x{b:02x}");
+            }
         }
     }
     out

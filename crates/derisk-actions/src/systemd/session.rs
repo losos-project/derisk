@@ -11,9 +11,11 @@ pub const SESSION_TARGET: &str = "derisk-session.target";
 /// the login screen, so someone else can log in while it keeps running.
 pub const SWITCH_USER_SOCKET: &str = "/run/derisk-dm/switch.sock";
 
-/// Asks `derisk display-manager` to show the login screen on a VT of its
-/// own ([`SWITCH_USER_SOCKET`]). Connecting is the request; it is heard
-/// only from the session on the screen, so call it from there.
+/// Asks `derisk display-manager` to show the login screen on a VT of its own.
+/// Connecting is the request; it is heard only from the session on the screen.
+///
+/// # Errors
+/// When nothing listens on [`SWITCH_USER_SOCKET`].
 pub fn request_switch_user() -> io::Result<()> {
     std::os::unix::net::UnixStream::connect(SWITCH_USER_SOCKET).map(drop)
 }
