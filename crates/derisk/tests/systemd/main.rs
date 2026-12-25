@@ -1,5 +1,6 @@
 //! The session's units, and derisk's place among them.
 
+mod activation;
 mod launching;
 mod logind;
 

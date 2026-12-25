@@ -21,6 +21,8 @@ derisk-shell.workspace = true
 derisk-settings-model.workspace = true
 derisk-shell-ui.workspace = true
 derisk-time.workspace = true
+# The agent's socket, when systemd passes it.
+listenfd = "1.0.2"
 mcsapi.workspace = true
 mcsapi-canvas.workspace = true
 serde_json.workspace = true
@@ -67,5 +69,12 @@ host = [
 # LosOS does on PCs, where it also preloads it into every process.
 hardened-malloc = ["dep:mcsapi-hardened-malloc"]
 
-[lints]
-workspace = true
+[lints.rust]
+unsafe_code = "forbid"
+
+# The workspace's lints, repeated: a crate that adds its own cannot inherit.
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+perf = { level = "deny", priority = -1 }
+too_many_lines = "deny"

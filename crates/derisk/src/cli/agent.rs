@@ -3,12 +3,9 @@
 
 use std::{
     io::{self, BufRead, BufReader, Write},
-    os::{
-        fd::{FromRawFd, OwnedFd},
-        unix::{
-            fs::{DirBuilderExt, FileTypeExt, PermissionsExt},
-            net::{UnixListener, UnixStream},
-        },
+    os::unix::{
+        fs::{DirBuilderExt, FileTypeExt, PermissionsExt},
+        net::{UnixListener, UnixStream},
     },
     path::{Path, PathBuf},
     sync::{Arc, Mutex},
@@ -18,6 +15,7 @@ use std::{
 use derisk_actions::systemd;
 use derisk_geom::geom::rect;
 use derisk_shell::shell::Shell;
+use listenfd::ListenFd;
 use tracing::{info, warn};
 
 use super::{Result, usage::usage};
@@ -38,6 +36,15 @@ pub fn agent(args: &[String]) -> Result {
             other => return Err(usage(format!("unknown agent option: {other}"))),
         }
     }
+    // Before any thread starts: taking systemd's socket also takes its
+    // variables out of the environment.
+    let listener = if activated {
+        Some(passed()?)
+    } else if let Some(path) = socket {
+        Some(bind(&path)?)
+    } else {
+        None
+    };
     let host = Arc::new(Mutex::new(Host {
         shell: Shell::new(rect(0, 0, 1920, 1080), false),
         execute,
@@ -53,23 +60,6 @@ pub fn agent(args: &[String]) -> Result {
             }
         });
     }
-
-    let listener = if activated {
-        let fd =
-            systemd::listen_fd().ok_or("no socket passed by systemd (LISTEN_PID/LISTEN_FDS)")?;
-        // SAFETY: systemd handed this listening socket to this very process
-        // (LISTEN_PID matched) and nothing else in the process owns the fd.
-        let passed = UnixListener::from(unsafe { OwnedFd::from_raw_fd(fd) });
-        // systemd passes fd 3 without close-on-exec, so every systemctl,
-        // systemd-run and loginctl this process spawns would inherit the
-        // listening socket. try_clone duplicates with F_DUPFD_CLOEXEC, and
-        // dropping the original closes fd 3.
-        Some(passed.try_clone()?)
-    } else if let Some(path) = socket {
-        Some(bind(&path)?)
-    } else {
-        None
-    };
 
     let Some(listener) = listener else {
         systemd::notify_ready("serving the agent protocol on stdio");
@@ -120,6 +110,18 @@ fn serve(stream: UnixStream, host: &Mutex<Host>) -> io::Result<()> {
         writeln!(writer, "{response}")?;
     }
     Ok(())
+}
+
+/// The socket systemd passed. It arrives without close-on-exec, and every
+/// systemctl, systemd-run and loginctl this process spawns would inherit
+/// it, so listenfd sets the flag as it takes the socket.
+fn passed() -> Result<UnixListener> {
+    let missing = "no socket passed by systemd (LISTEN_PID/LISTEN_FDS)";
+    // Checked here and not left to listenfd, which also takes a socket when
+    // LISTEN_PID is missing.
+    systemd::listen_fd().ok_or(missing)?;
+    let listener = ListenFd::from_env().take_unix_listener(0)?;
+    Ok(listener.ok_or(missing)?)
 }
 
 /// Binds a user-only socket, replacing a stale socket (never any other file).

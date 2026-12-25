@@ -60,6 +60,7 @@ use std::{path::PathBuf, time::Duration};
 
 use account::account;
 use derisk_actions::systemd;
+use nix::unistd::geteuid;
 use round::{Live, round};
 use session::exited;
 use switch::{listen_for_switches, switch_requested};
@@ -108,8 +109,7 @@ pub fn run(options: &Options) -> Result {
     if options.greeter.is_empty() {
         return Err("derisk display-manager needs the greeter's command after `--`".into());
     }
-    // SAFETY: geteuid cannot fail.
-    if unsafe { libc::geteuid() } != 0 {
+    if !geteuid().is_root() {
         return Err("derisk display-manager must run as root".into());
     }
     let greeter = account(&options.greeter_user)

@@ -4,13 +4,11 @@
 
 use std::{
     io::IsTerminal,
-    os::{
-        fd::{FromRawFd, OwnedFd},
-        unix::{fs::DirBuilderExt, net::UnixListener},
-    },
+    os::unix::{fs::DirBuilderExt, net::UnixListener},
     path::{Path, PathBuf},
 };
 
+use listenfd::ListenFd;
 use miette::{IntoDiagnostic, WrapErr, miette};
 use tracing_subscriber::EnvFilter;
 
@@ -81,10 +79,13 @@ fn listener() -> miette::Result<UnixListener> {
     let passed = std::env::var("LISTEN_PID").is_ok_and(|pid| pid.parse() == Ok(std::process::id()))
         && std::env::var("LISTEN_FDS").is_ok_and(|n| n.parse::<u32>().is_ok_and(|n| n >= 1));
     if passed {
-        // SAFETY: systemd passed this listening socket, as fd 3
-        // (SD_LISTEN_FDS_START), to this very process (LISTEN_PID matched),
-        // and nothing else in the process owns it.
-        return Ok(UnixListener::from(unsafe { OwnedFd::from_raw_fd(3) }));
+        // Checked above and not left to listenfd, which also takes a socket
+        // when LISTEN_PID is missing.
+        return ListenFd::from_env()
+            .take_unix_listener(0)
+            .into_diagnostic()
+            .wrap_err("taking the socket systemd passed")?
+            .ok_or_else(|| miette!("systemd passed no socket"));
     }
     let path = derisk_index::socket().ok_or_else(|| miette!("XDG_RUNTIME_DIR is unset"))?;
     if let Some(dir) = path.parent() {

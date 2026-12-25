@@ -19,12 +19,9 @@ mod conversation;
 mod ffi;
 mod handle;
 
-use std::{
-    ffi::{CStr, c_char},
-    ptr,
-};
-
 use derisk_login::greetd::Response;
+use nix::unistd::{Uid, User, getuid};
+use zeroize::Zeroize;
 
 pub(crate) use check::authenticate;
 pub use derisk_login::conversation::SERVICE;
@@ -83,31 +80,42 @@ pub(crate) enum Expired {
 
 /// Overwrites a secret's bytes before the allocation is freed.
 pub fn wipe(secret: &mut str) {
-    // SAFETY: zero bytes are valid UTF-8.
-    unsafe { secret.as_bytes_mut() }.fill(0);
+    secret.zeroize();
 }
 
 /// The user the process runs as.
+#[must_use]
 pub fn current_user() -> Option<String> {
-    // SAFETY: getuid cannot fail. getpwuid_r writes into `entry` and `buf`,
-    // and `name` is read only while `buf` is alive.
-    unsafe {
-        let mut entry: libc::passwd = std::mem::zeroed();
-        let mut buf = vec![0 as c_char; 4096];
-        let mut result = ptr::null_mut();
-        let status = libc::getpwuid_r(
-            libc::getuid(),
-            &raw mut entry,
-            buf.as_mut_ptr(),
-            buf.len(),
-            &raw mut result,
-        );
-        if status != 0 || result.is_null() || entry.pw_name.is_null() {
-            return None;
-        }
-        CStr::from_ptr(entry.pw_name)
-            .to_str()
-            .ok()
-            .map(str::to_owned)
+    user_name(getuid().as_raw())
+}
+
+/// The name NSS has for `uid`; homed's users come from its NSS module, so
+/// they are found too.
+#[must_use]
+pub fn user_name(uid: u32) -> Option<String> {
+    let name = User::from_uid(Uid::from_raw(uid)).ok()??.name;
+    // nix leaves a missing name empty and puts U+FFFD where one is not
+    // UTF-8. Neither is this user's name, so PAM must not be asked for it.
+    let whole = !name.is_empty() && !name.contains(char::REPLACEMENT_CHARACTER);
+    whole.then_some(name)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_wiped_secret_is_zeros_to_its_end() {
+        let mut secret = "correct hörse".to_owned();
+        let length = secret.len();
+        wipe(&mut secret);
+        assert_eq!(secret.as_bytes(), vec![0; length]);
+    }
+
+    #[test]
+    fn a_uid_has_the_name_nss_gives_it() {
+        assert_eq!(user_name(0).as_deref(), Some("root"));
+        assert_eq!(user_name(3_999_999_999), None);
+        assert_eq!(current_user(), user_name(getuid().as_raw()));
     }
 }
