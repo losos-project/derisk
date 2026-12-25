@@ -99,8 +99,8 @@ impl<V: Overlay> Server<V> {
     }
 
     /// Starts answering the session, inside its GPUI app.
-    pub fn start(self) -> Start {
-        Box::new(|cx| {
+    pub fn start(self) -> impl FnOnce(&mut App) + Send {
+        |cx| {
             mcsapi_components_gpui::bind_text_input_keys(cx);
             cx.spawn(async move |cx| {
                 let mut window = None;
@@ -109,7 +109,7 @@ impl<V: Overlay> Server<V> {
                 }
             })
             .detach();
-        })
+        }
     }
 
     fn show(&self, window: &mut Option<WindowHandle<V>>, ask: Option<V::Ask>, cx: &mut AsyncApp) {
