@@ -5,7 +5,8 @@ use std::sync::mpsc;
 use image::{RgbaImage, imageops::FilterType};
 use mcsapi_compositor::{Capture, Command};
 
-use super::super::{Session, computer};
+use super::super::Session;
+use crate::computer;
 
 /// A screenshot an agent waits for.
 pub(in crate::host) struct Shot {

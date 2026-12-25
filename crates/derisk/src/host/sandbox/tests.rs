@@ -1,7 +1,13 @@
 //! What windows from sandboxes may call themselves and do.
 
-use derisk::action::Action;
+use derisk::{
+    action::Action,
+    ipc,
+    shell::{Mode, WindowMachine},
+    snap::SnapZone,
+};
 use derisk_machines::{Label, SANDBOX_ENGINE};
+use mcsapi::WindowId;
 use mcsapi_compositor::{Sandbox, Shell as _};
 
 use crate::host::{lock::Lock, *};

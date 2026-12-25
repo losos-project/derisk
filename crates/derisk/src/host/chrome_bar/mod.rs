@@ -70,7 +70,7 @@ impl Session {
         let whole = mcsapi::Geometry::new((0, 0).into(), (w, h).into());
         let area = self.reserved.shrink(whole);
         self.shell.set_output(
-            super::rect(area.loc.x, area.loc.y, area.size.w, area.size.h),
+            derisk::geom::rect(area.loc.x, area.loc.y, area.size.w, area.size.h),
             false,
         );
         // A strip along the top edge is the top bar: the shell draws none.
