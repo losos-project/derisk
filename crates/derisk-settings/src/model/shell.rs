@@ -1,0 +1,114 @@
+//! The top bar, window frames, and how windows are laid out.
+
+/// Which screen edge the top bar sits on.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum BarPosition {
+    /// Along the top edge.
+    #[default]
+    Top,
+    /// Along the bottom edge, like a taskbar.
+    Bottom,
+}
+
+/// The top bar's place and what it shows.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct TopBar {
+    /// Top or bottom edge.
+    pub position: BarPosition,
+    /// Hide the bar until the pointer touches its edge; windows then use
+    /// the whole screen.
+    pub autohide: bool,
+    /// The search button that opens the command palette.
+    pub search: bool,
+    /// The focused app's name.
+    pub app_name: bool,
+    /// The date beside the clock.
+    pub date: bool,
+    /// The battery level.
+    pub battery: bool,
+    /// A 24-hour clock instead of AM/PM.
+    pub clock_24h: bool,
+}
+
+/// How window frames look.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct WindowStyle {
+    /// Radius of the title bar's top corners, 0 to 20 logical pixels.
+    pub corner_radius: u8,
+    /// A soft shadow under each window (low power mode drops it anyway).
+    pub shadows: bool,
+}
+
+/// Default tiling layout for new workspaces.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum Layout {
+    /// Main pane plus a stack, like xmonad's Tall.
+    #[default]
+    Tall,
+    /// One full-size window at a time.
+    Monocle,
+}
+
+/// Which adaptive profile the shell uses.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum Profile {
+    /// Pick from the output size.
+    #[default]
+    Automatic,
+    /// Touch-friendly tiling.
+    Tablet,
+    /// Full desktop.
+    Desktop,
+}
+
+/// Whether the display has variable refresh rate (VRR, Adaptive-Sync), which
+/// lets the shell pick any frame rate instead of a fraction of the refresh
+/// rate.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum Vrr {
+    /// Use what the compositor detects.
+    #[default]
+    Automatic,
+    /// The display has VRR (for example a nested session on a VRR monitor).
+    On,
+    /// Treat the display as fixed-rate.
+    Off,
+}
+
+impl Vrr {
+    /// Every mode, in display order.
+    pub const ALL: [Self; 3] = [Self::Automatic, Self::On, Self::Off];
+
+    /// The mode's label in the Settings app.
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Automatic => "Automatic",
+            Self::On => "On",
+            Self::Off => "Off",
+        }
+    }
+
+    /// Whether to treat the display as VRR, given what was detected.
+    pub const fn resolve(self, detected: bool) -> bool {
+        match self {
+            Self::Automatic => detected,
+            Self::On => true,
+            Self::Off => false,
+        }
+    }
+}
+
+/// Window management preferences.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct DesktopPrefs {
+    /// Default layout.
+    pub layout: Layout,
+    /// Gap between tiled windows in logical pixels, up to 64.
+    pub gaps: u8,
+    /// Number of workspaces, from 1 to 9.
+    pub workspaces: u8,
+    /// Adaptive profile.
+    pub profile: Profile,
+    /// Variable refresh rate.
+    pub vrr: Vrr,
+}

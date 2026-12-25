@@ -1,0 +1,85 @@
+//! What every setting is until it is changed.
+
+use super::{
+    Accent, Appearance, BarPosition, ColorScheme, Defaults, DesktopPrefs, FileSearch, Input,
+    Layout, LowPower, MachinePrefs, Notifications, PanelOpacity, Power, Privacy, PrivacyDisplay,
+    Profile, Settings, ThemeId, TopBar, Vrr, Wallpaper, WindowStyle,
+};
+
+use crate::{assistant::AssistantPrefs, shortcuts::Shortcuts, skydive::SkydivePrefs};
+
+impl Default for Settings {
+    fn default() -> Self {
+        Self {
+            appearance: Appearance {
+                theme: ThemeId::AUTOMATIC,
+                scheme: ColorScheme::Dark,
+                accent: Accent::Teal,
+                text_scale: 1.0,
+                reduce_motion: false,
+                settle_motion: true,
+                blur: 6,
+                panels: PanelOpacity {
+                    top_bar: 70,
+                    overview: 80,
+                    snap_assist: 85,
+                },
+            },
+            top_bar: TopBar {
+                position: BarPosition::Top,
+                autohide: false,
+                search: true,
+                app_name: true,
+                date: true,
+                battery: true,
+                clock_24h: true,
+            },
+            windows: WindowStyle {
+                corner_radius: 10,
+                shadows: true,
+            },
+            wallpaper: Wallpaper::default(),
+            shortcuts: Shortcuts::default(),
+            privacy: Privacy {
+                location: true,
+                camera: true,
+                microphone: true,
+                remember_recent: true,
+                empty_trash_days: 30,
+                usage_ping: true,
+                redact_screenshots: true,
+            },
+            privacy_display: PrivacyDisplay::default(),
+            search: FileSearch::default(),
+            defaults: Defaults::default(),
+            desktop: DesktopPrefs {
+                layout: Layout::Tall,
+                gaps: 5,
+                workspaces: 9,
+                profile: Profile::Automatic,
+                vrr: Vrr::Automatic,
+            },
+            input: Input {
+                natural_scroll: true,
+                tap_to_click: true,
+                repeat_delay_ms: 400,
+                repeat_rate: 25,
+            },
+            notifications: Notifications {
+                do_not_disturb: false,
+                sounds: true,
+                lock_screen_previews: false,
+            },
+            power: Power {
+                dim_after_min: 5,
+                lock_after_min: 10,
+                suspend_after_min: 30,
+                low_power: LowPower::OnBattery,
+                gpu_rendering: false,
+            },
+            machines: MachinePrefs::default(),
+            assistant: AssistantPrefs::default(),
+            skydive: SkydivePrefs::default(),
+        }
+    }
+}

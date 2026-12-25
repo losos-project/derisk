@@ -1,16 +1,13 @@
-use std::path::{Path, PathBuf};
+//! Flatpak apps' permissions, and the Privacy page that lists them.
+
+use std::path::Path;
 
 use derisk_settings::{
-    Page, Settings, SettingsApp,
+    Page, SettingsApp,
     flatpak::{App, Context, Dirs, Grant, Key, Portal, parse_permission_show},
 };
 
-fn temp_dir(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("derisk-privacy-{name}-{}", std::process::id()));
-    let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).unwrap();
-    dir
-}
+use super::temp_dir;
 
 const METADATA: &str = "\
 [Application]
@@ -36,22 +33,6 @@ fn install(root: &Path, id: &str, name: &str, metadata: &str) {
         format!("[Desktop Entry]\nName={name}\n"),
     )
     .unwrap();
-}
-
-#[test]
-fn privacy_settings_round_trip() {
-    let mut settings = Settings::default();
-    settings.privacy.location = false;
-    settings.privacy.camera = false;
-    settings.privacy.remember_recent = false;
-    settings.privacy.empty_trash_days = 7;
-    let text = settings.to_text();
-    assert!(text.contains("privacy.empty_trash_days = 7\n"), "{text}");
-    let (parsed, warnings) = Settings::parse(&text);
-    assert!(warnings.is_empty(), "{warnings:?}");
-    assert_eq!(parsed, settings);
-    let (_, warnings) = Settings::parse("privacy.empty_trash_days = 400\n");
-    assert_eq!(warnings.len(), 1);
 }
 
 #[test]
@@ -193,21 +174,5 @@ fn the_privacy_page_lists_the_apps_and_opens_one() {
     app.show_flatpak_app("org.example.Maps");
     assert_eq!(app.page, Page::Privacy);
     assert_eq!(app.privacy_ui().selected(), Some("org.example.Maps"));
-    let _ = std::fs::remove_dir_all(&dir);
-}
-
-#[test]
-fn pictures_and_folders_get_thumbnails() {
-    let dir = temp_dir("thumbs");
-    let picture = image::RgbaImage::from_pixel(1600, 900, image::Rgba([10, 20, 30, 255]));
-    picture.save(dir.join("wide.png")).unwrap();
-    let thumb = derisk_settings::thumbnail_rgba(&dir.join("wide.png")).unwrap();
-    assert_eq!(thumb.source, [1600, 900]);
-    assert_eq!(thumb.size, [320, 180]);
-    // A folder shows its first picture.
-    let thumb = derisk_settings::thumbnail_rgba(&dir).unwrap();
-    assert_eq!(thumb.source, [1600, 900]);
-    std::fs::write(dir.join("broken.png"), b"not a png").unwrap();
-    assert!(derisk_settings::thumbnail_rgba(&dir.join("broken.png")).is_none());
     let _ = std::fs::remove_dir_all(&dir);
 }
