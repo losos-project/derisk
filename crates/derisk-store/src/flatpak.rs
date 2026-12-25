@@ -116,6 +116,17 @@ pub fn progress(line: &str) -> Option<f32> {
     })
 }
 
+/// A line of flatpak's progress in words: without the bar it draws, as the
+/// store draws one of its own.
+pub fn words(line: &str) -> String {
+    let bar = |word: &str| word.chars().all(|c| ('█'..='▏').contains(&c));
+    if progress(line).is_none() {
+        return line.to_owned();
+    }
+    let words: Vec<&str> = line.split_whitespace().filter(|word| !bar(word)).collect();
+    words.join(" ")
+}
+
 /// What to tell the person of a failed flatpak: its last error line, which
 /// says what went wrong (`error: No remote refs found similar to ‘x’`). An
 /// update tells each app's failure in a line before that one, and then

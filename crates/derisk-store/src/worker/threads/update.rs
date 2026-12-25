@@ -10,7 +10,7 @@ impl Orders<'_> {
             None => "Updating every app".into(),
         });
         let id = app.map(|(id, _)| id.as_str());
-        let mut args = vec!["update", "--noninteractive", "-y"];
+        let mut args = vec!["update", "-y"];
         args.extend(id);
         let out = self.flatpak(&args)?;
         if Self::changed(&out) {

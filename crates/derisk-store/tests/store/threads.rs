@@ -52,7 +52,7 @@ fn opens_flatpakref_and_flatpakrepo_files() {
     assert!(
         ran.iter().any(|r| *r
             == format!(
-                "install --user --noninteractive -y --from {there}/org.example.Paint.flatpakref"
+                "install --user -y --from {there}/org.example.Paint.flatpakref"
             )),
         "{ran:?}"
     );

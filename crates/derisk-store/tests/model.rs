@@ -125,7 +125,7 @@ fn loads_pages_and_orders_without_a_window() {
     let ran = fake.ran.lock().unwrap();
     assert!(
         ran.iter()
-            .any(|run| run == "install --system --noninteractive -y flathub org.example.Chess"),
+            .any(|run| run == "install --system -y flathub org.example.Chess"),
         "{ran:?}"
     );
 }

@@ -61,7 +61,7 @@ impl Orders<'_> {
             } => {
                 self.doing(&format!("Removing {name}"));
                 let flag = format!("--{installation}");
-                self.flatpak(&["uninstall", &flag, "--noninteractive", "-y", &id])
+                self.flatpak(&["uninstall", &flag, "-y", &id])
                     .map(|_| format!("Removed {name}"))
             }
             Order::Update(app) => self.update(app.as_ref()),
@@ -100,11 +100,14 @@ impl Orders<'_> {
         self.tell(Event::Doing(what.to_owned()));
     }
 
-    /// Runs flatpak, passing its lines on as events.
+    /// Runs flatpak, passing its lines on as events. Orders say `-y` and not
+    /// `--noninteractive`, which prints no percentages and does not let
+    /// polkit ask for an administrator's password. Nothing waits for an
+    /// answer: flatpak takes a stdin that is no terminal for a no.
     pub(super) fn flatpak(&self, args: &[&str]) -> Result<String, String> {
         self.flatpak.run(args, &mut |line| {
             let _ = self.events.try_send(Event::Line {
-                line: line.to_owned(),
+                line: flatpak::words(line),
                 progress: flatpak::progress(line),
             });
         })

@@ -41,7 +41,7 @@ fn a_person_who_may_not_install_for_everyone_gets_it_alone() {
         assert_eq!(done, Ok("Installed Chess for you".into()), "{refusal}");
         assert!(
             fake.has_run(
-                "install --user --noninteractive -y \
+                "install --user -y \
                  https://dl.flathub.org/repo/appstream/org.example.Chess.flatpakref"
             ),
             "{:?}",
@@ -80,4 +80,26 @@ fn a_refresh_that_fails_tells_no_network_from_a_remote_set_up_wrong() {
     assert!(refresh(HIDDEN, Err(offline)).starts_with("Flathub could not be reached."));
     // Flathub answers, and lacks a catalogue all the same.
     assert_eq!(refresh(HIDDEN, Ok("org.example.Paint")), HIDDEN);
+}
+
+#[test]
+fn no_order_is_quiet_about_how_far_along_it_is() {
+    const CHESS: &str = "org.example.Chess";
+    let (fake, mut store) = Arc::new(Fake::default()).loaded();
+    // --noninteractive leaves the percentages out.
+    for order in [
+        StoreModel::install,
+        |store: &mut StoreModel, id: &str| store.update(Some(id)),
+        StoreModel::remove,
+    ] {
+        order(&mut store, CHESS);
+        Fake::settle(&mut store);
+    }
+    for ran in [
+        "install --system -y flathub org.example.Chess",
+        "update -y org.example.Chess",
+        "uninstall --system -y org.example.Chess",
+    ] {
+        assert!(fake.has_run(ran), "{ran}: {:?}", fake.ran);
+    }
 }

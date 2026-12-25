@@ -12,12 +12,12 @@ impl Orders<'_> {
     /// flatpakref, which needs no remote set up.
     pub(super) fn install(&self, id: &str, name: &str) -> Result<String, String> {
         self.doing(&format!("Installing {name}"));
-        let args = ["install", "--system", "--noninteractive", "-y", REMOTE, id];
+        let args = ["install", "--system", "-y", REMOTE, id];
         match self.flatpak(&args) {
             Ok(_) => Ok(format!("Installed {name}")),
             Err(error) if Self::refused(&error) => {
                 let flatpakref = format!("https://dl.flathub.org/repo/appstream/{id}.flatpakref");
-                self.flatpak(&["install", "--user", "--noninteractive", "-y", &flatpakref])
+                self.flatpak(&["install", "--user", "-y", &flatpakref])
                     .map(|_| format!("Installed {name} for you"))
             }
             Err(error) => Err(error),
@@ -53,7 +53,7 @@ impl Orders<'_> {
             self.flatpak(&[add.as_slice(), &["--from", name, &there]].concat())
                 .map(|_| format!("Added {}", file.title))
         } else {
-            let install = ["install", "--user", "--noninteractive", "-y"];
+            let install = ["install", "--user", "-y"];
             self.flatpak(&[install.as_slice(), &["--from", &there]].concat())
                 .map(|_| format!("Installed {}", file.title))
         }

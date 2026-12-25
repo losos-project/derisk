@@ -15,6 +15,14 @@ fn reads_flatpaks_answers() {
         Some(0.45)
     );
     assert_eq!(flatpak::progress("Installing 1/2…"), None);
+    // The lines flatpak 1.18.4 prints to a pipe, its bar left out.
+    let line = "Installing 1/7… ██▌                  13%  4.1\u{a0}MB/s  00:18";
+    assert_eq!(flatpak::progress(line), Some(0.13));
+    assert_eq!(flatpak::words(line), "Installing 1/7… 13% 4.1 MB/s 00:18");
+    assert_eq!(
+        flatpak::words("Looking for matches…"),
+        "Looking for matches…"
+    );
     assert_eq!(
         flatpak::failure(
             "Looking for matches…\nerror: No remote refs found for ‘x’\n",
