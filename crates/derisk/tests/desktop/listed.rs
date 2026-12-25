@@ -1,0 +1,94 @@
+//! Which desktop files count as apps, those of the core apps included.
+
+use std::fs;
+
+use derisk::desktop::{self, DesktopEntry};
+
+#[test]
+fn skips_what_derisk_should_not_show() {
+    let app = |extra: &str| {
+        DesktopEntry::parse(
+            "x.desktop",
+            &format!("[Desktop Entry]\nType=Application\nName=X\nExec=x\n{extra}"),
+        )
+    };
+    assert!(app("").is_some());
+    assert!(app("Hidden=true").is_none());
+    assert!(app("OnlyShowIn=GNOME;KDE;").is_none());
+    assert!(app("OnlyShowIn=GNOME;derisk;").is_some());
+    assert!(app("NotShowIn=derisk;").is_none());
+    assert!(app("NoDisplay=true").unwrap().no_display);
+    assert!(
+        DesktopEntry::parse("l.desktop", "[Desktop Entry]\nType=Link\nName=L\nURL=x").is_none()
+    );
+    assert!(
+        DesktopEntry::parse("n.desktop", "[Desktop Entry]\nType=Application\nName=N").is_none()
+    );
+}
+
+#[test]
+fn scan_follows_xdg_precedence_and_desktop_file_ids() {
+    let root = std::env::temp_dir().join(format!("derisk-desktop-{}", std::process::id()));
+    let _ = fs::remove_dir_all(&root);
+    let (home, system) = (root.join("home"), root.join("system"));
+    fs::create_dir_all(home.join("kde")).unwrap();
+    fs::create_dir_all(&system).unwrap();
+    let write = |dir: &std::path::Path, name: &str, body: &str| {
+        fs::write(
+            dir.join(name),
+            format!("[Desktop Entry]\nType=Application\nExec=x\n{body}"),
+        )
+        .unwrap()
+    };
+    write(&home, "editor.desktop", "Name=My Editor");
+    write(&system, "editor.desktop", "Name=System Editor");
+    write(&home, "gone.desktop", "Name=Gone\nHidden=true");
+    write(&system, "gone.desktop", "Name=Gone Too");
+    write(&home.join("kde"), "konsole.desktop", "Name=Konsole");
+
+    let apps = desktop::scan(&[home, system]);
+    let names: Vec<(&str, &str)> = apps
+        .iter()
+        .map(|a| (a.id.as_str(), a.name.as_str()))
+        .collect();
+    assert_eq!(
+        names,
+        [
+            ("kde-konsole.desktop", "Konsole"),
+            ("editor.desktop", "My Editor")
+        ],
+        "user files win, Hidden shadows the system copy, subdirectories join with -"
+    );
+    fs::remove_dir_all(&root).unwrap();
+}
+
+#[cfg(feature = "host")]
+#[test]
+fn core_apps_ship_desktop_files_whose_actions_they_implement() {
+    use std::path::Path;
+
+    for app in derisk_apps::APPS {
+        let entry = DesktopEntry::parse(&app.desktop_id(), app.desktop_file)
+            .unwrap_or_else(|| panic!("{} has a valid .desktop file", app.id));
+        assert_eq!(entry.name, app.name);
+        assert_eq!(entry.argv(), ["derisk", "launch", app.id]);
+        assert!(!entry.actions.is_empty(), "{} has actions", app.id);
+        for action in &entry.actions {
+            assert_eq!(
+                entry.action_argv(&action.id).unwrap(),
+                ["derisk", "launch", app.id, "--action", &action.id]
+            );
+            let program = derisk_gpui::Program::from_id(app.id).unwrap();
+            assert!(
+                program
+                    .action_args(&action.id, Path::new("/home/a"))
+                    .is_some(),
+                "{} {}",
+                app.id,
+                action.id
+            );
+        }
+    }
+    let settings = derisk_apps::find("org.derisk.settings.desktop").unwrap();
+    assert_eq!(settings.id, derisk_apps::SETTINGS);
+}
