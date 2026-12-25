@@ -1,6 +1,6 @@
 //! Painting the keyboard and following the finger on it.
 
-use derisk_gpui::osk::OskView;
+use derisk_gpui_shell::osk::OskView;
 use derisk_motion::{ease, f};
 use derisk_shell_ui::{motion, ui::to_rect};
 use mcsapi_compositor::canvas::{Canvas, Color32, Id, Order, Pos2, Rect, Stroke, Vec2};

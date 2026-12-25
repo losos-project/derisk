@@ -1,0 +1,125 @@
+//! The Default apps page: the browser and the search engine, each a list
+//! with none chosen for the person until they choose.
+
+use derisk_settings::choice::SearchEngine;
+use gpui::{
+    AnyElement, Context, IntoElement, ParentElement, StatefulInteractiveElement, Styled, div, px,
+};
+
+use crate::SettingsWindow;
+use derisk_gpui_kit::frame::Frame;
+
+impl SettingsWindow {
+    pub(super) fn default_apps(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let policy = self.app.policy();
+        let mut parts = Vec::new();
+        if policy.browser {
+            parts.push(self.browsers(cx));
+        }
+        if policy.search {
+            parts.push(self.engines(cx));
+        }
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(24.0))
+            .children(parts)
+            .into_any_element()
+    }
+
+    fn browsers(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        if let Some(id) = self.app.choice_ui().poll() {
+            self.app.settings.defaults.browser = id;
+        }
+        let ui = self.app.choice_ui();
+        let installing = ui.installing();
+        let status = ui.status().map(str::to_owned);
+        let rows: Vec<(String, String, Option<&'static str>, bool)> = ui
+            .browsers()
+            .iter()
+            .map(|b| (b.id.clone(), b.name.clone(), b.flathub, b.installed()))
+            .collect();
+        let mut parts = vec![
+            Self::heading("Browser").into_any_element(),
+            div()
+                .child("Choose the browser that opens links. You can change it later in Settings.")
+                .into_any_element(),
+        ];
+        for (id, name, flathub, installed) in rows {
+            let selected = self.app.settings.defaults.browser == id;
+            let detail = match flathub {
+                None => "Installed",
+                Some(f) if Some(f) == installing => "Installing…",
+                Some(_) => "From Flathub",
+            };
+            let enabled = installed || installing.is_none();
+            let row = Self::option(cx, format!("browser-{id}"), selected, &name, detail);
+            parts.push(if enabled {
+                row.on_click(cx.listener(move |this, _, _, cx| {
+                    match flathub {
+                        None => this.app.settings.defaults.browser.clone_from(&id),
+                        Some(f) => this.app.choice_ui().install(f, false),
+                    }
+                    cx.notify();
+                }))
+                .into_any_element()
+            } else {
+                row.opacity(0.5).into_any_element()
+            });
+        }
+        if let Some(status) = status {
+            parts.push(Frame::subheading(cx, status).into_any_element());
+        }
+        Self::section(parts).into_any_element()
+    }
+
+    fn engines(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let engines: Vec<SearchEngine> = self.app.choice_ui().engines().to_vec();
+        let mut parts = vec![
+            Self::heading("Search engine").into_any_element(),
+            div()
+                .child(
+                    "Choose the search engine the command palette sends web searches to. You \
+                     can change it later in Settings.",
+                )
+                .into_any_element(),
+        ];
+        for engine in engines {
+            let selected = self.app.settings.defaults.search == Some(engine);
+            parts.push(
+                Self::option(
+                    cx,
+                    format!("engine-{}", engine.as_str()),
+                    selected,
+                    engine.name(),
+                    engine.summary(),
+                )
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.app.settings.defaults.search = Some(engine);
+                    cx.notify();
+                }))
+                .into_any_element(),
+            );
+        }
+        Self::section(parts).into_any_element()
+    }
+
+    /// One option: its name and a line under it, alike for every option so
+    /// none stands out.
+    fn option(
+        cx: &gpui::App,
+        id: String,
+        selected: bool,
+        name: &str,
+        detail: &str,
+    ) -> gpui::Stateful<gpui::Div> {
+        Frame::list_row(cx, id, selected)
+            .h_auto()
+            .px(px(10.0))
+            .py(px(8.0))
+            .flex_col()
+            .items_start()
+            .child(name.to_owned())
+            .child(Frame::note(cx, detail.to_owned()))
+    }
+}

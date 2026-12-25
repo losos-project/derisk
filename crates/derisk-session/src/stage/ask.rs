@@ -1,7 +1,7 @@
 //! Which pictures the tiles need now.
 
 use derisk_geom::geom::inset;
-use derisk_gpui::{
+use derisk_gpui_shell::{
     icon::Icon,
     sketch::{Ground, Ink, Mark, Part, Sketch},
 };

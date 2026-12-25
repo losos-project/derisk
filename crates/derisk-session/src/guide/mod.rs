@@ -6,7 +6,7 @@ mod ask;
 mod paint;
 
 use derisk_actions::action::Action;
-use derisk_gpui::guide::{Drawn, Guide, GuideView, Hint, HintView, Press};
+use derisk_gpui_shell::guide::{Drawn, Guide, GuideView, Hint, HintView, Press};
 use derisk_shell_ui::tutorial;
 use mcsapi_compositor::{KeyInput, KeyRoute, Keysym};
 

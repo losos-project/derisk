@@ -12,7 +12,7 @@ mod strip;
 mod tip;
 mod window;
 
-use derisk_gpui::sketch::{Sketch, SketchView};
+use derisk_gpui_shell::sketch::{Sketch, SketchView};
 use derisk_motion::{f, stagger};
 use derisk_shell::overview::{Act, Grip, Target, Tile};
 use mcsapi::WindowId;

@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use derisk_gpui::sheet::Style;
+use derisk_gpui_shell::sheet::Style;
 use derisk_motion::{ease, f};
 use derisk_shell_ui::motion;
 use mcsapi_compositor::canvas::{

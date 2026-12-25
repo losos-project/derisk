@@ -1,6 +1,6 @@
 //! What the keyboard shows.
 
-use derisk_gpui::{
+use derisk_gpui_shell::{
     osk::{Board, Cap, Face, Fill, Place, Word},
     overlay::Pace,
 };

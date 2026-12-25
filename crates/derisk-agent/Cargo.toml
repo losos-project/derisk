@@ -18,7 +18,7 @@ ashpd = { version = "0.14.3", default-features = false, features = ["tokio", "fi
 chrono = { version = "0.4.42", default-features = false, features = ["clock", "serde", "std"] }
 derisk-agent-preview.workspace = true
 derisk-skydive.workspace = true
-derisk-gpui = { workspace = true, features = ["gpui"] }
+derisk-gpui-kit.workspace = true
 dirs = "7.0.0"
 gpui.workspace = true
 mcsapi-components-gpui.workspace = true

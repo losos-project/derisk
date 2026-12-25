@@ -1,7 +1,7 @@
 //! The pull requests tab: the open pull or merge requests of each of the
 //! project's folders, from their origin remotes.
 
-use derisk_gpui::frame::Frame;
+use derisk_gpui_kit::frame::Frame;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
 use mcsapi_components_gpui::{
     Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Card, Empty, ScrollArea, Spinner,

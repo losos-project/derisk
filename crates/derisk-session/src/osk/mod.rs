@@ -6,7 +6,7 @@ mod paint;
 
 use derisk_actions::action::Action;
 use derisk_desktop::desktop::DesktopEntry;
-use derisk_gpui::osk::{Board, OskView};
+use derisk_gpui_shell::osk::{Board, OskView};
 use derisk_keyboard::{Keyboard, Output, Predictor, Touch};
 use mcsapi_compositor::{Command, Input, Keysym, Modifiers};
 

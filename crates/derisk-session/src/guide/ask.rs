@@ -1,6 +1,6 @@
 //! What the cards say.
 
-use derisk_gpui::guide::{Drawn, Group, Guide, Help, Hint, Keys, Page, Tour};
+use derisk_gpui_shell::guide::{Drawn, Group, Guide, Help, Hint, Keys, Page, Tour};
 use derisk_settings::{Chord, Group as Shortcuts};
 use derisk_shell_ui::{tutorial, ui::to_rect};
 

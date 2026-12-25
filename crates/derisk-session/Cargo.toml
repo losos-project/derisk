@@ -17,9 +17,9 @@ derisk-bar.workspace = true
 derisk-desktop.workspace = true
 derisk-dm.workspace = true
 derisk-geom.workspace = true
-# The windows its GPUI app draws over the desktop, and the list of apps the
-# derisk-gpui binary has.
-derisk-gpui = { workspace = true, features = ["gpui"] }
+# Only its list of ported apps; the apps' windows are the derisk-gpui binary.
+derisk-gpui.workspace = true
+derisk-gpui-shell.workspace = true
 derisk-icons.workspace = true
 derisk-ipc.workspace = true
 derisk-keyboard.workspace = true

@@ -6,7 +6,7 @@ use std::{
 };
 
 use derisk_bar::{Bar, Press, TrayIcon};
-use derisk_gpui::bar::Wire;
+use derisk_gpui_shell::bar::Wire;
 use mcsapi_compositor::Remote;
 
 use crate::Session;

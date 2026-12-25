@@ -1,6 +1,6 @@
 //! All the windows the session's GPUI app draws over the desktop.
 
-use derisk_gpui::overlay::Start;
+use derisk_gpui_shell::overlay::Start;
 use mcsapi_compositor::{GpuiPictures, Remote};
 
 use crate::Session;

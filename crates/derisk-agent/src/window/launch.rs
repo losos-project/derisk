@@ -13,7 +13,7 @@ use crate::store::Store;
 /// Returns an error when the Agent's store cannot be opened.
 pub fn run(ask: Option<String>) -> Result<()> {
     let store = Store::open_default()?;
-    derisk_gpui::run_view(
+    derisk_gpui_kit::run_view(
         crate::APP_ID,
         "Agent",
         (1440.0, 900.0),

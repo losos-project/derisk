@@ -18,6 +18,7 @@ crate-type = ["cdylib", "rlib"]
 [target.'cfg(target_family = "wasm")'.dependencies]
 derisk-files.workspace = true
 derisk-gpui = { workspace = true, features = ["gpui"] }
+derisk-gpui-kit.workspace = true
 derisk-settings.workspace = true
 derisk-sys.workspace = true
 gpui.workspace = true

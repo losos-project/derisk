@@ -73,6 +73,12 @@ derisk-icons = { path = "crates/derisk-icons", version = "0.1.0" }
 derisk-sys = { path = "crates/derisk-sys", version = "0.1.0" }
 derisk-agent-preview = { path = "crates/derisk-agent-preview", version = "0.1.0" }
 derisk-gpui = { path = "crates/derisk-gpui", version = "0.1.0" }
+derisk-gpui-kit = { path = "crates/derisk-gpui-kit", version = "0.1.0" }
+derisk-gpui-wizard = { path = "crates/derisk-gpui-wizard", version = "0.1.0" }
+derisk-gpui-flows = { path = "crates/derisk-gpui-flows", version = "0.1.0" }
+derisk-gpui-shell = { path = "crates/derisk-gpui-shell", version = "0.1.0" }
+derisk-gpui-apps = { path = "crates/derisk-gpui-apps", version = "0.1.0" }
+derisk-gpui-settings = { path = "crates/derisk-gpui-settings", version = "0.1.0" }
 derisk-libvirt = { path = "crates/derisk-libvirt", version = "0.1.0" }
 derisk-machines = { path = "crates/derisk-machines", version = "0.1.0" }
 derisk-terminal = { path = "crates/derisk-terminal", version = "0.1.0" }

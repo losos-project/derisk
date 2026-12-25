@@ -11,7 +11,7 @@ mod keys;
 mod motion;
 mod paint;
 
-use derisk_gpui::{
+use derisk_gpui_shell::{
     overlay::Hand,
     palette::{Palette, PaletteView},
 };

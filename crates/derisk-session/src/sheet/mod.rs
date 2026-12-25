@@ -11,7 +11,7 @@ mod keys;
 mod paint;
 mod question;
 
-use derisk_gpui::sheet::{Sheet, SheetView};
+use derisk_gpui_shell::sheet::{Sheet, SheetView};
 use mcsapi::WindowId;
 use mcsapi_compositor::GpuiPicture;
 

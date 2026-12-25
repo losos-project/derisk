@@ -2,7 +2,7 @@
 
 use std::time::Instant;
 
-use derisk_gpui::{
+use derisk_gpui_shell::{
     cards::{Card, CardsView},
     overlay::Slot,
 };

@@ -4,7 +4,7 @@ use derisk_actions::{
     action::Action,
     conversation::{self, Source, StepStatus},
 };
-use derisk_gpui::{
+use derisk_gpui_shell::{
     icon::Icon,
     palette::{Body, Chat, Mark, Palette, Row, Step, Turn},
 };

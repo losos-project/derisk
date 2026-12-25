@@ -1,6 +1,6 @@
 //! The window itself: three columns, or one on a phone, and the keys.
 
-use derisk_gpui::frame::Frame;
+use derisk_gpui_kit::frame::Frame;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Render, Styled as _, Window, div, px};
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, ScrollArea, Toaster};
 

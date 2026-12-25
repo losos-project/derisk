@@ -1,6 +1,6 @@
 //! Painting the column of cards over the overview.
 
-use derisk_gpui::{overlay::Slot, widgets::WidgetsView};
+use derisk_gpui_shell::{overlay::Slot, widgets::WidgetsView};
 use derisk_motion::{ease, f};
 use derisk_shell::overview::OverviewLayout;
 use derisk_shell_ui::{motion, ui::to_rect};

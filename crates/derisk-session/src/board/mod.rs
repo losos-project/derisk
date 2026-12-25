@@ -5,7 +5,7 @@ mod ask;
 mod paint;
 
 use derisk_actions::action::Action;
-use derisk_gpui::widgets::{Board as Shown, Did, Reply, WidgetsView};
+use derisk_gpui_shell::widgets::{Board as Shown, Did, Reply, WidgetsView};
 use derisk_keyboard::Output;
 use derisk_shell::widgets::Board;
 use mcsapi_compositor::KeyInput;

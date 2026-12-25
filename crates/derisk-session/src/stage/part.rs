@@ -1,6 +1,6 @@
 //! The pictures GPUI draws for the tiles, by what they are of.
 
-use derisk_gpui::{
+use derisk_gpui_shell::{
     icon::Icon,
     sketch::{Ground, Ink, Mark, Part},
 };

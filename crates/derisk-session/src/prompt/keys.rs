@@ -1,6 +1,6 @@
 //! Input on its way to the palette's window.
 
-use derisk_gpui::overlay::Hand;
+use derisk_gpui_shell::overlay::Hand;
 use derisk_keyboard::Output;
 use mcsapi_compositor::{KeyInput, KeyRoute, smithay_gpui::Input};
 

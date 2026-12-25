@@ -1,7 +1,7 @@
 //! Painting the cards over the desktop and giving them the pointer.
 
 use derisk_actions::action::Action;
-use derisk_gpui::guide::{GuideView, HintView};
+use derisk_gpui_shell::guide::{GuideView, HintView};
 use derisk_motion::{ease, f};
 use derisk_shell_ui::{
     motion, tutorial,

@@ -2094,7 +2094,7 @@ dependencies = [
  "ashpd 0.14.3",
  "chrono",
  "derisk-agent-preview",
- "derisk-gpui",
+ "derisk-gpui-kit",
  "derisk-skydive",
  "dirs 7.0.0",
  "gpui",
@@ -2203,39 +2203,133 @@ dependencies = [
 name = "derisk-gpui"
 version = "0.1.0"
 dependencies = [
- "async-channel",
- "derisk-bar",
+ "derisk-files",
+ "derisk-gpui-apps",
+ "derisk-gpui-flows",
+ "derisk-gpui-kit",
+ "derisk-gpui-settings",
+ "derisk-gpui-shell",
+ "derisk-guests",
+ "derisk-login",
+ "derisk-settings",
+ "derisk-viewer",
+ "gpui",
+ "gpui_platform",
+ "image",
+ "mcsapi-components-gpui",
+ "mcsapi-ui",
+ "miette",
+ "thiserror 2.0.21",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "derisk-gpui-apps"
+version = "0.1.0"
+dependencies = [
  "derisk-calculator",
  "derisk-editor",
  "derisk-files",
+ "derisk-gpui-kit",
+ "derisk-gpui-wizard",
  "derisk-guests",
  "derisk-icons",
+ "derisk-machines",
+ "derisk-monitor",
+ "derisk-store",
+ "derisk-sys",
+ "derisk-viewer",
+ "gpui",
+ "image",
+ "mcsapi-components-gpui",
+]
+
+[[package]]
+name = "derisk-gpui-flows"
+version = "0.1.0"
+dependencies = [
+ "derisk-gpui-kit",
+ "derisk-gpui-wizard",
  "derisk-install",
  "derisk-installer",
  "derisk-login",
- "derisk-machines",
- "derisk-monitor",
- "derisk-motion",
- "derisk-report",
  "derisk-scene",
  "derisk-settings",
  "derisk-setup",
- "derisk-store",
+ "derisk-time",
+ "gpui",
+ "gpui_platform",
+ "mcsapi-components-gpui",
+ "mcsapi-theme",
+ "tracing",
+]
+
+[[package]]
+name = "derisk-gpui-kit"
+version = "0.1.0"
+dependencies = [
+ "derisk-icons",
+ "derisk-motion",
+ "derisk-settings",
  "derisk-sys",
  "derisk-time",
- "derisk-viewer",
+ "gpui",
+ "gpui_platform",
+ "mcsapi-components-gpui",
+ "mcsapi-theme",
+ "tracing",
+]
+
+[[package]]
+name = "derisk-gpui-settings"
+version = "0.1.0"
+dependencies = [
+ "derisk-gpui-kit",
+ "derisk-install",
+ "derisk-settings",
+ "derisk-sys",
+ "gpui",
+ "image",
+ "mcsapi-components-gpui",
+ "tracing",
+]
+
+[[package]]
+name = "derisk-gpui-shell"
+version = "0.1.0"
+dependencies = [
+ "async-channel",
+ "derisk-bar",
+ "derisk-gpui-kit",
+ "derisk-gpui-wizard",
+ "derisk-icons",
+ "derisk-motion",
+ "derisk-report",
  "gpui",
  "gpui_platform",
  "image",
  "mcsapi-components-gpui",
  "mcsapi-theme",
  "mcsapi-ui",
- "miette",
- "qrcode",
  "serde_json",
- "thiserror 2.0.21",
  "tracing",
- "tracing-subscriber",
+]
+
+[[package]]
+name = "derisk-gpui-wizard"
+version = "0.1.0"
+dependencies = [
+ "derisk-gpui-kit",
+ "derisk-install",
+ "derisk-report",
+ "derisk-scene",
+ "derisk-time",
+ "gpui",
+ "image",
+ "mcsapi-components-gpui",
+ "qrcode",
+ "tracing",
 ]
 
 [[package]]
@@ -2482,6 +2576,7 @@ dependencies = [
  "derisk-dm",
  "derisk-geom",
  "derisk-gpui",
+ "derisk-gpui-shell",
  "derisk-icons",
  "derisk-ipc",
  "derisk-keyboard",
@@ -2659,6 +2754,7 @@ version = "0.1.0"
 dependencies = [
  "derisk-files",
  "derisk-gpui",
+ "derisk-gpui-kit",
  "derisk-settings",
  "derisk-sys",
  "gpui",

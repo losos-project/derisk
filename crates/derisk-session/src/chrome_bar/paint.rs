@@ -1,6 +1,6 @@
 //! Painting the GPUI bar's windows and giving them the pointer.
 
-use derisk_gpui::overlay::Title;
+use derisk_gpui_shell::overlay::Title;
 use mcsapi_compositor::{
     GpuiPictures,
     canvas::{Canvas, Color32, Order, Pos2, Rect, Vec2},

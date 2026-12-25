@@ -14,7 +14,7 @@ mod paint;
 use std::sync::Arc;
 
 use derisk_bar::Press;
-use derisk_gpui::{
+use derisk_gpui_shell::{
     bar::{self, Assets},
     overlay::Start,
 };

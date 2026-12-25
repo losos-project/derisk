@@ -1,6 +1,6 @@
 //! The pictures GPUI drew, to paint each where it belongs.
 
-use derisk_gpui::{overlay::Slot, sketch::SketchView};
+use derisk_gpui_shell::{overlay::Slot, sketch::SketchView};
 use mcsapi_compositor::{
     GpuiPicture,
     canvas::{Color32, Painter, Pos2, Rect, RectShape, Vec2},

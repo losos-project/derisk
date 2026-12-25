@@ -1,7 +1,7 @@
 //! What the palette's answers do.
 
 use derisk_actions::conversation::Source;
-use derisk_gpui::palette::{Did, Press, Reply};
+use derisk_gpui_shell::palette::{Did, Press, Reply};
 use derisk_shell::prompt;
 use tracing::info;
 

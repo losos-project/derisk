@@ -5,7 +5,7 @@ mod paint;
 
 use std::{path::PathBuf, time::Instant};
 
-use derisk_gpui::cards::{Action, Card, Cards, CardsView, Reply};
+use derisk_gpui_shell::cards::{Action, Card, Cards, CardsView, Reply};
 use derisk_shell::notification_stack::{DEFAULT_ACTION, Notification};
 use derisk_shell_ui::ui::{NotificationInput, to_rect};
 

@@ -1,6 +1,6 @@
 //! What the agent says it is doing, beside its cursor.
 
-use derisk_gpui::caption::CaptionView;
+use derisk_gpui_shell::caption::CaptionView;
 use mcsapi_compositor::canvas::{Color32, Painter, Pos2, Rect, RectShape, Vec2};
 
 use super::{

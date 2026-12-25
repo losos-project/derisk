@@ -1,6 +1,6 @@
 //! The page of an artifact the agent made: an app to run, or a file.
 
-use derisk_gpui::frame::Frame;
+use derisk_gpui_kit::frame::Frame;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Card, ScrollArea};
 

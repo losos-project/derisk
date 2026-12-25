@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use derisk_gpui::sketch::{Ground, Ink, Mark, Part};
+use derisk_gpui_shell::sketch::{Ground, Ink, Mark, Part};
 use derisk_shell::overview::{Target, Tile};
 use derisk_shell_ui::ui::to_rect;
 use mcsapi_compositor::canvas::{Canvas, Color32, Order, Rect, Stroke, StrokeKind, Vec2};

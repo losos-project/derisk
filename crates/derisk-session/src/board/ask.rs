@@ -1,6 +1,6 @@
 //! The plugins' cards, as their window takes them.
 
-use derisk_gpui::{
+use derisk_gpui_shell::{
     overlay::Pace,
     widgets::{Board, Card, Inline, Part, Text, Tone},
 };

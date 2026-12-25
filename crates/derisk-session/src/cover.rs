@@ -1,7 +1,7 @@
 //! The privacy display's cover: painted here at once, with GPUI's words on
 //! it as soon as they are drawn.
 
-use derisk_gpui::cover::{Cover, CoverView, ShowAnyway};
+use derisk_gpui_shell::cover::{Cover, CoverView, ShowAnyway};
 use derisk_motion::{ease, f};
 use derisk_shell::privacy_display::Area;
 use derisk_shell_ui::{motion, ui::to_rect};

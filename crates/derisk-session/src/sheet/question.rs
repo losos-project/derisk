@@ -1,7 +1,7 @@
 //! What the session's dialogs ask.
 
 use derisk_actions::{report::Reported, systemd::SessionOp};
-use derisk_gpui::sheet::{ActionRole, DialogAction, Field, Paper, Row, Sheet, Style};
+use derisk_gpui_shell::sheet::{ActionRole, DialogAction, Field, Paper, Row, Sheet, Style};
 
 use super::{Act, Asker, Question};
 use crate::Session;

@@ -5,7 +5,7 @@ mod keys;
 
 use std::sync::{Arc, OnceLock};
 
-use derisk_gpui::overlay::{Caller, Hand, Overlay, Pace, Server, Start, Title};
+use derisk_gpui_shell::overlay::{Caller, Hand, Overlay, Pace, Server, Start, Title};
 use mcsapi_compositor::{
     GpuiPicture, GpuiPictures, Remote,
     smithay_gpui::{Handle, Input, Request},

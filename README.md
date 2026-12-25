@@ -745,6 +745,10 @@ nothing but the workspace at the root:
 | `derisk-portal` | `xdg-desktop-portal-derisk`. |
 | `derisk-machines` | The libvirt machines apps run in (labels, states, starting and stopping them, running programs in them) and the Machines app. |
 | `derisk-apps`, `derisk-gpui`, `derisk-icons` and one crate per app | The core apps, below. |
+| `derisk-gpui-kit` | What every GPUI window is made of: the theme, the frame, icons and labels for screen readers. |
+| `derisk-gpui-apps`, `derisk-gpui-settings` | The core apps' windows; Settings, the largest, on its own. |
+| `derisk-gpui-shell` | What the session draws over the desktop with GPUI: the top bar, the palette, the overview's cards, the dialogs. |
+| `derisk-gpui-flows`, `derisk-gpui-wizard` | The login and lock screens, the installer and first-boot setup, and the pages they share. |
 | `derisk-terminal` | Terminal, the `derisk-terminal` binary, below. |
 | `derisk-agent`, `derisk-agent-preview` | Agent, the `derisk-agent` binary, and the previews of the apps it builds, below. |
 | `derisk-index` | The file index the palette searches files' text in: the `derisk-index` user service and the session's client. |
@@ -771,7 +775,7 @@ portal and GPUI.
 
 The core apps live under `crates/` too. Each app has its logic in a UI-free crate with its own
 tests, and an ID under `org.derisk.*`. `derisk-gpui` draws them all in one
-frame (`derisk_gpui::frame`): pages in a sidebar (tabs in a narrow window), a
+frame (`derisk_gpui_kit::frame`): pages in a sidebar (tabs in a narrow window), a
 header, cards, and an action bar, all coloured from the theme's tokens, so a
 theme restyles them together.
 

@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use derisk_gpui::icon::Icon;
+use derisk_gpui_shell::icon::Icon;
 use derisk_shell::shell::Shell;
 
 /// Icon files by the icon theme's generation and the icon's name.

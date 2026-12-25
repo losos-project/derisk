@@ -1,7 +1,7 @@
 //! What the person's answers do.
 
 use derisk_actions::{action::Action, report::Problem};
-use derisk_gpui::sheet::Reply;
+use derisk_gpui_shell::sheet::Reply;
 use serde_json::json;
 
 use super::{Act, Asker};
