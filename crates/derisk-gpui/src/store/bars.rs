@@ -82,13 +82,7 @@ impl Store {
                 match &model.status {
                     Some(Ok(message)) => div().child(message.clone()),
                     Some(Err(error)) => div().text_color(t.destructive).child(error.clone()),
-                    None => Frame::note(
-                        cx,
-                        match model.machine() {
-                            Some(machine) => format!("Apps install into the {machine} machine"),
-                            None => "Apps from Flathub".to_owned(),
-                        },
-                    ),
+                    None => Frame::note(cx, "Apps from Flathub"),
                 }
                 // One line, which the bar scrolls: a reason is read nowhere else.
                 .flex_none()

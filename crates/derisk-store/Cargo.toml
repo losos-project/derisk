@@ -20,7 +20,6 @@ tracing.workspace = true
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 crossbeam-channel.workspace = true
-derisk-machines.workspace = true
 # Ratings and reviews come from GNOME's ODRS over HTTPS. ureq is blocking,
 # which suits the thread that asks, and brings rustls with its own roots.
 ureq = "3.4.2"

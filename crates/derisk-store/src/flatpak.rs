@@ -1,10 +1,7 @@
-//! Where flatpak runs for the store, and what it answers.
+//! What the store asks of flatpak, and what it answers.
 //!
-//! On LosOS Desktop the Flatpak apps live in a machine of their own, made
-//! from its `losos-flatpak` template, so the store runs flatpak there
-//! through the machine's guest agent and reads Flathub's catalogue from the
-//! machine's disk. A computer without that machine keeps Flatpak on itself.
-//! Both are a [`Flatpak`].
+//! [`Local`] is this computer's. LosOS Desktop's `flatpak` opens each app in
+//! a machine of its own, which changes nothing here.
 
 mod ref_file;
 
@@ -33,21 +30,11 @@ pub struct Installed {
     pub installation: String,
 }
 
-/// Where flatpak runs.
+/// flatpak, or a test's stand-in for it.
 pub trait Flatpak: Send + Sync {
-    /// The machine it runs in, or `None` for this computer.
-    fn machine(&self) -> Option<&str>;
-
-    /// Starts that machine if it is not up yet, which takes a while, and
-    /// calls `starting` first when it does. What needs it next says why it
-    /// could not start.
-    fn wake(&self, starting: &mut dyn FnMut()) {
-        let _ = starting;
-    }
-
     /// Runs `flatpak` with `args`, handing each line it prints, progress
-    /// included, to `line` as it comes when this place can. Returns what it
-    /// printed, or why it failed in its own words.
+    /// included, to `line` as it comes. Returns what it printed, or why it
+    /// failed in its own words.
     fn run(&self, args: &[&str], line: &mut dyn FnMut(&str)) -> Result<String, String>;
 
     /// The bytes of `path`, a file of the system installation.
@@ -138,10 +125,6 @@ impl Local {
 }
 
 impl Flatpak for Local {
-    fn machine(&self) -> Option<&str> {
-        None
-    }
-
     fn run(&self, args: &[&str], line: &mut dyn FnMut(&str)) -> Result<String, String> {
         let mut child = Command::new(Self::program())
             .args(args)
@@ -244,210 +227,4 @@ pub fn failure(stderr: &str, stdout: &str) -> String {
         .or_else(|| last(stdout))
         .map(|l| l.strip_prefix("error: ").map(str::to_owned).unwrap_or(l))
         .unwrap_or_else(|| "flatpak failed".into())
-}
-
-/// `losos-guest-flatpak store progress`'s report: the job's exit status
-/// once it is done (`done <status>` on the first line, `running` before),
-/// and everything it has printed so far, carriage returns made line ends.
-pub fn parse_progress(report: &str) -> (Option<i32>, &str) {
-    let (state, output) = report.split_once('\n').unwrap_or((report, ""));
-    let status = state
-        .trim()
-        .strip_prefix("done ")
-        // A status that is not a number is still the end of the job, and
-        // not a good one.
-        .map(|s| s.trim().parse().unwrap_or(1));
-    (status, output)
-}
-
-#[cfg(not(target_arch = "wasm32"))]
-pub use machine::Machine;
-
-#[cfg(not(target_arch = "wasm32"))]
-mod machine {
-    use std::time::{Duration, Instant};
-
-    use derisk_machines::{
-        Hypervisor, Phase, Program,
-        flatpak::{GUEST_FLATPAK, TEMPLATE},
-    };
-
-    use super::{Flatpak, failure, parse_progress};
-
-    /// How long a question (`list`, `remote-ls --updates`) may take: the
-    /// second asks Flathub.
-    const ASK_WAIT: Duration = Duration::from_secs(120);
-
-    /// How long an install, an update or a catalogue refresh may take:
-    /// a large app over a slow line is a long download.
-    const RUN_WAIT: Duration = Duration::from_secs(60 * 60);
-
-    /// How often a running job's output is read again.
-    const POLL: Duration = Duration::from_millis(400);
-
-    /// flatpak in the Flatpak machine, through `losos-guest-flatpak store`
-    /// (losos-desktop, `nixos/guest/losos-guest-flatpak.sh`), which runs it
-    /// as the guest's user, whose apps and installs they are:
-    ///
-    /// - `store run <list|remote-ls> ...` runs flatpak and prints what it
-    ///   printed once it has finished, with its exit status;
-    /// - `store start <install|uninstall|update> ...` starts flatpak in a
-    ///   unit of the user's manager and returns at once, since the agent
-    ///   hands output over only once a program has exited; `remote-add`
-    ///   too;
-    /// - `store put <name>` keeps its standard input as a file of the
-    ///   user's and prints its path, for a `.flatpakref` opened on the
-    ///   host;
-    /// - `store progress` prints `running`, or `done <status>`, then
-    ///   everything that job has printed so far.
-    pub struct Machine {
-        name: String,
-        hypervisor: Hypervisor,
-    }
-
-    impl Machine {
-        /// The machine Flatpak runs in: the first made from
-        /// [`TEMPLATE`], if libvirt has one.
-        pub fn find() -> Option<Machine> {
-            let hypervisor = Hypervisor::open().ok()?;
-            let name = hypervisor
-                .machines()
-                .ok()?
-                .find(|m| m.template.as_ref().is_some_and(|t| t.name == TEMPLATE))?
-                .name;
-            Some(Machine { name, hypervisor })
-        }
-
-        /// Starts the machine if it is off, and waits for its agent.
-        fn up(&self) -> Result<(), String> {
-            self.hypervisor
-                .boot(&self.name)
-                .map_err(|e| format!("Could not start {}: {e}", self.name))
-        }
-
-        /// Runs `losos-guest-flatpak store <args>` to its end, giving back
-        /// what it printed, or its last error line.
-        fn store(&self, args: &[&str], wait: Duration) -> Result<String, String> {
-            self.store_with(args, Vec::new(), wait)
-        }
-
-        /// As [`Self::store`], with `input` on its standard input.
-        fn store_with(
-            &self,
-            args: &[&str],
-            input: Vec<u8>,
-            wait: Duration,
-        ) -> Result<String, String> {
-            let program = Program {
-                path: GUEST_FLATPAK.into(),
-                args: ["store"]
-                    .iter()
-                    .chain(args)
-                    .map(|&a| a.to_owned())
-                    .collect(),
-                env: vec!["LANG=C.UTF-8".into()],
-                capture_output: true,
-                input,
-            };
-            let pid = self
-                .hypervisor
-                .spawn(&self.name, &program)
-                .map_err(|e| e.to_string())?;
-            let deadline = Instant::now() + wait;
-            let exit = loop {
-                if let Some(exit) = self
-                    .hypervisor
-                    .exit(&self.name, pid)
-                    .map_err(|e| e.to_string())?
-                {
-                    break exit;
-                }
-                if Instant::now() >= deadline {
-                    return Err(format!("flatpak did not finish in {}", self.name));
-                }
-                std::thread::sleep(Duration::from_millis(100));
-            };
-            let stdout = String::from_utf8_lossy(&exit.stdout).into_owned();
-            if exit.success() {
-                Ok(stdout)
-            } else {
-                Err(failure(&String::from_utf8_lossy(&exit.stderr), &stdout))
-            }
-        }
-
-        /// Starts a job and follows it to its end, handing each new line to
-        /// `line`.
-        fn job(&self, args: &[&str], line: &mut dyn FnMut(&str)) -> Result<String, String> {
-            let mut start = vec!["start"];
-            start.extend_from_slice(args);
-            self.store(&start, ASK_WAIT)?;
-            let deadline = Instant::now() + RUN_WAIT;
-            let mut seen = 0;
-            loop {
-                let report = self.store(&["progress"], ASK_WAIT)?;
-                let (status, output) = parse_progress(&report);
-                let lines: Vec<&str> = output.lines().filter(|l| !l.trim().is_empty()).collect();
-                // A job's log only grows, so what is past `seen` is new.
-                for &new in lines.iter().skip(seen) {
-                    line(new.trim_end());
-                }
-                seen = seen.max(lines.len());
-                match status {
-                    Some(0) => return Ok(output.to_owned()),
-                    Some(_) => return Err(failure(output, "")),
-                    None => {}
-                }
-                if Instant::now() >= deadline {
-                    return Err(format!("flatpak did not finish in {}", self.name));
-                }
-                std::thread::sleep(POLL);
-            }
-        }
-    }
-
-    impl Flatpak for Machine {
-        fn machine(&self) -> Option<&str> {
-            Some(&self.name)
-        }
-
-        fn wake(&self, starting: &mut dyn FnMut()) {
-            let machine = self.hypervisor.machine(&self.name);
-            if machine.is_ok_and(|m| m.phase() != Phase::Running) {
-                starting();
-                let _ = self.up();
-            }
-        }
-
-        fn run(&self, args: &[&str], line: &mut dyn FnMut(&str)) -> Result<String, String> {
-            self.up()?;
-            match args.first() {
-                // Questions answer quickly and change nothing.
-                Some(&("list" | "remote-ls")) => {
-                    let mut run = vec!["run"];
-                    run.extend_from_slice(args);
-                    self.store(&run, ASK_WAIT)
-                }
-                _ => self.job(args, line),
-            }
-        }
-
-        fn read(&self, path: &str) -> Result<Vec<u8>, String> {
-            self.up()?;
-            self.hypervisor
-                .read_file(&self.name, path)
-                .map_err(|e| e.to_string())
-        }
-
-        fn open(&self, id: &str) -> Result<(), String> {
-            self.hypervisor
-                .open_app(&self.name, id)
-                .map_err(|e| e.to_string())
-        }
-
-        fn put(&self, name: &str, contents: &[u8]) -> Result<String, String> {
-            self.up()?;
-            let path = self.store_with(&["put", name], contents.to_vec(), ASK_WAIT)?;
-            Ok(path.trim().to_owned())
-        }
-    }
 }

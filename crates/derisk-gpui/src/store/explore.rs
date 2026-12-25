@@ -18,19 +18,12 @@ impl Store {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let description = match self.model.machine() {
-            Some(machine) => {
-                format!(
-                    "Apps install into the {machine} machine and open on your desktop from there."
-                )
-            }
-            None => "Apps from Flathub, and what is new in them.".to_owned(),
-        };
+        let description = "Apps from Flathub, and what is new in them.";
         let body = match self.model.catalog.clone() {
             Some(catalog) => self.front(&catalog, phone, window, cx),
             None => self.pending(cx),
         };
-        self.shell(phone, "Explore", &description, None, body, cx)
+        self.shell(phone, "Explore", description, None, body, cx)
     }
 
     fn front(

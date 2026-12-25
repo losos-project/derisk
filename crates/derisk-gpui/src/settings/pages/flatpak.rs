@@ -20,11 +20,8 @@ impl SettingsWindow {
     pub(super) fn flatpak_apps(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let ui = self.app.privacy_ui();
         if ui.apps().is_none() {
-            ui.scan(false);
+            ui.scan();
         }
-        ui.poll_status();
-        let machine = ui.machine();
-        let notice = ui.notice().cloned();
         let status = ui.status().map(str::to_owned);
         let apps: Vec<(String, String, bool)> = ui
             .apps()
@@ -33,15 +30,8 @@ impl SettingsWindow {
             .map(|a| (a.id.clone(), a.name.clone(), !a.overrides.is_empty()))
             .collect();
         let selected = ui.selected().map(str::to_owned);
-        let intro = match &machine {
-            Some(machine) => format!(
-                "Flatpak apps run in the {machine} machine. What each may reach there; \
-                 changes apply right away and take effect when the app next starts."
-            ),
-            None => "What each app may reach. Changes apply right away and take effect when \
-                     the app next starts."
-                .to_owned(),
-        };
+        let intro = "What each app may reach. Changes apply right away and take effect when the \
+                     app next starts.";
         let filter = self.field(Field::Filter, cx);
         let mut top = div()
             .flex()
@@ -55,7 +45,7 @@ impl SettingsWindow {
                     .size(ButtonSize::Sm)
                     .on_click(cx.listener(|this, _, _, cx| {
                         let ui = this.app.privacy_ui();
-                        ui.scan(true);
+                        ui.scan();
                         ui.forget_portals();
                         cx.notify();
                     })),
@@ -68,21 +58,7 @@ impl SettingsWindow {
             Frame::note(cx, intro).w_full().into_any_element(),
             top.into_any_element(),
         ];
-        if let Some((notice, startable)) = notice {
-            parts.push(Frame::note(cx, notice).into_any_element());
-            if startable && let Some(machine) = machine {
-                parts.push(
-                    Button::new(format!("Start {machine}"))
-                        .id("start-machine")
-                        .size(ButtonSize::Sm)
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.app.privacy_ui().start();
-                            cx.notify();
-                        }))
-                        .into_any_element(),
-                );
-            }
-        } else if apps.is_empty() {
+        if apps.is_empty() {
             parts.push(Frame::note(cx, "No Flatpak apps are installed.").into_any_element());
         } else {
             let needle = self.typed(Field::Filter, cx).to_lowercase();
