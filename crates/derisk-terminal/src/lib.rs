@@ -103,9 +103,12 @@ pub enum Error {
 }
 
 /// Opens the window and runs the shell in it until either ends.
+///
+/// # Errors
+///
+/// When there is no monospace font, no display, or no shell to start.
 pub fn run(options: Options) -> Result<(), Error> {
-    let mut watch = theme::Watch::new(theme::published_path());
-    let look = watch.poll().expect("the first poll always answers");
+    let (watch, look) = theme::Watch::new(theme::published_path());
     let fonts = font::Fonts::new(&look.family, look.size)?;
     let cell = fonts.cell();
     let event_loop = EventLoop::<app::Wake>::with_user_event().build()?;
@@ -116,8 +119,8 @@ pub fn run(options: Options) -> Result<(), Error> {
         WindowSize {
             num_lines: 24,
             num_cols: 80,
-            cell_width: cell.width as u16,
-            cell_height: cell.height as u16,
+            cell_width: cell.width,
+            cell_height: cell.height,
         },
     )
     .map_err(Error::Shell)?;
@@ -132,7 +135,7 @@ pub fn run(options: Options) -> Result<(), Error> {
     let result = thread::scope(|s| {
         let stop = &stop;
         s.spawn(move || {
-            pty::read(file, stop, output_tx, || {
+            pty::read(file, stop, &output_tx, || {
                 let _ = proxy.send_event(app::Wake::Output);
             });
             let _ = proxy.send_event(app::Wake::Exited);

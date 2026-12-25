@@ -18,6 +18,7 @@ use alacritty_terminal::{
     vte::ansi::{Processor, Rgb, StdSyncHandler},
 };
 use crossbeam_channel::{Receiver, Sender, TrySendError};
+use derisk_nearest::Nearest;
 use winit::{dpi::PhysicalPosition, keyboard::ModifiersState, window::Window};
 
 use crate::{
@@ -159,6 +160,7 @@ impl<'a> App<'a> {
 
     /// The font size in physical pixels.
     fn font_size(&self) -> f32 {
-        self.look.size * self.zoom * self.scale as f32
+        let scale: f32 = self.scale.nearest();
+        self.look.size * self.zoom * scale
     }
 }

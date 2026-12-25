@@ -9,8 +9,8 @@ use crate::font::Cell;
 
 /// Draws the line character with these `arms` across the cell.
 pub(super) fn draw(canvas: &mut Canvas, arms: [W; 4], cell: Cell) {
-    let (w, h) = (cell.width as i32, cell.height as i32);
-    let light = (w / 8).max(cell.stroke as i32).max(1);
+    let (w, h) = (i32::from(cell.width), i32::from(cell.height));
+    let light = (w / 8).max(cell.stroke.into()).max(1);
     let thickness = |weight: W| match weight {
         N => 0,
         L | D => light,

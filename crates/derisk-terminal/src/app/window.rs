@@ -18,8 +18,8 @@ impl App<'_> {
         // is measured at the logical size, before the scale factor is known.
         let cell = self.glyphs.fonts.cell();
         let size = LogicalSize::new(
-            f64::from(80 * cell.width) + 2.0 * PADDING,
-            f64::from(24 * cell.height) + 2.0 * PADDING,
+            80.0 * f64::from(cell.width) + 2.0 * PADDING,
+            24.0 * f64::from(cell.height) + 2.0 * PADDING,
         );
         let attributes = with_app_id(
             WindowAttributes::default()

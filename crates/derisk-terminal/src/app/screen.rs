@@ -1,7 +1,8 @@
 //! What the window shows: the grid fitted to its size, the theme and the zoom
 //! it is drawn in, and drawing the frame.
 
-use alacritty_terminal::{event::WindowSize, term::test::TermSize};
+use alacritty_terminal::term::test::TermSize;
+use derisk_nearest::Nearest;
 
 use super::{App, Renderer};
 use crate::{
@@ -18,7 +19,7 @@ impl App<'_> {
     pub(super) fn relayout(&mut self) {
         let Some(window) = &self.window else { return };
         let size = window.inner_size();
-        let padding = (PADDING * self.scale).round() as u32;
+        let padding = (PADDING * self.scale).round().nearest();
         let cell = self.glyphs.fonts.cell();
         let layout = Layout::fit(size.width, size.height, padding, cell);
         if (layout.columns, layout.lines) != (self.layout.columns, self.layout.lines)
@@ -26,15 +27,7 @@ impl App<'_> {
         {
             self.term
                 .resize(TermSize::new(layout.columns, layout.lines));
-            crate::pty::resize(
-                self.pty,
-                WindowSize {
-                    num_lines: layout.lines as u16,
-                    num_cols: layout.columns as u16,
-                    cell_width: cell.width as u16,
-                    cell_height: cell.height as u16,
-                },
-            );
+            crate::pty::resize(self.pty, layout.window_size(cell));
         }
         self.layout = layout;
         if let Some(Renderer::Gpu(gpu)) = &self.renderer {
@@ -52,7 +45,7 @@ impl App<'_> {
             return;
         }
         let refont = look.family != self.look.family;
-        let resize = look.size != self.look.size;
+        let resize = look.size.to_bits() != self.look.size.to_bits();
         self.palette = look.palette();
         self.look = look;
         if refont {

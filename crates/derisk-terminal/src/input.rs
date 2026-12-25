@@ -14,8 +14,10 @@ use alacritty_terminal::term::TermMode;
 use winit::keyboard::{Key, ModifiersState, NamedKey};
 
 /// xterm's modifier parameter: 1, plus 1 for Shift, 2 for Alt, 4 for Ctrl.
-fn parameter(mods: ModifiersState) -> u8 {
-    1 + u8::from(mods.shift_key()) + 2 * u8::from(mods.alt_key()) + 4 * u8::from(mods.control_key())
+fn parameter(modifiers: ModifiersState) -> u8 {
+    1 + u8::from(modifiers.shift_key())
+        + 2 * u8::from(modifiers.alt_key())
+        + 4 * u8::from(modifiers.control_key())
 }
 
 /// The bytes for `key` (with the text it typed, if any), or `None` for a
@@ -24,16 +26,16 @@ fn parameter(mods: ModifiersState) -> u8 {
 pub fn encode(
     key: &Key,
     text: Option<&str>,
-    mods: ModifiersState,
+    modifiers: ModifiersState,
     mode: TermMode,
 ) -> Option<Vec<u8>> {
     let app_cursor = mode.contains(TermMode::APP_CURSOR);
-    let modified = mods.shift_key() || mods.alt_key() || mods.control_key();
+    let modified = modifiers.shift_key() || modifiers.alt_key() || modifiers.control_key();
     // A cursor key: `CSI 1;m X` with modifiers, else `SS3 X` in application
     // mode and `CSI X` outside it.
     let cursor = |letter: u8| -> Vec<u8> {
         if modified {
-            format!("\x1b[1;{}{}", parameter(mods), letter as char).into_bytes()
+            format!("\x1b[1;{}{}", parameter(modifiers), letter as char).into_bytes()
         } else if app_cursor {
             vec![0x1b, b'O', letter]
         } else {
@@ -43,7 +45,7 @@ pub fn encode(
     // An editing or function key: `CSI n ~`, or `CSI n;m ~`.
     let tilde = |n: u8| -> Vec<u8> {
         if modified {
-            format!("\x1b[{n};{}~", parameter(mods)).into_bytes()
+            format!("\x1b[{n};{}~", parameter(modifiers)).into_bytes()
         } else {
             format!("\x1b[{n}~").into_bytes()
         }
@@ -51,13 +53,13 @@ pub fn encode(
     // F1 to F4 are `SS3 P` to `SS3 S`, or `CSI 1;m P` with modifiers.
     let pf = |letter: u8| -> Vec<u8> {
         if modified {
-            format!("\x1b[1;{}{}", parameter(mods), letter as char).into_bytes()
+            format!("\x1b[1;{}{}", parameter(modifiers), letter as char).into_bytes()
         } else {
             vec![0x1b, b'O', letter]
         }
     };
     let alt = |mut bytes: Vec<u8>| {
-        if mods.alt_key() {
+        if modifiers.alt_key() {
             bytes.insert(0, 0x1b);
         }
         bytes
@@ -65,14 +67,14 @@ pub fn encode(
     let bytes = match key {
         Key::Named(named) => match named {
             NamedKey::Enter => alt(vec![b'\r']),
-            NamedKey::Tab if mods.shift_key() => b"\x1b[Z".to_vec(),
+            NamedKey::Tab if modifiers.shift_key() => b"\x1b[Z".to_vec(),
             NamedKey::Tab => alt(vec![b'\t']),
             // DEL, as every terminal emulator now sends; Ctrl+Backspace is
             // BS, which shells and editors read as deleting a word.
-            NamedKey::Backspace if mods.control_key() => alt(vec![0x08]),
+            NamedKey::Backspace if modifiers.control_key() => alt(vec![0x08]),
             NamedKey::Backspace => alt(vec![0x7f]),
             NamedKey::Escape => alt(vec![0x1b]),
-            NamedKey::Space if mods.control_key() => alt(vec![0]),
+            NamedKey::Space if modifiers.control_key() => alt(vec![0]),
             NamedKey::Space => alt(vec![b' ']),
             NamedKey::ArrowUp => cursor(b'A'),
             NamedKey::ArrowDown => cursor(b'B'),
@@ -103,7 +105,7 @@ pub fn encode(
             }
         },
         Key::Character(c) => {
-            if mods.control_key()
+            if modifiers.control_key()
                 && let Some(control) = control(c)
             {
                 alt(vec![control])
@@ -111,7 +113,7 @@ pub fn encode(
                 // With Alt the layout's text may already be something else
                 // (macOS-style option characters); the key's own character
                 // is what Alt is meant to prefix.
-                let typed = if mods.alt_key() {
+                let typed = if modifiers.alt_key() {
                     Some(c.as_str())
                 } else {
                     text

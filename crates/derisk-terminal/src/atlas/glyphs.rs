@@ -72,7 +72,7 @@ impl Glyphs {
             raster
         } else {
             let (face, glyph) = self.fonts.lookup(key.c, key.style)?;
-            let fit = self.fonts.cell().width * u32::from(key.span);
+            let fit = u32::from(self.fonts.cell().width) * u32::from(key.span);
             self.fonts.rasterize(face, glyph, Some(fit))?
         };
         if raster.width == 0 || raster.height == 0 {

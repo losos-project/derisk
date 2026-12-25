@@ -12,6 +12,7 @@ name = "derisk-terminal"
 path = "src/main.rs"
 
 [dependencies]
+derisk-nearest.workspace = true
 # The emulator itself: the VT parser, the grid, scrollback, selection and
 # the pty. What this crate adds is the window, the fonts and the drawing.
 alacritty_terminal = { version = "0.26.0", default-features = false }

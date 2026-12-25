@@ -61,8 +61,8 @@ impl App<'_> {
         true
     }
 
-    pub(super) fn key(&mut self, event: KeyEvent) {
-        if event.state != ElementState::Pressed || self.shortcut(&event) {
+    pub(super) fn key(&mut self, event: &KeyEvent) {
+        if event.state != ElementState::Pressed || self.shortcut(event) {
             return;
         }
         let Some(bytes) = input::encode(

@@ -14,6 +14,11 @@ use rustix::event::{EventfdFlags, PollFd, PollFlags};
 pub struct Stop(OwnedFd);
 
 impl Stop {
+    /// Not signalled yet.
+    ///
+    /// # Errors
+    ///
+    /// When the process may open no more files.
     pub fn new() -> io::Result<Self> {
         Ok(Self(rustix::event::eventfd(
             0,
@@ -34,7 +39,7 @@ fn wait(fd: &impl AsFd, flags: PollFlags, stop: &Stop) -> bool {
         match rustix::event::poll(&mut fds, None) {
             Ok(_) if !fds[1].revents().is_empty() => return false,
             Ok(_) => return true,
-            Err(rustix::io::Errno::INTR) => continue,
+            Err(rustix::io::Errno::INTR) => {}
             Err(_) => return false,
         }
     }
@@ -44,7 +49,7 @@ fn wait(fd: &impl AsFd, flags: PollFlags, stop: &Stop) -> bool {
 /// window's end of the channel is, or `stop` is signalled; `wake` is called
 /// after each chunk so the window's event loop looks at the channel. The pty
 /// is non-blocking (`alacritty_terminal` sets it so), hence the poll.
-pub fn read(mut pty: &File, stop: &Stop, output: Sender<Vec<u8>>, wake: impl Fn()) {
+pub fn read(mut pty: &File, stop: &Stop, output: &Sender<Vec<u8>>, wake: impl Fn()) {
     let mut buffer = vec![0; 64 * 1024];
     loop {
         if !wait(&pty, PollFlags::IN, stop) {
