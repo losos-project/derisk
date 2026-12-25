@@ -6,6 +6,8 @@ use gpui::{
     Window, div, px,
 };
 
+use mcsapi_components_gpui::ScrollArea;
+
 use super::Viewer;
 use crate::frame::Frame;
 
@@ -35,15 +37,19 @@ impl Render for Viewer {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let phone = Frame::is_phone(window);
         // Narrower margins than a page of text has: the picture gets the room.
-        let page = div()
-            .flex_1()
-            .min_h_0()
-            .flex()
-            .flex_col()
+        // It scrolls once a long name leaves the picture too little of it.
+        let stage = div().absolute().inset_0().flex().flex_col();
+        let page = ScrollArea::down("viewer-page")
             .gap(px(12.0))
             .p(px(if phone { 12.0 } else { 16.0 }))
-            .child(self.header(phone, cx))
-            .child(self.stage(window, cx));
+            .child(self.header(phone, cx).flex_none())
+            .child(
+                div()
+                    .relative()
+                    .flex_1()
+                    .min_h(px(120.0))
+                    .child(stage.child(self.stage(window, cx))),
+            );
         Frame::root(cx)
             .track_focus(&self.focus)
             .on_key_down(cx.listener(Self::key))

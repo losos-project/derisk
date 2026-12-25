@@ -141,6 +141,8 @@ pub struct Agent {
     /// draw; the poll that runs every tenth of a second clears it.
     dirty: Arc<AtomicBool>,
     chat_scroll: gpui::ScrollHandle,
+    /// The chat's page around it, which scrolls in a short window.
+    page_scroll: gpui::ScrollHandle,
     /// How many more frames scroll the chat to its end; what is added to a
     /// chat is only measured once it is drawn.
     stick: u8,

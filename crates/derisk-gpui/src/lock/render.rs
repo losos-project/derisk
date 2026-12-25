@@ -1,7 +1,7 @@
 //! What the lock screen shows, and the keys it answers.
 
 use gpui::{
-    Context, Div, IntoElement, ParentElement, Render, Styled, Subscription, Window, div, px,
+    AnyElement, Context, IntoElement, ParentElement, Render, Styled, Subscription, Window, div, px,
 };
 use mcsapi_components_gpui::{Button, ButtonVariant, Input};
 
@@ -31,31 +31,24 @@ impl LockView {
         }) as Subscription);
     }
 
-    fn column(&self, cx: &mut Context<Self>) -> Div {
+    /// What is under the clock, from top to bottom.
+    fn column(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let (text, error) = self.lock.message();
-        let mut column = div()
-            .w_full()
-            .flex()
-            .flex_col()
-            .items_center()
-            .child(LoginLook::who(self.user.clone()))
-            .child(
-                div().w_full().child(
-                    Input::new(&self.field)
-                        .padding(10.0, 7.0)
-                        .width(LoginLook::column_width()),
-                ),
-            )
-            .child(LoginLook::status(cx, text.to_owned(), error));
+        let field = Input::new(&self.field)
+            .padding(10.0, 7.0)
+            .width(LoginLook::column_width());
+        let mut column = vec![
+            LoginLook::who(self.user.clone()).into_any_element(),
+            div().flex_none().w_full().child(field).into_any_element(),
+            LoginLook::status(cx, text.to_owned(), error).into_any_element(),
+        ];
         if self.switch {
-            column = column.child(
-                div().pt(px(16.0 + 3.0)).child(
-                    Button::new("Switch user")
-                        .id("switch-user")
-                        .variant(ButtonVariant::Secondary)
-                        .on_click(|_, _, _| Self::switch_user()),
-                ),
-            );
+            let switch = Button::new("Switch user")
+                .id("switch-user")
+                .variant(ButtonVariant::Secondary)
+                .on_click(|_, _, _| Self::switch_user());
+            let switch = div().flex_none().pt(px(16.0 + 3.0)).child(switch);
+            column.push(switch.into_any_element());
         }
         column
     }

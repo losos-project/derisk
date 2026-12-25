@@ -29,6 +29,8 @@ pub struct Palette {
     pub query: String,
     /// How wide the card is.
     pub width: f32,
+    /// How high it may be.
+    pub height: f32,
     /// How fast things in it move.
     pub pace: Pace,
     /// What is under the field.

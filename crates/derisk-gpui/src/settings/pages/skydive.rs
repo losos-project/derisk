@@ -68,7 +68,8 @@ impl SettingsWindow {
             control = control.child(div().text_color(t.primary).child("Not a shortcut"));
         } else if let Some(taken) = taken {
             let clash = format!("Clashes with {}", taken.label());
-            control = control.child(div().text_color(t.primary).child(clash));
+            let clash = div().min_w_0().max_w_full().child(clash);
+            control = control.child(clash.text_color(t.primary));
         }
         if chord != Some(SkydivePrefs::DEFAULT_SHORTCUT) {
             control = control.child(

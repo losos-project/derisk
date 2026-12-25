@@ -33,7 +33,11 @@ impl Agent {
             .flex()
             .items_center()
             .justify_between()
-            .child(Nav::note(cx, "From each project folder's origin remote."))
+            .child(
+                div()
+                    .min_w_0()
+                    .child(Nav::note(cx, "From each project folder's origin remote.")),
+            )
             .child(refresh);
         let body = match &self.pulls {
             None => div().into_any_element(),

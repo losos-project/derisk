@@ -43,8 +43,9 @@ impl Session {
             .or_else(|| self.report_question())
             .or_else(|| self.hung_question())
             .or_else(|| self.session_question())?;
-        let room = self.output.0 as f32 - 80.0;
-        question.sheet.width = question.sheet.width.min(room);
+        let sheet = &mut question.sheet;
+        sheet.width = sheet.width.min(self.output.0 as f32 - 80.0);
+        sheet.height = self.output.1 as f32 - 2.0 * (sheet.style.padding() + 8.0);
         Some(question)
     }
 

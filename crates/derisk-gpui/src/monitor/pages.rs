@@ -1,7 +1,7 @@
 //! The Processes page and its End process question, and the action bar.
 
 use derisk_monitor::{View, proc::format_kib, terminate};
-use gpui::{AnyElement, Context, FontWeight, IntoElement, ParentElement, Styled, div, px};
+use gpui::{AnyElement, Context, FontWeight, IntoElement, ParentElement, Styled, Window, div, px};
 use mcsapi_components_gpui::{Button, ButtonVariant, Input, Tokens};
 
 use super::Monitor;
@@ -68,7 +68,14 @@ impl Monitor {
         Some(Frame::striped_card(cx, t.destructive, body).into_any_element())
     }
 
-    pub(super) fn processes(&self, phone: bool, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn processes(
+        &self,
+        phone: bool,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        // Beside the sidebar every column fits only from here on.
+        let narrow = window.viewport_size().width < px(800.0);
         let count = self.app.rows().len();
         let description = format!(
             "{count} of {} · CPU {:.0}%",
@@ -93,7 +100,7 @@ impl Monitor {
                     .min_h_0()
                     .flex()
                     .flex_col()
-                    .child(self.table(phone, cx)),
+                    .child(self.table(narrow, cx)),
             ));
         Page::new().wide().show(phone, content).into_any_element()
     }

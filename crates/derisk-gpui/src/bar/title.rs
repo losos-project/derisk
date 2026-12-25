@@ -36,7 +36,8 @@ impl Bar {
             .id("title")
             .role(Role::Label)
             .aria_value(focused.title.clone())
-            .flex_none()
+            .min_w_0()
+            .overflow_hidden()
             .h_full()
             .relative()
             .ml(px(12.0))
@@ -49,7 +50,8 @@ impl Bar {
             .children(machine)
             .child(
                 div()
-                    .whitespace_nowrap()
+                    .min_w_0()
+                    .truncate()
                     .text_color(look.strong)
                     .child(Self::elide(&focused.title, room, look.size)),
             )

@@ -40,7 +40,7 @@ impl Store {
             ),
             (Some(_), Some(app)) => self.app_sections(&app, phone, cx),
         };
-        self.shell(phone, &title, &by, body, cx)
+        self.shell(phone, &title, &by, None, body, cx)
     }
 
     fn app_sections(&mut self, app: &App, phone: bool, cx: &mut Context<Self>) -> AnyElement {

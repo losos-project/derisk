@@ -5,13 +5,17 @@ use derisk_bar::{Focused, Press};
 use gpui::{
     AnyElement, ClickEvent, Context, InteractiveElement as _, IntoElement, MouseButton,
     MouseDownEvent, ParentElement, Role, SharedString, StatefulInteractiveElement as _, Styled,
-    div, px,
+    div, prelude::FluentBuilder as _, px, relative,
 };
+use mcsapi_components_gpui::ScrollArea;
 
 use super::{Bar, look::Look, menu::Owner, parts::flat};
 use crate::say::Named;
 
 impl Bar {
+    /// The least part of the bar that a window's title and menus have.
+    const LEFT: f32 = 0.4;
+
     pub(super) fn left(&self, look: &Look, width: f32, cx: &mut Context<Self>) -> AnyElement {
         let overview = flat("overview", "Overview", look)
             .child(self.glyphs.show("view-app-grid", 16.0, look.ink))
@@ -34,8 +38,13 @@ impl Bar {
                 }))
                 .on_click(cx.listener(|this, _, _, cx| this.press(Press::Search, cx)))
         });
+        // The status beside it may take the rest and no more: without a window
+        // that is all but these two buttons.
         div()
-            .flex_none()
+            .flex_1()
+            .when(self.bar.focused.is_some(), |left| {
+                left.min_w(relative(Self::LEFT))
+            })
             .h_full()
             .flex()
             .items_center()
@@ -125,15 +134,22 @@ impl Bar {
                     }
                 }))
         });
-        let menus = menus.collect::<Vec<_>>();
+        let menus = menus.enumerate();
+        let menus = menus.map(|(index, menu)| self.menus.hold(index, menu));
+        let menus = ScrollArea::across("menus")
+            .track(&self.menus.list)
+            .bar_outside(Look::BAR)
+            .h(px(look.height))
+            .items_center()
+            .children(menus.collect::<Vec<_>>());
         div()
-            .flex_none()
+            .min_w_0()
             .h_full()
             .flex()
             .items_center()
             .child(buttons)
             .child(self.title(focused, look, width, cx))
-            .children(menus)
+            .child(menus)
             .into_any_element()
     }
 }

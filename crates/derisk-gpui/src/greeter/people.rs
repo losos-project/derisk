@@ -1,24 +1,36 @@
 //! The list of people to log in, when there are several to pick from.
 
 use gpui::{
-    Context, Div, FontWeight, InteractiveElement as _, ParentElement,
+    AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement as _, ParentElement,
     StatefulInteractiveElement as _, Styled, div, prelude::FluentBuilder as _, px,
 };
-use mcsapi_components_gpui::Tokens;
+use mcsapi_components_gpui::{ScrollArea, Tokens};
 
 use super::Greeter;
 
 impl Greeter {
+    /// How high a row is.
+    const ROW: f32 = 52.0;
+    /// Between two rows.
+    const BETWEEN: f32 = 4.0;
+    /// Between the list and the field.
+    const UNDER: f32 = 8.0;
+
     /// Whether the list shows: there is a choice, or someone to go back to.
     pub(super) fn offers_people(&self) -> bool {
         self.users.len() > 1 || self.users.iter().any(|u| u.session.is_some())
     }
 
     /// One row per person: their initial in a circle, their name, and
-    /// whether they are signed in already.
-    pub(super) fn people(&self, cx: &mut Context<Self>) -> Div {
+    /// whether they are signed in already. It gives way to what is under it
+    /// until two rows are left, and scrolls.
+    pub(super) fn people(&self, cx: &mut Context<Self>) -> AnyElement {
         let t = Tokens::get(cx);
-        let mut list = div().w_full().flex().flex_col().gap(px(4.0)).pb(px(8.0));
+        let mut list = ScrollArea::down("people")
+            .hug()
+            .bar_outside(10.0)
+            .gap(px(Self::BETWEEN));
+        let least = self.users.len().min(2) as f32 * (Self::ROW + Self::BETWEEN);
         for (index, user) in self.users.iter().enumerate() {
             let picked = self.login.username == user.name;
             let initial: String = user
@@ -27,8 +39,9 @@ impl Greeter {
                 .next()
                 .map(|c| c.to_uppercase().collect())
                 .unwrap_or_default();
-            let mut name = div().flex().flex_col().child(
+            let mut name = div().min_w_0().flex().flex_col().child(
                 div()
+                    .truncate()
                     .text_size(px(16.0))
                     .child(user.display_name().to_owned()),
             );
@@ -44,7 +57,8 @@ impl Greeter {
                 div()
                     .id(("person", index))
                     .w_full()
-                    .h(px(52.0))
+                    .flex_none()
+                    .h(px(Self::ROW))
                     .px(px(12.0))
                     .flex()
                     .items_center()
@@ -55,6 +69,7 @@ impl Greeter {
                     .on_click(cx.listener(move |this, _, window, cx| this.pick(index, window, cx)))
                     .child(
                         div()
+                            .flex_none()
                             .size(px(32.0))
                             .rounded_full()
                             .bg(t.primary.opacity(0.45))
@@ -67,7 +82,14 @@ impl Greeter {
                     .child(name),
             );
         }
-        list
+        div()
+            .w_full()
+            .min_h(px(least + Self::UNDER - Self::BETWEEN))
+            .flex()
+            .flex_col()
+            .pb(px(Self::UNDER))
+            .child(list)
+            .into_any_element()
     }
 
     /// Picking someone: back to their session when they have one, else on to

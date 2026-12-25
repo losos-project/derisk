@@ -90,6 +90,9 @@ pub struct Sheet {
     pub style: Style,
     /// How wide it is, without the padding.
     pub width: f32,
+    /// How high it may be, without the padding: what is over the buttons
+    /// scrolls then.
+    pub height: f32,
     /// The heading.
     pub title: String,
     /// The text under it.

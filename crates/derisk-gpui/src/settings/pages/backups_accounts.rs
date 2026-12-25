@@ -30,7 +30,7 @@ impl SettingsWindow {
                 .child(Button::new("Open LosOS Login").on_click(move |_, _, _| {
                     BackupUi::open_login(&link);
                 }))
-                .child(Frame::note(cx, prompt.link))
+                .child(Frame::note(cx, prompt.link).min_w_0())
                 .into_any_element(),
         ])
         .into_any_element()
@@ -49,16 +49,22 @@ impl SettingsWindow {
         ] {
             let mut row = div().flex().flex_wrap().items_center().gap(px(8.0));
             row = match signed_in {
-                Some(login) => row.child(format!("{title}: signed in as {login}")).child(
-                    Button::new("Sign out")
-                        .id(which)
-                        .variant(ButtonVariant::Outline)
-                        .enabled(free)
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            this.app.backup_ui().sign_out(which);
-                            cx.notify();
-                        })),
-                ),
+                Some(login) => row
+                    .child(
+                        div()
+                            .min_w_0()
+                            .child(format!("{title}: signed in as {login}")),
+                    )
+                    .child(
+                        Button::new("Sign out")
+                            .id(which)
+                            .variant(ButtonVariant::Outline)
+                            .enabled(free)
+                            .on_click(cx.listener(move |this, _, _, cx| {
+                                this.app.backup_ui().sign_out(which);
+                                cx.notify();
+                            })),
+                    ),
                 None => row.child(format!("{title}: not signed in")),
             };
             parts.push(row.into_any_element());

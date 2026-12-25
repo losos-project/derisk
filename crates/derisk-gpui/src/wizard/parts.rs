@@ -77,11 +77,12 @@ pub fn steps<'a>(
             };
             div()
                 .w(px(16.0))
+                .flex_none()
                 .text_color(color)
                 .child(mark)
                 .into_any_element()
         };
-        let text = div().child(label.to_owned());
+        let text = div().flex_1().min_w_0().child(label.to_owned());
         let row = div()
             .flex()
             .items_center()

@@ -4,10 +4,9 @@
 
 use derisk_time::Clock;
 use gpui::{
-    AnyElement, App, Div, FontWeight, IntoElement, ParentElement, SharedString, Styled, div, px,
-    relative,
+    AnyElement, App, Div, FontWeight, ParentElement, SharedString, Styled, div, px, relative,
 };
-use mcsapi_components_gpui::Tokens;
+use mcsapi_components_gpui::{ScrollArea, Tokens};
 
 use crate::{frame::Frame, theme::DesktopTheme};
 
@@ -20,19 +19,22 @@ pub struct LoginLook;
 impl LoginLook {
     /// How wide the column under the clock is.
     const COLUMN: f32 = 320.0;
+    /// The room around it, which the bars that scroll are in.
+    const MARGIN: f32 = 12.0;
     /// How tall a line is, in its font size.
     pub const LEADING: f32 = 1.21;
     /// Between any two things.
     const GAP: f32 = 3.0;
 
-    /// The whole screen: the clock, the date and `column` under them, over
-    /// the default wallpaper and `picture` when there is one.
+    /// The whole screen: the clock, the date and what is in `column` under
+    /// them, over the default wallpaper and `picture` when there is one. What
+    /// may shrink of it does on a short screen, and then the rest scrolls.
     #[must_use]
     pub fn screen(
         cx: &App,
         clock: &Clock,
         picture: Option<AnyElement>,
-        column: impl IntoElement,
+        column: impl IntoIterator<Item = AnyElement>,
     ) -> Div {
         let screen = Frame::root(cx)
             .relative()
@@ -44,25 +46,27 @@ impl LoginLook {
             None => screen,
         };
         screen.children(picture).child(
-            div()
-                .w(px(Self::COLUMN))
-                .flex()
-                .flex_col()
+            ScrollArea::down("login")
+                .hug()
+                .w(px(Self::COLUMN + 2.0 * Self::MARGIN))
+                .p(px(Self::MARGIN))
                 .items_center()
                 .child(
                     div()
+                        .flex_none()
                         .text_size(px(64.0))
                         .font_weight(FontWeight::NORMAL)
                         .child(clock.time_label()),
                 )
                 .child(
                     div()
+                        .flex_none()
                         .pt(px(Self::GAP))
                         .text_size(px(18.0))
                         .child(clock.date_label()),
                 )
-                .child(div().h(px(32.0 + Self::GAP)))
-                .child(column),
+                .child(div().flex_none().h(px(32.0 + Self::GAP)))
+                .children(column),
         )
     }
 
@@ -76,6 +80,7 @@ impl LoginLook {
     #[must_use]
     pub fn who(name: impl Into<SharedString>) -> Div {
         div()
+            .flex_none()
             .text_size(px(20.0))
             .font_weight(FontWeight::MEDIUM)
             .pb(px(8.0 + Self::GAP))
@@ -92,6 +97,7 @@ impl LoginLook {
             t.muted_foreground
         };
         div()
+            .flex_none()
             .pt(px(8.0 + Self::GAP))
             .min_h(px(14.0 * Self::LEADING + 8.0 + Self::GAP))
             .text_size(px(14.0))

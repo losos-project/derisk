@@ -25,7 +25,11 @@ impl Agent {
                 .flex()
                 .items_center()
                 .gap(px(8.0))
-                .child(Nav::code(cx, folder.display().to_string()))
+                .child(
+                    div()
+                        .min_w_0()
+                        .child(Nav::code(cx, folder.display().to_string())),
+                )
                 .child(
                     Button::new("Remove")
                         .id(("remove-folder", index))
@@ -138,7 +142,7 @@ impl Agent {
                     .flex()
                     .items_center()
                     .gap(px(8.0))
-                    .child(Nav::note(cx, summary))
+                    .child(div().min_w_0().child(Nav::note(cx, summary)))
                     .child(
                         Button::new(setup_label)
                             .variant(ButtonVariant::Secondary)

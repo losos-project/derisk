@@ -2,6 +2,7 @@
 
 use derisk_settings::{LowPower, profiles};
 use gpui::{AnyElement, Context, Div};
+use mcsapi_components_gpui::{Select, ToggleGroup};
 
 use crate::settings::{SettingsWindow, dial::Dial};
 
@@ -95,18 +96,20 @@ impl SettingsWindow {
             .collect();
         let selected = active.and_then(|active| profiles.iter().position(|name| *name == active));
         let names = profiles.to_vec();
-        let group = mcsapi_components_gpui::ToggleGroup::new(
-            "power-mode",
-            options.iter().map(|(_, label)| (*label).to_owned()),
-            selected,
-        )
-        .enabled(!self.power_modes.busy)
-        .on_select(cx.listener(move |this, pick: &Option<usize>, _, cx| {
+        let labels = options.iter().map(|(_, label)| (*label).to_owned());
+        let free = !self.power_modes.busy;
+        let switch = cx.listener(move |this, pick: &Option<usize>, _, cx| {
             if let Some(name) = pick.and_then(|index| names.get(index)) {
                 this.switch_power_mode(Some(name.clone()), cx);
             }
-        }));
-        self.row("Power mode", group)
+        });
+        // The three side by side are wider than a small window's control.
+        if self.room.control < 304.0 {
+            let list = Select::new("power-mode", labels, selected).enabled(free);
+            return self.row("Power mode", list.on_change(switch));
+        }
+        let group = ToggleGroup::new("power-mode", labels, selected).enabled(free);
+        self.row("Power mode", group.on_select(switch))
     }
 
     /// Reads the profiles, after switching to `set` if given, off the

@@ -46,7 +46,7 @@ impl Render for Files {
                     .w(px(if phone { 120.0 } else { 200.0 }))
                     .child(Input::new(&self.filter)),
             );
-        if let (false, Some(hidden)) = (phone, hidden) {
+        if let Some(hidden) = hidden {
             controls = controls.child(
                 Checkbox::new("hidden", hidden)
                     .label("Hidden files")

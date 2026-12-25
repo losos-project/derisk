@@ -48,6 +48,7 @@ impl PaletteView {
             .children(self.flash(look, cx));
         let magic = chat.then(|| self.glyphs.show("tool-magic", 18.0, look.accent));
         div()
+            .flex_none()
             .flex()
             .items_center()
             .gap(px(8.0))
