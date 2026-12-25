@@ -4,7 +4,15 @@ use crossbeam_channel::{Receiver, Sender};
 use derisk_machines::Manager;
 use tracing::{debug, info, warn};
 
-use super::opening::{Failure, Heard};
+use super::{
+    MachineDisplays,
+    opening::{Failure, Heard},
+};
+
+/// Orders waiting for libvirt. Opening an app can take as long as its
+/// machine takes to boot, and what is asked meanwhile waits its turn; past
+/// this many, more are dropped with a warning rather than queued.
+pub(super) const ORDERS: usize = 8;
 
 /// What the session asks of libvirt, carried out one after another on a
 /// thread of its own, since any of it can take seconds.
@@ -101,6 +109,18 @@ impl Order {
             Self::Tidy(_) | Self::Apps(_) | Self::Screen(_) => return None,
         };
         Some(Heard::Refused(Failure { summary, why }))
+    }
+}
+
+impl MachineDisplays {
+    pub(super) fn send(&mut self, order: Order) {
+        if let Err(refused) = self.orders.try_send(order) {
+            warn!("too much asked of machines at once; dropped");
+            let why = "Too much was asked for at once".to_owned();
+            if let Some(failed) = refused.into_inner().failed(why) {
+                self.hear(failed);
+            }
+        }
     }
 }
 

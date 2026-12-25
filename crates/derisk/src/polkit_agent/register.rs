@@ -7,7 +7,7 @@ use mcsapi_compositor::Remote;
 use tracing::{info, warn};
 use zbus::{Connection, Proxy, Variant, export::ordered_stream::OrderedStreamExt};
 
-use super::{Agent, OBJECT_PATH};
+use super::{OBJECT_PATH, agent::Agent};
 use crate::host::Session;
 
 /// How long after polkitd refused the agent, or could not be reached, to
