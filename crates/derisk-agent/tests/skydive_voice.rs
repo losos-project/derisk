@@ -60,7 +60,7 @@ fn wav_encoder_writes_valid_16khz_mono_pcm16_header() {
 #[test]
 fn stt_endpoint_prefers_losos_box_falls_back_to_localhost_and_refuses_cloud() {
     let mut cfg = SttConfig {
-        box_url: Some("http://losos-box.local:8178/inference".into()),
+        box_url: Some("https://losos-box.local/inference".into()),
         ..SttConfig::default()
     };
     let box_ep = resolve_stt_endpoint(&cfg, |u| u.contains("losos-box.local")).unwrap();
@@ -70,7 +70,15 @@ fn stt_endpoint_prefers_losos_box_falls_back_to_localhost_and_refuses_cloud() {
     assert_eq!(local_ep.source, InferenceSource::OnDevice);
     assert_eq!(local_ep.url, "http://127.0.0.1:8178/inference");
 
-    cfg.box_url = Some("https://api.example.com/v1/audio/transcriptions".into());
+    for refused in [
+        "https://api.example.com/v1/audio/transcriptions",
+        "http://losos-box.local:8178/inference",
+    ] {
+        cfg.box_url = Some(refused.into());
+        assert!(resolve_stt_endpoint(&cfg, |_| true).is_err(), "{refused}");
+    }
+    cfg.box_url = None;
+    cfg.local_url = "http://192.168.1.20:8178/inference".into();
     assert!(resolve_stt_endpoint(&cfg, |_| true).is_err());
 }
 

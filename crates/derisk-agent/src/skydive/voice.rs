@@ -13,7 +13,7 @@ use crate::skydive::{
 /// Configuration for local Whisper STT discovery.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct SttConfig {
-    /// Optional LosOS Box STT URL (e.g. `http://losos-box.local:8178/inference`).
+    /// Optional LosOS Box STT URL (e.g. `https://losos-box.local/inference`).
     pub box_url: Option<String>,
     /// Primary on-device local Whisper URL.
     pub local_url: String,
@@ -85,11 +85,7 @@ where
     F: FnMut(&str) -> bool,
 {
     if let Some(box_url) = &config.box_url {
-        if !LocalHttp::reaches(box_url) {
-            return Err(format!(
-                "refusing non-local LosOS Box STT endpoint: {box_url}"
-            ));
-        }
+        LocalHttp::check(box_url)?;
         if probe(box_url) {
             return Ok(SttEndpoint {
                 source: InferenceSource::LososBox,
@@ -99,12 +95,7 @@ where
             });
         }
     }
-    if !LocalHttp::reaches(&config.local_url) {
-        return Err(format!(
-            "refusing non-local STT endpoint: {}",
-            config.local_url
-        ));
-    }
+    LocalHttp::check(&config.local_url)?;
     Ok(SttEndpoint {
         source: InferenceSource::OnDevice,
         url: config.local_url.clone(),

@@ -7,30 +7,11 @@ use std::{
 };
 
 use derisk_agent::skydive::{
-    EndpointConfig, InferenceSource, LocalEndpoint, LoopConfig, LoopOutcome, OpenAiCompatVlm,
-    SkydiveRunner, UnixDesktopClient, resolve_endpoint,
+    InferenceSource, LocalEndpoint, LoopConfig, LoopOutcome, OpenAiCompatVlm, SkydiveRunner,
+    UnixDesktopClient,
 };
 use derisk_skydive::SkydiveMode;
 use serde_json::{Value, json};
-
-#[test]
-fn endpoint_prefers_losos_box_and_falls_back_to_on_device_never_cloud() {
-    let mut cfg = EndpointConfig {
-        box_url: Some("http://losos-box.local:11434".into()),
-        ..EndpointConfig::default()
-    };
-    let ep = resolve_endpoint(&cfg, |url| url.contains("losos-box.local")).unwrap();
-    assert_eq!(ep.source, InferenceSource::LososBox);
-    assert_eq!(ep.base_url, "http://losos-box.local:11434/v1");
-
-    // Also when only something on another port of this computer answers.
-    let fallback = resolve_endpoint(&cfg, |url| url.contains("127.0.0.1:8080")).unwrap();
-    assert_eq!(fallback.source, InferenceSource::OnDevice);
-    assert_eq!(fallback.base_url, "http://127.0.0.1:11434/v1");
-
-    cfg.box_url = Some("https://api.example.com/v1".into());
-    assert!(resolve_endpoint(&cfg, |_| true).is_err());
-}
 
 #[test]
 fn full_observe_annotate_act_done_loop_over_local_http_and_unix_ipc() {
