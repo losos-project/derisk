@@ -6,22 +6,15 @@ use derisk_shell::notification_stack::{Hint, Hints, Incoming};
 use tokio::sync::{mpsc, oneshot};
 use tracing::warn;
 use zbus::{
-    Connection, OwnedVariant, Variant, fdo, interface, message::Header,
-    object_server::SignalEmitter,
+    Connection, OwnedVariant, fdo, interface, message::Header, object_server::SignalEmitter,
 };
 
 use super::{
     PATH,
     center::{Center, Event},
+    hint::hint,
     sender::Sender,
 };
-
-/// What `GetCapabilities` offers. `actions`: the buttons and the card's
-/// default action. `body`: the body is shown, as plain text; `body-markup`
-/// is not offered, so apps send none. `persistence`: a notification that
-/// never expires stays on screen until the person or the app closes it.
-/// No icons are drawn, so no `icon-static`, and there is no sound.
-const CAPABILITIES: [&str; 3] = ["actions", "body", "persistence"];
 
 /// Work for the [`Center`], run where it lives.
 pub(super) type Job = Box<dyn FnOnce(&mut Center) + Send>;
@@ -33,11 +26,30 @@ pub(super) type Job = Box<dyn FnOnce(&mut Center) + Send>;
 /// [`Remote`]: mcsapi_compositor::Remote
 pub(super) type Run = Box<dyn Fn(Job) -> bool + Send + Sync>;
 
+/// The notification server, and what it tells apps that ask about it.
 pub(super) struct Server {
-    pub(super) run: Run,
+    run: Run,
+    capabilities: [&'static str; 3],
+    name: &'static str,
+    version: &'static str,
 }
 
 impl Server {
+    /// A server whose center `run` reaches.
+    pub(super) fn new(run: Run) -> Self {
+        Self {
+            run,
+            // `actions`: the buttons and the card's default action. `body`: the
+            // body is shown, as plain text; `body-markup` is not offered, so
+            // apps send none. `persistence`: a notification that never expires
+            // stays on screen until the person or the app closes it. No icons
+            // are drawn, so no `icon-static`, and there is no sound.
+            capabilities: ["actions", "body", "persistence"],
+            name: "derisk",
+            version: env!("CARGO_PKG_VERSION"),
+        }
+    }
+
     /// Runs `job` on the center and waits for what it returns, `None` when
     /// the session has ended.
     async fn ask<T: Send + 'static>(
@@ -112,17 +124,17 @@ impl Server {
             .ok_or_else(ended)
     }
 
-    /// See [`CAPABILITIES`].
+    /// What of the spec this server does.
     fn get_capabilities(&self) -> Vec<String> {
-        CAPABILITIES.map(str::to_owned).to_vec()
+        self.capabilities.map(str::to_owned).to_vec()
     }
 
     #[zbus(out_args("name", "vendor", "version", "spec_version"))]
     fn get_server_information(&self) -> (String, String, String, String) {
         (
-            "derisk".to_owned(),
-            "derisk".to_owned(),
-            env!("CARGO_PKG_VERSION").to_owned(),
+            self.name.to_owned(),
+            self.name.to_owned(),
+            self.version.to_owned(),
             "1.2".to_owned(),
         )
     }
@@ -143,25 +155,6 @@ impl Server {
         id: u32,
         reason: u32,
     ) -> zbus::Result<()>;
-}
-
-/// A hint's variant as [`Hint`]: every integer width as one, since apps do
-/// not agree on them, and a variant inside a variant (which some bindings
-/// send) unwrapped.
-fn hint(value: &Variant<'_>) -> Hint {
-    match value {
-        Variant::Bool(b) => Hint::Bool(*b),
-        Variant::U8(n) => Hint::Int(i64::from(*n)),
-        Variant::I16(n) => Hint::Int(i64::from(*n)),
-        Variant::U16(n) => Hint::Int(i64::from(*n)),
-        Variant::I32(n) => Hint::Int(i64::from(*n)),
-        Variant::U32(n) => Hint::Int(i64::from(*n)),
-        Variant::I64(n) => Hint::Int(*n),
-        Variant::U64(n) => Hint::Int(i64::try_from(*n).unwrap_or(i64::MAX)),
-        Variant::Str(s) => Hint::Str(s.as_str().to_owned()),
-        Variant::Variant(inner) => hint(inner),
-        _ => Hint::Other,
-    }
 }
 
 /// Sends the center's events out as signals until the session ends.
