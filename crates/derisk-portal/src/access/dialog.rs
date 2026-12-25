@@ -72,9 +72,11 @@ pub(super) async fn ask_derisk(
         .is_some_and(|(granted, _)| granted))
 }
 
-/// Runs one of derisk's own windows for the request `token` until it exits,
-/// returning whether it succeeded and what it printed, or `None` when the
-/// app gave up on its request first and [`super::close`] took the window down.
+/// Runs one of derisk's own windows for the request `token`: whether it succeeded and
+/// what it printed, or `None` when the app gave up first ([`super::close`]).
+///
+/// # Errors
+/// When the window cannot be started, or what it prints is not UTF-8.
 pub async fn run_closable(
     token: &str,
     mut command: tokio::process::Command,

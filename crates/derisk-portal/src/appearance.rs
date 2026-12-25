@@ -57,7 +57,7 @@ impl Appearance {
                 .get(key)?
                 .as_u64()
                 .filter(|v| *v <= max)
-                .map(|v| v as u32)
+                .and_then(|v| u32::try_from(v).ok())
         };
         Some(Self {
             color_scheme: small("color_scheme", 2)?,

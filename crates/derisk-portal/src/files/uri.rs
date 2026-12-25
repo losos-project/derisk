@@ -1,6 +1,10 @@
 //! Local paths as `file://` URIs, and back.
 
-use std::path::{Path, PathBuf};
+use std::{
+    fmt::Write,
+    os::unix::ffi::OsStringExt,
+    path::{Path, PathBuf},
+};
 
 /// The local path a `file://` URI names. Other schemes are refused: the
 /// portal frontend only ever passes files, and fetching anything else for an
@@ -27,7 +31,6 @@ pub fn path_from_uri(uri: &str) -> Option<PathBuf> {
             i += 1;
         }
     }
-    use std::os::unix::ffi::OsStringExt;
     let path = PathBuf::from(std::ffi::OsString::from_vec(decoded));
     // A NUL cannot be in a path, and `..` has no business in a URI the
     // frontend built from a real file.
@@ -47,7 +50,8 @@ pub fn uri_from_path(path: &Path) -> String {
         if byte.is_ascii_alphanumeric() || b"/-._~".contains(&byte) {
             uri.push(byte as char);
         } else {
-            uri.push_str(&format!("%{byte:02X}"));
+            // Writing to a String cannot fail.
+            let _ = write!(uri, "%{byte:02X}");
         }
     }
     uri

@@ -56,6 +56,9 @@ pub struct Question<'a> {
 }
 
 /// Shows the dialog and waits: `Ok(true)` only when the person grants it.
+///
+/// # Errors
+/// When the dialog cannot be started, or the GTK backend does not answer.
 pub async fn ask(
     connection: &zbus::Connection,
     token: &str,
