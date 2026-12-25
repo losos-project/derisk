@@ -407,7 +407,8 @@ same theme.
   `polkit-1` stack asks through `polkit-agent-helper-1`'s socket
   (`/run/polkit/agent-helper.socket`): the fingerprint reader, a password or
   security key PIN, a code. Every key goes to the dialog while it is open,
-  and input from agents can cancel it but not authenticate.
+  and input from agents can cancel it but not authenticate. It registers
+  again when polkitd restarts.
 - **Notification server.** With `--execute` the session owns
   `org.freedesktop.Notifications` on the session bus (spec 1.2, unless
   another server such as mako already does) and draws notifications as
