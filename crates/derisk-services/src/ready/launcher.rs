@@ -22,6 +22,7 @@ impl Launcher {
     /// Reads `flatpak run <options> <app> [@@ @@]`. None for anything else,
     /// and for an app that is always opened with arguments of its own: those
     /// may ask it for more than a window.
+    #[must_use]
     pub fn parse(argv: &[String]) -> Option<Self> {
         let [program, run, rest @ ..] = argv else {
             return None;
@@ -49,6 +50,7 @@ impl Launcher {
     }
 
     /// The command that opens it ahead of time.
+    #[must_use]
     pub fn argv(&self) -> &[String] {
         &self.argv
     }
@@ -93,6 +95,7 @@ impl Launcher {
 
     /// Whether the app or what it may do changed after `opened`: an update,
     /// or a permission given or taken. What waits then is the old one.
+    #[must_use]
     pub fn changed_since(&self, opened: SystemTime) -> bool {
         let own = std::env::var_os("HOME").map(|home| PathBuf::from(home).join(".local/share"));
         let data = [Some(PathBuf::from("/var/lib")), own];
