@@ -117,6 +117,9 @@ impl std::error::Error for Error {}
 
 /// Reads a catalogue, gzipped or not (the gzip magic decides), keeping the
 /// text in `language` where it is translated into it.
+///
+/// # Errors
+/// When it cannot be read or inflated, or is not whole XML.
 pub fn parse(bytes: impl Read, language: &Language) -> Result<Vec<Component>, Error> {
     let mut input = BufReader::with_capacity(1 << 16, bytes);
     let gzipped = input

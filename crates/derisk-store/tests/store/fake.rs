@@ -125,24 +125,25 @@ impl Fake {
     }
 
     /// What it does by itself when asked to run `args`.
-    fn act(&self, args: &[&str], line: &mut dyn FnMut(&str)) -> Result<String, String> {
+    fn act(&self, args: &[&str], line: &mut dyn FnMut(&str)) -> String {
         match args {
-            ["list", ..] => Ok(self.installed.lock().unwrap().clone()),
-            ["remote-ls", ..] => Ok("org.example.Paint\n".into()),
+            ["list", ..] => self.installed.lock().unwrap().clone(),
+            ["remote-ls", ..] => "org.example.Paint\n".into(),
             ["install", .., app] => {
                 // A whole ref has the ID second, between its slashes.
                 let id = app.split('/').nth(1).unwrap_or(app);
                 line("Installing 1/1… 50%");
-                *self.installed.lock().unwrap() += &format!("{id}\t1\tstable\tflathub\tsystem\n");
-                Ok(String::new())
+                let row = [id, "\t1\tstable\tflathub\tsystem\n"];
+                self.installed.lock().unwrap().extend(row);
+                String::new()
             }
             ["update", "--appstream", ..] => {
                 if let Some(fetched) = self.fetched.lock().unwrap().clone() {
                     *self.files.lock().unwrap() = vec![("appstream.xml.gz", fetched)];
                 }
-                Ok(String::new())
+                String::new()
             }
-            _ => Ok(String::new()),
+            _ => String::new(),
         }
     }
 }
@@ -159,7 +160,7 @@ impl Flatpak for Fake {
         let all = args.join(" ");
         self.ran.lock().unwrap().push(all.clone());
         let answer = self.answered(&all, stop);
-        let answer = answer.unwrap_or_else(|| self.act(args, line));
+        let answer = answer.unwrap_or_else(|| Ok(self.act(args, line)));
         self.running.fetch_sub(1, Ordering::SeqCst);
         answer
     }

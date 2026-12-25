@@ -2779,6 +2779,7 @@ name = "derisk-store"
 version = "0.1.0"
 dependencies = [
  "crossbeam-channel",
+ "derisk-nearest",
  "derisk-sys",
  "flate2",
  "image",

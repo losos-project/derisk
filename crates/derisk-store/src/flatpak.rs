@@ -40,22 +40,32 @@ pub type Failed = Box<dyn FnOnce(String) + Send>;
 
 /// flatpak, or a test's stand-in for it.
 pub trait Flatpak: Send + Sync {
-    /// Runs `flatpak` with `args`, handing each line it prints, progress
-    /// included, to `line` as it comes. Returns what it printed, or why it
-    /// failed in its own words. Once `stop` is asked it ends flatpak.
+    /// Runs `flatpak` with `args` until it ends or `stop` is asked, handing
+    /// each line it prints to `line` as it comes, and returns them all.
+    ///
+    /// # Errors
+    /// When flatpak fails, in its own words, or is ended.
     fn run(&self, args: &[&str], stop: &Stop, line: &mut dyn FnMut(&str))
     -> Result<String, String>;
 
     /// The bytes of `path`, a file of the system installation.
+    ///
+    /// # Errors
+    /// When the file cannot be read.
     fn read(&self, path: &str) -> Result<Vec<u8>, String>;
 
     /// Opens installed app `id` on the desktop, without waiting for it to
     /// end. `failed` is told why, should it end soon with an error.
+    ///
+    /// # Errors
+    /// When it cannot be started.
     fn open(&self, id: &str, failed: Failed) -> Result<(), String>;
 
-    /// Puts `contents` where flatpak can read it, as a file named `name`
-    /// (a `.flatpakref` or `.flatpakrepo` opened on the host), and returns
-    /// its path there.
+    /// Puts `contents`, a `.flatpakref` or `.flatpakrepo` opened on the host,
+    /// where flatpak can read it as `name`, and returns its path there.
+    ///
+    /// # Errors
+    /// When the file cannot be written.
     fn put(&self, name: &str, contents: &[u8]) -> Result<String, String>;
 
     /// The installations a catalogue is looked for in, in order.

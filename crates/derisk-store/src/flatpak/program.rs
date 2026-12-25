@@ -92,10 +92,10 @@ impl Program {
         while let Ok(chunk) = self.output.recv_timeout(REST) {
             lines.take(&chunk, line);
         }
-        self.told(status, lines)
+        self.told(status, &lines)
     }
 
-    fn told(&self, status: ExitStatus, lines: Lines) -> Result<String, String> {
+    fn told(&self, status: ExitStatus, lines: &Lines) -> Result<String, String> {
         let output = String::from_utf8_lossy(&lines.all).into_owned();
         if status.success() {
             return Ok(output);
