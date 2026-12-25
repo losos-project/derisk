@@ -2457,10 +2457,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "derisk-libvirt"
-version = "0.1.0"
-
-[[package]]
 name = "derisk-login"
 version = "0.1.0"
 dependencies = [
@@ -2474,9 +2470,10 @@ version = "0.1.0"
 dependencies = [
  "base64 0.23.1",
  "crossbeam-channel",
- "derisk-libvirt",
  "derisk-settings-model",
  "derisk-sys",
+ "losos-libvirt",
+ "losos-machines",
  "miette",
  "roxmltree",
  "serde_json",
@@ -5196,6 +5193,20 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0fae87c125b03c1d2c0150c90365d7d6bcc53fb73a9acaef207d2d065860f062"
 dependencies = [
  "imgref",
+]
+
+[[package]]
+name = "losos-libvirt"
+version = "0.1.0"
+source = "git+https://github.com/losos-project/common?rev=da1b86e07cec90475145199700ec552d6047d2f1#da1b86e07cec90475145199700ec552d6047d2f1"
+
+[[package]]
+name = "losos-machines"
+version = "0.1.0"
+source = "git+https://github.com/losos-project/common?rev=da1b86e07cec90475145199700ec552d6047d2f1#da1b86e07cec90475145199700ec552d6047d2f1"
+dependencies = [
+ "losos-libvirt",
+ "roxmltree",
 ]
 
 [[package]]

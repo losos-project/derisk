@@ -24,7 +24,9 @@ derisk-settings-model.workspace = true
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 # libvirt's RPC protocol over its unix socket, in plain Rust: no libvirt C
 # library to link, to find with pkg-config or to carry in an image.
-derisk-libvirt.workspace = true
+losos-libvirt.workspace = true
+# Where a machine with a systemd unit of its own says that it runs.
+losos-machines.workspace = true
 crossbeam-channel.workspace = true
 serde_json.workspace = true
 # guest-exec hands a program's captured output back base64-encoded.

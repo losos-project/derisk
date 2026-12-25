@@ -3,13 +3,15 @@ mod program;
 use std::time::Duration;
 
 use crossbeam_channel::{Receiver, Sender, select};
-use derisk_libvirt::{Connection, Domain, code};
+use losos_libvirt::{Connection, Domain, ErrorCode};
+use losos_machines::Record;
 pub use program::{Exit, Program};
 
 use crate::{Error, Machine, Result, State};
 
 /// A connection to libvirt's system daemon, over its socket
-/// ([`derisk_libvirt`]: nothing here links libvirt's C library).
+/// ([`losos_libvirt`]: nothing here links libvirt's C library), and the
+/// records of the machines that LosOS runs without libvirt.
 ///
 /// [`Hypervisor::open_read_only`] needs no permission at all, which is
 /// enough to list machines and find one by its vsock address.
@@ -18,34 +20,50 @@ use crate::{Error, Machine, Result, State};
 /// everyone else for an administrator's password.
 pub struct Hypervisor {
     connection: Connection,
+    record: Record,
 }
 
 impl Hypervisor {
     /// A connection that can only look.
     pub fn open_read_only() -> Result<Hypervisor> {
-        Ok(Hypervisor {
-            connection: Connection::open(true).map_err(libvirt)?,
-        })
+        Hypervisor::connect(true)
     }
 
     /// A connection that can also change things.
     pub fn open() -> Result<Hypervisor> {
+        Hypervisor::connect(false)
+    }
+
+    fn connect(read_only: bool) -> Result<Hypervisor> {
         Ok(Hypervisor {
-            connection: Connection::open(false).map_err(libvirt)?,
+            connection: Connection::open(read_only).map_err(libvirt)?,
+            record: Record::default(),
         })
     }
 
     /// Every machine libvirt keeps a definition of, and any it runs without
-    /// one, in libvirt's order.
+    /// one, in libvirt's order, then the running ones that have a systemd
+    /// unit of their own instead of libvirt.
     ///
     /// A machine whose definition cannot be read is left out and logged:
     /// one odd domain made by hand should not empty the desktop's list.
     pub fn machines(&self) -> Result<impl Iterator<Item = Machine>> {
         let domains = self.connection.list_all_domains().map_err(libvirt)?;
+        let recorded = self
+            .record
+            .definitions()
+            .inspect_err(|error| tracing::warn!(%error, "only libvirt's machines are known"))
+            .unwrap_or_default();
         Ok(domains
             .iter()
-            .filter_map(|domain| {
-                self.describe(domain)
+            .map(|domain| self.describe(domain))
+            .chain(
+                recorded
+                    .iter()
+                    .map(|definition| Machine::from_xml(definition, State::Running)),
+            )
+            .filter_map(|machine| {
+                machine
                     .inspect_err(|error| tracing::warn!(%error, "skipping a machine"))
                     .ok()
             })
@@ -58,14 +76,18 @@ impl Hypervisor {
         self.describe(&self.domain(name)?)
     }
 
-    /// The running machine at vsock address `cid`, if any.
+    /// The running machine at vsock address `cid`, if any, and none if two
+    /// claim to have it.
     ///
     /// The address comes from the kernel's vhost-vsock, which stamps every
     /// connection with the address libvirt gave the sending machine; the
     /// guest has no say in it. So the answer is which machine really sent a
     /// connection, which is what lets the desktop label its windows.
     pub fn machine_at(&self, cid: u32) -> Result<Option<Machine>> {
-        Ok(self.machines()?.find(|machine| machine.cid == Some(cid)))
+        let here = |machine: &Machine| machine.cid == Some(cid) && machine.state.is_active();
+        let mut there = self.machines()?.filter(here);
+        // One address is one machine's; with two claims to it, nobody knows.
+        Ok(there.next().filter(|_| there.next().is_none()))
     }
 
     /// Starts the machine. Starting one that runs already does nothing.
@@ -108,7 +130,7 @@ impl Hypervisor {
         self.connection
             .lookup_domain_by_name(name)
             .map_err(|error| {
-                if error.code() == Some(code::NO_DOMAIN) {
+                if error.is(ErrorCode::NoDomain) {
                     Error::NoMachine(name.into())
                 } else {
                     libvirt(error)
@@ -148,7 +170,7 @@ pub fn watch(
     }
 }
 
-fn libvirt(error: derisk_libvirt::Error) -> Error {
+fn libvirt(error: losos_libvirt::Error) -> Error {
     Error::Libvirt(error.message())
 }
 
