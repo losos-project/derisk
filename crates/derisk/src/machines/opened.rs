@@ -1,6 +1,13 @@
 //! When a machine the desktop started for an app is stopped again.
 
-use std::time::{Duration, Instant};
+use std::{
+    collections::HashSet,
+    time::{Duration, Instant},
+};
+
+use tracing::info;
+
+use super::{MachineDisplays, orders::Order};
 
 /// How long a machine the desktop started for an app may take to show its
 /// first window before it is shut down again: a cold boot under emulation
@@ -67,6 +74,59 @@ impl Opened {
         } else {
             Verdict::Keep
         }
+    }
+}
+
+impl MachineDisplays {
+    /// Remembers that an app was opened in `machine`, which makes it this
+    /// session's to stop when the app's windows are gone.
+    pub(super) fn note_opened(&mut self, machine: &str, app: &str) {
+        let apps = self.apps.get(machine).into_iter().flatten();
+        let name = apps.clone().find(|a| a.id == app).map_or(app, |a| &a.name);
+        self.openings.ask(machine, app, name);
+        let now = Instant::now();
+        self.opened
+            .entry(machine.to_owned())
+            .and_modify(|o| {
+                o.since = now;
+                o.last = now;
+            })
+            .or_insert_with(|| Opened::new(now));
+    }
+
+    /// Shuts down the machines this session started for apps once none of
+    /// their windows is left (`windows` names the machines that have one),
+    /// so a person who never sees the machines never has to stop them.
+    /// A machine started any other way is left alone.
+    pub fn tidy(&mut self, windows: &HashSet<String>) {
+        let now = Instant::now();
+        let running: HashSet<&str> = self
+            .machines
+            .iter()
+            .filter(|m| m.state.is_active())
+            .map(|m| m.name.as_str())
+            .collect();
+        let mut stop = Vec::new();
+        self.opened.retain(|name, opened| {
+            match opened.verdict(now, running.contains(name.as_str()), windows.contains(name)) {
+                Verdict::Keep => true,
+                Verdict::ShutDown => {
+                    stop.push(name.clone());
+                    false
+                }
+                Verdict::Forget => false,
+            }
+        });
+        for name in stop {
+            info!(machine = name, "no window left; shutting the machine down");
+            self.send(Order::ShutDown(name));
+        }
+    }
+
+    /// Forgets the machines this session was to stop, for a person who
+    /// manages them themselves.
+    pub fn keep_all(&mut self) {
+        self.opened.clear();
     }
 }
 
