@@ -66,7 +66,6 @@ impl Row {
             )
             .child(
                 div()
-                    .flex_none()
                     .text_size(px(13.0))
                     .when(!selected, |detail| detail.text_color(t.muted_foreground))
                     .child(self.detail.clone()),
