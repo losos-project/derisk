@@ -21,7 +21,6 @@ pub(crate) fn output(argv: &[String]) -> Result<String, String> {
     let out = Command::new(&argv[0])
         .args(&argv[1..])
         .stdin(Stdio::null())
-        .stderr(Stdio::null())
         .output()
         .map_err(|e| format!("cannot run {}: {e}", argv[0]))?;
     let text = String::from_utf8_lossy(&out.stdout).into_owned();
@@ -30,11 +29,11 @@ pub(crate) fn output(argv: &[String]) -> Result<String, String> {
     } else {
         // bluetoothctl says why on its last line, such as "Failed to pair:
         // org.bluez.Error.AuthenticationFailed".
-        Err(text
-            .lines()
-            .rev()
-            .find(|l| !l.trim().is_empty())
-            .map_or_else(|| format!("{} failed", argv[0]), |l| l.trim().to_owned()))
+        let said = text.lines().rev().map(str::trim).find(|l| !l.is_empty());
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        Err(said
+            .or_else(|| BluetoothUi::complaint(&stderr))
+            .map_or_else(|| format!("{} failed", argv[0]), str::to_owned))
     }
 }
 
@@ -113,6 +112,18 @@ impl BluetoothUi {
 }
 
 impl BluetoothUi {
+    /// Why LosOS's own bluetoothctl never got as far as BlueZ, such as
+    /// "Bluetooth is off": the first line of its `stderr`, without the marks
+    /// of an error report ("Error:   × ..."). The causes under it are for
+    /// developers.
+    fn complaint(stderr: &str) -> Option<&str> {
+        stderr
+            .lines()
+            .map(|line| line.trim_start_matches("Error:").trim_start())
+            .map(|line| line.strip_prefix("× ").unwrap_or(line).trim())
+            .find(|line| !line.is_empty())
+    }
+
     /// What BlueZ last said, once it has said anything.
     #[must_use]
     pub fn snapshot(&self) -> Option<&Snapshot> {
@@ -135,5 +146,31 @@ impl BluetoothUi {
     #[must_use]
     pub fn status(&self) -> Option<&str> {
         self.status.as_deref()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// What a bluetoothctl that runs `script` and fails is reported as.
+    fn failure(script: &str) -> String {
+        output(&["sh", "-c", script].map(str::to_owned)).unwrap_err()
+    }
+
+    #[test]
+    fn a_failure_says_why() {
+        assert_eq!(
+            failure("echo Attempting; echo 'Failed to pair: No'; echo noise >&2; exit 1"),
+            "Failed to pair: No"
+        );
+        assert_eq!(
+            failure("echo 'Bluetooth is off' >&2; exit 1"),
+            "Bluetooth is off"
+        );
+        let report = "printf 'Error:   × cannot reach the Bluetooth machine\\n  \
+                      ╰─▶ No such file or directory\\n' >&2; exit 1";
+        assert_eq!(failure(report), "cannot reach the Bluetooth machine");
+        assert_eq!(failure("exit 1"), "sh failed");
     }
 }
