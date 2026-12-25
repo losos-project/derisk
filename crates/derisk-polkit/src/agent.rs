@@ -42,11 +42,13 @@ impl<S: Asked> Agent<S> {
         &self,
         action_id: String,
         message: String,
-        _icon_name: String,
-        _details: HashMap<String, String>,
+        icon_name: String,
+        details: HashMap<String, String>,
         cookie: String,
         identities: Vec<(String, HashMap<String, OwnedVariant>)>,
     ) -> Result<(), PolkitError> {
+        // polkitd sends these too, but the dialog shows neither.
+        drop((icon_name, details));
         let identities: Vec<Identity> = identities
             .iter()
             .filter_map(|(kind, details)| unix_user(kind, details))
@@ -94,9 +96,9 @@ impl<S: Asked> Agent<S> {
 
     /// polkitd no longer needs `cookie` (the caller went away, or timed
     /// out): the dialog closes.
-    async fn cancel_authentication(&self, cookie: String) {
+    fn cancel_authentication(&self, cookie: &str) {
         if let Ok(running) = self.running.lock()
-            && let Some(replies) = running.get(&cookie)
+            && let Some(replies) = running.get(cookie)
         {
             let _ = replies.send(Reply::Cancel);
         }
