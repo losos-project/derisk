@@ -52,6 +52,9 @@ impl Sockets {
     }
 
     /// The directory, made if it is missing, readable by its owner alone.
+    ///
+    /// # Errors
+    /// When the directory cannot be made.
     pub fn create(&self) -> io::Result<&Path> {
         std::fs::DirBuilder::new()
             .recursive(true)

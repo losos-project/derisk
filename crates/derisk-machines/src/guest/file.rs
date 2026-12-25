@@ -10,14 +10,17 @@ use crate::{Error, Hypervisor, Result};
 const READ_PIECE: u64 = 2 << 20;
 
 impl Hypervisor {
-    /// The bytes of the guest's file `path`, read through the agent a piece
-    /// at a time. A program's captured output would do for a small file,
-    /// but the agent keeps at most 16 MiB of it, and Flathub's catalogue
-    /// alone is most of that.
+    /// The bytes of the guest's file `path`, read through the agent a piece at a time.
+    ///
+    /// # Errors
+    /// When there is no such machine, or its agent cannot open or read the file.
     pub fn read_file(&self, machine: &str, path: &str) -> Result<Vec<u8>> {
+        // A program's captured output would do for a small file, but the agent
+        // keeps at most 16 MiB of it, and Flathub's catalogue alone is most of
+        // that.
         let handle = self.agent(
             machine,
-            json!({ "execute": "guest-file-open", "arguments": { "path": path, "mode": "r" } }),
+            &json!({ "execute": "guest-file-open", "arguments": { "path": path, "mode": "r" } }),
         )?;
         let handle = handle.as_i64().ok_or_else(|| Error::Agent {
             name: machine.into(),
@@ -28,7 +31,7 @@ impl Hypervisor {
             loop {
                 let piece = self.agent(
                     machine,
-                    json!({
+                    &json!({
                         "execute": "guest-file-read",
                         "arguments": { "handle": handle, "count": READ_PIECE },
                     }),
@@ -49,7 +52,7 @@ impl Hypervisor {
         // until it is told otherwise.
         let _ = self.agent(
             machine,
-            json!({ "execute": "guest-file-close", "arguments": { "handle": handle } }),
+            &json!({ "execute": "guest-file-close", "arguments": { "handle": handle } }),
         );
         bytes
     }

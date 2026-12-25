@@ -1,7 +1,7 @@
 //! The apps a guest has, as `losos-guest-run --list` and a template's
 //! `.apps` file write them.
 
-use std::path::PathBuf;
+use std::{fmt::Write, path::PathBuf};
 
 use crate::setup::TEMPLATE_DIR;
 
@@ -54,9 +54,12 @@ pub fn template_apps(data_dirs: &[PathBuf], template: &str) -> Option<Vec<GuestA
 /// back: how the desktop keeps a machine's apps while it is off.
 #[must_use]
 pub fn list_apps(apps: &[GuestApp]) -> String {
-    apps.iter()
-        .map(|app| format!("{}\t{}\n", app.id, app.name))
-        .collect()
+    let mut list = String::new();
+    for app in apps {
+        // Writing to a String cannot fail.
+        let _ = writeln!(list, "{}\t{}", app.id, app.name);
+    }
+    list
 }
 
 #[cfg(test)]

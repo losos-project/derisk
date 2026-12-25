@@ -52,12 +52,11 @@ pub struct Machine {
 }
 
 impl Machine {
-    /// Reads a machine from its domain XML (`virsh dumpxml`), in the state
-    /// libvirt reports separately.
+    /// Reads a machine from its domain XML (`virsh dumpxml`), in the state libvirt
+    /// reports separately. It has a vsock address only while it [`State::is_active`].
     ///
-    /// The live XML of a running machine carries its vsock address; the
-    /// inactive XML does not, and an address is only kept while the machine
-    /// is [`State::is_active`].
+    /// # Errors
+    /// When this is not XML, or lacks a name, a UUID or an amount of memory.
     pub fn from_xml(xml: &str, state: State) -> Result<Machine> {
         let document = roxmltree::Document::parse(xml).map_err(|e| Error::Definition {
             name: "a machine".into(),

@@ -36,6 +36,9 @@ impl Manager {
 
     /// The connection for what the person asked for: polkit may ask for a
     /// password first.
+    ///
+    /// # Errors
+    /// When libvirt's daemon does not run or polkit does not allow it.
     pub fn for_person(&mut self) -> Result<&Hypervisor> {
         let open = match self.open.take() {
             Some(open) => open,
