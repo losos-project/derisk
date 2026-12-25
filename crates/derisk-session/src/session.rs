@@ -26,11 +26,10 @@ use mcsapi::WindowId;
 use mcsapi_compositor::{Command, Keysym, Reserved, a11y::Subtree};
 
 use super::{
-    access::TreeQuery, apps::Index, awake::Awake, board, caption, captures::Saving, cards,
+    access::TreeQuery, apps::Index, ask, awake::Awake, board, caption, captures::Saving, cards,
     chrome_bar, cover, dialogs::Choice, guide, hung::Hung, icons, idle_watch, lock, osk,
     painting::Polled, privacy::FacesWatch, prompt, sheet, skydive, stage, tour::Tour,
 };
-use crate::ask;
 use derisk_notifications::notifications;
 use derisk_services::{
     box_search::BoxSearch, file_search::FileSearch, focus::Focus, machines::MachineDisplays, power,
@@ -64,6 +63,7 @@ pub struct Session {
     pub(super) motion_ms: f64,
     /// Time spent at the desktop, which sets how fast everything moves.
     pub(super) familiarity: Familiarity,
+    pub(super) ready: ReadyApps,
     pub(super) shown: HashMap<WindowId, Shown>,
     /// What [`Shell::needs_frame`](mcsapi_compositor::Shell::needs_frame) last
     /// saw of the state [`tick`](mcsapi_compositor::Shell::tick) changes.

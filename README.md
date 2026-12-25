@@ -323,6 +323,13 @@ same theme.
 - **Focus boost.** The focused app's unit gets more CPU and IO weight
   (`systemd::FocusBoost`, with the unit found from the client's cgroup via
   `systemd::unit_of_pid`; called by the compositor host on focus changes).
+- **Apps used last are ready.** On LosOS a Flatpak app has a machine of its
+  own and needs about two seconds to its first window. So the session opens
+  the up to four used last ahead of time (`flatpak run --ready`), keeps their
+  windows to itself, and freezes each app's unit once it has drawn. Opening
+  one lets it go on and shows its window at once. They end when memory runs
+  short and in low power mode. Settings › Desktop turns it off, and the list
+  is `$XDG_STATE_HOME/derisk/used-apps`.
 - **Focus mode.** A window whose app's desktop entry is in the category
   `Game`, `3DGraphics`, `Engineering`, `AudioVideoEditing`, `Sequencer` or
   `Midi` asks [GameMode](https://github.com/FeralInteractive/gamemode) for

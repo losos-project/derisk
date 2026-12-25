@@ -45,7 +45,9 @@ impl Session {
         {
             return;
         }
-        self.commands.push(Command::Launch(app.to_owned()));
+        if !self.show_ready(app) {
+            self.commands.push(Command::Launch(app.to_owned()));
+        }
     }
 
     /// Runs an app's desktop action: a core app's opens its page or folder,

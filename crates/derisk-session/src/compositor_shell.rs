@@ -1,6 +1,6 @@
 //! The compositor's side of the session.
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use mcsapi::WindowId;
 use mcsapi_compositor::{
@@ -30,6 +30,12 @@ impl compositor::Shell for Session {
     }
     fn window_process(&mut self, window: WindowId, pid: u32) {
         self.window_process(window, pid);
+    }
+    fn window_waits(&mut self, process: u32) -> Option<(i32, i32)> {
+        self.ready_waits(process)
+    }
+    fn waiting_drew(&mut self, process: u32) {
+        self.ready.list.drew(process, Instant::now());
     }
     fn window_responding(&mut self, window: WindowId, responding: bool) {
         self.window_responding(window, responding);

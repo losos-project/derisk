@@ -127,4 +127,6 @@ pub struct DesktopPrefs {
     pub profile: Profile,
     /// Variable refresh rate.
     pub vrr: Vrr,
+    /// Open the Flatpak apps used last ahead of time.
+    pub ready_apps: bool,
 }

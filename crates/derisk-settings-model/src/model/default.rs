@@ -65,6 +65,7 @@ impl Default for Settings {
                 workspaces: 9,
                 profile: Profile::Automatic,
                 vrr: Vrr::Automatic,
+                ready_apps: true,
             },
             input: Input {
                 natural_scroll: true,
