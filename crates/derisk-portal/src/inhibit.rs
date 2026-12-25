@@ -60,11 +60,12 @@ impl Inhibit {
         #[zbus(header)] header: Header<'_>,
         handle: OwnedObjectPath,
         app_id: String,
-        _window: String,
+        window: &str,
         flags: u32,
         options: HashMap<String, OwnedVariant>,
     ) -> fdo::Result<()> {
         Frontend::authorize(&self.session, &header).await?;
+        tracing::debug!(app_id, window, flags, "asks to keep something on");
         // The request first, for the frontend may close it at any time.
         self.requests().insert(handle.clone(), None);
         let request = Request::new(self.clone(), handle.clone());
@@ -97,12 +98,13 @@ impl Inhibit {
     async fn create_monitor(
         &self,
         #[zbus(header)] header: Header<'_>,
-        _handle: OwnedObjectPath,
+        handle: OwnedObjectPath,
         session_handle: OwnedObjectPath,
-        _app_id: String,
-        _window: String,
+        app_id: &str,
+        window: &str,
     ) -> fdo::Result<ResponseDispatchNotifier<u32>> {
         Frontend::authorize(&self.session, &header).await?;
+        tracing::debug!(app_id, window, %handle, "watches for the screen being locked");
         let session = Session::new(self.clone(), session_handle.clone());
         self.session
             .object_server()
@@ -123,11 +125,16 @@ impl Inhibit {
     }
 
     /// Answers "the session is ending", which derisk never says.
-    fn query_end_response(&self, _session_handle: OwnedObjectPath) {}
+    fn query_end_response(&self, session_handle: OwnedObjectPath) {
+        let watching = self.watching().contains(&session_handle);
+        let session = session_handle.into_inner();
+        tracing::debug!(%session, watching, "an app is ready for an end that does not come");
+    }
 }
 
 impl Inhibit {
     /// The portal on the bus `session`, with the bus logind is on.
+    #[must_use]
     pub fn new(session: Connection, system: Option<Connection>) -> Self {
         Self {
             session,
@@ -139,6 +146,9 @@ impl Inhibit {
 
     /// Serves until the bus goes away. A frontend that goes away
     /// takes its requests with it.
+    ///
+    /// # Errors
+    /// When the bus is gone, or has another object at the portal's path.
     pub async fn serve(self) -> zbus::Result<()> {
         let connection = &self.session;
         connection.object_server().at(PATH, self.clone()).await?;

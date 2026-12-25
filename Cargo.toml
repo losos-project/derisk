@@ -28,10 +28,10 @@ repository = "https://github.com/losos-project/derisk"
 
 # Every crate takes these (`[lints] workspace = true`), and no code opts out.
 [workspace.lints.clippy]
-all = { level = "warn", priority = -1 }
-pedantic = { level = "warn", priority = -1 }
-perf = { level = "warn", priority = -1 }
-too_many_lines = "warn"
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+perf = { level = "deny", priority = -1 }
+too_many_lines = "deny"
 
 [workspace.dependencies]
 # Hands the session's dialogs to the GPUI app that draws them.

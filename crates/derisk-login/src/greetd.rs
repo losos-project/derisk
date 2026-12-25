@@ -15,49 +15,15 @@
 //! what greetd answered, and sends whatever request it returns.
 
 mod ask;
+mod phase;
 mod protocol;
 mod respond;
 
 pub use ask::Ask;
+pub use phase::{Notice, Phase};
 pub use protocol::{
     AuthMessageType, Request, Response, read_request, read_response, write_request, write_response,
 };
-
-/// Where the conversation is.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Phase {
-    /// Asking who is logging in.
-    User,
-    /// A request is with greetd.
-    Waiting,
-    /// PAM asked a question; the answer goes in [`Login::answer`].
-    Prompt {
-        /// Whether to hide what is typed.
-        secret: bool,
-        /// PAM's prompt, such as "Password: ".
-        text: String,
-    },
-    /// Authenticated; asked greetd to start the session.
-    Starting,
-    /// Cancelling greetd's session; `retry` asks again for the same user
-    /// once that is done, after a wrong password.
-    Cancelling {
-        /// Whether to start over for the same user.
-        retry: bool,
-    },
-    /// greetd will start the session when the greeter exits; for an
-    /// [`unlock`](Login::unlock), PAM accepted and the screen may unlock.
-    Started,
-}
-
-/// A line under the field: PAM's info, or what went wrong.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Notice {
-    /// The text.
-    pub text: String,
-    /// Whether it reports a failure.
-    pub error: bool,
-}
 
 /// The greeter's side of a greetd login.
 #[derive(Debug)]

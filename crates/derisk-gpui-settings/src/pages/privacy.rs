@@ -1,7 +1,7 @@
 //! The Privacy page: the privacy display, devices, history, screenshots,
 //! file search and trash. Flatpak apps are under them.
 
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
+use gpui::{AnyElement, Context, Div, IntoElement, ParentElement, Styled, div, px};
 
 use crate::{SettingsWindow, dial::Dial};
 
@@ -10,33 +10,7 @@ impl SettingsWindow {
         let p = self.app.settings.privacy;
         let rows = vec![
             self.privacy_display(cx),
-            self.row(
-                "Devices",
-                Self::stack(vec![
-                    Self::check(
-                        cx,
-                        "location",
-                        "Location services",
-                        p.devices.location,
-                        |s, v| {
-                            s.privacy.devices.location = v;
-                        },
-                    )
-                    .into_any_element(),
-                    Self::check(cx, "camera", "Camera", p.devices.camera, |s, v| {
-                        s.privacy.devices.camera = v
-                    })
-                    .into_any_element(),
-                    Self::check(cx, "mic", "Microphone", p.devices.microphone, |s, v| {
-                        s.privacy.devices.microphone = v;
-                    })
-                    .into_any_element(),
-                    Self::small(
-                        cx,
-                        "Off denies it to every Flatpak app when you save; on lets them ask again.",
-                    ),
-                ]),
-            ),
+            self.sensors(cx),
             self.row(
                 "History",
                 Self::stack(vec![
@@ -109,5 +83,30 @@ impl SettingsWindow {
             .child(Self::rows(rows))
             .child(apps)
             .into_any_element()
+    }
+
+    fn sensors(&self, cx: &mut Context<Self>) -> Div {
+        let p = self.app.settings.privacy.devices;
+        self.row(
+            "Devices",
+            Self::stack(vec![
+                Self::check(cx, "location", "Location services", p.location, |s, v| {
+                    s.privacy.devices.location = v;
+                })
+                .into_any_element(),
+                Self::check(cx, "camera", "Camera", p.camera, |s, v| {
+                    s.privacy.devices.camera = v;
+                })
+                .into_any_element(),
+                Self::check(cx, "mic", "Microphone", p.microphone, |s, v| {
+                    s.privacy.devices.microphone = v;
+                })
+                .into_any_element(),
+                Self::small(
+                    cx,
+                    "Off denies it to every Flatpak app when you save; on lets them ask again.",
+                ),
+            ]),
+        )
     }
 }

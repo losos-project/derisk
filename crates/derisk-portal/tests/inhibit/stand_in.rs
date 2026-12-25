@@ -15,22 +15,25 @@ const SAVER_PATH: &str = "/org/freedesktop/ScreenSaver";
 
 type Asked = Arc<Mutex<Vec<String>>>;
 
-struct Saver(Asked);
+struct Saver {
+    asked: Asked,
+    locked: bool,
+}
 
 #[interface(name = "org.freedesktop.ScreenSaver", crate = "ashpd::zbus")]
 impl Saver {
-    fn inhibit(&self, app: String, reason: String) -> u32 {
-        self.0.lock().unwrap().push(format!("{app}: {reason}"));
+    fn inhibit(&self, app: &str, reason: &str) -> u32 {
+        self.asked.lock().unwrap().push(format!("{app}: {reason}"));
         7
     }
 
     fn un_inhibit(&self, cookie: u32) {
         assert_eq!(cookie, 7);
-        self.0.lock().unwrap().pop();
+        self.asked.lock().unwrap().pop();
     }
 
     fn get_active(&self) -> bool {
-        false
+        self.locked
     }
 
     #[zbus(signal)]
@@ -41,7 +44,7 @@ struct Logind(Asked, Arc<Mutex<Option<UnixStream>>>);
 
 #[interface(name = "org.freedesktop.login1.Manager", crate = "ashpd::zbus")]
 impl Logind {
-    fn inhibit(&self, what: String, who: String, why: String, mode: String) -> OwnedFd {
+    fn inhibit(&self, what: &str, who: &str, why: &str, mode: &str) -> OwnedFd {
         let (ours, theirs) = UnixStream::pair().unwrap();
         *self.1.lock().unwrap() = Some(ours);
         let lock = format!("{what} {who}: {why}, {mode}");
@@ -65,7 +68,11 @@ impl StandIn {
         let lock = Arc::default();
         let server = connection.object_server();
         let logind = Logind(Arc::clone(&locks), Arc::clone(&lock));
-        server.at(SAVER_PATH, Saver(screen.clone())).await.unwrap();
+        let saver = Saver {
+            asked: screen.clone(),
+            locked: false,
+        };
+        server.at(SAVER_PATH, saver).await.unwrap();
         server.at("/org/freedesktop/login1", logind).await.unwrap();
         for name in ["org.freedesktop.ScreenSaver", "org.freedesktop.login1"] {
             connection.request_name(name).await.unwrap();
