@@ -15,8 +15,9 @@ permissions:
 # A newer push to a pull request cancels the run already going: the older
 # commit's result no longer decides anything. Pushes to main each finish,
 # since release.yml releases the ones that pass.
+# cancel-closed.yml enters the same group when the pull request closes.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
