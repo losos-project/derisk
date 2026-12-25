@@ -11,9 +11,13 @@
 //! canvas's clock as the person gets used to the desktop ([`set_speed`]), so all of
 //! the chrome's motion quickens together, delays and chained steps too.
 
-use mcsapi_canvas::{Canvas, Id, Pos2, Rect, Vec2};
+use mcsapi_canvas::{Canvas, Id, Pos2, Vec2};
 
 use crate::animation::{Ease, MotionClock};
+
+mod shape;
+
+pub use shape::{lerp_rect, outline};
 
 /// Turns motion on or off for every helper in `canvas`, for this frame on.
 pub fn set_enabled(canvas: &Canvas, enabled: bool) {
@@ -174,160 +178,4 @@ pub fn glide(canvas: &Canvas, id: Id, at: Pos2, ms: f32, ease: Ease) -> Vec2 {
         canvas.request_repaint();
     }
     v
-}
-
-/// `a` to `b` by `t`.
-pub fn lerp_rect(a: Rect, b: Rect, t: f32) -> Rect {
-    Rect::from_min_max(a.min + (b.min - a.min) * t, a.max + (b.max - a.max) * t)
-}
-
-/// The first `t` (0–1) of the outline of `r`, its top corners rounded by
-/// `radius`, as a line: from the top-left corner's end, clockwise, the
-/// way the film's relay traces a window's focus border.
-pub fn outline(r: Rect, radius: f32, t: f32) -> Vec<Pos2> {
-    use std::f32::consts::{FRAC_PI_2, PI};
-    let radius = radius.min(r.width() / 2.0).min(r.height() / 2.0).max(0.0);
-    let arc = |c: Pos2, from: f32, out: &mut Vec<Pos2>| {
-        for i in 1..=8 {
-            let a = from + FRAC_PI_2 * i as f32 / 8.0;
-            out.push(c + Vec2::new(a.cos(), a.sin()) * radius);
-        }
-    };
-    let mut path = vec![
-        Pos2::new(r.left() + radius, r.top()),
-        Pos2::new(r.right() - radius, r.top()),
-    ];
-    arc(
-        Pos2::new(r.right() - radius, r.top() + radius),
-        -FRAC_PI_2,
-        &mut path,
-    );
-    path.push(r.max);
-    path.push(r.left_bottom());
-    path.push(Pos2::new(r.left(), r.top() + radius));
-    arc(
-        Pos2::new(r.left() + radius, r.top() + radius),
-        PI,
-        &mut path,
-    );
-    if t >= 1.0 {
-        return path;
-    }
-    let total: f32 = path.windows(2).map(|w| w[0].distance(w[1])).sum();
-    let mut left = total * t.max(0.0);
-    let mut out = vec![path[0]];
-    for w in path.windows(2) {
-        let d = w[0].distance(w[1]);
-        if d >= left {
-            out.push(w[0] + (w[1] - w[0]) * (left / d.max(f32::EPSILON)));
-            break;
-        }
-        left -= d;
-        out.push(w[1]);
-    }
-    out
-}
-
-#[cfg(test)]
-mod tests {
-    use mcsapi_canvas::Input;
-
-    use super::*;
-    use crate::animation::ease;
-
-    fn frame(canvas: &Canvas, time: f64, run: impl FnOnce(&Canvas)) {
-        let input = Input {
-            time,
-            ..Input::default()
-        };
-        canvas.run(input, run);
-    }
-
-    #[test]
-    fn a_tween_eases_from_where_it_was() {
-        let canvas = Canvas::default();
-        let id = Id::new("t");
-        let mut v = 0.0;
-        frame(&canvas, 0.0, |c| {
-            v = tween(c, id, 10.0, 100.0, ease::SMOOTH)
-        });
-        assert_eq!(v, 10.0);
-        frame(&canvas, 1.0, |c| {
-            v = tween(c, id, 20.0, 100.0, ease::SMOOTH)
-        });
-        assert_eq!(v, 10.0);
-        frame(&canvas, 1.05, |c| {
-            v = tween(c, id, 20.0, 100.0, ease::SMOOTH)
-        });
-        assert!((v - 15.0).abs() < 0.1);
-        frame(&canvas, 1.2, |c| {
-            v = tween(c, id, 20.0, 100.0, ease::SMOOTH)
-        });
-        assert_eq!(v, 20.0);
-    }
-
-    #[test]
-    fn motion_off_jumps_to_the_end() {
-        let canvas = Canvas::default();
-        let id = Id::new("t");
-        let mut v = 0.0;
-        frame(&canvas, 0.0, |c| {
-            set_enabled(c, false);
-            v = tween(c, id, 1.0, 100.0, ease::OUT);
-        });
-        frame(&canvas, 0.01, |c| v = tween(c, id, 5.0, 100.0, ease::OUT));
-        assert_eq!(v, 5.0);
-        frame(&canvas, 0.02, |c| {
-            v = appear(c, Id::new("a"), 0.0, 100.0, ease::OUT)
-        });
-        assert_eq!(v, 1.0);
-    }
-
-    #[test]
-    fn a_quicker_desktop_finishes_sooner() {
-        let canvas = Canvas::default();
-        let id = Id::new("t");
-        let mut v = 0.0;
-        frame(&canvas, 0.0, |c| {
-            set_speed(c, 4.0);
-            v = tween(c, id, 0.0, 100.0, ease::SMOOTH);
-        });
-        frame(&canvas, 1.0, |c| v = tween(c, id, 1.0, 100.0, ease::SMOOTH));
-        assert_eq!(v, 0.0);
-        // A quarter of the film's 100 ms.
-        frame(&canvas, 1.026, |c| {
-            v = tween(c, id, 1.0, 100.0, ease::SMOOTH)
-        });
-        assert_eq!(v, 1.0);
-    }
-
-    #[test]
-    fn a_moved_thing_glides_and_a_new_one_does_not() {
-        let canvas = Canvas::default();
-        let id = Id::new("g");
-        let mut off = Vec2::ZERO;
-        frame(&canvas, 0.0, |c| {
-            off = glide(c, id, Pos2::new(0.0, 0.0), 100.0, ease::OUT)
-        });
-        assert_eq!(off, Vec2::ZERO);
-        frame(&canvas, 0.01, |c| {
-            off = glide(c, id, Pos2::new(0.0, 50.0), 100.0, ease::OUT)
-        });
-        assert_eq!(off, Vec2::new(0.0, -50.0));
-        frame(&canvas, 0.2, |c| {
-            off = glide(c, id, Pos2::new(0.0, 50.0), 100.0, ease::OUT)
-        });
-        assert_eq!(off, Vec2::ZERO);
-    }
-
-    #[test]
-    fn the_outline_runs_clockwise_from_the_top_left() {
-        let r = Rect::from_min_size(Pos2::new(0.0, 0.0), Vec2::new(100.0, 50.0));
-        let full = outline(r, 10.0, 1.0);
-        assert_eq!(full[0], Pos2::new(10.0, 0.0));
-        let half = outline(r, 10.0, 0.25);
-        // A quarter of the way round is along the top or down the right.
-        let end = *half.last().unwrap();
-        assert!(end.x > 50.0);
-    }
 }

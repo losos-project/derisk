@@ -1,0 +1,101 @@
+//! What the wallpaper is painted from, and loading it.
+
+use std::{path::PathBuf, time::Instant};
+
+use derisk_settings::WallpaperKind;
+use mcsapi_canvas::Painter;
+
+use super::{
+    WallpaperPainter,
+    fit::video_size,
+    picture::{Picture, load_picture},
+    slideshow::{interval, shuffled, slideshow_files},
+    video::Video,
+    web::Page,
+};
+
+/// What the painter paints from.
+pub(super) enum Source {
+    Plain,
+    Picture(Picture),
+    Slideshow {
+        files: Vec<PathBuf>,
+        order: Vec<usize>,
+        index: usize,
+        next_change: Instant,
+        picture: Picture,
+    },
+    Video(Video),
+    Web(Page),
+    /// Loading failed; the default shows until the settings change.
+    Failed,
+}
+
+impl WallpaperPainter {
+    pub(super) fn fail(&mut self, error: &str) {
+        tracing::warn!("wallpaper: {error}");
+        self.source = Source::Failed;
+    }
+
+    pub(super) fn load(&mut self, painter: &Painter, screen: [u32; 2]) {
+        let c = &self.config;
+        let missing = c.path.as_os_str().is_empty() || !c.path.exists();
+        self.source = match c.kind {
+            WallpaperKind::Default | WallpaperKind::Color | WallpaperKind::Gradient => {
+                Source::Plain
+            }
+            WallpaperKind::Web if c.url.is_empty() => return self.fail("no address given"),
+            WallpaperKind::Web => {
+                let ppp = painter.canvas().scale();
+                let points = screen.map(|p| (p as f32 / ppp).round() as u32);
+                match Page::spawn(&c.url, points, ppp, painter.canvas()) {
+                    Ok(page) => Source::Web(page),
+                    Err(e) => return self.fail(&e),
+                }
+            }
+            _ if missing => {
+                let error = if c.path.as_os_str().is_empty() {
+                    "no file chosen".to_owned()
+                } else {
+                    format!("{} does not exist", c.path.display())
+                };
+                return self.fail(&error);
+            }
+            WallpaperKind::Image => Source::Picture(Picture {
+                pending: Some(load_picture(c.path.clone(), c.fit, screen)),
+                ..Picture::default()
+            }),
+            WallpaperKind::Slideshow => {
+                let files = slideshow_files(&c.path);
+                if files.is_empty() {
+                    return self.fail(&format!("no pictures in {}", c.path.display()));
+                }
+                let order = if c.shuffle {
+                    let seed = std::time::SystemTime::now()
+                        .duration_since(std::time::UNIX_EPOCH)
+                        .map_or(1, |d| d.as_nanos() as u64);
+                    shuffled(files.len(), seed)
+                } else {
+                    (0..files.len()).collect()
+                };
+                let first = files[order[0]].clone();
+                Source::Slideshow {
+                    files,
+                    order,
+                    index: 0,
+                    next_change: Instant::now() + interval(c),
+                    picture: Picture {
+                        pending: Some(load_picture(first, c.fit, screen)),
+                        ..Picture::default()
+                    },
+                }
+            }
+            WallpaperKind::Video => {
+                match Video::spawn(&c.path, video_size(screen), c.fit, c.color) {
+                    Ok(video) => Source::Video(video),
+                    Err(e) => return self.fail(&e),
+                }
+            }
+        };
+    }
+}
