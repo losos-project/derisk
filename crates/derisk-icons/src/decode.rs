@@ -2,6 +2,7 @@
 
 use std::path::Path;
 
+use derisk_nearest::Nearest;
 use derisk_sys::fs;
 use image::RgbaImage;
 
@@ -20,10 +21,10 @@ pub fn load(path: &Path, size: u32) -> Option<RgbaImage> {
         let options = resvg::usvg::Options::default();
         let resolvers = resvg::usvg::Resolvers::default();
         let tree = resvg::usvg::Tree::from_data(&bytes, &options, &resolvers).ok()?;
-        let s = tree.size();
-        let scale = size as f32 / s.width().max(s.height());
-        let w = ((s.width() * scale).round() as u32).max(1);
-        let h = ((s.height() * scale).round() as u32).max(1);
+        let (width, height) = (tree.size().width(), tree.size().height());
+        let size: f32 = size.nearest();
+        let scale = size / width.max(height);
+        let (w, h) = (scaled(width, scale), scaled(height, scale));
         let mut pixmap = resvg::tiny_skia::Pixmap::new(w, h)?;
         resvg::render(
             &tree,
@@ -39,13 +40,17 @@ pub fn load(path: &Path, size: u32) -> Option<RgbaImage> {
         let mut image = image::load_from_memory(&bytes).ok()?.into_rgba8();
         let (w, h) = (image.width(), image.height());
         if w > size || h > size {
-            let scale = size as f32 / w.max(h) as f32;
-            image = image::imageops::thumbnail(
-                &image,
-                ((w as f32 * scale).round() as u32).max(1),
-                ((h as f32 * scale).round() as u32).max(1),
-            );
+            let (size, width, height): (f32, f32, f32) = (size.nearest(), w.nearest(), h.nearest());
+            let scale = size / width.max(height);
+            let (w, h) = (scaled(width, scale), scaled(height, scale));
+            image = image::imageops::thumbnail(&image, w, h);
         }
         Some(image)
     }
+}
+
+/// `side` times `scale` in whole pixels, at least one.
+fn scaled(side: f32, scale: f32) -> u32 {
+    let pixels: u32 = (side * scale).round().nearest();
+    pixels.max(1)
 }

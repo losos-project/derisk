@@ -24,7 +24,7 @@ pub fn set_theme(name: &str) {
         .write()
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     if *theme != name {
-        *theme = name.to_owned();
+        name.clone_into(&mut theme);
         GENERATION.fetch_add(1, Ordering::Relaxed);
     }
 }

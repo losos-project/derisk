@@ -2390,6 +2390,7 @@ dependencies = [
 name = "derisk-icons"
 version = "0.1.0"
 dependencies = [
+ "derisk-nearest",
  "derisk-sys",
  "image",
  "resvg 0.51.0",
