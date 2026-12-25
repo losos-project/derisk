@@ -1,11 +1,15 @@
+//! What Files browses: the open folder's listing, its order and its
+//! selection.
+
+mod clipboard;
+mod edit;
+mod history;
+
 use std::{
     collections::BTreeSet,
-    ffi::OsString,
     io,
     path::{Path, PathBuf},
 };
-
-use derisk_sys::fs;
 
 use crate::fs_ops::{self, Entry, Kind, Trash};
 
@@ -135,72 +139,6 @@ impl Browser {
         Ok(())
     }
 
-    /// Opens a directory, recording history. On error nothing changes.
-    pub fn navigate(&mut self, dir: impl AsRef<Path>) -> io::Result<()> {
-        let dir = derisk_sys::path::absolute(dir.as_ref())?;
-        self.enter(dir)?;
-        self.forward.clear();
-        Ok(())
-    }
-
-    fn enter(&mut self, dir: PathBuf) -> io::Result<()> {
-        let mut entries = fs_ops::list(&dir)?;
-        std::mem::swap(&mut self.entries, &mut entries);
-        let previous = std::mem::replace(&mut self.cwd, dir);
-        self.back.push(previous);
-        self.selection.clear();
-        self.filter.clear();
-        self.sort_entries();
-        Ok(())
-    }
-
-    /// Whether [`Browser::go_back`] would do anything.
-    pub fn can_go_back(&self) -> bool {
-        !self.back.is_empty()
-    }
-
-    /// Whether [`Browser::go_forward`] would do anything.
-    pub fn can_go_forward(&self) -> bool {
-        !self.forward.is_empty()
-    }
-
-    /// Returns to the previous directory.
-    pub fn go_back(&mut self) -> io::Result<()> {
-        let Some(dir) = self.back.pop() else {
-            return Ok(());
-        };
-        let here = self.cwd.clone();
-        match self.enter(dir.clone()) {
-            Ok(()) => {
-                // `enter` recorded `here` as back history; it belongs ahead.
-                self.back.pop();
-                self.forward.push(here);
-                Ok(())
-            }
-            Err(error) => {
-                self.back.push(dir);
-                Err(error)
-            }
-        }
-    }
-
-    /// Undoes [`Browser::go_back`].
-    pub fn go_forward(&mut self) -> io::Result<()> {
-        let Some(dir) = self.forward.pop() else {
-            return Ok(());
-        };
-        self.enter(dir.clone())
-            .inspect_err(|_| self.forward.push(dir))
-    }
-
-    /// Opens the parent directory.
-    pub fn go_up(&mut self) -> io::Result<()> {
-        match self.cwd.parent().map(Path::to_path_buf) {
-            Some(parent) => self.navigate(parent),
-            None => Ok(()),
-        }
-    }
-
     /// Selected paths.
     pub fn selection(&self) -> &BTreeSet<PathBuf> {
         &self.selection
@@ -231,110 +169,6 @@ impl Browser {
     /// Clears the selection.
     pub fn clear_selection(&mut self) {
         self.selection.clear();
-    }
-
-    /// Creates an empty folder in the current directory.
-    pub fn create_folder(&mut self, name: &str) -> io::Result<PathBuf> {
-        let path = self.cwd.join(fs_ops::validate_name(name).map_err(invalid)?);
-        fs::create_dir(&path)?;
-        self.refresh()?;
-        self.selection = BTreeSet::from([path.clone()]);
-        Ok(path)
-    }
-
-    /// Creates an empty file in the current directory.
-    pub fn create_file(&mut self, name: &str) -> io::Result<PathBuf> {
-        let path = self.cwd.join(fs_ops::validate_name(name).map_err(invalid)?);
-        fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(&path)?;
-        self.refresh()?;
-        self.selection = BTreeSet::from([path.clone()]);
-        Ok(path)
-    }
-
-    /// Renames an entry within its directory. Never overwrites.
-    pub fn rename(&mut self, path: &Path, new_name: &str) -> io::Result<PathBuf> {
-        let dir = path.parent().unwrap_or(&self.cwd);
-        let target = dir.join(fs_ops::validate_name(new_name).map_err(invalid)?);
-        if target != path {
-            fs_ops::move_path(path, &target)?;
-        }
-        self.refresh()?;
-        self.selection = BTreeSet::from([target.clone()]);
-        Ok(target)
-    }
-
-    /// Moves the selection to the trash. Returns how many entries moved;
-    /// stops at the first failure.
-    pub fn trash_selection(&mut self) -> io::Result<usize> {
-        let trash = self
-            .trash
-            .clone()
-            .ok_or_else(|| io::Error::new(io::ErrorKind::Unsupported, "no trash available"))?;
-        let mut moved = 0;
-        let result = self.selection.iter().try_for_each(|path| {
-            trash.put(path)?;
-            moved += 1;
-            Ok(())
-        });
-        self.refresh()?;
-        result.map(|()| moved)
-    }
-
-    /// Puts the selection on the clipboard.
-    pub fn set_clipboard(&mut self, op: ClipboardOp) {
-        if !self.selection.is_empty() {
-            self.clipboard = Some((op, self.selection.iter().cloned().collect()));
-        }
-    }
-
-    /// The clipboard's operation and paths.
-    pub fn clipboard(&self) -> Option<(ClipboardOp, &[PathBuf])> {
-        self.clipboard
-            .as_ref()
-            .map(|(op, paths)| (*op, paths.as_slice()))
-    }
-
-    /// Pastes the clipboard into the current directory, renaming on name
-    /// clashes. Cut entries pasted into their own folder stay put and stay on
-    /// the clipboard. Returns
-    /// the new paths; stops at the first failure.
-    pub fn paste(&mut self) -> io::Result<Vec<PathBuf>> {
-        let Some((op, paths)) = self.clipboard.clone() else {
-            return Ok(Vec::new());
-        };
-        let mut pasted = Vec::new();
-        let mut moved = false;
-        let result = paths.iter().try_for_each(|from| {
-            let name: OsString = from
-                .file_name()
-                .ok_or_else(|| invalid("no file name"))?
-                .into();
-            if op == ClipboardOp::Cut && from.parent() == Some(self.cwd.as_path()) {
-                pasted.push(from.clone());
-                return Ok(());
-            }
-            let to = fs_ops::unused_path(&self.cwd, &name);
-            match op {
-                ClipboardOp::Copy => fs_ops::copy_recursive(from, &to)?,
-                ClipboardOp::Cut => {
-                    fs_ops::move_path(from, &to)?;
-                    moved = true;
-                }
-            }
-            pasted.push(to);
-            Ok(())
-        });
-        // A cut is used up once it moves something; pasting it back into its
-        // own folder keeps it for pasting elsewhere.
-        if moved && result.is_ok() {
-            self.clipboard = None;
-        }
-        self.refresh()?;
-        self.selection = pasted.iter().cloned().collect();
-        result.map(|()| pasted)
     }
 }
 
