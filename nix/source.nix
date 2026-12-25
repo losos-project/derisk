@@ -5,6 +5,8 @@ lib.fileset.toSource {
   fileset = lib.fileset.unions [
     ../Cargo.toml
     ../Cargo.lock
+    # The names clippy lets doc comments write without backticks.
+    ../clippy.toml
     ../crates/derisk/data
     ../crates/derisk-portal/data
     ../crates/derisk-apps/data

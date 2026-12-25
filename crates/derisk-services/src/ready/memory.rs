@@ -9,6 +9,7 @@ pub struct Memory {
 
 impl Memory {
     /// As the kernel has it now.
+    #[must_use]
     pub fn now() -> Self {
         Self::parse(&std::fs::read_to_string("/proc/meminfo").unwrap_or_default())
     }
@@ -25,12 +26,14 @@ impl Memory {
     }
 
     /// Whether another app may wait: 3 GiB and a third of it all are free.
+    #[must_use]
     pub const fn has_room(self) -> bool {
         self.available >= 3 << 20 && self.available >= self.total / 3
     }
 
     /// Whether what waits has to go: under a sixth is free, which leaves the
     /// kernel some time before it would push out what is in use.
+    #[must_use]
     pub const fn is_short(self) -> bool {
         self.available < self.total / 6
     }

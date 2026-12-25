@@ -10,6 +10,7 @@ pub struct Freezer(PathBuf);
 
 impl Freezer {
     /// The one `process` is in, if that is an app's unit and nothing larger.
+    #[must_use]
     pub fn of(process: u32) -> Option<Self> {
         Self::parse(&std::fs::read_to_string(format!("/proc/{process}/cgroup")).ok()?)
     }

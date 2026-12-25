@@ -28,7 +28,8 @@ use mcsapi_compositor::{Command, Keysym, Reserved, a11y::Subtree};
 use super::{
     access::TreeQuery, apps::Index, ask, awake::Awake, board, caption, captures::Saving, cards,
     chrome_bar, cover, dialogs::Choice, guide, hung::Hung, icons, idle_watch, lock, osk,
-    painting::Polled, privacy::FacesWatch, prompt, sheet, skydive, stage, tour::Tour,
+    painting::Polled, privacy::FacesWatch, prompt, ready::ReadyApps, sheet, skydive, stage,
+    tour::Tour,
 };
 use derisk_notifications::notifications;
 use derisk_services::{

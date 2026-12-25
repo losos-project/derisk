@@ -87,6 +87,7 @@ impl DesktopPrefs {
             "workspaces" => put(&mut self.workspaces, parse_in(value, 1, 9)),
             "profile" => put(&mut self.profile, Profile::parse(value)),
             "vrr" => put(&mut self.vrr, Vrr::parse(value)),
+            "ready_apps" => put(&mut self.ready_apps, parse_bool(value)),
             _ => false,
         }
     }

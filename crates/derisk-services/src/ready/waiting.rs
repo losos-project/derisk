@@ -77,11 +77,13 @@ impl Waiting {
     }
 
     /// When it was opened, by the clock files are dated with.
+    #[must_use]
     pub const fn opened(&self) -> SystemTime {
         self.since.1
     }
 
     /// Whether it drew its window, so that showing it is all that is left.
+    #[must_use]
     pub const fn is_drawn(&self) -> bool {
         !matches!(self.stage, Stage::Starting)
     }

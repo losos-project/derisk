@@ -36,6 +36,7 @@ pub struct Ready {
 
 impl Ready {
     /// Nothing yet, and nothing before the session has settled.
+    #[must_use]
     pub fn new(now: Instant) -> Self {
         Self {
             waiting: Vec::new(),
@@ -145,11 +146,13 @@ impl Ready {
     }
 
     /// How many wait.
+    #[must_use]
     pub fn len(&self) -> usize {
         self.waiting.len()
     }
 
     /// Whether none do.
+    #[must_use]
     pub fn is_empty(&self) -> bool {
         self.waiting.is_empty()
     }
