@@ -8,7 +8,7 @@ use crate::{
 };
 use derisk_geom::snap::{Direction, SnapZone};
 
-use super::{Key, Mods};
+use super::{Key, Modifier, Mods};
 
 /// The terminal Super+Enter opens: derisk-terminal, which the image ships
 /// in place of foot, by its desktop file ID, which is how installed apps
@@ -84,23 +84,25 @@ pub fn action(shortcut: Shortcut) -> Action {
 
 /// The fixed families: one rule over many keys each, not rebindable.
 pub(super) fn fixed(mods: Mods, key: Key) -> Option<Action> {
-    if mods.alt && !mods.logo && !mods.ctrl && key == Key::Tab {
-        return Some(if mods.shift {
+    let [logo, shift, ctrl, alt] = [
+        Modifier::Logo,
+        Modifier::Shift,
+        Modifier::Ctrl,
+        Modifier::Alt,
+    ]
+    .map(|modifier| mods.has(modifier));
+    if alt && !logo && !ctrl && key == Key::Tab {
+        return Some(if shift {
             Action::FocusPrevious
         } else {
             Action::FocusNext
         });
     }
     // Windows' and GNOME's close, which the Window menu has always named.
-    if mods.alt
-        && !mods.logo
-        && !mods.ctrl
-        && !mods.shift
-        && key == Key::Other(KeyName::Function(4))
-    {
+    if alt && !logo && !ctrl && !shift && key == Key::Other(KeyName::Function(4)) {
         return Some(Action::Close { window: None });
     }
-    if !mods.logo || mods.alt {
+    if !logo || alt {
         return None;
     }
     let step = |direction| match direction {
@@ -108,7 +110,7 @@ pub(super) fn fixed(mods: Mods, key: Key) -> Option<Action> {
         Direction::Right => Some(1),
         Direction::Up | Direction::Down => None,
     };
-    match (mods.ctrl, mods.shift, key) {
+    match (ctrl, shift, key) {
         (false, false, Key::Arrow(direction)) => Some(Action::Nudge {
             window: None,
             direction,

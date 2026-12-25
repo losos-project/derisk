@@ -32,6 +32,9 @@ pub struct Swept {
 
 /// Applies `privacy` under `data` (see [`data_home`]) at `now` (Unix
 /// seconds).
+///
+/// # Errors
+/// The recently used list cannot be deleted, or the trash cannot be read.
 pub fn sweep(privacy: &Privacy, data: &Path, now: i64) -> io::Result<Swept> {
     let mut swept = Swept::default();
     if !privacy.remember_recent {
@@ -50,6 +53,9 @@ pub fn sweep(privacy: &Privacy, data: &Path, now: i64) -> io::Result<Swept> {
 
 /// Deletes trashed items whose `DeletionDate` is before `cutoff` (Unix
 /// seconds). Items without a readable date stay.
+///
+/// # Errors
+/// The trash is there but cannot be read.
 pub fn empty_trash_before(trash: &Path, cutoff: i64) -> io::Result<usize> {
     let entries = match std::fs::read_dir(trash.join("info")) {
         Ok(entries) => entries,
@@ -97,20 +103,22 @@ pub fn deletion_date(trashinfo: &str) -> Option<i64> {
         .lines()
         .find_map(|l| l.trim().strip_prefix("DeletionDate="))?;
     let (date, time) = value.split_once('T')?;
-    let mut d = date.split('-').map(|p| p.parse::<i64>().ok());
-    let (y, m, day) = (d.next()??, d.next()??, d.next()??);
-    let mut t = time.split(':').map(|p| p.parse::<i64>().ok());
-    let (h, min, s) = (t.next()??, t.next()??, t.next().flatten().unwrap_or(0));
-    if !(1..=12).contains(&m) || !(1..=31).contains(&day) {
+    let mut date = date.split('-').map(|part| part.parse::<i64>().ok());
+    let (year, month, day) = (date.next()??, date.next()??, date.next()??);
+    let mut time = time.split(':').map(|part| part.parse::<i64>().ok());
+    let (hour, minute) = (time.next()??, time.next()??);
+    let second = time.next().flatten().unwrap_or(0);
+    if !(1..=12).contains(&month) || !(1..=31).contains(&day) {
         return None;
     }
-    // Days from the civil date (Howard Hinnant's algorithm).
-    let y = if m <= 2 { y - 1 } else { y };
-    let era = y.div_euclid(400);
-    let yoe = y - era * 400;
-    let mp = (m + 9) % 12;
-    let doy = (153 * mp + 2) / 5 + day - 1;
-    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
-    let days = era * 146_097 + doe - 719_468;
-    Some(days * 86_400 + h * 3600 + min * 60 + s)
+    // Days from the civil date (Howard Hinnant's algorithm), in years that
+    // begin in March and eras of 400 of them.
+    let year = if month <= 2 { year - 1 } else { year };
+    let era = year.div_euclid(400);
+    let year_of_era = year - era * 400;
+    let months_since_march = (month + 9) % 12;
+    let day_of_year = (153 * months_since_march + 2) / 5 + day - 1;
+    let day_of_era = year_of_era * 365 + year_of_era / 4 - year_of_era / 100 + day_of_year;
+    let days = era * 146_097 + day_of_era - 719_468;
+    Some(days * 86_400 + hour * 3600 + minute * 60 + second)
 }

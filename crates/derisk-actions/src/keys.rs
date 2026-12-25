@@ -46,17 +46,45 @@ pub use sequence::{Sequence, Step, SuperTap};
 
 use actions::fixed;
 
-/// Modifier state for a chord.
+/// A modifier key.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Modifier {
+    /// The Super (logo) key.
+    Logo,
+    /// Shift.
+    Shift,
+    /// Control.
+    Ctrl,
+    /// Alt.
+    Alt,
+}
+
+/// The modifiers held for a chord; none by default.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub struct Mods {
-    /// Super (logo) key.
-    pub logo: bool,
-    /// Shift.
-    pub shift: bool,
-    /// Control.
-    pub ctrl: bool,
-    /// Alt.
-    pub alt: bool,
+    /// Whether each [`Modifier`] is held, in the order they are listed.
+    held: [bool; 4],
+}
+
+impl Mods {
+    /// These modifiers and `modifier`.
+    #[must_use]
+    pub fn with(mut self, modifier: Modifier) -> Self {
+        self.held[modifier as usize] = true;
+        self
+    }
+
+    /// Whether `modifier` is held.
+    #[must_use]
+    pub fn has(self, modifier: Modifier) -> bool {
+        self.held[modifier as usize]
+    }
+}
+
+impl FromIterator<Modifier> for Mods {
+    fn from_iter<I: IntoIterator<Item = Modifier>>(modifiers: I) -> Self {
+        modifiers.into_iter().fold(Self::default(), Self::with)
+    }
 }
 
 /// A key, independent of keyboard layout.
@@ -101,10 +129,10 @@ impl Key {
 
 fn chord(mods: Mods, key: Key) -> Chord {
     Chord {
-        logo: mods.logo,
-        shift: mods.shift,
-        ctrl: mods.ctrl,
-        alt: mods.alt,
+        logo: mods.has(Modifier::Logo),
+        shift: mods.has(Modifier::Shift),
+        ctrl: mods.has(Modifier::Ctrl),
+        alt: mods.has(Modifier::Alt),
         key: key.name(),
     }
 }

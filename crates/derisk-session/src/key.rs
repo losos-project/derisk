@@ -2,7 +2,7 @@
 
 use derisk_actions::{
     action::Action,
-    keys::{Mods, Step},
+    keys::{Modifier, Mods, Step},
 };
 use mcsapi_compositor::{KeyInput, KeyRoute, Keysym};
 
@@ -116,12 +116,15 @@ impl Session {
         if !key.pressed {
             return false;
         }
-        let mods = Mods {
-            logo: key.mods.logo,
-            shift: key.mods.shift,
-            ctrl: key.mods.ctrl,
-            alt: key.mods.alt,
-        };
+        let mods: Mods = [
+            (Modifier::Logo, key.mods.logo),
+            (Modifier::Shift, key.mods.shift),
+            (Modifier::Ctrl, key.mods.ctrl),
+            (Modifier::Alt, key.mods.alt),
+        ]
+        .into_iter()
+        .filter_map(|(modifier, held)| held.then_some(modifier))
+        .collect();
         let step = match layout_key(key.sym) {
             Some(k) => self.sequence.press(&self.shortcuts, mods, k),
             // Shift, Ctrl and the like between two chords of a sequence

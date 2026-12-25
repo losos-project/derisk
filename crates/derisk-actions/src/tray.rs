@@ -81,7 +81,10 @@ pub fn monochrome(icon: &Pixmap, color: [u8; 3]) -> Pixmap {
             .map(|p| luminance(p).abs_diff(background) * u32::from(p[3]) / 255)
             .collect();
         let max = distance.iter().copied().max().unwrap_or(0).max(1);
-        distance.iter().map(|d| (d * 255 / max) as u8).collect()
+        distance
+            .iter()
+            .map(|d| u8::try_from(d * 255 / max).unwrap_or(u8::MAX))
+            .collect()
     } else {
         icon.pixels().map(|p| p[3]).collect()
     };

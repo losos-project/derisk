@@ -45,11 +45,11 @@ pub struct Reporter {
 
 /// Starts `argv`, reading its events on a thread of their own.
 fn spawn(argv: &[String]) -> io::Result<(Child, ChildStdin, Receiver<Event>)> {
-    let (program, args) = argv
+    let (program, arguments) = argv
         .split_first()
         .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "no reporter to run"))?;
     let mut child = Command::new(program)
-        .args(args)
+        .args(arguments)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .spawn()?;
@@ -80,6 +80,9 @@ pub fn command() -> Vec<String> {
 impl Reporter {
     /// Starts `argv` (normally [`command`]) and asks it to write `problem`'s
     /// report.
+    ///
+    /// # Errors
+    /// `argv` is empty, or its program cannot be started.
     pub fn start(argv: &[String], problem: &Problem) -> io::Result<Self> {
         let (child, stdin, events) = spawn(argv)?;
         let mut reporter = Self {

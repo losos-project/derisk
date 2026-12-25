@@ -35,9 +35,10 @@ impl GlobalMenu {
     }
 
     /// Registers (or replaces) a window's menus on behalf of agent
-    /// connection `owner`, which is then told of picks from them. A window
-    /// whose menus another connection owns is refused, with that owner, so
-    /// one program cannot take over the menus another keeps current.
+    /// connection `owner`, which is then told of picks from them.
+    ///
+    /// # Errors
+    /// Another connection, the one returned, owns the window's menus.
     pub fn register_owned(&mut self, window: u64, owner: u64, menus: Vec<Menu>) -> Result<(), u64> {
         if let Some(&other) = self.owners.get(&window)
             && other != owner

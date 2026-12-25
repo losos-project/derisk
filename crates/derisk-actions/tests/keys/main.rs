@@ -4,34 +4,28 @@ mod sequences;
 
 use derisk_actions::{
     action::{Action, LayoutKind},
-    keys::{Key, Mods, binding},
+    keys::{Key, Modifier, Mods, binding},
 };
 use derisk_geom::snap::Direction;
 
-const SUPER: Mods = Mods {
-    logo: true,
-    shift: false,
-    ctrl: false,
-    alt: false,
-};
+fn super_key() -> Mods {
+    Mods::default().with(Modifier::Logo)
+}
 
 #[test]
 fn super_chords_map_to_actions() {
     assert_eq!(
-        binding(SUPER, Key::Arrow(Direction::Left)),
+        binding(super_key(), Key::Arrow(Direction::Left)),
         Some(Action::Nudge {
             window: None,
             direction: Direction::Left
         })
     );
     assert_eq!(
-        binding(SUPER, Key::Digit(3)),
+        binding(super_key(), Key::Digit(3)),
         Some(Action::SwitchWorkspace { workspace: 3 })
     );
-    let shifted = Mods {
-        shift: true,
-        ..SUPER
-    };
+    let shifted = super_key().with(Modifier::Shift);
     assert_eq!(
         binding(shifted, Key::Digit(2)),
         Some(Action::MoveToWorkspace {
@@ -40,7 +34,7 @@ fn super_chords_map_to_actions() {
         })
     );
     assert_eq!(
-        binding(SUPER, Key::Letter('m')),
+        binding(super_key(), Key::Letter('m')),
         Some(Action::SetLayout {
             layout: LayoutKind::Monocle
         })
@@ -51,28 +45,22 @@ fn super_chords_map_to_actions() {
             layout: LayoutKind::Tall
         })
     );
-    assert_eq!(binding(SUPER, Key::Digit(0)), None);
+    assert_eq!(binding(super_key(), Key::Digit(0)), None);
 }
 
 #[test]
 fn plain_keys_reach_clients() {
     assert_eq!(binding(Mods::default(), Key::Letter('q')), None);
     assert_eq!(binding(Mods::default(), Key::Arrow(Direction::Up)), None);
-    let ctrl_super = Mods {
-        ctrl: true,
-        ..SUPER
-    };
+    let ctrl_super = super_key().with(Modifier::Ctrl);
     assert_eq!(binding(ctrl_super, Key::Letter('q')), None);
 }
 
 #[test]
 fn alt_tab_cycles_focus() {
-    let alt = Mods {
-        alt: true,
-        ..Mods::default()
-    };
+    let alt = Mods::default().with(Modifier::Alt);
     assert_eq!(binding(alt, Key::Tab), Some(Action::FocusNext));
-    let alt_shift = Mods { shift: true, ..alt };
+    let alt_shift = alt.with(Modifier::Shift);
     assert_eq!(binding(alt_shift, Key::Tab), Some(Action::FocusPrevious));
 }
 
@@ -83,20 +71,22 @@ fn rebound_shortcuts_move_and_free_their_chord() {
     let mut shortcuts = Shortcuts::default();
     shortcuts.set(Shortcut::Close, Keys::parse("Ctrl+Alt+W"));
     shortcuts.set(Shortcut::Float, None);
-    let ctrl_alt = Mods {
-        ctrl: true,
-        alt: true,
-        ..Mods::default()
-    };
+    let ctrl_alt = Mods::default().with(Modifier::Ctrl).with(Modifier::Alt);
     assert_eq!(
         binding_with(&shortcuts, ctrl_alt, Key::Letter('w')),
         Some(Action::Close { window: None })
     );
-    assert_eq!(binding_with(&shortcuts, SUPER, Key::Letter('q')), None);
-    assert_eq!(binding_with(&shortcuts, SUPER, Key::Letter('f')), None);
+    assert_eq!(
+        binding_with(&shortcuts, super_key(), Key::Letter('q')),
+        None
+    );
+    assert_eq!(
+        binding_with(&shortcuts, super_key(), Key::Letter('f')),
+        None
+    );
     // The fixed families still work.
     assert_eq!(
-        binding_with(&shortcuts, SUPER, Key::Digit(4)),
+        binding_with(&shortcuts, super_key(), Key::Digit(4)),
         Some(Action::SwitchWorkspace { workspace: 4 })
     );
 }
@@ -104,10 +94,7 @@ fn rebound_shortcuts_move_and_free_their_chord() {
 #[test]
 fn new_single_chords_and_families() {
     use derisk_settings_model::KeyName;
-    let alt = Mods {
-        alt: true,
-        ..Mods::default()
-    };
+    let alt = Mods::default().with(Modifier::Alt);
     assert_eq!(
         binding(alt, Key::Other(KeyName::Function(4))),
         Some(Action::Close { window: None })
@@ -116,15 +103,15 @@ fn new_single_chords_and_families() {
         binding(Mods::default(), Key::Other(KeyName::Print)),
         Some(Action::Screenshot)
     );
-    assert_eq!(binding(SUPER, Key::Letter('d')), Some(Action::ShowDesktop));
     assert_eq!(
-        binding(SUPER, Key::Other(KeyName::Slash)),
+        binding(super_key(), Key::Letter('d')),
+        Some(Action::ShowDesktop)
+    );
+    assert_eq!(
+        binding(super_key(), Key::Other(KeyName::Slash)),
         Some(Action::ShortcutHelp { visible: None })
     );
-    let super_ctrl = Mods {
-        ctrl: true,
-        ..SUPER
-    };
+    let super_ctrl = super_key().with(Modifier::Ctrl);
     assert_eq!(
         binding(super_ctrl, Key::Arrow(Direction::Right)),
         Some(Action::StepWorkspace {
@@ -132,10 +119,7 @@ fn new_single_chords_and_families() {
             carry_window: false
         })
     );
-    let carry = Mods {
-        shift: true,
-        ..super_ctrl
-    };
+    let carry = super_ctrl.with(Modifier::Shift);
     assert_eq!(
         binding(carry, Key::Arrow(Direction::Left)),
         Some(Action::StepWorkspace {
@@ -148,21 +132,14 @@ fn new_single_chords_and_families() {
 #[test]
 fn super_enter_opens_the_terminal_and_shift_promotes() {
     assert_eq!(
-        binding(SUPER, Key::Enter),
+        binding(super_key(), Key::Enter),
         Some(Action::Launch {
             app: "org.derisk.terminal.desktop".into()
         })
     );
-    let shifted = Mods {
-        shift: true,
-        ..SUPER
-    };
+    let shifted = super_key().with(Modifier::Shift);
     assert_eq!(binding(shifted, Key::Enter), Some(Action::Promote));
     // Ctrl+Alt+T was the terminal's before; it is free now.
-    let ctrl_alt = Mods {
-        ctrl: true,
-        alt: true,
-        ..Mods::default()
-    };
+    let ctrl_alt = Mods::default().with(Modifier::Ctrl).with(Modifier::Alt);
     assert_eq!(binding(ctrl_alt, Key::Letter('t')), None);
 }
