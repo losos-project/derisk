@@ -79,7 +79,7 @@ fn finds_replaces_and_reports_positions() {
     let mut doc = Document::default();
     doc.text = "Alpha beta\nALPHA gamma\nalpha".into();
     assert_eq!(doc.find("alpha"), [0, 11, 23]);
-    assert!(doc.find("").is_empty());
+    assert_eq!(doc.find("").len(), 0);
     assert_eq!(doc.replace_all("alpha", "omega"), 1);
     assert_eq!(doc.replace_all("", "x"), 0);
     assert!(doc.text.ends_with("omega"));

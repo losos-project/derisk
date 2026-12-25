@@ -88,7 +88,7 @@ async fn holds_until_the_request_is_closed() {
         ["sleep org.example.App: a film, block-weak"]
     );
     assert!(desk.close().await);
-    assert!(desk.stand_in.screen().is_empty());
+    assert_eq!(desk.stand_in.screen().len(), 0);
     desk.stand_in.unlocked().await;
     assert!(!desk.close().await);
 }
@@ -111,8 +111,8 @@ async fn logging_out_is_not_held() {
         return;
     };
     desk.inhibit(&desk.frontend, 1 | 2).await.unwrap();
-    assert!(desk.stand_in.screen().is_empty());
-    assert!(desk.stand_in.locks().is_empty());
+    assert_eq!(desk.stand_in.screen().len(), 0);
+    assert_eq!(desk.stand_in.locks().len(), 0);
     assert!(desk.close().await);
 }
 
@@ -123,7 +123,7 @@ async fn only_the_frontend_may_ask() {
     };
     let refused = desk.inhibit(&desk.portal, IDLE).await.unwrap_err();
     assert!(refused.to_string().contains("AccessDenied"), "{refused}");
-    assert!(desk.stand_in.screen().is_empty());
+    assert_eq!(desk.stand_in.screen().len(), 0);
 }
 
 #[tokio::test]

@@ -155,6 +155,6 @@ mod tests {
             (status.state, status.percent),
             (State::SettingUp, Some(3.0))
         );
-        assert!(status.steps.is_empty());
+        assert_eq!(status.steps.len(), 0);
     }
 }

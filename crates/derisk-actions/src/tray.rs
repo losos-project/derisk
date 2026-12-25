@@ -150,7 +150,6 @@ impl Tray {
     }
 
     /// Items in ID order.
-    #[must_use]
     pub fn items(&self) -> impl ExactSizeIterator<Item = &TrayItem> + DoubleEndedIterator {
         self.items.values()
     }

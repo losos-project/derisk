@@ -11,7 +11,7 @@ fn low_power_follows_the_battery_only_when_asked() {
         assert_eq!(LowPower::OnBattery.active(on_battery), on_battery);
     }
     let (settings, warnings) = Settings::parse("power.low_power = on_battery\n");
-    assert!(warnings.is_empty());
+    assert_eq!(warnings.len(), 0);
     assert_eq!(settings.power.low_power, LowPower::OnBattery);
 }
 

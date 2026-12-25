@@ -88,6 +88,6 @@ mod tests {
     fn a_switch_that_fails_says_so() {
         // Refused by powerprofilesctl, or by there being none.
         let error = set("no-such-mode").unwrap_err();
-        assert!(!error.is_empty());
+        assert_ne!(error, "");
     }
 }

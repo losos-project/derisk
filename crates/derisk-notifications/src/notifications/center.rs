@@ -130,7 +130,7 @@ mod tests {
         );
         // The card is gone: a second click sends nothing.
         center.input(NotificationInput::Action(id, "cancel".into()), now);
-        assert!(drain(&mut received).is_empty());
+        assert_eq!(drain(&mut received).len(), 0);
 
         let resident = center.notify(incoming(&["pause", "Pause"], true), now);
         center.input(NotificationInput::Action(resident, "pause".into()), now);

@@ -38,9 +38,9 @@ fn labelled_values_run_to_the_end_of_the_line() {
 
 #[test]
 fn words_that_merely_contain_a_label_are_not_labels() {
-    assert!(found("Compass: north").is_empty());
-    assert!(found("Spinning: yes").is_empty());
-    assert!(found("Passed: 12, Pinned: 3, Author: Matus").is_empty());
+    assert_eq!(found("Compass: north").len(), 0);
+    assert_eq!(found("Spinning: yes").len(), 0);
+    assert_eq!(found("Passed: 12, Pinned: 3, Author: Matus").len(), 0);
 }
 
 #[test]
@@ -54,7 +54,7 @@ fn card_numbers() {
         [("4111111111111111", Kind::Card)]
     );
     // Not Luhn and not grouped like a card: an order number.
-    assert!(found("Order 1234567890123").is_empty());
+    assert_eq!(found("Order 1234567890123").len(), 0);
 }
 
 #[test]
@@ -67,7 +67,7 @@ fn ibans_are_checked() {
         found("GB82WEST12345698765432"),
         [("GB82WEST12345698765432", Kind::Iban)]
     );
-    assert!(found("GB00WEST12345698765432").is_empty());
+    assert_eq!(found("GB00WEST12345698765432").len(), 0);
 }
 
 #[test]
@@ -126,7 +126,7 @@ fn phones_in_international_form() {
         found("Phone: +421 905 123 456"),
         [("+421 905 123 456", Kind::Phone)]
     );
-    assert!(found("+1 2").is_empty());
+    assert_eq!(found("+1 2").len(), 0);
 }
 
 #[test]
@@ -135,12 +135,15 @@ fn public_addresses_only() {
         found("ssh roote203.0.113.42 -p 22"),
         [("203.0.113.42", Kind::Address)]
     );
-    assert!(found("gateway 192.168.1.1, dns 10.0.0.53, lo 127.0.0.1").is_empty());
+    assert_eq!(
+        found("gateway 192.168.1.1, dns 10.0.0.53, lo 127.0.0.1").len(),
+        0
+    );
     assert_eq!(
         found("addr 2001:db8:85a3::8a2e:370:7334/64"),
         [("2001:db8:85a3::8a2e:370:7334", Kind::Address)]
     );
-    assert!(found("at 12:30:45 on 2026-10-29").is_empty());
+    assert_eq!(found("at 12:30:45 on 2026-10-29").len(), 0);
 }
 
 #[test]

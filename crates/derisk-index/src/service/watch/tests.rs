@@ -88,8 +88,8 @@ fn other_folders_are_indexed_until_dropped() {
         .unwrap()
         .walk()
         .unwrap();
-    assert!(paths(&store, "zeta").is_empty());
-    assert!(paths(&store, "beta").is_empty());
+    assert_eq!(paths(&store, "zeta").len(), 0);
+    assert_eq!(paths(&store, "beta").len(), 0);
 }
 
 #[test]

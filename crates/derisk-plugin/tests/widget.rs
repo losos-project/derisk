@@ -87,9 +87,9 @@ fn a_plugin_sees_only_what_it_asked_for() {
     assert!(battery.reads(Input::Battery));
     let seen = battery.view(&view);
     assert!(seen.battery.is_some());
-    assert!(seen.suggested.is_empty());
-    assert!(seen.failed_units.is_empty());
-    assert!(seen.registered.is_empty());
+    assert_eq!(seen.suggested.len(), 0);
+    assert_eq!(seen.failed_units.len(), 0);
+    assert_eq!(seen.registered.len(), 0);
     assert_eq!(seen.clock.year, 2000);
     let notes = plugins.iter().find(|p| p.name() == "notes").unwrap();
     assert_eq!(notes.view(&view), View::default());

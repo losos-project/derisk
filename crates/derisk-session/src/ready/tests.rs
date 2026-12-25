@@ -31,7 +31,7 @@ fn what_is_not_a_flatpak_app_is_never_waited_for() {
     let (mut session, me) = session_with("paint.desktop");
     session.waiting_drew(me);
     assert!(!session.show_ready("paint.desktop"));
-    assert!(session.commands.is_empty());
+    assert_eq!(session.commands.len(), 0);
 }
 
 #[test]
@@ -40,5 +40,5 @@ fn nothing_waits_where_apps_are_not_run() {
     session.waiting_drew(me);
     // Without --execute this is a demonstration, or a test.
     session.tick_ready();
-    assert!(session.ready.list.is_empty());
+    assert_eq!(session.ready.list.len(), 0);
 }

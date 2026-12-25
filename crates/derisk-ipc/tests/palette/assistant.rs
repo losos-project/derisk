@@ -24,7 +24,7 @@ fn unmatched_text_goes_to_the_assistant() {
 
     // Not understood: no actions, and the detail says why.
     let unknown = palette::ask("frobnicate the flux");
-    assert!(unknown.actions.is_empty());
+    assert_eq!(unknown.actions.len(), 0);
     assert!(unknown.detail.contains("frobnicate"));
 
     // ...and the Agent is offered it instead, while requests the

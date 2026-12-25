@@ -33,7 +33,6 @@ pub struct Conversation {
 
 impl Conversation {
     /// Recent turns, oldest first.
-    #[must_use]
     pub fn turns(&self) -> impl DoubleEndedIterator<Item = &Turn> {
         self.turns.iter()
     }

@@ -43,7 +43,7 @@ fn losos_account_is_told_a_name_a_password_and_a_role() {
     assert_eq!(job.argv[..3], call);
     assert_eq!(job.argv[3..], ["create", "bob", "standard"]);
     assert_eq!(job.input, "Bob Builder\ncorrect horse\n");
-    assert!(job.env.is_empty());
+    assert_eq!(job.env.len(), 0);
     let job = accounts.create(&bob(true), &[]);
     assert_eq!(job.argv[3..], ["create", "bob", "administrator"]);
 

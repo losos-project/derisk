@@ -18,7 +18,7 @@ fn requests_go_to_the_assistant_and_show_the_conversation() {
     let before = open.prompt.revision();
     let request = "open kitty then go to workspace 2";
     // The palette stays open: the request runs in the conversation.
-    assert!(open.enter(request).is_empty());
+    assert_eq!(open.enter(request).len(), 0);
     assert!(open.prompt.chat());
     assert_eq!(open.prompt.query(), "");
     assert_ne!(open.prompt.revision(), before);
@@ -32,7 +32,7 @@ fn requests_go_to_the_assistant_and_show_the_conversation() {
 
     // Follow-ups go straight to the assistant, and shutting down needs a
     // second Enter.
-    assert!(open.enter("shut down").is_empty());
+    assert_eq!(open.enter("shut down").len(), 0);
     assert_eq!(open.prompt.take_asks(), []);
     open.press(Press::Enter);
     assert_eq!(open.prompt.take_asks(), [ask("shut down", true)]);
@@ -68,7 +68,7 @@ fn a_new_conversation_leaves_the_old_turns_out_and_stops_the_model() {
     open.answer();
     assert_eq!(open.prompt.turns(&open.shell).len(), 1);
     open.press(Press::Clear);
-    assert!(open.prompt.turns(&open.shell).is_empty());
+    assert_eq!(open.prompt.turns(&open.shell).len(), 0);
     assert_eq!(open.prompt.take_model_answers(), (vec![], true));
     // Nothing asks, so there is nothing to allow.
     open.press(Press::Allow(true));

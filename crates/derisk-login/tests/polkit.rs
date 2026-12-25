@@ -42,7 +42,7 @@ fn the_field_follows_the_prompts() {
     assert_eq!(dialog.hint(), "Password");
     dialog.answer = "hunter2".into();
     assert_eq!(dialog.submit().as_deref(), Some("hunter2"));
-    assert!(dialog.answer.is_empty());
+    assert_eq!(dialog.answer, "");
     assert!(!dialog.editable());
     assert_eq!(dialog.submit(), None);
     dialog.apply(&HelperLine::Prompt {

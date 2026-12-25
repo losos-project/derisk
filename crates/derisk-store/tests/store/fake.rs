@@ -84,7 +84,7 @@ impl Fake {
 
     /// Reviews as ODRS would give them, without asking it.
     pub fn reviews(id: &str, locale: &str) -> Result<Reviews, String> {
-        assert!(!locale.is_empty());
+        assert_ne!(locale, "");
         if id == "org.example.Missing" {
             return Err("not found".into());
         }
