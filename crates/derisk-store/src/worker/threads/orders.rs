@@ -65,7 +65,7 @@ impl Orders<'_> {
                     .map(|_| format!("Removed {name}"))
             }
             Order::Update(app) => self.update(app.as_ref()),
-            Order::Open(id) => self.flatpak.open(&id).map(|()| String::new()),
+            Order::Open(id) => self.open(id),
             Order::File(path) => {
                 let done = self.file(&path);
                 // It may have brought Flathub to a computer without it.
@@ -76,6 +76,17 @@ impl Orders<'_> {
             }
         };
         done.map_err(|error| Unfetched::from(error).told())
+    }
+
+    /// Opens app `id`. That it did not open is told when it turns out,
+    /// which no order waits for.
+    fn open(&self, id: String) -> Result<String, String> {
+        let events = self.events.clone();
+        let app = id.clone();
+        let failed = Box::new(move |error| {
+            let _ = events.send(Event::Unopened { id: app, error });
+        });
+        self.flatpak.open(&id, failed).map(|()| String::new())
     }
 
     /// Hands `event` to the app. One that has gone is noticed when the

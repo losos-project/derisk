@@ -10,7 +10,7 @@ use std::{
 
 use derisk_store::{
     StoreModel,
-    flatpak::Flatpak,
+    flatpak::{Failed, Flatpak},
     reviews::{Ratings, Review, Reviews},
 };
 
@@ -147,8 +147,11 @@ impl Flatpak for Fake {
             .ok_or_else(|| format!("{path}: not here"))
     }
 
-    fn open(&self, id: &str) -> Result<(), String> {
+    fn open(&self, id: &str, failed: Failed) -> Result<(), String> {
         self.opened.lock().unwrap().push(id.to_owned());
+        if let Some(Err(why)) = self.answered(&format!("run {id}")) {
+            failed(why);
+        }
         Ok(())
     }
 

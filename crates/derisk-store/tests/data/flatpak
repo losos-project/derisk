@@ -1,0 +1,14 @@
+#!/bin/sh
+# A stand-in for the flatpak program, for tests/local.rs: what it does goes
+# by its arguments.
+case "$*" in
+"run org.example.Missing")
+    echo "F: a warning" >&2
+    echo "error: app/org.example.Missing/x86_64/master not installed" >&2
+    exit 1
+    ;;
+"run org.example.Silent") exit 3 ;;
+"run org.example.Quick") exit 0 ;;
+"run org.example.Long") exec sleep 5 ;;
+"say language") echo "$LANGUAGE" ;;
+esac

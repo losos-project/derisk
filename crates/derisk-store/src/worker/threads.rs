@@ -33,7 +33,7 @@ pub(crate) struct Worker {
 impl Worker {
     /// Starts the threads on this computer's flatpak.
     pub fn start() -> Worker {
-        Self::start_with(Arc::new(flatpak::Local), reviews::fetch)
+        Self::start_with(Arc::new(flatpak::Local::default()), reviews::fetch)
     }
 
     /// Starts the threads on `flatpak`, with reviews from `fetch`.

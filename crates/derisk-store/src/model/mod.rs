@@ -147,6 +147,7 @@ impl StoreModel {
             let previous = std::mem::replace(&mut self.page, page);
             self.history.push(previous);
         }
+        self.forget_failed();
         self.query.clear();
         self.confirm = None;
     }
@@ -155,6 +156,7 @@ impl StoreModel {
     pub fn back(&mut self) {
         if let Some(page) = self.history.pop() {
             self.page = page;
+            self.forget_failed();
             self.query.clear();
             self.confirm = None;
         }

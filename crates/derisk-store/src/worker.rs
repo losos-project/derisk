@@ -70,6 +70,8 @@ pub(crate) enum Event {
     Line { line: String, progress: Option<f32> },
     /// An order finished: what to tell the person, or what went wrong.
     Done(Result<String, String>),
+    /// App `id` did not open after all, and why.
+    Unopened { id: String, error: String },
     /// The first load finished, and the thread waits for orders.
     Idle,
     /// An icon, decoded, or `None` when it could not be.

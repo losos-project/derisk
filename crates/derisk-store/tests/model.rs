@@ -8,7 +8,7 @@ use std::{
 
 use derisk_store::{
     Category, Page, Said, StoreModel,
-    flatpak::Flatpak,
+    flatpak::{Failed, Flatpak},
     reviews::{Ratings, Reviews},
 };
 
@@ -42,7 +42,7 @@ impl Flatpak for Fake {
         }
     }
 
-    fn open(&self, _: &str) -> Result<(), String> {
+    fn open(&self, _: &str, _: Failed) -> Result<(), String> {
         Ok(())
     }
 

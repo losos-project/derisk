@@ -24,8 +24,10 @@ impl StoreModel {
         self.go(Page::Installed);
     }
 
-    /// Fetches Flathub's catalogue again and looks for updates.
+    /// Fetches Flathub's catalogue again and looks for updates, and for the
+    /// reviews that could not be had.
     pub fn refresh(&mut self) {
+        self.forget_failed();
         self.order(Order::Refresh);
     }
 

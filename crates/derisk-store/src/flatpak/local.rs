@@ -1,25 +1,39 @@
 //! Running flatpak on this computer.
 
 use std::{
+    ffi::OsString,
     io::Read,
     process::{Command, Stdio},
 };
 
-use super::{Flatpak, failure};
+use super::{Failed, Flatpak, failure, opened::Opened};
 
 /// flatpak on this computer.
-#[derive(Clone, Debug, Default)]
-pub struct Local;
+#[derive(Clone, Debug)]
+pub struct Local {
+    program: OsString,
+}
+
+impl Default for Local {
+    /// The program `DERISK_FLATPAK` names, or `flatpak`.
+    fn default() -> Self {
+        let program = derisk_sys::env::var_os("DERISK_FLATPAK");
+        Self::at(program.unwrap_or_else(|| "flatpak".into()))
+    }
+}
 
 impl Local {
-    fn program() -> std::ffi::OsString {
-        derisk_sys::env::var_os("DERISK_FLATPAK").unwrap_or_else(|| "flatpak".into())
+    /// The flatpak at `program`.
+    pub fn at(program: impl Into<OsString>) -> Self {
+        Self {
+            program: program.into(),
+        }
     }
 }
 
 impl Flatpak for Local {
     fn run(&self, args: &[&str], line: &mut dyn FnMut(&str)) -> Result<String, String> {
-        let mut child = Command::new(Self::program())
+        let mut child = Command::new(&self.program)
             .args(args)
             // Its own words, which the store looks for some of, and which
             // would otherwise be the only ones in another language.
@@ -78,15 +92,13 @@ impl Flatpak for Local {
         std::fs::read(path).map_err(|e| format!("{path}: {e}"))
     }
 
-    fn open(&self, id: &str) -> Result<(), String> {
-        Command::new(Self::program())
-            .args(["run", id])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
+    fn open(&self, id: &str, failed: Failed) -> Result<(), String> {
+        let opened = Opened::start(&self.program, id)?;
+        std::thread::Builder::new()
+            .name("derisk-store-opened".into())
+            .spawn(move || opened.watch(failed))
             .map(drop)
-            .map_err(|e| format!("Could not run flatpak: {e}"))
+            .map_err(|e| e.to_string())
     }
 
     fn put(&self, name: &str, contents: &[u8]) -> Result<String, String> {

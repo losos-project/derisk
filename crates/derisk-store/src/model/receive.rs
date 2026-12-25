@@ -51,10 +51,15 @@ impl StoreModel {
                 Event::Done(done) => {
                     self.doing = None;
                     self.progress = None;
-                    self.status = match done {
-                        Ok(message) if message.is_empty() => None,
-                        done => Some(done),
-                    };
+                    // An app that was opened says nothing, and may have
+                    // said already that it did not open.
+                    if done != Ok(String::new()) {
+                        self.status = Some(done);
+                    }
+                }
+                Event::Unopened { id, error } => {
+                    let name = self.name(&id);
+                    self.status = Some(Err(format!("{name} did not open: {error}")));
                 }
                 Event::Icon { file, image } => icons.push((file, image)),
                 Event::Reviews { id, reviews } => {
@@ -102,12 +107,18 @@ impl StoreModel {
         true
     }
 
-    /// Asks for app `id`'s ratings and reviews the first time; they are in
-    /// `said` when they arrive.
+    /// Asks for app `id`'s ratings and reviews the first time, and again
+    /// once a failure was forgotten; they are in `said` when they arrive.
     pub fn ask_reviews(&mut self, id: &str) {
         if !self.said.contains_key(id) && self.worker.reviews(id) {
             self.said.insert(id.to_owned(), Said::Asked);
         }
+    }
+
+    /// Forgets the reviews that could not be had, so that a page opened
+    /// again, or a refresh, asks for them once more.
+    pub(super) fn forget_failed(&mut self) {
+        self.said.retain(|_, said| !matches!(said, Said::Failed(_)));
     }
 
     /// Whether the threads still owe an answer, so the window should look

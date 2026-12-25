@@ -2,6 +2,7 @@
 
 mod answers;
 mod catalogue;
+mod failures;
 mod fake;
 mod ids;
 mod install;

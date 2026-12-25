@@ -2,7 +2,10 @@
 
 use std::sync::Arc;
 
-use derisk_store::{StoreModel, flatpak::Flatpak};
+use derisk_store::{
+    StoreModel,
+    flatpak::{Failed, Flatpak},
+};
 
 use super::fake::Fake;
 
@@ -73,7 +76,7 @@ fn a_store_without_a_catalogue_says_why() {
         fn read(&self, path: &str) -> Result<Vec<u8>, String> {
             Err(format!("{path}: missing"))
         }
-        fn open(&self, _: &str) -> Result<(), String> {
+        fn open(&self, _: &str, _: Failed) -> Result<(), String> {
             Err("no".into())
         }
         fn put(&self, _: &str, _: &[u8]) -> Result<String, String> {

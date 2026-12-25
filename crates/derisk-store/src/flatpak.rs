@@ -4,6 +4,7 @@
 //! a machine of its own, which changes nothing here.
 
 mod local;
+mod opened;
 mod ref_file;
 
 pub use local::Local;
@@ -27,6 +28,9 @@ pub struct Installed {
     pub installation: String,
 }
 
+/// What is told why an app did not open after all.
+pub type Failed = Box<dyn FnOnce(String) + Send>;
+
 /// flatpak, or a test's stand-in for it.
 pub trait Flatpak: Send + Sync {
     /// Runs `flatpak` with `args`, handing each line it prints, progress
@@ -37,8 +41,9 @@ pub trait Flatpak: Send + Sync {
     /// The bytes of `path`, a file of the system installation.
     fn read(&self, path: &str) -> Result<Vec<u8>, String>;
 
-    /// Opens installed app `id` on the desktop.
-    fn open(&self, id: &str) -> Result<(), String>;
+    /// Opens installed app `id` on the desktop, without waiting for it to
+    /// end. `failed` is told why, should it end soon with an error.
+    fn open(&self, id: &str, failed: Failed) -> Result<(), String>;
 
     /// Puts `contents` where flatpak can read it, as a file named `name`
     /// (a `.flatpakref` or `.flatpakrepo` opened on the host), and returns
