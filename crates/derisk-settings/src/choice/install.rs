@@ -69,7 +69,7 @@ impl Install {
 
 #[cfg(all(test, unix))]
 mod tests {
-    use std::{fs, os::unix::fs::PermissionsExt as _};
+    use std::fs;
 
     use super::*;
 
@@ -79,8 +79,18 @@ mod tests {
             std::env::temp_dir().join(format!("derisk-choice-flatpak-{}", std::process::id()));
         let script = "#!/bin/sh\necho Installing\necho 'Warning: slow' >&2\n\
                       echo \"error: No room for $4 $5\" >&2\nexit 1\n";
-        fs::write(&program, script).unwrap();
-        fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
+        // A program still open for writing can't be run, and another test
+        // that starts a process hands it our open files for a moment. So
+        // only `install` ever opens this one for writing.
+        let source = program.with_extension("sh");
+        fs::write(&source, script).unwrap();
+        let copied = Command::new("install")
+            .args(["-m", "755"])
+            .args([&source, &program])
+            .status()
+            .unwrap();
+        assert!(copied.success());
+        fs::remove_file(&source).unwrap();
         assert_eq!(
             Install::run(program.as_os_str(), "org.example.Browser", false),
             Err("No room for flathub org.example.Browser".into())
