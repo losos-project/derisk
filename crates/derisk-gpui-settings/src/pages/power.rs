@@ -10,16 +10,27 @@ use crate::{SettingsWindow, dial::Dial};
 /// The power mode power-profiles-daemon has, read off the window's thread.
 #[derive(Default)]
 pub struct PowerModes {
-    /// `Some(None)` once read and the daemon is not there.
-    read: Option<Option<profiles::Profiles>>,
+    read: Modes,
     busy: bool,
     /// Why the last switch failed.
     error: Option<String>,
 }
 
+/// What the daemon said of its modes.
+#[derive(Default)]
+enum Modes {
+    /// It was not asked yet.
+    #[default]
+    Unread,
+    /// It is not there.
+    NoDaemon,
+    /// The modes there are, and the one it is in.
+    Read(profiles::Profiles),
+}
+
 impl SettingsWindow {
     pub(super) fn power(&mut self, cx: &mut Context<Self>) -> AnyElement {
-        if self.power_modes.read.is_none() && !self.power_modes.busy {
+        if matches!(self.power_modes.read, Modes::Unread) && !self.power_modes.busy {
             self.switch_power_mode(None, cx);
         }
         let p = self.app.settings.power;
@@ -60,8 +71,8 @@ impl SettingsWindow {
         ];
         // Without power-profiles-daemon there is nothing to choose, and the
         // row is left out rather than shown dead.
-        if let Some(Some((profiles, active))) = self.power_modes.read.clone() {
-            rows.push(self.power_mode_row(&profiles, active, cx));
+        if let Modes::Read((profiles, active)) = &self.power_modes.read {
+            rows.push(self.power_mode_row(profiles, active.as_deref(), cx));
             if let Some(error) = &self.power_modes.error {
                 let line = format!("Could not change the power mode: {error}");
                 rows.push(self.row("", Self::failure(cx, line)));
@@ -88,7 +99,7 @@ impl SettingsWindow {
     fn power_mode_row(
         &self,
         profiles: &[String],
-        active: Option<String>,
+        active: Option<&str>,
         cx: &mut Context<Self>,
     ) -> Div {
         let options: Vec<(String, &str)> = profiles
@@ -127,7 +138,7 @@ impl SettingsWindow {
                 })
                 .await;
             this.update(cx, |this, cx| {
-                this.power_modes.read = Some(read);
+                this.power_modes.read = read.map_or(Modes::NoDaemon, Modes::Read);
                 this.power_modes.error = error;
                 this.power_modes.busy = false;
                 cx.notify();

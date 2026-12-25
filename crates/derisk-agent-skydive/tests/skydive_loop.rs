@@ -3,7 +3,7 @@ use std::{
     net::TcpListener,
     os::unix::net::UnixListener,
     sync::{Arc, Mutex},
-    thread,
+    thread::{self, JoinHandle},
 };
 
 use derisk_agent_skydive::{
@@ -13,20 +13,18 @@ use derisk_agent_skydive::{
 use derisk_skydive::SkydiveMode;
 use serde_json::{Value, json};
 
-#[test]
-fn full_observe_annotate_act_done_loop_over_local_http_and_unix_ipc() {
-    let ipc_calls: Arc<Mutex<Vec<Value>>> = Arc::new(Mutex::new(Vec::new()));
-    let ipc_calls_srv = Arc::clone(&ipc_calls);
-    let dir = tempfile::tempdir().unwrap();
-    let sock_path = dir.path().join("agent.sock");
-    let unix_listener = UnixListener::bind(&sock_path).unwrap();
+/// Every request something was sent, in order.
+type Requests = Arc<Mutex<Vec<Value>>>;
 
-    let ipc_thread = thread::spawn(move || {
-        let (stream, _) = unix_listener.accept().unwrap();
+/// A desktop on `listener` for one client, which writes down in `calls` what
+/// it is asked.
+fn serve_desktop(listener: UnixListener, calls: Requests) -> JoinHandle<()> {
+    thread::spawn(move || {
+        let (stream, _) = listener.accept().unwrap();
         for line in BufReader::new(&stream).lines().map_while(Result::ok) {
             let req: Value = serde_json::from_str(&line).unwrap();
             let method = req["method"].as_str().unwrap_or("").to_owned();
-            ipc_calls_srv.lock().unwrap().push(req);
+            calls.lock().unwrap().push(req);
             let reply = match method.as_str() {
                 "screenshot" => json!({"ok": true, "result": {
                     "width": 1280, "height": 800, "png_base64": "iVBORw0KGgo="
@@ -39,16 +37,15 @@ fn full_observe_annotate_act_done_loop_over_local_http_and_unix_ipc() {
             let mut writer = &stream;
             let _ = writeln!(writer, "{reply}");
         }
-    });
+    })
+}
 
-    let vlm_requests: Arc<Mutex<Vec<Value>>> = Arc::new(Mutex::new(Vec::new()));
-    let vlm_requests_srv = Arc::clone(&vlm_requests);
-    let http_listener = TcpListener::bind("127.0.0.1:0").unwrap();
-    let port = http_listener.local_addr().unwrap().port();
-
-    let http_thread = thread::spawn(move || {
+/// A model on `listener` that takes two looks to open Files, and writes down
+/// in `requests` what it is asked.
+fn serve_model(listener: TcpListener, requests: Requests) -> JoinHandle<()> {
+    thread::spawn(move || {
         // First it is asked whether it has the model.
-        let (mut stream, _) = http_listener.accept().unwrap();
+        let (mut stream, _) = listener.accept().unwrap();
         read_http_body(&mut stream);
         answer(
             &mut stream,
@@ -64,18 +61,28 @@ fn full_observe_annotate_act_done_loop_over_local_http_and_unix_ipc() {
             json!({"step": "done", "summary": "Opened Files"}),
         ];
         for reply_steps in replies {
-            let (mut stream, _) = http_listener.accept().unwrap();
+            let (mut stream, _) = listener.accept().unwrap();
             let body = read_http_body(&mut stream);
-            vlm_requests_srv
-                .lock()
-                .unwrap()
-                .push(serde_json::from_str(&body).unwrap());
+            let request = serde_json::from_str(&body).unwrap();
+            requests.lock().unwrap().push(request);
             answer(
                 &mut stream,
                 &json!({"choices": [{"message": {"content": reply_steps.to_string()}}]}),
             );
         }
-    });
+    })
+}
+
+#[test]
+fn full_observe_annotate_act_done_loop_over_local_http_and_unix_ipc() {
+    let (calls, requests) = (Requests::default(), Requests::default());
+    let dir = tempfile::tempdir().unwrap();
+    let sock_path = dir.path().join("agent.sock");
+    let unix_listener = UnixListener::bind(&sock_path).unwrap();
+    let ipc_thread = serve_desktop(unix_listener, Arc::clone(&calls));
+    let http_listener = TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = http_listener.local_addr().unwrap().port();
+    let http_thread = serve_model(http_listener, Arc::clone(&requests));
 
     let endpoint = LocalEndpoint {
         source: InferenceSource::OnDevice,
@@ -106,7 +113,12 @@ fn full_observe_annotate_act_done_loop_over_local_http_and_unix_ipc() {
     http_thread.join().unwrap();
     ipc_thread.join().unwrap();
 
-    let calls = ipc_calls.lock().unwrap();
+    assert_calls(&calls.lock().unwrap());
+    assert_requests(&requests.lock().unwrap());
+}
+
+/// The desktop was looked at twice, drawn on and clicked once.
+fn assert_calls(calls: &[Value]) {
     let shots: Vec<&Value> = calls
         .iter()
         .filter(|c| c["method"] == "screenshot")
@@ -124,8 +136,10 @@ fn full_observe_annotate_act_done_loop_over_local_http_and_unix_ipc() {
         json!([{"type": "click", "x": 128, "y": 400, "button": "left"}]),
         "a place on the model's scale lands on the screen"
     );
+}
 
-    let vlm_reqs = vlm_requests.lock().unwrap();
+/// The model got the picture, and what is on it in words.
+fn assert_requests(vlm_reqs: &[Value]) {
     let img_url = vlm_reqs[0]["messages"][1]["content"][0]["image_url"]["url"]
         .as_str()
         .unwrap();

@@ -124,8 +124,8 @@ impl ScreenshotImpl for Screenshots {
         let Some(pick::Picked::Point(x, y)) = picked(&token, command).await? else {
             return Err(PortalError::Cancelled("no color was picked".into()));
         };
-        let [r, g, b] = pick::color_at(&capture, x, y).map_err(failed)?;
-        Ok(Color::new(r, g, b))
+        let [red, green, blue] = pick::color_at(&capture, x, y).map_err(failed)?;
+        Ok(Color::new(red, green, blue))
     }
 }
 

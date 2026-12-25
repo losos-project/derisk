@@ -17,6 +17,9 @@ pub struct Service;
 impl Service {
     /// Serves the session whose agent protocol is on `socket`, or on the
     /// usual one, until Skydive stops.
+    ///
+    /// # Errors
+    /// When there is no session on the socket, or it goes away.
     pub fn run(socket: Option<PathBuf>) -> Result<(), String> {
         let socket = socket.map_or_else(UnixDesktopClient::default_socket, Ok)?;
         let desktop = UnixDesktopClient::connect(&socket)?;

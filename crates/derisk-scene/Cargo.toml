@@ -8,4 +8,8 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+derisk-nearest.workspace = true
 image = { version = "0.25.10", default-features = false, features = ["webp"] }
+
+[lints]
+workspace = true

@@ -5,6 +5,7 @@
 use std::{num::NonZeroU32, rc::Rc};
 
 use alacritty_terminal::vte::ansi::Rgb;
+use derisk_nearest::Nearest;
 use winit::window::Window;
 
 use crate::{
@@ -23,6 +24,11 @@ pub struct Renderer {
 pub struct Error(#[from] softbuffer::SoftBufferError);
 
 impl Renderer {
+    /// A renderer for `window`.
+    ///
+    /// # Errors
+    ///
+    /// When its display offers no shared memory to draw into.
     pub fn new(window: Rc<Window>) -> Result<Self, Error> {
         let context = softbuffer::Context::new(window.clone())?;
         let surface = softbuffer::Surface::new(&context, window)?;
@@ -32,6 +38,11 @@ impl Renderer {
         })
     }
 
+    /// Shows `frame` in the window.
+    ///
+    /// # Errors
+    ///
+    /// When the window has no buffer of that size, or does not take it.
     pub fn draw(&mut self, frame: &Frame, atlas: &Atlas) -> Result<(), Error> {
         let (Some(w), Some(h)) = (NonZeroU32::new(frame.width), NonZeroU32::new(frame.height))
         else {
@@ -63,10 +74,9 @@ pub fn paint(pixels: &mut [u32], frame: &Frame, atlas: &Atlas) {
 
 /// The part of `quad` inside the frame, as pixel ranges.
 fn clip(frame: &Frame, quad: &Quad) -> Option<(usize, usize, usize, usize)> {
-    let x0 = quad.x.max(0) as usize;
-    let y0 = quad.y.max(0) as usize;
-    let x1 = (quad.x + quad.width as i32).clamp(0, frame.width as i32) as usize;
-    let y1 = (quad.y + quad.height as i32).clamp(0, frame.height as i32) as usize;
+    let (x0, y0) = (quad.x.nearest(), quad.y.nearest());
+    let x1 = (frame.width as usize).min(quad.right().nearest());
+    let y1 = (frame.height as usize).min(quad.bottom().nearest());
     (x0 < x1 && y0 < y1).then_some((x0, y0, x1, y1))
 }
 
@@ -96,10 +106,17 @@ fn blend(pixels: &mut [u32], frame: &Frame, atlas: &Atlas, quad: &Quad) {
         u32::from(quad.color.g),
         u32::from(quad.color.b),
     );
+    // Where the first pixel drawn is in the atlas: past what the frame cuts
+    // off at the glyph's left and top.
+    let (cut_left, cut_top): (usize, usize) = (
+        quad.x.saturating_neg().nearest(),
+        quad.y.saturating_neg().nearest(),
+    );
+    let (left, top) = (ax as usize + cut_left, ay as usize + cut_top);
     for y in y0..y1 {
-        let row = (ay as usize + (y as i32 - quad.y) as usize) * stride;
+        let row = (top + y - y0) * stride + left;
         for x in x0..x1 {
-            let a = u32::from(coverage[row + ax as usize + (x as i32 - quad.x) as usize]);
+            let a = u32::from(coverage[row + x - x0]);
             if a == 0 {
                 continue;
             }
@@ -140,6 +157,6 @@ mod tests {
         let atlas = Atlas::new();
         let mut pixels = vec![0; 8];
         paint(&mut pixels, &frame, &atlas);
-        assert_eq!(pixels, [0, 0, 0, 0xff0000, 0, 0, 0, 0]);
+        assert_eq!(pixels, [0, 0, 0, 0x00ff_0000, 0, 0, 0, 0]);
     }
 }

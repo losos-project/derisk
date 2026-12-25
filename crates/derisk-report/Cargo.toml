@@ -12,3 +12,6 @@ qrcode = { version = "0.15", default-features = false }
 serde.workspace = true
 serde_json.workspace = true
 tracing.workspace = true
+
+[lints]
+workspace = true

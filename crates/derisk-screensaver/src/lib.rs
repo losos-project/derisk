@@ -76,8 +76,8 @@ impl ScreenSaver {
         &self,
         #[zbus(header)] header: Header<'_>,
         #[zbus(connection)] connection: &Connection,
-        application_name: String,
-        reason_for_inhibit: String,
+        application_name: &str,
+        reason_for_inhibit: &str,
     ) -> fdo::Result<u32> {
         let sender = header
             .sender()
@@ -101,9 +101,11 @@ impl ScreenSaver {
 
     /// Ends the caller's own request with this number.
     fn un_inhibit(&self, #[zbus(header)] header: Header<'_>, cookie: u32) {
-        if let Some(sender) = header.sender() {
-            self.change(|holds| holds.release(cookie, sender));
-        }
+        self.change(move |holds| {
+            if let Some(sender) = header.sender() {
+                holds.release(cookie, sender);
+            }
+        });
     }
 
     /// Whether the session is locked.

@@ -42,6 +42,7 @@ pub struct Profile {
 
 impl Profile {
     /// Picks metrics for an output of `width`×`height` logical pixels.
+    #[must_use]
     pub fn detect(width: i32, height: i32, touch: bool) -> Self {
         let short = width.min(height);
         let form_factor = if touch && (short < 900 || width < 1600) {
@@ -108,6 +109,7 @@ impl Habits {
     ///
     /// Launches in the same hour weigh most, neighbouring hours less, and the
     /// all-day total breaks ties before the name does.
+    #[must_use]
     pub fn suggestions(&self, hour: u8, limit: usize) -> Vec<String> {
         let h = usize::from(hour % 24);
         let mut scored: Vec<(u64, &String)> = self

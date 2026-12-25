@@ -133,7 +133,7 @@ impl Agent {
                 *stored = saved.clone();
             }
         });
-        self.report(result.map(|_| ()));
+        self.report(result);
         self.reload();
         let store = self.store.clone();
         let name = saved.name.clone();
@@ -175,7 +175,7 @@ impl Agent {
         let result = self
             .store
             .update_routines(|routines| routines.retain(|stored| stored.id != doomed.id));
-        self.report(result.map(|_| ()));
+        self.report(result);
         self.reload();
         self.page = Page::NewChat;
         let name = doomed.name.clone();

@@ -55,13 +55,13 @@ impl Session {
         let id = Id::new("derisk-sheet");
         canvas.sense(id, Order::Foreground, screen);
         let shown = motion::appear(canvas, id, 0.0, f(5), ease::OUT);
-        let painter = canvas.painter(Order::Foreground).faded(shown);
-        painter.rect_filled(screen, 0, dim);
+        let front = canvas.painter(Order::Foreground).faded(shown);
+        front.rect_filled(screen, 0, dim);
         if let Some((texture, _, rect)) = placed {
             let picture = RectShape::filled(rect, radius, Color32::WHITE);
-            painter.rect(picture.with_texture(texture, Rect::WHOLE));
+            front.rect(picture.with_texture(texture, Rect::WHOLE));
             let line = Stroke::new(1.0, border);
-            painter.rect_stroke(rect, radius, line, StrokeKind::Outside);
+            front.rect_stroke(rect, radius, line, StrokeKind::Outside);
         }
         let Some((_, window, rect)) = placed else {
             return;

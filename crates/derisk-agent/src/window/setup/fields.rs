@@ -150,8 +150,10 @@ impl SetupFields {
         self.inputs
             .iter()
             .find(|(candidate, _)| *candidate == field)
-            .map(|(_, input)| input)
-            .unwrap_or_else(|| unreachable!("every field has an entity"))
+            .map_or_else(
+                || unreachable!("every field has an entity"),
+                |(_, input)| input,
+            )
     }
 
     /// Puts the form's answers in the fields, for a change that did not

@@ -9,6 +9,9 @@ use super::PROTOCOL_VERSION;
 use crate::tools::{self, ToolContext};
 
 /// Serves the Agent's tools as MCP over stdin and stdout until stdin closes.
+///
+/// # Errors
+/// When stdin cannot be read or stdout cannot be written.
 pub fn serve_stdio(context: &ToolContext) -> Result<()> {
     let stdin = std::io::stdin();
     let mut stdout = std::io::stdout().lock();

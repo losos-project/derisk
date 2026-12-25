@@ -19,6 +19,7 @@ pub struct Pixmap {
 
 impl Pixmap {
     /// Wraps RGBA bytes, rejecting a length that does not match the size.
+    #[must_use]
     pub fn from_rgba(width: u32, height: u32, rgba: Vec<u8>) -> Option<Self> {
         (rgba.len() as u64 == u64::from(width) * u64::from(height) * 4).then_some(Self {
             width,
@@ -27,7 +28,8 @@ impl Pixmap {
         })
     }
 
-    /// Converts StatusNotifierItem `IconPixmap` data (ARGB32, network byte order).
+    /// Converts `StatusNotifierItem` `IconPixmap` data (ARGB32, network byte order).
+    #[must_use]
     pub fn from_argb32_be(width: u32, height: u32, argb: &[u8]) -> Option<Self> {
         if argb.len() as u64 != u64::from(width) * u64::from(height) * 4 {
             return None;
@@ -79,7 +81,10 @@ pub fn monochrome(icon: &Pixmap, color: [u8; 3]) -> Pixmap {
             .map(|p| luminance(p).abs_diff(background) * u32::from(p[3]) / 255)
             .collect();
         let max = distance.iter().copied().max().unwrap_or(0).max(1);
-        distance.iter().map(|d| (d * 255 / max) as u8).collect()
+        distance
+            .iter()
+            .map(|d| u8::try_from(d * 255 / max).unwrap_or(u8::MAX))
+            .collect()
     } else {
         icon.pixels().map(|p| p[3]).collect()
     };
@@ -145,11 +150,13 @@ impl Tray {
     }
 
     /// Items in ID order.
+    #[must_use]
     pub fn items(&self) -> impl ExactSizeIterator<Item = &TrayItem> + DoubleEndedIterator {
         self.items.values()
     }
 
     /// Increments whenever items change, so renderers can refresh textures.
+    #[must_use]
     pub fn generation(&self) -> u64 {
         self.generation
     }

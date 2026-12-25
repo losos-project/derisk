@@ -42,7 +42,7 @@ fn vlm(listener: &TcpListener) -> OpenAiCompatVlm {
 
 /// Reads the question's head, and as much of its body as is there.
 fn question(stream: &mut TcpStream) {
-    let mut some = [0; 65536];
+    let mut some = vec![0; 65536];
     assert!(stream.read(&mut some).unwrap() > 0);
 }
 

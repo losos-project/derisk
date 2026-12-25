@@ -29,6 +29,7 @@ impl Security {
     /// Reads `nmcli device wifi list`'s SECURITY, such as `WPA2`, `WPA1
     /// WPA2`, `WPA2 WPA3`, `WPA3 802.1X`, `OWE` or nothing for an open
     /// network.
+    #[must_use]
     pub fn from_nm(security: &str) -> Self {
         let words: Vec<&str> = security.split_whitespace().collect();
         let has = |word: &str| words.contains(&word);
@@ -49,11 +50,13 @@ impl Security {
     }
 
     /// Whether joining asks for a passphrase.
+    #[must_use]
     pub fn needs_passphrase(self) -> bool {
         matches!(self, Security::Passphrase { .. })
     }
 
     /// A short name, such as `WPA2`.
+    #[must_use]
     pub fn label(self) -> &'static str {
         match self {
             Security::Open => "open",
@@ -68,9 +71,11 @@ impl Security {
         }
     }
 
-    /// The `nmcli connection add` settings for this network beside its SSID,
-    /// and the secret to hand over when it is brought up, as a line of
-    /// nmcli's `passwd-file`.
+    /// The `nmcli connection add` settings for this network beside its SSID, and the
+    /// secret to hand over when it is brought up, as a line of nmcli's `passwd-file`.
+    ///
+    /// # Errors
+    /// When `passphrase` cannot be one for this network, or it cannot be joined at all.
     pub fn settings(self, passphrase: &str) -> io::Result<(Settings, Option<String>)> {
         match self {
             Security::Open => Ok((Vec::new(), None)),

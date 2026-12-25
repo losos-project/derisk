@@ -18,7 +18,7 @@ fn sorts_all_of_flathub() {
     println!(
         "{} apps in {read:?} (+{:?} sorting)",
         catalog.apps().len(),
-        started.elapsed() - read
+        started.elapsed().checked_sub(read).unwrap()
     );
     for category in Category::ALL {
         let sections = catalog.sections(category, 3);
@@ -44,7 +44,7 @@ fn sorts_all_of_flathub() {
             news.release
                 .notes
                 .first()
-                .map(|b| b.text())
+                .map(derisk_store::appstream::Block::text)
                 .unwrap_or_default()
         );
     }

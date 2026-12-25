@@ -52,8 +52,10 @@ fn card(registration: &Registration) -> Option<Card> {
                 card.text(if dim { text.tone(Tone::Dim) } else { text })
             }
             Some("progress") => {
-                #[allow(clippy::cast_possible_truncation)]
-                let value = row.get("value").and_then(Value::as_f64).unwrap_or(0.0) as f32;
+                let value: f32 = row
+                    .get("value")
+                    .and_then(|value| serde_json::from_value(value.clone()).ok())
+                    .unwrap_or(0.0);
                 card.progress(value.clamp(0.0, 1.0), str_of(row, "label"))
             }
             Some("button") => {

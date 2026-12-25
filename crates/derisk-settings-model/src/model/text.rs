@@ -62,7 +62,7 @@ fn strip_comment(line: &str) -> &str {
         .find(|&i| {
             bytes[i] == b'#'
                 && bytes[i - 1].is_ascii_whitespace()
-                && bytes.get(i + 1).is_none_or(|b| b.is_ascii_whitespace())
+                && bytes.get(i + 1).is_none_or(u8::is_ascii_whitespace)
         })
         .unwrap_or(bytes.len());
     &line[..end]
@@ -76,7 +76,7 @@ fn parse_bool(text: &str) -> Option<bool> {
     }
 }
 
-fn parse_in<T: std::str::FromStr + PartialOrd>(text: &str, min: T, max: T) -> Option<T> {
+fn parse_in<T: std::str::FromStr + PartialOrd + Copy>(text: &str, min: T, max: T) -> Option<T> {
     text.parse().ok().filter(|v| *v >= min && *v <= max)
 }
 
@@ -86,6 +86,7 @@ impl Settings {
     ///
     /// Unknown keys and invalid values are skipped with a warning and leave
     /// the default in place, so an old or hand-edited file never blocks login.
+    #[must_use]
     pub fn parse(text: &str) -> (Self, Vec<Warning>) {
         let mut settings = Self::default();
         let mut warnings = Vec::new();

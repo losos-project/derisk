@@ -27,7 +27,7 @@ impl Agent {
             Some("preview_run") => {
                 match serde_json::from_value::<PreviewSource>(request["source"].clone()) {
                     Ok(source) => {
-                        self.run_preview(source);
+                        self.run_preview(&source);
                         self.right_tab = RightTab::Preview;
                         match &self.preview_error {
                             Some(error) => json!({"ok": false, "error": error}),
@@ -65,7 +65,7 @@ impl Agent {
     }
 
     /// Starts `source` in place of the app that was running.
-    pub(super) fn run_preview(&mut self, source: PreviewSource) {
+    pub(super) fn run_preview(&mut self, source: &PreviewSource) {
         self.preview = None;
         match Preview::spawn(source.clone(), self.waker()) {
             Ok(preview) => {

@@ -95,11 +95,7 @@ impl Sampler {
                     pid,
                     name: stat.name,
                     state: stat.state,
-                    cpu: if elapsed == 0 {
-                        0.0
-                    } else {
-                        (used as f64 * 100.0 / elapsed as f64).min(100.0) as f32
-                    },
+                    cpu: proc::percent(used, elapsed).min(100.0),
                     rss: proc::parse_pid_rss(&status),
                     threads: stat.threads,
                     owner: Owner::of(proc::parse_pid_uid(&status), me),

@@ -1,5 +1,6 @@
 //! A disk the backend offers, and how a list names it.
 
+use derisk_nearest::Nearest;
 use serde::{Deserialize, Serialize};
 
 /// A disk the backend offers.
@@ -25,12 +26,14 @@ pub struct Disk {
 
 impl Disk {
     /// The size in decimal units, as drives are sold.
+    #[must_use]
     pub fn size_text(&self) -> String {
         human_size(self.size)
     }
 
     /// How a list names it: the model, or the kernel name when there is
     /// none.
+    #[must_use]
     pub fn title(&self) -> &str {
         if self.model.trim().is_empty() {
             &self.name
@@ -41,9 +44,10 @@ impl Disk {
 }
 
 /// Bytes in decimal units: `21.5 GB`.
+#[must_use]
 pub fn human_size(bytes: u64) -> String {
     const UNITS: [&str; 5] = ["B", "KB", "MB", "GB", "TB"];
-    let mut value = bytes as f64;
+    let mut value: f64 = bytes.nearest();
     let mut unit = 0;
     while value >= 1000.0 && unit < UNITS.len() - 1 {
         value /= 1000.0;

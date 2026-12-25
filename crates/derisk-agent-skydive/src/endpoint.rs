@@ -79,7 +79,7 @@ impl EndpointConfig {
         if let Ok(model) = std::env::var("DERISK_SKYDIVE_MODEL")
             && !model.trim().is_empty()
         {
-            cfg.model = model.trim().to_owned();
+            model.trim().clone_into(&mut cfg.model);
         }
         if let Ok(key) = std::env::var("DERISK_SKYDIVE_API_KEY")
             && !key.trim().is_empty()
@@ -112,9 +112,11 @@ pub fn http_probe(base_url: &str) -> bool {
     LocalHttp::answers(&format!("{base_url}/models"))
 }
 
-/// Resolves the active local endpoint using `probe`, preferring a reachable
-/// LosOS Box to the server set up on this computer. No other address is
-/// tried: any program may listen on a port nobody named.
+/// Resolves the active local endpoint using `probe`: the LosOS Box if it
+/// answers, else the server set up on this computer.
+///
+/// # Errors
+/// When [`LocalHttp::check`] refuses an address.
 pub fn resolve_endpoint<F>(config: &EndpointConfig, mut probe: F) -> Result<LocalEndpoint, String>
 where
     F: FnMut(&str) -> bool,
@@ -131,6 +133,7 @@ where
             });
         }
     }
+    // No other address is tried: any program may listen on a port nobody named.
     let base_url = normalize_v1_url(&config.local_url);
     LocalHttp::check(&base_url)?;
     Ok(LocalEndpoint {

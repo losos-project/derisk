@@ -19,6 +19,11 @@ const HELD: Option<Battery> = Some(Battery {
     discharging: false,
 });
 
+/// Checks that `value` is `expected`, but for rounding.
+fn assert_near(value: f32, expected: f32) {
+    assert!((value - expected).abs() < 1e-6, "{value} is not {expected}");
+}
+
 #[test]
 fn default_look_is_translucent_blurred_and_animated() {
     let look = Effects::default().resolve(None);
@@ -72,9 +77,9 @@ fn opacity_follows_settings_within_bounds() {
         ..Effects::default()
     };
     let look = effects.resolve(None);
-    assert_eq!(look.top_bar, 1.0);
-    assert_eq!(look.overview, 0.35);
-    assert_eq!(look.snap_assist, 0.2);
+    assert_near(look.top_bar, 1.0);
+    assert_near(look.overview, 0.35);
+    assert_near(look.snap_assist, 0.2);
 }
 
 #[test]

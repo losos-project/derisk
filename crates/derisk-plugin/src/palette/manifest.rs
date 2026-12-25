@@ -11,16 +11,19 @@ const MAX_ROWS: usize = 100_000;
 
 impl Plugin {
     /// Whether it implements `hook`.
+    #[must_use]
     pub fn has(&self, hook: Hook) -> bool {
         self.manifest.hooks.contains(&hook)
     }
 
     /// Whether it may see `input`.
+    #[must_use]
     pub fn reads(&self, input: Input) -> bool {
         self.manifest.inputs.contains(&input)
     }
 
     /// `view` with only what this plugin may see; everything else empty.
+    #[must_use]
     pub fn view(&self, view: &View) -> View {
         let mut out = View {
             hour: view.hour,
@@ -67,6 +70,9 @@ impl Plugin {
 
     /// Whether `entry` stays within the manifest: its category is listed,
     /// and every action is a JSON object whose `action` tag is listed.
+    ///
+    /// # Errors
+    /// Says which category or action is not in the manifest.
     pub fn check(&self, entry: &Entry) -> std::result::Result<(), String> {
         if !self.manifest.categories.contains(&entry.category) {
             return Err(format!(

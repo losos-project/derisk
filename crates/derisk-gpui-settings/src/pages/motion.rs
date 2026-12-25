@@ -40,7 +40,7 @@ impl SettingsWindow {
         ];
         if a.settle_motion && !a.reduce_motion {
             let active = self.app.familiar();
-            rows.push(self.row("", self.familiarity(active, cx)));
+            rows.push(self.row("", Self::familiarity(active, cx)));
         }
         rows.push(self.row(
             "Background blur",
@@ -97,7 +97,7 @@ impl SettingsWindow {
     }
 
     /// How fast motion runs now, and the way to start over.
-    fn familiarity(&self, active: Duration, cx: &mut Context<Self>) -> Div {
+    fn familiarity(active: Duration, cx: &mut Context<Self>) -> Div {
         let speed = familiarity::speed(active);
         let text = if speed < 1.05 {
             "Full length while the desktop is new.".to_owned()

@@ -2,7 +2,6 @@
 //! publishes what it sees.
 
 use std::{
-    collections::HashMap,
     io::Read,
     sync::{
         Mutex,
@@ -14,6 +13,7 @@ use std::{
 use super::{
     Order, Status,
     join::{Joining, abandon, finish, start_join},
+    look::Ssids,
 };
 use crate::network::{self, Saved};
 
@@ -35,157 +35,141 @@ fn say(error: &std::io::Error) -> String {
     }
 }
 
-pub(super) fn worker(shared: &Mutex<Status>, orders: &Receiver<Order>, save: bool) {
-    let mut scan_since: Option<Instant> = None;
-    let mut joining: Option<Joining> = None;
-    // SSIDs of saved connections by UUID: reading one is a call of its own,
-    // and a connection's SSID does not change.
-    let mut ssids: HashMap<String, Vec<u8>> = HashMap::new();
-    let mut scanned_first = false;
-    loop {
-        let order = match orders.recv_timeout(POLL) {
-            Ok(order) => Some(order),
-            Err(RecvTimeoutError::Timeout) => None,
-            Err(RecvTimeoutError::Disconnected) => return,
-        };
-        let mut status = shared.lock().map(|s| s.clone()).unwrap_or_default();
-        status.online = network::nmcli(&["-f", "STATE", "general"])
-            .is_ok_and(|general| network::parse_online(&general));
-        let devices = network::nmcli(&["-f", "DEVICE,TYPE,STATE", "device"])
-            .map(|text| network::parse_devices(&text))
-            .unwrap_or_default();
-        status.wired = network::wired(&devices);
-        let wifi = network::wifi_device(&devices).cloned();
-        status.interface = wifi.as_ref().map(|d| d.name.clone());
-        status.wifi_ready = wifi.as_ref().is_some_and(|d| network::wifi_ready(&d.state));
+/// What the thread keeps between two looks at the network.
+pub(super) struct Worker<'a> {
+    shared: &'a Mutex<Status>,
+    /// Whether a network joined is kept across reboots.
+    save: bool,
+    /// When the scan that is still running started.
+    scan_since: Option<Instant>,
+    /// Whether the interface was asked to scan once, unasked.
+    scanned_first: bool,
+    joining: Option<Joining>,
+    ssids: Ssids,
+}
 
-        // Joins and forgets change the saved connections; they are read
-        // again after one.
-        let mut changed = order.is_some();
-        let known = saved(&mut ssids);
-        if let Some(device) = wifi.as_ref().filter(|_| status.wifi_ready) {
-            let interface = device.name.as_str();
-            if !scanned_first {
-                scanned_first = true;
-                rescan(interface);
-                scan_since = Some(Instant::now());
+impl<'a> Worker<'a> {
+    pub(super) fn new(shared: &'a Mutex<Status>, save: bool) -> Self {
+        Self {
+            shared,
+            save,
+            scan_since: None,
+            scanned_first: false,
+            joining: None,
+            ssids: Ssids::default(),
+        }
+    }
+
+    /// Carries out `orders` and looks at the network until nobody can order
+    /// anything any more.
+    pub(super) fn run(mut self, orders: &Receiver<Order>) {
+        loop {
+            match orders.recv_timeout(POLL) {
+                Ok(order) => self.look(Some(order)),
+                Err(RecvTimeoutError::Timeout) => self.look(None),
+                Err(RecvTimeoutError::Disconnected) => return,
             }
-            match order {
-                // A refusal to scan again so soon after the last scan
-                // leaves that scan's results, which serve as well.
-                Some(Order::Scan) => {
-                    rescan(interface);
-                    scan_since = Some(Instant::now());
-                }
-                Some(Order::Join(network, passphrase)) => {
-                    if let Some(old) = joining.take() {
-                        abandon(old);
-                    }
-                    match start_join(&network, &passphrase, interface, &known, save) {
-                        Ok(j) => {
-                            status.message = None;
-                            joining = Some(j);
-                        }
-                        Err(e) => status.message = Some(say(&e)),
-                    }
-                }
-                Some(Order::Forget(id)) => {
-                    if let Err(e) = network::nmcli(&["connection", "delete", "uuid", &id]) {
-                        status.message = Some(say(&e));
-                    }
-                }
-                None => {}
+        }
+    }
+
+    /// Carries out `order` and publishes what the network is like after it.
+    fn look(&mut self, order: Option<Order>) {
+        let mut status = self.shared.lock().map(|s| s.clone()).unwrap_or_default();
+        let wifi = status.read_devices();
+        let ordered = order.is_some();
+        let known = self.ssids.saved();
+        if let Some(device) = wifi.filter(|_| status.wifi_ready) {
+            if !self.scanned_first {
+                self.scanned_first = true;
+                self.scan(&device.name);
             }
-            if let Ok(list) = network::nmcli(&[
-                "-f",
-                "IN-USE,SSID-HEX,SIGNAL,SECURITY",
-                "device",
-                "wifi",
-                "list",
-                "ifname",
-                interface,
-                "--rescan",
-                "no",
-            ]) {
-                let (networks, in_use) = network::parse_wifi_list(&list);
-                status.networks = networks;
-                status.connected = in_use.map(|ssid| String::from_utf8_lossy(&ssid).into_owned());
+            if let Some(order) = order {
+                self.carry_out(order, &device.name, &known, &mut status);
             }
-            if scan_since.is_some_and(|t| t.elapsed() > SCAN_TIME) {
-                scan_since = None;
+            status.read_networks(&device.name);
+            if self.scan_since.is_some_and(|t| t.elapsed() > SCAN_TIME) {
+                self.scan_since = None;
             }
         } else {
             status.networks.clear();
             status.connected = None;
         }
+        let joined = self.end_join(&known, &mut status);
 
-        if let Some(j) = joining.as_mut()
-            && let Ok(Some(exit)) = j.child.try_wait()
-        {
-            let j = joining.take().expect("just matched");
-            changed = true;
-            if exit.success() {
-                finish(&j, &known);
-            } else {
-                let mut reason = String::new();
-                if let Some(mut err) = j.child.stderr {
-                    let _ = err.read_to_string(&mut reason);
-                }
-                if !j.existing {
-                    let _ = network::nmcli(&["connection", "delete", "uuid", &j.uuid]);
-                }
-                let reason = network::nmcli_error(&reason);
-                status.message = Some(if reason.kind() == std::io::ErrorKind::PermissionDenied {
-                    say(&reason)
-                } else {
-                    format!(
-                        "Could not join {}. Check the passphrase and try again.",
-                        j.name
-                    )
-                });
-            }
-        }
-        status.saved = if changed { saved(&mut ssids) } else { known };
-        status.scanning = scan_since.is_some();
-        status.joining = joining.as_ref().map(|j| j.name.clone());
-        if let Ok(mut s) = shared.lock() {
-            *s = status;
+        // Joins and forgets change the saved connections; they are read
+        // again after one.
+        status.saved = if ordered || joined {
+            self.ssids.saved()
+        } else {
+            known
+        };
+        status.scanning = self.scan_since.is_some();
+        status.joining = self.joining.as_ref().map(|j| j.name.clone());
+        if let Ok(mut shared) = self.shared.lock() {
+            *shared = status;
         }
     }
-}
 
-/// Asks the Wi-Fi interface to scan; a refusal (a scan just ran) is fine.
-fn rescan(interface: &str) {
-    let _ = network::nmcli(&["device", "wifi", "rescan", "ifname", interface]);
-}
-
-/// The saved Wi-Fi connections, with each one's SSID from `ssids` or read
-/// once into it.
-fn saved(ssids: &mut HashMap<String, Vec<u8>>) -> Vec<Saved> {
-    let connections = network::nmcli(&["-f", "UUID,TYPE,ACTIVE", "connection", "show"])
-        .map(|text| network::parse_connections(&text))
-        .unwrap_or_default();
-    ssids.retain(|uuid, _| connections.iter().any(|(u, _)| u == uuid));
-    connections
-        .into_iter()
-        .filter_map(|(id, current)| {
-            if !ssids.contains_key(&id) {
-                let ssid = network::nmcli(&[
-                    "-g",
-                    "802-11-wireless.ssid",
-                    "connection",
-                    "show",
-                    "uuid",
-                    &id,
-                ])
-                .ok()?;
-                ssids.insert(id.clone(), ssid.trim_end_matches('\n').as_bytes().to_vec());
+    fn carry_out(&mut self, order: Order, interface: &str, known: &[Saved], status: &mut Status) {
+        match order {
+            Order::Scan => self.scan(interface),
+            Order::Join(network, passphrase) => {
+                if let Some(old) = self.joining.take() {
+                    abandon(old);
+                }
+                match start_join(&network, &passphrase, interface, known, self.save) {
+                    Ok(joining) => {
+                        status.message = None;
+                        self.joining = Some(joining);
+                    }
+                    Err(e) => status.message = Some(say(&e)),
+                }
             }
-            Some(Saved {
-                ssid: ssids[&id].clone(),
-                id,
-                current,
-            })
-        })
-        .collect()
+            Order::Forget(id) => {
+                if let Err(e) = network::nmcli(&["connection", "delete", "uuid", &id]) {
+                    status.message = Some(say(&e));
+                }
+            }
+        }
+    }
+
+    /// Asks the Wi-Fi interface to scan. A refusal to scan again so soon after
+    /// the last scan leaves that scan's results, which serve as well.
+    fn scan(&mut self, interface: &str) {
+        let _ = network::nmcli(&["device", "wifi", "rescan", "ifname", interface]);
+        self.scan_since = Some(Instant::now());
+    }
+
+    /// Tidies up after a join that has ended, and says why if it failed.
+    /// Returns whether one has.
+    fn end_join(&mut self, known: &[Saved], status: &mut Status) -> bool {
+        let Some(mut joining) = self.joining.take() else {
+            return false;
+        };
+        let Ok(Some(exit)) = joining.child.try_wait() else {
+            self.joining = Some(joining);
+            return false;
+        };
+        if exit.success() {
+            finish(&joining, known);
+            return true;
+        }
+        let mut reason = String::new();
+        if let Some(mut stderr) = joining.child.stderr {
+            let _ = stderr.read_to_string(&mut reason);
+        }
+        if !joining.existing {
+            let _ = network::nmcli(&["connection", "delete", "uuid", &joining.uuid]);
+        }
+        let reason = network::nmcli_error(&reason);
+        status.message = Some(if reason.kind() == std::io::ErrorKind::PermissionDenied {
+            say(&reason)
+        } else {
+            format!(
+                "Could not join {}. Check the passphrase and try again.",
+                joining.name
+            )
+        });
+        true
+    }
 }

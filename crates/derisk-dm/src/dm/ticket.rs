@@ -28,19 +28,16 @@ pub(super) fn first_login(options: &Options, vt: u32) -> Option<Pending> {
         pam::Expired::Change,
         Box::new(Scripted::new(&ticket)),
     );
-    match auth {
-        Auth::Ok(pam) => {
-            info!("logging in the account first-boot setup made");
-            Some(Pending {
-                pam,
-                username: ticket.user.clone(),
-                start: Some((cmd, env)),
-            })
-        }
-        _ => {
-            error!("first-boot setup's login was refused; showing the login screen");
-            None
-        }
+    if let Auth::Ok(pam) = auth {
+        info!("logging in the account first-boot setup made");
+        Some(Pending {
+            pam,
+            username: ticket.user.clone(),
+            start: Some((cmd, env)),
+        })
+    } else {
+        error!("first-boot setup's login was refused; showing the login screen");
+        None
     }
 }
 

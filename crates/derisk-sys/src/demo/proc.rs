@@ -6,7 +6,14 @@
 //! loaded, so they only ever grow, as the kernel's do, and every read
 //! between two frames agrees with the last.
 
-use super::{Node, Tree, insert};
+use std::fmt::Write as _;
+
+use derisk_nearest::Nearest;
+
+use super::{
+    Node, Tree, insert,
+    processes::{PROCESSES, Process},
+};
 
 /// Clock ticks per second, `USER_HZ` on Linux.
 const HZ: f64 = 100.0;
@@ -18,65 +25,13 @@ const BOOTED: f64 = 3.0 * 3600.0 + 12.0 * 60.0;
 const MEM_TOTAL: u64 = 16 * 1024 * 1024;
 const SWAP_TOTAL: u64 = 8 * 1024 * 1024;
 
-/// A process: PID, name (at most 15 bytes, as the kernel cuts it),
-/// threads, resident KiB, its average share of one CPU, and the period in
-/// seconds its use swings over.
-struct Process {
-    pid: u32,
-    name: &'static str,
-    threads: u32,
-    rss: u64,
-    share: f64,
-    period: f64,
-}
-
-const fn process(
-    pid: u32,
-    name: &'static str,
-    threads: u32,
-    rss: u64,
-    share: f64,
-    period: f64,
-) -> Process {
-    Process {
-        pid,
-        name,
-        threads,
-        rss,
-        share,
-        period,
-    }
-}
-
-const PROCESSES: [Process; 18] = [
-    process(1, "systemd", 1, 14_208, 0.001, 30.0),
-    // A kernel thread: no memory of its own.
-    process(2, "kthreadd", 1, 0, 0.0, 1.0),
-    process(318, "systemd-journal", 1, 22_400, 0.004, 9.0),
-    process(402, "systemd-udevd", 1, 9_856, 0.001, 40.0),
-    process(611, "systemd-network", 1, 8_960, 0.001, 25.0),
-    process(615, "systemd-resolve", 1, 12_032, 0.002, 18.0),
-    process(688, "dbus-broker", 1, 5_120, 0.003, 7.0),
-    process(702, "systemd-logind", 1, 8_448, 0.001, 33.0),
-    process(1024, "derisk", 14, 212_480, 0.09, 6.0),
-    process(1031, "derisk-portal", 4, 18_944, 0.002, 21.0),
-    process(1036, "derisk-agent", 3, 31_232, 0.012, 11.0),
-    process(1040, "pipewire", 3, 15_360, 0.015, 5.0),
-    process(1042, "wireplumber", 4, 21_504, 0.004, 13.0),
-    process(1108, "danube", 22, 486_400, 0.16, 8.0),
-    process(1131, "WebKitWebProce", 18, 392_192, 0.11, 4.5),
-    process(1132, "WebKitNetworkP", 6, 61_440, 0.01, 10.0),
-    process(1290, "pm", 2, 24_576, 0.005, 15.0),
-    process(1414, "derisk-agent", 31, 318_464, 0.06, 9.5),
-];
-
 /// Ticks a process with average share `share` of one CPU, swinging by
 /// `swing` of that over `period` seconds, has used by `t` seconds after
 /// load: the integral of `share * (1 + swing * sin(t / period))`.
 fn ticks(share: f64, swing: f64, period: f64, t: f64) -> u64 {
     let t = BOOTED + t;
     let seconds = share * (t + swing * period * (1.0 - (t / period).cos()));
-    (seconds * HZ) as u64
+    (seconds * HZ).nearest()
 }
 
 /// Busy ticks of the whole machine: what the processes use, plus the
@@ -90,7 +45,8 @@ fn busy(t: f64) -> u64 {
 }
 
 fn stat(t: f64) -> String {
-    let total = ((BOOTED + t) * HZ) as u64 * CPUS as u64;
+    let up: u64 = ((BOOTED + t) * HZ).nearest();
+    let total = up * CPUS as u64;
     let busy = busy(t);
     // user nice system idle iowait irq softirq steal guest guest_nice
     let (user, system) = (busy * 7 / 10, busy * 3 / 10);
@@ -98,8 +54,10 @@ fn stat(t: f64) -> String {
     let mut out = format!("cpu  {user} 0 {system} {idle} 0 0 0 0 0 0\n");
     for cpu in 0..CPUS {
         let share = CPUS as u64;
-        out += &format!(
-            "cpu{cpu} {} 0 {} {} 0 0 0 0 0 0\n",
+        // Writing to a String cannot fail.
+        let _ = writeln!(
+            out,
+            "cpu{cpu} {} 0 {} {} 0 0 0 0 0 0",
             user / share,
             system / share,
             idle / share
@@ -110,7 +68,8 @@ fn stat(t: f64) -> String {
 
 fn meminfo(t: f64) -> String {
     let used = 5.6 + 0.6 * (t / 23.0).sin() + 0.2 * (t / 4.1).sin();
-    let available = MEM_TOTAL - (used * 1024.0 * 1024.0) as u64;
+    let used: u64 = (used * 1024.0 * 1024.0).nearest();
+    let available = MEM_TOTAL - used;
     let swap_free = SWAP_TOTAL - 98_304;
     format!(
         "MemTotal:       {MEM_TOTAL} kB\n\
@@ -160,8 +119,9 @@ fn pid_status(p: &Process, t: f64) -> String {
         p.name, p.threads
     );
     if p.rss > 0 {
-        let breathing = (p.rss as f64 * 0.03 * (t / (p.period * 3.0)).sin()) as i64;
-        out += &format!("VmRSS:\t{} kB\n", p.rss.saturating_add_signed(breathing));
+        let rss: f64 = p.rss.nearest();
+        let breathing = (rss * 0.03 * (t / (p.period * 3.0)).sin()).nearest();
+        let _ = writeln!(out, "VmRSS:\t{} kB", p.rss.saturating_add_signed(breathing));
     }
     out
 }

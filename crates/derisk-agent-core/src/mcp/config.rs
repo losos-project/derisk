@@ -6,10 +6,11 @@ use serde_json::{Value, json};
 use super::servers::global_servers;
 use crate::store::{McpTransport, Project};
 
-/// Claude Code's `--mcp-config` for one chat: the Agent's own server,
-/// derisk's when `derisk` is on `PATH`, the servers of [`super::global_file`], and
-/// the project's enabled servers, which win over a global one of the same
-/// name.
+/// Claude Code's `--mcp-config` for one chat. The project's enabled servers
+/// win over those of the same name in [`super::global_file`].
+///
+/// # Errors
+/// When this program's own path is unknown.
 pub fn claude_config(project: &Project, chat_id: &str) -> Result<Value> {
     let executable = std::env::current_exe().into_diagnostic()?;
     let mut servers = serde_json::Map::new();
@@ -21,10 +22,10 @@ pub fn claude_config(project: &Project, chat_id: &str) -> Result<Value> {
             "args": ["mcp", "--project", project.id, "--chat", chat_id],
         }),
     );
-    // `derisk mcp` serves the session's agent tools (windows, apps, the
-    // accessibility tree, input), which the customize-desktop skill and the
-    // palette's "Ask the agent" lean on. Sonne listed it as a context server
-    // the same way.
+    // Only when derisk is on `PATH`. `derisk mcp` serves the session's agent
+    // tools (windows, apps, the accessibility tree, input), which the
+    // customize-desktop skill and the palette's "Ask the agent" lean on.
+    // Sonne listed it as a context server the same way.
     if let Some(derisk) = on_path("derisk") {
         servers.insert(
             "derisk".into(),

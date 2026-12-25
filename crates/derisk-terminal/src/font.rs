@@ -20,6 +20,7 @@ mod rasterize;
 
 use std::collections::HashMap;
 
+use derisk_nearest::Nearest;
 use swash::scale::ScaleContext;
 
 use face::{Face, FaceIndex};
@@ -34,6 +35,7 @@ pub enum Style {
 }
 
 impl Style {
+    #[must_use]
     pub fn new(bold: bool, italic: bool) -> Self {
         match (bold, italic) {
             (false, false) => Self::Regular,
@@ -55,14 +57,14 @@ impl Style {
 /// The cell every character is drawn in, in physical pixels.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Cell {
-    pub width: u32,
-    pub height: u32,
+    pub width: u16,
+    pub height: u16,
     /// From the cell's top to the baseline.
     pub baseline: i32,
     /// From the baseline down to the underline's top.
     pub underline: i32,
     /// Underline and strikeout thickness.
-    pub stroke: u32,
+    pub stroke: u16,
 }
 
 /// A rasterised glyph: an alpha mask and where it sits relative to the
@@ -117,20 +119,22 @@ impl Fonts {
         let ascent = metrics.ascent.round();
         let height = (metrics.ascent + metrics.descent + metrics.leading).round();
         Cell {
-            width: (advance.round() as u32).max(1),
-            height: (height as u32).max(1),
-            baseline: ascent as i32,
-            underline: (-metrics.underline_offset).round().max(1.0) as i32,
-            stroke: (metrics.stroke_size.round() as u32).max(1),
+            width: advance.round().max(1.0).nearest(),
+            height: height.max(1.0).nearest(),
+            baseline: ascent.nearest(),
+            underline: (-metrics.underline_offset).round().max(1.0).nearest(),
+            stroke: metrics.stroke_size.round().max(1.0).nearest(),
         }
     }
 
     /// The cell at this size.
+    #[must_use]
     pub fn cell(&self) -> Cell {
         self.cell
     }
 
     /// The size in physical pixels.
+    #[must_use]
     pub fn size(&self) -> f32 {
         self.size
     }
@@ -144,6 +148,7 @@ impl Fonts {
 
 /// Whether `c` is one of the icons Nerd Fonts adds: they live in the
 /// Private Use Areas, which nothing else a terminal prints uses.
+#[must_use]
 pub fn is_icon(c: char) -> bool {
     matches!(c, '\u{e000}'..='\u{f8ff}' | '\u{f0000}'..='\u{ffffd}' | '\u{100000}'..='\u{10fffd}')
 }
@@ -165,7 +170,7 @@ mod tests {
         let cell = fonts.cell();
         assert!(cell.width >= 6 && cell.width <= 16, "{cell:?}");
         assert!(cell.height > cell.width, "{cell:?}");
-        assert!(cell.baseline > 0 && (cell.baseline as u32) < cell.height);
+        assert!(cell.baseline > 0 && cell.baseline < i32::from(cell.height));
     }
 
     #[test]
@@ -176,12 +181,10 @@ mod tests {
             let Some((face, glyph)) = fonts.lookup(c, Style::Regular) else {
                 continue;
             };
-            let raster = fonts.rasterize(face, glyph, Some(cell.width)).unwrap();
-            assert!(
-                raster.width <= cell.width + cell.width / 6 + 1,
-                "{c:?}: {raster:?}"
-            );
-            assert!(raster.height <= cell.height + 1, "{c:?}");
+            let (width, height) = (u32::from(cell.width), u32::from(cell.height));
+            let raster = fonts.rasterize(face, glyph, Some(width)).unwrap();
+            assert!(raster.width <= width + width / 6 + 1, "{c:?}: {raster:?}");
+            assert!(raster.height <= height + 1, "{c:?}");
         }
     }
 

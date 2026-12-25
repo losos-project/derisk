@@ -1,4 +1,4 @@
-//! Folders: listing, making and removing them.
+//! Folders: listing and removing them.
 
 use std::{
     ffi::OsString,
@@ -6,9 +6,9 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use crate::demo::{Node, normalize, with};
+use crate::demo::{normalize, with};
 
-use super::{FileType, Metadata, check_parent, children, metadata, not_found, subtree};
+use super::{DirBuilder, FileType, Metadata, children, metadata, not_found, subtree};
 
 /// One entry of [`read_dir`].
 #[derive(Debug)]
@@ -18,21 +18,29 @@ pub struct DirEntry {
 
 impl DirEntry {
     /// The entry's full path.
+    #[must_use]
     pub fn path(&self) -> PathBuf {
         self.path.clone()
     }
 
     /// The entry's name.
+    #[must_use]
     pub fn file_name(&self) -> OsString {
         self.path.file_name().unwrap_or_default().to_owned()
     }
 
     /// What the entry is.
+    ///
+    /// # Errors
+    /// When it has gone since it was listed.
     pub fn metadata(&self) -> io::Result<Metadata> {
         metadata(&self.path)
     }
 
     /// What kind of entry it is.
+    ///
+    /// # Errors
+    /// When it has gone since it was listed.
     pub fn file_type(&self) -> io::Result<FileType> {
         self.metadata().map(|m| m.file_type())
     }
@@ -51,6 +59,9 @@ impl Iterator for ReadDir {
 }
 
 /// Lists a folder.
+///
+/// # Errors
+/// When nothing is there, or it is not a folder.
 pub fn read_dir(path: impl AsRef<Path>) -> io::Result<ReadDir> {
     let path = normalize(path.as_ref());
     with(|tree| match tree.get(&path) {
@@ -61,16 +72,25 @@ pub fn read_dir(path: impl AsRef<Path>) -> io::Result<ReadDir> {
 }
 
 /// Makes one folder.
+///
+/// # Errors
+/// When something is there already, or the folder above is missing.
 pub fn create_dir(path: impl AsRef<Path>) -> io::Result<()> {
     DirBuilder::new().create(path)
 }
 
 /// Makes a folder and any missing above it.
+///
+/// # Errors
+/// When a file is in the way.
 pub fn create_dir_all(path: impl AsRef<Path>) -> io::Result<()> {
     DirBuilder::new().recursive(true).create(path)
 }
 
 /// Removes an empty folder.
+///
+/// # Errors
+/// When nothing is there, or it is not an empty folder.
 pub fn remove_dir(path: impl AsRef<Path>) -> io::Result<()> {
     let path = normalize(path.as_ref());
     with(|tree| match tree.get(&path) {
@@ -87,6 +107,9 @@ pub fn remove_dir(path: impl AsRef<Path>) -> io::Result<()> {
 }
 
 /// Removes a folder and everything in it.
+///
+/// # Errors
+/// When nothing is there, or it is not a folder.
 pub fn remove_dir_all(path: impl AsRef<Path>) -> io::Result<()> {
     let path = normalize(path.as_ref());
     with(|tree| match tree.get(&path) {
@@ -99,76 +122,4 @@ pub fn remove_dir_all(path: impl AsRef<Path>) -> io::Result<()> {
         }
         None => Err(not_found()),
     })
-}
-
-/// Makes folders, as `std::fs::DirBuilder` does.
-#[derive(Clone, Debug)]
-pub struct DirBuilder {
-    recursive: bool,
-    mode: u32,
-}
-
-impl Default for DirBuilder {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-impl DirBuilder {
-    /// Makes one folder, mode `0o755`.
-    pub fn new() -> Self {
-        Self {
-            recursive: false,
-            mode: 0o755,
-        }
-    }
-
-    /// Also makes missing folders above, and accepts one already there.
-    pub fn recursive(&mut self, recursive: bool) -> &mut Self {
-        self.recursive = recursive;
-        self
-    }
-
-    /// Makes the folder.
-    pub fn create(&self, path: impl AsRef<Path>) -> io::Result<()> {
-        let path = normalize(path.as_ref());
-        with(|tree| {
-            if self.recursive {
-                let missing: Vec<PathBuf> = path
-                    .ancestors()
-                    .take_while(|p| !tree.contains_key(*p))
-                    .map(Path::to_owned)
-                    .collect();
-                if let Some(top) = missing.last() {
-                    check_parent(tree, top)?;
-                }
-                if tree.get(&path).is_some_and(|node| !node.is_dir()) {
-                    return Err(io::ErrorKind::AlreadyExists.into());
-                }
-                for dir in missing.into_iter().rev() {
-                    tree.insert(dir, Node::dir(self.mode));
-                }
-                Ok(())
-            } else if tree.contains_key(&path) {
-                Err(io::ErrorKind::AlreadyExists.into())
-            } else {
-                check_parent(tree, &path)?;
-                tree.insert(path, Node::dir(self.mode));
-                Ok(())
-            }
-        })
-    }
-}
-
-/// `std::os::unix::fs::DirBuilderExt` for the demo system.
-pub trait DirBuilderExt {
-    /// The mode new folders get.
-    fn mode(&mut self, mode: u32) -> &mut Self;
-}
-
-impl DirBuilderExt for DirBuilder {
-    fn mode(&mut self, mode: u32) -> &mut Self {
-        self.mode = mode;
-        self
-    }
 }

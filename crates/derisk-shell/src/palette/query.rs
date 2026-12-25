@@ -34,6 +34,7 @@ pub enum Scope {
 }
 
 /// Splits a leading scope character off a query.
+#[must_use]
 pub fn scope(query: &str) -> (Scope, &str) {
     let trimmed = query.trim_start();
     let scope = match trimmed.chars().next() {
@@ -63,6 +64,7 @@ fn in_scope(scope: Scope, category: Category) -> bool {
 /// Files and app actions only show once something is typed (or once
 /// picked), so an empty query lists apps, windows and commands, most used
 /// first.
+#[must_use]
 pub fn search(entries: &[Entry], query: &str, history: &History) -> Vec<usize> {
     let (scope, query) = scope(query);
     let mut hits: Vec<(u32, usize)> = entries
@@ -87,6 +89,7 @@ pub fn search(entries: &[Entry], query: &str, history: &History) -> Vec<usize> {
 /// Whether the assistant should be offered first: the query reads like a
 /// request (several words) and the assistant understands it, while the best
 /// entry's title does not contain every word.
+#[must_use]
 pub fn prefer_assistant(entries: &[Entry], hits: &[usize], query: &str) -> bool {
     let (scope, text) = scope(query);
     if scope == Scope::Ask {

@@ -30,10 +30,10 @@ pub(crate) struct Program;
 impl Program {
     /// What `argv` printed, or why it failed.
     pub(crate) fn stdout<S: AsRef<str>>(argv: &[S]) -> Result<String, String> {
-        let (program, args) = argv.split_first().ok_or("nothing to run")?;
+        let (program, rest) = argv.split_first().ok_or("nothing to run")?;
         let program = program.as_ref();
         let out = Command::new(program)
-            .args(args.iter().map(AsRef::as_ref))
+            .args(rest.iter().map(AsRef::as_ref))
             .stdin(Stdio::null())
             .output()
             .map_err(|e| format!("cannot run {program}: {e}"))?;

@@ -58,6 +58,7 @@ impl LowPower {
     pub const ALL: [Self; 3] = [Self::Off, Self::OnBattery, Self::On];
 
     /// The mode's label in the Settings app.
+    #[must_use]
     pub const fn label(self) -> &'static str {
         match self {
             Self::Off => "Off",
@@ -68,6 +69,7 @@ impl LowPower {
 
     /// Whether low power mode applies, given whether the device runs on
     /// battery right now.
+    #[must_use]
     pub const fn active(self, on_battery: bool) -> bool {
         match self {
             Self::Off => false,

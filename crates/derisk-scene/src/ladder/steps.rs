@@ -1,5 +1,7 @@
 //! Where the ladder's pools are, and how the salmon gets up it.
 
+use derisk_nearest::Nearest;
+
 use crate::{Along, Frame, Moment, Room, Stop};
 
 /// The ladder in one window.
@@ -78,7 +80,7 @@ impl Steps {
 
     /// Its middle and the way it points, resting or leaping.
     pub fn at(self, moment: &Moment) -> ((f32, f32), f32) {
-        let i = (moment.at.floor() as u8).min(Self::lock());
+        let i = Self::lock().min(moment.at.floor().nearest());
         let from = self.rest(i, moment);
         let t = if moment.at < Stop::Working.at() {
             moment.at.fract()

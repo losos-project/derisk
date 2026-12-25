@@ -26,6 +26,7 @@ pub enum SetupAction {
 }
 
 impl SetupForm {
+    #[must_use]
     pub fn new(setup: AppSetup, project_id: Option<String>) -> Self {
         let prompt = setup.prompt();
         Self {
@@ -47,6 +48,7 @@ impl SetupForm {
     }
 
     /// The furthest step the answers so far let the user reach.
+    #[must_use]
     pub fn reachable(&self) -> usize {
         (0..STEPS.len() - 1)
             .find(|step| self.setup.problem(*step).is_some())

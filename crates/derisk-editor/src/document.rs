@@ -23,6 +23,9 @@ pub struct Document {
 
 impl Document {
     /// Reads a UTF-8 file of at most [`MAX_FILE_SIZE`] bytes.
+    ///
+    /// # Errors
+    /// When the file cannot be read, is too large, or is not UTF-8.
     pub fn open(path: &Path) -> io::Result<Self> {
         let size = fs::metadata(path)?.len();
         if size > MAX_FILE_SIZE {
@@ -41,6 +44,7 @@ impl Document {
     }
 
     /// The file this document is saved to, if any.
+    #[must_use]
     pub fn path(&self) -> Option<&Path> {
         self.path.as_deref()
     }
@@ -54,11 +58,15 @@ impl Document {
     }
 
     /// Whether the text differs from what was last opened or saved.
+    #[must_use]
     pub fn is_dirty(&self) -> bool {
         self.text != self.saved
     }
 
-    /// Saves to the document's file. Fails for an untitled document.
+    /// Saves to the document's file.
+    ///
+    /// # Errors
+    /// When the document has no file yet, or it cannot be written.
     pub fn save(&mut self) -> io::Result<()> {
         let path = self
             .path
@@ -68,6 +76,9 @@ impl Document {
     }
 
     /// Saves to `path` atomically and makes it the document's file.
+    ///
+    /// # Errors
+    /// When the file cannot be written or put in its place.
     pub fn save_as(&mut self, path: &Path) -> io::Result<()> {
         // Keep the original file's permissions, such as an executable bit,
         // and give a new file what a plain create would under the umask.
@@ -90,6 +101,7 @@ impl Document {
 
     /// Byte offsets of every case-insensitive match of `needle` (exact-case
     /// when the text has characters whose lowercase form changes length).
+    #[must_use]
     pub fn find(&self, needle: &str) -> Vec<usize> {
         if needle.is_empty() {
             return Vec::new();
@@ -124,6 +136,7 @@ impl Document {
     }
 
     /// 1-based line and column of a character index into the text.
+    #[must_use]
     pub fn line_column(&self, char_index: usize) -> (usize, usize) {
         let before: String = self.text.chars().take(char_index).collect();
         let line = before.matches('\n').count() + 1;

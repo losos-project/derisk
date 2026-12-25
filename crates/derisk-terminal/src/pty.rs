@@ -1,6 +1,6 @@
 //! The shell's pty, and the two threads that move bytes through it.
 //!
-//! alacritty_terminal opens the pty and starts the shell as its session
+//! `alacritty_terminal` opens the pty and starts the shell as its session
 //! leader. Reading and writing are this crate's: a reader thread hands what
 //! the shell prints to the window's thread over a bounded channel (when the
 //! window falls behind, the reader waits, so the shell does too, rather than
@@ -21,6 +21,10 @@ use alacritty_terminal::{
 };
 
 /// The shell, or the command given with `-e`, on a new pty.
+///
+/// # Errors
+///
+/// When the system has no pty left, or the program cannot be started.
 pub fn spawn(
     command: Option<Vec<String>>,
     directory: Option<PathBuf>,
@@ -93,8 +97,9 @@ mod tests {
         let stop = Stop::new().unwrap();
         let (tx, rx) = crossbeam_channel::bounded(4);
         let mut out = Vec::new();
+        let (file, stop) = (pty.file(), &stop);
         thread::scope(|s| {
-            s.spawn(|| read(pty.file(), &stop, tx, || {}));
+            s.spawn(move || read(file, stop, &tx, || {}));
             while let Ok(chunk) = rx.recv_timeout(Duration::from_secs(10)) {
                 out.extend(chunk);
             }
@@ -110,9 +115,10 @@ mod tests {
         let stop = Stop::new().unwrap();
         let (tx, _rx) = crossbeam_channel::bounded(4);
         let (in_tx, in_rx) = crossbeam_channel::bounded::<Vec<u8>>(4);
+        let (file, stop) = (pty.file(), &stop);
         thread::scope(|s| {
-            s.spawn(|| read(pty.file(), &stop, tx, || {}));
-            s.spawn(|| write(pty.file(), &stop, in_rx));
+            s.spawn(move || read(file, stop, &tx, || {}));
+            s.spawn(|| write(file, stop, in_rx));
             stop.signal();
             drop(in_tx);
         });

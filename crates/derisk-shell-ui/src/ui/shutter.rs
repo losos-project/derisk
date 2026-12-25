@@ -6,10 +6,22 @@ use mcsapi_canvas::{Canvas, Color32, Order, Rect, Vec2};
 use super::{ShellUi, around, to_rect};
 use crate::motion;
 use derisk_motion::{ease, f};
+use derisk_nearest::Nearest;
 use derisk_shell::shell::Shell;
 
 /// How thick the line the screen shuts into is.
 const SHUT_LINE: f32 = 4.0;
+
+/// The screen shutting into a line.
+#[derive(Clone, Copy, Debug)]
+pub(super) enum Shutter {
+    /// It is not.
+    Open,
+    /// It was asked to, and starts with the next frame.
+    Asked,
+    /// It has been since `since`, in ms on [`motion::now`]'s clock.
+    Shutting { since: f64 },
+}
 
 impl ShellUi {
     /// Fades the screen when nobody used the session for a while, over a
@@ -17,13 +29,11 @@ impl ShellUi {
     /// movement.
     pub(super) fn dim(&mut self, canvas: &Canvas, shell: &Shell) {
         let target = if shell.dimmed { 1.0 } else { 0.0 };
-        if self.dim != target {
-            let step = canvas.frame().step;
-            self.dim += (target - self.dim).clamp(-step, step);
+        if motion::step_toward(&mut self.dim, target, canvas.frame().step) {
             canvas.request_repaint();
         }
         if self.dim > 0.0 {
-            let black = Color32::from_black_alpha((self.dim * 170.0) as u8);
+            let black = Color32::from_black_alpha((self.dim * 170.0).nearest());
             let screen = to_rect(shell.output());
             canvas.painter(Order::Top).rect_filled(screen, 0, black);
         }
@@ -33,17 +43,20 @@ impl ShellUi {
     /// does, before the session ends: the host holds a power off, reboot or
     /// log out until [`ShellUi::has_shut`].
     pub fn shut_down(&mut self) {
-        self.shutting.get_or_insert(None);
+        if matches!(self.shutter, Shutter::Open) {
+            self.shutter = Shutter::Asked;
+        }
     }
 
     /// Whether the screen has shut since [`ShellUi::shut_down`].
+    #[must_use]
     pub fn has_shut(&self) -> bool {
         self.shut
     }
 
     /// Opens the screen again, when the session did not end after all.
     pub fn open_up(&mut self) {
-        self.shutting = None;
+        self.shutter = Shutter::Open;
         self.shut = false;
     }
 
@@ -52,11 +65,12 @@ impl ShellUi {
     /// the accent once it is nearly a bar; from the 10th frame the bar
     /// narrows to 300 pixels (16 frames).
     pub(super) fn shutter(&mut self, canvas: &Canvas, shell: &Shell) {
-        let Some(started) = self.shutting else {
-            return;
+        let at = match self.shutter {
+            Shutter::Open => return,
+            Shutter::Asked => motion::now(canvas),
+            Shutter::Shutting { since } => since,
         };
-        let at = started.unwrap_or_else(|| motion::now(canvas));
-        self.shutting = Some(Some(at));
+        self.shutter = Shutter::Shutting { since: at };
         let pressed = motion::since(canvas, at, f(16), ease::IN);
         let faded = motion::since(canvas, at, f(16) * 0.8, ease::SMOOTH);
         let narrowed = motion::since(canvas, at + f64::from(f(10)), f(16), ease::SMOOTH);

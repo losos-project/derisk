@@ -13,11 +13,11 @@ use super::{MachineDisplays, orders::Order};
 /// first window before it is shut down again: a cold boot under emulation
 /// is slow, and an app that never draws one is not worth keeping a machine
 /// for.
-const BOOT_GRACE: Duration = Duration::from_secs(600);
+const BOOT_GRACE: Duration = Duration::from_mins(10);
 
 /// How long a machine the desktop started stays up after its last window
 /// closed, in case the person opens another app in it at once.
-const IDLE_AFTER: Duration = Duration::from_secs(120);
+const IDLE_AFTER: Duration = Duration::from_mins(2);
 
 /// A machine the desktop started for an app, and so stops again when the
 /// app is done: nobody else is looking after it.

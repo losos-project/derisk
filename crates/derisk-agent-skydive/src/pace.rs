@@ -3,6 +3,7 @@
 
 use std::time::Duration;
 
+use derisk_nearest::Nearest;
 use derisk_skydive::ActionSpeed;
 
 /// The timing of steps at one speed.
@@ -41,7 +42,10 @@ impl Pace {
             ActionSpeed::Balanced => 18,
             ActionSpeed::Fast => 1,
         };
-        let between = |a: i32, b: i32, t: f64| a + (f64::from(b - a) * t).round() as i32;
+        let between = |a: i32, b: i32, t: f64| {
+            let gone: i32 = (f64::from(b - a) * t).round().nearest();
+            a + gone
+        };
         (1..=frames)
             .map(|frame| f64::from(frame) / f64::from(frames))
             .map(|t| t * t * (3.0 - 2.0 * t))

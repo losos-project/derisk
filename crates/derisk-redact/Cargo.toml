@@ -8,6 +8,7 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+derisk-nearest.workspace = true
 regex = "1.13.1"
 tracing.workspace = true
 # Reading the screen's text: ocrs, a pure-Rust OCR engine, runs its two
@@ -18,3 +19,6 @@ rten = { version = "0.28.0", default-features = false, features = ["onnx_format"
 
 [dev-dependencies]
 png = "0.18.1"
+
+[lints]
+workspace = true

@@ -22,8 +22,11 @@ const FALLBACKS: [&str; 6] = [
 ];
 
 impl Fonts {
-    /// The system's fonts, with `family` (the theme's monospace family) at
-    /// `size` physical pixels.
+    /// The system's fonts, the monospace `family` first, `size` pixels large.
+    ///
+    /// # Errors
+    ///
+    /// When no monospace font is installed.
     pub fn new(family: &str, size: f32) -> Result<Self, Error> {
         let mut db = fontdb::Database::new();
         db.load_system_fonts();
@@ -31,6 +34,10 @@ impl Fonts {
     }
 
     /// Like [`Fonts::new`], from fonts already loaded into `db`.
+    ///
+    /// # Errors
+    ///
+    /// When `db` has no monospace font.
     pub fn with_database(db: fontdb::Database, family: &str, size: f32) -> Result<Self, Error> {
         let mut fonts = Self {
             db,

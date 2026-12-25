@@ -18,16 +18,30 @@ pub struct TopBar {
     /// Hide the bar until the pointer touches its edge; windows then use
     /// the whole screen.
     pub autohide: bool,
+    /// What it shows beside the clock.
+    pub shows: BarItems,
+    /// The clock.
+    pub clock: BarClock,
+}
+
+/// What the top bar shows beside its clock.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct BarItems {
     /// The search button that opens the command palette.
     pub search: bool,
     /// The focused app's name.
     pub app_name: bool,
-    /// The date beside the clock.
-    pub date: bool,
     /// The battery level.
     pub battery: bool,
-    /// A 24-hour clock instead of AM/PM.
-    pub clock_24h: bool,
+}
+
+/// How the top bar's clock reads.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct BarClock {
+    /// The date beside the time.
+    pub date: bool,
+    /// 24 hours instead of AM/PM.
+    pub hours_24: bool,
 }
 
 /// How window frames look.
@@ -80,6 +94,7 @@ impl Vrr {
     pub const ALL: [Self; 3] = [Self::Automatic, Self::On, Self::Off];
 
     /// The mode's label in the Settings app.
+    #[must_use]
     pub const fn label(self) -> &'static str {
         match self {
             Self::Automatic => "Automatic",
@@ -89,6 +104,7 @@ impl Vrr {
     }
 
     /// Whether to treat the display as VRR, given what was detected.
+    #[must_use]
     pub const fn resolve(self, detected: bool) -> bool {
         match self {
             Self::Automatic => detected,

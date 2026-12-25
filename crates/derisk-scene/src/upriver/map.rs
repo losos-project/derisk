@@ -1,5 +1,9 @@
 //! The map: seven stretches one under the other, each as tall as the window.
 
+use std::fmt::Write as _;
+
+use derisk_nearest::Nearest;
+
 use crate::{
     Flow, Frame, Room, Stop,
     random::Random,
@@ -63,9 +67,10 @@ impl Map {
     pub fn tile(&self, tile: usize) -> String {
         let Room { w, h } = self.room;
         let body = self.svg();
+        let down: f32 = tile.nearest();
         format!(
             r#"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 {} {w} {h}">{body}</svg>"#,
-            tile as f32 * h
+            down * h
         )
     }
 
@@ -75,13 +80,13 @@ impl Map {
         let mut rnd = Random::new(7);
         let mut svg = String::new();
         let mut before = None;
-        for i in 0..7 {
-            let (land, y) = (Self::land(self.flow, i), i as f32 * h);
+        for i in 0..7_u8 {
+            let (land, y) = (Self::land(self.flow, usize::from(i)), f32::from(i) * h);
             if before == Some(land) {
                 continue;
             }
-            svg += &if land == Land::Shore {
-                Land::beach(w, y, foot, &mut rnd)
+            if land == Land::Shore {
+                svg += &Land::beach(w, y, foot, &mut rnd);
             } else {
                 let (y, wave) = match (i, land) {
                     (0, _) => (-90.0, 0.0),
@@ -90,8 +95,9 @@ impl Map {
                     _ => (y, 46.0),
                 };
                 let line = Land::coast(w, y, wave, &mut rnd);
-                format!(r#"<path d="{line}V{foot}H0Z" fill="{}"/>"#, land.colour())
-            };
+                let colour = land.colour();
+                let _ = write!(svg, r#"<path d="{line}V{foot}H0Z" fill="{colour}"/>"#);
+            }
             before = Some(land);
         }
         svg += &self.water(&mut rnd);
@@ -156,9 +162,10 @@ impl Map {
         let Room { w, h } = self.room;
         let (words, river) = (self.room.words(), self.works.river);
         let mut grown: Vec<(f32, f32, String)> = Vec::new();
-        for i in 0..7 {
-            let (land, top) = (Self::land(self.flow, i), i as f32 * h);
-            for _ in 0..(w * h / 12000.0) as u32 {
+        let tries: u32 = (w * h / 12000.0).nearest();
+        for i in 0..7_u8 {
+            let (land, top) = (Self::land(self.flow, usize::from(i)), f32::from(i) * h);
+            for _ in 0..tries {
                 let (x, y) = (rnd.next() * w, top + rnd.between(0.07, 0.98) * h);
                 let size = rnd.between(0.7, 1.4);
                 let wide = match (self.flow, i) {
@@ -187,8 +194,7 @@ impl Map {
 
     /// Where stretch `tile` is in the window, the camera at stretch `at`.
     pub fn frame(&self, tile: usize, at: f32) -> Frame {
-        self.room
-            .frame()
-            .moved(0.0, (tile as f32 - at) * self.room.h)
+        let tile: f32 = tile.nearest();
+        self.room.frame().moved(0.0, (tile - at) * self.room.h)
     }
 }

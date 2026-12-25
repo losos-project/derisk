@@ -4,7 +4,7 @@ use std::path::Path;
 
 use crate::{
     Settings,
-    shortcuts::{Chord, KeyName},
+    shortcuts::{Chord, KeyName, Modifier, Modifiers},
 };
 
 /// How fast Skydive's pointer moves and its keys type.
@@ -101,9 +101,10 @@ impl Default for SkydivePrefs {
 impl SkydivePrefs {
     /// Super+Shift+Space.
     pub const DEFAULT_SHORTCUT: Chord = Chord {
-        logo: true,
-        shift: true,
-        ..Chord::bare(KeyName::Space)
+        held: Modifiers::none()
+            .with(Modifier::Super)
+            .with(Modifier::Shift),
+        key: KeyName::Space,
     };
     /// The longest instructions kept: the model reads them with every look
     /// at the screen.

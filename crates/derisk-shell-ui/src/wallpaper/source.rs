@@ -2,6 +2,7 @@
 
 use std::{path::PathBuf, time::Instant};
 
+use derisk_nearest::Nearest;
 use derisk_settings_model::WallpaperKind;
 use mcsapi_canvas::Painter;
 
@@ -47,7 +48,10 @@ impl WallpaperPainter {
             WallpaperKind::Web if c.url.is_empty() => return self.fail("no address given"),
             WallpaperKind::Web => {
                 let ppp = painter.canvas().scale();
-                let points = screen.map(|p| (p as f32 / ppp).round() as u32);
+                let points = screen.map(|side| {
+                    let side: f32 = side.nearest();
+                    (side / ppp).round().nearest()
+                });
                 match Page::spawn(&c.url, points, ppp, painter.canvas()) {
                     Ok(page) => Source::Web(page),
                     Err(e) => return self.fail(&e),
@@ -73,7 +77,7 @@ impl WallpaperPainter {
                 let order = if c.shuffle {
                     let seed = std::time::SystemTime::now()
                         .duration_since(std::time::UNIX_EPOCH)
-                        .map_or(1, |d| d.as_nanos() as u64);
+                        .map_or(1, |since| since.as_nanos().nearest());
                     shuffled(files.len(), seed)
                 } else {
                     (0..files.len()).collect()

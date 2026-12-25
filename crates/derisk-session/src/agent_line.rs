@@ -2,13 +2,25 @@
 
 use std::sync::mpsc;
 
-use derisk_ipc::ipc::{self, LiveRequest};
+use derisk_ipc::ipc::{self, InputEvent, LiveRequest, TreeNode};
 use mcsapi::WindowId;
 use mcsapi_compositor::Command;
 use serde_json::{Value, json};
 
 use super::{access::TreeQuery, dialogs::Choice, session::Session, skydive};
 use derisk_services::computer;
+
+/// What a request comes to: a result, or why it was refused.
+type Answer = Result<Value, String>;
+
+/// Sends `answer` as the response to a request.
+fn respond(reply: &mpsc::Sender<String>, answer: Answer) {
+    let line = match answer {
+        Ok(result) => json!({"ok": true, "result": result}),
+        Err(error) => json!({"ok": false, "error": error}),
+    };
+    let _ = reply.send(line.to_string());
+}
 
 impl Session {
     /// Handles one agent request line from connection `conn`; the response
@@ -20,169 +32,164 @@ impl Session {
         reply: mpsc::Sender<String>,
         events: &mpsc::Sender<String>,
     ) {
-        let respond = |result: std::result::Result<Value, String>| {
-            let line = match result {
-                Ok(result) => json!({"ok": true, "result": result}),
-                Err(error) => json!({"ok": false, "error": error}),
-            };
-            let _ = reply.send(line.to_string());
-        };
-        // Here, unlike in a headless agent, the connection that registers a
-        // window's menus owns them and hears of picks.
-        if let Ok(ipc::Request::RegisterMenu { window, menus }) =
-            serde_json::from_str::<ipc::Request>(line)
-        {
-            let result = ipc::register_menu(&mut self.shell, conn, window, menus);
-            if result.is_ok() {
-                self.listeners.insert(conn, events.clone());
-            }
-            return respond(result);
+        if let Some(answer) = self.register_owned(conn, line, events) {
+            return respond(&reply, answer);
         }
-        // Likewise the connection that registers a custom widget owns it.
-        match serde_json::from_str::<ipc::Request>(line) {
-            Ok(ipc::Request::RegisterWidget { widget }) => {
-                let result = self.shell.widgets.register(widget, Some(conn));
-                if result.is_ok() {
-                    self.listeners.insert(conn, events.clone());
-                }
-                return respond(result.map(|()| Value::Null));
-            }
-            Ok(ipc::Request::RemoveWidget { id }) => {
-                return respond(
-                    self.shell
-                        .widgets
-                        .remove(&id, Some(conn))
-                        .map(|()| Value::Null),
-                );
-            }
-            // And the connection that registers palette data owns it.
-            Ok(ipc::Request::RegisterPalette { source, data }) => {
-                let result = self
-                    .shell
-                    .palette_sources
-                    .register(source, data, Some(conn));
-                if result.is_ok() {
-                    self.listeners.insert(conn, events.clone());
-                }
-                return respond(result.map(|()| Value::Null));
-            }
-            Ok(ipc::Request::RemovePalette { source }) => {
-                return respond(
-                    self.shell
-                        .palette_sources
-                        .remove(&source, Some(conn))
-                        .map(|()| Value::Null),
-                );
-            }
-            _ => {}
-        }
-        let request = match ipc::live_request(line) {
+        match ipc::live_request(line) {
             None => {
                 let (response, effects) = ipc::handle_line(&mut self.shell, line);
                 self.perform(effects);
                 let _ = reply.send(response);
-                return;
             }
-            Some(Err(e)) => return respond(Err(e)),
-            Some(Ok(request)) => request,
+            Some(Err(e)) => respond(&reply, Err(e)),
+            Some(Ok(request)) => self.live_request(conn, request, reply, events),
+        }
+    }
+
+    /// Handles a request about menus, widgets or palette data. Here, unlike in
+    /// a headless agent, the connection that registers them owns them, and
+    /// hears of what is picked from them.
+    fn register_owned(
+        &mut self,
+        conn: u64,
+        line: &str,
+        events: &mpsc::Sender<String>,
+    ) -> Option<Answer> {
+        let owner = Some(conn);
+        let registered = match serde_json::from_str::<ipc::Request>(line).ok()? {
+            ipc::Request::RegisterMenu { window, menus } => {
+                ipc::register_menu(&mut self.shell, conn, window, menus)
+            }
+            ipc::Request::RegisterWidget { widget } => {
+                let widgets = &mut self.shell.widgets;
+                widgets.register(widget, owner).map(|()| Value::Null)
+            }
+            ipc::Request::RegisterPalette { source, data } => {
+                let sources = &mut self.shell.palette_sources;
+                sources.register(source, data, owner).map(|()| Value::Null)
+            }
+            ipc::Request::RemoveWidget { id } => {
+                let widgets = &mut self.shell.widgets;
+                return Some(widgets.remove(&id, owner).map(|()| Value::Null));
+            }
+            ipc::Request::RemovePalette { source } => {
+                let sources = &mut self.shell.palette_sources;
+                return Some(sources.remove(&source, owner).map(|()| Value::Null));
+            }
+            _ => return None,
         };
-        match request {
+        if registered.is_ok() {
+            self.listeners.insert(conn, events.clone());
+        }
+        Some(registered)
+    }
+
+    /// Handles a request only a live session answers.
+    fn live_request(
+        &mut self,
+        conn: u64,
+        request: LiveRequest,
+        reply: mpsc::Sender<String>,
+        events: &mpsc::Sender<String>,
+    ) {
+        let answer = match request {
             LiveRequest::Tree { window, redact } => {
-                self.requests += 1;
-                self.trees
-                    .insert(self.requests, (reply, TreeQuery::Tree { window, redact }));
-                self.commands.push(Command::Describe(self.requests));
+                return self.describe(reply, TreeQuery::Tree { window, redact });
             }
             LiveRequest::Find { role, name, window } => {
-                self.requests += 1;
-                self.trees.insert(
-                    self.requests,
-                    (reply, TreeQuery::Find { role, name, window }),
-                );
-                self.commands.push(Command::Describe(self.requests));
-            }
-            LiveRequest::Act {
-                element,
-                action,
-                value,
-            } => {
-                if let Err(e) = self.skydive_allows_input(conn) {
-                    return respond(Err(e));
-                }
-                self.commands.push(Command::Act {
-                    element,
-                    action: computer::element_action(action),
-                    value,
-                });
-                respond(Ok(json!({"queued": true})));
+                return self.describe(reply, TreeQuery::Find { role, name, window });
             }
             LiveRequest::Screenshot {
                 inline,
                 fit,
                 exclude_overlay,
             } => {
-                self.skydive_shot(skydive::Shot { reply, inline, fit }, exclude_overlay);
+                let shot = skydive::Shot { reply, inline, fit };
+                return self.skydive_shot(shot, exclude_overlay);
             }
-            LiveRequest::Input { events } => {
-                if let Err(e) = self.skydive_allows_input(conn) {
-                    return respond(Err(e));
+            LiveRequest::Choose { title, options } => {
+                if !options.is_empty() {
+                    self.shell.pointer_up();
+                    self.choices.push(Choice {
+                        title: title.unwrap_or_else(|| "Share your screen".to_owned()),
+                        options,
+                        reply,
+                    });
+                    return;
                 }
-                match computer::inputs(&events) {
-                    Ok(inputs) => {
-                        let n = inputs.len();
-                        self.commands.extend(inputs.into_iter().map(Command::Input));
-                        respond(Ok(json!({"queued": n})));
-                    }
-                    Err(e) => respond(Err(e)),
-                }
+                Err("nothing to choose from".to_owned())
             }
-            other @ (LiveRequest::SkydiveStart { .. }
+            LiveRequest::Act {
+                element,
+                action,
+                value,
+            } => self.skydive_allows_input(conn).map(|()| {
+                self.commands.push(Command::Act {
+                    element,
+                    action: computer::element_action(action),
+                    value,
+                });
+                json!({"queued": true})
+            }),
+            LiveRequest::Input { events } => self.agent_input(conn, &events),
+            LiveRequest::Press { press } => {
+                let actions = self.shell.press(press);
+                self.dispatch(actions);
+                Ok(Value::Null)
+            }
+            LiveRequest::RegisterTree { window, nodes } => {
+                self.register_tree(conn, window, &nodes, events)
+            }
+            skydive @ (LiveRequest::SkydiveStart { .. }
             | LiveRequest::SkydiveSubscribe
             | LiveRequest::SkydiveStatus { .. }
             | LiveRequest::SkydiveReview { .. }
             | LiveRequest::SkydiveStop
             | LiveRequest::OverlaySet { .. }
-            | LiveRequest::OverlayClear) => {
-                respond(self.handle_skydive_live(conn, events, other));
-            }
-            LiveRequest::Choose { title, options } => {
-                if options.is_empty() {
-                    return respond(Err("nothing to choose from".to_owned()));
-                }
-                self.shell.pointer_up();
-                self.choices.push(Choice {
-                    title: title.unwrap_or_else(|| "Share your screen".to_owned()),
-                    options,
-                    reply,
-                });
-            }
-            LiveRequest::Press { press } => {
-                let actions = self.shell.press(press);
-                self.dispatch(actions);
-                respond(Ok(Value::Null));
-            }
-            LiveRequest::RegisterTree { window, nodes } => {
-                let Some(id) =
-                    WindowId::new(window).filter(|w| self.shell.window_label(*w).is_some())
-                else {
-                    return respond(Err(format!("unknown window: {window}")));
-                };
-                if let Some((owner, _)) = self.registered.get(&id)
-                    && *owner != conn
-                {
-                    return respond(Err(format!(
-                        "another connection registered window {window}'s tree"
-                    )));
-                }
-                match computer::subtree(id, &nodes) {
-                    Ok(subtree) => {
-                        self.registered.insert(id, (conn, subtree));
-                        self.listeners.insert(conn, events.clone());
-                        respond(Ok(json!({"nodes": nodes.len()})));
-                    }
-                    Err(e) => respond(Err(e)),
-                }
-            }
+            | LiveRequest::OverlayClear) => self.handle_skydive_live(conn, events, skydive),
+        };
+        respond(&reply, answer);
+    }
+
+    /// Asks the compositor for the accessibility tree, to answer `query` from.
+    fn describe(&mut self, reply: mpsc::Sender<String>, query: TreeQuery) {
+        self.requests += 1;
+        self.trees.insert(self.requests, (reply, query));
+        self.commands.push(Command::Describe(self.requests));
+    }
+
+    fn agent_input(&mut self, conn: u64, events: &[InputEvent]) -> Answer {
+        self.skydive_allows_input(conn)?;
+        let inputs = computer::inputs(events)?;
+        let queued = inputs.len();
+        self.commands.extend(inputs.into_iter().map(Command::Input));
+        Ok(json!({"queued": queued}))
+    }
+
+    /// Takes the accessibility nodes of a window drawn out of process, which
+    /// belong to the connection that registers them first.
+    fn register_tree(
+        &mut self,
+        conn: u64,
+        window: u64,
+        nodes: &[TreeNode],
+        events: &mpsc::Sender<String>,
+    ) -> Answer {
+        let id = WindowId::new(window)
+            .filter(|id| self.shell.window_label(*id).is_some())
+            .ok_or_else(|| format!("unknown window: {window}"))?;
+        if self
+            .registered
+            .get(&id)
+            .is_some_and(|(owner, _)| *owner != conn)
+        {
+            return Err(format!(
+                "another connection registered window {window}'s tree"
+            ));
         }
+        let subtree = computer::subtree(id, nodes)?;
+        self.registered.insert(id, (conn, subtree));
+        self.listeners.insert(conn, events.clone());
+        Ok(json!({"nodes": nodes.len()}))
     }
 }

@@ -10,17 +10,20 @@ pub const MAX_WORKSPACES: u64 = 9;
 
 impl Shell {
     /// The underlying mcsapi policy (workspaces, focus, layout).
+    #[must_use]
     pub fn desktop(&self) -> &Desktop {
         &self.desktop
     }
 
     /// Open workspaces in display order. Workspace number `n` (as used by
     /// actions, keys and IPC) is the `n`th entry.
+    #[must_use]
     pub fn workspaces(&self) -> &[WorkspaceId] {
         &self.open
     }
 
     /// The 1-based number of an open workspace.
+    #[must_use]
     pub fn workspace_number(&self, workspace: WorkspaceId) -> Option<u64> {
         self.open
             .iter()
@@ -29,12 +32,15 @@ impl Shell {
     }
 
     /// The active workspace's number.
+    #[must_use]
     pub fn active_workspace(&self) -> u64 {
+        // The active workspace is always open.
         self.workspace_number(self.desktop.active().id())
-            .expect("the active workspace is open")
+            .unwrap_or(1)
     }
 
     /// Whether another workspace can be opened.
+    #[must_use]
     pub fn can_add_workspace(&self) -> bool {
         (self.open.len() as u64) < MAX_WORKSPACES
     }
@@ -42,17 +48,16 @@ impl Shell {
     /// The open workspace numbered `n`, opening a new empty one at the end
     /// when `n` is one past the last.
     pub(super) fn workspace(&mut self, n: u64) -> Result<WorkspaceId, Error> {
-        let count = self.open.len() as u64;
-        if (1..=count).contains(&n) {
-            return Ok(self.open[n as usize - 1]);
+        if let Some((_, open)) = (1..).zip(&self.open).find(|(number, _)| *number == n) {
+            return Ok(*open);
         }
-        if n != count + 1 || !self.can_add_workspace() {
+        if n != self.open.len() as u64 + 1 || !self.can_add_workspace() {
             return Err(Error::UnknownWorkspace(n));
         }
         let id = self
             .desktop
             .workspaces()
-            .map(|w| w.id())
+            .map(mcsapi::Workspace::id)
             .find(|id| !self.open.contains(id))
             .expect("fewer than MAX_WORKSPACES are open");
         // A reused workspace starts fresh, with the profile's layout.
@@ -143,14 +148,16 @@ impl Shell {
     }
 
     /// The workspace containing a window.
+    #[must_use]
     pub fn workspace_of(&self, window: WindowId) -> Option<WorkspaceId> {
         self.desktop
             .workspaces()
             .find(|ws| ws.windows().any(|w| w == window))
-            .map(|ws| ws.id())
+            .map(mcsapi::Workspace::id)
     }
 
     /// Windows on a workspace, in tiling order.
+    #[must_use]
     pub fn windows_on(&self, workspace: WorkspaceId) -> Vec<WindowId> {
         self.desktop
             .workspaces()
@@ -160,6 +167,7 @@ impl Shell {
     }
 
     /// Whether a window on `workspace` asks for attention.
+    #[must_use]
     pub fn workspace_wants_attention(&self, workspace: WorkspaceId) -> bool {
         self.desktop
             .workspaces()

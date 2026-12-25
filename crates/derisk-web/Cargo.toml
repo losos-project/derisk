@@ -29,3 +29,6 @@ web-sys = { version = "0.3.106", features = ["Document", "Element", "Window"] }
 js-sys = "0.3.106"
 # GPUI logs through `log`; gpui_web's logger sends it to the console.
 log = "0.4.34"
+
+[lints]
+workspace = true

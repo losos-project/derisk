@@ -12,12 +12,14 @@
 
 mod chip;
 mod focused;
+mod keyboard;
 mod menu;
 mod press;
 mod tray;
 
 pub use chip::Chip;
 pub use focused::{Focused, Machine};
+pub use keyboard::Keyboard;
 pub use menu::{Menu, MenuEntry};
 pub use press::{Drag, Press};
 pub use tray::{Pixels, TrayIcon};
@@ -58,11 +60,9 @@ pub struct Bar {
     pub battery: Option<Charge>,
     /// What wants a look, left to right.
     pub chips: Vec<Chip>,
-    /// Whether a touch screen is in use or the on-screen keyboard shows,
-    /// which gives the bar a button for it.
-    pub keyboard_button: bool,
-    /// Whether the on-screen keyboard is showing.
-    pub keyboard: bool,
+    /// The on-screen keyboard and its button.
+    #[serde(flatten)]
+    pub keyboard: Keyboard,
     /// Changes whenever a tray item does.
     pub tray_generation: u64,
     /// The tray's items, or `None` when `tray_generation` is the one the
@@ -114,9 +114,14 @@ mod tests {
             time: "12:30".into(),
             chips: vec![Chip::Failed { count: 2 }, Chip::KeptAwake],
             tray: Some(vec![]),
+            keyboard: Keyboard {
+                button: true,
+                showing: false,
+            },
             ..Bar::default()
         };
         let text = serde_json::to_string(&bar).unwrap();
+        assert!(text.contains(r#""keyboard_button":true,"keyboard":false"#));
         assert_eq!(serde_json::from_str::<Bar>(&text).unwrap(), bar);
     }
 

@@ -5,6 +5,7 @@ use alacritty_terminal::{
     index::{Column, Point, Side},
     term::{TermMode, viewport_to_point},
 };
+use derisk_nearest::Nearest;
 use winit::dpi::PhysicalPosition;
 
 use super::App;
@@ -17,8 +18,9 @@ impl App<'_> {
         let pad = f64::from(self.layout.padding);
         let x = (position.x - pad).max(0.0);
         let y = (position.y - pad).max(0.0);
-        let column = ((x / f64::from(cell.width)) as usize).min(self.layout.columns - 1);
-        let line = ((y / f64::from(cell.height)) as usize).min(self.layout.lines - 1);
+        let (right, down) = (self.layout.columns - 1, self.layout.lines - 1);
+        let column = right.min((x / f64::from(cell.width)).nearest());
+        let line = down.min((y / f64::from(cell.height)).nearest());
         let side = if x % f64::from(cell.width) < f64::from(cell.width) / 2.0 {
             Side::Left
         } else {
@@ -35,8 +37,8 @@ impl App<'_> {
     /// column.
     pub(super) fn report_at(&self) -> (usize, usize) {
         let (point, _) = self.cell_at(self.pointer);
-        let offset = self.term.grid().display_offset() as i32;
-        (point.column.0, (point.line.0 + offset).max(0) as usize)
+        let offset: i32 = self.term.grid().display_offset().nearest();
+        (point.column.0, (point.line.0 + offset).nearest())
     }
 
     /// Whether the program wants the mouse; Shift keeps it for selecting.

@@ -26,7 +26,7 @@ pub const PATH: &str = "/run/derisk-first-login";
 
 /// How long a ticket stays good: setup hands over to the display manager
 /// within seconds, so anything older was left behind by a crash.
-pub const MAX_AGE: Duration = Duration::from_secs(10 * 60);
+pub const MAX_AGE: Duration = Duration::from_mins(10);
 
 /// Who to log in, and with what.
 pub struct Ticket {
@@ -37,6 +37,7 @@ pub struct Ticket {
 
 impl Ticket {
     /// The password, for PAM's conversation.
+    #[must_use]
     pub fn password(&self) -> &str {
         &self.password
     }
@@ -55,8 +56,10 @@ fn wipe(secret: &mut String) {
     std::hint::black_box(&bytes);
 }
 
-/// Leaves a ticket for `user` at `path`, readable by its owner only. Fails
-/// rather than replacing a file already there.
+/// Leaves a ticket for `user` at `path`, readable by its owner only.
+///
+/// # Errors
+/// When `path` exists or cannot be written, `user` is empty, or there is a NUL.
 pub fn write(path: &Path, user: &str, password: &str) -> io::Result<()> {
     if user.is_empty() || user.contains('\0') || password.contains('\0') {
         return Err(io::Error::new(
@@ -80,6 +83,7 @@ pub fn write(path: &Path, user: &str, password: &str) -> io::Result<()> {
 
 /// Takes the ticket at `path`, if there is a good one owned by `owner`:
 /// the file is gone afterwards either way.
+#[must_use]
 pub fn take(path: &Path, owner: u32) -> Option<Ticket> {
     let file = fs::OpenOptions::new()
         .read(true)
@@ -115,7 +119,7 @@ mod tests {
     use super::*;
 
     fn me() -> u32 {
-        fs::metadata("/proc/self").map(|m| m.uid()).unwrap_or(0)
+        fs::metadata("/proc/self").map_or(0, |m| m.uid())
     }
 
     fn scratch(name: &str) -> std::path::PathBuf {

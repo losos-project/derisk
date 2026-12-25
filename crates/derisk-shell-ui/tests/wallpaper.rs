@@ -73,7 +73,7 @@ fn a_window_covering_the_work_area_hides_the_wallpaper() {
 fn shuffles_are_permutations() {
     let order = shuffled(50, 42);
     let mut sorted = order.clone();
-    sorted.sort();
+    sorted.sort_unstable();
     assert_eq!(sorted, (0..50).collect::<Vec<_>>());
     assert_ne!(order, sorted);
     assert_eq!(shuffled(50, 42), order);

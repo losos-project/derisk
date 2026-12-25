@@ -13,3 +13,6 @@ crate-type = ["cdylib"]
 
 [dependencies]
 derisk-palette-sdk = { path = "../sdk" }
+
+[lints]
+workspace = true

@@ -3,7 +3,6 @@
 //! server's tools for the MCP tab.
 
 // The server is its own process and the client runs on background threads.
-#![allow(clippy::disallowed_methods)]
 
 mod client;
 mod config;

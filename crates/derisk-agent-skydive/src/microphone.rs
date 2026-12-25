@@ -97,6 +97,9 @@ impl Microphone {
 
     /// Cuts `sound`, 16 kHz mono PCM16, into utterances until it ends, and
     /// sends what `stt` makes of each, also while it is being said.
+    ///
+    /// # Errors
+    /// When `stt` fails.
     pub fn pump(
         sound: impl Read,
         config: VadConfig,

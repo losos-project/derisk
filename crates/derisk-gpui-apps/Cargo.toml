@@ -26,3 +26,6 @@ mcsapi-components-gpui = { workspace = true, features = ["gpui"] }
 # The guests' setup runs programs, so it is not part of the browser demo.
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 derisk-gpui-wizard.workspace = true
+
+[lints]
+workspace = true

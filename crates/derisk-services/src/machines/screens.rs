@@ -21,9 +21,10 @@ impl MachineDisplays {
     /// from an untrusted machine it holds back from its screen too.
     pub(super) fn show_screens(&mut self) {
         let mut closed = Vec::new();
-        self.viewers.retain(|name, child| match child.try_wait() {
-            Ok(None) => true,
-            _ => {
+        self.viewers.retain(|name, child| {
+            if let Ok(None) = child.try_wait() {
+                true
+            } else {
                 closed.push(name.clone());
                 false
             }

@@ -24,10 +24,18 @@ pub struct Progress {
     pub error: Option<String>,
     /// Whether the log shows without a failure to explain.
     pub show_log: bool,
-    /// The recovery key, when root was encrypted, and its QR code.
-    pub recovery: Option<(String, Option<qrcode::QrCode>)>,
+    /// The recovery key, when root was encrypted.
+    pub recovery: Option<RecoveryKey>,
+}
+
+/// The key that opens the encrypted system without its PIN.
+pub struct RecoveryKey {
+    /// The key.
+    pub text: String,
+    /// The same as a QR code, when it fits in one.
+    pub code: Option<qrcode::QrCode>,
     /// Whether the person said they have kept it.
-    pub recovery_kept: bool,
+    pub kept: bool,
 }
 
 impl Progress {
@@ -53,8 +61,11 @@ impl Progress {
                 }
             }
             Event::RecoveryKey { key } => {
-                let qr = qrcode::QrCode::new(key.as_bytes()).ok();
-                self.recovery = Some((key, qr));
+                self.recovery = Some(RecoveryKey {
+                    code: qrcode::QrCode::new(key.as_bytes()).ok(),
+                    text: key,
+                    kept: false,
+                });
             }
             Event::Installed => {
                 self.done = true;
@@ -82,6 +93,6 @@ impl Progress {
     /// one.
     #[must_use]
     pub fn can_restart(&self) -> bool {
-        self.done && (self.recovery.is_none() || self.recovery_kept)
+        self.done && self.recovery.as_ref().is_none_or(|key| key.kept)
     }
 }

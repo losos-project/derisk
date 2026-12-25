@@ -1,6 +1,9 @@
 //! Keeping what was learned in a file.
 
-use std::path::{Path, PathBuf};
+use std::{
+    fmt::Write,
+    path::{Path, PathBuf},
+};
 
 use super::Predictor;
 
@@ -14,17 +17,21 @@ impl Predictor {
     }
 
     /// Writes what was learned: `word count` and `previous word count` lines.
+    ///
+    /// # Errors
+    /// The file or its folder cannot be written.
     pub fn save(&mut self, path: &Path) -> std::io::Result<()> {
+        // Writing to a string cannot fail.
         let mut text = String::new();
         let mut words: Vec<_> = self.learned.iter().collect();
         words.sort();
         for (w, c) in words {
-            text.push_str(&format!("{w} {c}\n"));
+            let _ = writeln!(text, "{w} {c}");
         }
         let mut pairs: Vec<_> = self.pairs.iter().collect();
         pairs.sort();
         for ((p, w), c) in pairs {
-            text.push_str(&format!("{p} {w} {c}\n"));
+            let _ = writeln!(text, "{p} {w} {c}");
         }
         if let Some(dir) = path.parent() {
             std::fs::create_dir_all(dir)?;

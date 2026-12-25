@@ -15,49 +15,15 @@
 //! what greetd answered, and sends whatever request it returns.
 
 mod ask;
+mod phase;
 mod protocol;
 mod respond;
 
 pub use ask::Ask;
+pub use phase::{Notice, Phase};
 pub use protocol::{
     AuthMessageType, Request, Response, read_request, read_response, write_request, write_response,
 };
-
-/// Where the conversation is.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Phase {
-    /// Asking who is logging in.
-    User,
-    /// A request is with greetd.
-    Waiting,
-    /// PAM asked a question; the answer goes in [`Login::answer`].
-    Prompt {
-        /// Whether to hide what is typed.
-        secret: bool,
-        /// PAM's prompt, such as "Password: ".
-        text: String,
-    },
-    /// Authenticated; asked greetd to start the session.
-    Starting,
-    /// Cancelling greetd's session; `retry` asks again for the same user
-    /// once that is done, after a wrong password.
-    Cancelling {
-        /// Whether to start over for the same user.
-        retry: bool,
-    },
-    /// greetd will start the session when the greeter exits; for an
-    /// [`unlock`](Login::unlock), PAM accepted and the screen may unlock.
-    Started,
-}
-
-/// A line under the field: PAM's info, or what went wrong.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Notice {
-    /// The text.
-    pub text: String,
-    /// Whether it reports a failure.
-    pub error: bool,
-}
 
 /// The greeter's side of a greetd login.
 #[derive(Debug)]
@@ -81,6 +47,7 @@ pub struct Login {
 impl Login {
     /// A login that starts `cmd` with `env` once authenticated, with
     /// `username` filled in.
+    #[must_use]
     pub fn new(username: String, cmd: Vec<String>, env: Vec<String>) -> Self {
         Self {
             username,
@@ -97,6 +64,7 @@ impl Login {
     /// A conversation that unlocks `username`'s running session: it never
     /// asks who is logging in, and ends at [`Phase::Started`] once PAM
     /// accepts, without a session to start.
+    #[must_use]
     pub fn unlock(username: String) -> Self {
         Self {
             unlock: true,
@@ -105,11 +73,13 @@ impl Login {
     }
 
     /// Whether this conversation unlocks a running session.
+    #[must_use]
     pub fn is_unlock(&self) -> bool {
         self.unlock
     }
 
     /// What the current prompt asks for, if PAM is asking.
+    #[must_use]
     pub fn ask(&self) -> Option<Ask> {
         match &self.phase {
             Phase::Prompt { text, .. } => Some(Ask::of(text)),
@@ -118,16 +88,19 @@ impl Login {
     }
 
     /// Where the conversation is.
+    #[must_use]
     pub fn phase(&self) -> &Phase {
         &self.phase
     }
 
     /// The line to show under the field, if any.
+    #[must_use]
     pub fn notice(&self) -> Option<&Notice> {
         self.notice.as_ref()
     }
 
     /// Whether the user can type: picking a user, or answering a prompt.
+    #[must_use]
     pub fn editable(&self) -> bool {
         matches!(self.phase, Phase::User | Phase::Prompt { .. })
     }
@@ -141,7 +114,7 @@ impl Login {
                 if username.is_empty() {
                     return None;
                 }
-                self.username = username.clone();
+                self.username.clone_from(&username);
                 self.notice = None;
                 self.asked.clear();
                 self.phase = Phase::Waiting;

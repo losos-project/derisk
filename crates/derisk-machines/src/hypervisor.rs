@@ -1,11 +1,10 @@
 mod program;
+mod watch;
 
-use std::time::Duration;
-
-use crossbeam_channel::{Receiver, Sender, select};
 use losos_libvirt::{Connection, Domain, ErrorCode};
 use losos_machines::Record;
 pub use program::{Exit, Program};
+pub use watch::watch;
 
 use crate::{Error, Machine, Result, State};
 
@@ -25,30 +24,37 @@ pub struct Hypervisor {
 
 impl Hypervisor {
     /// A connection that can only look.
+    ///
+    /// # Errors
+    /// When libvirt's daemon does not run.
     pub fn open_read_only() -> Result<Hypervisor> {
         Hypervisor::connect(true)
     }
 
     /// A connection that can also change things.
+    ///
+    /// # Errors
+    /// When libvirt's daemon does not run, or polkit does not allow it.
     pub fn open() -> Result<Hypervisor> {
         Hypervisor::connect(false)
     }
 
     fn connect(read_only: bool) -> Result<Hypervisor> {
         Ok(Hypervisor {
-            connection: Connection::open(read_only).map_err(libvirt)?,
+            connection: Connection::open(read_only)?,
             record: Record::default(),
         })
     }
 
-    /// Every machine libvirt keeps a definition of, and any it runs without
-    /// one, in libvirt's order, then the running ones that have a systemd
-    /// unit of their own instead of libvirt.
+    /// Every machine libvirt keeps or runs, in its order, then the running
+    /// ones that have a systemd unit of their own. One that cannot be read is
+    /// left out and logged.
     ///
-    /// A machine whose definition cannot be read is left out and logged:
-    /// one odd domain made by hand should not empty the desktop's list.
+    /// # Errors
+    /// When libvirt does not answer.
     pub fn machines(&self) -> Result<impl Iterator<Item = Machine>> {
-        let domains = self.connection.list_all_domains().map_err(libvirt)?;
+        // One odd domain made by hand should not empty the desktop's list.
+        let domains = self.connection.list_all_domains()?;
         let recorded = self
             .record
             .definitions()
@@ -72,6 +78,9 @@ impl Hypervisor {
     }
 
     /// The machine called `name`.
+    ///
+    /// # Errors
+    /// When there is no such machine, libvirt does not answer, or its definition cannot be read.
     pub fn machine(&self, name: &str) -> Result<Machine> {
         self.describe(&self.domain(name)?)
     }
@@ -79,11 +88,12 @@ impl Hypervisor {
     /// The running machine at vsock address `cid`, if any, and none if two
     /// claim to have it.
     ///
-    /// The address comes from the kernel's vhost-vsock, which stamps every
-    /// connection with the address libvirt gave the sending machine; the
-    /// guest has no say in it. So the answer is which machine really sent a
-    /// connection, which is what lets the desktop label its windows.
+    /// # Errors
+    /// When libvirt does not answer.
     pub fn machine_at(&self, cid: u32) -> Result<Option<Machine>> {
+        // The address comes from the kernel's vhost-vsock, which stamps every
+        // connection with the one the sending machine was given; the guest has
+        // no say in it. So the answer lets the desktop label its windows.
         let here = |machine: &Machine| machine.cid == Some(cid) && machine.state.is_active();
         let mut there = self.machines()?.filter(here);
         // One address is one machine's; with two claims to it, nobody knows.
@@ -91,38 +101,48 @@ impl Hypervisor {
     }
 
     /// Starts the machine. Starting one that runs already does nothing.
+    ///
+    /// # Errors
+    /// When there is no such machine or libvirt cannot start it.
     pub fn start(&self, name: &str) -> Result<()> {
         let domain = self.domain(name)?;
-        if self.connection.domain_is_active(&domain).map_err(libvirt)? {
+        if self.connection.domain_is_active(&domain)? {
             return Ok(());
         }
-        self.connection.domain_create(&domain).map_err(libvirt)
+        self.connection.domain_create(&domain).map_err(Error::from)
     }
 
-    /// Asks the machine to shut down, the way a power button does, and
-    /// returns without waiting for it to. The guest may take its time or
-    /// refuse; [`Hypervisor::force_off`] does not ask.
+    /// Asks the machine to shut down, as a power button does, without waiting. The
+    /// guest may take its time or refuse; [`Hypervisor::force_off`] does not ask.
+    ///
+    /// # Errors
+    /// When there is no such machine or libvirt cannot ask it.
     pub fn shut_down(&self, name: &str) -> Result<()> {
         let domain = self.domain(name)?;
-        if !self.connection.domain_is_active(&domain).map_err(libvirt)? {
+        if !self.connection.domain_is_active(&domain)? {
             return Ok(());
         }
-        self.connection.domain_shutdown(&domain).map_err(libvirt)
+        self.connection
+            .domain_shutdown(&domain)
+            .map_err(Error::from)
     }
 
     /// Stops the machine at once, as pulling its plug would. What it had
     /// not written to its disk is lost.
+    ///
+    /// # Errors
+    /// When there is no such machine or libvirt cannot stop it.
     pub fn force_off(&self, name: &str) -> Result<()> {
         let domain = self.domain(name)?;
-        if !self.connection.domain_is_active(&domain).map_err(libvirt)? {
+        if !self.connection.domain_is_active(&domain)? {
             return Ok(());
         }
-        self.connection.domain_destroy(&domain).map_err(libvirt)
+        self.connection.domain_destroy(&domain).map_err(Error::from)
     }
 
     fn describe(&self, domain: &Domain) -> Result<Machine> {
-        let (state, _reason) = self.connection.domain_state(domain).map_err(libvirt)?;
-        let xml = self.connection.domain_xml(domain).map_err(libvirt)?;
+        let (state, _reason) = self.connection.domain_state(domain)?;
+        let xml = self.connection.domain_xml(domain)?;
         Machine::from_xml(&xml, State::from_libvirt(state))
     }
 
@@ -133,45 +153,16 @@ impl Hypervisor {
                 if error.is(ErrorCode::NoDomain) {
                     Error::NoMachine(name.into())
                 } else {
-                    libvirt(error)
+                    error.into()
                 }
             })
     }
 }
 
-/// Sends the list of machines on `changes` whenever it differs from the
-/// last one sent, checking every `every`, until `stop` receives or closes
-/// or nobody listens on `changes` any more.
-///
-/// The first list goes out at once. libvirt can push lifecycle events
-/// instead, but only into an event loop this process would have to run for
-/// it; a look every second or two costs one round trip on a local socket.
-/// Run it on a thread of the caller's: it blocks.
-pub fn watch(
-    hypervisor: &Hypervisor,
-    every: Duration,
-    changes: &Sender<Vec<Machine>>,
-    stop: &Receiver<()>,
-) -> Result<()> {
-    let mut last = None;
-    loop {
-        let machines: Vec<Machine> = hypervisor.machines()?.collect();
-        if last.as_ref() != Some(&machines) {
-            last = Some(machines.clone());
-            select! {
-                send(changes, machines) -> sent => if sent.is_err() { return Ok(()) },
-                recv(stop) -> _ => return Ok(()),
-            }
-        }
-        select! {
-            recv(stop) -> _ => return Ok(()),
-            default(every) => {}
-        }
+impl From<losos_libvirt::Error> for Error {
+    fn from(error: losos_libvirt::Error) -> Self {
+        Error::Libvirt(error.message())
     }
-}
-
-fn libvirt(error: losos_libvirt::Error) -> Error {
-    Error::Libvirt(error.message())
 }
 
 #[cfg(test)]

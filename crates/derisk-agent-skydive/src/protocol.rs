@@ -1,5 +1,6 @@
 //! Structured Skydive step protocol and Guide-mode annotation fallback.
 
+use derisk_nearest::Nearest;
 use derisk_skydive::{OverlayPrimitive, Rgba};
 use serde::{Deserialize, Serialize};
 
@@ -106,18 +107,19 @@ impl SkydiveStep {
     /// row `row` of the cards if it has no place of its own on the screen.
     #[must_use]
     pub fn to_guide_annotation(&self, row: usize) -> Option<OverlayPrimitive> {
-        let y = 80.0 + row as f32 * 44.0;
+        let row: f32 = row.nearest();
+        let y = 80.0 + row * 44.0;
         match self {
             Self::Click { x, y, note, .. } => Some(OverlayPrimitive::Circle {
-                x: *x as f32,
-                y: *y as f32,
+                x: x.nearest(),
+                y: y.nearest(),
                 radius: 22.0,
                 color: Some(Rgba::accent()),
                 label: Some(note.clone().unwrap_or_else(|| "Click here".into())),
             }),
             Self::Scroll { x, y, dy, note, .. } => Some(text_card(
-                *x as f32,
-                *y as f32,
+                x.nearest(),
+                y.nearest(),
                 note.clone().unwrap_or_else(|| {
                     if *dy >= 0 {
                         "Scroll down here"

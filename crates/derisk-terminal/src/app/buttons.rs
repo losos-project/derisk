@@ -8,6 +8,7 @@ use alacritty_terminal::{
     selection::{Selection, SelectionType},
     term::TermMode,
 };
+use derisk_nearest::Nearest;
 use winit::{
     event::{ElementState, MouseButton, MouseScrollDelta},
     keyboard::{Key, ModifiersState, NamedKey},
@@ -85,7 +86,7 @@ impl App<'_> {
             MouseScrollDelta::LineDelta(_, y) => f64::from(y) * 3.0,
             MouseScrollDelta::PixelDelta(p) => p.y / cell,
         };
-        let lines = self.scrolled.trunc() as i32;
+        let lines: i32 = self.scrolled.nearest();
         self.scrolled -= f64::from(lines);
         if lines == 0 {
             return;

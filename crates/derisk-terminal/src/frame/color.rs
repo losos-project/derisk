@@ -48,7 +48,7 @@ trait FromIndex {
 
 impl FromIndex for NamedColor {
     fn from_index(i: u8) -> Self {
-        use NamedColor::*;
+        use NamedColor::{Black, Blue, Cyan, Green, Magenta, Red, White, Yellow};
         [Black, Red, Green, Yellow, Blue, Magenta, Cyan, White][usize::from(i & 7)]
     }
 }

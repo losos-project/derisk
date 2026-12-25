@@ -2,6 +2,7 @@
 
 use std::ops::Range;
 
+use derisk_nearest::Nearest;
 use derisk_scene::Brand;
 use gpui::{HighlightStyle, StyledText};
 
@@ -79,8 +80,8 @@ impl Sentence {
 
     /// Where the black ends, on the edge of a letter.
     fn black(&self) -> usize {
-        let letters = self.text.chars().count() as f32;
-        let covered = (letters * self.covered.clamp(0.0, 1.0)).round() as usize;
+        let letters: f32 = self.text.chars().count().nearest();
+        let covered = (letters * self.covered.clamp(0.0, 1.0)).round().nearest();
         let mut ends = self.text.char_indices().map(|(at, _)| at);
         ends.nth(covered).unwrap_or(self.text.len())
     }
@@ -96,28 +97,28 @@ impl Sentence {
             ..HighlightStyle::default()
         };
         // As dark as its own words, so only how long they are shows.
-        let blank = Painter::colour(Brand::Accent.to(Brand::Ground, 0.17));
+        let redacted = Painter::colour(Brand::Accent.to(Brand::Ground, 0.17));
         let black = self.black();
-        let mut marks = Vec::new();
+        let mut highlights = Vec::new();
         if black > 0 {
-            marks.push((0..black, marked(night, night)));
+            highlights.push((0..black, marked(night, night)));
         }
         for (range, gap) in &self.gaps {
             let range = range.start.max(black)..range.end;
             if range.is_empty() {
                 continue;
             }
-            marks.push((
+            highlights.push((
                 range,
                 match gap {
                     Gap::Said => marked(night, light.opacity(0.34)),
                     Gap::Asked => marked(night, light),
-                    Gap::Later => marked(blank, blank),
+                    Gap::Later => marked(redacted, redacted),
                     Gap::Secret => marked(night, night),
                 },
             ));
         }
-        StyledText::new(self.text).with_highlights(marks)
+        StyledText::new(self.text).with_highlights(highlights)
     }
 }
 

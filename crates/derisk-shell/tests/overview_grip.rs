@@ -2,6 +2,7 @@
 
 use derisk_actions::action::Action;
 use derisk_keyboard::Finger;
+use derisk_nearest::Nearest;
 use derisk_shell::{
     overview::{Act, Grip, Target, Tile},
     shell::Shell,
@@ -38,7 +39,10 @@ impl Desk {
 
     fn middle(&self, index: usize) -> (f32, f32) {
         let at = Tile::overview(&self.shell)[index].at;
-        let half = |from: i32, length: i32| from as f32 + length as f32 / 2.0;
+        let half = |from: i32, length: i32| -> f32 {
+            let [from, length]: [f32; 2] = [from, length].map(Nearest::nearest);
+            from + length / 2.0
+        };
         (half(at.loc.x, at.size.w), half(at.loc.y, at.size.h))
     }
 

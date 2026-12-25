@@ -44,7 +44,7 @@ impl Session {
     /// that stopped responding, `window` is where its process and how long
     /// it has been silent come from.
     pub(super) fn open_report(&mut self, mut problem: Problem, window: Option<WindowId>) {
-        if !self.shell.can_report {
+        if !self.shell.can.report {
             info!(?problem, "this system sends no reports");
             return;
         }

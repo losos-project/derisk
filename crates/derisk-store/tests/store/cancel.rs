@@ -19,8 +19,9 @@ fn cancel(store: &mut StoreModel) {
     Fake::settle(store);
 }
 
-fn cancelled() -> Option<Result<String, String>> {
-    Some(Ok("Cancelled".into()))
+/// Whether the store says that what it did was called off.
+fn says_cancelled(store: &StoreModel) -> bool {
+    store.status == Some(Ok("Cancelled".into()))
 }
 
 #[test]
@@ -31,17 +32,17 @@ fn an_order_that_is_cancelled_is_no_failure() {
     fake.hold_until_stopped("install");
     store.install(CHESS);
     cancel(&mut store);
-    assert_eq!(store.status, cancelled());
+    assert!(says_cancelled(&store), "{:?}", store.status);
     assert_eq!(fake.times("install --user"), 0);
 
     fake.hold_until_stopped("update");
     store.update(None);
     cancel(&mut store);
-    assert_eq!(store.status, cancelled());
+    assert!(says_cancelled(&store), "{:?}", store.status);
 
     store.refresh();
     cancel(&mut store);
-    assert_eq!(store.status, cancelled());
+    assert!(says_cancelled(&store), "{:?}", store.status);
     assert!(store.catalog.is_some());
 
     // The next order is one of its own.
@@ -57,7 +58,7 @@ fn an_app_the_helper_finished_all_the_same_is_shown() {
     fake.hold_until_stopped("install");
     store.install(CHESS);
     cancel(&mut store);
-    assert_eq!(store.status, cancelled());
+    assert!(says_cancelled(&store), "{:?}", store.status);
     assert!(!store.installed.contains_key(CHESS));
     // Flatpak has ended, and its system helper puts the app in place.
     *fake.installed.lock().unwrap() = format!("{CHESS}\t1\tstable\tflathub\tsystem\n");
@@ -76,7 +77,7 @@ fn the_check_after_an_update_can_be_cancelled_too() {
         store.doing.as_deref() == Some("Checking for updates")
     });
     cancel(&mut store);
-    assert_eq!(store.status, cancelled());
+    assert!(says_cancelled(&store), "{:?}", store.status);
 }
 
 #[test]

@@ -27,8 +27,8 @@ fn wasm_apps_get_a_pwa_manifest_starting_at_root() -> miette::Result<()> {
 #[test]
 fn plugin_templates_take_the_answers() {
     let mut setup = todo();
-    setup.palette_plugin = true;
-    setup.widget_plugin = true;
+    setup.picked.palette = true;
+    setup.picked.widget = true;
     setup.metadata.display_name = r#"Todo "Pro""#.into();
     for plugin in PluginTemplate::ALL {
         let files = setup.plugin_files(plugin);
@@ -66,7 +66,7 @@ fn writing_files_keeps_what_is_there() -> miette::Result<()> {
     let folder = std::env::temp_dir().join(format!("derisk-agent-setup-{}", std::process::id()));
     let mut setup = todo();
     setup.metadata.folder = folder.display().to_string();
-    setup.widget_plugin = true;
+    setup.picked.widget = true;
     let lib = folder.join("widget-plugin/src/lib.rs");
     std::fs::create_dir_all(lib.parent().ok_or_else(|| miette::miette!("no parent"))?)
         .into_diagnostic()?;
@@ -76,4 +76,26 @@ fn writing_files_keeps_what_is_there() -> miette::Result<()> {
     assert!(folder.join("widget-plugin/Cargo.toml").is_file());
     std::fs::remove_dir_all(&folder).into_diagnostic()?;
     Ok(())
+}
+
+#[test]
+fn saved_answers_keep_their_names() {
+    let mut setup = todo();
+    setup.picked.palette = true;
+    setup.metadata.flatpak_reach.home = true;
+    let saved = serde_json::to_value(&setup).expect("answers");
+    assert_eq!(saved["palette_plugin"], true);
+    assert_eq!(saved["widget_plugin"], false);
+    let metadata = &saved["metadata"];
+    assert_eq!(metadata["flatpak_home"], true);
+    assert_eq!(metadata["flatpak_network"], false);
+    assert_eq!(metadata["flatpak_gpu"], true);
+    assert_eq!(metadata["flatpak_audio"], false);
+    let read: AppSetup = serde_json::from_value(saved).expect("the same answers");
+    assert_eq!(read, setup);
+    // Those saved before a question was there still open.
+    let old = serde_json::json!({"wasm": true, "metadata": {"flatpak_gpu": false}});
+    let read: AppSetup = serde_json::from_value(old).expect("older answers");
+    assert!(read.wasm && read.flatpak && !read.picked.palette);
+    assert!(!read.metadata.flatpak_devices.gpu && !read.metadata.flatpak_devices.audio);
 }

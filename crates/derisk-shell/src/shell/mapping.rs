@@ -6,12 +6,15 @@ use super::{
     Shell,
     error::Error,
     identity,
-    window::{Mode, WindowInfo},
+    window::{Arrival, Layer, Mode, WindowInfo},
 };
 
 impl Shell {
     /// Starts managing a new toplevel on the active workspace and focuses it.
     /// What waits for its app waits on until [`Shell::window_identified`].
+    ///
+    /// # Panics
+    /// After 2⁶⁴ windows, when no ID is left that was never used.
     pub fn insert_window(&mut self, app_id: &str, title: &str) -> WindowId {
         let id = WindowId::new(self.next_id).expect("IDs start at 1");
         self.next_id += 1;
@@ -47,9 +50,8 @@ impl Shell {
                 attention: false,
                 machine: None,
                 opened_over,
-                waiting: false,
-                asked: false,
-                on_top: false,
+                arrival: Arrival::Usual,
+                layer: Layer::Usual,
             },
         );
         self.stack.push(id);
@@ -57,6 +59,9 @@ impl Shell {
     }
 
     /// Stops managing a destroyed toplevel.
+    ///
+    /// # Errors
+    /// There is no such window.
     pub fn unmap_window(&mut self, window: WindowId) -> Result<(), Error> {
         self.desktop.remove(window)?;
         self.windows.remove(&window);

@@ -54,7 +54,7 @@ impl Desktop for SessionDesktop {
                 .ok_or_else(locked),
             Tool::ListApps => self.call(|session| session.app_list()).ok_or_else(locked),
             // Its step is done when the window opens.
-            Tool::OpenApp { app } => return ran(self.open(app.clone(), step)),
+            Tool::OpenApp { app } => return ran(self.open(app, step)),
             // The shell marks the step itself: done, failed, or waiting for
             // a window.
             Tool::Act(action) => {

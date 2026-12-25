@@ -6,6 +6,10 @@ use crate::{
 };
 
 /// Evaluates an expression; `ans` refers to `previous`.
+///
+/// # Errors
+///
+/// When it cannot be parsed, divides by zero or has no finite result.
 pub fn evaluate(expression: &str, previous: f64) -> Result<f64, Error> {
     let tokens = tokenize(expression)?;
     let mut parser = Parser {
@@ -117,7 +121,7 @@ impl Parser<'_> {
                     Ok(function(argument))
                 }
             },
-            token => Err(Error::UnexpectedToken(token.to_string())),
+            token @ Token::Op(_) => Err(Error::UnexpectedToken(token.to_string())),
         }
     }
 

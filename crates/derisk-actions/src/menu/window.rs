@@ -12,6 +12,7 @@ pub const SHELL_PREFIX: &str = "derisk.";
 pub(super) const WINDOW: &str = "Window";
 
 /// The shell's own "Window" menu, appended after every app's menus.
+#[must_use]
 pub fn window_menu() -> Menu {
     Menu {
         title: WINDOW.into(),
@@ -45,6 +46,7 @@ pub fn window_menu() -> Menu {
 }
 
 /// Maps a shell menu item ID to the action it performs on `window`.
+#[must_use]
 pub fn shell_action(item: &str, window: u64) -> Option<Action> {
     let window = Some(window);
     let snap = |zone| Action::Snap { window, zone };

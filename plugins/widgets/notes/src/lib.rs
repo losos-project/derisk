@@ -16,6 +16,7 @@ impl Guest for Notes {
 }
 
 /// The card, apart from the export so tests can call it.
+#[must_use]
 pub fn card() -> Card {
     Card::new("notes")
         .text(Text::heading("Notes"))

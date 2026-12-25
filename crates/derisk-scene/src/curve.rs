@@ -1,5 +1,7 @@
 //! Arithmetic on how far along something is.
 
+use derisk_nearest::Nearest;
+
 /// Pieces of a move, each 0 before it and 1 after it.
 #[derive(Clone, Copy, Debug)]
 pub struct Along;
@@ -28,8 +30,9 @@ impl Along {
     #[must_use]
     pub fn table(values: &[f32], at: f32) -> f32 {
         let last = values.len().saturating_sub(1);
-        let i = (at.max(0.0) as usize).min(last);
+        let i = last.min(at.max(0.0).nearest());
         let next = values[(i + 1).min(last)];
-        Self::mix(values[i], next, (at - i as f32).clamp(0.0, 1.0))
+        let start: f32 = i.nearest();
+        Self::mix(values[i], next, (at - start).clamp(0.0, 1.0))
     }
 }

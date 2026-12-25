@@ -59,11 +59,13 @@ pub struct AppInfo {
 
 impl AppInfo {
     /// The desktop file ID (`org.derisk.files.desktop`).
+    #[must_use]
     pub fn desktop_id(&self) -> String {
         format!("{}.desktop", self.id)
     }
 
     /// Whether the app matches a case-insensitive search.
+    #[must_use]
     pub fn matches(&self, query: &str) -> bool {
         let query = query.trim().to_lowercase();
         query.is_empty()
@@ -86,6 +88,7 @@ impl AppInfo {
 
 /// Looks up a core app by ID (`org.derisk.files`) or desktop file ID
 /// (`org.derisk.files.desktop`).
+#[must_use]
 pub fn find(id: &str) -> Option<&'static AppInfo> {
     let id = id.strip_suffix(".desktop").unwrap_or(id);
     APPS.iter().find(|app| app.id == id)
@@ -93,6 +96,7 @@ pub fn find(id: &str) -> Option<&'static AppInfo> {
 
 /// Looks up a core app by any name `derisk launch` takes: what [`find`]
 /// takes, the ID's last segment (`files`) or the display name (`text editor`).
+#[must_use]
 pub fn named(name: &str) -> Option<&'static AppInfo> {
     let name = name.trim().to_lowercase();
     let name = name.strip_suffix(".desktop").unwrap_or(&name);

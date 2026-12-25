@@ -1,31 +1,34 @@
 use derisk_calculator::{CalculatorApp, Error, evaluate, format_number};
 
-fn eval(text: &str) -> f64 {
-    evaluate(text, 0.0).unwrap()
+/// Checks that `text` comes to `value`.
+#[track_caller]
+fn gives(text: &str, value: f64) {
+    let result = evaluate(text, 0.0).unwrap();
+    assert!((result - value).abs() < 1e-12, "{text} gave {result}");
 }
 
 #[test]
 fn follows_precedence_and_associativity() {
-    assert_eq!(eval("1 + 2 * 3"), 7.0);
-    assert_eq!(eval("(1 + 2) * 3"), 9.0);
-    assert_eq!(eval("2 ^ 3 ^ 2"), 512.0);
-    assert_eq!(eval("-2 ^ 2"), -4.0);
-    assert_eq!(eval("2 ^ -1"), 0.5);
-    assert_eq!(eval("10 - 4 - 3"), 3.0);
-    assert_eq!(eval("7 % 4"), 3.0);
-    assert_eq!(eval("8 ÷ 2 × 3 − 1"), 11.0);
-    assert_eq!(eval("--3"), 3.0);
+    gives("1 + 2 * 3", 7.0);
+    gives("(1 + 2) * 3", 9.0);
+    gives("2 ^ 3 ^ 2", 512.0);
+    gives("-2 ^ 2", -4.0);
+    gives("2 ^ -1", 0.5);
+    gives("10 - 4 - 3", 3.0);
+    gives("7 % 4", 3.0);
+    gives("8 ÷ 2 × 3 − 1", 11.0);
+    gives("--3", 3.0);
 }
 
 #[test]
 fn knows_functions_and_constants() {
-    assert_eq!(eval("sqrt(16) + abs(-2)"), 6.0);
-    assert!((eval("sin(pi / 2)") - 1.0).abs() < 1e-12);
-    assert!((eval("ln(e)") - 1.0).abs() < 1e-12);
-    assert_eq!(eval("log(1000)"), 3.0);
-    assert_eq!(eval("round(2.5) + floor(1.9) + ceil(1.1)"), 6.0);
+    gives("sqrt(16) + abs(-2)", 6.0);
+    gives("sin(pi / 2)", 1.0);
+    gives("ln(e)", 1.0);
+    gives("log(1000)", 3.0);
+    gives("round(2.5) + floor(1.9) + ceil(1.1)", 6.0);
     assert_eq!(evaluate("ans * 2", 21.0), Ok(42.0));
-    assert_eq!(eval("PI"), std::f64::consts::PI);
+    gives("PI", std::f64::consts::PI);
 }
 
 #[test]
@@ -67,11 +70,11 @@ fn app_keeps_history_and_ans() {
     app.input = "6 * 7".into();
     app.submit();
     assert_eq!(app.input, "42");
-    assert_eq!(app.ans(), 42.0);
+    assert!((app.ans() - 42.0).abs() < 1e-12);
     app.input = "ans / 2".into();
     app.submit();
     assert_eq!(app.history.len(), 2);
-    assert_eq!(app.ans(), 21.0);
+    assert!((app.ans() - 21.0).abs() < 1e-12);
     app.input = "1 +".into();
     app.submit();
     assert_eq!(app.error(), Some(&Error::UnexpectedEnd));

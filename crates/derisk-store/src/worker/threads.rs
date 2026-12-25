@@ -61,7 +61,7 @@ impl Worker {
                 std::thread::scope(|scope| {
                     let (flatpak, events, installation) = (&flatpak, &events_tx, &installation);
                     scope.spawn(move || {
-                        icon_loop(flatpak.as_ref(), &icons_rx, events, installation)
+                        icon_loop(flatpak.as_ref(), &icons_rx, events, installation);
                     });
                     scope.spawn(move || reviews_loop(&reviews_rx, events, fetch));
                     Orders {

@@ -7,7 +7,7 @@ use std::{
 };
 
 use super::{STATUS_ARGV, Status, parse_status, set_argv};
-use crate::admin::Program;
+use crate::{admin::Program, found::Found};
 
 /// How often the status is read again while the page is shown: often
 /// enough to see Tor come through, rarely enough not to ask Tor for a
@@ -17,8 +17,7 @@ const REFRESH: Duration = Duration::from_secs(10);
 /// The section's state.
 #[derive(Debug, Default)]
 pub struct SchizoUi {
-    /// `Some(None)` once it is known this system has no schizo mode.
-    pub(crate) status: Option<Option<Status>>,
+    pub(crate) status: Found<Status>,
     read_at: Option<Instant>,
     reading: Option<mpsc::Receiver<Option<Status>>>,
     /// What it is being turned to, while polkit asks and the unit runs.
@@ -67,12 +66,12 @@ impl SchizoUi {
         if let Some(rx) = &self.reading
             && let Ok(status) = rx.try_recv()
         {
-            self.status = Some(status);
+            self.status = Found::from(status);
             self.reading = None;
         }
         let stale = self.read_at.is_none_or(|at| at.elapsed() >= REFRESH);
-        let known = !matches!(self.status, Some(None));
-        if self.reading.is_none() && self.switching.is_none() && stale && known {
+        let missing = matches!(self.status, Found::Missing);
+        if self.reading.is_none() && self.switching.is_none() && stale && !missing {
             self.refresh();
         }
         switched
@@ -84,7 +83,7 @@ impl SchizoUi {
     /// without it.
     #[must_use]
     pub fn status(&self) -> Option<&Status> {
-        self.status.as_ref()?.as_ref()
+        self.status.get()
     }
 
     /// What it is being turned to, while that runs.

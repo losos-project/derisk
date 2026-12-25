@@ -30,6 +30,7 @@ impl MotionClock {
     }
 
     /// The speed set last.
+    #[must_use]
     pub fn speed(&self) -> f32 {
         self.speed
     }
@@ -55,16 +56,16 @@ mod tests {
     #[test]
     fn a_quicker_clock_carries_on_from_where_it_is() {
         let mut clock = MotionClock::default();
-        assert_eq!(clock.at(1000.0), 1000.0);
-        assert_eq!(clock.at(1100.0), 1100.0);
+        assert!((clock.at(1000.0) - 1000.0).abs() < 1e-9);
+        assert!((clock.at(1100.0) - 1100.0).abs() < 1e-9);
         clock.set_speed(4.0);
         // A 22-frame opening takes a quarter as long.
-        assert_eq!(clock.at(1100.0), 1100.0);
+        assert!((clock.at(1100.0) - 1100.0).abs() < 1e-9);
         let opened = clock.at(1100.0 + f64::from(f(22)) / 4.0);
         assert!((opened - (1100.0 + f64::from(f(22)))).abs() < 1e-9);
         clock.set_speed(1.0);
         let now = clock.at(2000.0);
-        assert_eq!(clock.at(1900.0), now);
-        assert_eq!(clock.at(2010.0), now + 10.0);
+        assert!((clock.at(1900.0) - now).abs() < 1e-9);
+        assert!((clock.at(2010.0) - now - 10.0).abs() < 1e-9);
     }
 }

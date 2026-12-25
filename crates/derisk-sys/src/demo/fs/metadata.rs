@@ -14,16 +14,19 @@ pub struct FileType {
 
 impl FileType {
     /// A folder.
+    #[must_use]
     pub fn is_dir(&self) -> bool {
         self.dir
     }
 
     /// A regular file.
+    #[must_use]
     pub fn is_file(&self) -> bool {
         !self.dir
     }
 
     /// Never: the demo system has no links.
+    #[must_use]
     pub fn is_symlink(&self) -> bool {
         false
     }
@@ -37,6 +40,7 @@ pub struct Permissions {
 
 impl Permissions {
     /// Whether nobody may write it.
+    #[must_use]
     pub fn readonly(&self) -> bool {
         self.mode & 0o222 == 0
     }
@@ -87,10 +91,9 @@ pub struct Metadata {
 impl Metadata {
     fn of(node: &Node) -> Self {
         let len = match &node.body {
-            Body::Dir => 0,
             Body::File(data) => data.len() as u64,
             // As on Linux, where /proc files report no size.
-            Body::Proc(_) => 0,
+            Body::Dir | Body::Proc(_) => 0,
         };
         Self {
             file_type: FileType { dir: node.is_dir() },
@@ -101,53 +104,69 @@ impl Metadata {
     }
 
     /// What the path is.
+    #[must_use]
     pub fn file_type(&self) -> FileType {
         self.file_type
     }
 
     /// A folder.
+    #[must_use]
     pub fn is_dir(&self) -> bool {
         self.file_type.is_dir()
     }
 
     /// A regular file.
+    #[must_use]
     pub fn is_file(&self) -> bool {
         self.file_type.is_file()
     }
 
     /// Never: the demo system has no links.
+    #[must_use]
     pub fn is_symlink(&self) -> bool {
         false
     }
 
     /// Size in bytes.
+    #[must_use]
     pub fn len(&self) -> u64 {
         self.len
     }
 
     /// Whether the size is zero.
+    #[must_use]
     pub fn is_empty(&self) -> bool {
         self.len == 0
     }
 
     /// The mode bits.
+    #[must_use]
     pub fn permissions(&self) -> Permissions {
         Permissions { mode: self.mode }
     }
 
     /// When it last changed.
+    ///
+    /// # Errors
+    /// Never: the demo system keeps the time of every change.
     pub fn modified(&self) -> io::Result<SystemTime> {
         Ok(self.modified)
     }
 }
 
 /// What is at `path`.
+///
+/// # Errors
+/// When nothing is there.
 pub fn metadata(path: impl AsRef<Path>) -> io::Result<Metadata> {
     let path = normalize(path.as_ref());
     with(|tree| tree.get(&path).map(Metadata::of).ok_or_else(not_found))
 }
 
 /// [`metadata`]: there are no links not to follow.
+///
+/// # Errors
+/// When nothing is there.
 pub fn symlink_metadata(path: impl AsRef<Path>) -> io::Result<Metadata> {
     metadata(path)
 }

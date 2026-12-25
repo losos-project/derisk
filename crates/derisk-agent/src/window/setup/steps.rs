@@ -19,7 +19,6 @@ impl Agent {
     /// A checkbox bound to one of the wizard's yes-or-no answers, with the
     /// line under it saying what it means.
     fn kind_option(
-        &self,
         cx: &mut Context<Self>,
         label: &'static str,
         hint: &'static str,
@@ -46,33 +45,33 @@ impl Agent {
         };
         let setup = &state.form.setup;
         let options = [
-            self.kind_option(
+            Self::kind_option(
                 cx,
                 "A Flatpak",
                 "The agent writes a flatpak-builder manifest, installable from Bazaar.",
                 setup.flatpak,
                 |setup, on| setup.flatpak = on,
             ),
-            self.kind_option(
+            Self::kind_option(
                 cx,
                 "A WASM app",
                 "Built for wasm32-wasip2 and run sandboxed by any WASI runtime.",
                 setup.wasm,
                 |setup, on| setup.wasm = on,
             ),
-            self.kind_option(
+            Self::kind_option(
                 cx,
                 "A derisk palette plugin",
                 "Rows in the desktop's command palette; the Agent writes a starter crate.",
-                setup.palette_plugin,
-                |setup, on| setup.palette_plugin = on,
+                setup.picked.palette,
+                |setup, on| setup.picked.palette = on,
             ),
-            self.kind_option(
+            Self::kind_option(
                 cx,
                 "A derisk overview widget",
                 "Cards on the desktop's overview, drawn in the theme; the Agent writes a starter crate.",
-                setup.widget_plugin,
-                |setup, on| setup.widget_plugin = on,
+                setup.picked.widget,
+                |setup, on| setup.picked.widget = on,
             ),
         ];
         div()

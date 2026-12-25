@@ -59,24 +59,25 @@ impl Sheet {
         };
         let (left, front, right) = (lay(0.0, h), lay(w, h), lay(w, 0.0));
         let thick = Self::THICK;
-        let side = |a: (f32, f32), b: (f32, f32), colour: Colour| {
+        let side = |from: (f32, f32), to: (f32, f32), colour: Colour| {
             format!(
                 r#"<path d="M{} {}L{} {}v{thick}L{} {}Z" fill="{colour}"/>"#,
-                a.0,
-                a.1,
-                b.0,
-                b.1,
-                a.0,
-                a.1 + thick
+                from.0,
+                from.1,
+                to.0,
+                to.1,
+                from.0,
+                from.1 + thick
             )
         };
-        let (a, b) = (cos, sin * Self::LEAN);
-        let (c, d) = (-sin, cos * Self::LEAN);
+        // Where the lying sheet's own right and down point.
+        let (right_x, right_y) = (cos, sin * Self::LEAN);
+        let (down_x, down_y) = (-sin, cos * Self::LEAN);
         Room::svg_of(
             wide,
             tall + thick,
             &format!(
-                r#"{}{}<g font-family="Inter" transform="matrix({a} {b} {c} {d} 0 {})">{}</g>"#,
+                r#"{}{}<g font-family="Inter" transform="matrix({right_x} {right_y} {down_x} {down_y} 0 {})">{}</g>"#,
                 side(left, front, Brand::Accent.to(Brand::Ground, 0.35)),
                 side(front, right, Brand::Accent.to(Brand::Ground, 0.6)),
                 -w * sin * Self::LEAN,

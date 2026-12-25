@@ -6,9 +6,11 @@
 /// rather than left to grow one line until the compositor runs out of memory.
 pub const MAX_REQUEST: u64 = 1 << 20;
 
-/// Reads the next request line from a socket client: `Ok(None)` at the end
-/// of the stream, and an error for a line longer than [`MAX_REQUEST`] or not
-/// valid UTF-8.
+/// Reads the next request line from a socket client: `Ok(None)` at the end of
+/// the stream.
+///
+/// # Errors
+/// When reading fails, or the line is longer than [`MAX_REQUEST`] or not UTF-8.
 pub fn read_request(reader: &mut impl std::io::BufRead) -> std::io::Result<Option<String>> {
     use std::io::{BufRead, Read};
 
@@ -31,18 +33,19 @@ pub fn read_request(reader: &mut impl std::io::BufRead) -> std::io::Result<Optio
         .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))
 }
 
-/// Checks that a directory may hold the agent socket: owned by this user and
-/// writable by nobody else. In a directory another user can write, they could
-/// replace the socket between its creation and its chmod, or put their own
-/// in its place for this user's tools to talk to.
+/// Checks that a directory may hold the agent socket: it is this user's, and
+/// nobody else can write in it or put another in its place.
 ///
-/// The directory itself must not be a symlink, and no directory above it, on
-/// the path as given or once resolved, may be one another user can rename
-/// entries in: otherwise they could swap the checked directory, or a link
-/// leading to it, for one of their own after the check.
+/// # Errors
+/// When another user could swap the socket or its directory, or it cannot be read.
 pub fn check_socket_dir(dir: &std::path::Path) -> std::io::Result<()> {
     use std::os::unix::fs::MetadataExt;
 
+    // In a directory another user can write, they could replace the socket
+    // between its creation and its chmod, or put their own in its place for
+    // this user's tools to talk to. A symlink, or a directory above it (on the
+    // path as given or once resolved) that another user can rename entries in,
+    // would let them swap the checked directory after the check.
     let refuse = |why: String| {
         Err(std::io::Error::new(
             std::io::ErrorKind::PermissionDenied,

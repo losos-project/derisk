@@ -15,11 +15,13 @@ use crate::store::{McpServer, McpTransport};
 /// the Agent knows them without a project's MCP tab. Their tools run
 /// without a prompt, like the Agent's own: `--print` has no terminal to ask
 /// on, and a server lands in this file only once the person agreed to it.
+#[must_use]
 pub fn global_file() -> Option<std::path::PathBuf> {
     Some(dirs::config_dir()?.join("derisk-agent").join("mcp.json"))
 }
 
 /// The servers of [`global_file`], none when it is missing or not JSON.
+#[must_use]
 pub fn global_servers() -> Vec<McpServer> {
     let Some(file) = global_file() else {
         return Vec::new();
@@ -29,6 +31,7 @@ pub fn global_servers() -> Vec<McpServer> {
 
 /// The servers a folder's `.mcp.json` declares, which Claude Code loads by
 /// itself when it runs there.
+#[must_use]
 pub fn folder_servers(folder: &Path) -> Vec<McpServer> {
     read_servers(&folder.join(".mcp.json"))
 }
@@ -71,6 +74,7 @@ fn read_servers(file: &Path) -> Vec<McpServer> {
 
 /// The suggested servers the MCP tab offers to add: mcsapi's policy server,
 /// which `bacon mcp` or `cargo run -p mcsapi-mcp` starts on this address.
+#[must_use]
 pub fn suggested_servers() -> Vec<McpServer> {
     vec![McpServer {
         name: "mcsapi".into(),

@@ -20,6 +20,7 @@ pub fn can_hibernate_argv() -> Vec<String> {
 /// Whether logind's answer to a `Can*` call, as `busctl` prints it (such as
 /// `s "yes"`), means the operation can be asked for. `challenge` can: polkit
 /// asks the person first. `no` and `na` cannot.
+#[must_use]
 pub fn parse_can(output: &str) -> bool {
     let answer = output
         .trim()
@@ -31,6 +32,7 @@ pub fn parse_can(output: &str) -> bool {
 /// Whether the machine can hibernate now. logind says no unless there is a
 /// swap device a resume can find and room in it for what is in memory, so
 /// the answer changes as memory fills.
+#[must_use]
 pub fn can_hibernate() -> bool {
     run(&can_hibernate_argv())
         .ok()
@@ -57,12 +59,14 @@ pub fn session_path_argv(id: &str) -> Vec<String> {
 
 /// The object path in `busctl call` output such as
 /// `o "/org/freedesktop/login1/session/_32"`.
+#[must_use]
 pub fn parse_object_path(output: &str) -> Option<String> {
     let path = output.trim().strip_prefix("o ")?.trim().trim_matches('"');
     path.starts_with('/').then(|| path.to_owned())
 }
 
 /// Looks up the object path of session `id`.
+#[must_use]
 pub fn session_path(id: &str) -> Option<String> {
     let output = run(&session_path_argv(id)).ok()?;
     if !output.status.success() {

@@ -8,6 +8,7 @@ use derisk_ipc::ipc;
 use derisk_shell::{palette, widgets};
 use mcsapi::WindowId;
 use mcsapi_compositor::Command;
+use serde_json::Value;
 use tracing::{info, warn};
 
 use super::{agent_socket::SHELL, session::Session};
@@ -53,17 +54,7 @@ impl Session {
                 Effect::Session { .. }
                 | Effect::RestartUnit { .. }
                 | Effect::ResetFailed { .. } => self.run_on_system(&effect),
-                Effect::TutorialSeen => {
-                    if let Some(mark) = &self.tutorial_mark {
-                        let written = mark
-                            .parent()
-                            .map_or(Ok(()), std::fs::create_dir_all)
-                            .and_then(|()| std::fs::write(mark, ""));
-                        if let Err(e) = written {
-                            warn!(path = %mark.display(), error = %e, "cannot remember the tour was seen");
-                        }
-                    }
-                }
+                Effect::TutorialSeen => self.tour.remember(),
                 Effect::Screenshot => {
                     let request = self.capture();
                     self.pictures.0.push(request);
@@ -72,75 +63,63 @@ impl Session {
                 Effect::MenuActivated { window, item } => {
                     // A pick from menus a connection registered goes back to
                     // it; unowned menus have nobody to tell yet.
-                    match self
-                        .shell
-                        .menus
-                        .recipient(*window, item)
-                        .and_then(|conn| self.listeners.get(&conn))
-                    {
-                        Some(events) => {
-                            let _ = events.send(ipc::menu_event(*window, item).to_string());
-                        }
-                        None => info!("{}", serde_json::to_string(&effect).unwrap_or_default()),
-                    }
-                }
-                Effect::WidgetActivated { id, item }
-                    if self.shell.widgets.recipient(id, item) == Some(SHELL) =>
-                {
-                    self.machines_pressed(item);
+                    let owner = self.shell.menus.recipient(*window, item);
+                    self.tell_owner(owner, &effect, &ipc::menu_event(*window, item));
                 }
                 Effect::WidgetActivated { id, item } => {
-                    match self
-                        .shell
-                        .widgets
-                        .recipient(id, item)
-                        .and_then(|conn| self.listeners.get(&conn))
-                    {
-                        Some(events) => {
-                            let _ = events.send(widgets::widget_event(id, item).to_string());
-                        }
-                        None => info!("{}", serde_json::to_string(&effect).unwrap_or_default()),
-                    }
-                }
-                Effect::PaletteCommand { source, command }
-                    if self.shell.palette_sources.recipient(source) == Some(SHELL)
-                        && source == power::SOURCE =>
-                {
-                    match power::picked(command) {
-                        Some(profile) => self.power_modes.start(Some(profile.to_owned())),
-                        None => warn!(%command, "no such power mode"),
-                    }
-                }
-                Effect::PaletteCommand { source, command }
-                    if self.shell.palette_sources.recipient(source) == Some(SHELL) =>
-                {
-                    let text = |key: &str| command[key].as_str().unwrap_or_default();
-                    let app = command["app"].as_str();
-                    if !self
-                        .machines
-                        .as_mut()
-                        .is_some_and(|m| m.act(text("op"), text("machine"), app))
-                    {
-                        warn!(%command, "no such machine or command");
+                    let owner = self.shell.widgets.recipient(id, item);
+                    if owner == Some(SHELL) {
+                        self.machines_pressed(item);
+                    } else {
+                        self.tell_owner(owner, &effect, &widgets::widget_event(id, item));
                     }
                 }
                 Effect::PaletteCommand { source, command } => {
-                    match self
-                        .shell
-                        .palette_sources
-                        .recipient(source)
-                        .and_then(|conn| self.listeners.get(&conn))
-                    {
-                        Some(events) => {
-                            let _ = events.send(palette::event(source, command).to_string());
-                        }
-                        None => info!("{}", serde_json::to_string(&effect).unwrap_or_default()),
+                    let owner = self.shell.palette_sources.recipient(source);
+                    if owner == Some(SHELL) {
+                        self.own_command(source, command);
+                    } else {
+                        self.tell_owner(owner, &effect, &palette::event(source, command));
                     }
                 }
-                Effect::TrayActivated { .. } => {
-                    info!("{}", serde_json::to_string(&effect).unwrap_or_default())
-                }
+                Effect::TrayActivated { .. } => Self::log_effect(&effect),
             }
+        }
+    }
+
+    /// Sends `event` to the agent connection `owner`, which registered what the
+    /// person used. With no such connection, `effect` is only logged.
+    fn tell_owner(&self, owner: Option<u64>, effect: &Effect, event: &Value) {
+        if let Some(events) = owner.and_then(|conn| self.listeners.get(&conn)) {
+            let _ = events.send(event.to_string());
+        } else {
+            Self::log_effect(effect);
+        }
+    }
+
+    fn log_effect(effect: &Effect) {
+        info!("{}", serde_json::to_string(effect).unwrap_or_default());
+    }
+
+    /// Runs `command` from a palette row of the shell's own `source`: the power
+    /// modes or the machines.
+    fn own_command(&mut self, source: &str, command: &Value) {
+        if source == power::SOURCE {
+            if let Some(profile) = power::picked(command) {
+                self.power_modes.start(Some(profile.to_owned()));
+            } else {
+                warn!(%command, "no such power mode");
+            }
+            return;
+        }
+        let text = |key: &str| command[key].as_str().unwrap_or_default();
+        let app = command["app"].as_str();
+        if !self
+            .machines
+            .as_mut()
+            .is_some_and(|m| m.act(text("op"), text("machine"), app))
+        {
+            warn!(%command, "no such machine or command");
         }
     }
 }

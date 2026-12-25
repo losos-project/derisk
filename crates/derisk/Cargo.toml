@@ -66,3 +66,6 @@ host = [
 # libhardened_malloc.so and a 48-bit address space (see the crate's docs);
 # LosOS does on PCs, where it also preloads it into every process.
 hardened-malloc = ["dep:mcsapi-hardened-malloc"]
+
+[lints]
+workspace = true

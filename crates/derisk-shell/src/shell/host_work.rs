@@ -5,9 +5,10 @@ use std::path::{Path, PathBuf};
 use super::{
     Shell,
     error::Error,
-    open::{is_web_url, openable},
+    open::{agent_url, is_web_url, openable},
 };
 use derisk_actions::{action::Effect, menu, report, systemd};
+use serde_json::Value;
 
 impl Shell {
     /// [`Action::Launch`](derisk_actions::action::Action::Launch).
@@ -81,7 +82,71 @@ impl Shell {
         }])
     }
 
-    pub(super) fn check_failed_unit(&self, unit: &str) -> Result<(), Error> {
+    /// [`Action::AskAgent`](derisk_actions::action::Action::AskAgent). The
+    /// Agent's desktop entry claims the `derisk-agent:` scheme, which hands
+    /// the request to its open window or opens one; xdg-open cannot read a
+    /// URL that starts with it as an option.
+    pub(super) fn ask_agent(text: &str) -> Effect {
+        Effect::Open {
+            path: agent_url(text),
+        }
+    }
+
+    /// [`Action::PaletteCommand`](derisk_actions::action::Action::PaletteCommand).
+    pub(super) fn palette_command(
+        &self,
+        source: String,
+        command: Value,
+    ) -> Result<Vec<Effect>, Error> {
+        if !self.palette_sources.has(&source) {
+            return Err(Error::UnknownPaletteSource(source));
+        }
+        Ok(vec![Effect::PaletteCommand { source, command }])
+    }
+
+    /// [`Action::ActivateTray`](derisk_actions::action::Action::ActivateTray).
+    pub(super) fn activate_tray(
+        &self,
+        id: String,
+        item: Option<String>,
+    ) -> Result<Vec<Effect>, Error> {
+        if !self.tray.items().any(|i| i.id == id) {
+            return Err(Error::UnknownTrayItem(id));
+        }
+        Ok(vec![Effect::TrayActivated { id, item }])
+    }
+
+    /// [`Action::ActivateWidget`](derisk_actions::action::Action::ActivateWidget).
+    pub(super) fn activate_widget(&self, id: String, item: String) -> Result<Vec<Effect>, Error> {
+        if !self.widgets.has_button(&id, &item) {
+            return Err(Error::UnknownWidgetButton(id, item));
+        }
+        Ok(vec![Effect::WidgetActivated { id, item }])
+    }
+
+    /// [`Action::RestartUnit`](derisk_actions::action::Action::RestartUnit).
+    pub(super) fn restart_unit(&self, unit: String) -> Result<Vec<Effect>, Error> {
+        self.check_failed_unit(&unit)?;
+        Ok(vec![Effect::RestartUnit { unit }])
+    }
+
+    /// [`Action::ResetFailed`](derisk_actions::action::Action::ResetFailed).
+    pub(super) fn reset_failed(&mut self, unit: String) -> Result<Vec<Effect>, Error> {
+        self.check_failed_unit(&unit)?;
+        self.failed_units.retain(|u| *u != unit);
+        Ok(vec![Effect::ResetFailed { unit }])
+    }
+
+    /// [`Action::ReportUnit`](derisk_actions::action::Action::ReportUnit).
+    pub(super) fn report_unit(&self, unit: String) -> Result<Vec<Effect>, Error> {
+        self.check_failed_unit(&unit)?;
+        Ok(vec![Effect::Report {
+            problem: report::Problem::Failed { unit, user: true },
+            window: None,
+        }])
+    }
+
+    fn check_failed_unit(&self, unit: &str) -> Result<(), Error> {
         if self.failed_units.iter().any(|u| u == unit) {
             Ok(())
         } else {

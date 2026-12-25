@@ -5,7 +5,7 @@ use super::canvas::Canvas;
 
 /// Draws `c` on the canvas, or `None` when it is not a block element.
 pub(super) fn draw(canvas: &mut Canvas, c: char) -> Option<()> {
-    let (w, h) = (canvas.width as i32, canvas.height as i32);
+    let (w, h) = (i32::from(canvas.width), i32::from(canvas.height));
     let eighth_h = |n: i32| (h * n + 4) / 8;
     let eighth_w = |n: i32| (w * n + 4) / 8;
     let (hw, hh) = (w / 2, h / 2);

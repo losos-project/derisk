@@ -22,8 +22,11 @@ fn tidy(args: &Value) -> Map<String, Value> {
 }
 
 impl Tool {
-    /// Parses a call to the tool `name` with `args`, as [`tools`](super::tools()) lists
-    /// them. The error says what was wrong, for the model to read.
+    /// Parses a call to the tool `name` with `args`, as [`tools`](super::tools())
+    /// lists them.
+    ///
+    /// # Errors
+    /// When there is no such tool or an argument is wrong, said for the model to read.
     pub fn parse(name: &str, args: &Value) -> Result<Self, String> {
         let args = tidy(args);
         let text = |key: &str| -> Result<String, String> {

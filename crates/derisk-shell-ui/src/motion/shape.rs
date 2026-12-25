@@ -4,6 +4,7 @@
 use mcsapi_canvas::{Pos2, Rect, Vec2};
 
 /// `a` to `b` by `t`.
+#[must_use]
 pub fn lerp_rect(a: Rect, b: Rect, t: f32) -> Rect {
     Rect::from_min_max(a.min + (b.min - a.min) * t, a.max + (b.max - a.max) * t)
 }
@@ -11,12 +12,13 @@ pub fn lerp_rect(a: Rect, b: Rect, t: f32) -> Rect {
 /// The first `t` (0–1) of the outline of `r`, its top corners rounded by
 /// `radius`, as a line: from the top-left corner's end, clockwise, the
 /// way the film's relay traces a window's focus border.
+#[must_use]
 pub fn outline(r: Rect, radius: f32, t: f32) -> Vec<Pos2> {
     use std::f32::consts::{FRAC_PI_2, PI};
     let radius = radius.min(r.width() / 2.0).min(r.height() / 2.0).max(0.0);
     let arc = |c: Pos2, from: f32, out: &mut Vec<Pos2>| {
-        for i in 1..=8 {
-            let a = from + FRAC_PI_2 * i as f32 / 8.0;
+        for i in 1_u8..=8 {
+            let a = from + FRAC_PI_2 * f32::from(i) / 8.0;
             out.push(c + Vec2::new(a.cos(), a.sin()) * radius);
         }
     };

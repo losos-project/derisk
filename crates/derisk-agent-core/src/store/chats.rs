@@ -49,6 +49,9 @@ pub enum Role {
 impl Store {
     /// Every chat's header, newest first, without loading every transcript into
     /// the caller's hands twice.
+    ///
+    /// # Errors
+    /// When the folder of chats cannot be read.
     pub fn chats(&self) -> Result<Vec<Chat>> {
         let mut chats = Vec::new();
         for entry in fs::read_dir(self.root.join("chats")).into_diagnostic()? {
@@ -60,7 +63,7 @@ impl Store {
                 match files::read::<Chat>(&path) {
                     Ok(chat) => chats.push(chat),
                     Err(error) => {
-                        tracing::warn!("skipping {}: {}", path.display(), crate::describe(&error))
+                        tracing::warn!("skipping {}: {}", path.display(), crate::describe(&error));
                     }
                 }
             }
@@ -69,20 +72,36 @@ impl Store {
         Ok(chats)
     }
 
+    /// The chat `id` with its transcript.
+    ///
+    /// # Errors
+    /// When its file cannot be read or parsed.
     pub fn chat(&self, id: &str) -> Result<Chat> {
         files::read(&self.chat_path(id))
     }
 
+    /// Writes the chat to its file.
+    ///
+    /// # Errors
+    /// When the file cannot be written.
     pub fn save_chat(&self, chat: &Chat) -> Result<()> {
         files::write(&self.chat_path(&chat.id), chat)
     }
 
+    /// Deletes the chat `id` with its transcript.
+    ///
+    /// # Errors
+    /// When its file cannot be removed.
     pub fn delete_chat(&self, id: &str) -> Result<()> {
         fs::remove_file(self.chat_path(id))
             .into_diagnostic()
             .with_context(|| format!("deleting chat {id}"))
     }
 
+    /// Makes an empty chat in a project and saves it.
+    ///
+    /// # Errors
+    /// When it cannot be saved.
     pub fn new_chat(&self, project_id: &str, title: &str) -> Result<Chat> {
         let now = Utc::now();
         let chat = Chat {

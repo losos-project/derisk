@@ -2,6 +2,8 @@
 
 use std::fmt::Write as _;
 
+use derisk_nearest::Nearest;
+
 use crate::{Brand, Colour, random::Random};
 
 /// The land along one stretch.
@@ -98,7 +100,8 @@ impl Land {
         let count = (width / 130.0).ceil();
         let w = width / count;
         let mut d = format!("M0 {y}");
-        for i in 0..count as u32 {
+        let waves: u32 = count.nearest();
+        for i in 0..waves {
             let up = if i % 2 == 0 { 1.0 } else { -1.0 };
             let rise = up * height * rnd.between(0.6, 1.4);
             let _ = write!(d, "q{} {rise} {w} 0", w / 2.0);
@@ -110,36 +113,36 @@ impl Land {
     pub fn beach(width: f32, y: f32, foot: f32, rnd: &mut Random) -> String {
         let sand = Brand::Ink.to(Brand::Stripe, 0.2);
         let shallows = Brand::Stripe.colour();
-        [
+        let mut svg = String::new();
+        for (lower, height, colour) in [
             (-26.0, 40.0, shallows),
             (0.0, 40.0, sand),
             (56.0, 30.0, Self::Shore.colour()),
-        ]
-        .into_iter()
-        .map(|(lower, height, colour)| {
+        ] {
             let line = Self::coast(width, y + lower, height, rnd);
-            format!(r#"<path d="{line}V{foot}H0Z" fill="{colour}"/>"#)
-        })
-        .collect()
+            let _ = write!(svg, r#"<path d="{line}V{foot}H0Z" fill="{colour}"/>"#);
+        }
+        svg
     }
 
     /// Swell on the open sea above `bottom`.
     pub fn swell(width: f32, bottom: f32, words: f32, rnd: &mut Random) -> String {
-        let count = (width * bottom / 26000.0) as u32;
-        (0..count)
-            .map(|_| {
-                let (x, y) = (rnd.next() * width, bottom * rnd.between(0.05, 0.93));
-                let (l, opacity) = (rnd.between(24.0, 70.0), rnd.between(0.12, 0.34));
-                let opacity = if x < words { opacity * 0.3 } else { opacity };
-                format!(
-                    r#"<path d="M{x} {y}q{} -9 {} 0t{} 0" fill="none" stroke="{}" stroke-width="2.5" stroke-linecap="round" opacity="{opacity}"/>"#,
-                    l / 4.0,
-                    l / 2.0,
-                    l / 2.0,
-                    Brand::Stripe,
-                )
-            })
-            .collect()
+        let count: u32 = (width * bottom / 26000.0).nearest();
+        let mut svg = String::new();
+        for _ in 0..count {
+            let (x, y) = (rnd.next() * width, bottom * rnd.between(0.05, 0.93));
+            let (length, opacity) = (rnd.between(24.0, 70.0), rnd.between(0.12, 0.34));
+            let opacity = if x < words { opacity * 0.3 } else { opacity };
+            let _ = write!(
+                svg,
+                r#"<path d="M{x} {y}q{} -9 {} 0t{} 0" fill="none" stroke="{}" stroke-width="2.5" stroke-linecap="round" opacity="{opacity}"/>"#,
+                length / 4.0,
+                length / 2.0,
+                length / 2.0,
+                Brand::Stripe,
+            );
+        }
+        svg
     }
 }
 

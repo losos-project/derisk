@@ -48,6 +48,7 @@ pub enum Event {
 
 impl Event {
     /// The event a line of swayidle's output names, if any.
+    #[must_use]
     pub fn parse(line: &str) -> Option<Self> {
         Some(match line.trim() {
             "dim" => Self::Dim,
@@ -72,6 +73,7 @@ pub const SLEEP_WAIT_S: u32 = 5;
 /// swayidle's command line for `power`: a timeout per setting that is not
 /// zero ("never"), each echoing its [`Event`], a lock before sleep, and the
 /// idle hint from the first timeout on.
+#[must_use]
 pub fn argv(power: &Power) -> Vec<String> {
     let mut argv = vec!["swayidle".to_owned(), "-w".to_owned()];
     let mut timeout = |minutes: u16, event: &str, resume: Option<&str>| {

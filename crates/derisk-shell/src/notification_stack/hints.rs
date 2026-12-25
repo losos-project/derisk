@@ -93,8 +93,8 @@ impl Hints {
                     };
                 }
                 "value" => {
-                    if let Some(n) = value.int() {
-                        parsed.value = Some(n.clamp(0, 100) as u8);
+                    if let Some(percent) = value.int() {
+                        parsed.value = u8::try_from(percent.clamp(0, 100)).ok();
                     }
                 }
                 "resident" => parsed.resident = value.flag().unwrap_or(false),

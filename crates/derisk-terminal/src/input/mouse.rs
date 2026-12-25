@@ -16,13 +16,14 @@ pub enum Button {
 /// A mouse report for a program that asked for them, or `None` when it
 /// did not ask for this kind of event. `motion` is a move with `button`
 /// held; `pressed` is false for a release. Columns and lines start at 0.
+#[must_use]
 pub fn mouse(
     button: Button,
     pressed: bool,
     motion: bool,
     column: usize,
     line: usize,
-    mods: ModifiersState,
+    modifiers: ModifiersState,
     mode: TermMode,
 ) -> Option<Vec<u8>> {
     let wanted = if motion {
@@ -39,9 +40,9 @@ pub fn mouse(
     if motion {
         code += 32;
     }
-    code += 4 * u8::from(mods.shift_key())
-        + 8 * u8::from(mods.alt_key())
-        + 16 * u8::from(mods.control_key());
+    code += 4 * u8::from(modifiers.shift_key())
+        + 8 * u8::from(modifiers.alt_key())
+        + 16 * u8::from(modifiers.control_key());
     if mode.contains(TermMode::SGR_MOUSE) {
         let end = if pressed { 'M' } else { 'm' };
         return Some(format!("\x1b[<{code};{};{}{end}", column + 1, line + 1).into_bytes());
@@ -51,15 +52,13 @@ pub fn mouse(
     if !pressed {
         code = (code & !3) | 3;
     }
-    if column > 222 || line > 222 {
-        return None;
-    }
+    let place = |at: usize| u8::try_from(at + 33).ok();
     Some(vec![
         0x1b,
         b'[',
         b'M',
         32 + code,
-        33 + column as u8,
-        33 + line as u8,
+        place(column)?,
+        place(line)?,
     ])
 }

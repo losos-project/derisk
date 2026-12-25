@@ -93,7 +93,7 @@ fn a_plugin_is_enough_and_needs_rust_and_a_short_name() {
         ..todo()
     };
     assert!(setup.problem(0).is_some());
-    setup.palette_plugin = true;
+    setup.picked.palette = true;
     assert_eq!(setup.problem(0), None);
     setup.set_language(Language::PythonGtk);
     assert!(setup.problem(1).unwrap_or_default().contains("Rust"));

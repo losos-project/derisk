@@ -40,6 +40,7 @@ pub enum Problem {
 
 impl Problem {
     /// The reporter's `report` request for it.
+    #[must_use]
     pub fn request(&self) -> Value {
         let mut request = serde_json::to_value(self).unwrap_or_default();
         request["request"] = json!("report");
@@ -47,6 +48,7 @@ impl Problem {
     }
 
     /// What happened, in a line, with the app called `name`.
+    #[must_use]
     pub fn summary(&self, name: &str) -> String {
         match self {
             Self::NotResponding { .. } => format!("{name} stopped responding"),

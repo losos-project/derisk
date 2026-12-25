@@ -7,6 +7,7 @@ use std::{
     sync::Arc,
 };
 
+use derisk_nearest::Nearest;
 use derisk_scene::{Draw, Fish, Frame, Pixels, Salmon};
 use gpui::{App, RenderImage, SvgSize, Window, size};
 
@@ -19,7 +20,7 @@ type Drawn = Rc<RefCell<HashMap<Key, Option<Arc<RenderImage>>>>>;
 /// The salmon as it was last turned.
 struct Turned {
     beat: u32,
-    degrees: i32,
+    degrees: i16,
     image: Arc<RenderImage>,
 }
 
@@ -35,7 +36,7 @@ pub struct Pictures {
 
 impl Pictures {
     fn key(name: &str, frame: Frame, scale: f32) -> Key {
-        let pixels = |length: f32| (length * scale).round().max(1.0) as i32;
+        let pixels = |length: f32| (length * scale).round().max(1.0).nearest();
         (name.to_owned(), pixels(frame.w), pixels(frame.h))
     }
 
@@ -105,20 +106,18 @@ impl Pictures {
         cx: &mut App,
     ) -> Option<(Arc<RenderImage>, f32)> {
         let scale = window.scale_factor();
-        let length = (fish.length * scale).round().max(8.0) as u32;
+        let length: u32 = (fish.length * scale).round().max(8.0).nearest();
         self.load(length, cx);
         let loaded = self.salmon.borrow();
         let salmon = loaded.get(&length)?.as_ref()?;
-        let (beat, degrees) = (
-            beat % Salmon::FRAMES,
-            fish.angle.to_degrees().round() as i32,
-        );
+        let beat = beat % Salmon::FRAMES;
+        let degrees: i16 = fish.angle.to_degrees().round().nearest();
         let fresh = self
             .turned
             .get(&length)
             .is_some_and(|t| t.beat == beat && t.degrees == degrees);
         if !fresh {
-            let angle = (degrees as f32).to_radians();
+            let angle = f32::from(degrees).to_radians();
             let image = Self::image(salmon.turned(beat, angle, fish.shadow))?;
             let now = Turned {
                 beat,
@@ -130,8 +129,8 @@ impl Pictures {
             }
         }
         let image = self.turned.get(&length)?.image.clone();
-        let side = image.size(0).width.0 as f32 / scale;
-        Some((image, side))
+        let side: f32 = image.size(0).width.0.nearest();
+        Some((image, side / scale))
     }
 
     /// Reads the salmon's frames `length` pixels long, once.

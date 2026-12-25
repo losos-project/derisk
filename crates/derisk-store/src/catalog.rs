@@ -47,18 +47,15 @@ impl Catalog {
             let stable =
                 |c: &Component| c.bundle.as_deref().is_some_and(|b| b.ends_with("/stable"));
             let app = App::new(component);
-            match catalog.by_id.get(app.id()) {
-                Some(&at) => {
-                    if !stable(&catalog.apps[at].component) && stable(&app.component) {
-                        catalog.apps[at] = app;
-                    }
+            if let Some(&at) = catalog.by_id.get(app.id()) {
+                if !stable(&catalog.apps[at].component) && stable(&app.component) {
+                    catalog.apps[at] = app;
                 }
-                None => {
-                    catalog
-                        .by_id
-                        .insert(app.id().to_owned(), catalog.apps.len());
-                    catalog.apps.push(app);
-                }
+            } else {
+                catalog
+                    .by_id
+                    .insert(app.id().to_owned(), catalog.apps.len());
+                catalog.apps.push(app);
             }
         }
         // Each category lists its apps by name, as a person scans them.
@@ -73,11 +70,13 @@ impl Catalog {
     }
 
     /// Every app, in catalogue order.
+    #[must_use]
     pub fn apps(&self) -> &[App] {
         &self.apps
     }
 
     /// The app with ID `id`.
+    #[must_use]
     pub fn get(&self, id: &str) -> Option<&App> {
         self.by_id.get(id).map(|&i| &self.apps[i])
     }
@@ -107,6 +106,7 @@ impl Catalog {
     /// The sections of `category` with how many apps each has, the largest
     /// first. Sections with fewer than `at_least` apps are left out, so the
     /// row of them stays short.
+    #[must_use]
     pub fn sections(&self, category: Category, at_least: usize) -> Vec<(String, usize)> {
         let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
         for app in self.in_category(category, None) {
@@ -124,6 +124,7 @@ impl Catalog {
     }
 
     /// The apps matching `query`, best first.
+    #[must_use]
     pub fn search(&self, query: &str) -> Vec<&App> {
         let query = query.trim().to_lowercase();
         if query.is_empty() {

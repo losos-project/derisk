@@ -73,7 +73,7 @@ fn the_palette_offers_to_report_a_failed_service_only_where_reports_go() {
         titles(&shell),
         ["Restart foo.service", "Dismiss foo.service"]
     );
-    shell.can_report = true;
+    shell.can.report = true;
     assert_eq!(
         titles(&shell),
         [

@@ -40,7 +40,7 @@ pub struct GuestModel {
     pub said: Option<Result<String, String>>,
     /// Whether the setup was started from here already: the first time the
     /// app sees a system that was never set up it sets it up, and only once.
-    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+    #[cfg(not(target_arch = "wasm32"))]
     asked_setup: bool,
 }
 
@@ -76,6 +76,7 @@ impl GuestModel {
             search: String::new(),
             busy: None,
             said: None,
+            #[cfg(not(target_arch = "wasm32"))]
             asked_setup: false,
         }
     }
@@ -128,10 +129,12 @@ impl GuestModel {
 
     /// Asks the system to do `act`.
     pub fn act(&mut self, act: Act) {
-        // A question that is cancelled is not asked again by itself.
-        self.asked_setup |= act == Act::Choose;
         #[cfg(not(target_arch = "wasm32"))]
-        self.order(act.doing(self.guest), Order::Act(act));
+        {
+            // A question that is cancelled is not asked again by itself.
+            self.asked_setup |= act == Act::Choose;
+            self.order(act.doing(self.guest), Order::Act(act));
+        }
         #[cfg(target_arch = "wasm32")]
         let _ = act;
     }

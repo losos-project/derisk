@@ -37,6 +37,7 @@ impl Default for AssistantPrefs {
 /// Whether `url` can be the model server's address: http(s), with a host
 /// and no whitespace. Plain http is allowed because Ollama serves it, on
 /// this computer or on another one the person runs.
+#[must_use]
 pub fn model_server_url(url: &str) -> bool {
     !url.chars().any(|c| c.is_whitespace() || c.is_control())
         && ["https://", "http://"].iter().any(|scheme| {
@@ -48,6 +49,7 @@ pub fn model_server_url(url: &str) -> bool {
 /// Whether `name` can name a model, as Ollama spells them
 /// (`qwen3:4b-instruct`, `hf.co/org/model:Q4_K_M`): printable, no
 /// whitespace, at most 200 bytes.
+#[must_use]
 pub fn model_name(name: &str) -> bool {
     !name.is_empty()
         && name.len() <= 200

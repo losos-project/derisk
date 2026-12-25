@@ -12,9 +12,9 @@ pub(crate) fn render_arrow(
     label: Option<&str>,
 ) -> AnyElement {
     let mut group = div().absolute().inset_0();
-    let steps = 8usize;
+    let steps = 8_u8;
     for i in 0..=steps {
-        let t = i as f32 / steps as f32;
+        let t = f32::from(i) / f32::from(steps);
         let px_x = from_x + (to_x - from_x) * t;
         let px_y = from_y + (to_y - from_y) * t;
         let dot = if i == steps { 12.0 } else { 5.0 };

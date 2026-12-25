@@ -29,7 +29,7 @@ impl std::fmt::Debug for SigningKey {
             .debug_struct("SigningKey")
             .field("path", &self.path)
             .field("public_key", &self.public_key_hex())
-            .finish()
+            .finish_non_exhaustive()
     }
 }
 

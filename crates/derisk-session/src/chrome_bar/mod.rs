@@ -18,9 +18,10 @@ use derisk_gpui_shell::{
     bar::{self, Assets},
     overlay::Start,
 };
+use derisk_nearest::Nearest;
 use mcsapi_compositor::{
     GpuiApp, Remote,
-    canvas::{Pos2, TextureId, Vec2},
+    canvas::{Pos2, TextureId},
     smithay_gpui::{Handle, WindowId},
 };
 
@@ -51,7 +52,9 @@ impl Layer {
         let bar = bar::start(self.feed.clone());
         GpuiApp::new(|cx| {
             bar(cx);
-            overlays.into_iter().for_each(|start| start(cx));
+            for start in overlays {
+                start(cx);
+            }
         })
         .assets(Assets::new())
     }
@@ -79,7 +82,7 @@ impl Session {
 
     /// Whether the pointer at `at` belongs to the GPUI bar.
     pub(super) fn bar_wants_pointer(&self, (x, y): (i32, i32)) -> bool {
-        let at = Pos2::new(x as f32, y as f32);
+        let at = Pos2::new(x.nearest(), y.nearest());
         self.bar.router.owns(&self.bar.placed, at)
     }
 
@@ -88,10 +91,10 @@ impl Session {
         let press = match press {
             // The bar knows where in itself it was dragged.
             Press::Title { drag, x, y } => {
-                let at = self.ui.bar_rect().map_or(Vec2::ZERO, |bar| {
-                    Vec2::new(bar.left().round(), bar.top().round())
+                let (left, top): (i32, i32) = self.ui.bar_rect().map_or((0, 0), |bar| {
+                    (bar.left().round().nearest(), bar.top().round().nearest())
                 });
-                let (x, y) = (x + at.x as i32, y + at.y as i32);
+                let (x, y) = (x + left, y + top);
                 Press::Title { drag, x, y }
             }
             press => press,

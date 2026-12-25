@@ -20,6 +20,7 @@ pub fn installed_time_zones() -> Vec<String> {
 
 /// The time zone the machine is in now: where /etc/localtime points under
 /// a `zoneinfo` directory, or UTC.
+#[must_use]
 pub fn current_time_zone() -> String {
     fs::read_link("/etc/localtime")
         .ok()
@@ -28,6 +29,7 @@ pub fn current_time_zone() -> String {
 }
 
 /// The zone name in a path into a zoneinfo tree.
+#[must_use]
 pub fn time_zone_of(target: &Path) -> Option<String> {
     let text = target.to_string_lossy();
     let (_, zone) = text.split_once("zoneinfo/")?;
@@ -37,6 +39,7 @@ pub fn time_zone_of(target: &Path) -> Option<String> {
 /// How a time zone reads in a list: `Europe/Bratislava` becomes
 /// `Bratislava, Europe`, and underscores become spaces, so typing a city
 /// finds it.
+#[must_use]
 pub fn time_zone_label(zone: &str) -> String {
     let pretty = zone.replace('_', " ");
     match pretty.rsplit_once('/') {
@@ -46,6 +49,7 @@ pub fn time_zone_label(zone: &str) -> String {
 }
 
 /// The command that sets the time zone.
+#[must_use]
 pub fn set_time_zone_argv(zone: &str) -> Vec<String> {
     vec!["timedatectl".into(), "set-timezone".into(), zone.into()]
 }

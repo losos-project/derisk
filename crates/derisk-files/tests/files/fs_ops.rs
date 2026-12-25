@@ -48,6 +48,7 @@ fn unused_paths_add_copy_before_the_extension() {
 
 #[test]
 fn copies_trees_and_keeps_links() {
+    use std::os::unix::fs::PermissionsExt;
     let dir = TempDir::new("copy");
     dir.file("src/a.txt", 3);
     dir.file("src/sub/b.txt", 5);
@@ -60,7 +61,6 @@ fn copies_trees_and_keeps_links() {
     );
     // Modes come across, a private folder stays private, and an existing
     // name (or a link planted at it) is never written through.
-    use std::os::unix::fs::PermissionsExt;
     let mode = |p: &str| {
         fs::symlink_metadata(dir.0.join(p))
             .unwrap()

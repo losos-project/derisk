@@ -41,6 +41,7 @@ impl Kind {
     ];
 
     /// A plural noun for the kind, as in "2 emails".
+    #[must_use]
     pub fn plural(self) -> &'static str {
         match self {
             Self::Password => "passwords",
@@ -57,6 +58,7 @@ impl Kind {
     }
 
     /// A singular noun for the kind, as in "1 email".
+    #[must_use]
     pub fn singular(self) -> &'static str {
         match self {
             Self::Password => "password",

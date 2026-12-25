@@ -20,13 +20,27 @@ const NAME: &str = "org.freedesktop.impl.portal.Background";
 const ALLOW_INSTANCE: u32 = 2;
 
 /// The portal interface.
-pub struct Background;
+pub struct Background {
+    /// The version of the interface that this is.
+    version: u32,
+    /// Whether it writes autostart files. The frontend does that itself.
+    autostart: bool,
+}
+
+impl Default for Background {
+    fn default() -> Self {
+        Self {
+            version: 2,
+            autostart: false,
+        }
+    }
+}
 
 #[interface(name = "org.freedesktop.impl.portal.Background", crate = "ashpd::zbus")]
 impl Background {
     #[zbus(property(emits_changed_signal = "const"), name = "version")]
     fn version(&self) -> u32 {
-        2
+        self.version
     }
 
     async fn get_app_state(
@@ -52,12 +66,12 @@ impl Background {
         &self,
         #[zbus(header)] header: Header<'_>,
         #[zbus(connection)] connection: &Connection,
-        _handle: OwnedObjectPath,
-        app_id: String,
-        name: String,
+        handle: OwnedObjectPath,
+        app_id: &str,
+        name: &str,
     ) -> fdo::Result<(u32, HashMap<&'static str, Variant<'static>>)> {
         Frontend::authorize(connection, &header).await?;
-        tracing::info!("{name} ({app_id}) is running in the background");
+        tracing::info!(%handle, "{name} ({app_id}) is running in the background");
         let results = HashMap::from([("result", Variant::from(ALLOW_INSTANCE))]);
         Ok((0, results))
     }
@@ -66,17 +80,22 @@ impl Background {
     /// calls this.
     fn enable_autostart(
         &self,
-        _app_id: String,
-        _enable: bool,
-        _commandline: Vec<String>,
-        _flags: u32,
+        app_id: &str,
+        enable: bool,
+        commandline: Vec<String>,
+        flags: u32,
     ) -> bool {
-        false
+        let program = commandline.into_iter().next();
+        tracing::debug!(app_id, enable, program, flags, "asks for autostart");
+        self.autostart
     }
 }
 
 impl Background {
     /// Serves on `connection` until it closes.
+    ///
+    /// # Errors
+    /// When the bus is gone, or has another object at the portal's path.
     pub async fn serve(self, connection: &Connection) -> zbus::Result<()> {
         connection.object_server().at(PATH, self).await?;
         tokio::spawn(Self::watch(connection.clone()));

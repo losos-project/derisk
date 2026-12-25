@@ -40,7 +40,7 @@ pub fn with_installed<K: Kind>(mut plugins: Plugins<K>) -> Plugins<K> {
     }
     info!(
         plugins = plugins.len(),
-        ms = started.elapsed().as_millis() as u64,
+        ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX),
         "{}s loaded",
         K::NOUN
     );

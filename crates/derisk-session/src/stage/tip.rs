@@ -38,7 +38,7 @@ impl Session {
     /// Whether `n` is the slot for a new workspace, which is about to be
     /// picked.
     pub(super) fn stage_new(&self, n: u64) -> bool {
-        self.stage_hot(n) && n as usize > self.shell.workspaces().len()
+        self.stage_hot(n) && self.stage_open(n).is_none()
     }
 
     /// Paints it below the slot.

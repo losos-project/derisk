@@ -61,7 +61,7 @@ impl Guest for Machines {
     }
 }
 
-fn command(command: Value) -> Value {
+fn command(command: &Value) -> Value {
     json!({"action": "palette_command", "source": SOURCE, "command": command})
 }
 
@@ -77,7 +77,7 @@ mod tests {
 
     use super::*;
 
-    fn view(data: Value) -> View {
+    fn view(data: &Value) -> View {
         View {
             registered: vec![Registration {
                 source: SOURCE.into(),
@@ -89,7 +89,7 @@ mod tests {
 
     #[test]
     fn a_running_machine_offers_its_apps_and_a_stopped_one_starting() {
-        let rows = entries(&view(json!({"machines": [
+        let rows = entries(&view(&json!({"machines": [
             {"name": "work", "label": "blue", "running": true,
              "apps": [{"id": "foot", "name": "Foot"}, {"id": "", "name": "Nameless"}]},
             {"name": "web", "label": "red", "running": false, "apps": []},
@@ -107,7 +107,7 @@ mod tests {
 
     #[test]
     fn hidden_machines_offer_only_the_os_machines_apps_by_name() {
-        let rows = entries(&view(json!({"show": false, "machines": [
+        let rows = entries(&view(&json!({"show": false, "machines": [
             {"name": "work", "label": "blue", "running": true,
              "apps": [{"id": "foot", "name": "Foot"}]},
             {"name": "flatpak", "label": "purple", "running": false, "service": true,
@@ -126,7 +126,7 @@ mod tests {
 
     #[test]
     fn a_stopped_machine_offers_the_apps_it_had_and_starts_for_them() {
-        let rows = entries(&view(json!({"machines": [
+        let rows = entries(&view(&json!({"machines": [
             {"name": "flatpak", "label": "purple", "running": false,
              "apps": [{"id": "io.github.kolunmi.Bazaar", "name": "Bazaar"}]},
         ]})));
@@ -143,7 +143,7 @@ mod tests {
 
     #[test]
     fn a_running_machine_with_a_screen_offers_showing_it() {
-        let rows = entries(&view(json!({"machines": [
+        let rows = entries(&view(&json!({"machines": [
             {"name": "win", "label": "purple", "running": true, "screen": true, "apps": []},
             {"name": "off", "label": "green", "running": false, "screen": true, "apps": []},
         ]})));
@@ -159,7 +159,7 @@ mod tests {
     #[test]
     fn a_service_machine_offers_only_its_apps() {
         for running in [false, true] {
-            let rows = entries(&view(json!({"machines": [
+            let rows = entries(&view(&json!({"machines": [
                 {"name": "flatpak", "label": "black", "running": running,
                  "screen": true, "service": true,
                  "apps": [{"id": "org.gnome.Maps", "name": "Maps"}]},
@@ -172,6 +172,6 @@ mod tests {
     #[test]
     fn nothing_without_the_shells_registration() {
         assert!(entries(&View::default()).is_empty());
-        assert!(entries(&view(json!("not machines"))).is_empty());
+        assert!(entries(&view(&json!("not machines"))).is_empty());
     }
 }

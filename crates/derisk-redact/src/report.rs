@@ -16,6 +16,7 @@ pub struct Report {
 
 impl Report {
     /// How many of each kind, in [`Kind::ALL`]'s order.
+    #[must_use]
     pub fn counts(&self) -> Vec<(Kind, usize)> {
         let mut counts = BTreeMap::new();
         for (_, kind) in &self.boxes {
@@ -28,6 +29,7 @@ impl Report {
     }
 
     /// "2 emails and 1 key", or `None` when nothing was blacked out.
+    #[must_use]
     pub fn summary(&self) -> Option<String> {
         let parts: Vec<String> = self
             .counts()

@@ -19,12 +19,11 @@ use crate::{DISPLAY_PORT, Hypervisor};
 /// desktop that saw it late.
 const CLIENT_WAIT: Duration = Duration::from_secs(5);
 
-/// Accepts guests' windows on vsock port [`DISPLAY_PORT`] and hands each
-/// connection to its machine's waypipe client, for as long as the session
-/// runs.
+/// Accepts guests' windows on vsock port [`DISPLAY_PORT`] and hands each to its
+/// machine's waypipe client, for as long as the session runs.
 ///
-/// Returns only when the port cannot be listened on: without vhost-vsock
-/// (`modprobe vhost_vsock`), or when another session holds it.
+/// # Errors
+/// When the port cannot be had: no `vhost_vsock` module, or another session has it.
 pub fn gate(sockets: &Sockets, hypervisor: &Hypervisor) -> io::Result<()> {
     let listener = VsockListener::bind_with_cid_port(VMADDR_CID_ANY, DISPLAY_PORT)?;
     std::thread::scope(|scope| {

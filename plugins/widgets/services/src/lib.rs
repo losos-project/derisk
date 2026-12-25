@@ -18,6 +18,7 @@ impl Guest for Services {
 }
 
 /// The card, apart from the export so tests can call it.
+#[must_use]
 pub fn card(view: &View) -> Card {
     let card = Card::new("services").text(Text::heading("Services"));
     if view.failed_units.is_empty() {

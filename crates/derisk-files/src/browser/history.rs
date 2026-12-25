@@ -10,6 +10,9 @@ use crate::fs_ops;
 
 impl Browser {
     /// Opens a directory, recording history. On error nothing changes.
+    ///
+    /// # Errors
+    /// When `dir` cannot be listed.
     pub fn navigate(&mut self, dir: impl AsRef<Path>) -> io::Result<()> {
         let dir = derisk_sys::path::absolute(dir.as_ref())?;
         self.enter(dir)?;
@@ -29,16 +32,21 @@ impl Browser {
     }
 
     /// Whether [`Browser::go_back`] would do anything.
+    #[must_use]
     pub fn can_go_back(&self) -> bool {
         !self.back.is_empty()
     }
 
     /// Whether [`Browser::go_forward`] would do anything.
+    #[must_use]
     pub fn can_go_forward(&self) -> bool {
         !self.forward.is_empty()
     }
 
     /// Returns to the previous directory.
+    ///
+    /// # Errors
+    /// When that directory cannot be listed any more.
     pub fn go_back(&mut self) -> io::Result<()> {
         let Some(dir) = self.back.pop() else {
             return Ok(());
@@ -59,6 +67,9 @@ impl Browser {
     }
 
     /// Undoes [`Browser::go_back`].
+    ///
+    /// # Errors
+    /// When that directory cannot be listed any more.
     pub fn go_forward(&mut self) -> io::Result<()> {
         let Some(dir) = self.forward.pop() else {
             return Ok(());
@@ -68,6 +79,9 @@ impl Browser {
     }
 
     /// Opens the parent directory.
+    ///
+    /// # Errors
+    /// When the parent cannot be listed.
     pub fn go_up(&mut self) -> io::Result<()> {
         match self.cwd.parent().map(Path::to_path_buf) {
             Some(parent) => self.navigate(parent),

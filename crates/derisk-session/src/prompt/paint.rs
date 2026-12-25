@@ -1,6 +1,7 @@
 //! Painting the palette's card around what its window drew.
 
 use derisk_motion::{DOT, ease, f};
+use derisk_nearest::Nearest;
 use derisk_shell::prompt::Prompt;
 use derisk_shell_ui::{motion, ui::to_rect};
 use mcsapi_compositor::canvas::{
@@ -59,7 +60,7 @@ impl Session {
 
     /// Where the top of the card is on `screen`.
     pub(super) fn palette_top(&self, screen: Rect) -> f32 {
-        let bar = self.shell.profile().top_bar as f32;
+        let bar: f32 = self.shell.profile().top_bar.nearest();
         screen.top() + (screen.height() * 0.14).max(bar + 16.0)
     }
 
@@ -87,12 +88,12 @@ impl Session {
         // It eases to its new height as rows come and go.
         let id = Id::new("derisk-palette-height");
         let height = motion::tween(canvas, id, whole.height(), f(16), ease::OUT);
-        let rest = Rect::from_min_size(whole.min, Vec2::new(whole.width(), height));
+        let resting = Rect::from_min_size(whole.min, Vec2::new(whole.width(), height));
         // From the search button (or a dot in the card's middle).
         let (_, button) = self.palette.opened;
-        let dot = || Rect::from_center_size(rest.center(), Vec2::new(DOT, DOT));
+        let dot = || Rect::from_center_size(resting.center(), Vec2::new(DOT, DOT));
         let start = button.unwrap_or_else(dot);
-        let mut rect = motion::lerp_rect(start, rest, card.grown);
+        let mut rect = motion::lerp_rect(start, resting, card.grown);
         let mut radius = 8.0 + (14.0 - 8.0) * card.grown;
         let mut shown = card.shown;
         if let Some(fold) = card.fold {
@@ -115,7 +116,7 @@ impl Session {
             let part = rect.intersect(whole);
             let uv = |at: Pos2| ((at - whole.min) / whole.size()).to_pos2();
             let uv = Rect::from_min_max(uv(part.min), uv(part.max));
-            let tint = Color32::from_white_alpha((shown * 255.0).round() as u8);
+            let tint = Color32::from_white_alpha((shown * 255.0).round().nearest());
             let picture = RectShape::filled(part, radius, tint);
             painter.rect(picture.with_texture(texture, uv));
         }
@@ -129,8 +130,8 @@ impl Session {
         // the field.
         if card.grown < 1.0 {
             let field = Rect::from_min_size(
-                rest.min + Vec2::new(10.0, 10.0),
-                Vec2::new(rest.width() - 20.0, 36.0),
+                resting.min + Vec2::new(10.0, 10.0),
+                Vec2::new(resting.width() - 20.0, 36.0),
             );
             painter.rect_stroke(
                 motion::lerp_rect(start.expand(3.0), field, card.grown),
@@ -140,7 +141,7 @@ impl Session {
             );
         }
         canvas
-            .sense(Id::new("derisk-palette"), Order::Foreground, rest)
+            .sense(Id::new("derisk-palette"), Order::Foreground, resting)
             .owns()
     }
 }

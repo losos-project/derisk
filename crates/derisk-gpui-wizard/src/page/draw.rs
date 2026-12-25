@@ -59,9 +59,10 @@ impl Page {
             .flex_col()
             .max_h_full()
             .bg(Painter::colour(Brand::Ink.colour()))
-            .p(px(match room.is_narrow() || Self::short(room) {
-                true => 20.0,
-                false => 38.0,
+            .p(px(if room.is_narrow() || Self::short(room) {
+                20.0
+            } else {
+                38.0
             }))
             .child(self.column(body, room, cx).opacity(arrived));
         if room.is_narrow() {

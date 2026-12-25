@@ -27,11 +27,11 @@ impl Day {
 
     /// The sky in the window's pane, with what crosses it.
     fn sky(stand: Stand, minute: f32) -> Piece {
-        let [x, y, w, h] = View::PANE;
+        let [x, y, width, height] = View::PANE;
         let (left, top) = stand.at(x, y);
-        let s = stand.scale;
-        let pane = Frame::new(left, top, w * s, h * s);
-        let inside = |(px, py): (f32, f32)| ((px - x) * s, (py - y) * s);
+        let scale = stand.scale;
+        let pane = Frame::new(left, top, width * scale, height * scale);
+        let inside = |(px, py): (f32, f32)| ((px - x) * scale, (py - y) * scale);
         let mut pieces = vec![Piece::Fill {
             frame: Frame::new(0.0, 0.0, pane.w, pane.h),
             top: Hour::light(Part::High, minute),
@@ -39,44 +39,44 @@ impl Day {
             radius: 0.0,
             opacity: 1.0,
         }];
-        let (a, b, t) = Hour::around(minute);
-        let dark = Along::mix(a.dark(), b.dark(), t);
+        let (hour, next, gone) = Hour::around(minute);
+        let dark = Along::mix(hour.dark(), next.dark(), gone);
         if dark > 0.0 {
             for i in 0..34_u16 {
                 let star = (
                     100.0 + f32::from(i * 193 % 710),
                     50.0 + f32::from(i * 71 % 210),
                 );
-                let radius = (1.3 + f32::from(i % 3) * 0.7) * s;
+                let radius = (1.3 + f32::from(i % 3) * 0.7) * scale;
                 pieces.push(Piece::disc(inside(star), radius, Brand::Ink.colour(), dark));
             }
         }
         let sun = Self::arc(minute % 1440.0, 390.0, 1150.0);
         pieces.push(Piece::disc(
             inside(sun),
-            40.0 * s,
+            40.0 * scale,
             Brand::White.colour(),
             1.0,
         ));
         let moon = Self::arc(minute, 1230.0, 1860.0);
-        for (dx, dy, r, colour) in [
+        for (dx, dy, radius, colour) in [
             (0.0, 0.0, 30.0, Brand::Ink),
             (-9.0, -6.0, 6.0, Brand::Muted),
             (8.0, 9.0, 4.0, Brand::Muted),
         ] {
             let at = inside((moon.0 + dx, moon.1 + dy));
-            pieces.push(Piece::disc(at, r * s, colour.colour(), 1.0));
+            pieces.push(Piece::disc(at, radius * scale, colour.colour(), 1.0));
         }
         Piece::Within(pane, pieces)
     }
 
     /// The monitor: this page's picture, fading over the last one's.
     fn monitor(stand: Stand, moment: &Moment) -> Piece {
-        let [x, y, w, h] = Glass::FRAME;
+        let [x, y, width, height] = Glass::FRAME;
         let (left, top) = stand.at(x, y);
-        let s = stand.scale;
-        let whole = Frame::new(0.0, 0.0, w * s, h * s);
-        let page = moment.at.floor() as usize;
+        let scale = stand.scale;
+        let whole = Frame::new(0.0, 0.0, width * scale, height * scale);
+        let page = moment.page();
         let on = if moment.working() {
             Along::step(moment.worked(), 0.97, 1.0)
         } else {
@@ -89,30 +89,30 @@ impl Day {
             }
             let screen = Screen::on(moment.flow, page);
             pieces.push(Piece::picture(
-                format!("screen-{screen:?}-{s:.3}"),
+                format!("screen-{screen:?}-{scale:.3}"),
                 whole,
                 opacity,
                 move || screen.svg(),
             ));
             if screen == Screen::Sea && opacity > 0.9 && on < 0.5 {
-                Self::leap(moment, s, &mut pieces);
+                Self::leap(moment, scale, &mut pieces);
             }
             if screen == Screen::Start && on < 0.5 {
                 pieces.push(Piece::Fish(Fish {
-                    at: (w * s / 2.0, h * s / 2.0),
-                    length: 210.0 * s,
+                    at: (whole.w / 2.0, whole.h / 2.0),
+                    length: 210.0 * scale,
                     angle: -0.35 + 0.05 * moment.sway(40),
                     shadow: false,
                 }));
             }
         }
-        Piece::Within(Frame::new(left, top, w * s, h * s), pieces)
+        Piece::Within(whole.moved(left, top), pieces)
     }
 
     /// The salmon leaping out of the sea, further along the more is done.
     fn leap(moment: &Moment, s: f32, pieces: &mut Vec<Piece>) {
         let [_, _, w, h] = Glass::FRAME;
-        let turn = (moment.beat % 40) as f32 / 40.0 * std::f32::consts::TAU;
+        let turn = moment.round(40) * std::f32::consts::TAU;
         let up = turn.sin();
         pieces.push(Piece::Fish(Fish {
             at: (
@@ -123,7 +123,7 @@ impl Day {
             angle: -turn.cos() * 0.6 * if up < 0.0 { -0.4 } else { 1.0 },
             shadow: false,
         }));
-        let drift = (moment.beat % 80) as f32 / 80.0 * 160.0;
+        let drift = moment.round(80) * 160.0;
         pieces.push(Piece::picture(
             format!("waves-{s:.3}"),
             Frame::new(-drift * s, h * 0.6 * s, w * 2.0 * s, h * 0.42 * s),
@@ -152,8 +152,8 @@ impl Scene for Day {
             return pieces;
         }
         pieces.push(Self::sky(stand, minute));
-        let (a, b, t) = Hour::around(minute);
-        for (hour, opacity) in [(a, 1.0), (b, t)] {
+        let (now, next, gone) = Hour::around(minute);
+        for (hour, opacity) in [(now, 1.0), (next, gone)] {
             if opacity > 0.0 {
                 let view = View { room, hour };
                 let name = format!("room-{hour:?}-{}", room.name());

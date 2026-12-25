@@ -26,6 +26,7 @@ fn trash_tightens_directories_an_earlier_version_made() {
 
 #[test]
 fn trash_records_the_original_path() {
+    use std::os::unix::fs::PermissionsExt;
     let dir = TempDir::new("trash");
     let trash = Trash::at(dir.0.join("Trash"));
     let first = dir.file("my file%.txt", 1);
@@ -35,7 +36,6 @@ fn trash_records_the_original_path() {
     assert!(info.starts_with("[Trash Info]\nPath="));
     assert!(info.contains("my%20file%25.txt\n"), "{info}");
     assert!(info.contains("DeletionDate="));
-    use std::os::unix::fs::PermissionsExt;
     let mode = |p: &str| fs::metadata(dir.0.join(p)).unwrap().permissions().mode() & 0o777;
     assert_eq!(mode("Trash/files"), 0o700);
     assert_eq!(mode("Trash/info"), 0o700);

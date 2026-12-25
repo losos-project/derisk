@@ -87,7 +87,8 @@ fn socket_requests_are_capped() {
     assert_eq!(derisk::ipc::read_request(&mut ok).unwrap(), None);
 
     // A client that never sends a newline is cut off, not buffered forever.
-    let endless = vec![b'a'; derisk::ipc::MAX_REQUEST as usize + 10];
+    let limit = usize::try_from(derisk::ipc::MAX_REQUEST).unwrap();
+    let endless = vec![b'a'; limit + 10];
     assert!(derisk::ipc::read_request(&mut Cursor::new(endless)).is_err());
 }
 

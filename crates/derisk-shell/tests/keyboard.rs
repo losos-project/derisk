@@ -3,6 +3,7 @@
 use derisk_actions::action::Action;
 use derisk_geom::geom::rect;
 use derisk_keyboard::{Finger, HEIGHT, Key, Keyboard, Output, Target, Touch};
+use derisk_nearest::Nearest;
 use derisk_shell::shell::Shell;
 use mcsapi::Geometry;
 
@@ -26,7 +27,7 @@ impl Board {
 
     fn middle(cell: Geometry) -> (f32, f32) {
         let (x, y) = (cell.loc.x + cell.size.w / 2, cell.loc.y + cell.size.h / 2);
-        (x as f32, y as f32)
+        (x.nearest(), y.nearest())
     }
 
     fn at(&self, key: Key) -> (f32, f32) {

@@ -4,29 +4,37 @@
 use derisk_machines::{APP_ID as MACHINES_APP, Label};
 use mcsapi::WindowId;
 
-use super::{Error, Mode, Shell, WindowInfo, WindowMachine};
+use super::{
+    Error, Mode, Shell, WindowInfo, WindowMachine,
+    window::{Arrival, Layer},
+};
 use derisk_actions::action::Action;
 
 impl WindowInfo {
     /// The person picked this window, so it no longer asks to be seen.
     pub(super) fn picked(&mut self) {
         self.attention = false;
-        self.waiting = false;
+        if self.arrival == Arrival::Waiting {
+            self.arrival = Arrival::Usual;
+        }
     }
 }
 
 impl Shell {
-    /// Marks a window as one from a virtual machine. A window from an
-    /// untrusted machine stops being kept on top, should it have been
-    /// before the compositor knew where it came from.
+    /// Marks a window as one from a virtual machine.
+    ///
+    /// # Errors
+    /// There is no such window.
     pub fn set_window_machine(
         &mut self,
         window: WindowId,
         machine: WindowMachine,
     ) -> Result<(), Error> {
         let info = self.info_mut(window)?;
+        // It may have been kept on top before the compositor knew where it
+        // came from.
         if machine.label.is_untrusted() {
-            info.on_top = false;
+            info.layer = Layer::Usual;
         }
         info.machine = Some(machine);
         Ok(())
@@ -37,16 +45,20 @@ impl Shell {
         for info in self.windows.values_mut() {
             if let Some(machine) = info.machine.as_mut().filter(|m| m.name == name) {
                 machine.label = label;
-                info.on_top &= !label.is_untrusted();
-                info.waiting &= label.is_untrusted();
+                if label.is_untrusted() {
+                    info.layer = Layer::Usual;
+                } else if info.arrival == Arrival::Waiting {
+                    info.arrival = Arrival::Usual;
+                }
             }
         }
     }
 
-    /// Marks a window that just opened as `machine`'s. An untrusted
-    /// machine's gives the keyboard back and waits behind the others, unless
-    /// the person opened its app just now (`asked`), or it opened over
-    /// another window of its machine or the Machines app, which opens apps.
+    /// Marks a window that just opened as `machine`'s; `asked` when the
+    /// person opened its app just now.
+    ///
+    /// # Errors
+    /// There is no such window.
     pub fn window_from_machine(
         &mut self,
         window: WindowId,
@@ -54,7 +66,14 @@ impl Shell {
         asked: bool,
     ) -> Result<(), Error> {
         self.set_window_machine(window, machine)?;
-        self.info_mut(window)?.asked = asked;
+        self.info_mut(window)?.arrival = if asked {
+            Arrival::Asked
+        } else {
+            Arrival::Usual
+        };
+        // An untrusted machine's window gives the keyboard back and waits
+        // behind the others, unless the person asked for it, or it opened over
+        // another of its machine's or the Machines app, which opens apps.
         let over = self.windows[&window].opened_over;
         let from_machines_app = over
             .and_then(|w| self.windows.get(&w))
@@ -70,7 +89,7 @@ impl Shell {
         // A tile is drawn under floating and snapped windows, and beside
         // other tiles, so it covers nothing.
         info.mode = Mode::Tiled;
-        info.waiting = true;
+        info.arrival = Arrival::Waiting;
         info.attention = true;
         self.stack.retain(|w| *w != window);
         self.stack.insert(0, window);
@@ -101,7 +120,9 @@ impl Shell {
 
     /// Whether a window waits for the person to pick it.
     pub(super) fn is_waiting(&self, window: WindowId) -> bool {
-        self.windows.get(&window).is_some_and(|info| info.waiting)
+        self.windows
+            .get(&window)
+            .is_some_and(|info| info.arrival == Arrival::Waiting)
     }
 
     fn same_machine(&self, a: WindowId, b: WindowId) -> bool {
@@ -112,12 +133,14 @@ impl Shell {
     /// Whether a window comes from an untrusted machine
     /// ([`derisk_machines::Label::is_untrusted`]), which limits what it may
     /// do to the rest of the desktop.
+    #[must_use]
     pub fn is_untrusted(&self, window: WindowId) -> bool {
         self.window_machine(window)
             .is_some_and(|machine| machine.label.is_untrusted())
     }
 
     /// The names of the virtual machines that have a window open now.
+    #[must_use]
     pub fn machines_with_windows(&self) -> std::collections::HashSet<String> {
         self.windows
             .values()
@@ -127,6 +150,7 @@ impl Shell {
     }
 
     /// The virtual machine a window came from, if it came from one.
+    #[must_use]
     pub fn window_machine(&self, window: WindowId) -> Option<&WindowMachine> {
         self.windows.get(&window)?.machine.as_ref()
     }

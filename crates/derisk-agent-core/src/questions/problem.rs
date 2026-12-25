@@ -8,6 +8,7 @@ pub(super) const MAX_PLUGIN_NAME: usize = 32;
 impl AppSetup {
     /// The first thing wrong with the answers up to and including `step`, said
     /// so the user knows what to change.
+    #[must_use]
     pub fn problem(&self, step: usize) -> Option<String> {
         if !self.flatpak && !self.wasm && self.plugins().next().is_none() {
             return Some("Pick at least one kind of app.".into());

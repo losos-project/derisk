@@ -1,6 +1,7 @@
 //! Where in the picture the install is, and the install as one sentence.
 
 use derisk_installer::{Installer, Step};
+use derisk_nearest::Nearest;
 
 use derisk_gpui_wizard::Sentence;
 
@@ -11,11 +12,11 @@ pub struct Story<'a>(pub &'a Installer);
 impl Story<'_> {
     /// The page, and past the last one how far the install is.
     pub fn at(self) -> f32 {
-        let pages = Step::PAGES.len();
-        self.0
-            .step
-            .index()
-            .map_or_else(|| pages as f32 + self.worked(), |page| page as f32)
+        if let Some(page) = self.0.step.index() {
+            return page.nearest();
+        }
+        let pages: f32 = Step::PAGES.len().nearest();
+        pages + self.worked()
     }
 
     /// The share of the steps behind, with what is known of the current one.
@@ -24,9 +25,9 @@ impl Story<'_> {
         if install.done {
             return 1.0;
         }
-        let steps = install.labels.len().max(1) as f32;
-        let behind = install.current as f32 + install.fraction.unwrap_or(0.0);
-        (behind / steps).min(0.99)
+        let steps: f32 = install.labels.len().max(1).nearest();
+        let behind: f32 = install.current.nearest();
+        ((behind + install.fraction.unwrap_or(0.0)) / steps).min(0.99)
     }
 
     /// What is about to happen, each page's answer in its gap, and the

@@ -3,7 +3,7 @@
 use derisk_install::install::{self, Disk, Event, Request};
 
 #[test]
-fn backend_protocol_round_trips() {
+fn requests_are_one_line_each() {
     assert_eq!(
         install::request_line(&Request::Disks),
         "{\"method\":\"disks\"}\n"
@@ -36,6 +36,10 @@ fn backend_protocol_round_trips() {
         install::request_line(&Request::TryLive),
         "{\"method\":\"try_live\"}\n"
     );
+}
+
+#[test]
+fn a_hello_says_what_the_backend_can_do() {
     assert_eq!(
         install::parse_event(
             "{\"event\":\"hello\",\"name\":\"LosOS Desktop\",\"encryption\":true}"
@@ -48,12 +52,6 @@ fn backend_protocol_round_trips() {
             encryption: true,
             live: false,
             several_disks: false,
-        })
-    );
-    assert_eq!(
-        install::parse_event("{\"event\":\"recovery_key\",\"key\":\"fgbjnkrc-ccjhnveb\"}"),
-        Some(Event::RecoveryKey {
-            key: "fgbjnkrc-ccjhnveb".into()
         })
     );
     assert_eq!(
@@ -115,6 +113,16 @@ fn backend_protocol_round_trips() {
             ..
         })
     ));
+}
+
+#[test]
+fn backend_protocol_round_trips() {
+    assert_eq!(
+        install::parse_event("{\"event\":\"recovery_key\",\"key\":\"fgbjnkrc-ccjhnveb\"}"),
+        Some(Event::RecoveryKey {
+            key: "fgbjnkrc-ccjhnveb".into()
+        })
+    );
     let disks = install::parse_event(
         "{\"event\":\"disks\",\"disks\":[{\"path\":\"/dev/vda\",\"name\":\"vda\",\"size\":21474836480}]}",
     );

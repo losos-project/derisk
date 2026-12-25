@@ -62,7 +62,7 @@ fn registered(view: &View) -> Option<Value> {
     derisk_palette_sdk::serde_json::from_str(&registration.data).ok()
 }
 
-fn command(command: Value) -> Value {
+fn command(command: &Value) -> Value {
     json!({"action": "palette_command", "source": SOURCE, "command": command})
 }
 
@@ -73,11 +73,12 @@ fn text<'a>(value: &'a Value, key: &str) -> &'a str {
 /// The row opening a typed address. One with a scheme, or `localhost`, is
 /// plainly an address and goes first; a bare `name.tld` could as well be a
 /// file being searched for, so it goes after what the catalog matched.
+#[must_use]
 pub fn query(view: &View, text: &str) -> Option<Entry> {
     let url = address(text)?;
     let plain = text.contains("://") || text.to_ascii_lowercase().starts_with("localhost");
     let (action, detail) = if registered(view).is_some() {
-        (command(json!({"op": "open", "url": url})), "Danube")
+        (command(&json!({"op": "open", "url": url})), "Danube")
     } else {
         (json!({"action": "open_url", "url": url}), "Default browser")
     };

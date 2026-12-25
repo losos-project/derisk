@@ -15,13 +15,15 @@ pub fn control_socket() -> PathBuf {
     if let Some(path) = std::env::var_os("DERISK_AGENT_CONTROL_SOCKET") {
         return PathBuf::from(path);
     }
-    let runtime = std::env::var_os("XDG_RUNTIME_DIR")
-        .map(PathBuf::from)
-        .unwrap_or_else(std::env::temp_dir);
+    let runtime =
+        std::env::var_os("XDG_RUNTIME_DIR").map_or_else(std::env::temp_dir, PathBuf::from);
     runtime.join("derisk-agent").join("control.sock")
 }
 
 /// Sends one JSON line to the Agent's window and returns its reply.
+///
+/// # Errors
+/// When no window listens, or it does not answer in time.
 pub fn control(request: &Value) -> Result<Value> {
     exchange(&control_socket(), request, Duration::from_secs(10))
 }

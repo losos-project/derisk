@@ -62,6 +62,7 @@ fn app(id: &str) -> &str {
 
 /// What `prefs` protects in `now`, if anything: the screen wins over the
 /// pop-ups, since it covers them too.
+#[must_use]
 pub fn protected(prefs: &Prefs, now: &Situation<'_>) -> Option<Area> {
     if !prefs.enabled {
         return None;
@@ -69,9 +70,9 @@ pub fn protected(prefs: &Prefs, now: &Situation<'_>) -> Option<Area> {
     let chosen = now
         .focused_app
         .is_some_and(|focused| prefs.apps.iter().any(|a| app(a) == app(focused)));
-    if (prefs.passwords && now.password) || chosen {
+    if (prefs.when.passwords && now.password) || chosen {
         Some(Area::Screen)
-    } else if prefs.notifications && now.notifications {
+    } else if prefs.when.notifications && now.notifications {
         Some(Area::Notifications)
     } else {
         None

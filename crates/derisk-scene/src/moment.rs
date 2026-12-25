@@ -1,5 +1,7 @@
 //! When: which flow, and how far through it.
 
+use derisk_nearest::Nearest;
+
 /// Which screens are shown.
 #[derive(Clone, Copy, Debug, Default, Eq, Hash, PartialEq)]
 pub enum Flow {
@@ -57,10 +59,22 @@ impl Moment {
         self.at >= Stop::Working.at() && self.at < Stop::Done.at()
     }
 
+    /// The page it is on, or has begun to leave.
+    #[must_use]
+    pub fn page(&self) -> usize {
+        self.at.floor().nearest()
+    }
+
+    /// How far through a round of `beats` it is, 0 to 1.
+    #[must_use]
+    pub fn round(&self, beats: u16) -> f32 {
+        let beat: f32 = (self.beat % u32::from(beats)).nearest();
+        beat / f32::from(beats)
+    }
+
     /// A wave between -1 and 1 that comes round every `beats`.
     #[must_use]
     pub fn sway(&self, beats: u16) -> f32 {
-        let turn = (self.beat % u32::from(beats)) as f32 / f32::from(beats);
-        (turn * std::f32::consts::TAU).sin()
+        (self.round(beats) * std::f32::consts::TAU).sin()
     }
 }

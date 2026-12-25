@@ -1,5 +1,6 @@
 //! The pointer over the shell's own surfaces and windows.
 
+use derisk_nearest::Nearest;
 use derisk_shell::{privacy_display::Area as CoverArea, shell::PointerOutcome};
 use mcsapi_compositor::{Press, canvas::Pos2};
 
@@ -28,7 +29,7 @@ impl Session {
                 .ui
                 .notification_rects()
                 .iter()
-                .any(|r| r.contains(Pos2::new(x as f32, y as f32)))
+                .any(|r| r.contains(Pos2::new(x.nearest(), y.nearest())))
             || !self.startup_done()
     }
 

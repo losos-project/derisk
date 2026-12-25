@@ -55,6 +55,7 @@ impl PowerModes {
 }
 
 /// The registration for the palette.
+#[must_use]
 pub fn palette((profiles, active): &Profiles) -> Value {
     let profiles: Vec<_> = profiles
         .iter()
@@ -64,6 +65,7 @@ pub fn palette((profiles, active): &Profiles) -> Value {
 }
 
 /// The profile a palette pick asks for, if it is a switch.
+#[must_use]
 pub fn picked(command: &Value) -> Option<&str> {
     (command["op"] == "set")
         .then(|| command["profile"].as_str())

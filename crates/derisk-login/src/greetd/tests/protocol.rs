@@ -7,7 +7,7 @@ fn frames_requests_like_greetd() {
     let mut buf = Vec::new();
     write_request(&mut buf, &Request::CancelSession).unwrap();
     let body = br#"{"type":"cancel_session"}"#;
-    assert_eq!(&buf[..4], &(body.len() as u32).to_ne_bytes());
+    assert_eq!(&buf[..4], &u32::try_from(body.len()).unwrap().to_ne_bytes());
     assert_eq!(&buf[4..], body);
 
     let json = |r: &Request| serde_json::to_value(r).unwrap();
@@ -29,7 +29,7 @@ fn reads_greetd_responses() {
     let mut framed = Vec::new();
     let body =
         br#"{"type":"auth_message","auth_message_type":"secret","auth_message":"Password: "}"#;
-    framed.extend((body.len() as u32).to_ne_bytes());
+    framed.extend(u32::try_from(body.len()).unwrap().to_ne_bytes());
     framed.extend(body);
     assert_eq!(read_response(&mut &framed[..]).unwrap(), secret());
 

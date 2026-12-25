@@ -30,9 +30,12 @@ use crate::greeter::bare;
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 /// Runs the installer with the backend command `backend`.
-pub fn run(backend: Vec<String>, size: (i32, i32)) -> Result {
+///
+/// # Errors
+/// When `backend` is empty or the pages cannot be shown.
+pub fn run(backend: &[String], size: (i32, i32)) -> Result {
     if backend.is_empty() {
         return Err("derisk installer needs the backend's command after `--`".into());
     }
-    bare::flow("installer", &[], &backend, Some(size), None)
+    bare::flow("installer", &[], backend, Some(size), None)
 }

@@ -25,7 +25,8 @@ pub(super) fn layout_key(sym: Keysym) -> Option<Key> {
         Keysym::Next => other(KeyName::PageDown),
         Keysym::Print | Keysym::Sys_Req => other(KeyName::Print),
         _ if (Keysym::F1.raw()..=Keysym::F12.raw()).contains(&sym.raw()) => {
-            other(KeyName::Function((sym.raw() - Keysym::F1.raw() + 1) as u8))
+            let number = sym.raw() - Keysym::F1.raw() + 1;
+            other(KeyName::Function(u8::try_from(number).ok()?))
         }
         _ => {
             let c = sym.key_char()?.to_ascii_lowercase();

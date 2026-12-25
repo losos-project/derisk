@@ -29,9 +29,11 @@ pub struct Question {
 }
 
 impl Question {
-    /// Reads `--title`, `--subtitle`, `--body`, `--grant`, `--deny`,
-    /// `--app` and `--parent`, each followed by its value. The title is
-    /// required; the buttons default to "Allow" and "Deny".
+    /// Reads `--title`, `--subtitle`, `--body`, `--grant` ("Allow"), `--deny`
+    /// ("Deny"), `--app` and `--parent`, each followed by its value.
+    ///
+    /// # Errors
+    /// An option is unknown or has no value, or there is no title.
     pub fn from_args(args: impl IntoIterator<Item = String>) -> Result<Self, String> {
         let mut question = Self {
             grant: "Allow".into(),

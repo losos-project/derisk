@@ -1,6 +1,7 @@
 //! Motion inside an overlay: things that fade in when they first appear and
 //! glide when their place changes, on the launch film's curves.
 
+use derisk_nearest::Nearest;
 use std::{collections::HashMap, time::Instant};
 
 use derisk_motion::{Ease, MotionClock};
@@ -89,7 +90,8 @@ impl Motion {
         if self.still {
             return 1.0;
         }
-        let t = ((self.now - since) as f32 / ms).clamp(0.0, 1.0);
+        let passed: f32 = (self.now - since).nearest();
+        let t = (passed / ms).clamp(0.0, 1.0);
         self.moving |= t < 1.0;
         t
     }
@@ -105,7 +107,7 @@ impl Motion {
     pub(crate) fn glide(&mut self, key: &str, place: f32, ms: f32, ease: Ease) -> f32 {
         let known = self.known(key, Some(place));
         let left = |since, from: f32, this: &mut Self| from * (1.0 - this.since(since, ms, ease));
-        if known.place == place {
+        if (known.place - place).abs() < f32::EPSILON {
             return left(known.since, known.from, self);
         }
         let from = known.place + left(known.since, known.from, self) - place;
@@ -141,6 +143,11 @@ mod tests {
         still: false,
     };
 
+    /// Checks that `value` is `expected`, but for rounding.
+    fn assert_near(value: f32, expected: f32) {
+        assert!((value - expected).abs() < 1e-6, "{value} is not {expected}");
+    }
+
     #[test]
     fn a_new_thing_fades_in_and_a_moved_one_glides() {
         let mut motion = Motion::default();
@@ -152,7 +159,7 @@ mod tests {
         assert_eq!(at(0.0, 10.0), (0.0, 0.0));
         assert_eq!(at(100.0, 50.0), (1.0, -40.0));
         assert!((at(150.0, 50.0).1 + 20.0).abs() < 0.1);
-        assert_eq!(at(200.0, 50.0).1, 0.0);
+        assert_near(at(200.0, 50.0).1, 0.0);
     }
 
     #[test]
@@ -160,16 +167,16 @@ mod tests {
         let mut motion = Motion::default();
         for (real, shown) in [(0.0, 0.0), (100.0, 1.0)] {
             motion.tick(PACE, real);
-            assert_eq!(motion.appear("a", 0.0, 100.0, ease::OUT), shown);
+            assert_near(motion.appear("a", 0.0, 100.0, ease::OUT), shown);
         }
         motion.tick(PACE, 200.0);
         motion.tick(PACE, 300.0);
-        assert_eq!(motion.appear("a", 0.0, 100.0, ease::OUT), 0.0);
+        assert_near(motion.appear("a", 0.0, 100.0, ease::OUT), 0.0);
         let still = Pace {
             still: true,
             ..PACE
         };
         motion.tick(still, 301.0);
-        assert_eq!(motion.appear("b", 0.0, 100.0, ease::OUT), 1.0);
+        assert_near(motion.appear("b", 0.0, 100.0, ease::OUT), 1.0);
     }
 }

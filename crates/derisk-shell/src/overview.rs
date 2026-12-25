@@ -9,6 +9,7 @@ use mcsapi::Geometry;
 use serde::{Deserialize, Serialize};
 
 use derisk_geom::geom::{centered, inset, rect};
+use derisk_nearest::Nearest;
 
 // The overview's widgets used to be a fixed enum drawn here (Clock,
 // Calendar, Battery, Suggestions, Notes, Units). Each is now a widget plugin
@@ -31,6 +32,7 @@ pub struct OverviewLayout {
 
 impl OverviewLayout {
     /// Splits `area`.
+    #[must_use]
     pub fn new(area: Geometry) -> Self {
         let area = inset(area, 16);
         let (x, y, w, h) = (area.loc.x, area.loc.y, area.size.w, area.size.h);
@@ -46,13 +48,14 @@ impl OverviewLayout {
 }
 
 /// `count` equal cells side by side across `area` (the workspace strip).
+#[must_use]
 pub fn row(count: usize, area: Geometry, gap: i32) -> Vec<Geometry> {
     if count == 0 {
         return Vec::new();
     }
-    let n = count as i32;
-    let w = ((area.size.w - gap * (n - 1)) / n).max(1);
-    (0..n)
+    let cells: i32 = count.nearest();
+    let w = ((area.size.w - gap * (cells - 1)) / cells).max(1);
+    (0..cells)
         .map(|i| rect(area.loc.x + i * (w + gap), area.loc.y, w, area.size.h))
         .collect()
 }
@@ -64,49 +67,51 @@ pub fn grid(count: usize, area: Geometry, gap: i32) -> impl Iterator<Item = Geom
     let aspect = f64::from(area.size.w) / f64::from(area.size.h.max(1));
     // No windows is laid out as one, so nothing divides by zero; the range
     // below still yields no cells.
-    let n = count.max(1);
-    let cols = ((n as f64 * aspect).sqrt().ceil() as usize).clamp(1, n);
-    let rows = n.div_ceil(cols);
-    let cw = (area.size.w - gap * (cols as i32 - 1)) / cols as i32;
-    let ch = (area.size.h - gap * (rows as i32 - 1)) / rows as i32;
+    let shown = count.max(1);
+    let across: f64 = shown.nearest();
+    let cols: usize = (across * aspect).sqrt().ceil().nearest();
+    let cols = cols.clamp(1, shown);
+    let rows = shown.div_ceil(cols);
+    let last_row = shown - (rows - 1) * cols;
+    let side = |length: i32, cells: usize| {
+        let cells: i32 = cells.nearest();
+        (length - gap * (cells - 1)) / cells
+    };
+    let (width, height) = (side(area.size.w, cols), side(area.size.h, rows));
     (0..count).map(move |i| {
-        let (r, c) = ((i / cols) as i32, (i % cols) as i32);
+        let (row, col) = (i / cols, i % cols);
         // Center a short last row.
-        let in_row = if r as usize == rows - 1 {
-            count - (rows - 1) * cols
-        } else {
-            cols
-        } as i32;
-        let offset = (cols as i32 - in_row) * (cw + gap) / 2;
+        let in_row = if row + 1 == rows { last_row } else { cols };
+        let [row, col, missing]: [i32; 3] = [row, col, cols - in_row].map(Nearest::nearest);
         rect(
-            area.loc.x + offset + c * (cw + gap),
-            area.loc.y + r * (ch + gap),
-            cw.max(1),
-            ch.max(1),
+            area.loc.x + missing * (width + gap) / 2 + col * (width + gap),
+            area.loc.y + row * (height + gap),
+            width.max(1),
+            height.max(1),
         )
     })
 }
 
 /// Scales a window frame to fit a cell, preserving its aspect ratio.
+#[must_use]
 pub fn fit(window: Geometry, cell: Geometry) -> Geometry {
     let scale = (f64::from(cell.size.w) / f64::from(window.size.w.max(1)))
         .min(f64::from(cell.size.h) / f64::from(window.size.h.max(1)))
         .min(1.0);
-    centered(
-        cell,
-        (f64::from(window.size.w) * scale) as i32,
-        (f64::from(window.size.h) * scale) as i32,
-    )
+    let scaled = |side: i32| (f64::from(side) * scale).nearest();
+    centered(cell, scaled(window.size.w), scaled(window.size.h))
 }
 
 /// Where `frame`, a window on a screen whose work area is `area`, sits in
 /// `screen`, that work area drawn in miniature (from [`fit`]): the
 /// overview's workspace cells show their windows where they really are.
+#[must_use]
 pub fn miniature(frame: Geometry, area: Geometry, screen: Geometry) -> Geometry {
     let sx = f64::from(screen.size.w) / f64::from(area.size.w.max(1));
     let sy = f64::from(screen.size.h) / f64::from(area.size.h.max(1));
-    let x = |v: i32| screen.loc.x + (f64::from(v - area.loc.x) * sx).round() as i32;
-    let y = |v: i32| screen.loc.y + (f64::from(v - area.loc.y) * sy).round() as i32;
+    let scaled = |length: i32, by: f64| -> i32 { (f64::from(length) * by).round().nearest() };
+    let x = |v: i32| screen.loc.x + scaled(v - area.loc.x, sx);
+    let y = |v: i32| screen.loc.y + scaled(v - area.loc.y, sy);
     let (x0, y0) = (x(frame.loc.x), y(frame.loc.y));
     let (x1, y1) = (x(frame.loc.x + frame.size.w), y(frame.loc.y + frame.size.h));
     rect(x0, y0, (x1 - x0).max(1), (y1 - y0).max(1))

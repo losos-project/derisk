@@ -33,11 +33,13 @@ pub struct Conversation {
 
 impl Conversation {
     /// Recent turns, oldest first.
+    #[must_use]
     pub fn turns(&self) -> impl DoubleEndedIterator<Item = &Turn> {
         self.turns.iter()
     }
 
     /// The newest turn's ID, if any.
+    #[must_use]
     pub fn last_id(&self) -> Option<u64> {
         self.turns.back().map(|t| t.id)
     }
@@ -113,6 +115,7 @@ impl Conversation {
     }
 
     /// One turn, by ID.
+    #[must_use]
     pub fn turn(&self, id: u64) -> Option<&Turn> {
         self.turns.iter().find(|t| t.id == id)
     }

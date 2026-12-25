@@ -28,14 +28,11 @@ impl LockView {
     /// Looks again, now and then, for what arrives between frames: both
     /// conversations answer on their own, the reader's whenever a finger
     /// lands.
-    pub(super) fn start_ticking(&self, window: &Window, cx: &mut Context<Self>) {
+    pub(super) fn start_ticking(window: &Window, cx: &mut Context<Self>) {
         cx.spawn_in(window, async move |this, cx| {
             loop {
                 cx.background_executor().timer(Self::TICK).await;
-                if this
-                    .update_in(cx, |this, window, cx| this.tick(window, cx))
-                    .is_err()
-                {
+                if this.update_in(cx, super::LockView::tick).is_err() {
                     break;
                 }
             }
@@ -88,7 +85,10 @@ impl LockView {
         let stage = self.shown.stage();
         self.field_edits = Some(cx.observe(&self.field, move |this: &mut Self, field, cx| {
             if let Stage::Prompt { .. } = stage {
-                this.lock.login.answer = field.read(cx).text().to_owned();
+                field
+                    .read(cx)
+                    .text()
+                    .clone_into(&mut this.lock.login.answer);
             }
             cx.notify();
         }));
@@ -118,7 +118,8 @@ impl LockView {
     pub(super) fn start_reader(&mut self, request: Option<Request>) {
         self.reader = request.and_then(|request| {
             let reader = Self::start(&self.program, FINGERPRINT_SERVICE)?;
-            reader.send(request);
+            // One that has stopped already says so the next time it is asked.
+            let _ = reader.send(request);
             Some(reader)
         });
     }

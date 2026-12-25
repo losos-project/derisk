@@ -29,7 +29,8 @@ impl Flatpak for Fake {
             ["install", .., app] => {
                 // A whole ref has the ID second, between its slashes.
                 let id = app.split('/').nth(1).unwrap_or(app);
-                *self.installed.lock().unwrap() += &format!("{id}\t1\tstable\tflathub\tsystem\n");
+                let row = [id, "\t1\tstable\tflathub\tsystem\n"];
+                self.installed.lock().unwrap().extend(row);
                 Ok(String::new())
             }
             _ => Ok(String::new()),
@@ -53,13 +54,13 @@ impl Flatpak for Fake {
     }
 }
 
-fn canned(_: &str, _: &str) -> Result<Reviews, String> {
-    Ok(Reviews {
+fn canned() -> Reviews {
+    Reviews {
         ratings: Some(Ratings {
             stars: [0, 0, 0, 0, 3],
         }),
         reviews: Vec::new(),
-    })
+    }
 }
 
 /// Takes in what the threads send until the model is idle.
@@ -78,7 +79,7 @@ fn settle(model: &mut StoreModel) {
 #[test]
 fn loads_pages_and_orders_without_a_window() {
     let fake = Arc::new(Fake::default());
-    let mut model = StoreModel::on(fake.clone(), canned);
+    let mut model = StoreModel::on(fake.clone(), |_, _| Ok(canned()));
     assert!(model.doing.is_some() && !model.idle());
     settle(&mut model);
     assert_eq!(model.catalog.as_ref().unwrap().apps().len(), 5);

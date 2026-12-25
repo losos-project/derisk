@@ -86,6 +86,7 @@ pub struct Match {
 
 /// Where the service listens: `derisk/index.sock` under
 /// `$XDG_RUNTIME_DIR`, as `derisk-index.socket` puts it.
+#[must_use]
 pub fn socket() -> Option<PathBuf> {
     let runtime = std::env::var_os("XDG_RUNTIME_DIR").filter(|r| !r.is_empty())?;
     Some(PathBuf::from(runtime).join("derisk/index.sock"))
@@ -146,6 +147,7 @@ impl Client {
 }
 
 /// `path` as the palette shows it: `~/...` under `home`, otherwise whole.
+#[must_use]
 pub fn shown(path: &Path, home: Option<&Path>) -> String {
     match home.map(|h| path.strip_prefix(h)) {
         Some(Ok(rel)) if rel.as_os_str().is_empty() => "~".to_owned(),

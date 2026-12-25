@@ -9,9 +9,17 @@ impl PrivacyUi {
     /// switch changed. Returns a line for the status bar.
     pub fn apply_masters(&mut self, before: &Privacy, after: &Privacy) -> Option<String> {
         let changed: Vec<(Portal, bool)> = [
-            (Portal::Location, before.location, after.location),
-            (Portal::Camera, before.camera, after.camera),
-            (Portal::Microphone, before.microphone, after.microphone),
+            (
+                Portal::Location,
+                before.devices.location,
+                after.devices.location,
+            ),
+            (Portal::Camera, before.devices.camera, after.devices.camera),
+            (
+                Portal::Microphone,
+                before.devices.microphone,
+                after.devices.microphone,
+            ),
         ]
         .into_iter()
         .filter(|(_, b, a)| b != a)

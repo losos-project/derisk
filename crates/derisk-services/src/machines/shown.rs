@@ -1,6 +1,6 @@
 //! What the palette and the overview show of the machines.
 
-use std::collections::HashMap;
+use std::{collections::HashMap, fmt::Write};
 
 use derisk_machines::{GuestApp, Machine, Phase};
 use derisk_shell::widgets::{CustomWidget, MAX_ROWS, WidgetRow};
@@ -17,6 +17,7 @@ impl MachineDisplays {
     /// `show` is whether the person asked to see the machines
     /// (`machines.show`): when not, the plugin offers the apps of the OS's
     /// own machines under their own names and nothing about the machines.
+    #[must_use]
     pub fn palette(&self, show: bool) -> Value {
         palette(&self.machines, &self.apps, show)
     }
@@ -24,6 +25,7 @@ impl MachineDisplays {
     /// The overview's card: how many machines run, a button starting or
     /// shutting down each, and one opening the Machines app. `None` when
     /// there are no machines, so the overview has no empty card.
+    #[must_use]
     pub fn card(&self) -> Option<CustomWidget> {
         card(&self.people())
     }
@@ -72,7 +74,8 @@ fn card(machines: &[Machine]) -> Option<CustomWidget> {
     let running = machines.iter().filter(|m| m.state.is_active()).count();
     let mut text = format!("{running} of {} running", machines.len());
     for m in machines.iter().filter(|m| m.phase() == Phase::Starting) {
-        text.push_str(&format!(", {} is starting", m.name));
+        // Writing to a String cannot fail.
+        let _ = write!(text, ", {} is starting", m.name);
     }
     let mut rows = vec![WidgetRow::Text { text, dim: true }];
     // A button each, as many as fit beside the count and the Machines

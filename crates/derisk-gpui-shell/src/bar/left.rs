@@ -21,8 +21,8 @@ impl Bar {
             .child(self.glyphs.show("view-app-grid", 16.0, look.ink))
             .on_click(cx.listener(|this, _, _, cx| this.press(Press::Overview, cx)));
         // The search button wears a ring while nothing has the keyboard.
-        let ring = self.bar.focused.is_none() && !self.bar.palette;
-        let search = self.bar.search.then(|| {
+        let ring = self.content.focused.is_none() && !self.content.palette;
+        let search = self.content.search.then(|| {
             flat("search", "Search", look)
                 .relative()
                 .child(self.glyphs.show("system-search", 16.0, look.ink))
@@ -42,7 +42,7 @@ impl Bar {
         // that is all but these two buttons.
         div()
             .flex_1()
-            .when(self.bar.focused.is_some(), |left| {
+            .when(self.content.focused.is_some(), |left| {
                 left.min_w(relative(Self::LEFT))
             })
             .h_full()
@@ -52,7 +52,7 @@ impl Bar {
             .child(overview)
             .children(search)
             .children(
-                self.bar
+                self.content
                     .focused
                     .as_ref()
                     .map(|focused| self.controls(focused, look, width, cx)),
@@ -94,7 +94,7 @@ impl Bar {
                 Press::Maximize { window },
                 cx,
             ));
-        let menus = self.bar.menus.iter().enumerate().map(|(index, menu)| {
+        let menus = self.content.menus.iter().enumerate().map(|(index, menu)| {
             let entries = menu.entries.clone();
             let keyed = entries.clone();
             let focused = look.hover;

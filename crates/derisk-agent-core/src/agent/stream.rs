@@ -8,6 +8,7 @@ use super::AgentEvent;
 use crate::store::{Entry, Role};
 
 /// One `stream-json` line to zero or more events.
+#[must_use]
 pub fn parse_line(line: &str) -> Vec<AgentEvent> {
     let Ok(message) = serde_json::from_str::<Value>(line) else {
         return Vec::new();

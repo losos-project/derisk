@@ -1,6 +1,7 @@
 //! The overview in a whole session, a frame at a time.
 
 use derisk_actions::action::Action;
+use derisk_nearest::Nearest;
 use mcsapi_compositor::{
     KeyInput, KeyRoute, Keysym, Modifiers, Shell as _, WindowPictures,
     canvas::{Button, Canvas, Clipped, Event, Input, Pos2, Shape, TextureId, Vec2},
@@ -49,7 +50,7 @@ impl Desk {
     /// Draws a frame `after` the last one.
     fn frame(&mut self, after: f64, events: Vec<Event>) -> Vec<Clipped<Shape>> {
         self.secs += after;
-        let size = Vec2::new(Self::SIZE.0 as f32, Self::SIZE.1 as f32);
+        let size = Vec2::new(Self::SIZE.0.nearest(), Self::SIZE.1.nearest());
         self.session.window_pictures(Some(WindowPictures {
             texture: self.windows,
             size,
@@ -61,7 +62,7 @@ impl Desk {
             ..Input::default()
         };
         let session = &mut self.session;
-        let ms = (self.secs * 1000.0) as u32;
+        let ms = (self.secs * 1000.0).nearest();
         let chrome = |canvas: &Canvas| session.chrome(canvas, ms);
         self.canvas.run(input, chrome).shapes
     }

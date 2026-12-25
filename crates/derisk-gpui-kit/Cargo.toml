@@ -21,3 +21,6 @@ tracing.workspace = true
 # In a browser derisk-web starts the app on gpui_web itself, single-threaded.
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 gpui_platform.workspace = true
+
+[lints]
+workspace = true

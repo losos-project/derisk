@@ -21,11 +21,14 @@ pub mod tools;
 
 use std::path::{Path, PathBuf};
 
-/// The path to run this program by in something that outlives it: a
-/// routine's systemd unit, an app artifact's wasm runner. Under NixOS the
-/// running binary is a store path that the next system update replaces, so
-/// the system profile's link to it is used when there is one.
+/// The path to run this program by in something that outlives it: a routine's
+/// systemd unit, an app artifact's wasm runner.
+///
+/// # Errors
+/// When the path of the running program cannot be read.
 pub fn stable_executable() -> std::io::Result<PathBuf> {
+    // Under NixOS the running binary is a store path that the next system
+    // update replaces, so the system profile's link to it is used.
     let current = std::env::current_exe()?;
     let profile = Path::new("/run/current-system/sw/bin");
     match current.file_name() {

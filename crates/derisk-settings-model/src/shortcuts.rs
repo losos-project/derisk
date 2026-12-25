@@ -13,6 +13,7 @@
 mod chord;
 mod key;
 mod list;
+mod modifiers;
 #[cfg(test)]
 mod tests;
 mod text;
@@ -20,6 +21,7 @@ mod text;
 pub use chord::{Chord, Keys};
 pub use key::KeyName;
 pub use list::{Group, Shortcut};
+pub use modifiers::{Modifier, Modifiers};
 use text::EDITION;
 
 /// What a sequence of chords typed so far means.
@@ -51,6 +53,7 @@ impl Default for Shortcuts {
 
 impl Shortcuts {
     /// The keys bound to `shortcut`.
+    #[must_use]
     pub fn get(&self, shortcut: Shortcut) -> Option<Keys> {
         self.keys[shortcut as usize]
     }
@@ -89,6 +92,7 @@ impl Shortcuts {
 
     /// The shortcut exactly `chord` triggers, ignoring sequences. When two
     /// share a chord, the first in [`Shortcut::ALL`] wins.
+    #[must_use]
     pub fn lookup(&self, chord: Chord) -> Option<Shortcut> {
         match self.resolve(&[chord]) {
             Resolved::Shortcut(s) => Some(s),
@@ -111,6 +115,7 @@ impl Shortcuts {
 
     /// Shortcuts that can never run: they share their keys with another
     /// one, or their keys begin another one's.
+    #[must_use]
     pub fn clashes(&self) -> Vec<Shortcut> {
         self.bound()
             .filter(|(s, keys)| {

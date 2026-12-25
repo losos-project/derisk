@@ -54,11 +54,17 @@ pub struct Browser {
 
 impl Browser {
     /// Opens `dir`, using the home trash.
+    ///
+    /// # Errors
+    /// When `dir` cannot be listed.
     pub fn new(dir: impl Into<PathBuf>) -> io::Result<Self> {
         Self::with_trash(dir, Trash::home())
     }
 
     /// Opens `dir` with an explicit trash (or none, which disables trashing).
+    ///
+    /// # Errors
+    /// When `dir` cannot be listed.
     pub fn with_trash(dir: impl Into<PathBuf>, trash: Option<Trash>) -> io::Result<Self> {
         let cwd = derisk_sys::path::absolute(dir.into())?;
         let entries = fs_ops::list(&cwd)?;
@@ -80,11 +86,13 @@ impl Browser {
     }
 
     /// The current directory.
+    #[must_use]
     pub fn cwd(&self) -> &Path {
         &self.cwd
     }
 
     /// The trash, when available.
+    #[must_use]
     pub fn trash(&self) -> Option<&Trash> {
         self.trash.as_ref()
     }
@@ -100,6 +108,7 @@ impl Browser {
     }
 
     /// Current sort column and direction.
+    #[must_use]
     pub fn sort(&self) -> (SortKey, bool) {
         (self.sort, self.descending)
     }
@@ -130,6 +139,9 @@ impl Browser {
     }
 
     /// Re-reads the current directory, keeping the selection that still exists.
+    ///
+    /// # Errors
+    /// When the directory cannot be listed any more.
     pub fn refresh(&mut self) -> io::Result<()> {
         self.entries = fs_ops::list(&self.cwd)?;
         self.sort_entries();
@@ -140,11 +152,13 @@ impl Browser {
     }
 
     /// Selected paths.
+    #[must_use]
     pub fn selection(&self) -> &BTreeSet<PathBuf> {
         &self.selection
     }
 
     /// Whether `path` is selected.
+    #[must_use]
     pub fn is_selected(&self, path: &Path) -> bool {
         self.selection.contains(path)
     }

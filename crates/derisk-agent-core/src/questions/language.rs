@@ -29,6 +29,7 @@ impl Language {
         Self::PythonGtk,
     ];
 
+    #[must_use]
     pub fn label(self) -> &'static str {
         match self {
             Self::Rust => "Rust (recommended)",
@@ -40,6 +41,7 @@ impl Language {
         }
     }
 
+    #[must_use]
     pub fn name(self) -> &'static str {
         match self {
             Self::Rust => "Rust",
@@ -52,6 +54,7 @@ impl Language {
     }
 
     /// What the user gets, or gives up, by picking this language.
+    #[must_use]
     pub fn note(self) -> &'static str {
         match self {
             Self::Rust => {
@@ -78,10 +81,12 @@ impl Language {
     }
 
     /// Only Rust builds for WASM.
+    #[must_use]
     pub fn builds_wasm(self) -> bool {
         self == Self::Rust
     }
 
+    #[must_use]
     pub fn toolkit(self) -> &'static str {
         match self {
             Self::Rust => {
@@ -113,6 +118,7 @@ impl Language {
     }
 
     /// The Flatpak runtime that ships this language's toolkit.
+    #[must_use]
     pub fn runtime(self) -> FlatpakRuntime {
         match self {
             Self::CGtk | Self::PythonGtk => FlatpakRuntime::Gnome,

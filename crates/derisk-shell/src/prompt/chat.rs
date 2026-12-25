@@ -46,7 +46,7 @@ impl Prompt {
 
     pub(super) fn allow(&mut self, allow: bool, shell: &Shell) {
         if Self::asking(shell) {
-            self.model_answers.push(allow);
+            self.for_model.answers.push(allow);
         }
     }
 
@@ -54,7 +54,7 @@ impl Prompt {
     pub(super) fn clear(&mut self, shell: &Shell) {
         self.seen = shell.conversation.last_id().unwrap_or(0).max(self.seen);
         self.cleared = self.seen;
-        self.model_stop = true;
+        self.for_model.stop = true;
     }
 
     /// Sends what is typed. With nothing typed it allows the step the model
@@ -119,7 +119,7 @@ impl Prompt {
     /// Whether the person allowed each step the language model asked about
     /// since the last call, and whether they stopped it.
     pub fn take_model_answers(&mut self) -> (Vec<bool>, bool) {
-        let answers = std::mem::take(&mut self.model_answers);
-        (answers, std::mem::take(&mut self.model_stop))
+        let said = std::mem::take(&mut self.for_model);
+        (said.answers, said.stop)
     }
 }

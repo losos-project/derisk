@@ -2,6 +2,7 @@
 //! laid out.
 
 use derisk_bar::MenuEntry;
+use derisk_nearest::Nearest;
 use gpui::{SharedString, TextRun, Window, px};
 
 /// The height of a row, and the space between two.
@@ -52,9 +53,9 @@ pub fn size(entries: &[MenuEntry], font: &SharedString, text: f32, window: &Wind
             _ => ROW,
         })
         .sum();
-    let gaps = entries.len().saturating_sub(1) as f32 * GAP;
+    let gaps: f32 = entries.len().saturating_sub(1).nearest();
     (
         (content + 2.0 * (MARGIN + PAD) + 2.0).ceil(),
-        rows + gaps + 2.0 * MARGIN + 2.0,
+        rows + gaps * GAP + 2.0 * MARGIN + 2.0,
     )
 }

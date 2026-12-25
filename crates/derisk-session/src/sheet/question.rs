@@ -2,6 +2,7 @@
 
 use derisk_actions::{report::Reported, systemd::SessionOp};
 use derisk_gpui_shell::sheet::{ActionRole, DialogAction, Field, Paper, Row, Sheet, Style};
+use derisk_nearest::Nearest;
 
 use super::{Act, Asker, Question};
 use crate::Session;
@@ -44,8 +45,9 @@ impl Session {
             .or_else(|| self.hung_question())
             .or_else(|| self.session_question())?;
         let sheet = &mut question.sheet;
-        sheet.width = sheet.width.min(self.output.0 as f32 - 80.0);
-        sheet.height = self.output.1 as f32 - 2.0 * (sheet.style.padding() + 8.0);
+        let (width, height): (f32, f32) = (self.output.0.nearest(), self.output.1.nearest());
+        sheet.width = sheet.width.min(width - 80.0);
+        sheet.height = height - 2.0 * (sheet.style.padding() + 8.0);
         Some(question)
     }
 
@@ -110,7 +112,7 @@ impl Session {
         let name = self.shell.apps.look(app).name;
         let can_quit = self.pids.contains_key(&window);
         let mut buttons = Vec::new();
-        if self.shell.can_report {
+        if self.shell.can.report {
             buttons.push(("Report", ActionRole::Other, Act::Report));
         }
         if can_quit {
@@ -120,12 +122,12 @@ impl Session {
         let title = format!("{name} isn\u{2019}t responding");
         let mut question = Question::new(Asker::Hung(window), title, &buttons);
         question.sheet.width = 420.0;
-        question.sheet.text = if can_quit {
+        let text = if can_quit {
             "It has stopped answering. It may still be busy with something and come back; forcing it to quit loses anything it has not saved."
         } else {
             "It has stopped answering. It may still be busy with something and come back."
-        }
-        .to_owned();
+        };
+        text.clone_into(&mut question.sheet.text);
         Some(question)
     }
 
@@ -147,7 +149,8 @@ impl Session {
         let mut question = Question::accept(Asker::Session, title, button);
         question.sheet.style = Style::Card;
         question.sheet.width = 574.0;
-        question.sheet.text = "Unsaved work may be lost. Only you can allow this, with your own keyboard or mouse; clicks and keys from agents do not count.".to_owned();
+        "Unsaved work may be lost. Only you can allow this, with your own keyboard or mouse; clicks and keys from agents do not count."
+            .clone_into(&mut question.sheet.text);
         Some(question)
     }
 

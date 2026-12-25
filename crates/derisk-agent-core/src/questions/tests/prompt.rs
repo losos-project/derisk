@@ -8,7 +8,7 @@ fn prompt_carries_every_answer() {
     setup.flatpak = true;
     setup.wasm = true;
     setup.metadata.flatpak_id = "org.example.TodoApp".into();
-    setup.metadata.flatpak_network = true;
+    setup.metadata.flatpak_reach.network = true;
     setup.metadata.summary = "Keeps track of things".into();
     let prompt = setup.prompt();
     assert!(prompt.contains("Build a new app, Todo App, in /tmp/todo-app."));

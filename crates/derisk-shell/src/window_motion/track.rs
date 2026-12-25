@@ -2,9 +2,10 @@
 
 use mcsapi::Geometry;
 
-use super::rect::RectF;
+use super::rect::{RectF, slide_from};
 use crate::shell::Mode;
 use derisk_motion::{Ease, ease, f, hit_pulse};
+use derisk_nearest::Nearest;
 
 /// How far a snap nudges a window, in pixels.
 const PULSE: f32 = 6.0;
@@ -25,7 +26,34 @@ pub(super) struct Track {
     pub(super) pulse: Option<(f64, f32)>,
 }
 
+/// How far an opening window starts scaled down.
+const OPEN_SCALE: f32 = 0.94;
+
 impl Track {
+    /// A window that rests in `frame`.
+    pub(super) fn still(frame: Geometry, mode: Mode) -> Self {
+        Self {
+            frame,
+            mode,
+            drawn: RectF::of(frame),
+            moving: None,
+            fading: None,
+            pulse: None,
+        }
+    }
+
+    /// The window as it opens at `now` (ms): it slides in from the edge of
+    /// `area` when it takes that half, and grows and fades in otherwise.
+    pub(super) fn opening(mut self, area: Geometry, now: f64) -> Self {
+        self.moving = Some(if let Some(from) = slide_from(self.frame, area) {
+            (from, now, f(26), ease::OUT)
+        } else {
+            self.fading = Some(now);
+            (self.drawn.scaled(OPEN_SCALE), now, f(22), ease::OUT)
+        });
+        self
+    }
+
     /// Where the window, whose frame is `frame`, is drawn at `now` (ms), and
     /// how opaque; what has finished moving is forgotten.
     pub(super) fn draw(&mut self, frame: RectF, now: f64) -> (RectF, u8) {
@@ -44,11 +72,11 @@ impl Track {
             if t >= 1.0 {
                 self.fading = None;
             } else {
-                opacity = (ease::OUT.at(t) * 255.0).round() as u8;
+                opacity = (ease::OUT.at(t) * 255.0).round().nearest();
             }
         }
         if let Some((start, across)) = self.pulse {
-            let ms = (now - start) as f32;
+            let ms: f32 = (now - start).nearest();
             let nudge = hit_pulse(ms);
             if ms > 0.0 && nudge == 0.0 {
                 self.pulse = None;
@@ -62,5 +90,6 @@ impl Track {
 
 /// How far through `ms` since `start` it is at `now`, from 0 to 1.
 fn progress(now: f64, start: f64, ms: f32) -> f32 {
-    ((now - start) as f32 / ms).clamp(0.0, 1.0)
+    let passed: f32 = (now - start).nearest();
+    (passed / ms).clamp(0.0, 1.0)
 }

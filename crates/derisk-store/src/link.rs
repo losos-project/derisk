@@ -7,6 +7,7 @@ pub struct Link;
 impl Link {
     /// What an AppStream `<url type>` is called on an app's page, for the ones
     /// worth a link.
+    #[must_use]
     pub fn name(kind: &str) -> Option<&'static str> {
         Some(match kind {
             "homepage" => "Website",

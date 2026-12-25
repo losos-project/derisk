@@ -6,6 +6,8 @@ mod face;
 mod sheet;
 mod tile;
 
+use derisk_nearest::Nearest;
+
 use crate::{Along, Brand, Colour, Flow, Frame, Moment, Piece, Room, Scene, Stop};
 
 use sheet::{Mark, Sheet};
@@ -65,11 +67,11 @@ impl Apart {
 
     /// How far sheet `i` is still up, 1 not here yet, and how solid it is.
     fn coming(moment: &Moment, i: usize, count: usize) -> (f32, f32) {
-        let i = i as f32;
+        let (i, count): (f32, f32) = (i.nearest(), count.nearest());
         if moment.flow == Flow::Setup || i == 0.0 {
             return (0.0, 1.0);
         }
-        let each = 0.9 / (count as f32 - 1.0);
+        let each = 0.9 / (count - 1.0);
         let down = Along::step(moment.worked(), (i - 1.0) * each, i * each);
         // On the pages before, a ghost of what will be there.
         let ghost = 1.0 - Along::step(moment.at, 4.2, 5.0);
@@ -102,12 +104,13 @@ impl Scene for Apart {
         let x = stage.x + (stage.w - w) / 2.0;
         let (seen, open) = (Self::seen(moment), Self::open(moment));
         let gap = Self::GAP * room.h * open;
-        let page = moment.at.floor() as usize;
+        let page = moment.page();
         let on = Along::step(moment.at.fract(), 0.2, 0.8);
         let sheets = Self::sheets(moment.flow, Self::mark(moment.flow, page));
         let count = sheets.len();
         for (i, sheet) in sheets.into_iter().enumerate() {
-            let away = i as f32 - seen;
+            let place: f32 = i.nearest();
+            let away = place - seen;
             let (up, solid) = Self::coming(moment, i, count);
             // Sheets over the one looked at thin out, so it can be read.
             let over = Along::ramp(away, 0.45, 1.0) * 0.9 * Along::ramp(open, 0.6, 1.0);

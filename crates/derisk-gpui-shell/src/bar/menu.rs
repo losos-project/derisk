@@ -67,7 +67,7 @@ impl Bar {
             at: (PopupAnchor::BottomLeft, PopupGravity::BottomRight),
             parent: None,
             offset: (0.0, 0.0),
-            room: self.bar.room,
+            room: self.content.room,
         }
         .open(window, cx);
     }

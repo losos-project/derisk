@@ -131,7 +131,7 @@ impl Scene for OpenWater {
             ));
         }
         if moment.at > Stop::Working.at() {
-            let points = (0..=60).map(|i| f32::from(i as u8) / 60.0 * moment.worked());
+            let points = (0..=60_u8).map(|i| f32::from(i) / 60.0 * moment.worked());
             pieces.push(Piece::Line {
                 points: points.map(|t| Self::course(room, t)).collect(),
                 width: 3.0,

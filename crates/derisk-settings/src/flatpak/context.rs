@@ -29,6 +29,7 @@ impl Key {
     ];
 
     /// The key's name in the keyfile.
+    #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
             Self::Shared => "shared",
@@ -98,6 +99,7 @@ impl Context {
     }
 
     /// How `value` under `key` is set here, if at all.
+    #[must_use]
     pub fn get(&self, key: Key, value: &str) -> Option<Grant> {
         self.entries.get(&(key, value.to_owned())).copied()
     }
@@ -123,6 +125,7 @@ impl Context {
     }
 
     /// `self` with `over` applied on top, as flatpak merges overrides.
+    #[must_use]
     pub fn merged(&self, over: &Self) -> Self {
         let mut merged = self.clone();
         merged.entries.extend(over.entries.clone());
@@ -130,12 +133,14 @@ impl Context {
     }
 
     /// Whether nothing is set.
+    #[must_use]
     pub fn is_empty(&self) -> bool {
         self.entries.is_empty()
     }
 
     /// Replaces the `[Context]` group in `keyfile`, keeping every other
     /// group (session bus policy, environment) as it was.
+    #[must_use]
     pub fn write_into(&self, keyfile: &str) -> String {
         let mut out = String::new();
         let mut skipping = false;
@@ -163,7 +168,7 @@ impl Context {
                     })
                     .collect();
                 if !values.is_empty() {
-                    out.push_str(&format!("{}={};\n", key.name(), values.join(";")));
+                    out.extend([key.name(), "=", &values.join(";"), ";\n"]);
                 }
             }
         }

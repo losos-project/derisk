@@ -1,5 +1,7 @@
 //! The rectangles windows are drawn in on their way, between whole pixels.
 
+use derisk_geom::geom::rect;
+use derisk_nearest::Nearest;
 use mcsapi::Geometry;
 
 /// How far past the screen's edge a window sliding in starts.
@@ -14,13 +16,9 @@ pub(super) struct RectF {
 }
 
 impl RectF {
-    pub(super) fn of(g: Geometry) -> Self {
-        Self {
-            x: g.loc.x as f32,
-            y: g.loc.y as f32,
-            w: g.size.w as f32,
-            h: g.size.h as f32,
-        }
+    pub(super) fn of(Geometry { loc, size }: Geometry) -> Self {
+        let [x, y, w, h] = [loc.x, loc.y, size.w, size.h].map(Nearest::nearest);
+        Self { x, y, w, h }
     }
 
     pub(super) fn lerp(self, to: Self, t: f32) -> Self {
@@ -43,15 +41,9 @@ impl RectF {
     }
 
     pub(super) fn geometry(self) -> Geometry {
-        let (x, y) = (self.x.round() as i32, self.y.round() as i32);
-        Geometry::new(
-            (x, y).into(),
-            (
-                (self.x + self.w).round() as i32 - x,
-                (self.y + self.h).round() as i32 - y,
-            )
-                .into(),
-        )
+        let [left, top, right, bottom]: [i32; 4] =
+            [self.x, self.y, self.x + self.w, self.y + self.h].map(|edge| edge.round().nearest());
+        rect(left, top, right - left, bottom - top)
     }
 }
 
@@ -59,15 +51,16 @@ impl RectF {
 /// just past that edge of the screen, as the film's editor comes in.
 pub(super) fn slide_from(frame: Geometry, area: Geometry) -> Option<RectF> {
     let r = RectF::of(frame);
+    let screen = RectF::of(area);
     let right = frame.loc.x + frame.size.w >= area.loc.x + area.size.w;
     let left = frame.loc.x <= area.loc.x;
     match (left, right) {
         (false, true) => Some(RectF {
-            x: (area.loc.x + area.size.w) as f32 + SLIDE_FROM,
+            x: screen.x + screen.w + SLIDE_FROM,
             ..r
         }),
         (true, false) => Some(RectF {
-            x: area.loc.x as f32 - SLIDE_FROM - r.w,
+            x: screen.x - SLIDE_FROM - r.w,
             ..r
         }),
         _ => None,

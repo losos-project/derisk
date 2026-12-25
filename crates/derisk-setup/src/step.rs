@@ -28,6 +28,7 @@ impl Step {
     ];
 
     /// The page's heading.
+    #[must_use]
     pub fn title(self) -> &'static str {
         match self {
             Step::Language => "Welcome",
@@ -40,6 +41,7 @@ impl Step {
     }
 
     /// The line under the heading.
+    #[must_use]
     pub fn subtitle(self) -> &'static str {
         match self {
             Step::Language => "Choose your language.",
@@ -52,6 +54,7 @@ impl Step {
     }
 
     /// The page after this one.
+    #[must_use]
     pub fn next(self) -> Step {
         let i = Self::PAGES.iter().position(|s| *s == self);
         match i {
@@ -61,12 +64,14 @@ impl Step {
     }
 
     /// The page before this one, if any.
+    #[must_use]
     pub fn back(self) -> Option<Step> {
         let i = Self::PAGES.iter().position(|s| *s == self)?;
         i.checked_sub(1).map(|i| Self::PAGES[i])
     }
 
     /// Where this page is among [`Step::PAGES`], for the progress dots.
+    #[must_use]
     pub fn index(self) -> usize {
         Self::PAGES
             .iter()

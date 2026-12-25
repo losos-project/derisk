@@ -32,7 +32,7 @@ impl Calculator {
         let edits = cx.observe(&input, |this: &mut Self, input, cx| {
             let text = input.read(cx).text();
             if text != this.app.input {
-                this.app.input = text.to_owned();
+                text.clone_into(&mut this.app.input);
                 cx.notify();
             }
         });

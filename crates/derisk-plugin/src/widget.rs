@@ -85,10 +85,10 @@ pub type Plugin = crate::Plugin<Widget>;
 /// The loaded widget plugins.
 pub type Plugins = crate::Plugins<Widget>;
 
-impl Default for Clock {
+impl Clock {
     /// Noon on Saturday 1 January 2000: what a plugin that may not see the
     /// clock is told.
-    fn default() -> Self {
+    fn untold() -> Self {
         Self {
             year: 2000,
             month: 1,
@@ -101,13 +101,10 @@ impl Default for Clock {
     }
 }
 
-// The bindings generate `View`, so the derive this would be cannot be
-// added to it.
-#[allow(clippy::derivable_impls)]
 impl Default for View {
     fn default() -> Self {
         Self {
-            clock: Clock::default(),
+            clock: Clock::untold(),
             battery: None,
             suggested: Vec::new(),
             failed_units: Vec::new(),

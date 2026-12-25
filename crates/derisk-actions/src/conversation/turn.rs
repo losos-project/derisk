@@ -62,6 +62,7 @@ pub struct Turn {
 
 impl Turn {
     /// A one-line summary of the outcome.
+    #[must_use]
     pub fn reply(&self) -> String {
         if let Some(error) = &self.error {
             return error.clone();
@@ -96,6 +97,7 @@ impl Turn {
 
     /// Whether every step finished (done or failed) and the model, if one
     /// answers this turn, has, so nothing is pending.
+    #[must_use]
     pub fn is_settled(&self) -> bool {
         self.working.is_none()
             && self

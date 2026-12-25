@@ -10,6 +10,7 @@ use std::{
     sync::OnceLock,
 };
 
+use derisk_nearest::Nearest;
 use ocrs::{ImageSource, OcrEngine, OcrEngineParams, TextItem as _};
 
 use crate::{Image, Rect};
@@ -42,6 +43,10 @@ impl std::fmt::Debug for Ocr {
 
 impl Ocr {
     /// Loads the models from `dir`.
+    ///
+    /// # Errors
+    ///
+    /// When a model is missing there or ocrs cannot use it.
     pub fn load(dir: &Path) -> Result<Self, String> {
         let model = |name: &str| {
             let path = dir.join(name);
@@ -57,8 +62,11 @@ impl Ocr {
         Ok(Self { engine })
     }
 
-    /// The engine every screenshot shares, loaded from [`models_dir`] the
-    /// first time; the error says why there is none, every time.
+    /// The engine every screenshot shares, loaded from [`models_dir`] once.
+    ///
+    /// # Errors
+    ///
+    /// When it could not be loaded the first time, and every time after.
     pub fn shared() -> Result<&'static Self, &'static str> {
         static SHARED: OnceLock<Result<Ocr, String>> = OnceLock::new();
         SHARED
@@ -75,6 +83,10 @@ impl Ocr {
     }
 
     /// Every line of text in `image`.
+    ///
+    /// # Errors
+    ///
+    /// When the picture's size does not match its bytes, or a model fails.
     pub fn lines(&self, image: &Image<'_>) -> Result<Vec<Line>, String> {
         let rgb: Vec<u8> = image
             .rgba
@@ -107,10 +119,10 @@ impl Ocr {
                     let r = c.rect;
                     out.text.push(c.char);
                     out.boxes.push(Rect {
-                        x: r.left().max(0) as u32,
-                        y: r.top().max(0) as u32,
-                        width: r.width().max(0) as u32,
-                        height: r.height().max(0) as u32,
+                        x: r.left().nearest(),
+                        y: r.top().nearest(),
+                        width: r.width().nearest(),
+                        height: r.height().nearest(),
                     });
                 }
                 out
@@ -122,6 +134,7 @@ impl Ocr {
 /// Where the models are: `$DERISK_OCR_MODELS`, then `share/derisk/ocr`
 /// beside the running program's `bin` (how Nix installs them), then
 /// `derisk/ocr` under each of `$XDG_DATA_DIRS`.
+#[must_use]
 pub fn models_dir() -> Option<PathBuf> {
     let has_models =
         |dir: &Path| dir.join(DETECTION_MODEL).is_file() && dir.join(RECOGNITION_MODEL).is_file();
@@ -131,17 +144,18 @@ pub fn models_dir() -> Option<PathBuf> {
     let beside = std::env::current_exe()
         .ok()
         .and_then(|exe| Some(exe.parent()?.parent()?.join("share/derisk/ocr")));
-    let data_dirs = std::env::var_os("XDG_DATA_DIRS")
-        .map(|dirs| {
-            std::env::split_paths(&dirs)
-                .map(|d| d.join("derisk/ocr"))
-                .collect()
-        })
-        .unwrap_or_else(|| {
+    let data_dirs = std::env::var_os("XDG_DATA_DIRS").map_or_else(
+        || {
             vec![
                 PathBuf::from("/usr/local/share/derisk/ocr"),
                 PathBuf::from("/usr/share/derisk/ocr"),
             ]
-        });
+        },
+        |dirs| {
+            std::env::split_paths(&dirs)
+                .map(|d| d.join("derisk/ocr"))
+                .collect()
+        },
+    );
     beside.into_iter().chain(data_dirs).find(|d| has_models(d))
 }

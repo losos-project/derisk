@@ -29,7 +29,7 @@ async fn main() -> miette::Result<()> {
         connection.clone(),
         Arc::clone(&appearance),
     ));
-    Background
+    Background::default()
         .serve(&connection)
         .await
         .into_diagnostic()

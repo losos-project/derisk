@@ -27,6 +27,7 @@ pub struct PasswordDim {
 
 impl PasswordDim {
     /// Dims `backlight`, or nothing without one.
+    #[must_use]
     pub fn new(backlight: Option<Backlight>) -> Self {
         Self {
             backlight,
@@ -36,11 +37,13 @@ impl PasswordDim {
     }
 
     /// The panel's backlight, from [`CLASS_DIR`].
+    #[must_use]
     pub fn system() -> Self {
         Self::new(find(Path::new(CLASS_DIR)))
     }
 
     /// Whether the screen is dimmed now.
+    #[must_use]
     pub fn is_dimmed(&self) -> bool {
         self.dimmed.is_some()
     }

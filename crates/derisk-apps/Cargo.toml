@@ -12,3 +12,6 @@ derisk-guests.workspace = true
 derisk-machines.workspace = true
 derisk-store.workspace = true
 derisk-viewer.workspace = true
+
+[lints]
+workspace = true

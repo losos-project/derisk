@@ -35,6 +35,7 @@
 //! (see [`derisk_settings_model::Keys`]); see [`Sequence`].
 
 use derisk_settings_model::{Chord, KeyName, Shortcuts};
+pub use derisk_settings_model::{Modifier, Modifiers};
 
 use crate::action::Action;
 use derisk_geom::snap::Direction;
@@ -45,19 +46,6 @@ pub use actions::{TERMINAL, action};
 pub use sequence::{Sequence, Step, SuperTap};
 
 use actions::fixed;
-
-/// Modifier state for a chord.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub struct Mods {
-    /// Super (logo) key.
-    pub logo: bool,
-    /// Shift.
-    pub shift: bool,
-    /// Control.
-    pub ctrl: bool,
-    /// Alt.
-    pub alt: bool,
-}
 
 /// A key, independent of keyboard layout.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -99,18 +87,16 @@ impl Key {
     }
 }
 
-fn chord(mods: Mods, key: Key) -> Chord {
+fn chord(held: Modifiers, key: Key) -> Chord {
     Chord {
-        logo: mods.logo,
-        shift: mods.shift,
-        ctrl: mods.ctrl,
-        alt: mods.alt,
+        held,
         key: key.name(),
     }
 }
 
 /// The action bound to a single chord with the default shortcuts, if any.
-pub fn binding(mods: Mods, key: Key) -> Option<Action> {
+#[must_use]
+pub fn binding(mods: Modifiers, key: Key) -> Option<Action> {
     binding_with(&Shortcuts::default(), mods, key)
 }
 
@@ -118,6 +104,7 @@ pub fn binding(mods: Mods, key: Key) -> Option<Action> {
 /// from `shortcuts` (the Settings app's Shortcuts page). A rebound shortcut
 /// leaves its old chord free. A chord that only starts a sequence binds
 /// nothing on its own; [`Sequence`] waits for the rest.
-pub fn binding_with(shortcuts: &Shortcuts, mods: Mods, key: Key) -> Option<Action> {
+#[must_use]
+pub fn binding_with(shortcuts: &Shortcuts, mods: Modifiers, key: Key) -> Option<Action> {
     fixed(mods, key).or_else(|| shortcuts.lookup(chord(mods, key)).map(action))
 }

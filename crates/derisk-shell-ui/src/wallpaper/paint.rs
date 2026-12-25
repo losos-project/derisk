@@ -2,6 +2,7 @@
 
 use std::time::Instant;
 
+use derisk_nearest::Nearest;
 use derisk_settings_model::WallpaperKind;
 use mcsapi_canvas::{Color32, Mesh, Painter, Rect, Theme};
 
@@ -17,10 +18,7 @@ impl WallpaperPainter {
     /// Paints the wallpaper over `screen`.
     pub fn paint(&mut self, painter: &Painter, screen: Rect, theme: &Theme, seen: Visibility) {
         let ppp = painter.canvas().scale();
-        let pixels = [
-            (screen.width() * ppp).round() as u32,
-            (screen.height() * ppp).round() as u32,
-        ];
+        let pixels = [screen.width(), screen.height()].map(|side| (side * ppp).round().nearest());
         if self.loaded_for != Some(pixels) {
             self.loaded_for = Some(pixels);
             self.load(painter, pixels);

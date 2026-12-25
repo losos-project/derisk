@@ -10,7 +10,7 @@
 //! A maximum of 0, or no file, means a password never expires. derisk does
 //! not enforce the age itself: it writes it into the account's systemd-homed
 //! record (`passwordChangeMaxUSec`, `passwordChangeWarnUSec`), and from there
-//! pam_systemd_home warns before the date and, once it passed, makes the
+//! `pam_systemd_home` warns before the date and, once it passed, makes the
 //! next login change the password (`derisk display-manager` asks for the new
 //! one in the same conversation). First-boot setup and Settings' Users page
 //! write it when they create an account, and the display manager brings an
@@ -48,6 +48,7 @@ impl PasswordAge {
     /// Reads `key = value` lines; unknown keys and values that are not whole
     /// numbers are ignored, so a garbled file leaves passwords unexpiring
     /// rather than expiring them by accident.
+    #[must_use]
     pub fn parse(text: &str) -> Self {
         let mut age = Self::default();
         for line in text.lines() {
@@ -67,6 +68,7 @@ impl PasswordAge {
     }
 
     /// The policy at `path`; none when it cannot be read.
+    #[must_use]
     pub fn load(path: &Path) -> Self {
         std::fs::read_to_string(path)
             .map(|text| Self::parse(&text))
@@ -74,6 +76,7 @@ impl PasswordAge {
     }
 
     /// The system's policy, from [`POLICY_PATH`].
+    #[must_use]
     pub fn system() -> Self {
         Self::load(Path::new(POLICY_PATH))
     }
@@ -98,6 +101,7 @@ impl PasswordAge {
 
     /// Whether a homed record (`homectl inspect --json=short`) already says
     /// what this policy says.
+    #[must_use]
     pub fn matches(&self, record: &serde_json::Value) -> bool {
         let field = |name: &str| record.get(name).and_then(serde_json::Value::as_u64);
         let max = field("passwordChangeMaxUSec");
@@ -112,6 +116,7 @@ impl PasswordAge {
     /// The `homectl update` command that brings `user`'s record to this
     /// policy, or `None` when it is there already or is not a homed record
     /// (one with no `userName`, which `homectl inspect` printed nothing for).
+    #[must_use]
     pub fn update_argv(&self, user: &str, record: &serde_json::Value) -> Option<Vec<String>> {
         if record.get("userName").is_none() || self.matches(record) {
             return None;

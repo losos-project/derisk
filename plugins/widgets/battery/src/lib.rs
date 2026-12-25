@@ -16,6 +16,7 @@ impl Guest for Battery {
 }
 
 /// The card, apart from the export so tests can call it.
+#[must_use]
 pub fn card(view: &View) -> Option<Card> {
     let battery = view.battery.as_ref()?;
     Some(

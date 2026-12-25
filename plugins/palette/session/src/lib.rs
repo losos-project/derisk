@@ -26,6 +26,7 @@ impl Guest for Session {
 }
 
 /// The catalog, which needs nothing from the view.
+#[must_use]
 pub fn entries() -> Vec<Entry> {
     [
         (

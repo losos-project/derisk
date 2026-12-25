@@ -1,6 +1,6 @@
 //! Files, found by name or by the text in them.
 
-use std::fs;
+use std::{fs, os::unix::fs::PermissionsExt};
 
 use derisk_actions::action::Action;
 use derisk_shell::{
@@ -20,7 +20,6 @@ fn files_are_indexed_and_opened_safely() {
     fs::write(dir.join("notes/deep/deeper/far.txt"), "x").unwrap();
     fs::write(dir.join("run.sh"), "#!/bin/sh").unwrap();
     fs::write(dir.join("app.desktop"), "[Desktop Entry]").unwrap();
-    use std::os::unix::fs::PermissionsExt;
     fs::set_permissions(dir.join("run.sh"), fs::Permissions::from_mode(0o755)).unwrap();
 
     let files = palette::index_files(&dir, 2, 100);

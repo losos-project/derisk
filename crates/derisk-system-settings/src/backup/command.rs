@@ -51,8 +51,9 @@ pub struct Prompt {
 }
 
 /// Reads the line `losos-backup sign-in box` prints first.
-pub fn parse_prompt(line: &str) -> Option<Prompt> {
-    let v: Value = serde_json::from_str(line).ok()?;
+#[must_use]
+pub fn parse_prompt(printed: &str) -> Option<Prompt> {
+    let v: Value = serde_json::from_str(printed).ok()?;
     let link = v.get("link")?.as_str()?;
     // Only LosOS Login's page goes to the browser, never an option.
     if !link.starts_with("https://") {

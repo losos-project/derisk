@@ -13,6 +13,7 @@ pub struct Options {
 
 impl Options {
     /// The arguments [`Options::parse`] reads back into these options.
+    #[must_use]
     pub fn to_args(&self) -> Vec<String> {
         let mut args = Vec::new();
         if let Some(user) = &self.user {
@@ -27,6 +28,9 @@ impl Options {
     }
 
     /// Reads `derisk greeter`'s arguments (what follows `greeter`).
+    ///
+    /// # Errors
+    /// When an option is unknown or lacks its value.
     pub fn parse(args: &[String]) -> std::result::Result<Self, String> {
         let mut options = Self::default();
         let mut it = args.iter();
@@ -54,6 +58,7 @@ impl Options {
 /// The session a greeter run as `greeter` (its whole command line, `derisk
 /// greeter ... -- <session>`) would start, with its environment: what the
 /// display manager starts itself when it logs someone in without one.
+#[must_use]
 pub fn session_of(greeter: &[String]) -> Option<(Vec<String>, Vec<String>)> {
     let at = greeter.iter().position(|arg| arg == "greeter")?;
     let options = Options::parse(&greeter[at + 1..]).ok()?;
@@ -61,7 +66,7 @@ pub fn session_of(greeter: &[String]) -> Option<(Vec<String>, Vec<String>)> {
 }
 
 /// The session's environment unless `--env` overrides a key: a Wayland
-/// session of the derisk desktop, for pam_systemd's session type and for
+/// session of the derisk desktop, for `pam_systemd`'s session type and for
 /// portals and toolkits choosing a backend.
 const SESSION_ENV: [&str; 3] = [
     "XDG_SESSION_TYPE=wayland",
@@ -70,6 +75,7 @@ const SESSION_ENV: [&str; 3] = [
 ];
 
 /// `env` with `defaults` added for every key it does not set.
+#[must_use]
 pub fn session_env(env: Vec<String>) -> Vec<String> {
     let key = |pair: &str| pair.split('=').next().unwrap_or_default().to_owned();
     let mut out = env;

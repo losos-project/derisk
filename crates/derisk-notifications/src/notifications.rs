@@ -21,6 +21,7 @@
 //! this thread sends it out as `ActionInvoked` and `NotificationClosed`.
 
 mod center;
+mod hint;
 mod sender;
 mod server;
 #[cfg(test)]
@@ -70,7 +71,7 @@ async fn serve(
     })) {
         return Ok(None);
     }
-    let connection = builder.serve_at(PATH, Server { run }).build().await?;
+    let connection = builder.serve_at(PATH, Server::new(run)).build().await?;
     // Neither queued for the name nor taking it: another server keeps its
     // notifications, and nobody waits on a queue that never moves.
     let taken = || {

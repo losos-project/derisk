@@ -20,7 +20,7 @@ fn tzif(transitions: &[(i64, u8)], offsets: &[i32], footer: &str) -> Vec<u8> {
         h.resize(20, 0);
         // isutcnt, isstdcnt, leapcnt, timecnt, typecnt, charcnt (one NUL).
         for n in [0, 0, 0, timecnt, typecnt, 1] {
-            h.extend((n as u32).to_be_bytes());
+            h.extend(u32::try_from(n).expect("a small file").to_be_bytes());
         }
         h
     }

@@ -19,9 +19,7 @@ use derisk_shell::{
     effects::SettingsWatch, privacy_display::PrivacyDisplay, shell::Shell,
     window_motion::WindowMotion,
 };
-use derisk_shell_ui::{
-    familiarity::Familiarity, tutorial, ui::ShellUi, wallpaper::WallpaperPainter,
-};
+use derisk_shell_ui::{familiarity::Familiarity, ui::ShellUi, wallpaper::WallpaperPainter};
 use mcsapi_compositor::Reserved;
 
 use super::{
@@ -33,6 +31,7 @@ use super::{
     ready::ReadyApps,
     session::Session,
     sheet, skydive, stage,
+    tour::Tour,
 };
 use derisk_dm::pam;
 use derisk_notifications::notifications;
@@ -51,14 +50,11 @@ impl Session {
         let words = Predictor::default_path();
         let osk = osk::Layer::new(core_apps.iter().chain(&installed));
         ui.palette.apps = palette_apps(&core_apps, &installed, false);
-        let session_id = systemd::session_id();
-        let session_path = session_id
+        let logind_id = systemd::session_id();
+        let logind_path = logind_id
             .as_deref()
             .filter(|_| options.execute)
             .and_then(systemd::session_path);
-        let user = pam::current_user()
-            .or_else(|| std::env::var("USER").ok())
-            .unwrap_or_default();
         shell.apps = app_index(&core_apps, &installed);
         Self {
             shell,
@@ -83,7 +79,6 @@ impl Session {
             redraw: true,
             last_tick: None,
             last_sleep_check: None,
-            palette_open: false,
             index: None,
             installed_rx: None,
             core_apps,
@@ -92,13 +87,11 @@ impl Session {
             model: None,
             asking: None,
             words,
-            tutorial_mark: tutorial::mark_path(),
-            tutorial_checked: false,
+            tour: Tour::default(),
             password_dim: PasswordDim::system(),
             privacy_display: PrivacyDisplay::default(),
             faces: None,
             words_saved: Instant::now(),
-            keyboard_for_field: false,
             shortcuts: Shortcuts::default(),
             wallpaper: WallpaperPainter::default(),
             privacy: derisk_settings_model::Settings::default().privacy,
@@ -128,11 +121,11 @@ impl Session {
             output: (w, h),
             reserved: Reserved::default(),
             lock: lock::Lock::default(),
-            user,
+            user: Self::user_name(),
             polkit: Vec::new(),
             choices: Vec::new(),
-            session_id,
-            session_path,
+            logind_id,
+            logind_path,
             idle: None,
             awake: Awake::default(),
             power: derisk_settings_model::Settings::default().power,
@@ -148,15 +141,24 @@ impl Session {
             focused: HashSet::new(),
             hung: Vec::new(),
             report: None,
-            reports_to: {
-                // The reporter answers at once, but it is a process to
-                // start: not on the way to the first frame.
-                let (tx, rx) = mpsc::channel();
-                std::thread::spawn(move || {
-                    let _ = tx.send(report::probe(&report::command()));
-                });
-                rx
-            },
+            reports_to: Self::probe_reports(),
         }
+    }
+
+    /// Who is logged in, for the lock screen to check the password of.
+    fn user_name() -> String {
+        pam::current_user()
+            .or_else(|| std::env::var("USER").ok())
+            .unwrap_or_default()
+    }
+
+    /// Asks where reports go. The reporter answers at once, but it is a process
+    /// to start: not on the way to the first frame.
+    fn probe_reports() -> mpsc::Receiver<Option<String>> {
+        let (tx, rx) = mpsc::channel();
+        std::thread::spawn(move || {
+            let _ = tx.send(report::probe(&report::command()));
+        });
+        rx
     }
 }

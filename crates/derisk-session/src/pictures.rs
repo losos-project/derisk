@@ -1,6 +1,6 @@
 //! The screenshots a person took: saying where each landed, and opening it.
 
-use std::{path::Path, sync::mpsc, time::Instant};
+use std::{fmt::Write as _, path::Path, sync::mpsc, time::Instant};
 
 use derisk_actions::action::Effect;
 use derisk_shell::notification_stack::{DEFAULT_ACTION, Incoming};
@@ -75,7 +75,8 @@ impl Session {
             return note;
         };
         if let Some(summary) = report.summary() {
-            note.push_str(&format!(" Blacked out {summary}."));
+            // Writing to a String cannot fail.
+            let _ = write!(note, " Blacked out {summary}.");
         }
         if report.unread.is_some() {
             note.push_str(

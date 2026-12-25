@@ -3,6 +3,7 @@
 /// The address `text` names, if it reads like one: a URL with a scheme
 /// derisk opens, `localhost` with an optional port and path, or a host name
 /// with a dot and a top-level domain of letters.
+#[must_use]
 pub fn address(text: &str) -> Option<String> {
     if text.is_empty() || text.chars().any(|c| c.is_whitespace() || c.is_control()) {
         return None;

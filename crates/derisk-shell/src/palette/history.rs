@@ -22,6 +22,7 @@ impl History {
     }
 
     /// Ranking boost for an entry: grows with use and recency.
+    #[must_use]
     pub fn boost(&self, entry: &Entry) -> u32 {
         let key = entry.key();
         let uses = self.uses.get(&key).copied().unwrap_or(0).min(10);

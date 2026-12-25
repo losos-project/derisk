@@ -57,7 +57,7 @@ impl SettingsWindow {
                 note,
             ));
         }
-        for value in self.extra_folders(&app) {
+        for value in Self::extra_folders(&app) {
             let on = app.effective(&global, Key::Filesystems, &value).is_some();
             parts.push(Self::permission(
                 cx,
@@ -95,7 +95,7 @@ impl SettingsWindow {
     }
 
     /// Folders the app asks for or was given beyond the standard ones.
-    fn extra_folders(&self, app: &derisk_settings::flatpak::App) -> Vec<String> {
+    fn extra_folders(app: &derisk_settings::flatpak::App) -> Vec<String> {
         let mut seen: Vec<String> = Vec::new();
         for (value, _) in app
             .requested
@@ -124,7 +124,7 @@ impl SettingsWindow {
                 move |this, on: &bool, _, cx| {
                     let (value, on) = (value.clone(), *on);
                     this.change_app(index, move |app, global| {
-                        app.switch(global, key, &value, on)
+                        app.switch(global, key, &value, on);
                     });
                     cx.notify();
                 },

@@ -13,6 +13,9 @@ use crate::fs_ops;
 
 impl Browser {
     /// Creates an empty folder in the current directory.
+    ///
+    /// # Errors
+    /// When the name is not valid or is taken, or the folder cannot be made.
     pub fn create_folder(&mut self, name: &str) -> io::Result<PathBuf> {
         let path = self.cwd.join(fs_ops::validate_name(name).map_err(invalid)?);
         fs::create_dir(&path)?;
@@ -22,6 +25,9 @@ impl Browser {
     }
 
     /// Creates an empty file in the current directory.
+    ///
+    /// # Errors
+    /// When the name is not valid or is taken, or the file cannot be made.
     pub fn create_file(&mut self, name: &str) -> io::Result<PathBuf> {
         let path = self.cwd.join(fs_ops::validate_name(name).map_err(invalid)?);
         fs::OpenOptions::new()
@@ -34,6 +40,9 @@ impl Browser {
     }
 
     /// Renames an entry within its directory. Never overwrites.
+    ///
+    /// # Errors
+    /// When the name is not valid or is taken, or the entry cannot be moved.
     pub fn rename(&mut self, path: &Path, new_name: &str) -> io::Result<PathBuf> {
         let dir = path.parent().unwrap_or(&self.cwd);
         let target = dir.join(fs_ops::validate_name(new_name).map_err(invalid)?);
@@ -47,6 +56,9 @@ impl Browser {
 
     /// Moves the selection to the trash. Returns how many entries moved;
     /// stops at the first failure.
+    ///
+    /// # Errors
+    /// When there is no trash, or an entry cannot be moved there.
     pub fn trash_selection(&mut self) -> io::Result<usize> {
         let trash = self
             .trash

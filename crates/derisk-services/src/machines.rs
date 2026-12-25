@@ -89,6 +89,7 @@ pub struct MachineDisplays {
 
 impl MachineDisplays {
     /// The machine called `name`, as last seen.
+    #[must_use]
     pub fn machine(&self, name: &str) -> Option<&Machine> {
         self.machines.iter().find(|m| m.name == name)
     }
@@ -136,6 +137,7 @@ impl MachineDisplays {
     }
 
     /// The names of the apps opening in machines that have not opened yet.
+    #[must_use]
     pub fn opening(&self) -> Vec<String> {
         self.openings.names()
     }
@@ -152,6 +154,7 @@ impl MachineDisplays {
     }
 
     /// Whether libvirt has told of any machine at all.
+    #[must_use]
     pub fn any(&self) -> bool {
         !self.machines.is_empty()
     }

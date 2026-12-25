@@ -1,5 +1,6 @@
 //! A slider's range and step, and how its value reads beside it.
 
+use derisk_nearest::Nearest;
 use std::ops::RangeInclusive;
 
 use mcsapi_components_gpui::Slider;
@@ -75,6 +76,7 @@ impl Dial {
 
     /// A slider's value as the whole number a setting stores.
     pub(super) fn whole<T: TryFrom<u32> + Default>(value: f32) -> T {
-        T::try_from(value.round().max(0.0) as u32).unwrap_or_default()
+        let whole: u32 = value.round().nearest();
+        T::try_from(whole).unwrap_or_default()
     }
 }

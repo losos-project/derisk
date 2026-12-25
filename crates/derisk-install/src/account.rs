@@ -50,6 +50,7 @@ pub fn user_name_for(real_name: &str) -> String {
 /// What is wrong with a user name, or `None`. The rules are systemd's for a
 /// portable name (`valid_user_group_name` without `--relaxed`), kept to
 /// lowercase so a name is typed the same way everywhere.
+#[must_use]
 pub fn user_name_problem(name: &str) -> Option<&'static str> {
     if name.is_empty() {
         return Some("Choose a user name.");
@@ -80,6 +81,7 @@ pub const DEVICE_GROUPS: &[&str] = &["networkmanager"];
 /// Which of [`DEVICE_GROUPS`] `group_file` (`/etc/group`) lists. homectl
 /// refuses an account in a group that does not exist, so a system without
 /// Wi-Fi gets an account without that group.
+#[must_use]
 pub fn device_groups(group_file: &std::path::Path) -> Vec<String> {
     let groups = std::fs::read_to_string(group_file).unwrap_or_default();
     DEVICE_GROUPS
@@ -141,6 +143,7 @@ pub const ASK_CANCEL: &[u8] = b"-";
 /// password question, homectl's last lines are only the cancellation and a
 /// hint about a command-line switch; the line before them is homed's
 /// reason ("Password too weak: ...").
+#[must_use]
 pub fn task_failure(stderr: &str) -> Option<&str> {
     let lines = || {
         stderr
@@ -159,6 +162,7 @@ pub fn task_failure(stderr: &str) -> Option<&str> {
 /// `text` as a sentence: libpwquality's messages ("The password is shorter
 /// than 8 characters") end without a full stop, and the page's own notices
 /// end with one.
+#[must_use]
 pub fn sentence(text: &str) -> String {
     let text = text.trim();
     if text.ends_with(['.', '!', '?']) {

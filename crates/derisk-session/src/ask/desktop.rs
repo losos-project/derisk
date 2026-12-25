@@ -99,7 +99,7 @@ impl SessionDesktop {
     }
 
     /// Opens `app` and waits for a window that wasn't there before.
-    pub(super) fn open(&self, app: String, step: StepRef) -> Result<String, String> {
+    pub(super) fn open(&self, app: &str, step: StepRef) -> Result<String, String> {
         let before: Vec<u64> = self
             .call(|session| {
                 ipc::state(&session.shell)
@@ -109,7 +109,9 @@ impl SessionDesktop {
                     .collect()
             })
             .ok_or_else(locked)?;
-        let launch = Action::Launch { app: app.clone() };
+        let launch = Action::Launch {
+            app: app.to_owned(),
+        };
         self.call(move |session| session.model_act(launch, None))
             .ok_or_else(locked)??;
         let started = Instant::now();
@@ -127,7 +129,7 @@ impl SessionDesktop {
                 .ok_or_else(locked)?;
             if let Some((id, title)) = new {
                 self.set(step, StepStatus::Done);
-                return Ok(Tool::opened(&app, id, &title));
+                return Ok(Tool::opened(app, id, &title));
             }
         }
         self.set(step, StepStatus::Done);

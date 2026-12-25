@@ -21,6 +21,7 @@ pub struct Saved {
 
 impl Saved {
     /// The SSID as text.
+    #[must_use]
     pub fn name(&self) -> String {
         String::from_utf8_lossy(&self.ssid).into_owned()
     }
@@ -28,6 +29,7 @@ impl Saved {
 
 /// `nmcli -t -f UUID,TYPE,ACTIVE connection show`: the UUIDs of the Wi-Fi
 /// connections, and whether each is active.
+#[must_use]
 pub fn parse_connections(text: &str) -> Vec<(String, bool)> {
     text.lines()
         .filter_map(|line| {
@@ -39,6 +41,7 @@ pub fn parse_connections(text: &str) -> Vec<(String, bool)> {
 
 /// The UUID in `nmcli connection add`'s "Connection 'name' (uuid)
 /// successfully added."
+#[must_use]
 pub fn parse_added(text: &str) -> Option<String> {
     let start = text.rfind('(')? + 1;
     let end = start + text[start..].find(')')?;
@@ -48,6 +51,7 @@ pub fn parse_added(text: &str) -> Option<String> {
 /// The arguments of `nmcli connection add` for `network` on `interface`. A
 /// connection added with `save` false lives only until NetworkManager
 /// restarts, as on the live installer, which has nowhere to keep it.
+#[must_use]
 pub fn add_args(
     network: &Network,
     interface: &str,
@@ -84,9 +88,11 @@ pub fn add_args(
 /// this is also how long it takes to say so.
 pub const CONNECT_SECONDS: u32 = 30;
 
-/// Brings up the connection `uuid` in the background, handing `secret` (a
-/// `passwd-file` line) through a pipe. The child's exit says whether the
-/// join worked.
+/// Brings up the connection `uuid` in the background, handing `secret` (a `passwd-file`
+/// line) through a pipe. The child's exit says whether the join worked.
+///
+/// # Errors
+/// When nmcli cannot be started or does not take the secret.
 pub fn bring_up(uuid: &str, secret: Option<&str>) -> io::Result<Child> {
     let wait = CONNECT_SECONDS.to_string();
     let mut command = Command::new(NMCLI);

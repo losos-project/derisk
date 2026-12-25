@@ -1,5 +1,6 @@
 //! derisk's own wallpaper: a gradient, a glow and the mark.
 
+use derisk_nearest::Nearest;
 use mcsapi_canvas::{Color32, Mesh, Painter, Rect, Stroke, Theme, Vec2};
 
 /// Paints the desktop wallpaper: a vertical gradient with a soft accent glow
@@ -33,27 +34,27 @@ pub fn paint_wallpaper(painter: &Painter, screen: Rect, theme: &Theme) {
 /// rings instead, each ring the colour those circles stacked to there, and
 /// every pixel is drawn once.
 fn glow_mesh(screen: Rect, accent: Color32) -> Mesh {
-    const CIRCLES: usize = 12;
-    const SEGMENTS: usize = 128;
+    const CIRCLES: u8 = 12;
+    const SEGMENTS: u8 = 128;
     let glow = screen.center() + Vec2::new(screen.width() * 0.22, screen.height() * 0.18);
-    let radius = |i: usize| screen.height() * (0.55 - i as f32 * 0.04);
+    let radius = |i: u8| screen.height() * (0.55 - f32::from(i) * 0.04);
     let layer = accent.gamma_multiply(0.012);
     let alpha = f32::from(layer.a()) / 255.0;
     // `layers` of the premultiplied colour blended over each other are the
     // colour times 1 + (1 - a) + (1 - a)² + ... for that many terms.
-    let stacked = |layers: usize| {
+    let stacked = |layers: u8| {
         let gain = if alpha > 0.0 {
-            (1.0 - (1.0 - alpha).powi(layers as i32)) / alpha
+            (1.0 - (1.0 - alpha).powi(i32::from(layers))) / alpha
         } else {
-            layers as f32
+            f32::from(layers)
         };
         let [r, g, b, a] = layer
             .to_array()
-            .map(|c| (f32::from(c) * gain).round() as u8);
+            .map(|c| (f32::from(c) * gain).round().nearest());
         Color32::from_rgba_premultiplied(r, g, b, a)
     };
-    let point = |r: f32, k: usize| {
-        let t = k as f32 / SEGMENTS as f32 * std::f32::consts::TAU;
+    let point = |r: f32, k: u8| {
+        let t = f32::from(k) / f32::from(SEGMENTS) * std::f32::consts::TAU;
         glow + Vec2::new(t.cos(), t.sin()) * r
     };
     let mut mesh = Mesh::default();
@@ -63,14 +64,14 @@ fn glow_mesh(screen: Rect, accent: Color32) -> Mesh {
         // The innermost circle is a disc; the rest are rings out to the
         // next circle in.
         let inner = (i + 1 < CIRCLES).then(|| radius(i + 1));
-        let base = mesh.vertices.len() as u32;
+        let base: u32 = mesh.vertices.len().nearest();
         if let Some(inner) = inner {
             for k in 0..SEGMENTS {
                 mesh.colored_vertex(point(outer, k), color);
                 mesh.colored_vertex(point(inner, k), color);
             }
-            for k in 0..SEGMENTS as u32 {
-                let next = (k + 1) % SEGMENTS as u32;
+            for k in 0..u32::from(SEGMENTS) {
+                let next = (k + 1) % u32::from(SEGMENTS);
                 let (o, n) = (base + 2 * k, base + 2 * next);
                 mesh.add_triangle(o, o + 1, n);
                 mesh.add_triangle(o + 1, n + 1, n);
@@ -80,8 +81,8 @@ fn glow_mesh(screen: Rect, accent: Color32) -> Mesh {
             for k in 0..SEGMENTS {
                 mesh.colored_vertex(point(outer, k), color);
             }
-            for k in 0..SEGMENTS as u32 {
-                let next = (k + 1) % SEGMENTS as u32;
+            for k in 0..u32::from(SEGMENTS) {
+                let next = (k + 1) % u32::from(SEGMENTS);
                 mesh.add_triangle(base, base + 1 + k, base + 1 + next);
             }
         }

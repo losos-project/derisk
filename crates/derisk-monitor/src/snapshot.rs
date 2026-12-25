@@ -19,6 +19,7 @@ impl Owner {
 
     /// Whose a process run by `uid` is to the user `me`. One that cannot be
     /// told apart counts as the person's, and `kill` has the last word.
+    #[must_use]
     pub fn of(uid: Option<u32>, me: Option<u32>) -> Self {
         match (uid, me) {
             (Some(uid), Some(me)) if uid != me => {
@@ -33,6 +34,7 @@ impl Owner {
     }
 
     /// Why the process cannot be ended, if it cannot.
+    #[must_use]
     pub fn note(self) -> Option<&'static str> {
         match self {
             Self::Me => None,

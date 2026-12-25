@@ -64,7 +64,7 @@ pub enum Effect {
         /// Operation.
         op: SessionOp,
     },
-    /// Forward a tray activation to its StatusNotifierItem.
+    /// Forward a tray activation to its `StatusNotifierItem`.
     TrayActivated {
         /// Tray item ID.
         id: String,

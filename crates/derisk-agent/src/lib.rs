@@ -27,6 +27,7 @@ pub const APP_ID: &str = "org.derisk.agent";
 /// The request in a `derisk-agent:ask?prompt=...` link, which the palette's
 /// "Ask the agent" row opens: the query string's `prompt`, with `+` for a
 /// space and `%XX` escapes. `None` for any other link.
+#[must_use]
 pub fn ask_prompt(url: &str) -> Option<String> {
     let query = url
         .strip_prefix("derisk-agent:")?

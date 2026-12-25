@@ -35,6 +35,7 @@ pub struct Browser {
 
 impl Browser {
     /// Whether it can be chosen right away.
+    #[must_use]
     pub fn installed(&self) -> bool {
         self.flathub.is_none()
     }
@@ -82,7 +83,7 @@ pub fn parse_browser(text: &str) -> Option<(String, String)> {
             "MimeType" => {
                 https = value
                     .split(';')
-                    .any(|m| m.trim() == "x-scheme-handler/https")
+                    .any(|m| m.trim() == "x-scheme-handler/https");
             }
             "NoDisplay" | "Hidden" => hidden |= value.trim() == "true",
             _ => {}
@@ -96,6 +97,7 @@ pub fn parse_browser(text: &str) -> Option<(String, String)> {
 
 /// The installed browsers in `dirs`, then the [`FLATHUB_BROWSERS`] that are
 /// not, without duplicates. Earlier directories win, as for any lookup.
+#[must_use]
 pub fn browsers(dirs: &[PathBuf]) -> Vec<Browser> {
     let mut found: Vec<Browser> = Vec::new();
     let mut seen = std::collections::HashSet::new();

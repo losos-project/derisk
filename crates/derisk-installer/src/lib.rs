@@ -32,5 +32,5 @@ pub use heading::{Heading, Next};
 pub use installer::Installer;
 pub use nav::Nav;
 pub use pin::{MIN_PIN, PinChoice};
-pub use progress::{LOG_LINES, Progress};
+pub use progress::{LOG_LINES, Progress, RecoveryKey};
 pub use step::Step;

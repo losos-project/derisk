@@ -1,3 +1,7 @@
+mod memory;
+
+use memory::to_mib;
+
 use crate::{Agent, Error, Label, METADATA_NAMESPACE, Phase, Result, State};
 
 /// The template a machine was made from: a disk image pm turned into a
@@ -52,12 +56,11 @@ pub struct Machine {
 }
 
 impl Machine {
-    /// Reads a machine from its domain XML (`virsh dumpxml`), in the state
-    /// libvirt reports separately.
+    /// Reads a machine from its domain XML (`virsh dumpxml`), in the state libvirt
+    /// reports separately. It has a vsock address only while it [`State::is_active`].
     ///
-    /// The live XML of a running machine carries its vsock address; the
-    /// inactive XML does not, and an address is only kept while the machine
-    /// is [`State::is_active`].
+    /// # Errors
+    /// When this is not XML, or lacks a name, a UUID or an amount of memory.
     pub fn from_xml(xml: &str, state: State) -> Result<Machine> {
         let document = roxmltree::Document::parse(xml).map_err(|e| Error::Definition {
             name: "a machine".into(),
@@ -159,6 +162,7 @@ impl Machine {
     }
 
     /// How far along it is, for a person to read.
+    #[must_use]
     pub fn phase(&self) -> Phase {
         // A system installed from a CD has no guest agent until its owner
         // adds one, so its silence says nothing.
@@ -167,32 +171,17 @@ impl Machine {
     }
 
     /// Whether pm made it: only those carry a template or a system.
+    #[must_use]
     pub fn from_pm(&self) -> bool {
         self.template.is_some() || self.system.is_some()
     }
 
     /// Whether it runs Windows, which has no `losos-guest-run` and no
     /// waypipe: its windows are its screen, or WinApps'.
+    #[must_use]
     pub fn is_windows(&self) -> bool {
         self.system.as_deref() == Some("windows")
     }
-}
-
-/// libvirt's memory units (`formatdomain.html#memory-allocation`), in MiB.
-fn to_mib(amount: u64, unit: &str) -> Option<u64> {
-    let bytes: u128 = match unit {
-        "b" | "bytes" => 1,
-        "KB" => 1_000,
-        "k" | "KiB" => 1 << 10,
-        "MB" => 1_000_000,
-        "M" | "MiB" => 1 << 20,
-        "GB" => 1_000_000_000,
-        "G" | "GiB" => 1 << 30,
-        "TB" => 1_000_000_000_000,
-        "T" | "TiB" => 1 << 40,
-        _ => return None,
-    };
-    u64::try_from(u128::from(amount) * bytes / (1 << 20)).ok()
 }
 
 #[cfg(test)]

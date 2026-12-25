@@ -6,10 +6,10 @@ use super::{Login, Phase};
 /// What a PAM prompt asks for, read from its text, so the field's hint and
 /// the line under it can say it in words rather than echo the module.
 ///
-/// The texts are the modules' own: pam_unix and pam_systemd_home ask for a
-/// "Password" and, when it has expired, a "New password"; pam_systemd_home
+/// The texts are the modules' own: `pam_unix` and `pam_systemd_home` ask for a
+/// "Password" and, when it has expired, a "New password"; `pam_systemd_home`
 /// asks for a "Security token PIN" before a FIDO2 key unlocks the home; and
-/// pam_google_authenticator asks for a "Verification code".
+/// `pam_google_authenticator` asks for a "Verification code".
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Ask {
     /// The account's password (or the current one, before a change).
@@ -26,6 +26,7 @@ pub enum Ask {
 
 impl Ask {
     /// What `prompt` asks for.
+    #[must_use]
     pub fn of(prompt: &str) -> Self {
         let p = prompt.to_lowercase();
         if p.contains("new password") || p.contains("retype") {
@@ -61,6 +62,7 @@ impl Login {
     }
 
     /// The hint in the field.
+    #[must_use]
     pub fn hint(&self) -> &str {
         match (&self.phase, self.ask()) {
             (Phase::Prompt { .. }, Some(Ask::Code)) => "Verification code",
@@ -74,6 +76,7 @@ impl Login {
     }
 
     /// The line under the field when there is no notice.
+    #[must_use]
     pub fn status(&self) -> &'static str {
         match (&self.phase, self.ask()) {
             (Phase::User, _) if self.unlock => "Press Enter to try again",

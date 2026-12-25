@@ -81,15 +81,14 @@ impl Stack {
         let replaced = (incoming.replaces_id != 0)
             .then(|| self.list.iter_mut().find(|n| n.id == incoming.replaces_id))
             .flatten();
-        let id = match &replaced {
-            Some(n) => n.id,
-            None => {
-                let id = self.next;
-                // Four billion notifications in one session would wrap; 0
-                // is still skipped then.
-                self.next = self.next.checked_add(1).unwrap_or(1);
-                id
-            }
+        let id = if let Some(n) = &replaced {
+            n.id
+        } else {
+            let id = self.next;
+            // Four billion notifications in one session would wrap; 0
+            // is still skipped then.
+            self.next = self.next.checked_add(1).unwrap_or(1);
+            id
         };
         let notification = Notification {
             id,
@@ -110,6 +109,7 @@ impl Stack {
     }
 
     /// The notification `id`, if it is still here.
+    #[must_use]
     pub fn get(&self, id: u32) -> Option<&Notification> {
         self.list.iter().find(|n| n.id == id)
     }
@@ -158,6 +158,7 @@ impl Stack {
     }
 
     /// When the next notification expires, for waking up then.
+    #[must_use]
     pub fn next_expiry(&self) -> Option<Instant> {
         self.list.iter().filter_map(|n| n.expires).min()
     }
@@ -186,11 +187,13 @@ impl Stack {
     }
 
     /// How many notifications there are, shown or not.
+    #[must_use]
     pub fn len(&self) -> usize {
         self.list.len()
     }
 
     /// Whether there are none.
+    #[must_use]
     pub fn is_empty(&self) -> bool {
         self.list.is_empty()
     }

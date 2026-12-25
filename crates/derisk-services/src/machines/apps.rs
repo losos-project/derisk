@@ -17,7 +17,7 @@ const APPS_UNANSWERED: Duration = Duration::from_secs(20);
 
 /// How long a machine's list of apps is kept before it is asked again, so
 /// an app installed in it shows up without restarting anything.
-const APPS_FRESH: Duration = Duration::from_secs(300);
+const APPS_FRESH: Duration = Duration::from_mins(5);
 
 impl MachineDisplays {
     /// Forgets the apps of machines that are gone, and finds those of

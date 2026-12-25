@@ -2,7 +2,7 @@
 
 use mcsapi::WindowId;
 
-use super::{Error, Shell};
+use super::{Error, Shell, window::Arrival};
 use derisk_actions::{action::Effect, conversation::StepStatus};
 
 /// Whose word a window's app ID is.
@@ -45,10 +45,13 @@ impl Shell {
     }
 
     /// Updates a window's app ID, for toolkits that set it after mapping
-    /// (GPUI), and applies actions an agent queued for that app. A window
-    /// its sandbox named keeps that name.
+    /// (GPUI), and applies actions an agent queued for that app.
+    ///
+    /// # Errors
+    /// There is no such window.
     pub fn set_app_id(&mut self, window: WindowId, app_id: &str) -> Result<Vec<Effect>, Error> {
         let info = self.info_mut(window)?;
+        // A window its sandbox named keeps that name.
         if info.app_id == app_id || info.named_by == NamedBy::Sandbox {
             return Ok(Vec::new());
         }
@@ -62,7 +65,7 @@ impl Shell {
     /// A machine's window answers only a launch that went to that machine.
     pub fn window_identified(&mut self, window: WindowId) -> Vec<Effect> {
         let info = self.windows.get(&window);
-        let Some(info) = info.filter(|i| i.machine.is_none() || i.asked) else {
+        let Some(info) = info.filter(|i| i.machine.is_none() || i.arrival == Arrival::Asked) else {
             return Vec::new();
         };
         let key = info.app_id.to_lowercase();

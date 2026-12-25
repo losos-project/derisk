@@ -14,6 +14,7 @@ derisk-gpui-kit.workspace = true
 derisk-gpui-wizard.workspace = true
 derisk-icons.workspace = true
 derisk-motion.workspace = true
+derisk-nearest.workspace = true
 derisk-report.workspace = true
 gpui.workspace = true
 gpui_platform.workspace = true
@@ -23,3 +24,6 @@ mcsapi-theme.workspace = true
 mcsapi-ui.workspace = true
 serde_json.workspace = true
 tracing.workspace = true
+
+[lints]
+workspace = true

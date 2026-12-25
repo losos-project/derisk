@@ -90,8 +90,11 @@ pub struct Outcome {
 }
 
 impl Outcome {
-    /// The effects if every action applied, else the error (dropping the
-    /// effects of the actions before it).
+    /// The effects, if every action applied.
+    ///
+    /// # Errors
+    /// The error that stopped the run; the effects of the actions before it
+    /// are dropped.
     pub fn into_result(self) -> Result<Vec<Effect>, Error> {
         self.result.map(|()| self.effects)
     }

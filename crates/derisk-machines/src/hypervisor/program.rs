@@ -4,7 +4,7 @@ use base64::{Engine, engine::general_purpose::STANDARD};
 use losos_libvirt::ErrorCode;
 use serde_json::{Value, json};
 
-use super::{Hypervisor, libvirt};
+use super::Hypervisor;
 use crate::{Error, Result};
 
 /// How long a guest-agent call may take before libvirt gives up on it. An
@@ -16,6 +16,9 @@ const AGENT_TIMEOUT_SECONDS: i32 = 5;
 impl Hypervisor {
     /// Whether the machine's guest agent answers yet. A machine that has
     /// just started cannot run programs until it does.
+    ///
+    /// # Errors
+    /// When there is no such machine, or libvirt fails for another reason.
     pub fn agent_ready(&self, name: &str) -> Result<bool> {
         let domain = self.domain(name)?;
         match self.connection.qemu_agent_command(
@@ -30,17 +33,18 @@ impl Hypervisor {
             {
                 Ok(false)
             }
-            Err(error) => Err(libvirt(error)),
+            Err(error) => Err(error.into()),
         }
     }
 
-    /// Starts `program` in the machine through its guest agent and returns
+    /// Starts `program` in the machine, as root, through its guest agent and returns
     /// the guest's process id for it, without waiting for it to finish.
     ///
-    /// The agent runs it as root; LosOS's guest template has
-    /// `losos-guest-run` to drop to the guest's user and put the program's
-    /// windows on the host.
+    /// # Errors
+    /// When there is no such machine, or its agent does not answer or cannot start it.
     pub fn spawn(&self, name: &str, program: &Program) -> Result<u32> {
+        // LosOS's guest template has `losos-guest-run` to drop to the guest's user
+        // and put the program's windows on the host.
         let mut arguments = json!({
             "path": program.path,
             "arg": program.args,
@@ -52,7 +56,7 @@ impl Hypervisor {
         }
         let reply = self.agent(
             name,
-            json!({ "execute": "guest-exec", "arguments": arguments }),
+            &json!({ "execute": "guest-exec", "arguments": arguments }),
         )?;
         reply["pid"]
             .as_u64()
@@ -65,10 +69,13 @@ impl Hypervisor {
 
     /// How the program [`Hypervisor::spawn`] started as `pid` ended, or
     /// `None` while it still runs.
+    ///
+    /// # Errors
+    /// When the agent does not answer or knows no such process.
     pub fn exit(&self, name: &str, pid: u32) -> Result<Option<Exit>> {
         let reply = self.agent(
             name,
-            json!({ "execute": "guest-exec-status", "arguments": { "pid": pid } }),
+            &json!({ "execute": "guest-exec-status", "arguments": { "pid": pid } }),
         )?;
         Exit::from_status(&reply).map_err(|()| Error::Agent {
             name: name.into(),
@@ -76,12 +83,11 @@ impl Hypervisor {
         })
     }
 
-    pub(crate) fn agent(&self, name: &str, command: Value) -> Result<Value> {
+    pub(crate) fn agent(&self, name: &str, command: &Value) -> Result<Value> {
         let domain = self.domain(name)?;
         let reply = self
             .connection
-            .qemu_agent_command(&domain, &command.to_string(), AGENT_TIMEOUT_SECONDS)
-            .map_err(libvirt)?
+            .qemu_agent_command(&domain, &command.to_string(), AGENT_TIMEOUT_SECONDS)?
             .unwrap_or_default();
         let mut reply: Value = serde_json::from_str(&reply).map_err(|_| Error::Agent {
             name: name.into(),
@@ -124,6 +130,7 @@ pub struct Exit {
 
 impl Exit {
     /// Whether it exited with code 0.
+    #[must_use]
     pub fn success(&self) -> bool {
         self.code == Some(0)
     }

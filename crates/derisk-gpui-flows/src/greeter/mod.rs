@@ -87,7 +87,7 @@ impl Greeter {
             let request = greeter.login.submit();
             greeter.send(request, cx);
         }
-        greeter.start_ticking(window, cx);
+        Self::start_ticking(window, cx);
         window.set_window_title("derisk greeter");
         greeter
     }

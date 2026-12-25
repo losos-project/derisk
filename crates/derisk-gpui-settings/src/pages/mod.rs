@@ -62,7 +62,10 @@ impl SettingsWindow {
             Page::Power => self.power(cx),
             Page::Wallpaper => self.wallpaper(cx),
             Page::Assistant => self.assistant(cx),
+            #[cfg(not(target_family = "wasm"))]
             Page::Network => self.network(cx),
+            #[cfg(target_family = "wasm")]
+            Page::Network => Self::network(cx),
             Page::Bluetooth => self.bluetooth(cx),
             Page::Shortcuts => self.shortcuts(cx),
             Page::About => self.about(cx),

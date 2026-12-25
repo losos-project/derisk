@@ -19,9 +19,11 @@ pub struct CustomWidgets {
 }
 
 impl CustomWidgets {
-    /// Registers or replaces `widget` on behalf of `owner` (none for a
-    /// headless agent). A widget another connection owns is refused, so one
-    /// program cannot take over a card another keeps current.
+    /// Registers `widget` for `owner` (none for a headless agent).
+    ///
+    /// # Errors
+    /// [`CustomWidget::check`] refuses it, another connection keeps it
+    /// current, or [`MAX_WIDGETS`] are registered already.
     pub fn register(&mut self, widget: CustomWidget, owner: Option<u64>) -> Result<(), String> {
         widget.check()?;
         if let Some(&other) = self.owners.get(&widget.id)
@@ -48,7 +50,10 @@ impl CustomWidgets {
         Ok(())
     }
 
-    /// Removes widget `id`, unless another connection than `owner` owns it.
+    /// Removes widget `id`, which `owner` registered.
+    ///
+    /// # Errors
+    /// Another connection owns it, or there is no such widget.
     pub fn remove(&mut self, id: &str, owner: Option<u64>) -> Result<(), String> {
         if let Some(&other) = self.owners.get(id)
             && Some(other) != owner
@@ -80,11 +85,13 @@ impl CustomWidgets {
     }
 
     /// The widgets, in the order the overview draws them.
+    #[must_use]
     pub fn list(&self) -> &[CustomWidget] {
         &self.widgets
     }
 
     /// Whether widget `id` has a button that sends `item`.
+    #[must_use]
     pub fn has_button(&self, id: &str, item: &str) -> bool {
         self.widgets
             .iter()
@@ -93,6 +100,7 @@ impl CustomWidgets {
 
     /// The connection to tell that `item` was pressed on widget `id`: its
     /// owner, when the widget has that button.
+    #[must_use]
     pub fn recipient(&self, id: &str, item: &str) -> Option<u64> {
         self.has_button(id, item)
             .then(|| self.owners.get(id).copied())
@@ -101,6 +109,7 @@ impl CustomWidgets {
 }
 
 /// The event line telling a widget's owner that a button was pressed.
+#[must_use]
 pub fn widget_event(id: &str, item: &str) -> Value {
     json!({"event": "widget", "id": id, "item": item})
 }

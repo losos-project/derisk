@@ -7,6 +7,7 @@
 pub mod fs;
 mod home;
 mod proc;
+mod processes;
 
 use std::{
     cell::RefCell,
@@ -14,6 +15,8 @@ use std::{
     path::{Component, Path, PathBuf},
     time::{Duration, SystemTime, UNIX_EPOCH},
 };
+
+use derisk_nearest::Nearest;
 
 /// What a path holds.
 pub(crate) enum Body {
@@ -89,7 +92,7 @@ fn seed() -> Tree {
         "/dev/urandom",
         Node::generated(|_| {
             (0..64)
-                .map(|_| (js_sys::Math::random() * 256.0) as u8)
+                .map(|_| (js_sys::Math::random() * 256.0).nearest())
                 .collect()
         }),
     );
@@ -103,7 +106,7 @@ pub(crate) fn insert(tree: &mut Tree, path: &str, node: Node) {
     for parent in path.ancestors().skip(1) {
         tree.entry(parent.to_owned()).or_insert_with(|| {
             let mut dir = Node::dir(0o755);
-            dir.modified = now() - Duration::from_secs(7 * 24 * 3600);
+            dir.modified = now() - Duration::from_hours(7 * 24);
             dir
         });
     }

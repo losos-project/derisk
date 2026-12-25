@@ -55,6 +55,7 @@ fn icon(profile: &str) -> &'static str {
 }
 
 /// The catalog: one row per profile, the active one marked.
+#[must_use]
 pub fn entries(view: &View) -> Vec<Entry> {
     let Some(registration) = view.registered.iter().find(|r| r.source == SOURCE) else {
         return Vec::new();

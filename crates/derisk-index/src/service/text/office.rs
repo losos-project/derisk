@@ -32,6 +32,7 @@ pub enum Kind {
 
 impl Kind {
     /// The kind a file extension, in lower case, names.
+    #[must_use]
     pub fn of(extension: &str) -> Option<Self> {
         Some(match extension {
             "odt" | "ods" | "odp" | "odg" | "ott" | "ots" | "otp" => Self::OpenDocument,

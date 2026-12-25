@@ -22,7 +22,7 @@ impl Prompt {
         if let Some(model) = &shell.model {
             rows.offer_model(model);
         }
-        let can = palette::Can::of(shell);
+        let can = shell.can;
         let entries = self.catalog.entries(plugins, &view, &self.files, can);
         let hits = palette::search(entries, &self.query, &self.history);
         let hits = Self::limit(entries, &hits, Self::LIMIT);

@@ -38,7 +38,7 @@ fn scan_follows_xdg_precedence_and_desktop_file_ids() {
             dir.join(name),
             format!("[Desktop Entry]\nType=Application\nExec=x\n{body}"),
         )
-        .unwrap()
+        .unwrap();
     };
     write(&home, "editor.desktop", "Name=My Editor");
     write(&system, "editor.desktop", "Name=System Editor");

@@ -1,5 +1,6 @@
 //! The conversation: the server's turns, and the tools it calls in between.
 
+use derisk_nearest::Nearest;
 use serde_json::{Value, json};
 use tinycode::provider::{
     Reply, ResultMsg, ToolCall, ToolSpec, assistant_message, tool_results_messages,
@@ -48,17 +49,22 @@ pub enum ServerError {
 
 /// An OpenAI-compatible server, with Ollama's download beside it.
 pub trait Server {
-    /// One assistant turn over `messages` (in [`WIRE`]'s shapes, without
-    /// the system prompt, which the transport carries) with `tools`
-    /// offered; the reassembled reply.
+    /// One assistant turn over `messages` (in [`WIRE`]'s shapes, without the system
+    /// prompt, which the transport carries) with `tools` offered.
+    ///
+    /// # Errors
+    /// When the server has no such model or does not answer.
     fn chat(
         &mut self,
         config: &Config,
         tools: &[ToolSpec],
         messages: &[Value],
     ) -> Result<Reply, ServerError>;
-    /// Ollama's `POST /api/pull` for `model`, calling `progress` with the
-    /// fraction done as it downloads.
+    /// Ollama's `POST /api/pull` for `model`, calling `progress` with the fraction
+    /// done as it downloads.
+    ///
+    /// # Errors
+    /// What went wrong, for the person: no server, or a download that failed.
     fn pull(&mut self, model: &str, progress: &mut dyn FnMut(f32)) -> Result<(), String>;
 }
 
@@ -71,9 +77,11 @@ fn arguments(call: &ToolCall) -> Value {
         .unwrap_or_else(|| json!({}))
 }
 
-/// Carries out `request` with the model: asks the server, runs the tools
-/// it calls on `desktop`, and returns its answer. Downloads the model
-/// first when the server doesn't have it.
+/// Carries out `request` with the model: asks the server, which may first download
+/// the model, runs the tools it calls on `desktop`, and returns its answer.
+///
+/// # Errors
+/// When the person stops it, the server fails, or it takes over [`MAX_CALLS`] calls.
 pub fn converse(
     config: &Config,
     request: &str,
@@ -96,10 +104,8 @@ pub fn converse(
                 let model = &config.model;
                 desktop.working(&format!("Downloading {model}…"));
                 server.pull(model, &mut |done| {
-                    desktop.working(&format!(
-                        "Downloading {model}… {}%",
-                        (done * 100.0).floor() as u32
-                    ));
+                    let percent: u32 = (done * 100.0).nearest();
+                    desktop.working(&format!("Downloading {model}… {percent}%"));
                 })?;
                 continue;
             }

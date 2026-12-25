@@ -2,24 +2,24 @@
 
 /// What to draw for symbolic icon `name` when no Papirus theme has it: a
 /// glyph, or `•` for a name this table lacks.
+#[must_use]
 pub fn glyph(name: &str) -> &'static str {
     match name {
         "view-app-grid" => "◆",
         "system-search" => "🔍",
-        "go-previous" => "⬅",
+        "go-previous" | "edit-clear" => "⬅",
         "go-next" => "➡",
-        "go-up" => "⬆",
-        "go-home" => "🏠",
+        "go-up" | "keyboard-shift-filled" => "⬆",
+        "go-home" | "user-home" => "🏠",
         "view-dual" => "⊟",
         "view-fullscreen" => "▣",
-        "view-refresh" => "⟳",
-        "video-display" => "🖥",
+        "view-refresh" | "system-reboot" => "⟳",
+        "video-display" | "user-desktop" => "🖥",
         "go-jump" => "⎆",
         "system-lock-screen" => "🔒",
         "system-suspend" => "🌙",
         "system-hibernate" => "❄",
         "system-log-out" => "🚪",
-        "system-reboot" => "⟳",
         "system-shutdown" => "⏻",
         "starred" => "★",
         "dialog-warning" => "⚠",
@@ -34,16 +34,12 @@ pub fn glyph(name: &str) -> &'static str {
         "list-add" => "+",
         "tool-magic" => "✨",
         "input-keyboard" => "⌨",
-        "keyboard-shift-filled" => "⬆",
-        "edit-clear" => "⬅",
         "pan-up" => "⏶",
         "pan-down" => "⏷",
         "media-playback-start" => "▶",
         "folder" | "folder-remote" => "🗀",
         "text-x-generic" | "text-x-script" => "🗋",
         "insert-link" => "🔗",
-        "user-home" => "🏠",
-        "user-desktop" => "🖥",
         "folder-documents" => "🗐",
         "folder-download" => "⬇",
         "folder-music" => "🎵",
@@ -61,6 +57,7 @@ pub fn glyph(name: &str) -> &'static str {
 }
 
 /// The symbolic battery icon for `percent`, in Papirus's steps of ten.
+#[must_use]
 pub fn battery(percent: u8, charging: bool) -> String {
     let level = (u32::from(percent.min(100)) + 5) / 10 * 10;
     if charging {

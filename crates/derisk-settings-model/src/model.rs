@@ -22,10 +22,12 @@ use crate::{assistant::AssistantPrefs, shortcuts::Shortcuts, skydive::SkydivePre
 
 pub use appearance::{Accent, Appearance, ColorScheme, PanelOpacity};
 pub use fit::Fit;
-pub use privacy::{FileSearch, Privacy, PrivacyDisplay};
+pub use privacy::{CoverWhen, DeviceAccess, FileSearch, Privacy, PrivacyDisplay};
 pub use programs::{Defaults, MachinePrefs, machine_name};
 pub use session::{Input, LowPower, Notifications, Power};
-pub use shell::{BarPosition, DesktopPrefs, Layout, Profile, TopBar, Vrr, WindowStyle};
+pub use shell::{
+    BarClock, BarItems, BarPosition, DesktopPrefs, Layout, Profile, TopBar, Vrr, WindowStyle,
+};
 pub use text::Warning;
 pub use theme::ThemeId;
 pub use wallpaper::{Rgb, Wallpaper, WallpaperKind, web_background_url};
@@ -69,6 +71,9 @@ pub struct Settings {
 
 impl Settings {
     /// Loads a settings file. A missing file yields the defaults.
+    ///
+    /// # Errors
+    /// When the file is there but cannot be read.
     pub fn load(path: &Path) -> io::Result<(Self, Vec<Warning>)> {
         match fs::read_to_string(path) {
             Ok(text) => Ok(Self::parse(&text)),
@@ -78,6 +83,9 @@ impl Settings {
     }
 
     /// Writes the settings file atomically, creating its directory.
+    ///
+    /// # Errors
+    /// When the file or its directory cannot be written.
     pub fn save(&self, path: &Path) -> io::Result<()> {
         if let Some(dir) = path.parent() {
             fs::create_dir_all(dir)?;

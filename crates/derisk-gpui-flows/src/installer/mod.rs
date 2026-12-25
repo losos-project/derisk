@@ -59,13 +59,13 @@ impl InstallerView {
             keys: None,
         };
         view.watch_keys(cx);
-        view.start_ticking(window, cx);
+        Self::start_ticking(window, cx);
         window.set_window_title("derisk installer");
         view
     }
 
     /// Looks for the backend's news now and then, and redraws for it.
-    fn start_ticking(&self, window: &Window, cx: &mut Context<Self>) {
+    fn start_ticking(window: &Window, cx: &mut Context<Self>) {
         cx.spawn_in(window, async move |this, cx| {
             loop {
                 cx.background_executor().timer(Self::TICK).await;

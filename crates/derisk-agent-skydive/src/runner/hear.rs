@@ -99,7 +99,7 @@ impl<D: DesktopClient, V: VlmClient> SkydiveRunner<'_, D, V> {
                 self.desktop.stop()?;
             }
             SkydiveEvent::UserPrompt { text, .. } => {
-                self.goal += &format!("\nThe person then said: {text}");
+                self.goal.extend(["\nThe person then said: ", &text]);
                 self.history.push(format!("The person said: {text}"));
                 self.looks = self.config.max_steps;
                 let _ = self.desktop.overlay_clear();

@@ -8,7 +8,7 @@ use std::{
 };
 
 use super::{Mode, STATUS_ARGV, Status, parse_status, set_argv};
-use crate::admin::Program;
+use crate::{admin::Program, found::Found};
 
 /// How often the status is read again while the page is shown: a VPN or an
 /// edge set elsewhere puts encrypted DNS aside too.
@@ -17,8 +17,7 @@ const REFRESH: Duration = Duration::from_secs(10);
 /// The section's state.
 #[derive(Debug, Default)]
 pub struct EncryptedDnsUi {
-    /// `Some(None)` once it is known this system has no such setting.
-    pub(crate) status: Option<Option<Status>>,
+    pub(crate) status: Found<Status>,
     read_at: Option<Instant>,
     reading: Option<mpsc::Receiver<Option<Status>>>,
     /// What it is being set to, while polkit asks and the unit runs.
@@ -66,12 +65,12 @@ impl EncryptedDnsUi {
         if let Some(rx) = &self.reading
             && let Ok(status) = rx.try_recv()
         {
-            self.status = Some(status);
+            self.status = Found::from(status);
             self.reading = None;
         }
         let stale = self.read_at.is_none_or(|at| at.elapsed() >= REFRESH);
-        let known = !matches!(self.status, Some(None));
-        if self.reading.is_none() && stale && known {
+        let missing = matches!(self.status, Found::Missing);
+        if self.reading.is_none() && stale && !missing {
             self.refresh();
         }
     }
@@ -82,7 +81,7 @@ impl EncryptedDnsUi {
     /// without it.
     #[must_use]
     pub fn status(&self) -> Option<&Status> {
-        self.status.as_ref()?.as_ref()
+        self.status.get()
     }
 
     /// What it is being set to, while that runs.
@@ -105,7 +104,7 @@ mod tests {
     #[test]
     fn a_status_already_known_is_read_again() {
         let mut ui = EncryptedDnsUi {
-            status: Some(parse_status("on\n")),
+            status: Found::from(parse_status("on\n")),
             read_at: Some(Instant::now()),
             ..EncryptedDnsUi::default()
         };

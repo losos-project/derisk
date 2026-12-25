@@ -62,6 +62,9 @@ fn replace(path: &Path, contents: &str) -> io::Result<()> {
 }
 
 /// Writes every published file for `theme`, named `id`, under `dir`.
+///
+/// # Errors
+/// One of the files, or its folder, cannot be written.
 pub fn publish(dir: &Path, id: &str, theme: &Theme) -> io::Result<()> {
     let gtk = export::gtk_settings(theme);
     replace(
@@ -147,6 +150,7 @@ pub fn cursor_theme_argv(cursor: &str) -> impl Iterator<Item = Vec<String>> + us
 ///
 /// `system_config_dirs` is the session's `XDG_CONFIG_DIRS`; the published
 /// GTK settings go in front of it (default `/etc/xdg`).
+#[must_use]
 pub fn environment(
     dir: &Path,
     theme: &Theme,

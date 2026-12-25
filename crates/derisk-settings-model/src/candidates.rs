@@ -30,6 +30,7 @@ pub fn wallpaper_dirs() -> Vec<PathBuf> {
 
 /// Files of `kind` (or folders holding pictures, for a slideshow) directly
 /// inside `dirs`, sorted, at most 200.
+#[must_use]
 pub fn candidates(kind: WallpaperKind, dirs: &[PathBuf]) -> Vec<PathBuf> {
     let has_ext = |path: &Path, exts: &[&str]| {
         path.extension()

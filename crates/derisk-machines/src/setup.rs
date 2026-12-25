@@ -24,6 +24,7 @@ pub struct Template {
 
 /// Every template in `data_dirs`, by name, the first directory winning a
 /// name two of them have, as XDG data directories do.
+#[must_use]
 pub fn templates(data_dirs: &[PathBuf]) -> Vec<Template> {
     let mut found: Vec<Template> = Vec::new();
     for dir in data_dirs {
@@ -52,6 +53,7 @@ pub fn templates(data_dirs: &[PathBuf]) -> Vec<Template> {
 }
 
 /// `$XDG_DATA_DIRS`, or its default, as the spec says.
+#[must_use]
 pub fn data_dirs() -> Vec<PathBuf> {
     let dirs = env::var_os("XDG_DATA_DIRS").filter(|v| !v.is_empty());
     let dirs = dirs.as_deref().map_or_else(
@@ -69,6 +71,7 @@ pub fn data_dirs() -> Vec<PathBuf> {
 /// Whether `losos-machine` would accept `name` for a machine: a lowercase letter, then
 /// up to 31 lowercase letters, digits and hyphens. The same rule as
 /// `losos-machine`'s, so the app can say so before it runs.
+#[must_use]
 pub fn valid_name(name: &str) -> bool {
     derisk_settings_model::machine_name(name)
 }

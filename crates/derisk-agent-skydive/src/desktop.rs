@@ -33,25 +33,52 @@ impl From<DesktopError> for String {
 pub trait DesktopClient {
     /// Shows `text` in the control pill, and whether the microphone is on
     /// when that changed.
+    ///
+    /// # Errors
+    /// When the desktop refuses or is gone.
     fn status(&self, text: &str, listening: Option<bool>) -> Result<(), DesktopError>;
     /// Replaces visible overlay annotations.
+    ///
+    /// # Errors
+    /// When the desktop refuses or is gone.
     fn overlay_set(&self, primitives: Vec<OverlayPrimitive>) -> Result<(), DesktopError>;
     /// Clears all overlay annotations.
+    ///
+    /// # Errors
+    /// When the desktop refuses or is gone.
     fn overlay_clear(&self) -> Result<(), DesktopError>;
     /// Captures a redacted screenshot without the overlay, at most `fit`
     /// pixels wide and high.
+    ///
+    /// # Errors
+    /// When the desktop refuses or is gone.
     fn screenshot_clean(&self, fit: u32) -> Result<ScreenshotFrame, DesktopError>;
     /// Fetches the current AccessKit accessibility tree, without the secrets
     /// a screenshot has black if it is to `leave` this computer.
+    ///
+    /// # Errors
+    /// When the desktop refuses or is gone.
     fn tree(&self, leave: bool) -> Result<Value, DesktopError>;
     /// Injects synthetic pointer/keyboard events.
+    ///
+    /// # Errors
+    /// When the desktop refuses or is gone.
     fn input(&self, events: Vec<Value>) -> Result<(), DesktopError>;
     /// Performs an AccessKit element action.
+    ///
+    /// # Errors
+    /// When the desktop refuses or is gone.
     fn act(&self, element: u64, action: &str, value: Option<&str>) -> Result<(), DesktopError>;
     /// Asks the person in the pill whether to go on with `what`, or takes
     /// the question back. [`SkydiveEvent::Reviewed`] is the answer.
+    ///
+    /// # Errors
+    /// When the desktop refuses or is gone.
     fn review(&self, what: Option<&str>) -> Result<(), DesktopError>;
     /// Stops Skydive.
+    ///
+    /// # Errors
+    /// When the desktop refuses or is gone.
     fn stop(&self) -> Result<(), DesktopError>;
     /// The next thing that happened, waiting up to `patience` for one.
     fn next_event(&self, patience: Duration) -> Option<SkydiveEvent>;

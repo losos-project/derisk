@@ -23,7 +23,7 @@ impl Session {
         }
         if self.execute {
             self.launches += 1;
-            let session = self.session_id.as_deref();
+            let session = self.logind_id.as_deref();
             let instance = systemd::instance(self.launches);
             if let Some(argv) = systemd::effect_argv(effect, instance, session) {
                 let ran = systemd::run(&argv);
@@ -51,7 +51,7 @@ impl Session {
     pub(super) fn open_path(&mut self, effect: &Effect, path: &str) {
         if self.execute {
             self.launches += 1;
-            let session = self.session_id.as_deref();
+            let session = self.logind_id.as_deref();
             let instance = systemd::instance(self.launches);
             if let Some(mut argv) = systemd::effect_argv(effect, instance, session) {
                 let split = argv.iter().position(|a| a == "--").unwrap_or(argv.len());

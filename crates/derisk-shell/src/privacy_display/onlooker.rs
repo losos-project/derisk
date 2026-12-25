@@ -55,6 +55,7 @@ impl Onlooker {
     }
 
     /// Whether someone else is looking at `now`.
+    #[must_use]
     pub fn looking(&self, now: Instant) -> bool {
         self.seen
             .is_some_and(|seen| now.saturating_duration_since(seen) < CLEAR_AFTER)
@@ -62,6 +63,7 @@ impl Onlooker {
 
     /// Whether it cannot yet say nobody else is looking: no search has
     /// reported, or the last saw a second face that is not yet confirmed.
+    #[must_use]
     pub fn unsure(&self) -> bool {
         !self.searched || self.streak > 0
     }

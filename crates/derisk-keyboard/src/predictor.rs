@@ -23,13 +23,14 @@ const LEARNED_WEIGHT: u32 = 400;
 
 impl Predictor {
     /// A predictor that knows the built-in word list.
+    #[must_use]
     pub fn with_builtin_words() -> Self {
         let mut p = Self::default();
         let words: Vec<&str> = WORDS.split_whitespace().collect();
-        let n = words.len() as u32;
-        for (rank, word) in words.into_iter().enumerate() {
-            // Earlier words are more common: n for the first, 1 for the last.
-            p.words.entry(word.to_owned()).or_insert(n - rank as u32);
+        // Earlier words are more common: 1 for the last, one more for each
+        // before it, and a word listed twice counts where it stands first.
+        for (weight, word) in (1..).zip(words.into_iter().rev()) {
+            p.words.insert(word.to_owned(), weight);
         }
         p
     }
@@ -126,6 +127,7 @@ impl Predictor {
     }
 
     /// Whether something was learned since the last [`Predictor::save`].
+    #[must_use]
     pub fn is_dirty(&self) -> bool {
         self.dirty
     }

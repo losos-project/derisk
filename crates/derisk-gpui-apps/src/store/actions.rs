@@ -39,15 +39,7 @@ impl Store {
                 )
                 .into_any_element();
         }
-        if !self.model.installed.contains_key(&id) {
-            let install = id.clone();
-            row = row.child(button("Install".into(), "install").enabled(idle).on_click(
-                cx.listener(move |this, _, _, cx| {
-                    this.model.install(&install);
-                    cx.notify();
-                }),
-            ));
-        } else {
+        if self.model.installed.contains_key(&id) {
             let (open, update_id, remove) = (id.clone(), id.clone(), id.clone());
             row = row.child(
                 button("Open".into(), "open")
@@ -77,6 +69,14 @@ impl Store {
                         cx.notify();
                     })),
             );
+        } else {
+            let install = id.clone();
+            row = row.child(button("Install".into(), "install").enabled(idle).on_click(
+                cx.listener(move |this, _, _, cx| {
+                    this.model.install(&install);
+                    cx.notify();
+                }),
+            ));
         }
         row.into_any_element()
     }

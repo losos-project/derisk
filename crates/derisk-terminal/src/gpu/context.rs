@@ -3,13 +3,14 @@
 
 use std::{num::NonZeroU32, rc::Rc};
 
+use derisk_nearest::Nearest;
 use glow::HasContext;
 use glutin::{
-    config::{ConfigTemplateBuilder, GlConfig},
+    config::{Config, ConfigTemplateBuilder, GlConfig},
     context::{ContextApi, ContextAttributesBuilder, Version},
     display::{GetGlDisplay, GlDisplay},
     prelude::{GlSurface, NotCurrentGlContext},
-    surface::SwapInterval,
+    surface::{SurfaceAttributesBuilder, SwapInterval},
 };
 use glutin_winit::{DisplayBuilder, GlWindow};
 use raw_window_handle::HasWindowHandle;
@@ -20,15 +21,15 @@ use winit::{
 
 use super::{Error, Failure, Renderer, STRIDE, shaders::program};
 
-/// Renderers whose GL_RENDERER says they rasterise on the CPU.
+/// Renderers whose `GL_RENDERER` says they rasterise on the CPU.
 const SOFTWARE: [&str; 4] = ["llvmpipe", "softpipe", "swrast", "SwiftShader"];
 
 impl Renderer {
-    /// A window and a renderer for it. When the window was made but no GPU
-    /// renderer could be, the window comes back with the error, so the
-    /// software renderer can draw into it instead. A software GL counts as no
-    /// GPU unless `software_ok`.
-    #[allow(clippy::result_large_err)]
+    /// A window and a renderer for it, on a software GL only if `software_ok`.
+    ///
+    /// # Errors
+    ///
+    /// When no GPU can draw it; the window comes along if it was made.
     pub fn new(
         event_loop: &ActiveEventLoop,
         attributes: WindowAttributes,
@@ -37,18 +38,7 @@ impl Renderer {
         let template = ConfigTemplateBuilder::new();
         let (window, config) = DisplayBuilder::new()
             .with_window_attributes(Some(attributes))
-            .build(event_loop, template, |configs| {
-                // Any opaque config: the terminal paints every pixel.
-                configs
-                    .reduce(|best, c| {
-                        if c.num_samples() < best.num_samples() {
-                            c
-                        } else {
-                            best
-                        }
-                    })
-                    .expect("EGL reported a display with no configs")
-            })
+            .build(event_loop, template, Self::fewest_samples)
             .map_err(|e| (None, Error::Display(e.to_string())))?;
         let Some(window) = window.map(Rc::new) else {
             return Err((None, Error::Display("no window".into())));
@@ -59,11 +49,15 @@ impl Renderer {
         }
     }
 
-    fn with_window(
-        window: &Window,
-        config: &glutin::config::Config,
-        software_ok: bool,
-    ) -> Result<Self, Error> {
+    /// The config to draw with. Any opaque one will do: the terminal paints
+    /// every pixel. A display always has one.
+    fn fewest_samples(configs: Box<dyn Iterator<Item = Config> + '_>) -> Config {
+        configs
+            .min_by_key(GlConfig::num_samples)
+            .expect("EGL reported a display with no configs")
+    }
+
+    fn with_window(window: &Window, config: &Config, software_ok: bool) -> Result<Self, Error> {
         let display = config.display();
         let handle = window
             .window_handle()
@@ -83,18 +77,20 @@ impl Renderer {
                 Err(_) => (
                     display
                         .create_context(config, &desktop)
-                        .map_err(Error::Context)?,
+                        .map_err(|e| Error::Context(Box::new(e)))?,
                     false,
                 ),
             }
         };
         let attributes = window
-            .build_surface_attributes(Default::default())
+            .build_surface_attributes(SurfaceAttributesBuilder::default())
             .map_err(|e| Error::Surface(e.to_string()))?;
         // SAFETY: as above, the window outlives the surface.
         let surface = unsafe { display.create_window_surface(config, &attributes) }
             .map_err(|e| Error::Surface(e.to_string()))?;
-        let context = context.make_current(&surface).map_err(Error::Context)?;
+        let context = context
+            .make_current(&surface)
+            .map_err(|e| Error::Context(Box::new(e)))?;
         // Wait for the compositor's frame: one swap per displayed frame is
         // what keeps a flood of output from drawing frames nobody sees.
         let _ = surface.set_swap_interval(&context, SwapInterval::Wait(NonZeroU32::MIN));
@@ -115,16 +111,10 @@ impl Renderer {
             let instances = gl.create_buffer().map_err(Error::Shader)?;
             gl.bind_vertex_array(Some(vao));
             gl.bind_buffer(glow::ARRAY_BUFFER, Some(instances));
-            for location in 0..3u32 {
+            let bytes: i32 = (STRIDE * 4).nearest();
+            for (location, offset) in (0..3).zip([0, 16, 32]) {
                 gl.enable_vertex_attrib_array(location);
-                gl.vertex_attrib_pointer_f32(
-                    location,
-                    4,
-                    glow::FLOAT,
-                    false,
-                    (STRIDE * 4) as i32,
-                    (location * 16) as i32,
-                );
+                gl.vertex_attrib_pointer_f32(location, 4, glow::FLOAT, false, bytes, offset);
                 gl.vertex_attrib_divisor(location, 1);
             }
             let texture = gl.create_texture().map_err(Error::Shader)?;
@@ -137,7 +127,7 @@ impl Renderer {
                 (glow::TEXTURE_WRAP_S, glow::CLAMP_TO_EDGE),
                 (glow::TEXTURE_WRAP_T, glow::CLAMP_TO_EDGE),
             ] {
-                gl.tex_parameter_i32(glow::TEXTURE_2D, parameter, value as i32);
+                gl.tex_parameter_i32(glow::TEXTURE_2D, parameter, value.cast_signed());
             }
             gl.pixel_store_i32(glow::UNPACK_ALIGNMENT, 1);
             gl.use_program(Some(program));

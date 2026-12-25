@@ -1,6 +1,7 @@
 //! Where in the picture the setup is, and the answers as one sentence.
 
 use derisk_install::locale;
+use derisk_nearest::Nearest;
 use derisk_setup::{Setup, Step};
 
 use derisk_gpui_wizard::Sentence;
@@ -12,7 +13,8 @@ pub struct Story<'a>(pub &'a Setup);
 impl Story<'_> {
     /// The page, and past the last one how much of it is saved.
     pub fn at(self) -> f32 {
-        self.0.step.index() as f32 + self.worked()
+        let page: f32 = self.0.step.index().nearest();
+        page + self.worked()
     }
 
     fn worked(self) -> f32 {
@@ -24,7 +26,9 @@ impl Story<'_> {
         } else if applying.done {
             1.0
         } else {
-            applying.current as f32 / applying.tasks.len().max(1) as f32
+            let behind: f32 = applying.current.nearest();
+            let tasks: f32 = applying.tasks.len().max(1).nearest();
+            behind / tasks
         }
     }
 

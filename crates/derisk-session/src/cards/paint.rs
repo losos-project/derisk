@@ -88,7 +88,7 @@ impl Session {
     fn cards_top(&self) -> f32 {
         match self.shell.effects.top_bar.position {
             BarPosition::Top => to_rect(self.shell.bar_area()).bottom(),
-            _ => to_rect(self.shell.output()).top(),
+            BarPosition::Bottom => to_rect(self.shell.output()).top(),
         }
     }
 

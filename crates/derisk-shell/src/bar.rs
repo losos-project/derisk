@@ -5,10 +5,11 @@
 
 mod press;
 
-use derisk_bar::{Bar, Charge, Chip, Focused, Machine, Menu, Pixels, TrayIcon};
+use derisk_bar::{Bar, Charge, Chip, Focused, Keyboard, Machine, Menu, Pixels, TrayIcon};
 
 use crate::shell::{Shell, WindowMachine};
 use derisk_actions::menu;
+use derisk_nearest::Nearest;
 
 /// The size, in pixels, app icons are looked up at: twice the icon's size
 /// on the bar, so a scaled output still draws it sharp.
@@ -33,7 +34,7 @@ impl Shell {
         let prefs = self.effects.top_bar;
         let focused = self.focused();
         let clock = &self.clock;
-        let time = if prefs.clock_24h {
+        let time = if prefs.clock.hours_24 {
             clock.time_label()
         } else {
             clock.time_label_12h()
@@ -43,25 +44,27 @@ impl Shell {
         Bar {
             overview: self.overview_visible(),
             palette: self.palette_visible(),
-            search: prefs.search,
-            focused: focused.map(|window| self.bar_window(window, prefs.app_name)),
+            search: prefs.shows.search,
+            focused: focused.map(|window| self.bar_window(window, prefs.shows.app_name)),
             menus: menus.0,
             app_menu: menus.1,
             time,
-            date: prefs.date.then(|| clock.date_label()),
+            date: prefs.clock.date.then(|| clock.date_label()),
             battery: self
                 .battery
-                .filter(|_| prefs.battery)
+                .filter(|_| prefs.shows.battery)
                 .map(|battery| Charge {
                     percent: battery.percent,
                     charging: battery.charging,
                 }),
             chips: self.bar_chips(),
-            keyboard_button: self.profile().touch || self.keyboard_visible(),
-            keyboard: self.keyboard_visible(),
+            keyboard: Keyboard {
+                button: self.profile().touch || self.keyboard_visible(),
+                showing: self.keyboard_visible(),
+            },
             tray_generation: generation,
             tray: (tray != Some(generation)).then(|| self.bar_tray()),
-            room: (self.output().size.h - self.profile().top_bar) as f32,
+            room: (self.output().size.h - self.profile().top_bar).nearest(),
         }
     }
 
@@ -87,7 +90,7 @@ impl Shell {
     /// from the title instead.
     fn bar_menus(&self) -> (Vec<Menu>, Option<Menu>) {
         let focused = self.focused();
-        let mut menus: Vec<_> = self.menus.bar(focused.map(|w| w.get())).collect();
+        let mut menus: Vec<_> = self.menus.bar(focused.map(mcsapi::WindowId::get)).collect();
         let app = focused.and_then(|window| {
             let (app, title) = self.window_label(window).unwrap_or_default();
             let name = self.apps.look(app).name.to_string();

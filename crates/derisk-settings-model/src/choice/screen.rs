@@ -13,14 +13,15 @@ pub fn shuffle<T>(items: &mut [T], seed: u64) {
         state ^= state << 13;
         state ^= state >> 7;
         state ^= state << 17;
-        items.swap(i, (state % (i as u64 + 1)) as usize);
+        let other = usize::try_from(state % (i as u64 + 1)).unwrap_or(i);
+        items.swap(i, other);
     }
 }
 
 fn seed() -> u64 {
     derisk_sys::time::now()
         .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_nanos() as u64)
+        .map_or(0, |d| u64::try_from(d.as_nanos()).unwrap_or_default())
 }
 
 /// The screens' state: the lists in the order they are shown, and any
@@ -42,6 +43,7 @@ impl Default for ChoiceUi {
 
 impl ChoiceUi {
     /// Reads browsers from `dirs` instead of the standard places.
+    #[must_use]
     pub fn with_dirs(dirs: Vec<PathBuf>) -> Self {
         let mut engines = SearchEngine::ALL.to_vec();
         shuffle(&mut engines, seed());
@@ -57,16 +59,19 @@ impl ChoiceUi {
     }
 
     /// The browsers in the order shown.
+    #[must_use]
     pub fn browsers(&self) -> &[Browser] {
         &self.browsers
     }
 
     /// The engines in the order shown.
+    #[must_use]
     pub fn engines(&self) -> &[SearchEngine] {
         &self.engines
     }
 
     /// The latest install message.
+    #[must_use]
     pub fn status(&self) -> Option<&str> {
         self.status.as_deref()
     }
@@ -105,6 +110,7 @@ impl ChoiceUi {
     }
 
     /// The Flathub ID being installed.
+    #[must_use]
     pub fn installing(&self) -> Option<&'static str> {
         self.install.as_ref().map(|i| i.flathub)
     }

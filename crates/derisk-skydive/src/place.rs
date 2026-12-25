@@ -1,6 +1,7 @@
 //! Where the control pill is on the screen.
 
 use derisk_geom::geom::Rect;
+use derisk_nearest::Nearest;
 
 use crate::{PillPlace, SkydiveUiState};
 
@@ -33,8 +34,9 @@ impl SkydiveUiState {
     pub fn pill_place(&self, x: f32, y: f32) -> PillPlace {
         let (_, room) = self.pill_room();
         let along = |at: f32, room: i32| {
-            let part = (at / room.max(1) as f32).clamp(0.0, 1.0);
-            (part * f32::from(PillPlace::END)).round() as u16
+            let room: f32 = room.max(1).nearest();
+            let part = (at / room).clamp(0.0, 1.0);
+            (part * f32::from(PillPlace::END)).round().nearest()
         };
         PillPlace {
             x: along(x, room.0),

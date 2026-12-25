@@ -30,10 +30,9 @@ impl PaletteView {
         let held = stroke.modifiers;
         let empty = self.input.read(cx).text().is_empty();
         let press = match stroke.key.as_str() {
-            "down" => Press::Down,
-            "up" => Press::Up,
             "tab" if held.shift => Press::Up,
-            "tab" => Press::Down,
+            "down" | "tab" => Press::Down,
+            "up" => Press::Up,
             "n" if held.control => Press::Down,
             "p" if held.control => Press::Up,
             "enter" => Press::Enter,

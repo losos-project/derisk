@@ -36,7 +36,7 @@
 //! - [`backlight`]: turning the backlight down while a password is typed.
 //! - [`idle`]: dimming, locking and suspending when nobody uses the
 //!   session, through swayidle.
-//! - [`systemd`]: apps as transient units, sd_notify, socket activation,
+//! - [`systemd`]: apps as transient units, `sd_notify`, socket activation,
 //!   journald, logind session actions and focus-aware resource weights.
 //! - [`ui`]: what the shell paints itself.
 //! - [`privacy`]: forgetting recent files and emptying old trash.

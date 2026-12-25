@@ -120,7 +120,7 @@ impl Session {
     /// power modes the same way.
     pub(super) fn palette_opened(&mut self) {
         let open = self.shell.palette_visible();
-        if open && !self.palette_open {
+        if open && !self.palette.open {
             self.power_modes.start(None);
             // Refresh the app list on its own thread, so a freshly installed
             // Android app (whose desktop entry lands in ~/.local/share/
@@ -145,7 +145,7 @@ impl Session {
             });
             self.index = Some(rx);
         }
-        self.palette_open = open;
+        self.palette.open = open;
         if let Some(installed) = self.installed_rx.as_ref().and_then(|rx| rx.try_recv().ok()) {
             self.ui.palette.apps = palette_apps(
                 &self.core_apps,

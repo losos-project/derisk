@@ -99,11 +99,14 @@ pub fn effect_argv(
 }
 
 /// Runs a command without a shell, returning its output.
+///
+/// # Errors
+/// When `argv` is empty or the program cannot be started.
 pub fn run(argv: &[String]) -> io::Result<Output> {
-    let (program, args) = argv
+    let (program, arguments) = argv
         .split_first()
         .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "empty command"))?;
-    Command::new(program).args(args).output()
+    Command::new(program).args(arguments).output()
 }
 
 // A hand-written journald client stood here: `log`, `journal_payload` and a
