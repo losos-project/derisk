@@ -33,7 +33,7 @@ pub fn entries(view: &View) -> Vec<Entry> {
                 Category::Tab,
                 "web-browser",
                 title,
-                &[command(json!({"op": "activate_tab", "id": id}))],
+                &[command(&json!({"op": "activate_tab", "id": id}))],
             )
             .detail(detail)
             .keywords(format!("tab switch {url}")),
@@ -43,7 +43,7 @@ pub fn entries(view: &View) -> Vec<Entry> {
                 Category::Tab,
                 "window-close",
                 format!("Close Tab: {title}"),
-                &[command(json!({"op": "close_tab", "id": id}))],
+                &[command(&json!({"op": "close_tab", "id": id}))],
             )
             .detail(url)
             .keywords("tab close"),
@@ -54,7 +54,7 @@ pub fn entries(view: &View) -> Vec<Entry> {
             Category::Command,
             "tab-new",
             "New Tab",
-            &[command(json!({"op": "new_tab"}))],
+            &[command(&json!({"op": "new_tab"}))],
         )
         .detail("Danube")
         .keywords("browser tab web open"),
@@ -76,7 +76,7 @@ pub fn entries(view: &View) -> Vec<Entry> {
                 Category::Extension,
                 "application-x-addon",
                 format!("{verb} {name}"),
-                &[command(json!({"op": op, "id": id}))],
+                &[command(&json!({"op": op, "id": id}))],
             )
             .detail("Danube extension")
             .keywords(format!("extension addon {id}")),
@@ -87,7 +87,7 @@ pub fn entries(view: &View) -> Vec<Entry> {
                     Category::Extension,
                     "preferences-system",
                     format!("{name} Options"),
-                    &[command(json!({"op": "extension_options", "id": id}))],
+                    &[command(&json!({"op": "extension_options", "id": id}))],
                 )
                 .detail("Danube extension")
                 .keywords(format!("extension addon settings preferences {id}")),

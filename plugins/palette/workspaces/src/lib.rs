@@ -73,7 +73,8 @@ pub fn entries(view: &View) -> Vec<Entry> {
         }
     }
     if desk.window_focused && desk.can_add_workspace {
-        let n = desk.workspaces.len() as u32 + 1;
+        let count = u32::try_from(desk.workspaces.len()).unwrap_or(u32::MAX);
+        let n = count.saturating_add(1);
         out.push(move_window(
             n,
             "Move Window to New Workspace".to_owned(),

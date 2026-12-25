@@ -7,10 +7,10 @@ const MONTHS: [&str; 12] = [
     "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
 ];
 
-impl Default for Clock {
+impl Clock {
     /// Noon on Saturday 1 January 2000, what derisk shows a plugin that may
     /// not see the clock.
-    fn default() -> Self {
+    pub(crate) fn untold() -> Self {
         Self {
             year: 2000,
             month: 1,
@@ -21,9 +21,7 @@ impl Default for Clock {
             twenty_four_hour: true,
         }
     }
-}
 
-impl Clock {
     /// `HH:MM` on a 24-hour clock, e.g. `3:07 PM` on a 12-hour one.
     #[must_use]
     pub fn time_label(&self) -> String {

@@ -68,13 +68,10 @@ pub fn actions(actions: &[Value]) -> Vec<String> {
     actions.iter().map(Value::to_string).collect()
 }
 
-// The bindings generate `View`, so the derive this would be cannot be
-// added to it.
-#[allow(clippy::derivable_impls)]
 impl Default for View {
     fn default() -> Self {
         Self {
-            clock: Clock::default(),
+            clock: Clock::untold(),
             battery: None,
             suggested: Vec::new(),
             failed_units: Vec::new(),

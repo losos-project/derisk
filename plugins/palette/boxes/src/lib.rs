@@ -83,7 +83,7 @@ fn row(hit: &Value) -> Option<Entry> {
         .collect::<Vec<_>>()
         .join(" · ");
     if detail.is_empty() {
-        detail = url.to_owned();
+        url.clone_into(&mut detail);
     }
     // A cloud file opens its folder; a line in Git opens the file.
     let icon = if text(hit, "app") == "git" {

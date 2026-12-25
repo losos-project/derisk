@@ -37,9 +37,11 @@ impl Plugin {
         out
     }
 
-    /// Whether `card` is one the overview draws: within the size limits,
-    /// and every button's actions are JSON objects whose `action` tag the
-    /// manifest lists.
+    /// Whether `card` is one the overview draws: within the size limits, and its
+    /// buttons only do what the manifest lists.
+    ///
+    /// # Errors
+    /// Says which limit it breaks, or which action is not in the manifest.
     pub fn check(&self, card: &Card) -> std::result::Result<(), String> {
         let long = |s: &str| s.chars().count() > MAX_TEXT;
         let too_long = || format!("text is at most {MAX_TEXT} characters");
@@ -69,18 +71,16 @@ impl Plugin {
                         return Err(format!("a row has at most {MAX_ITEMS} parts"));
                     }
                     for item in items {
-                        match item {
-                            Inline::Text(text) if long(&text.text) => return Err(too_long()),
-                            Inline::Text(_) => {}
-                            Inline::Icon(name) if long(name) => return Err(too_long()),
-                            Inline::Icon(_) => {}
-                            Inline::Button(button) if long(&button.label) => {
-                                return Err(too_long());
-                            }
-                            Inline::Button(button) => actions(&button.actions)?,
-                            Inline::App(app) if long(&app.app) => return Err(too_long()),
-                            Inline::App(app) => actions(&app.actions)?,
+                        let (text, pressed): (&str, &[String]) = match item {
+                            Inline::Text(text) => (&text.text, &[]),
+                            Inline::Icon(name) => (name, &[]),
+                            Inline::Button(button) => (&button.label, &button.actions),
+                            Inline::App(app) => (&app.app, &app.actions),
+                        };
+                        if long(text) {
+                            return Err(too_long());
                         }
+                        actions(pressed)?;
                     }
                 }
                 Part::Grid(grid) => {

@@ -70,6 +70,9 @@ impl Plugin {
 
     /// Whether `entry` stays within the manifest: its category is listed,
     /// and every action is a JSON object whose `action` tag is listed.
+    ///
+    /// # Errors
+    /// Says which category or action is not in the manifest.
     pub fn check(&self, entry: &Entry) -> std::result::Result<(), String> {
         if !self.manifest.categories.contains(&entry.category) {
             return Err(format!(

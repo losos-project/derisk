@@ -1,4 +1,4 @@
-use std::fs;
+use std::{fs, os::unix::fs::PermissionsExt as _};
 
 use super::{Signature, SigningKey, TrustStore};
 
@@ -60,7 +60,6 @@ fn a_key_open_to_others_is_refused_and_trust_survives_a_reload() {
             .unwrap()
             .trusts(&key.public_key_hex())
     );
-    use std::os::unix::fs::PermissionsExt as _;
     fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();
     assert!(SigningKey::load_or_create(&path).is_err());
     fs::remove_dir_all(&dir).unwrap();

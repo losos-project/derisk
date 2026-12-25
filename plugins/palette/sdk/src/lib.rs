@@ -25,6 +25,9 @@
 //! must not be called, which is why [`interpret`] and [`log`] are only
 //! reached from code the tests do not run, or through a seam.
 
+mod entry;
+mod manifest;
+
 pub use serde_json::{self, Value, json};
 
 #[allow(missing_docs, clippy::all, clippy::pedantic)]
@@ -57,124 +60,11 @@ pub fn log(level: Level, message: &str) {
 
 /// The built-in assistant's actions for `text`, or why it does not
 /// understand it.
+///
+/// # Errors
+/// Why the assistant does not understand it.
 pub fn interpret(text: &str) -> Result<Vec<String>, String> {
     bindings::derisk::palette::assistant::interpret(text)
-}
-
-impl Entry {
-    /// A catalog row running `actions`, with no detail, keywords or
-    /// shortcut.
-    pub fn new(
-        category: Category,
-        icon: &str,
-        title: impl Into<String>,
-        actions: &[Value],
-    ) -> Self {
-        Self {
-            category,
-            title: title.into(),
-            detail: String::new(),
-            keywords: String::new(),
-            icon: icon.to_owned(),
-            shortcut: None,
-            actions: actions.iter().map(Value::to_string).collect(),
-            confirm: false,
-            position: Position::Bottom,
-        }
-    }
-
-    /// Sets the secondary text.
-    pub fn detail(mut self, detail: impl Into<String>) -> Self {
-        self.detail = detail.into();
-        self
-    }
-
-    /// Sets extra search terms.
-    pub fn keywords(mut self, keywords: impl Into<String>) -> Self {
-        self.keywords = keywords.into();
-        self
-    }
-
-    /// Sets the shortcut hint.
-    pub fn shortcut(mut self, shortcut: Option<impl Into<String>>) -> Self {
-        self.shortcut = shortcut.map(Into::into);
-        self
-    }
-
-    /// Asks for a second Enter.
-    #[must_use]
-    pub fn confirm(mut self, confirm: bool) -> Self {
-        self.confirm = confirm;
-        self
-    }
-
-    /// Places a `query` row.
-    #[must_use]
-    pub fn at(mut self, position: Position) -> Self {
-        self.position = position;
-        self
-    }
-
-    /// The row's actions, parsed back, for tests.
-    #[must_use]
-    pub fn parsed_actions(&self) -> Vec<Value> {
-        self.actions
-            .iter()
-            .filter_map(|a| serde_json::from_str(a).ok())
-            .collect()
-    }
-}
-
-impl Manifest {
-    /// A manifest for `name`, version 0.1.0, asking for nothing.
-    #[must_use]
-    pub fn new(name: &str, summary: &str) -> Self {
-        Self {
-            name: name.to_owned(),
-            version: env!("CARGO_PKG_VERSION").to_owned(),
-            summary: summary.to_owned(),
-            hooks: Vec::new(),
-            inputs: Vec::new(),
-            sources: Vec::new(),
-            categories: Vec::new(),
-            actions: Vec::new(),
-        }
-    }
-
-    /// Sets the hooks to call.
-    #[must_use]
-    pub fn hooks(mut self, hooks: &[Hook]) -> Self {
-        self.hooks = hooks.to_vec();
-        self
-    }
-
-    /// Sets the parts of the view to fill.
-    #[must_use]
-    pub fn inputs(mut self, inputs: &[Input]) -> Self {
-        self.inputs = inputs.to_vec();
-        self
-    }
-
-    /// Sets the registered sources to read.
-    #[must_use]
-    pub fn sources(mut self, sources: &[&str]) -> Self {
-        self.sources = sources.iter().map(|s| (*s).to_owned()).collect();
-        self
-    }
-
-    /// Sets the categories rows may have.
-    #[must_use]
-    pub fn categories(mut self, categories: &[Category]) -> Self {
-        self.categories = categories.to_vec();
-        self
-    }
-
-    /// Sets the action kinds rows may run.
-    #[must_use]
-    pub fn actions(mut self, actions: &[&str]) -> Self {
-        self.actions = actions.iter().map(|s| (*s).to_owned()).collect();
-        self
-    }
 }
 
 impl Default for View {

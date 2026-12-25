@@ -73,11 +73,13 @@ impl Card {
     }
 
     /// Adds a row of inline parts.
+    #[must_use]
     pub fn row(self, items: impl IntoIterator<Item = Inline>) -> Self {
         self.part(Part::Row(items.into_iter().collect()))
     }
 
     /// Adds inline parts that wrap.
+    #[must_use]
     pub fn flow(self, items: impl IntoIterator<Item = Inline>) -> Self {
         self.part(Part::Flow(items.into_iter().collect()))
     }
