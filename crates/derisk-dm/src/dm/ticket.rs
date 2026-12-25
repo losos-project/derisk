@@ -137,6 +137,8 @@ impl Drop for Scripted {
 mod tests {
     use std::fs;
 
+    use nix::unistd::geteuid;
+
     use super::*;
 
     #[test]
@@ -144,7 +146,7 @@ mod tests {
         let path = std::env::temp_dir().join(format!("derisk-dm-ticket-{}", std::process::id()));
         let _ = fs::remove_file(&path);
         derisk_setup::first_login::write(&path, "ada", "correct horse").unwrap();
-        let ticket = derisk_setup::first_login::take(&path, unsafe { libc::geteuid() }).unwrap();
+        let ticket = derisk_setup::first_login::take(&path, geteuid().as_raw()).unwrap();
         let mut channel = Scripted::new(&ticket);
         let mut ask = |kind, text: &str| {
             let message = Response::AuthMessage {

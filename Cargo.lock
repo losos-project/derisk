@@ -2200,8 +2200,10 @@ dependencies = [
  "libc",
  "mcsapi",
  "mcsapi-compositor",
+ "nix",
  "serde_json",
  "tracing",
+ "zeroize",
 ]
 
 [[package]]

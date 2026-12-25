@@ -3,14 +3,18 @@
 use std::{
     fs,
     io::ErrorKind,
-    os::unix::{
-        fs::{PermissionsExt, chown},
-        net::{UnixListener, UnixStream},
+    os::{
+        fd::AsFd,
+        unix::{
+            fs::{PermissionsExt, chown},
+            net::{UnixListener, UnixStream},
+        },
     },
     time::Duration,
 };
 
 use derisk_login::greetd::{self, Request, Response};
+use nix::poll::{PollFd, PollFlags, PollTimeout, poll};
 
 use super::{
     Options, Result,
@@ -173,22 +177,14 @@ pub(super) fn authenticate(
 /// Whether the greeter's `stream` has something to read (or hung up), as
 /// against a Switch user request arriving on `switch` first.
 fn readable(stream: &UnixStream, switch: &UnixListener) -> bool {
-    use std::os::fd::AsRawFd;
     let mut fds = [
-        libc::pollfd {
-            fd: stream.as_raw_fd(),
-            events: libc::POLLIN,
-            revents: 0,
-        },
-        libc::pollfd {
-            fd: switch.as_raw_fd(),
-            events: libc::POLLIN,
-            revents: 0,
-        },
+        PollFd::new(stream.as_fd(), PollFlags::POLLIN),
+        PollFd::new(switch.as_fd(), PollFlags::POLLIN),
     ];
-    // SAFETY: poll reads and writes the two pollfds it is given.
-    let r = unsafe { libc::poll(fds.as_mut_ptr(), 2, -1) };
     // On an error (EINTR) the read decides: it blocks until the greeter
     // speaks, which is what serving it did before.
-    r < 0 || fds[0].revents != 0
+    poll(&mut fds, PollTimeout::NONE).is_err() || fds[0].revents() != Some(PollFlags::empty())
 }
+
+#[cfg(test)]
+mod tests;
