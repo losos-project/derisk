@@ -1,6 +1,10 @@
+//! Which action a key chord is bound to.
+
+mod sequences;
+
 use derisk::{
     action::{Action, LayoutKind},
-    keys::{Key, Mods, SuperTap, binding},
+    keys::{Key, Mods, binding},
     snap::Direction,
 };
 
@@ -73,21 +77,6 @@ fn alt_tab_cycles_focus() {
 }
 
 #[test]
-fn super_tap_only_without_other_keys() {
-    let mut tap = SuperTap::default();
-    assert!(!tap.key(true, true));
-    assert!(tap.key(true, false));
-
-    assert!(!tap.key(true, true));
-    assert!(!tap.key(false, true));
-    assert!(!tap.key(true, false));
-
-    assert!(!tap.key(true, true));
-    tap.cancel();
-    assert!(!tap.key(true, false));
-}
-
-#[test]
 fn rebound_shortcuts_move_and_free_their_chord() {
     use derisk::keys::binding_with;
     use derisk_settings::{Keys, Shortcut, Shortcuts};
@@ -109,68 +98,6 @@ fn rebound_shortcuts_move_and_free_their_chord() {
     assert_eq!(
         binding_with(&shortcuts, SUPER, Key::Digit(4)),
         Some(Action::SwitchWorkspace { workspace: 4 })
-    );
-}
-
-#[test]
-fn a_sequence_waits_for_its_second_key_and_holds_the_keyboard() {
-    use derisk::keys::{Sequence, Step};
-    use derisk::snap::SnapZone;
-    use derisk_settings::Shortcuts;
-    let shortcuts = Shortcuts::default();
-    let mut seq = Sequence::default();
-    assert_eq!(
-        seq.press(&shortcuts, SUPER, Key::Letter('w')),
-        Step::Pending
-    );
-    assert!(seq.is_pending());
-    assert_eq!(
-        seq.press(&shortcuts, Mods::default(), Key::Arrow(Direction::Left)),
-        Step::Action(Action::Snap {
-            window: None,
-            zone: SnapZone::Left
-        })
-    );
-    assert!(!seq.is_pending());
-    // A key that continues nothing ends the sequence, and is not typed.
-    seq.press(&shortcuts, SUPER, Key::Letter('w'));
-    assert_eq!(
-        seq.press(&shortcuts, Mods::default(), Key::Letter('y')),
-        Step::Cancelled
-    );
-    // Escape takes a sequence back.
-    seq.press(&shortcuts, SUPER, Key::Letter('x'));
-    assert_eq!(
-        seq.press(&shortcuts, Mods::default(), Key::Escape),
-        Step::Cancelled
-    );
-    // Plain typing is the window's.
-    assert_eq!(
-        seq.press(&shortcuts, Mods::default(), Key::Letter('w')),
-        Step::Unbound
-    );
-}
-
-#[test]
-fn session_keys_ask_before_ending_the_session() {
-    use derisk::keys::{Sequence, Step};
-    use derisk::systemd::SessionOp;
-    use derisk_settings::Shortcuts;
-    let shortcuts = Shortcuts::default();
-    let mut seq = Sequence::default();
-    seq.press(&shortcuts, SUPER, Key::Letter('x'));
-    assert_eq!(
-        seq.press(&shortcuts, Mods::default(), Key::Letter('p')),
-        Step::Action(Action::ConfirmSession {
-            op: SessionOp::PowerOff
-        })
-    );
-    assert_eq!(
-        binding(SUPER, Key::Letter('l')),
-        Some(Action::Session {
-            op: SessionOp::Lock,
-            confirmed: false
-        })
     );
 }
 
