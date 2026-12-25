@@ -20,9 +20,6 @@ use crate::{catalog::Catalog, category::Category, flatpak::Installed, worker::Wo
 /// The store's state.
 pub struct StoreModel {
     pub(crate) worker: Worker,
-    /// Where flatpak runs, once the thread knows: the machine's name, or
-    /// `None` for this computer.
-    pub place: Option<Option<String>>,
     /// Flathub's catalogue, once read.
     pub catalog: Option<Arc<Catalog>>,
     /// Why the catalogue could not be read.
@@ -93,13 +90,12 @@ impl StoreModel {
     #[cfg(not(target_arch = "wasm32"))]
     #[must_use]
     pub fn on(flatpak: Arc<dyn crate::flatpak::Flatpak>, fetch: crate::reviews::Fetch) -> Self {
-        Self::with_worker(Worker::start_with(move || flatpak, fetch))
+        Self::with_worker(Worker::start_with(flatpak, fetch))
     }
 
     fn with_worker(worker: Worker) -> Self {
         Self {
             worker,
-            place: None,
             catalog: None,
             catalog_error: None,
             feed: Vec::new(),
@@ -119,17 +115,11 @@ impl StoreModel {
         }
     }
 
-    /// The machine apps install into, or `None` for this computer.
-    #[must_use]
-    pub fn machine(&self) -> Option<&str> {
-        self.place.as_ref().and_then(|place| place.as_deref())
-    }
-
-    /// Whether the thread is idle and knows where flatpak runs, which is
-    /// when a button that gives it an order is enabled.
+    /// Whether the thread is idle, which is when a button that gives it an
+    /// order is enabled. A browser's build has no thread.
     #[must_use]
     pub fn idle(&self) -> bool {
-        self.doing.is_none() && self.place.is_some()
+        self.doing.is_none() && !cfg!(target_arch = "wasm32")
     }
 
     /// The name of app `id`, or its ID when the catalogue lacks it.
