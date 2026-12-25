@@ -106,11 +106,11 @@ pub(super) fn session_worker(
             if libc::chdir(user.home.as_ptr()) != 0 {
                 libc::chdir(c"/".as_ptr());
             }
-            let mut args: Vec<*const c_char> = argv.iter().map(|a| a.as_ptr()).collect();
-            args.push(ptr::null());
-            let mut vars: Vec<*const c_char> = envp.iter().map(|e| e.as_ptr()).collect();
-            vars.push(ptr::null());
-            libc::execve(args[0], args.as_ptr(), vars.as_ptr());
+            let mut arguments: Vec<*const c_char> = argv.iter().map(|a| a.as_ptr()).collect();
+            arguments.push(ptr::null());
+            let mut environment: Vec<*const c_char> = envp.iter().map(|e| e.as_ptr()).collect();
+            environment.push(ptr::null());
+            libc::execve(arguments[0], arguments.as_ptr(), environment.as_ptr());
             libc::_exit(127);
         }
     }

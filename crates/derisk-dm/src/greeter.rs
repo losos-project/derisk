@@ -19,7 +19,10 @@ pub use derisk_login::session::{Options, session_of};
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 /// Runs the greeter until greetd has a session to start, or is gone.
-pub fn run(options: Options) -> Result {
+///
+/// # Errors
+/// When it has no session to start, greetd did not start it, or it cannot be shown.
+pub fn run(options: &Options) -> Result {
     if options.command.is_empty() {
         return Err("derisk greeter needs the session's command after `--`".into());
     }

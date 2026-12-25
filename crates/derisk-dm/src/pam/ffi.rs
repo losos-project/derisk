@@ -11,7 +11,6 @@ pub(crate) const PAM_CONV_ERR: c_int = 19;
 pub(crate) const PAM_PROMPT_ECHO_OFF: c_int = 1;
 pub(crate) const PAM_PROMPT_ECHO_ON: c_int = 2;
 pub(crate) const PAM_ERROR_MSG: c_int = 3;
-pub(crate) const PAM_TEXT_INFO: c_int = 4;
 pub(super) const PAM_TTY: c_int = 3;
 /// Asks the password modules to change only a token that has expired.
 pub(super) const PAM_CHANGE_EXPIRED_AUTHTOK: c_int = 0x20;

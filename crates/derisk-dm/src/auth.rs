@@ -42,6 +42,9 @@ impl Write for Stdio {
 }
 
 /// Serves conversations against `service` until stdin closes.
+///
+/// # Errors
+/// When the user this runs as has no name.
 pub fn run(service: &str) -> Result {
     let user = pam::current_user().ok_or("the user this runs as has no name")?;
     let mut channel = Stdio;

@@ -94,10 +94,9 @@ fn serve(
             answer_switches(switch, sessions, vt);
             continue;
         }
-        let request = match greetd::read_request(&mut stream) {
-            Ok(request) => request,
+        let Ok(request) = greetd::read_request(&mut stream) else {
             // EOF: the greeter is done (it exits after a start).
-            Err(_) => return pending,
+            return pending;
         };
         let response = match request {
             Request::CreateSession { username } => {

@@ -38,8 +38,8 @@ pub fn session(args: &[String]) -> Result {
             "--runtime" => {
                 let role = host::parse_role(it.next().ok_or("--runtime needs a role")?)?;
                 let command = it.next().ok_or("--runtime needs a command")?;
-                let argv: Vec<&str> = command.split_whitespace().collect();
-                if argv.is_empty() {
+                let words: Vec<&str> = command.split_whitespace().collect();
+                if words.is_empty() {
                     return Err("--runtime needs a command".into());
                 }
                 // Panels and overlays are part of the desktop: bring them
@@ -47,7 +47,7 @@ pub fn session(args: &[String]) -> Result {
                 let restart = role != mcsapi_compositor::Role::App;
                 options
                     .runtime
-                    .push(mcsapi_compositor::RuntimeClient::new(argv, role).restart(restart));
+                    .push(mcsapi_compositor::RuntimeClient::new(words, role).restart(restart));
             }
             other => return Err(usage(format!("unknown session option: {other}"))),
         }
@@ -73,7 +73,7 @@ pub fn session(_args: &[String]) -> Result {
 
 #[cfg(feature = "host")]
 pub fn greeter(args: &[String]) -> Result {
-    greeter::run(greeter::Options::parse(args).map_err(usage)?)
+    greeter::run(&greeter::Options::parse(args).map_err(usage)?)
 }
 
 #[cfg(not(feature = "host"))]
@@ -104,7 +104,7 @@ pub fn display_manager(args: &[String]) -> Result {
             other => return Err(usage(format!("unknown display-manager option: {other}"))),
         }
     }
-    dm::run(options)
+    dm::run(&options)
 }
 
 #[cfg(not(feature = "host"))]
@@ -138,7 +138,7 @@ pub fn setup(args: &[String]) -> Result {
             other => return Err(usage(format!("unknown setup option: {other}"))),
         }
     }
-    firstboot::run(options)
+    firstboot::run(&options)
 }
 
 #[cfg(not(feature = "host"))]
@@ -153,7 +153,7 @@ pub fn installer(args: &[String]) -> Result {
     while let Some(arg) = it.next() {
         match arg.as_str() {
             "--size" => size = parse_size(it.next())?,
-            "--" => return installer::run(it.cloned().collect(), size),
+            "--" => return installer::run(it.as_slice(), size),
             other => return Err(usage(format!("unknown installer option: {other}"))),
         }
     }

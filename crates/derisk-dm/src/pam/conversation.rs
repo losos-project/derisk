@@ -10,7 +10,7 @@ use derisk_login::greetd::{self, AuthMessageType, Request, Response};
 use super::{
     ffi::{
         PAM_BUF_ERR, PAM_CONV_ERR, PAM_ERROR_MSG, PAM_PROMPT_ECHO_OFF, PAM_PROMPT_ECHO_ON,
-        PAM_SUCCESS, PAM_TEXT_INFO, PamMessage, PamResponse,
+        PAM_SUCCESS, PamMessage, PamResponse,
     },
     wipe,
 };
@@ -35,8 +35,9 @@ pub(crate) struct Conversation {
 }
 
 impl Conversation {
-    /// Asks one thing. `None` when the other side cancelled or is gone.
-    pub(super) fn ask(&mut self, kind: AuthMessageType, text: String) -> Option<Option<String>> {
+    /// Asks one thing. The answer is empty when the other side gave none, and
+    /// `None` when it cancelled or is gone.
+    pub(super) fn ask(&mut self, kind: AuthMessageType, text: String) -> Option<String> {
         let channel = self.channel.as_mut()?;
         let message = Response::AuthMessage {
             auth_message_type: kind,
@@ -45,7 +46,7 @@ impl Conversation {
         let request =
             greetd::write_response(channel, &message).and_then(|()| greetd::read_request(channel));
         match request {
-            Ok(Request::PostAuthMessageResponse { response }) => Some(response),
+            Ok(Request::PostAuthMessageResponse { response }) => Some(response.unwrap_or_default()),
             Ok(Request::CancelSession) => {
                 self.cancelled = true;
                 None
@@ -97,10 +98,10 @@ pub(super) unsafe extern "C" fn converse(
             PAM_PROMPT_ECHO_OFF => AuthMessageType::Secret,
             PAM_PROMPT_ECHO_ON => AuthMessageType::Visible,
             PAM_ERROR_MSG => AuthMessageType::Error,
-            PAM_TEXT_INFO => AuthMessageType::Info,
+            // PAM_TEXT_INFO, and any style this does not know.
             _ => AuthMessageType::Info,
         };
-        let Some(answer) = conv.ask(kind, text) else {
+        let Some(mut answer) = conv.ask(kind, text) else {
             // SAFETY: free the responses filled so far, then the array.
             unsafe {
                 for j in 0..i {
@@ -114,7 +115,6 @@ pub(super) unsafe extern "C" fn converse(
             return PAM_CONV_ERR;
         };
         if matches!(kind, AuthMessageType::Secret | AuthMessageType::Visible) {
-            let mut answer = answer.unwrap_or_default();
             let copy = CString::new(answer.as_bytes()).unwrap_or_default();
             wipe(&mut answer);
             // SAFETY: `replies` holds `count` zeroed responses; strdup copies

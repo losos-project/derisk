@@ -71,7 +71,7 @@ fn peer_uid(stream: &UnixStream) -> Option<libc::uid_t> {
         uid: 0,
         gid: 0,
     };
-    let mut len = std::mem::size_of::<libc::ucred>() as libc::socklen_t;
+    let mut len = libc::socklen_t::try_from(size_of::<libc::ucred>()).ok()?;
     // SAFETY: SO_PEERCRED fills a `struct ucred` of `len` bytes.
     let r = unsafe {
         libc::getsockopt(

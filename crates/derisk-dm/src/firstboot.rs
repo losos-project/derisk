@@ -37,7 +37,10 @@ impl Default for Options {
 }
 
 /// Runs the setup, or returns at once when there is nothing to set up.
-pub fn run(options: Options) -> Result {
+///
+/// # Errors
+/// When the pages cannot be shown: no `derisk-gpui` beside derisk, or no display.
+pub fn run(options: &Options) -> Result {
     if !options.force && derisk_setup::apply::configured() {
         info!("a regular user exists; nothing to set up");
         return Ok(());

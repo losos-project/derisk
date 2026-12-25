@@ -101,7 +101,10 @@ impl Default for Options {
 }
 
 /// Runs the display manager until it is stopped.
-pub fn run(options: Options) -> Result {
+///
+/// # Errors
+/// When it has no greeter to run, is not root, or cannot listen for switch requests.
+pub fn run(options: &Options) -> Result {
     if options.greeter.is_empty() {
         return Err("derisk display-manager needs the greeter's command after `--`".into());
     }
@@ -134,7 +137,7 @@ pub fn run(options: Options) -> Result {
             continue;
         }
         greet = false;
-        match round(&options, &greeter, sessions.is_empty(), &switch, &sessions) {
+        match round(options, &greeter, sessions.is_empty(), &switch, &sessions) {
             Ok((Some(session), _)) => sessions.push(session),
             // The greeter went back to someone's running session, or
             // stopped with nobody logged in; if its VT is still the one on
