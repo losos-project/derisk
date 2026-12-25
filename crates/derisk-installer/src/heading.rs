@@ -58,7 +58,11 @@ impl Installer {
             ),
             Step::Disk => (
                 "Disk",
-                "Choose the disk to install onto.",
+                if self.disks.tickable() {
+                    "Choose one or more disks to install onto."
+                } else {
+                    "Choose the disk to install onto."
+                },
                 Next::new("Next", self.disks.chosen().next().is_some()),
                 true,
             ),
@@ -102,7 +106,11 @@ impl Installer {
         } else {
             "Installing"
         };
-        let subtitle = if install.failed && self.reports_to.is_some() {
+        // The backend has no report of an install it did not start.
+        let reports = install.failed && !install.refused() && self.reports_to.is_some();
+        let subtitle = if install.refused() {
+            "This time nothing was erased. Go back to try again, or pick another disk."
+        } else if reports {
             "Nothing was installed. Report the problem, or go back to try again."
         } else if install.failed {
             "Nothing was installed. Go back to try again, or pick another disk."
@@ -116,7 +124,7 @@ impl Installer {
         let next = if install.failed && self.report.sent() {
             // Once is enough for one failure.
             Next::new("Reported", false)
-        } else if install.failed && self.reports_to.is_some() {
+        } else if reports {
             Next::new("Report the problem", true)
         } else {
             Next::new("Restart", install.can_restart())

@@ -102,6 +102,18 @@ impl Store {
                     .into_any_element(),
             );
         }
+        if model.stoppable {
+            buttons.push(
+                Button::new("Cancel")
+                    .id("cancel-order")
+                    .variant(ButtonVariant::Outline)
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.model.cancel();
+                        cx.notify();
+                    }))
+                    .into_any_element(),
+            );
+        }
         buttons.push(
             Button::new("Refresh")
                 .variant(ButtonVariant::Outline)

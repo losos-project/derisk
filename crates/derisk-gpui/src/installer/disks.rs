@@ -22,7 +22,7 @@ impl InstallerView {
                 &t,
                 "No disk was found to install onto. The one this installer started from is not offered.")));
         }
-        let several = choice.several && disks.len() > 1;
+        let several = choice.tickable();
         let rows = disks
             .iter()
             .map(|d| {

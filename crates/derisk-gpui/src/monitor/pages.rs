@@ -128,7 +128,10 @@ impl Monitor {
             buttons.push(
                 Button::new("End process")
                     .variant(ButtonVariant::Destructive)
-                    .enabled(selected.is_some() && self.app.confirm.is_none())
+                    .enabled(
+                        selected.is_some_and(|p| p.owner.note().is_none())
+                            && self.app.confirm.is_none(),
+                    )
                     .on_click(cx.listener(|this, _, _, cx| {
                         this.app.confirm = this.app.selected;
                         cx.notify();
@@ -140,10 +143,14 @@ impl Monitor {
             (Some(Ok(done)), _) => div().child(done.clone()),
             (Some(Err(error)), _) => div().text_color(t.destructive).child(error.clone()),
             (None, Some(p)) => div().child(format!(
-                "{} · {:.1}% CPU · {}",
+                "{} · {:.1}% CPU · {}{}",
                 p.name,
                 p.cpu,
-                format_kib(p.rss)
+                format_kib(p.rss),
+                p.owner
+                    .note()
+                    .map(|note| format!(" · {note}"))
+                    .unwrap_or_default()
             )),
             (None, None) => {
                 let m = &self.app.snapshot.memory;

@@ -58,8 +58,12 @@ impl DesktopClient for FakeDesktop {
             png_base64: "AA==".into(),
         })
     }
-    fn tree(&self) -> Result<Value, DesktopError> {
-        Ok(json!({"elements": *self.0.elements.lock().unwrap()}))
+    fn tree(&self, leave: bool) -> Result<Value, DesktopError> {
+        let mut elements = self.0.elements.lock().unwrap().clone();
+        for element in elements.iter_mut().filter(|_| leave) {
+            element["name"] = json!("•");
+        }
+        Ok(json!({"elements": elements}))
     }
     fn input(&self, events: Vec<Value>) -> Result<(), DesktopError> {
         for event in events {
@@ -96,6 +100,9 @@ impl DesktopClient for FakeDesktop {
 /// A model that is a function.
 pub struct FnVlm<F>(pub F);
 impl<F: Fn(&Observation) -> Result<Vec<SkydiveStep>, String>> VlmClient for FnVlm<F> {
+    fn is_remote(&self) -> bool {
+        false
+    }
     fn think(&self, seen: &Observation) -> Thought {
         (self.0)(seen).into()
     }

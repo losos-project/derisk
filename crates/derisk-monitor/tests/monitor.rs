@@ -1,11 +1,12 @@
 use std::{fs, path::PathBuf};
 
 use derisk_monitor::{
-    MonitorApp, Sampler, SortKey,
+    MonitorApp, Owner, Sampler, SortKey,
     proc::{
         format_duration, format_kib, parse_cpu_count, parse_loadavg, parse_meminfo, parse_pid_rss,
         parse_pid_stat, parse_stat, parse_uptime,
     },
+    terminate,
 };
 
 struct FakeProc(PathBuf);
@@ -132,4 +133,41 @@ fn app_sorts_and_filters_rows() {
     app.sort = SortKey::Name;
     let pids: Vec<u32> = app.rows().iter().map(|p| p.pid).collect();
     assert_eq!(pids, [3, 2, 1]);
+}
+
+#[test]
+fn processes_know_whose_they_are() {
+    let proc = FakeProc::new("owners");
+    proc.cpu(0, 0);
+    fs::write(proc.0.join("self/status"), "Uid:\t1000\t1000\t1000\t1000\n").unwrap();
+    for (pid, uid) in [(1, 0), (2, 1000), (3, 1001), (4, 60001), (5, 65534)] {
+        proc.process(pid, "p", 0, 1000);
+        let status = format!("Name:\tp\nUid:\t{uid}\t0\t0\t0\nVmRSS:\t1000 kB\n");
+        fs::write(proc.0.join(format!("{pid}/status")), status).unwrap();
+    }
+    let owners: Vec<Owner> = Sampler::new(&proc.0)
+        .sample()
+        .processes
+        .iter()
+        .map(|p| p.owner)
+        .collect();
+    assert_eq!(
+        owners,
+        [
+            Owner::System,
+            Owner::Me,
+            Owner::SomeoneElse,
+            Owner::SomeoneElse,
+            Owner::System
+        ]
+    );
+    assert_eq!(owners[1].note(), None);
+    assert_eq!(owners[0].note(), Some("Belongs to the system"));
+}
+
+#[test]
+fn a_process_that_does_not_end_says_why() {
+    // Past the largest PID Linux gives out.
+    let error = terminate(4_194_305).unwrap_err().to_string();
+    assert_eq!(error, "No such process");
 }

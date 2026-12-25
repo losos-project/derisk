@@ -1,0 +1,75 @@
+//! The sidebar's places: home and its folders, the trash, the computer and
+//! the drives, and letting go of a drive.
+
+use std::{io, path::PathBuf};
+
+use mcsapi_ui::Error;
+
+use crate::{Browser, Drive, FilesApp, doc};
+
+impl FilesApp {
+    /// The places above the drives: symbolic icon, label and folder.
+    pub fn places(&self) -> impl Iterator<Item = (&'static str, &'static str, PathBuf)> + use<> {
+        let home = derisk_sys::env::var_os("HOME").map(PathBuf::from);
+        let folders = home.clone().into_iter().flat_map(|home| {
+            [
+                ("user-desktop", "Desktop"),
+                ("folder-documents", "Documents"),
+                ("folder-download", "Downloads"),
+                ("folder-music", "Music"),
+                ("folder-pictures", "Pictures"),
+                ("folder-videos", "Videos"),
+            ]
+            .into_iter()
+            .map(move |(icon, dir)| (icon, dir, home.join(dir)))
+            .filter(|(_, _, path)| derisk_sys::fs::is_dir(path))
+        });
+        let trash = self.browser.as_ref().and_then(Browser::trash);
+        home.map(|home| ("user-home", "Home", home))
+            .into_iter()
+            .chain(folders)
+            .chain(trash.map(|trash| ("user-trash", "Trash", trash.files_dir())))
+            .chain([("computer", "Computer", PathBuf::from("/"))])
+    }
+
+    /// The open folder's name as the page's title: the place's name for a
+    /// place, so home reads "Home" and `/` "Computer".
+    pub fn title_of_cwd(&self) -> String {
+        let Some(cwd) = self.browser.as_ref().map(Browser::cwd) else {
+            return "Files".to_owned();
+        };
+        self.places()
+            .find(|(_, _, path)| path == cwd)
+            .map(|(_, label, _)| label.to_owned())
+            .or_else(|| cwd.file_name().map(|n| n.to_string_lossy().into_owned()))
+            .unwrap_or_else(|| cwd.display().to_string())
+    }
+
+    /// Looks for drives again. Whether any came or went.
+    pub fn look_for_drives(&mut self) -> bool {
+        let now = Drive::mounted();
+        let changed = now != self.drives;
+        self.drives = now;
+        changed
+    }
+
+    /// Says how ejecting `drive` went, and leaves it for home if it was
+    /// open.
+    pub fn ejected(&mut self, drive: &Drive, result: Result<(), String>) {
+        if let Err(why) = result {
+            let error = Error::plain(io::Error::other(why))
+                .context(format!("Could not eject {}", drive.name));
+            self.fail(error.with_doc(doc()));
+            return;
+        }
+        self.drives.retain(|other| other != drive);
+        let home = derisk_sys::env::var_os("HOME").map(PathBuf::from);
+        for place in home.into_iter().chain([PathBuf::from("/")]) {
+            let open = self.browser.as_ref().map(Browser::cwd);
+            if open.is_some_and(|cwd| cwd.starts_with(&drive.path)) {
+                self.open_place(&place);
+            }
+        }
+        self.status = Some(drive.farewell());
+    }
+}

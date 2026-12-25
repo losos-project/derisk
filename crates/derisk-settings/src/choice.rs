@@ -39,12 +39,14 @@
 use std::{
     io,
     path::{Path, PathBuf},
-    process::{Child, Command, Stdio},
 };
 
 use derisk_sys::fs;
+use install::Install;
 
 use crate::model::Defaults;
+
+mod install;
 
 /// Which choice screens are on.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -435,15 +437,6 @@ fn seed() -> u64 {
         .map_or(0, |d| d.as_nanos() as u64)
 }
 
-/// A browser being installed from Flathub.
-#[derive(Debug)]
-struct Install {
-    child: Child,
-    flathub: &'static str,
-    /// Whether this is the per-user retry.
-    user: bool,
-}
-
 /// The screens' state: the lists in the order they are shown, and any
 /// install in progress.
 #[derive(Debug)]
@@ -501,58 +494,26 @@ impl ChoiceUi {
     /// Starts installing `flathub` from Flathub: system-wide first, then for
     /// this user alone from the app's flatpakref (no remote needed).
     pub fn install(&mut self, flathub: &'static str, user: bool) {
-        let program = derisk_sys::env::var_os("DERISK_FLATPAK").unwrap_or_else(|| "flatpak".into());
-        let mut command = Command::new(program);
-        command.args(["install", "--noninteractive", "-y"]);
-        if user {
-            command.arg("--user").arg(format!(
-                "https://dl.flathub.org/repo/appstream/{flathub}.flatpakref"
-            ));
-        } else {
-            command.args(["flathub", flathub]);
-        }
-        match command
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
-        {
-            Ok(child) => {
-                self.install = Some(Install {
-                    child,
-                    flathub,
-                    user,
-                });
-                self.status = Some("Installing…".into());
-            }
-            Err(e) => self.status = Some(format!("Could not run flatpak: {e}")),
-        }
+        self.install = Some(Install::start(flathub, user));
+        self.status = Some("Installing…".into());
     }
 
     /// Checks on an install. Returns the desktop ID of a browser that has
     /// just finished installing.
     pub fn poll(&mut self) -> Option<String> {
-        let install = self.install.as_mut()?;
-        let status = match install.child.try_wait() {
-            Ok(None) => return None,
-            Ok(Some(status)) => status,
-            Err(e) => {
-                self.status = Some(format!("Install failed: {e}"));
-                self.install = None;
-                return None;
+        let done = self.install.as_ref()?.poll()?;
+        let Install { flathub, user, .. } = self.install.take()?;
+        match done {
+            Ok(()) => {
+                self.status = Some("Installed".into());
+                self.rescan();
+                return Some(format!("{flathub}.desktop"));
             }
-        };
-        let (flathub, user) = (install.flathub, install.user);
-        self.install = None;
-        if status.success() {
-            self.status = Some("Installed".into());
-            self.rescan();
-            return Some(format!("{flathub}.desktop"));
-        }
-        if !user {
-            self.install(flathub, true);
-        } else {
-            self.status = Some("Install failed. Try again from the Store.".into());
+            Err(_) if !user => self.install(flathub, true),
+            Err(why) => {
+                let why = why.trim_end_matches('.');
+                self.status = Some(format!("Install failed: {why}. Try again from the Store."));
+            }
         }
         None
     }
@@ -560,16 +521,6 @@ impl ChoiceUi {
     /// The Flathub ID being installed.
     pub fn installing(&self) -> Option<&'static str> {
         self.install.as_ref().map(|i| i.flathub)
-    }
-}
-
-impl Drop for ChoiceUi {
-    /// An install outlives the screen: flatpak finishes on its own, and the
-    /// browser is there next time. Only the zombie is reaped here.
-    fn drop(&mut self) {
-        if let Some(mut install) = self.install.take() {
-            std::thread::spawn(move || install.child.wait());
-        }
     }
 }
 

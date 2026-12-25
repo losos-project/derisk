@@ -64,6 +64,13 @@ impl Progress {
         }
     }
 
+    /// Whether the backend turned the install down before its first step, as
+    /// it does when no disk picked is large enough: nothing was erased.
+    #[must_use]
+    pub fn refused(&self) -> bool {
+        self.failed && self.labels.is_empty()
+    }
+
     /// Whether the key is what the page has room for: every step is ticked
     /// by then, and on a small screen the key would not fit beside them.
     #[must_use]

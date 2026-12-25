@@ -1,7 +1,7 @@
 //! The facts about an app: its ID, licence, where it is installed, and the
 //! links its developers give.
 
-use derisk_store::{App, Link, flatpak::Installed};
+use derisk_store::{App, Link};
 use gpui::{
     AnyElement, Context, IntoElement, ParentElement, StatefulInteractiveElement as _, Styled, div,
     px,
@@ -14,15 +14,16 @@ use crate::frame::Frame;
 impl Store {
     pub(super) fn details(
         &self,
-        app: &App,
-        installed: Option<&Installed>,
+        id: &str,
+        app: Option<&App>,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        let license = app.map(|app| app.component.license.clone());
         let mut rows = vec![
-            ("App ID", app.component.id.clone()),
-            ("Licence", app.component.license.clone()),
+            ("App ID", id.to_owned()),
+            ("Licence", license.unwrap_or_default()),
         ];
-        if let Some(installed) = installed {
+        if let Some(installed) = self.model.installed.get(id) {
             rows.push(("Installed", installed.version.clone()));
             rows.push((
                 "Where",
@@ -51,12 +52,12 @@ impl Store {
                     )
             });
         let links: Vec<_> = app
-            .component
-            .urls
+            .map(|app| app.component.urls.as_slice())
+            .unwrap_or_default()
             .iter()
             .filter_map(|(kind, url)| Some((Link::name(kind)?, url.clone())))
             .map(|(name, url)| {
-                Self::link(cx, Self::key(&["link", app.id(), name]), name)
+                Self::link(cx, Self::key(&["link", id, name]), name)
                     .on_click(move |_, _, _| Link::open(&url))
             })
             .collect();

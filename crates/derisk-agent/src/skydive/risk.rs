@@ -1,9 +1,11 @@
 //! Steps the person has to allow first: what sends something to someone,
 //! deletes something, or costs money.
 
+mod keyboard;
+
 use serde_json::Value;
 
-use crate::skydive::{glance::Glance, protocol::SkydiveStep};
+use crate::skydive::{glance::Glance, keys::Pressed, protocol::SkydiveStep};
 
 /// What to look for before a step.
 pub(super) struct Risk;
@@ -53,14 +55,6 @@ impl Risk {
         "payment",
         "uninstall",
     ];
-    /// Where Enter sends what was typed.
-    const MESSAGES: [&str; 7] = [
-        "message", "reply", "comment", "chat", "tweet", "post", "compose",
-    ];
-    /// Commands that delete, or send.
-    const COMMANDS: [&str; 10] = [
-        "rm", "rmdir", "shred", "dd", "wipefs", "unlink", "truncate", "mail", "sendmail", "mkfs",
-    ];
 
     /// The question to ask before `step`, if it takes one. `typed` is what
     /// was typed since the last Enter.
@@ -71,17 +65,21 @@ impl Risk {
             SkydiveStep::Act { action, note, .. } if action == "click" => {
                 Self::press(target, note.as_deref(), now)
             }
-            SkydiveStep::Type { text, .. } if text.contains('\n') => {
-                Self::enter(target, &format!("{typed}{text}"), now)
+            SkydiveStep::Type { text, note } => {
+                Self::typing(target, note.as_deref(), typed, text, now)
             }
             SkydiveStep::Key {
-                name, modifiers, ..
-            } => match name.to_ascii_lowercase().as_str() {
-                "enter" | "return" if modifiers.iter().any(|m| m == "ctrl") => {
-                    Some("Send this?".to_owned())
+                name,
+                modifiers,
+                note,
+            } => match Pressed::of(&SkydiveStep::chord(modifiers, name)) {
+                Pressed::Send => Some("Send this?".to_owned()),
+                Pressed::Enter => Self::enter(target, note.as_deref(), typed, now),
+                Pressed::Run => Self::command(typed),
+                Pressed::Space | Pressed::Types(_) if target.is_some_and(Self::is_control) => {
+                    Self::press(target, note.as_deref(), now)
                 }
-                "enter" | "return" => Self::enter(target, typed, now),
-                "delete" | "del" if !target.is_some_and(Self::is_field) => {
+                Pressed::Delete if !target.is_some_and(Self::is_field) => {
                     Some("Press Delete?".to_owned())
                 }
                 _ => None,
@@ -127,28 +125,10 @@ impl Risk {
             .map(|asked| format!("Press “{name}” on “{asked}”?"))
     }
 
-    fn enter(target: Option<&Value>, typed: &str, now: Glance<'_>) -> Option<String> {
-        let runs = |line: &str| {
-            let words: Vec<&str> = line.split([' ', '/', ';', '|', '&']).collect();
-            words.iter().any(|w| Self::COMMANDS.contains(w)) || line.contains("git push")
-        };
-        if let Some(line) = typed.lines().find(|line| runs(line)) {
-            return Some(format!("Run “{}”?", line.trim()));
-        }
-        let Some(target) = target.filter(|e| e["role"] != "window") else {
-            // The app does not say what the text went into.
-            let typed = typed.trim();
-            return (!typed.is_empty()).then(|| format!("Press Enter after “{typed}”?"));
-        };
-        if !Self::is_field(target) {
-            return Self::press(Some(target), None, now);
-        }
-        let about = ["name", "description"].map(|key| Self::text(target, key).to_lowercase());
-        let sends = |about: &String| Self::MESSAGES.iter().any(|m| about.contains(m));
-        about
-            .iter()
-            .any(sends)
-            .then(|| format!("Send “{}”?", typed.trim()))
+    /// Whether keys press it, rather than write in it or go to a window
+    /// that does not say what is in it.
+    fn is_control(element: &Value) -> bool {
+        element["role"] != "window" && !Self::is_field(element)
     }
 
     fn is_field(element: &Value) -> bool {

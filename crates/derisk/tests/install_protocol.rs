@@ -129,6 +129,7 @@ fn backend_protocol_round_trips() {
             model: String::new(),
             size: 21_474_836_480,
             removable: false,
+            seq: 0,
         }]
     );
     assert_eq!(disks[0].title(), "vda");

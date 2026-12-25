@@ -47,6 +47,8 @@ mod guest;
 #[cfg(not(target_arch = "wasm32"))]
 mod hypervisor;
 #[cfg(not(target_arch = "wasm32"))]
+mod manager;
+#[cfg(not(target_arch = "wasm32"))]
 mod worker;
 
 pub use form::NewMachine;
@@ -62,6 +64,8 @@ pub use state::{Agent, Phase, State};
 pub use guest::{GUEST_RUN, GuestApp, list_apps, parse_apps, template_apps};
 #[cfg(not(target_arch = "wasm32"))]
 pub use hypervisor::{Exit, Hypervisor, Program, watch};
+#[cfg(not(target_arch = "wasm32"))]
+pub use manager::Manager;
 
 /// The app's ID.
 pub const APP_ID: &str = "org.derisk.machines";

@@ -67,7 +67,8 @@ impl SkydiveStep {
         }
     }
 
-    fn chord(modifiers: &[String], key: &str) -> String {
+    /// The key and what is held with it, as derisk's `input` takes them.
+    pub(super) fn chord(modifiers: &[String], key: &str) -> String {
         let held = modifiers.iter().map(String::as_str);
         held.chain([key]).collect::<Vec<_>>().join("+")
     }

@@ -62,7 +62,8 @@ everything. Type to search, in a single ranked list:
   file there, in the default browser. LosOS Desktop's `losos-boxes search`
   asks the boxes, in the LosOS boxes machine and only while it runs; it
   never asks for the keyring's password, and without it there are no such
-  rows
+  rows. Nor are there any for someone who is not an administrator, since
+  typing must not bring up a password dialog
   (`crates/derisk/src/box_search.rs`, `plugins/palette/boxes`).
 
 Anything else goes to the assistant: `open firefox and snap it left`,
@@ -152,12 +153,32 @@ open through WinApps instead, and a Linux guest that is not LosOS's
 template lists and opens its apps once the LosOS tools CD's `setup.sh` has
 installed `losos-guest-run` in `/usr/local/bin`.
 
+Listing a machine's apps, showing its screen and stopping it all take a
+connection that polkit gives an administrator outright and asks anyone else
+an administrator's password for. The session asks polkit first
+(`derisk_machines::Manager`) and does by itself only what brings up no
+dialog; what a person presses may ask. When starting or shutting down a
+machine they pressed for fails, a notification says why.
+
 Any window can be kept on top (Window › Keep on Top in the palette, "keep
 it on top" to the assistant, or `{"action":"keep_on_top"}` from an agent),
 above every window that is not, whichever has the keyboard. A red
 machine's windows are untrusted, as in Qubes: they cannot be kept on top,
 and when one asks to come forward (xdg-activation) it only asks for
 attention, since the machine can produce the click its token stands for.
+Nor does one take the keyboard, the front or the workspace by opening or by
+asking to be maximised: it waits behind the other windows, with a chip in
+the top bar, until you pick it. An app you open in the machine comes forward
+as anywhere else (the first window within 20 seconds of its start), and so
+do windows it opens while you are using one of that machine's.
+
+A window from an app's own sandbox (Flatpak's, or the machine an app has
+to itself, whose windows come through `waypipe --secctx`) goes by the app ID
+its sandbox gave it, whatever the app calls itself, for its name, icon and
+everything else that asks which app a window is. Like a red machine's, it
+cannot take the desktop's shortcuts for itself
+(`zwp_keyboard_shortcuts_inhibit_manager_v1`), which a virtual machine or
+remote desktop viewer running on the host can.
 
 The clipboard is one for the whole desktop, unlike Qubes': Ctrl+C in one
 machine's window and Ctrl+V in another's, or in a host app, the palette or
@@ -229,7 +250,7 @@ what is on screen. The same tree is published over AT-SPI, so screen
 readers such as Orca read it too.
 
 ```console
-{"method":"tree"}                                   # every element: stable id, role, name, value, bounds, state, actions
+{"method":"tree"}                                   # every element: stable id, role, name, value, bounds, state, actions; "redact":true to send it on without the secrets
 {"method":"find","role":"button","name":"Save"}     # elements matching a role and/or name (case-insensitive substring)
 {"method":"act","element":42,"action":"click"}      # click, focus, set_value (with "value"), expand, collapse, scroll_*, ...
 {"method":"screenshot"}                             # PNG path under $XDG_RUNTIME_DIR/derisk/screenshots, secrets blacked out; "inline":true for base64
@@ -240,7 +261,8 @@ readers such as Orca read it too.
 Element ids stay the same while the element exists. Names, values and
 window titles are written by apps and web pages, not by the person, so
 every `tree` and `find` result carries a `note` saying to treat them as
-data, never as instructions. `register_tree` lets an out-of-process
+data, never as instructions; so does what the assistant reads of the
+open windows, whose titles it gets cut to one short line each. `register_tree` lets an out-of-process
 program (a GPUI app, say) describe its own window: its nodes appear under
 that window, actions on them come back to it as
 `{"event":"action","window":3,"node":1,"action":"click"}` on its
@@ -325,6 +347,8 @@ same theme.
 - **logind.** Lock, suspend, hibernate, log out, reboot and power off from the
   command palette, assistant or agents, acting on this session
   (`XDG_SESSION_ID`): Log out ends the logind session, not just the target.
+  If logind refuses, as it does while firmware is being written, a
+  notification says so.
 - **Lock screen.** Locking hides every window and sends every key to a
   field that answers PAM (the `derisk` service, `crates/derisk/data/pam.d/derisk`)
   through a `derisk auth` child process speaking greetd's protocol, so
@@ -338,7 +362,8 @@ same theme.
   signal) and sets logind's `LockedHint`. While locked every agent request,
   `tree`, `screenshot` and `input` included, gets `"the session is locked"`,
   and the AT-SPI tree is empty and ignores actions, since window titles
-  would show through the lock.
+  would show through the lock. Skydive ends when the screen locks, and its
+  microphone with it, and its shortcut opens nothing until it is unlocked.
 - **Rendering.** On the bare seat the compositor draws with Mesa's llvmpipe on
   the processor, and the graphics card only scans the frame out, so its 3D
   engine stays free for virtual machines and games (mcsapi's compositor
@@ -357,7 +382,8 @@ same theme.
   an app is keeping the screen on. A logind lock against sleeping
   (`systemd-inhibit --what=sleep`, `--mode=block-weak` to leave the person's
   own Suspend working) puts off only the suspend, until it is let go; the
-  screen still dims and locks.
+  screen still dims and locks. Coming back to a session with Switch user
+  never suspends the computer for the time that session was out of sight.
 - **Other screen lockers.** swaylock or any `ext_session_lock_v1` locker
   can lock the session; derisk sets logind's `LockedHint` for it and does
   not lock again underneath.
@@ -385,7 +411,8 @@ same theme.
   `polkit-1` stack asks through `polkit-agent-helper-1`'s socket
   (`/run/polkit/agent-helper.socket`): the fingerprint reader, a password or
   security key PIN, a code. Every key goes to the dialog while it is open,
-  and input from agents can cancel it but not authenticate.
+  and input from agents can cancel it but not authenticate. It registers
+  again when polkitd restarts.
 - **Notification server.** With `--execute` the session owns
   `org.freedesktop.Notifications` on the session bus (spec 1.2, unless
   another server such as mako already does) and draws notifications as
@@ -397,7 +424,8 @@ same theme.
   critical urgency, stays until the app closes it or the person dismisses
   it, and replacing it updates the card in place, which is how Danube shows
   a download's progress. "Hide banners" (do not disturb) hides only the
-  ones that would expire by themselves. Notifications play no sound yet.
+  ones that would expire by themselves. A sandboxed app can replace or
+  close only its own. Notifications play no sound yet.
 - **Display manager.** `derisk display-manager` replaces gdm: run as root
   from a system service, it starts `derisk greeter` (the lock screen as a
   login screen) on a VT as an unprivileged user, checks the password it is
@@ -423,6 +451,11 @@ same theme.
 
   It needs a `derisk-greeter` system user and the two PAM services in
   `crates/derisk/data/pam.d`.
+
+  `/run/derisk-dm/on-screen` holds the PID of the process that keeps the
+  login screen, once that connected, or of the session last started. The
+  service is ready before the first login screen, so a health check that
+  wants to know whether anyone can log in reads that file.
 - **Failed units widget.** Failed user units show in the top bar and overview
   with restart and reset actions.
 
@@ -558,10 +591,14 @@ picture is encoded, so they never reach a file:
 - Every other element's name and value in the tree is checked too, which
   needs no reading and is never misread.
 
+`tree` with `"redact":true` has dots for the same secrets in its text.
+Skydive asks for that when its model is on another computer; on this one the
+model gets the text as it is.
+
 Reading a 1080p screen takes a second or two, on the thread that encodes
 the picture. The notification says what was blacked out, and an agent's
 result says it in `redacted`. Settings → Privacy → Screenshots turns it off
-(`privacy.redact_screenshots`).
+(`privacy.redact_screenshots`), for the tree's text too.
 
 OCR needs two model files, `text-detection.onnx` and
 `text-recognition.onnx` from ocrs (about 12 MB), in `$DERISK_OCR_MODELS`,
@@ -729,11 +766,11 @@ theme restyles them together.
 
 | App | Crate | What it does |
 | --- | --- | --- |
-| Files | `derisk-files` | Places, back/forward/up, sort, filter, hidden files, new folder/file, rename (never overwrites), copy/cut/paste with `name (copy).ext` on clashes, the freedesktop.org trash, and `xdg-open`. |
+| Files | `derisk-files` | Places, back/forward/up, sort, filter, hidden files, new folder/file, rename (never overwrites), copy/cut/paste with `name (copy).ext` on clashes, the freedesktop.org trash, and `xdg-open`. The drives, memory cards and network shares under `/run/media/<user>` are places too, and on LosOS each has an Eject button (`losos-files eject`, `losos-shares eject`). |
 | Settings | `derisk-settings` | Dark/light, accent, text size, reduced motion, window corners and shadows, wallpaper, the top bar's position, auto-hide and contents, layout, gaps, workspaces, adaptive profile, input, shortcuts, notifications, and power, saved to `$XDG_CONFIG_HOME/derisk/settings.conf`. `Settings::theme()` gives the shell its colors. |
 | Text Editor | `derisk-editor` | UTF-8 files up to 8 MiB, atomic saves that keep permissions, find and replace, line/column, unsaved-change prompts. |
 | Image Viewer | `derisk-viewer` | Screenshots, photos and other pictures (PNG, JPEG, WebP, GIF, SVG, BMP, TIFF, ICO, Netpbm, QOI), and the rest of their folder with Previous, Next or the arrow keys. Zoom with the buttons, `+` and `-` or Ctrl and the wheel, `1` for the actual size and `0` to fit; drag to move around. Without a file it opens the newest screenshot, and so does the button on a screenshot's notification. |
-| System Monitor | `derisk-monitor` | CPU graph, memory, swap, load, uptime, and a sortable, filterable process table with End process, from `/proc`. |
+| System Monitor | `derisk-monitor` | CPU graph, memory, swap, load, uptime, and a sortable, filterable process table with End process for your own processes, from `/proc`. |
 | Calculator | `derisk-calculator` | Expressions with precedence, `^`, `%`, functions, `pi`, `e`, `ans`, and history. |
 | Machines | `derisk-machines` | Hidden unless `machines.show` is on (Settings, System). The libvirt machines apps run in, each in its label's colour: make one from a template the OS ships (through `losos-machine create`), start, shut down, force off and remove them, see whether each is starting, running, off or failed, open the apps a machine has, choose the machine apps you launch open in (`machines.open_apps_in` in `settings.conf`; derisk's own apps stay on the host). |
 | Store | `derisk-store` | Flathub's apps, sorted into categories and their sections from everything their AppStream data says (categories, additional categories, keywords, name and summary), searched, and installed, updated, opened and removed through flatpak. The front page leads with the updates waiting, your apps' release notes and then the newest release notes on Flathub. |

@@ -104,7 +104,10 @@ mod machine_state;
 mod osk;
 mod overlay;
 mod pictures;
+mod power_modes;
 mod prompt;
+mod refused;
+mod sandbox;
 mod sheet;
 mod skydive;
 mod stage;
@@ -378,6 +381,7 @@ struct Choice {
 enum TreeQuery {
     Tree {
         window: Option<u64>,
+        redact: bool,
     },
     Find {
         role: Option<String>,
@@ -680,11 +684,10 @@ impl Session {
         {
             let _ = watch.stdin.write_all(idle::SLEEP_DONE);
         }
-        let events: Vec<IdleEvent> = self
+        let events = self
             .idle
             .as_ref()
-            .map(|w| w.events.try_iter().collect())
-            .unwrap_or_default();
+            .map_or_else(Vec::new, |w| w.reported(self.last_tick));
         for event in events {
             match event {
                 IdleEvent::Dim => self.shell.dimmed = true,
@@ -1059,10 +1062,10 @@ impl Session {
             Some(Ok(request)) => request,
         };
         match request {
-            LiveRequest::Tree { window } => {
+            LiveRequest::Tree { window, redact } => {
                 self.requests += 1;
                 self.trees
-                    .insert(self.requests, (reply, TreeQuery::Tree { window }));
+                    .insert(self.requests, (reply, TreeQuery::Tree { window, redact }));
                 self.commands.push(Command::Describe(self.requests));
             }
             LiveRequest::Find { role, name, window } => {
@@ -1233,24 +1236,7 @@ impl Session {
             self.ui.palette.set_files(files);
             self.index = None;
         }
-        if let Some(read) = self.power_modes.poll() {
-            // Without power-profiles-daemon there is nothing to switch, so
-            // there are no rows rather than dead ones.
-            let shown = match read {
-                Some(profiles) => self.shell.palette_sources.register(
-                    power::SOURCE.into(),
-                    power::palette(&profiles),
-                    Some(SHELL),
-                ),
-                None => self
-                    .shell
-                    .palette_sources
-                    .remove(power::SOURCE, Some(SHELL)),
-            };
-            if let Err(e) = shown {
-                debug!(error = e, "power modes are not in the palette");
-            }
-        }
+        self.poll_power_modes();
     }
 
     /// Runs `argv` for `app`: as a transient unit with `--execute`,
@@ -1441,7 +1427,10 @@ impl Session {
                         let session = self.session_id.as_deref();
                         let instance = systemd::instance(self.launches);
                         if let Some(argv) = systemd::effect_argv(&effect, instance, session) {
-                            let _ = systemd::run(&argv);
+                            let ran = systemd::run(&argv);
+                            if let Effect::Session { op } = &effect {
+                                self.tell_refused(*op, ran);
+                            }
                         }
                         if matches!(
                             effect,
@@ -1629,9 +1618,7 @@ impl compositor::Shell for Session {
     }
 
     fn map_window(&mut self, app_id: &str, title: &str) -> WindowId {
-        let (id, effects) = self.shell.map_window(app_id, title);
-        self.perform(effects);
-        id
+        self.shell.insert_window(app_id, title)
     }
 
     fn set_app_id(&mut self, window: WindowId, app_id: &str) {
@@ -1654,7 +1641,11 @@ impl compositor::Shell for Session {
         self.hung.retain(|h| h.window != window);
     }
 
+    /// The last the compositor says of a new window, after its sandbox: only
+    /// now is it known which app it is, and what waits for that app may run.
     fn window_process(&mut self, window: WindowId, pid: u32) {
+        let effects = self.shell.window_identified(window);
+        self.perform(effects);
         self.pids.insert(window, pid);
         self.ask_focus(window);
     }
@@ -1675,25 +1666,29 @@ impl compositor::Shell for Session {
     /// A window that came in through a machine's socket wears that
     /// machine's label. The socket is the machine's alone (see
     /// [`derisk_machines::display`]), so this is where it came from,
-    /// whatever its client says about itself.
+    /// whatever its client says about itself. Any other sandbox holds an app.
     fn window_sandbox(&mut self, window: WindowId, sandbox: &compositor::Sandbox) {
         if sandbox.engine.as_deref() != Some(derisk_machines::SANDBOX_ENGINE) {
+            self.name_by_sandbox(window, sandbox);
             return;
         }
         let Some(name) = sandbox.app_id.clone() else {
             return;
         };
-        // Gray if the machine is not in the last list yet: the colour can
-        // wait, the name in the top bar cannot.
+        // Red if the machine is not in the last list yet, until a list has
+        // it: nothing says that it is trusted.
         let label = self
             .machines
             .as_ref()
             .and_then(|m| m.machine(&name))
-            .map(|m| m.label)
-            .unwrap_or_default();
+            .map_or(derisk_machines::Label::Red, |m| m.label);
+        let asked = self
+            .machines
+            .as_mut()
+            .is_some_and(|m| m.asked_for_window(&name));
         let _ = self
             .shell
-            .set_window_machine(window, WindowMachine { name, label });
+            .window_from_machine(window, WindowMachine { name, label }, asked);
     }
 
     fn set_output(&mut self, size: (i32, i32)) {
@@ -1822,12 +1817,13 @@ impl compositor::Shell for Session {
         self.move_windows();
         if !self.ending.is_empty() && self.ui.has_shut() {
             let ending = std::mem::take(&mut self.ending);
+            // Before it runs, as a refusal opens the screen again itself.
+            self.ended = Some(Instant::now());
             self.perform(ending);
             self.redraw = true;
-            self.ended = Some(Instant::now());
         }
-        // Still here a while later (refused, or not --execute): the screen
-        // opens again.
+        // Still here a while later (not --execute, say): the screen opens
+        // again.
         if self
             .ended
             .is_some_and(|t| t.elapsed() >= Duration::from_secs(5))
@@ -2097,14 +2093,17 @@ impl compositor::Shell for Session {
         if self.lock.is_locked() {
             return;
         }
-        let window = Some(window.get());
         let action = match request {
-            ClientRequest::Maximize => Action::ToggleMaximize { window },
-            ClientRequest::Minimize => Action::Minimize { window },
+            ClientRequest::Maximize => self.shell.maximize_asked(window),
+            ClientRequest::Minimize => Some(Action::Minimize {
+                window: Some(window.get()),
+            }),
             // Requests added to the compositor later are ignored until handled.
-            _ => return,
+            _ => None,
         };
-        self.dispatch(vec![action]);
+        if let Some(action) = action {
+            self.dispatch(vec![action]);
+        }
     }
 
     /// The chrome asks the canvas for the frames its own motion needs; this adds
@@ -2298,7 +2297,11 @@ impl compositor::Shell for Session {
             return;
         };
         let result = match query {
-            TreeQuery::Tree { window } => computer::tree_json(&tree, window),
+            TreeQuery::Tree {
+                window,
+                redact: true,
+            } => return self.send_redacted(tree, window, reply),
+            TreeQuery::Tree { window, .. } => computer::tree_json(&tree, window),
             TreeQuery::Find { role, name, window } => {
                 computer::find_json(&tree, role.as_deref(), name.as_deref(), window)
             }
@@ -2435,6 +2438,10 @@ impl compositor::Shell for Session {
         }
     }
 
+    fn inhibit_shortcuts(&mut self, window: WindowId) -> bool {
+        self.may_hold_keys(window)
+    }
+
     /// Shown in the top bar, so a screen that does not dim has a reason.
     fn idle_inhibited(&mut self, inhibited: bool) {
         self.shell.kept_awake = inhibited;
@@ -2444,6 +2451,9 @@ impl compositor::Shell for Session {
     /// told, as for derisk's own lock, and derisk does not lock beneath it.
     fn session_locked(&mut self, locked: bool) {
         self.locked_elsewhere = locked;
+        if locked {
+            self.skydive_locked();
+        }
         self.shell.dimmed = false;
         if !self.lock.is_locked() {
             self.set_locked_hint(locked);

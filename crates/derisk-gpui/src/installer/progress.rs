@@ -15,7 +15,9 @@ impl InstallerView {
         let t = Tokens::get(cx);
         let install = &self.state.install;
         let mut page = Stack::new();
-        if install.labels.is_empty() {
+        if install.refused() {
+            // It never started, so there are no steps to show.
+        } else if install.labels.is_empty() {
             page = page.item(busy("Starting…"));
         } else if !install.showing_key() {
             page = page.item(steps(

@@ -5,7 +5,9 @@ use serde_json::json;
 
 use crate::skydive::{
     desktop::DesktopClient,
+    keys::Pressed,
     protocol::SkydiveStep,
+    risk::Risk,
     runner::{Halt, Reply, SkydiveRunner},
     vlm::VlmClient,
 };
@@ -76,8 +78,11 @@ impl<D: DesktopClient, V: VlmClient> SkydiveRunner<'_, D, V> {
         if let Some(events) = step.to_ipc_input_events() {
             self.desktop.input(events)?;
         }
-        if matches!(step, SkydiveStep::Key { name, .. } if name.eq_ignore_ascii_case("enter")) {
-            self.typed.clear();
+        if let SkydiveStep::Key {
+            name, modifiers, ..
+        } = step
+        {
+            Pressed::of(&SkydiveStep::chord(modifiers, name)).edit(&mut self.typed);
         }
         Ok("")
     }
@@ -96,6 +101,7 @@ impl<D: DesktopClient, V: VlmClient> SkydiveRunner<'_, D, V> {
                     continue;
                 }
             }
+            self.remember(&done);
             self.history.push(format!(
                 "Typing stopped after “{done}”, the person stepped in"
             ));
@@ -104,10 +110,15 @@ impl<D: DesktopClient, V: VlmClient> SkydiveRunner<'_, D, V> {
                 Err(halt) => Err(halt),
             };
         }
+        self.remember(text);
+        Ok("")
+    }
+
+    /// Remembers `text` as typed, as far as no Enter came after it.
+    fn remember(&mut self, text: &str) {
         self.typed += text;
-        if let Some(line) = self.typed.rfind('\n') {
+        if let Some(line) = self.typed.rfind(Risk::LINE_ENDS) {
             self.typed.drain(..=line);
         }
-        Ok("")
     }
 }

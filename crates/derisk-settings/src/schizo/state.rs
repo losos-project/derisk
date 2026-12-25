@@ -52,11 +52,13 @@ impl SchizoUi {
     }
 
     /// Takes in the worker's answers, and reads again when the last read
-    /// is old.
-    pub fn poll(&mut self) {
+    /// is old. Whether a switch has just ended.
+    pub fn poll(&mut self) -> bool {
+        let mut switched = false;
         if let Some((_, rx)) = &self.switching
             && let Ok(done) = rx.try_recv()
         {
+            switched = true;
             // Read back rather than assumed.
             self.error = done.err();
             self.switching = None;
@@ -73,6 +75,7 @@ impl SchizoUi {
         if self.reading.is_none() && self.switching.is_none() && stale && known {
             self.refresh();
         }
+        switched
     }
 }
 
@@ -94,5 +97,24 @@ impl SchizoUi {
     #[must_use]
     pub fn error(&self) -> Option<&str> {
         self.error.as_deref()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_end_of_a_switch_is_told_once() {
+        let (tx, rx) = mpsc::channel();
+        let mut ui = SchizoUi {
+            switching: Some((true, rx)),
+            ..SchizoUi::default()
+        };
+        assert!(!ui.poll(), "still switching");
+        tx.send(Err("refused".into())).unwrap();
+        assert!(ui.poll());
+        assert_eq!(ui.error(), Some("refused"));
+        assert!(!ui.poll());
     }
 }
