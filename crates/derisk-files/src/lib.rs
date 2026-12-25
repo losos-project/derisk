@@ -52,6 +52,9 @@ fn doc() -> DocLink {
 pub type Opener = Box<dyn FnMut(&Path) -> io::Result<()>>;
 
 /// Opens files with `xdg-open`, without waiting for it.
+///
+/// # Errors
+/// When `xdg-open` cannot be run.
 pub fn xdg_open(path: &Path) -> io::Result<()> {
     std::process::Command::new("xdg-open")
         .arg(path)
@@ -129,11 +132,13 @@ impl FilesApp {
     }
 
     /// The latest status or error message.
+    #[must_use]
     pub fn status(&self) -> Option<&str> {
         self.status.as_deref()
     }
 
     /// The error the app is showing, with its causes and documentation.
+    #[must_use]
     pub fn error(&self) -> Option<&Error> {
         self.error.as_ref()
     }

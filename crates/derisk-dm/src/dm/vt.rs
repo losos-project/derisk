@@ -38,18 +38,19 @@ impl Console {
     /// Which VT is on the screen, and a mask of those something has open (bit
     /// N for VT N). The one on the screen always counts as open: asking opens it.
     fn state() -> Option<(u32, u16)> {
+        /// The kernel's `struct vt_stat`, whose names start with `v_`.
         #[repr(C)]
         #[derive(Default)]
         struct VtStat {
-            v_active: u16,
-            v_signal: u16,
-            v_state: u16,
+            active: u16,
+            signal: u16,
+            state: u16,
         }
         let console = Self::console()?;
         let mut state = VtStat::default();
         // SAFETY: VT_GETSTATE fills a `struct vt_stat`, which VtStat lays out.
         let r = unsafe { libc::ioctl(console.as_raw_fd(), VT_GETSTATE, &mut state) };
-        (r == 0).then_some((u32::from(state.v_active), state.v_state))
+        (r == 0).then_some((u32::from(state.active), state.state))
     }
 
     /// The VT on the screen.
@@ -88,7 +89,7 @@ impl Console {
         let ask = || {
             if let Some(console) = Self::console() {
                 // SAFETY: a VT ioctl on an open console, with an int argument.
-                unsafe { libc::ioctl(console.as_raw_fd(), VT_ACTIVATE, vt as libc::c_int) };
+                unsafe { libc::ioctl(console.as_raw_fd(), VT_ACTIVATE, vt.cast_signed()) };
             }
         };
         if !Self::switch(ask, || Self::active().is_none_or(|front| front == vt), LOOK) {

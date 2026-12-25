@@ -32,6 +32,7 @@ impl Portal {
     ];
 
     /// The permission store table and object ID.
+    #[must_use]
     pub const fn store(self) -> (&'static str, &'static str) {
         match self {
             Self::Background => ("background", "background"),
@@ -44,6 +45,7 @@ impl Portal {
     }
 
     /// What it means, for the Settings app.
+    #[must_use]
     pub const fn label(self) -> &'static str {
         match self {
             Self::Background => "Run in the background",
@@ -57,6 +59,7 @@ impl Portal {
 
     /// The values that grant and deny it. The location portal stores an
     /// accuracy level and a timestamp; the others store yes or no.
+    #[must_use]
     pub const fn values(self, allow: bool) -> &'static [&'static str] {
         match (self, allow) {
             (Self::Location, true) => &["EXACT", "0"],
@@ -68,6 +71,7 @@ impl Portal {
 
     /// Reads a stored first value: `Some(true)` granted, `Some(false)`
     /// denied.
+    #[must_use]
     pub fn parse(self, value: &str) -> Option<bool> {
         match (self, value) {
             (Self::Location, "NONE") | (_, "no") => Some(false),
@@ -105,6 +109,9 @@ fn flatpak(args: &[&str]) -> Result<String, CommandError> {
 
 /// The portal permissions stored for `app`: granted, denied, or absent
 /// (the portal asks the first time).
+///
+/// # Errors
+/// When `flatpak` cannot be run or fails.
 pub fn portal_permissions(app: &str) -> Result<BTreeMap<Portal, bool>, CommandError> {
     Ok(parse_permission_show(&flatpak(&["permission-show", app])?))
 }
@@ -136,6 +143,9 @@ pub fn parse_permission_show(text: &str) -> BTreeMap<Portal, bool> {
 
 /// Grants or denies a portal permission, or with `None` forgets it so the
 /// portal asks again.
+///
+/// # Errors
+/// When `flatpak` cannot be run or fails.
 pub fn set_portal(app: &str, portal: Portal, allow: Option<bool>) -> Result<(), CommandError> {
     let args = portal_args(app, portal, allow);
     flatpak(&args.iter().map(String::as_str).collect::<Vec<_>>()).map(drop)

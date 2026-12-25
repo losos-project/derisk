@@ -19,13 +19,12 @@ impl Fonts {
                 return Some((face, glyph));
             }
         }
-        let face = match self.found.get(&c) {
-            Some(found) => *found,
-            None => {
-                let found = self.search(c);
-                self.found.insert(c, found);
-                found
-            }
+        let face = if let Some(found) = self.found.get(&c) {
+            *found
+        } else {
+            let found = self.search(c);
+            self.found.insert(c, found);
+            found
         }?;
         Some((face, self.faces[face].font().charmap().map(c)))
     }

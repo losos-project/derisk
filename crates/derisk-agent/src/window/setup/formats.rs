@@ -49,28 +49,38 @@ impl Agent {
             .flex()
             .flex_col()
             .gap(px(6.0))
-            .child(permission(cx, "GPU", metadata.flatpak_gpu, |m, on| {
-                m.flatpak_gpu = on
-            }))
+            .child(permission(
+                cx,
+                "GPU",
+                metadata.flatpak_devices.gpu,
+                |m, on| {
+                    m.flatpak_devices.gpu = on;
+                },
+            ))
             .child(permission(
                 cx,
                 "Network",
-                metadata.flatpak_network,
+                metadata.flatpak_reach.network,
                 |m, on| {
-                    m.flatpak_network = on;
+                    m.flatpak_reach.network = on;
                 },
             ))
             .child(permission(
                 cx,
                 "Home folder",
-                metadata.flatpak_home,
+                metadata.flatpak_reach.home,
                 |m, on| {
-                    m.flatpak_home = on;
+                    m.flatpak_reach.home = on;
                 },
             ))
-            .child(permission(cx, "Audio", metadata.flatpak_audio, |m, on| {
-                m.flatpak_audio = on;
-            }));
+            .child(permission(
+                cx,
+                "Audio",
+                metadata.flatpak_devices.audio,
+                |m, on| {
+                    m.flatpak_devices.audio = on;
+                },
+            ));
         vec![
             Nav::subtitle(cx, "Flatpak").into_any_element(),
             self.text_row(cx, "App ID", SetupField::FlatpakId, 320.0),

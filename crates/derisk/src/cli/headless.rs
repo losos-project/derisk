@@ -122,14 +122,7 @@ pub fn demo() -> Result {
     );
 
     let mut ui = ShellUi::new(&shell, false);
-    println!("\nstartup animation:");
-    for ms in [0, 450, 900, 1250, 1600, 2000, 2200] {
-        let f = ui.startup.frame(ms);
-        println!(
-            "  {ms:>4} ms  {:?}  ring {:.2}  bloom {:.2}  dot {:.2}/{:.2}  bar {:+.1}px  done {}",
-            f.reveal, f.sweep, f.bloom, f.flight, f.open, f.bar_offset, f.done
-        );
-    }
+    print_startup(&ui);
 
     shell.apply(Action::Overview {
         visible: Some(true),
@@ -147,6 +140,18 @@ pub fn demo() -> Result {
         output.shapes.len()
     );
     Ok(())
+}
+
+/// Prints what the startup animation shows at a few moments.
+fn print_startup(ui: &ShellUi) {
+    println!("\nstartup animation:");
+    for ms in [0, 450, 900, 1250, 1600, 2000, 2200] {
+        let f = ui.startup.frame(ms);
+        println!(
+            "  {ms:>4} ms  {:?}  ring {:.2}  bloom {:.2}  dot {:.2}/{:.2}  bar {:+.1}px  done {}",
+            f.reveal, f.sweep, f.bloom, f.flight, f.open, f.bar_offset, f.done
+        );
+    }
 }
 
 fn print_placements(shell: &Shell) {

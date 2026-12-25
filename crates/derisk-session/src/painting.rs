@@ -44,7 +44,7 @@ impl Session {
             battery: self.shell.battery,
             failed_units: self.shell.failed_units.clone(),
             machines: self.shell.machines.clone(),
-            can_hibernate: self.shell.can_hibernate,
+            can_hibernate: self.shell.can.hibernate,
             dimmed: self.shell.dimmed,
             locked: self.lock.is_locked(),
             cover: self.shell.privacy_cover,
@@ -120,11 +120,11 @@ impl Session {
             .collect()
     }
 
-    pub(super) fn frame_interval(&self, timing: &OutputTiming) -> Duration {
+    pub(super) fn frame_interval(&self, timing: OutputTiming) -> Duration {
         let look = self.shell.look();
         let timing = OutputTiming {
             vrr: look.vrr.unwrap_or(timing.vrr),
-            ..*timing
+            ..timing
         };
         match look.min_fps {
             Some(fps) => timing.interval_at_least(fps),

@@ -32,10 +32,10 @@ fn user_name(uid: u32) -> Option<String> {
     let status = unsafe {
         libc::getpwuid_r(
             uid,
-            &mut entry,
+            &raw mut entry,
             buffer.as_mut_ptr(),
             buffer.len(),
-            &mut found,
+            &raw mut found,
         )
     };
     if status != 0 || found.is_null() {

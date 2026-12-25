@@ -31,7 +31,7 @@ fn store() -> (Arc<Fake>, StoreModel) {
 fn an_app_goes_by_its_flatpaks_id() {
     let language = appstream::Language::default();
     let catalog = Catalog::new(appstream::parse(CATALOGUE.as_bytes(), &language).unwrap());
-    let ids: Vec<&str> = catalog.apps().iter().map(|app| app.id()).collect();
+    let ids: Vec<&str> = catalog.apps().iter().map(derisk_store::App::id).collect();
     assert_eq!(ids, ["org.kde.kate", "org.telegram.desktop"]);
     assert_eq!(catalog.get("org.kde.kate").unwrap().component.name, "Kate");
     assert!(catalog.get("org.kde.kate.desktop").is_none());

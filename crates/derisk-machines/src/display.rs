@@ -44,6 +44,7 @@ pub struct Sockets {
 
 impl Sockets {
     /// The sockets under `runtime_dir` (`$XDG_RUNTIME_DIR`).
+    #[must_use]
     pub fn new(runtime_dir: &Path) -> Sockets {
         Sockets {
             dir: runtime_dir.join("derisk").join("machines"),
@@ -51,6 +52,9 @@ impl Sockets {
     }
 
     /// The directory, made if it is missing, readable by its owner alone.
+    ///
+    /// # Errors
+    /// When the directory cannot be made.
     pub fn create(&self) -> io::Result<&Path> {
         std::fs::DirBuilder::new()
             .recursive(true)
@@ -60,11 +64,13 @@ impl Sockets {
     }
 
     /// The compositor's socket for `machine`'s windows.
+    #[must_use]
     pub fn wayland(&self, machine: &str) -> PathBuf {
         self.dir.join(format!("{machine}.wayland"))
     }
 
     /// Where `machine`'s waypipe client listens for the gate.
+    #[must_use]
     pub fn waypipe(&self, machine: &str) -> PathBuf {
         self.dir.join(format!("{machine}.waypipe"))
     }
@@ -72,6 +78,7 @@ impl Sockets {
     /// The waypipe client for `machine`: it listens on
     /// [`Sockets::waypipe`] and connects each stream the gate brings it to
     /// [`Sockets::wayland`], one Wayland connection per app.
+    #[must_use]
     pub fn waypipe_client(&self, machine: &str) -> Command {
         let mut command = Command::new("waypipe");
         command
@@ -89,6 +96,7 @@ impl Sockets {
 
 /// Whether `machine` can have sockets: its name is a file name. pm's
 /// machines always can; a domain made by hand might be called anything.
+#[must_use]
 pub fn has_display(machine: &Machine) -> bool {
     let name = machine.name.as_str();
     !name.is_empty() && name != "." && name != ".." && !name.contains('/')
@@ -96,6 +104,7 @@ pub fn has_display(machine: &Machine) -> bool {
 
 /// The `wp_security_context_v1` metadata for `machine`'s socket: sandbox
 /// engine, app id and instance id.
+#[must_use]
 pub fn sandbox(machine: &Machine) -> [String; 3] {
     [
         SANDBOX_ENGINE.to_owned(),

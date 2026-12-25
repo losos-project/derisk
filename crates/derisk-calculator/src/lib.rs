@@ -19,6 +19,8 @@ mod token;
 
 pub use parser::evaluate;
 
+use derisk_nearest::Nearest;
+
 /// Why an expression could not be evaluated.
 #[derive(Clone, Debug, PartialEq, thiserror::Error, miette::Diagnostic)]
 pub enum Error {
@@ -49,6 +51,7 @@ pub enum Error {
 }
 
 /// Formats a result with up to 12 significant digits and no trailing zeros.
+#[must_use]
 pub fn format_number(value: f64) -> String {
     if value != 0.0 && !(1e-6..1e15).contains(&value.abs()) {
         return format!("{value:.6e}");
@@ -56,7 +59,8 @@ pub fn format_number(value: f64) -> String {
     let integer_digits = if value.abs() < 1.0 {
         0
     } else {
-        value.abs().log10().floor() as usize + 1
+        let zeros: usize = value.abs().log10().floor().nearest();
+        zeros + 1
     };
     let digits = 12 - integer_digits.min(12);
     let text = format!("{value:.digits$}");
@@ -93,11 +97,13 @@ pub struct CalculatorApp {
 
 impl CalculatorApp {
     /// The previous result, or zero.
+    #[must_use]
     pub fn ans(&self) -> f64 {
         self.history.last().map_or(0.0, |(_, value)| *value)
     }
 
     /// The error from the last [`CalculatorApp::submit`], if any.
+    #[must_use]
     pub fn error(&self) -> Option<&Error> {
         self.error.as_ref()
     }
@@ -134,5 +140,3 @@ impl CalculatorApp {
         }
     }
 }
-
-impl CalculatorApp {}

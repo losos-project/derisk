@@ -115,11 +115,13 @@ impl Store {
     }
 
     /// The home folder indexed.
+    #[must_use]
     pub fn home(&self) -> &Path {
         &self.roots[0]
     }
 
     /// Every folder indexed: home, then the others.
+    #[must_use]
     pub fn roots(&self) -> &[PathBuf] {
         &self.roots
     }

@@ -14,14 +14,14 @@ pub(super) fn unescape(value: &str) -> String {
             Some('n') => out.push('\n'),
             Some('t') => out.push('\t'),
             Some('r') => out.push('\r'),
-            Some('\\') => out.push('\\'),
+            // An escaped backslash, or one with nothing after it.
+            Some('\\') | None => out.push('\\'),
             // Other backslashes belong to the value (for example Exec
             // quoting) and are kept.
             Some(other) => {
                 out.push('\\');
                 out.push(other);
             }
-            None => out.push('\\'),
         }
     }
     out
@@ -60,6 +60,7 @@ pub(super) fn list(value: &str) -> Vec<String> {
 /// because the palette launches without files; `%c` becomes the name,
 /// `%i` becomes `--icon <icon>`, and `%%` a literal `%`. Returns an empty
 /// list for a malformed line.
+#[must_use]
 pub fn exec_argv(exec: &str, name: &str, icon: &str) -> Vec<String> {
     // Values are string-unescaped first, then split.
     let exec = unescape(exec);

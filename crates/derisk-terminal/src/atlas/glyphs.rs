@@ -31,6 +31,7 @@ pub struct Glyphs {
 }
 
 impl Glyphs {
+    #[must_use]
     pub fn new(fonts: Fonts) -> Self {
         Self {
             fonts,
@@ -41,6 +42,7 @@ impl Glyphs {
     }
 
     /// Changes whenever slots handed out before stop being valid.
+    #[must_use]
     pub fn generation(&self) -> u64 {
         self.generation
     }
@@ -66,28 +68,26 @@ impl Glyphs {
     }
 
     fn rasterize(&mut self, key: Key) -> Option<Slot> {
-        let raster = match boxdraw::raster(key.c, self.fonts.cell()) {
-            Some(raster) => raster,
-            None => {
-                let (face, glyph) = self.fonts.lookup(key.c, key.style)?;
-                let fit = self.fonts.cell().width * u32::from(key.span);
-                self.fonts.rasterize(face, glyph, Some(fit))?
-            }
+        let raster = if let Some(raster) = boxdraw::raster(key.c, self.fonts.cell()) {
+            raster
+        } else {
+            let (face, glyph) = self.fonts.lookup(key.c, key.style)?;
+            let fit = u32::from(self.fonts.cell().width) * u32::from(key.span);
+            self.fonts.rasterize(face, glyph, Some(fit))?
         };
         if raster.width == 0 || raster.height == 0 {
             return None;
         }
-        let (x, y) = match self.atlas.insert(&raster) {
-            Some(at) => at,
-            None => {
-                // Full at its largest: start over. Glyphs already handed out
-                // this frame point into the old contents, which the bumped
-                // generation tells the frame builder.
-                self.atlas.clear();
-                self.slots.clear();
-                self.generation += 1;
-                self.atlas.insert(&raster)?
-            }
+        let (x, y) = if let Some(at) = self.atlas.insert(&raster) {
+            at
+        } else {
+            // Full at its largest: start over. Glyphs already handed out
+            // this frame point into the old contents, which the bumped
+            // generation tells the frame builder.
+            self.atlas.clear();
+            self.slots.clear();
+            self.generation += 1;
+            self.atlas.insert(&raster)?
         };
         Some(Slot {
             x,

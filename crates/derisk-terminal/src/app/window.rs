@@ -18,8 +18,8 @@ impl App<'_> {
         // is measured at the logical size, before the scale factor is known.
         let cell = self.glyphs.fonts.cell();
         let size = LogicalSize::new(
-            f64::from(80 * cell.width) + 2.0 * PADDING,
-            f64::from(24 * cell.height) + 2.0 * PADDING,
+            80.0 * f64::from(cell.width) + 2.0 * PADDING,
+            24.0 * f64::from(cell.height) + 2.0 * PADDING,
         );
         let attributes = with_app_id(
             WindowAttributes::default()
@@ -41,8 +41,7 @@ impl App<'_> {
                     Err((window, error)) => {
                         tracing::info!("{error}; drawing in software");
                         match window
-                            .map(Ok)
-                            .unwrap_or_else(|| event_loop.create_window(attributes).map(Rc::new))
+                            .map_or_else(|| event_loop.create_window(attributes).map(Rc::new), Ok)
                         {
                             Ok(window) => (window, None),
                             Err(error) => return fail(event_loop, &error),
@@ -73,7 +72,7 @@ fn fail(event_loop: &ActiveEventLoop, error: &dyn std::fmt::Display) {
     event_loop.exit();
 }
 
-/// The window's app ID on Wayland (its WM_CLASS on X11), which the
+/// The window's app ID on Wayland (its `WM_CLASS` on X11), which the
 /// desktop entry names, so the shell shows the entry's name and icon.
 fn with_app_id(attributes: WindowAttributes, app_id: &str) -> WindowAttributes {
     use winit::platform::{wayland::WindowAttributesExtWayland, x11::WindowAttributesExtX11};

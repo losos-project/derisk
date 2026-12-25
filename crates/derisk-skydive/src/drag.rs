@@ -1,5 +1,6 @@
 //! Dragging the control pill somewhere else.
 
+use derisk_nearest::Nearest;
 use gpui::{Context, MouseDownEvent, MouseMoveEvent, MouseUpEvent, Pixels, Point, Window};
 
 use crate::{PillPlace, SkydiveAction, view::SkydiveOverlay};
@@ -23,10 +24,11 @@ impl Drag {
 impl SkydiveOverlay {
     pub(crate) fn grab(&mut self, event: &MouseDownEvent, _: &mut Window, _: &mut Context<Self>) {
         let pill = self.state.pill_rect();
+        let (left, top): (f32, f32) = (pill.x.nearest(), pill.y.nearest());
         self.drag = Some(Drag {
             grip: (
-                f32::from(event.position.x) - pill.x as f32,
-                f32::from(event.position.y) - pill.y as f32,
+                f32::from(event.position.x) - left,
+                f32::from(event.position.y) - top,
             ),
             from: event.position,
             at: None,

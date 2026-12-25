@@ -11,8 +11,8 @@
 //!    (`$GREETD_SOCK`), running `pam_authenticate` for whoever it names and
 //!    relaying PAM's prompts as the conversation;
 //! 3. once the greeter asked to start a session for an authenticated user and
-//!    exited, opens that user's PAM session (pam_systemd registers it with
-//!    logind; pam_systemd_home unlocks a homed home area) and runs the
+//!    exited, opens that user's PAM session (`pam_systemd` registers it with
+//!    logind; `pam_systemd_home` unlocks a homed home area) and runs the
 //!    session command as the user, on the VT the greeter had.
 //!
 //! Several people can be logged in at once, each session on a VT of its
@@ -101,7 +101,10 @@ impl Default for Options {
 }
 
 /// Runs the display manager until it is stopped.
-pub fn run(options: Options) -> Result {
+///
+/// # Errors
+/// When it has no greeter to run, is not root, or cannot listen for switch requests.
+pub fn run(options: &Options) -> Result {
     if options.greeter.is_empty() {
         return Err("derisk display-manager needs the greeter's command after `--`".into());
     }
@@ -134,7 +137,7 @@ pub fn run(options: Options) -> Result {
             continue;
         }
         greet = false;
-        match round(&options, &greeter, sessions.is_empty(), &switch, &sessions) {
+        match round(options, &greeter, sessions.is_empty(), &switch, &sessions) {
             Ok((Some(session), _)) => sessions.push(session),
             // The greeter went back to someone's running session, or
             // stopped with nobody logged in; if its VT is still the one on

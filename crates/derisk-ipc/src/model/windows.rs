@@ -65,6 +65,7 @@ impl Tool {
 /// The desktop as `get_desktop` tells it: a line per window under its
 /// workspace. Small models read this more reliably than the agent
 /// protocol's JSON, and it is a fraction of the size.
+#[must_use]
 pub fn describe(state: &State, apps: &Apps) -> String {
     let mut text = String::new();
     for &n in &state.workspaces {
@@ -97,7 +98,7 @@ pub fn describe(state: &State, apps: &Apps) -> String {
             text.push_str("  no windows\n");
         }
     }
-    if state.overview {
+    if state.showing.overview {
         text.push_str("The overview is showing.\n");
     }
     if !state.windows.is_empty() {

@@ -7,6 +7,7 @@ mod travel;
 
 use std::time::Instant;
 
+use derisk_nearest::Nearest;
 use derisk_scene::{Flow, Look, Moment, Piece, Room, Stop};
 use derisk_time::Clock;
 use gpui::{AnyElement, App, IntoElement as _, ParentElement as _, Styled as _, Window, div};
@@ -103,7 +104,7 @@ impl Stage {
         Moment {
             flow: self.flow,
             at,
-            beat: (self.began.elapsed().as_secs_f32() * Self::BEATS) as u32,
+            beat: (self.began.elapsed().as_secs_f32() * Self::BEATS).nearest(),
             failed: self.failed,
         }
     }

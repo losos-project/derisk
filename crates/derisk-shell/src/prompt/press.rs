@@ -43,7 +43,7 @@ impl Prompt {
                 self.message = None;
             }
             Press::Clear => self.clear(shell),
-            Press::Stop => self.model_stop = true,
+            Press::Stop => self.for_model.stop = true,
             Press::Allow(allow) => self.allow(allow, shell),
             Press::Enter if self.chat => return self.send(shell),
             Press::Enter => {

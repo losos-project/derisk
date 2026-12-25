@@ -69,7 +69,9 @@ mod ready;
 mod refused;
 mod requests;
 mod sandbox;
+mod searches;
 mod session;
+mod settings;
 mod sheet;
 mod skydive;
 mod stage;
@@ -78,6 +80,7 @@ mod system;
 mod tests;
 mod theme;
 mod tick;
+mod tour;
 mod windows;
 
 use std::sync::atomic::Ordering;
@@ -108,9 +111,12 @@ impl Notified for Session {
 }
 
 /// Runs the session until the window is closed.
+///
+/// # Errors
+/// When the agent socket cannot be made, or the compositor cannot start or fails.
 pub fn run(options: Options) -> Result {
     let mut session = Session::new(&options);
-    let lock_path = session.session_path.clone();
+    let lock_path = session.logind_path.clone();
     if options.execute {
         let _ = systemd::run(&systemd::stop_headless_agent_argv());
     }

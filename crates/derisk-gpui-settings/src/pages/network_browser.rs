@@ -6,7 +6,7 @@ use crate::SettingsWindow;
 use derisk_gpui_kit::frame::Frame;
 
 impl SettingsWindow {
-    pub(super) fn network(&mut self, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn network(cx: &mut Context<Self>) -> AnyElement {
         Frame::note(
             cx,
             "A browser connects to the network for you; there is nothing to set up here.",

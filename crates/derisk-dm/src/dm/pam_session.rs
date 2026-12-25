@@ -27,8 +27,8 @@ impl Pam {
         self.check("pam_putenv", status)
     }
 
-    /// The environment PAM's session modules built (XDG_RUNTIME_DIR,
-    /// XDG_SESSION_ID and the like).
+    /// The environment PAM's session modules built (`XDG_RUNTIME_DIR`,
+    /// `XDG_SESSION_ID` and the like).
     pub(super) fn env(&self) -> Vec<CString> {
         let mut out = Vec::new();
         // SAFETY: pam_getenvlist returns a NULL-terminated array of malloc'd

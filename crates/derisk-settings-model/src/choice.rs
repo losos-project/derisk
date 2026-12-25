@@ -65,6 +65,7 @@ pub struct Policy {
 impl Policy {
     /// Reads `key = value` lines. Anything but `true` is off, so a missing,
     /// partial or garbled file hides the screens.
+    #[must_use]
     pub fn parse(text: &str) -> Self {
         let mut policy = Self::default();
         for line in text.lines() {
@@ -89,12 +90,14 @@ impl Policy {
     }
 
     /// Whether either screen is on.
+    #[must_use]
     pub fn any(self) -> bool {
         self.browser || self.search
     }
 
     /// Whether a screen is on and still waiting for a choice in `defaults`,
     /// which is when the session opens it at login.
+    #[must_use]
     pub fn unanswered(self, defaults: &Defaults) -> bool {
         (self.browser && defaults.browser.is_empty()) || (self.search && defaults.search.is_none())
     }

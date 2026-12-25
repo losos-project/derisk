@@ -61,6 +61,7 @@ impl Tool {
     /// request, and a session operation ends what the person is doing.
     /// Moving windows, opening apps and pages, and looking are not asked
     /// about: they are what the person asked for and are undone at once.
+    #[must_use]
     pub fn needs_approval(&self) -> bool {
         match self {
             Self::ChangeSetting { .. }
@@ -79,6 +80,7 @@ impl Tool {
     }
 
     /// The step's line in the palette's conversation.
+    #[must_use]
     pub fn label(&self) -> String {
         match self {
             Self::GetDesktop => "Look at the open windows".to_owned(),
@@ -100,6 +102,7 @@ impl Tool {
 
     /// The agent-protocol request a live tool stands for; `None` for the
     /// tools the session answers itself.
+    #[must_use]
     pub fn request(&self) -> Option<Value> {
         Some(match self {
             Self::FindElements { role, name, window } => {

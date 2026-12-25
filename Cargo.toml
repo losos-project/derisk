@@ -26,6 +26,13 @@ rust-version = "1.96"
 license = "GPL-3.0-only"
 repository = "https://github.com/losos-project/derisk"
 
+# Every crate takes these (`[lints] workspace = true`), and no code opts out.
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+perf = { level = "deny", priority = -1 }
+too_many_lines = "deny"
+
 [workspace.dependencies]
 # Hands the session's dialogs to the GPUI app that draws them.
 async-channel = "2.5"
@@ -47,6 +54,7 @@ derisk-polkit = { path = "crates/derisk-polkit", version = "0.1.0" }
 derisk-dm = { path = "crates/derisk-dm", version = "0.1.0" }
 derisk-ipc = { path = "crates/derisk-ipc", version = "0.1.0" }
 derisk-keyboard = { path = "crates/derisk-keyboard", version = "0.1.0" }
+derisk-nearest = { path = "crates/derisk-nearest", version = "0.1.0" }
 derisk-notifications = { path = "crates/derisk-notifications", version = "0.1.0" }
 derisk-screensaver = { path = "crates/derisk-screensaver", version = "0.1.0" }
 derisk-services = { path = "crates/derisk-services", version = "0.1.0" }

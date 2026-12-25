@@ -1,6 +1,9 @@
 //! One round of the display manager: a login, and the session it starts.
 
-use std::{fs, os::unix::net::UnixListener};
+use std::{
+    fs,
+    os::unix::{fs::OpenOptionsExt, net::UnixListener},
+};
 
 use derisk_setup::Task;
 use derisk_setup::password_age::PasswordAge;
@@ -51,7 +54,6 @@ pub(super) fn round(
     // something has it open.
     // O_NOCTTY: the daemon must not make it its own controlling terminal,
     // which the session's worker takes.
-    use std::os::unix::fs::OpenOptionsExt;
     let _held = fs::OpenOptions::new()
         .read(true)
         .write(true)

@@ -1,6 +1,8 @@
 //! Telling a real card number, IBAN, address or random token from text that
 //! only has its shape.
 
+use derisk_nearest::Nearest;
+
 /// Whether the digits in `s` pass the Luhn check every card number does.
 pub(super) fn luhn(s: &str) -> bool {
     let digits: Vec<u32> = s.chars().filter_map(|c| c.to_digit(10)).collect();
@@ -29,9 +31,8 @@ pub(super) fn iban(s: &str) -> bool {
     let rearranged = compact[4..].iter().chain(&compact[..4]);
     let mut rest = 0u32;
     for c in rearranged {
-        let n = match c.to_digit(36) {
-            Some(n) => n,
-            None => return false,
+        let Some(n) = c.to_digit(36) else {
+            return false;
         };
         rest = if n < 10 {
             (rest * 10 + n) % 97
@@ -54,7 +55,7 @@ pub(super) fn public_ipv4(s: &str) -> bool {
     }
     !matches!(
         (a, b),
-        (0 | 10 | 127, _) | (169, 254) | (192, 168) | (172, 16..=31) | (255, _)
+        (0 | 10 | 127 | 255, _) | (169, 254) | (192, 168) | (172, 16..=31)
     )
 }
 
@@ -83,10 +84,9 @@ pub(super) fn random(s: &str) -> bool {
     let rate = |s: &str| {
         let classes: Vec<Class> = s.chars().filter_map(class).collect();
         let switches = classes.windows(2).filter(|w| w[0] != w[1]).count();
-        (
-            switches as f32 / classes.len().saturating_sub(1).max(1) as f32,
-            classes,
-        )
+        let pairs = classes.len().saturating_sub(1).max(1);
+        let (switches, pairs): (f32, f32) = (switches.nearest(), pairs.nearest());
+        (switches / pairs, classes)
     };
     let unreadable = s.chars().filter(|&c| c == '?').count();
     // A line OCR could barely read, such as a private key's body.

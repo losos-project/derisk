@@ -1,6 +1,7 @@
 //! Places on the screen as a model says them: 0 to 1000 across its width and
 //! its height, whatever its size.
 
+use derisk_nearest::Nearest;
 use serde_json::{Value, json};
 
 use crate::events::ScreenshotFrame;
@@ -41,7 +42,8 @@ impl Screen {
             Value::Object(fields) => {
                 for (key, value) in fields {
                     if let (Some(side), Some(at)) = (self.side(key), value.as_f64()) {
-                        *value = json!((at * side / Self::SCALE).round() as i64);
+                        let pixels: i64 = (at * side / Self::SCALE).round().nearest();
+                        *value = json!(pixels);
                     } else {
                         self.place(value);
                     }

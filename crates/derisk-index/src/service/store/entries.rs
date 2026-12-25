@@ -30,6 +30,7 @@ pub struct Stamp {
 
 impl Stamp {
     /// `metadata`'s stamp.
+    #[must_use]
     pub fn of(metadata: &fs::Metadata) -> Self {
         let modified = metadata
             .modified()

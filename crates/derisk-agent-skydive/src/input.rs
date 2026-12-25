@@ -36,9 +36,11 @@ impl SkydiveStep {
     #[must_use]
     pub fn said(&self) -> String {
         match self {
-            Self::Click { x, y, note, .. } => Self::noted(note, || format!("Clicking at {x},{y}")),
-            Self::Type { text, note } => Self::noted(note, || format!("Typing {text}")),
-            Self::Scroll { dy, note, .. } => Self::noted(note, || {
+            Self::Click { x, y, note, .. } => {
+                Self::noted(note.as_deref(), || format!("Clicking at {x},{y}"))
+            }
+            Self::Type { text, note } => Self::noted(note.as_deref(), || format!("Typing {text}")),
+            Self::Scroll { dy, note, .. } => Self::noted(note.as_deref(), || {
                 if *dy < 0 {
                     "Scrolling up"
                 } else {
@@ -50,7 +52,7 @@ impl SkydiveStep {
                 name,
                 modifiers,
                 note,
-            } => Self::noted(note, || {
+            } => Self::noted(note.as_deref(), || {
                 format!("Pressing {}", Self::chord(modifiers, name))
             }),
             Self::Act {
@@ -58,9 +60,9 @@ impl SkydiveStep {
                 action,
                 note,
                 ..
-            } => Self::noted(note, || format!("{action} on #{element}")),
+            } => Self::noted(note.as_deref(), || format!("{action} on #{element}")),
             Self::OverlaySet { status, .. } => {
-                Self::noted(status, || "Showing you where".to_owned())
+                Self::noted(status.as_deref(), || "Showing you where".to_owned())
             }
             Self::OverlayClear => "Clearing the drawings".to_owned(),
             Self::Done { summary, .. } => summary.clone(),
@@ -73,10 +75,9 @@ impl SkydiveStep {
         held.chain([key]).collect::<Vec<_>>().join("+")
     }
 
-    fn noted(note: &Option<String>, otherwise: impl FnOnce() -> String) -> String {
-        note.clone()
-            .filter(|note| !note.trim().is_empty())
-            .unwrap_or_else(otherwise)
+    fn noted(note: Option<&str>, otherwise: impl FnOnce() -> String) -> String {
+        note.filter(|note| !note.trim().is_empty())
+            .map_or_else(otherwise, str::to_owned)
     }
 }
 

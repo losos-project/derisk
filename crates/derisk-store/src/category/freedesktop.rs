@@ -4,6 +4,7 @@ use super::Category;
 
 impl Category {
     /// The main category a freedesktop category name is, if it is one.
+    #[must_use]
     pub fn main(name: &str) -> Option<Self> {
         Some(match name {
             "AudioVideo" | "Audio" | "Video" => Self::AudioVideo,
@@ -23,8 +24,12 @@ impl Category {
     /// The main categories an additional category belongs under, from the
     /// menu specification's table of additional categories ("Related
     /// Categories"), with `Utility` dropped where a narrower one is listed.
+    #[must_use]
     pub fn related(name: &str) -> &'static [Self] {
-        use Category::*;
+        use Category::{
+            AudioVideo, Development, Education, Games, Graphics, Internet, Productivity, Science,
+            System, Utilities,
+        };
         match name {
             "Building" | "Debugger" | "IDE" | "GUIDesigner" | "Profiling" | "RevisionControl"
             | "Translation" | "WebDevelopment" => &[Development],

@@ -17,3 +17,6 @@ wasmtime.workspace = true
 
 [build-dependencies]
 wit-component.workspace = true
+
+[lints]
+workspace = true

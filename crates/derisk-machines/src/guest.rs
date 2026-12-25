@@ -54,7 +54,7 @@ fn guest_run(args: &[&str]) -> Program {
 }
 
 /// How long a machine that was off may take to boot far enough to answer.
-const BOOT_WAIT: Duration = Duration::from_secs(120);
+const BOOT_WAIT: Duration = Duration::from_mins(2);
 
 /// How long `losos-guest-run` may take to list the apps or start one.
 const LIST_WAIT: Duration = Duration::from_secs(10);
@@ -62,6 +62,9 @@ const LIST_WAIT: Duration = Duration::from_secs(10);
 impl Hypervisor {
     /// The apps `machine` can open, by name. It must be running with its
     /// guest agent up.
+    ///
+    /// # Errors
+    /// When the agent does not answer, or `losos-guest-run` fails or takes too long.
     pub fn guest_apps(&self, machine: &str) -> Result<Vec<GuestApp>> {
         let pid = self.spawn(machine, &guest_run(&["--list"]))?;
         let exit = self.wait(machine, pid, LIST_WAIT, "losos-guest-run --list")?;
@@ -79,9 +82,11 @@ impl Hypervisor {
         Ok(apps)
     }
 
-    /// Opens the app `app` (a desktop file ID) in `machine`, starting the
-    /// machine and waiting for it to boot first if it is off. Fails with
-    /// what the guest said when it has no such app.
+    /// Opens the app `app` (a desktop file ID) in `machine`, starting the machine and
+    /// waiting for it to boot first if it is off.
+    ///
+    /// # Errors
+    /// When the machine does not boot, or with what the guest said if it has no such app.
     pub fn open_app(&self, machine: &str, app: &str) -> Result<()> {
         self.boot(machine)?;
         let pid = self.spawn(machine, &guest_run(&[app]))?;
@@ -101,6 +106,9 @@ impl Hypervisor {
 
     /// Starts `machine` if it is off and waits for it to boot far enough
     /// for its guest agent to answer.
+    ///
+    /// # Errors
+    /// When it cannot be started, or its agent does not answer within two minutes.
     pub fn boot(&self, machine: &str) -> Result<()> {
         self.start(machine)?;
         let deadline = Instant::now() + BOOT_WAIT;
@@ -118,6 +126,9 @@ impl Hypervisor {
 
     /// Runs `program` in `machine`, which must be running with its guest
     /// agent up, and waits up to `wait` for it to finish.
+    ///
+    /// # Errors
+    /// When the program cannot be started or does not finish in time.
     pub fn run(&self, machine: &str, program: &Program, wait: Duration) -> Result<Exit> {
         let pid = self.spawn(machine, program)?;
         self.wait(machine, pid, wait, &program.path)

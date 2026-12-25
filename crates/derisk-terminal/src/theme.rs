@@ -18,6 +18,7 @@ mod watch;
 pub use watch::{Watch, published_path};
 
 use alacritty_terminal::vte::ansi::Rgb;
+use derisk_nearest::Nearest;
 use mcsapi_theme::{Color, Scheme, Theme};
 
 /// Everything the terminal takes from the theme.
@@ -43,6 +44,7 @@ pub struct Look {
 
 impl Look {
     /// The look of a theme.
+    #[must_use]
     pub fn from_theme(theme: &Theme) -> Self {
         let p = &theme.palette;
         Self {
@@ -90,12 +92,12 @@ impl Look {
             .as_str()
             .filter(|f| !f.is_empty())
         {
-            look.family = family.to_owned();
+            family.clone_into(&mut look.family);
         }
         if let Some(size) = json["fonts"]["monospace_size"].as_f64() {
             // A theme file can say anything; a terminal at 0 or 500 pixels
             // is not one anybody meant.
-            look.size = (size as f32).clamp(6.0, 72.0);
+            look.size = size.clamp(6.0, 72.0).nearest();
         }
         Some(look)
     }

@@ -105,6 +105,9 @@ impl<'a, D: DesktopClient, V: VlmClient> SkydiveRunner<'a, D, V> {
     }
 
     /// Runs the Skydive loop for `initial_goal` until completion, stop, or cap.
+    ///
+    /// # Errors
+    /// When the model or the desktop fails.
     pub fn run(&mut self, initial_goal: impl Into<String>) -> Result<LoopOutcome, String> {
         self.goal = initial_goal.into();
         self.history.clear();

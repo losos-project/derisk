@@ -1,10 +1,15 @@
 //! Local paths as `file://` URIs, and back.
 
-use std::path::{Path, PathBuf};
+use std::{
+    fmt::Write,
+    os::unix::ffi::OsStringExt,
+    path::{Path, PathBuf},
+};
 
 /// The local path a `file://` URI names. Other schemes are refused: the
 /// portal frontend only ever passes files, and fetching anything else for an
 /// app is not this backend's job.
+#[must_use]
 pub fn path_from_uri(uri: &str) -> Option<PathBuf> {
     let rest = uri.strip_prefix("file://")?;
     // `file://host/path` names another machine; only an empty or
@@ -26,7 +31,6 @@ pub fn path_from_uri(uri: &str) -> Option<PathBuf> {
             i += 1;
         }
     }
-    use std::os::unix::ffi::OsStringExt;
     let path = PathBuf::from(std::ffi::OsString::from_vec(decoded));
     // A NUL cannot be in a path, and `..` has no business in a URI the
     // frontend built from a real file.
@@ -39,13 +43,15 @@ pub fn path_from_uri(uri: &str) -> Option<PathBuf> {
 
 /// A `file://` URI for `path`, escaping everything outside RFC 3986's
 /// unreserved set and `/`.
+#[must_use]
 pub fn uri_from_path(path: &Path) -> String {
     let mut uri = String::from("file://");
     for &byte in path.as_os_str().as_encoded_bytes() {
         if byte.is_ascii_alphanumeric() || b"/-._~".contains(&byte) {
             uri.push(byte as char);
         } else {
-            uri.push_str(&format!("%{byte:02X}"));
+            // Writing to a String cannot fail.
+            let _ = write!(uri, "%{byte:02X}");
         }
     }
     uri

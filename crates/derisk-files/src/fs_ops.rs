@@ -48,6 +48,7 @@ pub struct Entry {
 
 impl Entry {
     /// Whether the name starts with a dot.
+    #[must_use]
     pub fn is_hidden(&self) -> bool {
         self.name.starts_with('.')
     }
@@ -66,10 +67,10 @@ impl Entry {
             _ => Kind::Other,
         };
         Ok(Self {
-            name: path
-                .file_name()
-                .map(|name| name.to_string_lossy().into_owned())
-                .unwrap_or_else(|| path.display().to_string()),
+            name: path.file_name().map_or_else(
+                || path.display().to_string(),
+                |name| name.to_string_lossy().into_owned(),
+            ),
             size: match (&target, kind) {
                 (Some(m), Kind::File) => m.len(),
                 _ => 0,
@@ -83,6 +84,9 @@ impl Entry {
 }
 
 /// Lists a directory. Entries that vanish while listing are skipped.
+///
+/// # Errors
+/// When `dir` or an entry of it cannot be read.
 pub fn list(dir: &Path) -> io::Result<Vec<Entry>> {
     let mut entries = Vec::new();
     for item in fs::read_dir(dir)? {
@@ -96,6 +100,9 @@ pub fn list(dir: &Path) -> io::Result<Vec<Entry>> {
 }
 
 /// Checks a single file name typed by the user.
+///
+/// # Errors
+/// When it cannot be a file name, with why.
 pub fn validate_name(name: &str) -> Result<&str, &'static str> {
     if name.is_empty() {
         Err("The name is empty")
@@ -112,6 +119,7 @@ pub fn validate_name(name: &str) -> Result<&str, &'static str> {
 
 /// Returns `dir/name`, or `dir/name (copy)`, `dir/name (copy 2)`, ... with
 /// the suffix before the extension, whichever does not exist yet.
+#[must_use]
 pub fn unused_path(dir: &Path, name: &OsStr) -> PathBuf {
     let candidate = dir.join(name);
     if fs::symlink_metadata(&candidate).is_err() {
@@ -123,20 +131,22 @@ pub fn unused_path(dir: &Path, name: &OsStr) -> PathBuf {
         (Some(stem), Some(ext)) if !stem.is_empty() => (stem, Some(ext)),
         _ => (name, None),
     };
-    (1u32..)
-        .map(|n| {
-            let mut file = stem.to_owned();
-            file.push(if n == 1 {
-                " (copy)".into()
-            } else {
-                format!(" (copy {n})")
-            });
-            if let Some(ext) = extension {
-                file.push(".");
-                file.push(ext);
-            }
-            dir.join(file)
-        })
-        .find(|path| fs::symlink_metadata(path).is_err())
-        .expect("u32 suffixes exhausted")
+    let mut copy = 1_u64;
+    loop {
+        let mut file = stem.to_owned();
+        file.push(if copy == 1 {
+            " (copy)".into()
+        } else {
+            format!(" (copy {copy})")
+        });
+        if let Some(ext) = extension {
+            file.push(".");
+            file.push(ext);
+        }
+        let path = dir.join(file);
+        if fs::symlink_metadata(&path).is_err() {
+            return path;
+        }
+        copy += 1;
+    }
 }

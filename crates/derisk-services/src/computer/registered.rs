@@ -26,6 +26,9 @@ fn truncated(text: &str) -> String {
 }
 
 /// A registered tree as compositor nodes, after checking it.
+///
+/// # Errors
+/// When there are too many nodes, or an ID is taken twice or too large.
 pub fn subtree(window: WindowId, nodes: &[TreeNode]) -> Result<Subtree, String> {
     if nodes.len() > MAX_REGISTERED_NODES {
         return Err(format!("at most {MAX_REGISTERED_NODES} nodes per window"));

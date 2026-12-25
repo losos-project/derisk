@@ -42,7 +42,7 @@ impl Options {
                     program = args
                         .next()
                         .map(PathBuf::from)
-                        .ok_or("--derisk needs a path")?
+                        .ok_or("--derisk needs a path")?;
                 }
                 other => return Err(format!("unknown option {other}")),
             }

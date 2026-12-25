@@ -87,6 +87,7 @@ impl Field {
     }
 
     /// The label over the field, which takes the width it is given.
+    #[must_use]
     pub fn element(&self, t: &Tokens) -> Div {
         div()
             .flex()

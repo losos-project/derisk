@@ -1,6 +1,7 @@
 //! Drawing a glyph as an alpha mask, shrunk when it is too big for its
 //! cells.
 
+use derisk_nearest::Nearest;
 use swash::{
     scale::{Render, Source, StrikeWith},
     zeno::{Angle, Format, Transform},
@@ -17,24 +18,30 @@ impl Fonts {
         let Some(width) = fit else {
             return Some(raster);
         };
-        let cell = self.cell;
+        let height = u32::from(self.cell.height);
         // Italics and a few letters lean a pixel or two past their cell in
         // every monospace font; only a real overflow is worth shrinking.
-        let slack = (cell.width / 6).max(1);
+        let slack = u32::from(self.cell.width / 6).max(1);
         let too_wide = raster.width > width + slack;
-        let too_tall = raster.height > cell.height + 1;
+        let too_tall = raster.height > height + 1;
         if !too_wide && !too_tall {
             return Some(raster);
         }
-        let factor = (width as f32 / raster.width as f32)
-            .min(cell.height as f32 / raster.height as f32)
+        let part = |room: u32, side: u32| -> f32 {
+            let (room, side): (f32, f32) = (room.nearest(), side.nearest());
+            room / side
+        };
+        let factor = part(width, raster.width)
+            .min(part(height, raster.height))
             .min(1.0);
         let mut fitted = self.render(face, glyph, self.size * factor)?;
         // Centre across the cells, and on the cell's middle vertically, the
         // way Nerd Fonts' own Mono builds place a shrunk icon.
-        fitted.left = (width as i32 - fitted.width as i32) / 2;
-        let middle = cell.baseline - cell.height as i32 / 2;
-        fitted.top = middle + fitted.height as i32 / 2;
+        let (room, wide): (i32, i32) = (width.nearest(), fitted.width.nearest());
+        fitted.left = (room - wide) / 2;
+        let middle = self.cell.baseline - i32::from(self.cell.height / 2);
+        let half: i32 = (fitted.height / 2).nearest();
+        fitted.top = middle + half;
         Some(fitted)
     }
 

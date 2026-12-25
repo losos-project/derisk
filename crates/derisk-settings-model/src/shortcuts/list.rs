@@ -20,6 +20,7 @@ impl Group {
     pub const ALL: [Self; 4] = [Self::Desktop, Self::Windows, Self::Apps, Self::Session];
 
     /// The group's heading.
+    #[must_use]
     pub const fn label(self) -> &'static str {
         match self {
             Self::Desktop => "Desktop",

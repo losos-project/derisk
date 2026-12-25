@@ -51,14 +51,30 @@ pub(super) struct WindowInfo {
     pub(super) machine: Option<WindowMachine>,
     /// The window that had the keyboard when this one opened.
     pub(super) opened_over: Option<WindowId>,
-    /// Whether it opened by itself from an untrusted machine and nobody has
-    /// picked it since: until then it is never given the keyboard.
-    pub(super) waiting: bool,
-    /// Whether the person opened its app in its machine from here.
-    pub(super) asked: bool,
-    /// Whether it is kept above the windows that are not, whichever has the
-    /// keyboard ([`Action::KeepOnTop`](derisk_actions::action::Action::KeepOnTop)).
-    pub(super) on_top: bool,
+    pub(super) arrival: Arrival,
+    pub(super) layer: Layer,
+}
+
+/// How a window came to be open.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum Arrival {
+    /// As windows do.
+    Usual,
+    /// By itself from an untrusted machine, and nobody has picked it since:
+    /// until then it is never given the keyboard.
+    Waiting,
+    /// The person opened its app in its machine from here.
+    Asked,
+}
+
+/// Which windows a window is drawn among.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum Layer {
+    /// The ones the last focused of is in front.
+    Usual,
+    /// The ones kept above those, whichever has the keyboard
+    /// ([`Action::KeepOnTop`](derisk_actions::action::Action::KeepOnTop)).
+    Top,
 }
 
 /// The virtual machine a window came from, as the compositor knows it: from
@@ -79,6 +95,7 @@ impl Shell {
     }
 
     /// A window's app ID and title.
+    #[must_use]
     pub fn window_label(&self, window: WindowId) -> Option<(&str, &str)> {
         self.windows
             .get(&window)
@@ -86,11 +103,13 @@ impl Shell {
     }
 
     /// Whether a window is minimized.
+    #[must_use]
     pub fn is_minimized(&self, window: WindowId) -> bool {
         self.windows.get(&window).is_some_and(|i| i.minimized)
     }
 
     /// A window's placement mode.
+    #[must_use]
     pub fn mode(&self, window: WindowId) -> Option<Mode> {
         self.windows.get(&window).map(|i| i.mode)
     }
@@ -111,14 +130,20 @@ impl Shell {
     }
 
     /// Updates a window's title.
+    ///
+    /// # Errors
+    /// There is no such window.
     pub fn set_title(&mut self, window: WindowId, title: &str) -> Result<(), Error> {
-        self.info_mut(window)?.title = title.to_owned();
+        title.clone_into(&mut self.info_mut(window)?.title);
         Ok(())
     }
 
     /// Whether a window is kept on top ([`Action::KeepOnTop`](derisk_actions::action::Action::KeepOnTop)).
+    #[must_use]
     pub fn is_on_top(&self, window: WindowId) -> bool {
-        self.windows.get(&window).is_some_and(|info| info.on_top)
+        self.windows
+            .get(&window)
+            .is_some_and(|info| info.layer == Layer::Top)
     }
 
     /// [`Action::KeepOnTop`](derisk_actions::action::Action::KeepOnTop).
@@ -129,11 +154,11 @@ impl Shell {
     ) -> Result<Vec<Effect>, Error> {
         let w = self.target(window)?;
         let info = self.info_mut(w)?;
-        let on = on.unwrap_or(!info.on_top);
+        let on = on.unwrap_or(info.layer != Layer::Top);
         if on && let Some(machine) = info.machine.as_ref().filter(|m| m.label.is_untrusted()) {
             return Err(Error::UntrustedOnTop(machine.name.clone()));
         }
-        info.on_top = on;
+        info.layer = if on { Layer::Top } else { Layer::Usual };
         Ok(Vec::new())
     }
 }

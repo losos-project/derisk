@@ -56,7 +56,7 @@ const FILES: [(&str, &[u8], u64); 8] = [
 const EMPTY: [&str; 4] = ["Music", "Pictures", "Videos", ".config"];
 
 pub(crate) fn seed(tree: &mut Tree) {
-    let week_ago = now() - Duration::from_secs(7 * 24 * 3600);
+    let week_ago = now() - Duration::from_hours(7 * 24);
     let mut home = Node::dir(0o700);
     home.modified = week_ago;
     insert(tree, HOME, home);
@@ -67,7 +67,7 @@ pub(crate) fn seed(tree: &mut Tree) {
     }
     for (path, data, hours) in FILES {
         let mut node = Node::file(data, 0o644);
-        node.modified = now() - Duration::from_secs(hours * 3600);
+        node.modified = now() - Duration::from_hours(hours);
         insert(tree, &format!("{HOME}/{path}"), node);
     }
 }

@@ -1,5 +1,7 @@
 //! The login screen's arrival and exit.
 
+use derisk_nearest::Nearest;
+
 use crate::{Reveal, StartupAnimation, StartupFrame, ease, f, progress};
 
 /// Where Plymouth's line lies on a `w`×`h` screen when it lets go of it
@@ -7,6 +9,7 @@ use crate::{Reveal, StartupAnimation, StartupFrame, ease, f, progress};
 /// type sized from the screen's height, the salmon a fifth of it, the
 /// caption under the salmon and the line under the caption. The caption's
 /// height is DejaVu Sans Bold's line height at the size the script asks for.
+#[must_use]
 pub fn plymouth_line(w: f32, h: f32) -> [f32; 4] {
     let size = (h / 54.0).floor().max(11.0);
     let logo_h = (h * 0.2).floor();
@@ -53,8 +56,9 @@ impl LoginAnimation {
     pub const LEAVE_MS: f32 = f(46);
 
     /// The arrival, `elapsed_ms` after the login screen's first frame.
+    #[must_use]
     pub fn frame(&self, elapsed_ms: u32) -> LoginFrame {
-        let now = elapsed_ms as f32;
+        let now: f32 = elapsed_ms.nearest();
         if now < Self::COLLAPSE_MS {
             return LoginFrame::Collapse(progress(now, 0.0, Self::COLLAPSE_MS, ease::IN));
         }
@@ -63,10 +67,11 @@ impl LoginAnimation {
             // No top bar on the login screen.
             bar_height: 0.0,
         };
-        LoginFrame::Startup(startup.frame((now - Self::COLLAPSE_MS) as u32))
+        LoginFrame::Startup(startup.frame((now - Self::COLLAPSE_MS).nearest()))
     }
 
     /// Whether the arrival is over.
+    #[must_use]
     pub fn arrived(&self, elapsed_ms: u32) -> bool {
         matches!(self.frame(elapsed_ms), LoginFrame::Startup(f) if f.done)
     }
@@ -74,6 +79,7 @@ impl LoginAnimation {
     /// The exit, `ms` after the session was started: the field's outline
     /// folds into the dot (16 frames), then the screen closes round it as it
     /// flies back to the middle (30).
+    #[must_use]
     pub fn leaving(&self, ms: f32) -> StartupFrame {
         let fold = progress(ms, 0.0, f(16), ease::OUT);
         let close = progress(ms, f(16), Self::LEAVE_MS, ease::IN);
@@ -101,7 +107,7 @@ mod tests {
         let [x, y, w, h] = plymouth_line(1920.0, 1080.0);
         // 20 px type, a 216 px salmon 345 px wide, the line 1.2 times that.
         assert_eq!((w, h), (414.0, 4.0));
-        assert_eq!(x, 753.0);
+        assert!((x - 753.0).abs() < 1e-3);
         assert!((690.0..720.0).contains(&y));
     }
 

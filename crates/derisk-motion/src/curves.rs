@@ -1,5 +1,7 @@
 //! Easing curves and the small functions motion is built from.
 
+use derisk_nearest::Nearest;
+
 use crate::f;
 
 /// A CSS `cubic-bezier(x1, y1, x2, y2)` easing: progress through time in,
@@ -14,14 +16,16 @@ pub struct Ease {
 
 impl Ease {
     /// The curve through (0, 0), (x1, y1), (x2, y2) and (1, 1).
+    #[must_use]
     pub const fn new(x1: f32, y1: f32, x2: f32, y2: f32) -> Self {
         Self { x1, y1, x2, y2 }
     }
 
     /// Eased progress at `t` (clamped to 0–1).
+    #[must_use]
     pub fn at(&self, t: f32) -> f32 {
         let t = t.clamp(0.0, 1.0);
-        if t == 0.0 || t == 1.0 {
+        if t <= 0.0 || t >= 1.0 {
             return t;
         }
         let s = self.solve_x(t);
@@ -55,7 +59,7 @@ impl Ease {
             } else {
                 hi = s;
             }
-            s = (lo + hi) / 2.0;
+            s = f32::midpoint(lo, hi);
         }
         s
     }
@@ -100,6 +104,7 @@ pub mod ease {
 
 /// Eased progress of `now` through `[from, to]` (milliseconds), 0 before and
 /// 1 after.
+#[must_use]
 pub fn progress(now: f32, from: f32, to: f32, ease: Ease) -> f32 {
     if to <= from {
         return if now >= to { 1.0 } else { 0.0 };
@@ -109,9 +114,11 @@ pub fn progress(now: f32, from: f32, to: f32, ease: Ease) -> f32 {
 
 /// When the `i`th of `n` things starts, spread evenly over `span` (ms):
 /// how the film staggers a group in.
+#[must_use]
 pub fn stagger(i: usize, n: usize, span: f32) -> f32 {
     if n > 1 {
-        span * (i as f32 / (n - 1) as f32).clamp(0.0, 1.0)
+        let (i, last): (f32, f32) = (i.nearest(), (n - 1).nearest());
+        span * (i / last).clamp(0.0, 1.0)
     } else {
         0.0
     }
@@ -120,6 +127,7 @@ pub fn stagger(i: usize, n: usize, span: f32) -> f32 {
 /// A hit's envelope `ms` after it: up to 1 in 2 frames, then an exponential
 /// decay over about 30 (0 before the hit and once it has died away). Scales
 /// a pop: `1.0 + 0.12 * hit_pulse(ms)`.
+#[must_use]
 pub fn hit_pulse(ms: f32) -> f32 {
     let (attack, tau) = (f(2), f(5));
     if ms <= 0.0 || ms > attack + 6.0 * tau {
@@ -134,8 +142,9 @@ pub fn hit_pulse(ms: f32) -> f32 {
 /// A point `t` of the way along a gentle arc from `a` to `b`, bowed to the
 /// left of travel by `bow` times the distance (negative bows right): how
 /// the dot flies.
+#[must_use]
 pub fn arc(a: (f32, f32), b: (f32, f32), t: f32, bow: f32) -> (f32, f32) {
-    let mid = ((a.0 + b.0) / 2.0, (a.1 + b.1) / 2.0);
+    let mid = (f32::midpoint(a.0, b.0), f32::midpoint(a.1, b.1));
     let c = (mid.0 - (b.1 - a.1) * bow, mid.1 + (b.0 - a.0) * bow);
     let lerp = |p: f32, q: f32| p + (q - p) * t;
     (
@@ -151,8 +160,8 @@ mod tests {
     #[test]
     fn eases_run_from_zero_to_one() {
         for e in [ease::OUT, ease::IN, ease::SMOOTH, ease::GLIDE, ease::REST] {
-            assert_eq!(e.at(0.0), 0.0);
-            assert_eq!(e.at(1.0), 1.0);
+            assert!(e.at(0.0).abs() < 1e-6);
+            assert!((e.at(1.0) - 1.0).abs() < 1e-6);
             assert!((0.0..=1.0).contains(&e.at(0.5)));
         }
         // Symmetric curves cross the middle in the middle.
@@ -164,10 +173,10 @@ mod tests {
 
     #[test]
     fn a_hit_peaks_then_dies_away() {
-        assert_eq!(hit_pulse(0.0), 0.0);
+        assert!(hit_pulse(0.0).abs() < 1e-6);
         assert!((hit_pulse(f(2)) - 1.0).abs() < 1e-3);
         assert!(hit_pulse(f(10)) < 0.3);
-        assert_eq!(hit_pulse(f(40)), 0.0);
+        assert!(hit_pulse(f(40)).abs() < 1e-6);
     }
 
     #[test]

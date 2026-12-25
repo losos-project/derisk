@@ -73,6 +73,7 @@ impl SnapZone {
     ///
     /// A maximized window has no neighbours to be separated from, so it
     /// takes the whole area rather than leaving a strip of wallpaper round it.
+    #[must_use]
     pub fn geometry(self, area: Geometry, gap: i32) -> Geometry {
         let whole = area;
         let ((area_before, area_after), (tile_before, tile_after)) = gap_insets(gap);
@@ -92,6 +93,7 @@ impl SnapZone {
     }
 
     /// The zone that "Snap Assist" offers to fill after snapping into `self`.
+    #[must_use]
     pub fn complement(self) -> Option<Self> {
         match self {
             Self::Left => Some(Self::Right),
@@ -105,42 +107,26 @@ impl SnapZone {
     }
 
     /// Windows' Super+arrow behaviour starting from `current` (`None` = floating/tiled).
+    #[must_use]
     pub fn nudge(current: Option<Self>, direction: Direction) -> Nudge {
-        use Direction as D;
-        use SnapZone as Z;
-        match (current, direction) {
-            (None, D::Left) => Nudge::Snap(Z::Left),
-            (None, D::Right) => Nudge::Snap(Z::Right),
-            (None, D::Up) => Nudge::Snap(Z::Maximize),
-            (None, D::Down) => Nudge::Minimize,
-            (Some(Z::Maximize), D::Down) => Nudge::Restore,
-            (Some(Z::Maximize), D::Left) => Nudge::Snap(Z::Left),
-            (Some(Z::Maximize), D::Right) => Nudge::Snap(Z::Right),
-            (Some(Z::Maximize), D::Up) => Nudge::Snap(Z::Maximize),
-            (Some(Z::Left), D::Up) => Nudge::Snap(Z::TopLeft),
-            (Some(Z::Left), D::Down) => Nudge::Snap(Z::BottomLeft),
-            (Some(Z::Left), D::Right) => Nudge::Restore,
-            (Some(Z::Left), D::Left) => Nudge::Snap(Z::Left),
-            (Some(Z::Right), D::Up) => Nudge::Snap(Z::TopRight),
-            (Some(Z::Right), D::Down) => Nudge::Snap(Z::BottomRight),
-            (Some(Z::Right), D::Left) => Nudge::Restore,
-            (Some(Z::Right), D::Right) => Nudge::Snap(Z::Right),
-            (Some(Z::TopLeft), D::Up) => Nudge::Snap(Z::Maximize),
-            (Some(Z::TopLeft), D::Down) => Nudge::Snap(Z::Left),
-            (Some(Z::TopLeft), D::Right) => Nudge::Snap(Z::TopRight),
-            (Some(Z::TopLeft), D::Left) => Nudge::Snap(Z::TopLeft),
-            (Some(Z::TopRight), D::Up) => Nudge::Snap(Z::Maximize),
-            (Some(Z::TopRight), D::Down) => Nudge::Snap(Z::Right),
-            (Some(Z::TopRight), D::Left) => Nudge::Snap(Z::TopLeft),
-            (Some(Z::TopRight), D::Right) => Nudge::Snap(Z::TopRight),
-            (Some(Z::BottomLeft), D::Up) => Nudge::Snap(Z::Left),
-            (Some(Z::BottomLeft), D::Down) => Nudge::Minimize,
-            (Some(Z::BottomLeft), D::Right) => Nudge::Snap(Z::BottomRight),
-            (Some(Z::BottomLeft), D::Left) => Nudge::Snap(Z::BottomLeft),
-            (Some(Z::BottomRight), D::Up) => Nudge::Snap(Z::Right),
-            (Some(Z::BottomRight), D::Down) => Nudge::Minimize,
-            (Some(Z::BottomRight), D::Left) => Nudge::Snap(Z::BottomLeft),
-            (Some(Z::BottomRight), D::Right) => Nudge::Snap(Z::BottomRight),
+        use Nudge::{Minimize, Restore, Snap};
+        use SnapZone::{BottomLeft, BottomRight, Left, Maximize, Right, TopLeft, TopRight};
+        // Where left, right, up and down lead.
+        let [left, right, up, down] = match current {
+            None => [Snap(Left), Snap(Right), Snap(Maximize), Minimize],
+            Some(Maximize) => [Snap(Left), Snap(Right), Snap(Maximize), Restore],
+            Some(Left) => [Snap(Left), Restore, Snap(TopLeft), Snap(BottomLeft)],
+            Some(Right) => [Restore, Snap(Right), Snap(TopRight), Snap(BottomRight)],
+            Some(TopLeft) => [Snap(TopLeft), Snap(TopRight), Snap(Maximize), Snap(Left)],
+            Some(TopRight) => [Snap(TopLeft), Snap(TopRight), Snap(Maximize), Snap(Right)],
+            Some(BottomLeft) => [Snap(BottomLeft), Snap(BottomRight), Snap(Left), Minimize],
+            Some(BottomRight) => [Snap(BottomLeft), Snap(BottomRight), Snap(Right), Minimize],
+        };
+        match direction {
+            Direction::Left => left,
+            Direction::Right => right,
+            Direction::Up => up,
+            Direction::Down => down,
         }
     }
 }
@@ -150,6 +136,7 @@ impl SnapZone {
 /// Like Windows: left/right edges snap halves, the top edge maximizes, and
 /// the ends of each edge snap quarters. The bottom edge only snaps corners.
 /// Points above the work area (e.g. over the top bar) count as the top edge.
+#[must_use]
 pub fn zone_at(point: Point, area: Geometry, config: SnapConfig) -> Option<SnapZone> {
     let (px, py) = point;
     let (left, top) = (area.loc.x, area.loc.y);

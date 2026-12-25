@@ -27,6 +27,7 @@ impl Guest for Web {
 }
 
 /// The row for `text`, when an engine is chosen.
+#[must_use]
 pub fn query(view: &View, text: &str) -> Option<Entry> {
     let engine = view.search_engine.as_ref().filter(|_| !text.is_empty())?;
     Some(

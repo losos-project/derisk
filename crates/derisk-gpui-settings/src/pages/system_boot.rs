@@ -75,7 +75,7 @@ impl SettingsWindow {
                     .into_any_element(),
                 );
                 parts.push(Self::step(cx, "Set up Secure Boot…", free, |ui| {
-                    ui.enroll()
+                    ui.enroll();
                 }));
             }
         }
@@ -107,7 +107,12 @@ impl SettingsWindow {
                 div()
                     .child("A request to enroll LosOS's key is waiting, but its code is gone.")
                     .into_any_element(),
-                Self::step(cx, "Start over", free, |ui| ui.enroll()),
+                Self::step(
+                    cx,
+                    "Start over",
+                    free,
+                    derisk_system_settings::system::state::SystemUi::enroll,
+                ),
             ];
         };
         let mut parts = vec![

@@ -14,7 +14,7 @@ pub(crate) fn gpui_rgba(c: Rgba) -> gpui::Rgba {
 
 /// Renders the active screen-edge indicator and all overlay annotations.
 pub(crate) fn render(state: &SkydiveUiState) -> Div {
-    let (out_w, out_h) = (state.output_size.0 as f32, state.output_size.1 as f32);
+    let (out_w, out_h) = state.output();
     let mut layer = div().absolute().inset_0().size_full();
 
     if state.active {

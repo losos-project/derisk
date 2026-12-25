@@ -32,6 +32,7 @@ impl ShellUi {
 
     /// Where the notification cards are. Hosts give them the pointer, so a
     /// click on a card never reaches the window under it.
+    #[must_use]
     pub fn notification_rects(&self) -> &[Rect] {
         &self.notification_rects
     }

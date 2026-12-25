@@ -111,7 +111,9 @@ impl PaletteView {
         self.list.set_offset(gpui::Point::default());
         let search = matches!(&self.palette, Some(p) if matches!(p.body, Body::Search(..)));
         let request = text.trim_start().strip_prefix('?').filter(|_| search);
-        self.text = request.map_or(text.as_str(), str::trim_start).to_owned();
+        request
+            .map_or(text.as_str(), str::trim_start)
+            .clone_into(&mut self.text);
         if request.is_some() {
             let text = self.text.clone();
             self.input.update(cx, |input, cx| input.set_text(text, cx));

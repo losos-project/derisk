@@ -14,6 +14,7 @@ pub fn sections(app: &Component, category: Category) -> impl Iterator<Item = &st
 
 /// A section's name as shown: `ArcadeGame` is "Arcade", `2DGraphics` "2D
 /// Graphics", `WebBrowser` "Web Browsers".
+#[must_use]
 pub fn section_name(name: &str) -> String {
     let named = match name {
         "AudioVideoEditing" => "Editing",

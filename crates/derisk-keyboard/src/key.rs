@@ -23,6 +23,7 @@ pub enum Key {
 impl Key {
     /// The symbolic icon the key shows instead of a label, if any (see
     /// `derisk_shell_ui::icons`). Caps Lock shows as a lit Shift.
+    #[must_use]
     pub fn icon(self) -> Option<&'static str> {
         match self {
             Self::Shift => Some("keyboard-shift-filled"),
@@ -33,6 +34,7 @@ impl Key {
 
     /// What the key shows, given the keyboard's state, unless it has an
     /// [`icon`](Self::icon).
+    #[must_use]
     pub fn label(self, keyboard: &Keyboard) -> String {
         match self {
             Self::Char(c) => keyboard.shifted(c).to_string(),
@@ -47,6 +49,7 @@ impl Key {
     }
 
     /// The name assistive tools read out.
+    #[must_use]
     pub fn name(self) -> String {
         match self {
             Self::Char(c) => c.to_string(),

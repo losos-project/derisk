@@ -23,6 +23,9 @@ pub struct ToolInfo {
 }
 
 /// Connects to `transport`, initializes, and lists its tools.
+///
+/// # Errors
+/// When the server cannot be reached, does not answer in time, or refuses.
 pub fn list_tools(transport: &McpTransport) -> Result<Vec<ToolInfo>> {
     let reply = match transport {
         McpTransport::Stdio { command, args } => list_stdio(command, args)?,

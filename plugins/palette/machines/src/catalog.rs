@@ -6,6 +6,7 @@ use derisk_palette_sdk::{Category, Entry, Value, View, json};
 use crate::{SOURCE, command, text};
 
 /// The catalog: each machine's apps, and starting or shutting it down.
+#[must_use]
 pub fn entries(view: &View) -> Vec<Entry> {
     let Some(registration) = view.registered.iter().find(|r| r.source == SOURCE) else {
         return Vec::new();
@@ -39,7 +40,7 @@ pub fn entries(view: &View) -> Vec<Entry> {
                     Category::Command,
                     "media-playback-start",
                     format!("Start {name}"),
-                    &[command(json!({"op": "start", "machine": name}))],
+                    &[command(&json!({"op": "start", "machine": name}))],
                 )
                 .detail("Virtual machine")
                 .keywords(format!("machine vm boot run {label}")),
@@ -60,7 +61,7 @@ pub fn entries(view: &View) -> Vec<Entry> {
                     Category::App,
                     "computer",
                     format!("{app_name} in {name}"),
-                    &[command(json!({"op": "open", "machine": name, "app": id}))],
+                    &[command(&json!({"op": "open", "machine": name, "app": id}))],
                 )
                 .detail(detail.clone())
                 .keywords(format!("{id} machine vm {label}")),
@@ -77,7 +78,7 @@ pub fn entries(view: &View) -> Vec<Entry> {
                     Category::Command,
                     "video-display",
                     format!("Show {name}'s screen"),
-                    &[command(json!({"op": "screen", "machine": name}))],
+                    &[command(&json!({"op": "screen", "machine": name}))],
                 )
                 .detail("Virtual machine")
                 .keywords(format!("machine vm display console viewer {label}")),
@@ -88,7 +89,7 @@ pub fn entries(view: &View) -> Vec<Entry> {
                 Category::Command,
                 "system-shutdown",
                 format!("Shut down {name}"),
-                &[command(json!({"op": "shut_down", "machine": name}))],
+                &[command(&json!({"op": "shut_down", "machine": name}))],
             )
             .detail("Virtual machine")
             .keywords(format!("machine vm stop power off {label}")),
@@ -112,7 +113,7 @@ fn hidden_apps(machine: &Value, name: &str) -> Vec<Entry> {
                     Category::App,
                     "computer",
                     app_name.to_owned(),
-                    &[command(json!({"op": "open", "machine": name, "app": id}))],
+                    &[command(&json!({"op": "open", "machine": name, "app": id}))],
                 )
                 .detail("Runs apart from your other apps")
                 .keywords(id.to_owned())

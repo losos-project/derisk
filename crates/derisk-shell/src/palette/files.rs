@@ -7,6 +7,7 @@ use derisk_plugin::palette::{File, FileMatch};
 /// An indexed path as the files plugin sees it, shown under `home` as
 /// `~/...`. Asks the filesystem whether it is a folder, so it belongs where
 /// the index is built, off the frame.
+#[must_use]
 pub fn file(path: &Path, home: Option<&Path>) -> File {
     let shown = match home.map(|h| path.strip_prefix(h)) {
         Some(Ok(rel)) => format!("~/{}", rel.display()),
@@ -21,6 +22,7 @@ pub fn file(path: &Path, home: Option<&Path>) -> File {
 
 /// What the file index found, as the files plugin sees it, shown under
 /// `home` as `~/...`.
+#[must_use]
 pub fn file_match(found: &derisk_index::Match, home: Option<&Path>) -> FileMatch {
     FileMatch {
         file: File {

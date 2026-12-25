@@ -27,11 +27,11 @@ impl Session {
 
     /// Dialogs float centred on the window they belong to, and a modal one
     /// keeps its parent's input until it closes.
-    pub(super) fn window_hint(&mut self, window: WindowId, hint: WindowHint) {
+    pub(super) fn window_hint(&mut self, window: WindowId, hint: &WindowHint) {
         let result = match hint {
-            WindowHint::Parent(parent) => self.shell.set_parent(window, parent),
-            WindowHint::Modal(modal) => self.shell.set_modal(window, modal),
-            WindowHint::Size(size) => self.shell.fit_floating(window, size),
+            WindowHint::Parent(parent) => self.shell.set_parent(window, *parent),
+            WindowHint::Modal(modal) => self.shell.set_modal(window, *modal),
+            WindowHint::Size(size) => self.shell.fit_floating(window, *size),
             _ => Ok(()),
         };
         if let Err(e) = result {
@@ -84,11 +84,11 @@ impl Session {
         }
         let show = match field {
             Some(_) if !self.shell.keyboard_visible() => {
-                self.keyboard_for_field = true;
+                self.osk.for_field = true;
                 true
             }
-            None if self.keyboard_for_field => {
-                self.keyboard_for_field = false;
+            None if self.osk.for_field => {
+                self.osk.for_field = false;
                 false
             }
             _ => return,

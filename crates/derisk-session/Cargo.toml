@@ -28,6 +28,7 @@ derisk-login.workspace = true
 # sockets and gate that bring their windows here.
 derisk-machines.workspace = true
 derisk-motion.workspace = true
+derisk-nearest.workspace = true
 derisk-notifications.workspace = true
 # The palette's plugin host; every palette row comes from a plugin.
 derisk-plugin.workspace = true
@@ -55,3 +56,6 @@ serde_json.workspace = true
 # derisk-portal through ashpd, so the workspace builds it one way.
 tokio = { version = "1.43", features = ["rt", "net", "io-util", "sync", "macros", "time"] }
 tracing.workspace = true
+
+[lints]
+workspace = true

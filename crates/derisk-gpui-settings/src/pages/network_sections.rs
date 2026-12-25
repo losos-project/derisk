@@ -162,7 +162,7 @@ impl SettingsWindow {
 
     /// Saved networks out of range can still be forgotten here; the ones in
     /// range are forgotten from their row.
-    pub(super) fn saved_away(&self, status: &Status, cx: &mut Context<Self>) -> Option<AnyElement> {
+    pub(super) fn saved_away(status: &Status, cx: &mut Context<Self>) -> Option<AnyElement> {
         let away: Vec<_> = status
             .saved
             .iter()

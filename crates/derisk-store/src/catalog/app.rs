@@ -20,6 +20,7 @@ pub struct App {
 
 impl App {
     /// From its AppStream data.
+    #[must_use]
     pub fn new(component: Component) -> Self {
         let categories = category::categorise(&component);
         let id = Self::flatpak_id(&component).to_owned();
@@ -54,17 +55,20 @@ impl App {
     }
 
     /// Its application ID, as flatpak takes and lists it.
+    #[must_use]
     pub fn id(&self) -> &str {
         &self.id
     }
 
     /// Its newest release, the one AppStream lists first.
+    #[must_use]
     pub fn latest(&self) -> Option<&Release> {
         self.component.releases.first()
     }
 
     /// How well it matches `query` (lower case), higher being better, or
     /// `None` when it does not. Every word of the query must be found.
+    #[must_use]
     pub fn score(&self, query: &str) -> Option<u32> {
         let name = self.component.name.to_lowercase();
         let mut score = 0;

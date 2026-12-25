@@ -5,8 +5,10 @@ use derisk_settings_model::BarPosition;
 use mcsapi_canvas::{Canvas, Color32, Order, Pos2, Rect, Vec2};
 
 use super::{ShellUi, to_rect};
+use crate::motion::step_toward;
 use derisk_actions::conversation::Source;
 use derisk_motion::StartupFrame;
+use derisk_nearest::Nearest;
 use derisk_shell::shell::Shell;
 
 /// Where the bar is and how much of it shows.
@@ -54,8 +56,7 @@ impl Bar {
         };
         let passed = canvas.frame().step.min(0.1);
         let step = if animate { passed / Self::SLIDE } else { 1.0 };
-        self.revealed += (target - self.revealed).clamp(-step, step);
-        if self.revealed != target {
+        if step_toward(&mut self.revealed, target, step) {
             canvas.request_repaint();
         }
     }
@@ -130,7 +131,7 @@ impl ShellUi {
             .painter(Order::Background)
             .rect_filled(bar, 0, fill.gamma_multiply(opacity));
         let fade = frame.shell_opacity.clamp(0.0, 1.0);
-        self.bar.tint = Color32::from_white_alpha((fade * 255.0).round() as u8);
+        self.bar.tint = Color32::from_white_alpha((fade * 255.0).round().nearest());
         let middle = bar.center().y;
         let button = |left: f32| {
             Rect::from_center_size(
@@ -139,6 +140,6 @@ impl ShellUi {
             )
         };
         self.overview_rect = Some(button(10.0));
-        self.search_rect = prefs.search.then(|| button(38.0));
+        self.search_rect = prefs.shows.search.then(|| button(38.0));
     }
 }

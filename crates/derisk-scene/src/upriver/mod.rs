@@ -8,6 +8,8 @@ mod land;
 mod map;
 mod works;
 
+use derisk_nearest::Nearest;
+
 use crate::{Along, Brand, Colour, Fish, Flow, Frame, Moment, Piece, Room, Scene, Stop};
 
 use course::Course;
@@ -80,13 +82,13 @@ impl Scene for Upriver {
     fn ground(&self, moment: &Moment) -> Colour {
         // Held to the stretch the words were written for until the next
         // one is under them.
-        Map::land(moment.flow, moment.at.round() as usize).colour()
+        Map::land(moment.flow, moment.at.round().nearest()).colour()
     }
 
     fn pieces(&self, room: Room, moment: &Moment) -> Vec<Piece> {
         let map = Map::new(room, moment.flow);
         let mut pieces = vec![Piece::fill(room.frame(), self.ground(moment))];
-        let first = moment.at.floor() as usize;
+        let first = moment.page();
         let last = if moment.at.fract() > 0.0 {
             first + 1
         } else {

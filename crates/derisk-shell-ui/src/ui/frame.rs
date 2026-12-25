@@ -5,6 +5,7 @@ use mcsapi_canvas::{Canvas, Order, Rect, Stroke, StrokeKind};
 
 use super::{ShellUi, startup::paint_startup, to_rect};
 use crate::motion;
+use derisk_nearest::Nearest;
 use derisk_shell::{
     effects::BlurArea,
     shell::{DropTarget, Shell},
@@ -27,7 +28,7 @@ impl ShellUi {
     /// animation).
     pub fn show(&mut self, canvas: &Canvas, shell: &Shell, elapsed_ms: u32) {
         self.startup_clock.set_speed(self.motion_speed);
-        self.startup_ms = self.startup_clock.at(f64::from(elapsed_ms)) as u32;
+        self.startup_ms = self.startup_clock.at(f64::from(elapsed_ms)).nearest();
         let frame = self.startup_frame(self.startup_ms);
         self.palette.follow(shell);
         self.relay(canvas, shell);
@@ -58,9 +59,10 @@ impl ShellUi {
     }
 
     fn drag_preview(&self, canvas: &Canvas, shell: &Shell) {
-        let preview = match shell.drag_target() {
-            Some(DropTarget::Snap { preview, .. } | DropTarget::Tile { preview, .. }) => preview,
-            _ => return,
+        let Some(DropTarget::Snap { preview, .. } | DropTarget::Tile { preview, .. }) =
+            shell.drag_target()
+        else {
+            return;
         };
         let r = to_rect(preview);
         let painter = canvas.painter(Order::Background);
@@ -75,6 +77,7 @@ impl ShellUi {
 
     /// Areas to blur under the translucent panels shown by the last
     /// [`ShellUi::show`], bottom to top. Empty when blur is off.
+    #[must_use]
     pub fn blur_regions(&self) -> &[BlurArea] {
         &self.blurs
     }
@@ -87,10 +90,9 @@ impl ShellUi {
         if self.look.blur == 0 || opacity <= 0.0 || opacity >= 1.0 {
             return;
         }
-        let area = Geometry::new(
-            (area.min.x.round() as i32, area.min.y.round() as i32).into(),
-            (area.width().round() as i32, area.height().round() as i32).into(),
-        );
+        let [x, y, w, h]: [i32; 4] = [area.min.x, area.min.y, area.width(), area.height()]
+            .map(|side| side.round().nearest());
+        let area = Geometry::new((x, y).into(), (w, h).into());
         self.blurs.push(BlurArea {
             area,
             corner_radius,

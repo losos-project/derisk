@@ -1,6 +1,7 @@
 //! The freedesktop.org trash.
 
 use std::{
+    fmt::Write as _,
     io,
     path::{Path, PathBuf},
 };
@@ -29,11 +30,13 @@ impl Trash {
     }
 
     /// A trash rooted at `root`, which holds `files` and `info`.
+    #[must_use]
     pub fn at(root: PathBuf) -> Self {
         Self { root }
     }
 
     /// Where trashed files live; browse this to see the trash.
+    #[must_use]
     pub fn files_dir(&self) -> PathBuf {
         self.root.join("files")
     }
@@ -44,6 +47,9 @@ impl Trash {
 
     /// Moves `path` to the trash and records where it came from. Returns its
     /// new location.
+    ///
+    /// # Errors
+    /// When it is `/`, is in the trash already, or cannot be moved.
     pub fn put(&self, path: &Path) -> io::Result<PathBuf> {
         let original = derisk_sys::path::absolute(path)?;
         let name = original
@@ -113,7 +119,7 @@ fn percent_encode(path: &Path) -> String {
         if byte.is_ascii_alphanumeric() || b"/-_.~".contains(&byte) {
             out.push(byte as char);
         } else {
-            out.push_str(&format!("%{byte:02X}"));
+            let _ = write!(out, "%{byte:02X}");
         }
     }
     out

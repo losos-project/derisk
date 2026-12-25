@@ -5,6 +5,7 @@ use std::{
     time::{Duration, Instant},
 };
 
+use derisk_nearest::Nearest;
 use derisk_skydive::{SkydiveAction, SkydiveUiState, Wire};
 use smithay_gpui::{Button, Event, Frame, Input, Request, Runtime, WindowId};
 
@@ -64,8 +65,8 @@ pub fn next_frame(runtime: &Runtime) -> (WindowId, Frame) {
 /// Moves the pointer to `at`, then presses or releases its button if asked.
 pub fn point(runtime: &Runtime, window: WindowId, at: (i32, i32), pressed: Option<bool>) {
     let motion = Input::Motion {
-        x: at.0 as f32,
-        y: at.1 as f32,
+        x: at.0.nearest(),
+        y: at.1.nearest(),
     };
     let button = pressed.map(|pressed| Input::Button {
         button: Button::Left,

@@ -1,6 +1,7 @@
 //! Painting the GPUI bar's windows and giving them the pointer.
 
 use derisk_gpui_shell::overlay::Title;
+use derisk_nearest::Nearest;
 use mcsapi_compositor::{
     GpuiPictures,
     canvas::{Canvas, Color32, Order, Pos2, Rect, Vec2},
@@ -49,7 +50,7 @@ impl Session {
     /// Where a menu of `size` goes that hangs `off` from the corner of
     /// `parent`: on the screen, and above a bar that has no room below.
     fn bar_menu(&self, parent: &Placed, off: Vec2, size: Vec2) -> Rect {
-        let screen = Vec2::new(self.output.0 as f32, self.output.1 as f32);
+        let screen = Vec2::new(self.output.0.nearest(), self.output.1.nearest());
         let mut at = parent.rect.min + off;
         if at.y + size.y > screen.y {
             at.y = if parent.grab {
@@ -128,8 +129,8 @@ impl Session {
             self.bar.sized = Some(key);
             handle.send(Request::Resize {
                 window,
-                width: self.output.0 as f32,
-                height: self.shell.profile().top_bar as f32,
+                width: self.output.0.nearest(),
+                height: self.shell.profile().top_bar.nearest(),
                 scale,
             });
         }

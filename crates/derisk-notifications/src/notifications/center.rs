@@ -29,6 +29,7 @@ pub struct Center {
 
 impl Center {
     /// The notifications, for drawing.
+    #[must_use]
     pub fn stack(&self) -> &Stack {
         &self.stack
     }
@@ -156,7 +157,7 @@ mod tests {
             },
             now,
         );
-        center.expire(now + Duration::from_secs(60));
+        center.expire(now + Duration::from_mins(1));
         assert_eq!(drain(&mut received), [Event::Closed(id, Reason::Expired)]);
     }
 }

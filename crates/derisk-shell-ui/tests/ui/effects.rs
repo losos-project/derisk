@@ -88,11 +88,9 @@ fn the_screen_shuts_into_a_line() {
 
     desk.ui.open_up();
     let shapes = desk.at(&shell, 2.0);
-    assert!(
-        !shapes
-            .iter()
-            .any(|s| matches!(s, Shape::Rect(r) if r.fill == accent && r.rect.height() == 4.0))
-    );
+    assert!(!shapes.iter().any(
+        |s| matches!(s, Shape::Rect(r) if r.fill == accent && (r.rect.height() - 4.0).abs() < 0.01)
+    ));
 }
 
 #[test]

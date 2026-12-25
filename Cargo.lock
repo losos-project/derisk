@@ -2110,6 +2110,7 @@ dependencies = [
  "derisk-agent-preview",
  "derisk-agent-skydive",
  "derisk-gpui-kit",
+ "derisk-nearest",
  "gpui",
  "mcsapi-components-gpui",
  "miette",
@@ -2148,6 +2149,7 @@ dependencies = [
 name = "derisk-agent-skydive"
 version = "0.1.0"
 dependencies = [
+ "derisk-nearest",
  "derisk-skydive",
  "serde",
  "serde_json",
@@ -2178,6 +2180,7 @@ dependencies = [
 name = "derisk-calculator"
 version = "0.1.0"
 dependencies = [
+ "derisk-nearest",
  "miette",
  "thiserror 2.0.21",
 ]
@@ -2214,6 +2217,7 @@ name = "derisk-faces"
 version = "0.1.0"
 dependencies = [
  "crossbeam-channel",
+ "derisk-nearest",
  "libfacedetection-sys",
  "thiserror 2.0.21",
  "v4l",
@@ -2224,6 +2228,7 @@ name = "derisk-files"
 version = "0.1.0"
 dependencies = [
  "derisk-icons",
+ "derisk-nearest",
  "derisk-sys",
  "libc",
  "mcsapi-ui",
@@ -2249,6 +2254,7 @@ dependencies = [
  "derisk-gpui-shell",
  "derisk-guests",
  "derisk-login",
+ "derisk-nearest",
  "derisk-settings",
  "derisk-viewer",
  "gpui",
@@ -2292,6 +2298,7 @@ dependencies = [
  "derisk-install",
  "derisk-installer",
  "derisk-login",
+ "derisk-nearest",
  "derisk-scene",
  "derisk-settings-model",
  "derisk-setup",
@@ -2326,6 +2333,7 @@ dependencies = [
  "derisk-accounts",
  "derisk-gpui-kit",
  "derisk-install",
+ "derisk-nearest",
  "derisk-settings",
  "derisk-settings-model",
  "derisk-sys",
@@ -2346,6 +2354,7 @@ dependencies = [
  "derisk-gpui-wizard",
  "derisk-icons",
  "derisk-motion",
+ "derisk-nearest",
  "derisk-report",
  "gpui",
  "gpui_platform",
@@ -2363,6 +2372,7 @@ version = "0.1.0"
 dependencies = [
  "derisk-gpui-kit",
  "derisk-install",
+ "derisk-nearest",
  "derisk-report",
  "derisk-scene",
  "derisk-time",
@@ -2388,6 +2398,7 @@ dependencies = [
 name = "derisk-icons"
 version = "0.1.0"
 dependencies = [
+ "derisk-nearest",
  "derisk-sys",
  "image",
  "resvg 0.51.0",
@@ -2414,6 +2425,7 @@ dependencies = [
 name = "derisk-install"
 version = "0.1.0"
 dependencies = [
+ "derisk-nearest",
  "serde",
  "serde_json",
 ]
@@ -2437,6 +2449,7 @@ dependencies = [
  "derisk-desktop",
  "derisk-geom",
  "derisk-index",
+ "derisk-nearest",
  "derisk-settings-model",
  "derisk-shell",
  "derisk-skydive",
@@ -2453,6 +2466,7 @@ name = "derisk-keyboard"
 version = "0.1.0"
 dependencies = [
  "derisk-geom",
+ "derisk-nearest",
  "mcsapi",
 ]
 
@@ -2486,12 +2500,23 @@ dependencies = [
 name = "derisk-monitor"
 version = "0.1.0"
 dependencies = [
+ "derisk-nearest",
  "derisk-sys",
 ]
 
 [[package]]
 name = "derisk-motion"
 version = "0.1.0"
+dependencies = [
+ "derisk-nearest",
+]
+
+[[package]]
+name = "derisk-nearest"
+version = "0.1.0"
+dependencies = [
+ "num-traits",
+]
 
 [[package]]
 name = "derisk-notifications"
@@ -2557,6 +2582,7 @@ dependencies = [
 name = "derisk-redact"
 version = "0.1.0"
 dependencies = [
+ "derisk-nearest",
  "ocrs",
  "png 0.18.1",
  "regex",
@@ -2578,6 +2604,7 @@ dependencies = [
 name = "derisk-scene"
 version = "0.1.0"
 dependencies = [
+ "derisk-nearest",
  "image",
 ]
 
@@ -2600,6 +2627,7 @@ dependencies = [
  "derisk-index",
  "derisk-ipc",
  "derisk-machines",
+ "derisk-nearest",
  "derisk-redact",
  "derisk-shell",
  "derisk-system-settings",
@@ -2631,6 +2659,7 @@ dependencies = [
  "derisk-login",
  "derisk-machines",
  "derisk-motion",
+ "derisk-nearest",
  "derisk-notifications",
  "derisk-plugin",
  "derisk-polkit",
@@ -2668,6 +2697,7 @@ dependencies = [
 name = "derisk-settings-model"
 version = "0.1.0"
 dependencies = [
+ "derisk-nearest",
  "derisk-sys",
  "image",
  "mcsapi-canvas",
@@ -2697,6 +2727,7 @@ dependencies = [
  "derisk-keyboard",
  "derisk-machines",
  "derisk-motion",
+ "derisk-nearest",
  "derisk-plugin",
  "derisk-settings-model",
  "derisk-time",
@@ -2719,6 +2750,7 @@ dependencies = [
  "derisk-keyboard",
  "derisk-machines",
  "derisk-motion",
+ "derisk-nearest",
  "derisk-settings-model",
  "derisk-shell",
  "image",
@@ -2733,6 +2765,7 @@ name = "derisk-skydive"
 version = "0.1.0"
 dependencies = [
  "derisk-geom",
+ "derisk-nearest",
  "derisk-settings-model",
  "gpui",
  "mcsapi-components-gpui",
@@ -2747,6 +2780,7 @@ name = "derisk-store"
 version = "0.1.0"
 dependencies = [
  "crossbeam-channel",
+ "derisk-nearest",
  "derisk-sys",
  "flate2",
  "image",
@@ -2762,6 +2796,7 @@ dependencies = [
 name = "derisk-sys"
 version = "0.1.0"
 dependencies = [
+ "derisk-nearest",
  "js-sys",
  "web-time",
 ]
@@ -2771,6 +2806,7 @@ name = "derisk-system-settings"
 version = "0.1.0"
 dependencies = [
  "derisk-install",
+ "derisk-nearest",
  "derisk-sys",
  "mcsapi-ui",
  "serde_json",
@@ -2782,6 +2818,7 @@ version = "0.1.0"
 dependencies = [
  "alacritty_terminal",
  "crossbeam-channel",
+ "derisk-nearest",
  "fontdb 0.24.0",
  "glow 0.18.0",
  "glutin",

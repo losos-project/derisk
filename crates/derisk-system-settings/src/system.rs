@@ -61,6 +61,7 @@ const FLAG_SUCCESS: u64 = 1;
 
 /// Reads `busctl --json=short call … GetHostSecurityAttrs`: one `aa{sv}`,
 /// each variant as `{"type": …, "data": …}`.
+#[must_use]
 pub fn parse_report(json: &str) -> Option<Vec<Check>> {
     let reply: Value = serde_json::from_str(json).ok()?;
     let attrs = reply.get("data")?.get(0)?.as_array()?;
@@ -119,6 +120,7 @@ pub struct Reset {
 }
 
 /// Reads the two Varlink replies, `{"supported": …}` and `{"mode": …}`.
+#[must_use]
 pub fn parse_reset(can: &str, mode: &str) -> Reset {
     let field = |json: &str, key: &str| {
         serde_json::from_str::<Value>(json)

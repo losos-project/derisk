@@ -29,17 +29,16 @@ pub(super) fn start_join(
         .iter()
         .find(|s| s.ssid == network.ssid)
         .filter(|_| passphrase.is_empty());
-    let (uuid, existing, secret) = match known {
-        Some(known) => (known.id.clone(), true, None),
-        None => {
-            let (settings, secret) = network.security.settings(passphrase)?;
-            let args = network::add_args(network, interface, &settings, save);
-            let args: Vec<&str> = args.iter().map(String::as_str).collect();
-            let added = network::nmcli(&args)?;
-            let uuid = network::parse_added(&added)
-                .ok_or_else(|| std::io::Error::other(format!("nmcli said {}", added.trim())))?;
-            (uuid, false, secret)
-        }
+    let (uuid, existing, secret) = if let Some(known) = known {
+        (known.id.clone(), true, None)
+    } else {
+        let (settings, secret) = network.security.settings(passphrase)?;
+        let args = network::add_args(network, interface, &settings, save);
+        let args: Vec<&str> = args.iter().map(String::as_str).collect();
+        let added = network::nmcli(&args)?;
+        let uuid = network::parse_added(&added)
+            .ok_or_else(|| std::io::Error::other(format!("nmcli said {}", added.trim())))?;
+        (uuid, false, secret)
     };
     match network::bring_up(&uuid, secret.as_deref()) {
         Ok(child) => Ok(Joining {

@@ -6,9 +6,11 @@ use super::{Shell, error::Error, window::Mode};
 use derisk_geom::geom::{centered, rect};
 
 impl Shell {
-    /// Records the window `window` belongs to (`None`: none any more). A
-    /// dialog floats centred on its parent, on the parent's workspace,
-    /// rather than taking a tile of its own, unless it may not come forward.
+    /// Records the window `window` belongs to (`None`: none any more), and
+    /// floats it centred on that, unless it may not come forward.
+    ///
+    /// # Errors
+    /// There is no such window.
     pub fn set_parent(&mut self, window: WindowId, parent: Option<WindowId>) -> Result<(), Error> {
         let parent = parent.filter(|p| *p != window && self.windows.contains_key(p));
         let info = self.info_mut(window)?;
@@ -58,6 +60,9 @@ impl Shell {
 
     /// Marks `window` as a modal dialog, or not. Its parent's input goes
     /// to it while it is open.
+    ///
+    /// # Errors
+    /// There is no such window.
     pub fn set_modal(&mut self, window: WindowId, modal: bool) -> Result<(), Error> {
         self.info_mut(window)?.modal = modal;
         let parent = self.windows[&window].parent;
@@ -68,12 +73,14 @@ impl Shell {
     }
 
     /// Fits a floating window's frame to the size its content was drawn at
-    /// (`WindowHint::Size`), about the same centre and inside the work
-    /// area. A client may draw a floating window at a size other than the
-    /// one it was given, as a fixed-size dialog or a window streamed from
-    /// macOS does, and its frame would otherwise keep empty space around
-    /// it. Tiled and snapped windows keep the size their place gives them.
+    /// (`WindowHint::Size`), about the same centre and inside the work area.
+    ///
+    /// # Errors
+    /// There is no such window.
     pub fn fit_floating(&mut self, window: WindowId, (w, h): (i32, i32)) -> Result<(), Error> {
+        // A fixed-size dialog, or a window streamed from macOS, may be drawn
+        // at another size than it was given; its frame would keep empty space
+        // around it. Tiled and snapped windows keep the size of their place.
         let area = self.work_area();
         let info = self.info_mut(window)?;
         let Mode::Floating { frame } = info.mode else {

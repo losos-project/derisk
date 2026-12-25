@@ -2,7 +2,6 @@
 //! window through: one JSON request per connection, one JSON reply.
 
 // One thread per connection, which only reads a line and waits for the reply.
-#![allow(clippy::disallowed_methods)]
 
 use std::{
     io::{BufRead as _, BufReader, Write as _},

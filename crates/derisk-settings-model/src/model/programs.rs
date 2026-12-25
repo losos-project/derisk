@@ -30,6 +30,7 @@ pub struct MachinePrefs {
 
 /// Whether `name` can name a machine: what pm accepts for one, lowercase
 /// letters, digits and dashes, a letter first, at most 32 long.
+#[must_use]
 pub fn machine_name(name: &str) -> bool {
     let mut chars = name.chars();
     chars.next().is_some_and(|c| c.is_ascii_lowercase())

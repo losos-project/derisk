@@ -44,7 +44,7 @@ impl Calculator {
                             .child(format!("= {}", format_number(*value))),
                     )
                     .on_click(cx.listener(move |this, _, _, cx| {
-                        this.app.input = reuse.clone();
+                        this.app.input.clone_from(&reuse);
                         this.sync(cx);
                     })),
             );

@@ -56,22 +56,29 @@ impl Room {
 mod tests {
     use super::Room;
 
+    /// Checks that `width` is `expected`, but for rounding.
+    fn assert_near(width: f32, expected: f32) {
+        assert!((width - expected).abs() < 0.01, "{width} is not {expected}");
+    }
+
     #[test]
     fn a_window_as_it_opens_has_room_for_everything() {
         let room = Room::new(false, 960.0);
         assert_eq!((room.label, room.gap), (200.0, 40.0));
-        assert_eq!(room.fit(360.0), 360.0);
-        assert_eq!(room.card(), 676.0);
+        assert_near(room.fit(360.0), 360.0);
+        assert_near(room.card(), 676.0);
     }
 
     #[test]
     fn labels_give_way_before_controls_and_controls_before_scrolling() {
         let narrow = Room::new(false, 760.0);
         assert_eq!((narrow.label, narrow.control), (152.0, 250.0));
-        assert_eq!(narrow.card(), 476.0, "still as wide as the page");
+        // Still as wide as the page.
+        assert_near(narrow.card(), 476.0);
         let half = Room::new(false, 683.0);
         assert_eq!((half.label, half.gap, half.control), (110.0, 16.0, 239.0));
-        assert_eq!(half.card(), 683.0 - 284.0, "half a laptop's screen fits");
+        // Half a laptop's screen fits.
+        assert_near(half.card(), 683.0 - 284.0);
         let least = Room::new(false, 600.0);
         assert_eq!((least.label, least.control), (110.0, 230.0));
         assert!(least.card() > 600.0 - 284.0, "the page scrolls sideways");

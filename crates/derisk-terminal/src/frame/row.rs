@@ -2,7 +2,7 @@
 
 use alacritty_terminal::{term::cell::Flags, vte::ansi::Rgb};
 
-use super::{Frame, Quad};
+use super::{Frame, Layout, Quad};
 use crate::{
     atlas::Glyphs,
     font::{self, Style},
@@ -19,37 +19,37 @@ pub(super) struct Item {
     pub(super) zerowidth: Vec<char>,
 }
 
-#[allow(clippy::too_many_arguments)]
+/// Draws `row` as line `line` of the window.
 pub(super) fn draw_row(
     frame: &mut Frame,
     row: &[Item],
-    y: i32,
-    background: Rgb,
-    cell: font::Cell,
-    pad: i32,
+    line: usize,
+    layout: Layout,
     glyphs: &mut Glyphs,
 ) {
-    let cw = cell.width as i32;
+    let cell = glyphs.fonts.cell();
+    let (width, height) = (u32::from(cell.width), u32::from(cell.height));
+    let y = layout.top(line, cell);
     for (k, item) in row.iter().enumerate() {
-        let x = pad + item.column as i32 * cw;
+        let x = layout.left(item.column, cell);
         // Backgrounds of neighbouring cells in the same colour become one
         // rectangle, so a coloured status line is one quad, not a hundred.
-        if item.bg != background {
+        if item.bg != frame.clear {
             match frame.rects.last_mut() {
                 Some(last)
                     if last.atlas.is_none()
                         && last.color == item.bg
                         && last.y == y
-                        && last.x + last.width as i32 == x
-                        && last.height == cell.height =>
+                        && last.right() == x
+                        && last.height == height =>
                 {
-                    last.width += cell.width;
+                    last.width += width;
                 }
                 _ => frame.rects.push(Quad {
                     x,
                     y,
-                    width: cell.width,
-                    height: cell.height,
+                    width,
+                    height,
                     atlas: None,
                     color: item.bg,
                 }),
@@ -88,7 +88,11 @@ pub(super) fn draw_row(
                     // left of its origin, over where the letter before it
                     // ended; here that origin is the letter's, so it moves
                     // over by a cell.
-                    let shift = if k > 0 && slot.left < 0 { cw } else { 0 };
+                    let shift = if k > 0 && slot.left < 0 {
+                        i32::from(cell.width)
+                    } else {
+                        0
+                    };
                     frame.glyphs.push(Quad {
                         x: x + shift + slot.left,
                         y: y + cell.baseline - slot.top,
@@ -101,32 +105,32 @@ pub(super) fn draw_row(
             }
         }
 
-        let width = cell.width
+        let width = width
             * if item.flags.contains(Flags::WIDE_CHAR) {
                 2
             } else {
                 1
             };
-        let stroke = cell.stroke;
+        let stroke = i32::from(cell.stroke);
         let mut line = |dy: i32| {
             frame.rects.push(Quad {
                 x,
                 y: y + dy,
                 width,
-                height: stroke,
+                height: cell.stroke.into(),
                 atlas: None,
                 color: item.fg,
-            })
+            });
         };
-        let underline = (cell.baseline + cell.underline).min(cell.height as i32 - stroke as i32);
+        let underline = (cell.baseline + cell.underline).min(i32::from(cell.height) - stroke);
         if item.flags.intersects(Flags::ALL_UNDERLINES) {
             line(underline);
             if item.flags.contains(Flags::DOUBLE_UNDERLINE) {
-                line(underline - 2 * stroke as i32);
+                line(underline - 2 * stroke);
             }
         }
         if item.flags.contains(Flags::STRIKEOUT) {
-            line(cell.baseline - cell.height as i32 / 4);
+            line(cell.baseline - i32::from(cell.height / 4));
         }
     }
 }

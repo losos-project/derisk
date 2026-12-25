@@ -60,7 +60,7 @@ impl SettingsWindow {
             let reset = Button::new("Use this computer")
                 .variant(ButtonVariant::Outline)
                 .on_click(cx.listener(|this, _, _, cx| {
-                    this.app.settings.assistant.url = AssistantPrefs::DEFAULT_URL.to_owned();
+                    AssistantPrefs::DEFAULT_URL.clone_into(&mut this.app.settings.assistant.url);
                     this.type_into(Field::ModelUrl, AssistantPrefs::DEFAULT_URL.to_owned(), cx);
                 }));
             rows.push(self.row("", reset));
@@ -69,19 +69,20 @@ impl SettingsWindow {
         let valid = self.typed_valid(Field::Model, cx);
         rows.push(self.note_row(
             cx,
-            if !valid {
-                "Type a model's name as the server spells it, such as qwen3:4b-instruct."
-            } else {
+            if valid {
                 "The server downloads it the first time you ask, 2.5 GB for the default. \
                  It needs to support tool calling; granite4:micro is smaller, and a bigger \
                  model is better at long requests."
+            } else {
+                "Type a model's name as the server spells it, such as qwen3:4b-instruct."
             },
         ));
         if self.app.settings.assistant.model != AssistantPrefs::DEFAULT_MODEL {
             let reset = Button::new(format!("Use {}", AssistantPrefs::DEFAULT_MODEL))
                 .variant(ButtonVariant::Outline)
                 .on_click(cx.listener(|this, _, _, cx| {
-                    this.app.settings.assistant.model = AssistantPrefs::DEFAULT_MODEL.to_owned();
+                    AssistantPrefs::DEFAULT_MODEL
+                        .clone_into(&mut this.app.settings.assistant.model);
                     this.type_into(Field::Model, AssistantPrefs::DEFAULT_MODEL.to_owned(), cx);
                 }));
             rows.push(self.row("", reset));

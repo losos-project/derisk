@@ -119,10 +119,11 @@ fn handle(shell: &mut Shell, request: Request) -> (Result<Value, String>, Vec<Ef
     (result, effects)
 }
 
-/// Registers `window`'s menus for agent connection `conn` of a live
-/// session, which [`derisk_actions::menu::GlobalMenu::recipient`] then names for
-/// picks from them. Refuses a window the shell does not manage, and one
-/// whose menus another connection owns, as `register_tree` does.
+/// Registers `window`'s menus for agent connection `conn` of a live session, which
+/// [`derisk_actions::menu::GlobalMenu::recipient`] then names for picks from them.
+///
+/// # Errors
+/// When the shell has no such window, or another connection registered its menus.
 pub fn register_menu(
     shell: &mut Shell,
     conn: u64,
@@ -146,6 +147,7 @@ pub fn register_menu(
 
 /// The event line telling a menu's owner that the person picked `item`
 /// from `window`'s menus.
+#[must_use]
 pub fn menu_event(window: u64, item: &str) -> Value {
     json!({"event": "menu", "window": window, "item": item})
 }

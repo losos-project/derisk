@@ -18,13 +18,14 @@ const BROWSER_TYPES: [&str; 4] = [
 
 /// `mimeapps.list` with `id` as the default for links and web pages.
 /// Everything else in the file stays as it was.
+#[must_use]
 pub fn with_default_browser(text: &str, id: &str) -> String {
     let mut out = String::new();
     let mut in_defaults = false;
     let mut written = false;
     let write = |out: &mut String| {
         for mime in BROWSER_TYPES {
-            out.push_str(&format!("{mime}={id};\n"));
+            out.extend([mime, "=", id, ";\n"]);
         }
     };
     for line in text.lines() {
@@ -67,6 +68,9 @@ pub fn mimeapps_path() -> Option<PathBuf> {
 }
 
 /// Makes `id` the browser every app opens links with.
+///
+/// # Errors
+/// When the file cannot be read or replaced.
 pub fn apply_browser(path: &Path, id: &str) -> io::Result<()> {
     let text = match fs::read_to_string(path) {
         Ok(text) => text,

@@ -8,6 +8,7 @@
 //! frame; a page reads the latest [`Status`] it published.
 
 mod join;
+mod look;
 mod worker;
 
 use std::{
@@ -18,7 +19,7 @@ use std::{
     thread,
 };
 
-use worker::worker;
+use worker::Worker;
 
 use crate::network::{Network, Saved, Wired};
 
@@ -50,6 +51,7 @@ pub struct Status {
 impl Status {
     /// The saved connection for `ssid`, if there is one, so a page can join
     /// it again without asking for its passphrase.
+    #[must_use]
     pub fn saved(&self, ssid: &[u8]) -> Option<&Saved> {
         self.saved.iter().find(|s| s.ssid == ssid)
     }
@@ -77,18 +79,24 @@ impl Wifi {
     /// Starts watching. With `save`, a network joined is kept by
     /// NetworkManager across reboots; a live installer has nothing to keep
     /// it on.
+    #[must_use]
     pub fn start(save: bool) -> Self {
         let status = Arc::new(Mutex::new(Status::default()));
         let (orders, rx) = mpsc::channel();
         let shared = Arc::clone(&status);
-        thread::Builder::new()
+        let started = thread::Builder::new()
             .name("derisk-wifi".into())
-            .spawn(move || worker(&shared, &rx, save))
-            .expect("a thread can be started");
+            .spawn(move || Worker::new(&shared, save).run(&rx));
+        if let Err(e) = started
+            && let Ok(mut status) = status.lock()
+        {
+            status.message = Some(format!("The network cannot be watched: {e}"));
+        }
         Self { status, orders }
     }
 
     /// What the worker last saw.
+    #[must_use]
     pub fn status(&self) -> Status {
         self.status.lock().map(|s| s.clone()).unwrap_or_default()
     }

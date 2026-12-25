@@ -147,5 +147,5 @@ pub struct Agent {
     stick: u8,
     /// What went wrong since the last poll, to show as toasts.
     errors: Vec<String>,
-    _subscriptions: Vec<gpui::Subscription>,
+    subscriptions: Vec<gpui::Subscription>,
 }

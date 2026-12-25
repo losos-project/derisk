@@ -86,6 +86,7 @@ pub struct Notification {
 
 impl Notification {
     /// Whether it stays until the app closes it or the person dismisses it.
+    #[must_use]
     pub fn persistent(&self) -> bool {
         self.expires.is_none()
     }
@@ -94,6 +95,7 @@ impl Notification {
     /// go away by themselves, but not persistent ones: a download's
     /// progress or a critical warning is something the person is waiting
     /// on, or must see.
+    #[must_use]
     pub fn banner(&self, do_not_disturb: bool) -> bool {
         !do_not_disturb || self.persistent()
     }
@@ -113,6 +115,7 @@ pub enum Reason {
 
 impl Reason {
     /// The spec's number for it.
+    #[must_use]
     pub fn code(self) -> u32 {
         self as u32
     }
@@ -128,13 +131,14 @@ pub enum Invoked {
 }
 
 /// When a notification sent with `timeout` and `hints` at `now` expires.
+#[must_use]
 pub fn expiry(timeout: i32, hints: &Hints, now: Instant) -> Option<Instant> {
     if hints.urgency == Urgency::Critical {
         return None;
     }
     match timeout {
         0 if !hints.transient => None,
-        ms if ms > 0 => Some(now + Duration::from_millis(ms as u64)),
+        ms if ms > 0 => Some(now + Duration::from_millis(ms.unsigned_abs().into())),
         // -1, the spec's "server default", and any other negative number,
         // which the spec leaves undefined; and a transient one with 0.
         _ => Some(now + DEFAULT_TIMEOUT),

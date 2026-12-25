@@ -37,6 +37,9 @@ const MANIFEST: &str = r#"{
 
 /// Writes the plugin into `root/plugin`, replacing what an older Agent wrote
 /// there, and returns its folder for `--plugin-dir`.
+///
+/// # Errors
+/// When the plugin's folder or a file in it cannot be written.
 pub fn install(root: &Path) -> Result<PathBuf> {
     let dir = root.join("plugin");
     let write = |path: PathBuf, text: &str| -> Result<()> {

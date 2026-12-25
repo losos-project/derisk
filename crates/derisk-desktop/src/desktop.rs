@@ -110,6 +110,7 @@ fn installed(program: &str) -> bool {
 
 impl DesktopEntry {
     /// Whether the app is one of [`FOCUS_CATEGORIES`].
+    #[must_use]
     pub fn wants_focus(&self) -> bool {
         self.categories
             .iter()
@@ -119,16 +120,19 @@ impl DesktopEntry {
     /// Whether this system has the program the app needs. One that does
     /// not, as a core app only some systems give a backend to (Android,
     /// which needs the OS's android-app-support), is not listed at all.
+    #[must_use]
     pub fn installed(&self) -> bool {
         self.try_exec.is_empty() || installed(&self.try_exec)
     }
 
     /// The command line that starts the app.
+    #[must_use]
     pub fn argv(&self) -> Vec<String> {
         exec_argv(&self.exec, &self.name, &self.icon)
     }
 
     /// The command line for one of the app's actions.
+    #[must_use]
     pub fn action_argv(&self, action: &str) -> Option<Vec<String>> {
         let action = self.actions.iter().find(|a| a.id == action)?;
         Some(exec_argv(&action.exec, &self.name, &self.icon)).filter(|a| !a.is_empty())
@@ -143,6 +147,7 @@ impl DesktopEntry {
 }
 
 /// Whether `id` is a valid desktop action identifier.
+#[must_use]
 pub fn is_action_id(id: &str) -> bool {
     !id.is_empty()
         && id.len() <= 64

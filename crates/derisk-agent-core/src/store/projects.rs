@@ -51,6 +51,7 @@ impl PermissionMode {
         Self::BypassPermissions,
     ];
 
+    #[must_use]
     pub fn flag(self) -> &'static str {
         match self {
             Self::Default => "default",
@@ -60,6 +61,7 @@ impl PermissionMode {
         }
     }
 
+    #[must_use]
     pub fn label(self) -> &'static str {
         match self {
             Self::Default => "Ask for every tool",
@@ -97,10 +99,18 @@ pub enum McpTransport {
 }
 
 impl Store {
+    /// Every project, in the order they were made.
+    ///
+    /// # Errors
+    /// When their file cannot be read or parsed.
     pub fn projects(&self) -> Result<Vec<Project>> {
         files::read_or_default(&self.root.join("projects.json"))
     }
 
+    /// The project `id`.
+    ///
+    /// # Errors
+    /// When the projects cannot be read, or none has this ID.
     pub fn project(&self, id: &str) -> Result<Project> {
         self.projects()?
             .into_iter()
@@ -108,10 +118,18 @@ impl Store {
             .with_context(|| format!("no project {id}"))
     }
 
+    /// Changes the projects with `edit`, and returns what it does.
+    ///
+    /// # Errors
+    /// When their file cannot be read, parsed or replaced.
     pub fn update_projects<R>(&self, edit: impl FnOnce(&mut Vec<Project>) -> R) -> Result<R> {
         files::update(&self.root.join("projects.json"), edit)
     }
 
+    /// Makes a project that works in `folders` and saves it.
+    ///
+    /// # Errors
+    /// When the projects cannot be read or saved.
     pub fn new_project(&self, name: &str, folders: Vec<PathBuf>) -> Result<Project> {
         let project = Project {
             id: new_id(),

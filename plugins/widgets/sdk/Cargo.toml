@@ -11,3 +11,6 @@ publish = false
 [dependencies]
 serde_json.workspace = true
 wit-bindgen.workspace = true
+
+[lints]
+workspace = true

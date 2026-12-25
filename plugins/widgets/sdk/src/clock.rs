@@ -7,10 +7,10 @@ const MONTHS: [&str; 12] = [
     "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
 ];
 
-impl Default for Clock {
+impl Clock {
     /// Noon on Saturday 1 January 2000, what derisk shows a plugin that may
     /// not see the clock.
-    fn default() -> Self {
+    pub(crate) fn untold() -> Self {
         Self {
             year: 2000,
             month: 1,
@@ -21,10 +21,9 @@ impl Default for Clock {
             twenty_four_hour: true,
         }
     }
-}
 
-impl Clock {
     /// `HH:MM` on a 24-hour clock, e.g. `3:07 PM` on a 12-hour one.
+    #[must_use]
     pub fn time_label(&self) -> String {
         if self.twenty_four_hour {
             return format!("{:02}:{:02}", self.hour, self.minute);
@@ -38,6 +37,7 @@ impl Clock {
     }
 
     /// e.g. `Sat 3 Oct`.
+    #[must_use]
     pub fn date_label(&self) -> String {
         format!(
             "{} {} {}",
@@ -48,6 +48,7 @@ impl Clock {
     }
 
     /// Number of days in this clock's month.
+    #[must_use]
     pub fn days_in_month(&self) -> u8 {
         match self.month {
             2 if (self.year % 4 == 0 && self.year % 100 != 0) || self.year % 400 == 0 => 29,
@@ -58,6 +59,7 @@ impl Clock {
     }
 
     /// Weekday (0 = Monday) of the first day of this clock's month.
+    #[must_use]
     pub fn first_weekday(&self) -> u8 {
         let first = (i32::from(self.weekday) - (i32::from(self.day) - 1)).rem_euclid(7);
         u8::try_from(first).unwrap_or(0)

@@ -68,6 +68,7 @@ pub fn covered(area: Geometry, frames: impl IntoIterator<Item = Geometry>) -> bo
 /// What the lock screen shows: its own picture, filling the screen, or
 /// derisk's gradient when none is set. It is a second painter beside the
 /// desktop's, so locking never reloads the desktop's video or slideshow.
+#[must_use]
 pub fn lock_screen(c: &Wallpaper) -> Wallpaper {
     if c.lock_screen.as_os_str().is_empty() {
         return Wallpaper::default();
@@ -108,11 +109,13 @@ impl WallpaperPainter {
     }
 
     /// The wallpaper being shown.
+    #[must_use]
     pub fn config(&self) -> &Wallpaper {
         &self.config
     }
 
     /// Whether a video is playing (not paused, not failed).
+    #[must_use]
     pub fn is_playing(&self) -> bool {
         matches!(&self.source, Source::Video(v) if v.next_at.is_some())
     }

@@ -109,12 +109,11 @@ impl SettingsWindow {
 
     fn fingerprints(&mut self, free: bool, cx: &mut Context<Self>) -> AnyElement {
         let mut parts = vec![Self::heading("Fingerprints").into_any_element()];
-        let enrolled = match self.app.signin_ui().reader() {
-            Some(Reader::Enrolled(fingers)) => fingers.clone(),
-            _ => {
-                parts.push(Frame::note(cx, "No fingerprint reader was found.").into_any_element());
-                return Self::section(parts).into_any_element();
-            }
+        let enrolled = if let Some(Reader::Enrolled(fingers)) = self.app.signin_ui().reader() {
+            fingers.clone()
+        } else {
+            parts.push(Frame::note(cx, "No fingerprint reader was found.").into_any_element());
+            return Self::section(parts).into_any_element();
         };
         parts.push(
             Frame::note(

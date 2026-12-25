@@ -33,6 +33,7 @@ pub struct Drive {
 
 impl Drive {
     /// What is mounted for the person now, by name.
+    #[must_use]
     pub fn mounted() -> Vec<Self> {
         let Some(user) = derisk_sys::env::var_os("USER").filter(|user| !user.is_empty()) else {
             return Vec::new();
@@ -44,6 +45,7 @@ impl Drive {
     /// The mounts right under `media` in `mounts`, which is laid out like
     /// `/proc/self/mounts`. The drives themselves are not touched, so one
     /// that does not answer holds nothing up.
+    #[must_use]
     pub fn listed(mounts: &[u8], media: &Path) -> Vec<Self> {
         let mut drives: Vec<Self> = mounts
             .split(|byte| *byte == b'\n')
@@ -92,6 +94,7 @@ impl Drive {
     }
 
     /// The command that ejects it, if there is one.
+    #[must_use]
     pub fn eject_argv(&self) -> Option<[OsString; 3]> {
         let tool = match self.keeper {
             Keeper::Files => "losos-files",
@@ -103,6 +106,9 @@ impl Drive {
 
     /// Ejects it, or says why it could not. It waits for what is left to
     /// be written, so call it off the UI thread.
+    ///
+    /// # Errors
+    /// When it cannot be ejected, with why.
     pub fn eject(&self) -> Result<(), String> {
         let [tool, args @ ..] = self.eject_argv().ok_or("this computer cannot eject it")?;
         let done = std::process::Command::new(&tool)

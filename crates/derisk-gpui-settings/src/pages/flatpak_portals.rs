@@ -24,9 +24,9 @@ impl SettingsWindow {
             (_, Ok(answers)) => {
                 for portal in Portal::ALL {
                     let blocked = match portal {
-                        Portal::Location => !m.location,
-                        Portal::Camera => !m.camera,
-                        Portal::Microphone => !m.microphone,
+                        Portal::Location => !m.devices.location,
+                        Portal::Camera => !m.devices.camera,
+                        Portal::Microphone => !m.devices.microphone,
                         _ => false,
                     };
                     let control = if blocked {

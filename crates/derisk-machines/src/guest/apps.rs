@@ -1,7 +1,7 @@
 //! The apps a guest has, as `losos-guest-run --list` and a template's
 //! `.apps` file write them.
 
-use std::path::PathBuf;
+use std::{fmt::Write, path::PathBuf};
 
 use crate::setup::TEMPLATE_DIR;
 
@@ -35,6 +35,7 @@ pub fn parse_apps(list: &str) -> impl Iterator<Item = GuestApp> + '_ {
 /// run offers its apps before its guest could be asked, and how a machine
 /// made to hold one kind of app (Flatpak's, say) is found by what it holds.
 /// `None` when no template of that name ships a list.
+#[must_use]
 pub fn template_apps(data_dirs: &[PathBuf], template: &str) -> Option<Vec<GuestApp>> {
     // A name pm accepts cannot climb out of the directory, but this one
     // came from a domain definition anyone with libvirt's ear could write.
@@ -51,10 +52,14 @@ pub fn template_apps(data_dirs: &[PathBuf], template: &str) -> Option<Vec<GuestA
 
 /// `apps` in `losos-guest-run --list`'s format, which [`parse_apps`] reads
 /// back: how the desktop keeps a machine's apps while it is off.
+#[must_use]
 pub fn list_apps(apps: &[GuestApp]) -> String {
-    apps.iter()
-        .map(|app| format!("{}\t{}\n", app.id, app.name))
-        .collect()
+    let mut list = String::new();
+    for app in apps {
+        // Writing to a String cannot fail.
+        let _ = writeln!(list, "{}\t{}", app.id, app.name);
+    }
+    list
 }
 
 #[cfg(test)]

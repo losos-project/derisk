@@ -6,8 +6,8 @@
 //! `pam_acct_mgmt` for a user and relays every PAM message over greetd's
 //! protocol to whoever draws the screen, so whatever the system's stack asks
 //! for -- a password, a security key's PIN and touch through
-//! pam_systemd_home, a verification code through pam_google_authenticator,
-//! a finger through pam_fprintd -- reaches the person, and an expired
+//! `pam_systemd_home`, a verification code through `pam_google_authenticator`,
+//! a finger through `pam_fprintd` -- reaches the person, and an expired
 //! password is changed in the same conversation before the login goes on.
 //!
 //! `derisk display-manager` serves the greeter this way as root; the lock
@@ -76,7 +76,7 @@ pub(crate) enum Expired {
     /// Let the account in and say so: unlocking a session that is already
     /// running. The person proved who they are; refusing them their own
     /// session over a date would lock them out of it for good wherever the
-    /// stack cannot change a password unprivileged (pam_unix can't), and the
+    /// stack cannot change a password unprivileged (`pam_unix` can't), and the
     /// next login asks for the change anyway.
     Remind,
 }
@@ -97,10 +97,10 @@ pub fn current_user() -> Option<String> {
         let mut result = ptr::null_mut();
         let status = libc::getpwuid_r(
             libc::getuid(),
-            &mut entry,
+            &raw mut entry,
             buf.as_mut_ptr(),
             buf.len(),
-            &mut result,
+            &raw mut result,
         );
         if status != 0 || result.is_null() || entry.pw_name.is_null() {
             return None;

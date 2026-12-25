@@ -3,28 +3,33 @@
 
 use super::{Event, Order};
 
-pub(crate) struct Worker;
+pub(crate) struct Worker {
+    /// Whether flatpak can be asked, which here it never can.
+    available: bool,
+}
 
 impl Worker {
     pub fn start() -> Worker {
-        Worker
+        Worker { available: false }
     }
 
     pub fn send(&self, _: Order) -> bool {
-        false
+        self.available
     }
 
-    pub fn cancel(&self) {}
+    pub fn cancel(&self) {
+        debug_assert!(!self.available, "nothing runs, so nothing is cancelled");
+    }
 
     pub fn icon(&self, _: &str, _: u32) -> bool {
-        false
+        self.available
     }
 
     pub fn reviews(&self, _: &str) -> bool {
-        false
+        self.available
     }
 
     pub fn events(&self) -> impl Iterator<Item = Event> + '_ {
-        std::iter::empty()
+        std::iter::empty().take_while(|_| self.available)
     }
 }

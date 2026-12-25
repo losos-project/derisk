@@ -24,9 +24,9 @@ impl Backend {
     ///
     /// Returns why the program could not be started.
     pub fn start(argv: &[String]) -> Result<Self, String> {
-        let (program, args) = argv.split_first().ok_or("no backend command")?;
+        let (program, arguments) = argv.split_first().ok_or("no backend command")?;
         let mut child = Command::new(program)
-            .args(args)
+            .args(arguments)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .spawn()
@@ -66,6 +66,7 @@ impl Backend {
 
     /// The next event, `Some(None)` once the backend is gone, `None` when
     /// nothing has come.
+    #[must_use]
     pub fn next(&self) -> Option<Option<Event>> {
         self.events.try_recv().ok()
     }

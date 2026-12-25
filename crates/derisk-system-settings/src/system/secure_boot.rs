@@ -65,6 +65,7 @@ pub fn open_secure_boot_docs() {
 /// What MokManager shows, step by step, once a request is waiting. Its
 /// menus are in English whatever the desktop's language, so the names are
 /// quoted as it shows them.
+#[must_use]
 pub fn mok_steps(code: &str) -> [String; 4] {
     [
         "Restart this machine.".into(),

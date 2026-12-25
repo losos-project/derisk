@@ -48,13 +48,19 @@ pub struct Prompt {
     /// The newest turn when it opened: newer ones animate in.
     opened_turn: u64,
     asks: Vec<Ask>,
-    /// The person's answers to the model's steps that asked, and whether
-    /// they stopped it, since the host last took them.
-    model_answers: Vec<bool>,
-    model_stop: bool,
+    for_model: ForModel,
     /// The newest turn when a request was sent from here: the next one is
     /// that request's, which folds the palette away once it is done.
     asked_after: Option<u64>,
+}
+
+/// What the person told the language model since the host last took it.
+#[derive(Default)]
+struct ForModel {
+    /// Whether they allowed each step that asked.
+    answers: Vec<bool>,
+    /// Whether they stopped it.
+    stop: bool,
 }
 
 impl Prompt {

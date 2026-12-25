@@ -1,5 +1,7 @@
 //! What is written on each sheet.
 
+use derisk_nearest::Nearest;
+
 use crate::{
     Brand, Colour,
     apart::{
@@ -12,9 +14,9 @@ use crate::{
 impl Sheet {
     fn row(svg: &mut String, tiles: [(&str, &str, [f32; 3]); 4]) {
         for (i, (title, text, [r, g, b])) in tiles.into_iter().enumerate() {
-            let at = [28.0 + 238.0 * i as f32, 30.0, 230.0, 565.0];
+            let i: f32 = i.nearest();
             Tile {
-                at,
+                at: [28.0 + 238.0 * i, 30.0, 230.0, 565.0],
                 title,
                 text,
                 edge: Some(Colour { r, g, b }),

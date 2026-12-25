@@ -59,6 +59,7 @@ impl Category {
     ];
 
     /// The name shown for it.
+    #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
             Self::AudioVideo => "Audio & Video",
@@ -75,6 +76,7 @@ impl Category {
     }
 
     /// Its icon, a name in derisk's icon set.
+    #[must_use]
     pub const fn icon(self) -> &'static str {
         match self {
             Self::AudioVideo => "applications-multimedia",
@@ -93,6 +95,7 @@ impl Category {
 
 /// Where an app goes: the categories it is listed in, the first of them the
 /// one named on its card.
+#[must_use]
 pub fn categorise(app: &Component) -> Vec<Category> {
     let mut named: Vec<Category> = Vec::new();
     let push = |category: Category, into: &mut Vec<Category>| {

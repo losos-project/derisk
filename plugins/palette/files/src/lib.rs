@@ -26,6 +26,7 @@ impl Guest for Files {
 }
 
 /// The catalog, apart from the export so tests can call it.
+#[must_use]
 pub fn entries(view: &View) -> Vec<Entry> {
     view.files
         .iter()
@@ -36,6 +37,7 @@ pub fn entries(view: &View) -> Vec<Entry> {
 /// The rows for the typed text: what the index matched, the line that
 /// matched beside the folder it is in. The palette lists them with the
 /// catalog's file rows and leaves out one the catalog already has.
+#[must_use]
 pub fn query(view: &View) -> Vec<Entry> {
     view.file_matches
         .iter()

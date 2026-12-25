@@ -159,7 +159,7 @@ impl Agent {
                     &artifact.title,
                     Some(kind),
                     cx.listener(move |this, _, _, cx| {
-                        if let Some(source) = source.clone() {
+                        if let Some(source) = &source {
                             this.run_preview(source);
                             this.right_tab = RightTab::Preview;
                         }
@@ -192,7 +192,7 @@ impl Agent {
         let result = self
             .store
             .update_routines(|routines| routines.push(routine));
-        self.report(result.map(|_| ()));
+        self.report(result);
         self.reload();
         self.open_routine(&id, cx);
     }

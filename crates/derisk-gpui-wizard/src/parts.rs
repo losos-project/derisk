@@ -105,6 +105,7 @@ pub fn scrolling(id: impl Into<ElementId>, content: impl IntoElement) -> Div {
 }
 
 /// A page's room, all of it `area`'s.
+#[must_use]
 pub fn filled(area: ScrollArea) -> Div {
     div()
         .size_full()

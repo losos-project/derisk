@@ -125,22 +125,26 @@ impl Report {
     }
 
     /// Whether it is waiting on GitHub: a cancel stops that.
+    #[must_use]
     pub fn sending(&self) -> bool {
         matches!(self.state, Reporting::Starting | Reporting::SignIn { .. })
     }
 
     /// Whether "Send" can be pressed: it is written and not on its way.
+    #[must_use]
     pub fn can_send(&self) -> bool {
         self.written.is_some() && matches!(self.state, Reporting::Ready | Reporting::Failed(_))
     }
 
     /// Whether it was filed.
+    #[must_use]
     pub fn sent(&self) -> bool {
         matches!(self.state, Reporting::Sent { .. })
     }
 }
 
 /// The request line that sends a report with `note` before it.
+#[must_use]
 pub fn send_line(note: &str) -> String {
     format!("{}\n", json!({"request": "report_send", "note": note}))
 }

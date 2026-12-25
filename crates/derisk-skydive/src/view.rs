@@ -139,14 +139,11 @@ impl Render for SkydiveOverlay {
 pub fn start(wire: Arc<dyn Wire>) -> impl FnOnce(&mut App) + Send + 'static {
     move |cx: &mut App| {
         let initial = wire.state();
-        let (w, h) = (
-            initial.output_size.0.max(320) as f32,
-            initial.output_size.1.max(200) as f32,
-        );
+        let (w, h) = initial.output();
         let options = WindowOptions {
             window_bounds: Some(WindowBounds::Windowed(Bounds::new(
                 point(px(0.0), px(0.0)),
-                size(px(w), px(h)),
+                size(px(w.max(320.0)), px(h.max(200.0))),
             ))),
             window_decorations: Some(WindowDecorations::Client),
             window_background: WindowBackgroundAppearance::Transparent,

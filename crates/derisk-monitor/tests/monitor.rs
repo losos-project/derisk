@@ -87,6 +87,12 @@ fn formats_durations_and_sizes() {
     assert_eq!(format_kib(3 * 1024 * 1024), "3.0 GiB");
 }
 
+/// Checks that a rate is what it should be.
+#[track_caller]
+fn close(rate: f32, wanted: f32, why: &str) {
+    assert!((rate - wanted).abs() < 1e-6, "{rate}, not {wanted}: {why}");
+}
+
 #[test]
 fn samples_turn_counters_into_rates() {
     let proc = FakeProc::new("rates");
@@ -95,23 +101,25 @@ fn samples_turn_counters_into_rates() {
     proc.process(42, "busy (worker)", 50, 4096);
     let mut sampler = Sampler::new(&proc.0);
     let first = sampler.sample();
-    assert_eq!(first.cpu, 0.0, "no rate without a previous sample");
+    close(first.cpu, 0.0, "no rate without a previous sample");
     assert_eq!(first.cpus, 2);
     assert_eq!(first.processes.len(), 2, "non-numeric entries are skipped");
-    assert_eq!(first.load, [0.5, 0.25, 0.1]);
+    for (load, wanted) in first.load.into_iter().zip([0.5, 0.25, 0.1]) {
+        close(load, wanted, "as /proc/loadavg says");
+    }
 
     proc.cpu(160, 940); // 60 busy of 100 ticks
     proc.process(42, "busy (worker)", 80, 4096); // 30 of 100 ticks
     proc.process(7, "new", 5, 0);
     let second = sampler.sample();
-    assert_eq!(second.cpu, 60.0);
+    close(second.cpu, 60.0, "60 busy of 100 ticks");
     let busy = second.processes.iter().find(|p| p.pid == 42).unwrap();
     assert_eq!(
         (busy.name.as_str(), busy.cpu, busy.rss, busy.threads),
         ("busy (worker)", 30.0, 4096, 3)
     );
     let new = second.processes.iter().find(|p| p.pid == 7).unwrap();
-    assert_eq!(new.cpu, 0.0, "new processes have no rate yet");
+    close(new.cpu, 0.0, "new processes have no rate yet");
     assert_eq!(
         sampler.history.iter().copied().collect::<Vec<_>>(),
         [0.0, 60.0]

@@ -7,7 +7,6 @@
 
 // The app is spawned and left to run; its stderr is read on a thread of its
 // own, so nothing here waits on a process from the UI thread.
-#![allow(clippy::disallowed_methods)]
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 

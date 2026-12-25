@@ -12,6 +12,7 @@ use super::Question;
 /// derisk's dialog program: `$DERISK_PORTAL_DIALOG`, else `derisk-gpui`
 /// beside this binary or on `PATH`. `None` when there is none, and then the
 /// GTK backend asks.
+#[must_use]
 pub fn dialog_program() -> Option<PathBuf> {
     if let Some(program) = std::env::var_os("DERISK_PORTAL_DIALOG") {
         return Some(PathBuf::from(program));
@@ -71,9 +72,11 @@ pub(super) async fn ask_derisk(
         .is_some_and(|(granted, _)| granted))
 }
 
-/// Runs one of derisk's own windows for the request `token` until it exits,
-/// returning whether it succeeded and what it printed, or `None` when the
-/// app gave up on its request first and [`super::close`] took the window down.
+/// Runs one of derisk's own windows for the request `token`: whether it succeeded and
+/// what it printed, or `None` when the app gave up first ([`super::close`]).
+///
+/// # Errors
+/// When the window cannot be started, or what it prints is not UTF-8.
 pub async fn run_closable(
     token: &str,
     mut command: tokio::process::Command,
@@ -88,7 +91,7 @@ pub async fn run_closable(
     let (closed, close) = tokio::sync::oneshot::channel();
     SHOWING
         .lock()
-        .unwrap_or_else(|e| e.into_inner())
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
         .get_or_insert_default()
         .insert(token.to_owned(), closed);
     let finished = tokio::select! {
@@ -103,7 +106,11 @@ pub async fn run_closable(
         // killed when `child` is dropped.
         _ = close => None,
     };
-    if let Some(showing) = SHOWING.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
+    if let Some(showing) = SHOWING
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .as_mut()
+    {
         showing.remove(token);
     }
     finished.transpose()

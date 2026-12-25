@@ -119,10 +119,10 @@ impl<'a> Indexer<'a> {
             let started = Instant::now();
             // Each folder to look at, and whether to look under it too.
             let mut dirty = BTreeMap::new();
-            let mut again = self.note(first, &mut dirty);
+            let mut again = self.note(&first, &mut dirty);
             while started.elapsed() < GATHER {
                 match changes.recv_timeout(SETTLE) {
-                    Ok(change) => again |= self.note(change, &mut dirty),
+                    Ok(change) => again |= self.note(&change, &mut dirty),
                     Err(RecvTimeoutError::Timeout) => break,
                     Err(RecvTimeoutError::Disconnected) => return self.commit(),
                 }

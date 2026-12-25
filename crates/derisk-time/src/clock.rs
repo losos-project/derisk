@@ -28,6 +28,7 @@ const MONTHS: [&str; 12] = [
 
 impl Clock {
     /// Converts Unix seconds plus a UTC offset into civil time.
+    #[must_use]
     pub fn from_unix(seconds: i64, utc_offset: i64) -> Self {
         let local = seconds + utc_offset;
         let days = local.div_euclid(86_400);
@@ -43,17 +44,18 @@ impl Clock {
         let month = if mp < 10 { mp + 3 } else { mp - 9 };
         let year = yoe + era * 400 + i64::from(month <= 2);
         Self {
-            year: year as i32,
-            month: month as u8,
-            day: day as u8,
-            hour: (secs / 3600) as u8,
-            minute: (secs % 3600 / 60) as u8,
+            year: i32::try_from(year).unwrap_or(i32::MAX),
+            month: small(month),
+            day: small(day),
+            hour: small(secs / 3600),
+            minute: small(secs % 3600 / 60),
             // 1970-01-01 was a Thursday.
-            weekday: (days + 3).rem_euclid(7) as u8,
+            weekday: small((days + 3).rem_euclid(7)),
         }
     }
 
     /// The current UTC time from the system clock.
+    #[must_use]
     pub fn now_utc() -> Self {
         Self::from_unix(unix_now(), 0)
     }
@@ -62,6 +64,7 @@ impl Clock {
     /// first-boot setup and `timedatectl set-timezone` point /etc/localtime
     /// at. The file is read on every call, so a new zone shows at the next
     /// tick; with no readable zone file the clock stays on UTC.
+    #[must_use]
     pub fn now_local() -> Self {
         let secs = unix_now();
         let offset = std::fs::read("/etc/localtime")
@@ -72,11 +75,13 @@ impl Clock {
     }
 
     /// `HH:MM`.
+    #[must_use]
     pub fn time_label(&self) -> String {
         format!("{:02}:{:02}", self.hour, self.minute)
     }
 
     /// e.g. `3:07 PM`.
+    #[must_use]
     pub fn time_label_12h(&self) -> String {
         let hour = match self.hour % 12 {
             0 => 12,
@@ -87,6 +92,7 @@ impl Clock {
     }
 
     /// e.g. `Sat 3 Oct`.
+    #[must_use]
     pub fn date_label(&self) -> String {
         format!(
             "{} {} {}",
@@ -97,6 +103,7 @@ impl Clock {
     }
 
     /// Number of days in this clock's month.
+    #[must_use]
     pub fn days_in_month(&self) -> u8 {
         match self.month {
             2 if (self.year % 4 == 0 && self.year % 100 != 0) || self.year % 400 == 0 => 29,
@@ -107,13 +114,19 @@ impl Clock {
     }
 
     /// Weekday (0 = Monday) of the first day of this clock's month.
+    #[must_use]
     pub fn first_weekday(&self) -> u8 {
-        ((i32::from(self.weekday) - (i32::from(self.day) - 1)).rem_euclid(7)) as u8
+        small((i64::from(self.weekday) - (i64::from(self.day) - 1)).rem_euclid(7))
     }
+}
+
+/// A part of a date other than its year, all of which fit in a byte.
+fn small(part: i64) -> u8 {
+    u8::try_from(part).unwrap_or_default()
 }
 
 fn unix_now() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs() as i64)
+        .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX))
 }

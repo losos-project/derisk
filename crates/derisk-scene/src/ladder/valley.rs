@@ -59,8 +59,8 @@ impl View {
             Flow::Install => Land::Wood,
             Flow::Setup => Land::Dawn,
         };
-        for i in 0..26 {
-            let x = w * (0.40 + 0.60 * f32::from(i as u8) / 26.0) + rnd.between(-9.0, 9.0);
+        for i in 0..26_u8 {
+            let x = w * (0.40 + 0.60 * f32::from(i) / 26.0) + rnd.between(-9.0, 9.0);
             let up = ((x / w - 0.44) * 0.62).max(0.0);
             let y = h * (0.90 - up) + rnd.between(-14.0, 26.0);
             svg += &land.plant(x, y, rnd.between(0.8, 1.6), &mut rnd);

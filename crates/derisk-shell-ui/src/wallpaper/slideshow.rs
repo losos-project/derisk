@@ -5,9 +5,11 @@ use std::{
     time::Duration,
 };
 
+use derisk_nearest::Nearest;
 use derisk_settings_model::{IMAGE_EXTENSIONS, Wallpaper};
 
 /// The pictures directly inside `dir`, by name.
+#[must_use]
 pub fn slideshow_files(dir: &Path) -> Vec<PathBuf> {
     let mut files: Vec<PathBuf> = std::fs::read_dir(dir)
         .map(|entries| {
@@ -28,6 +30,7 @@ pub fn slideshow_files(dir: &Path) -> Vec<PathBuf> {
 
 /// `0..n` in a fixed pseudo-random order for `seed` (xorshift Fisher–Yates;
 /// a slideshow needs variety, not cryptographic randomness).
+#[must_use]
 pub fn shuffled(n: usize, seed: u64) -> Vec<usize> {
     let mut order: Vec<usize> = (0..n).collect();
     let mut x = seed | 1;
@@ -35,7 +38,7 @@ pub fn shuffled(n: usize, seed: u64) -> Vec<usize> {
         x ^= x << 13;
         x ^= x >> 7;
         x ^= x << 17;
-        order.swap(i, (x % (i as u64 + 1)) as usize);
+        order.swap(i, (x % (i as u64 + 1)).nearest());
     }
     order
 }

@@ -36,6 +36,7 @@ impl Account {
 
     /// What is wrong with the account so far, in a sentence, or `None` when
     /// it can be created.
+    #[must_use]
     pub fn problem(&self) -> Option<&str> {
         if self.real_name.trim().is_empty() {
             return Some("Enter your name.");

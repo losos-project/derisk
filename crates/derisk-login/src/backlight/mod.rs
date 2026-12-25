@@ -42,6 +42,7 @@ pub struct Backlight {
 
 impl Backlight {
     /// The level it was last set to; `None` when it cannot be read.
+    #[must_use]
     pub fn brightness(&self) -> Option<u32> {
         read_u32(&self.dir.join("brightness"))
     }
@@ -55,6 +56,7 @@ fn read_u32(path: &Path) -> Option<u32> {
 /// The kernel can list several for one panel; as systemd-backlight and
 /// every desktop do, the firmware's interface wins over the platform
 /// driver's, and that over the GPU's raw register.
+#[must_use]
 pub fn find(class_dir: &Path) -> Option<Backlight> {
     let rank = |kind: &str| match kind {
         "firmware" => 0,
@@ -78,6 +80,7 @@ pub fn find(class_dir: &Path) -> Option<Backlight> {
 
 /// The level to dim to from `current`: [`DIM_SHARE`] of `max`, never
 /// brighter than it already is and never off.
+#[must_use]
 pub fn dim_level(current: u32, max: u32) -> u32 {
     (max.saturating_mul(DIM_SHARE) / 100).max(1).min(current)
 }
@@ -102,8 +105,10 @@ pub fn set_brightness_argv(name: &str, value: u32) -> Vec<String> {
     .to_vec()
 }
 
-/// Sets backlight `name` to `level` through logind, saying why not when it
-/// cannot: the session is not active, or logind refused.
+/// Sets backlight `name` to `level` through logind.
+///
+/// # Errors
+/// Says why not: the session is not active, logind refused, or `busctl` is missing.
 pub fn set(name: &str, level: u32) -> Result<(), String> {
     let argv = set_brightness_argv(name, level);
     let output = std::process::Command::new(&argv[0])

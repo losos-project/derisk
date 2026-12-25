@@ -21,6 +21,7 @@ pub struct PrivacyUi {
 
 impl PrivacyUi {
     /// Uses `dirs` instead of the standard Flatpak locations (for tests).
+    #[must_use]
     pub fn with_dirs(dirs: Dirs) -> Self {
         Self {
             installation: Some(dirs),
@@ -48,21 +49,25 @@ impl PrivacyUi {
     }
 
     /// The scanned apps, or `None` before the first scan.
+    #[must_use]
     pub fn apps(&self) -> Option<&[App]> {
         self.apps.as_deref()
     }
 
     /// The line on what happened last, if any.
+    #[must_use]
     pub fn status(&self) -> Option<&str> {
         self.status.as_deref()
     }
 
     /// The selected app's ID.
+    #[must_use]
     pub fn selected(&self) -> Option<&str> {
         self.selected.as_deref()
     }
 
     /// What every app inherits.
+    #[must_use]
     pub fn global(&self) -> &Context {
         &self.global
     }

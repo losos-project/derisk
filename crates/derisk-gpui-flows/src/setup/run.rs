@@ -1,6 +1,6 @@
 //! Opening the setup's window.
 
-use std::path::PathBuf;
+use std::path::Path;
 
 use derisk_setup::Setup;
 use gpui::{
@@ -13,8 +13,8 @@ use super::{Keymap, SetupView};
 /// Runs the first-boot setup until it finishes or the window closes. With
 /// `dry_run` the pages are drawn but nothing is run or saved. `keymap` is
 /// the socket the compositor listens on for the layout to type in.
-pub fn run(dry_run: bool, keymap: Option<PathBuf>) {
-    let mut parts = Some((Setup::new(dry_run), Keymap::connect(keymap.as_deref())));
+pub fn run(dry_run: bool, keymap: Option<&Path>) {
+    let mut parts = Some((Setup::new(dry_run), Keymap::connect(keymap)));
     gpui_platform::application()
         .with_assets(mcsapi_components_gpui::Assets::new())
         .run(move |cx: &mut App| {

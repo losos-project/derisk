@@ -16,30 +16,30 @@ impl SettingsWindow {
                 cx,
                 "search",
                 "Search button",
-                bar.search,
+                bar.shows.search,
                 |s, on| {
-                    s.top_bar.search = on;
+                    s.top_bar.shows.search = on;
                 },
             ))
             .child(Self::check(
                 cx,
                 "app-name",
                 "Focused app's name",
-                bar.app_name,
+                bar.shows.app_name,
                 |s, on| {
-                    s.top_bar.app_name = on;
+                    s.top_bar.shows.app_name = on;
                 },
             ))
-            .child(Self::check(cx, "date", "Date", bar.date, |s, on| {
-                s.top_bar.date = on
+            .child(Self::check(cx, "date", "Date", bar.clock.date, |s, on| {
+                s.top_bar.clock.date = on;
             }))
             .child(Self::check(
                 cx,
                 "battery",
                 "Battery",
-                bar.battery,
+                bar.shows.battery,
                 |s, on| {
-                    s.top_bar.battery = on;
+                    s.top_bar.shows.battery = on;
                 },
             ));
         Self::rows(vec![
@@ -70,8 +70,8 @@ impl SettingsWindow {
                     cx,
                     "clock",
                     &[(true, "24-hour"), (false, "AM/PM")],
-                    bar.clock_24h,
-                    |s, on| s.top_bar.clock_24h = on,
+                    bar.clock.hours_24,
+                    |s, on| s.top_bar.clock.hours_24 = on,
                 ),
             ),
             self.note_row(

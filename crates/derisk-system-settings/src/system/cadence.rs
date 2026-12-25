@@ -41,11 +41,13 @@ pub const CADENCES: [Cadence; 4] = [
 pub const CADENCE_ARGV: [&str; 1] = ["losos-update-channel"];
 
 /// The command that makes the machine follow `cadence`.
+#[must_use]
 pub fn set_cadence_argv(cadence: &str) -> [String; 3] {
     Unit::instance("losos-update-channel", cadence).start_argv()
 }
 
 /// Reads `losos-update-channel`'s answer: the cadence's name on one line.
+#[must_use]
 pub fn parse_cadence(out: &str) -> Option<&'static str> {
     let name = out.lines().next()?.trim();
     CADENCES.iter().find(|c| c.id == name).map(|c| c.id)

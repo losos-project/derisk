@@ -63,9 +63,10 @@ pub fn run(
         });
         // Searches are answered from what is indexed so far while the
         // first walk runs.
-        match indexer.walk().and_then(|()| indexer.follow(&changes)) {
-            Err(e) => error!(error = %e, "stopped indexing"),
-            Ok(()) => error!("stopped following changes under home"),
+        if let Err(e) = indexer.walk().and_then(|()| indexer.follow(&changes)) {
+            error!(error = %e, "stopped indexing");
+        } else {
+            error!("stopped following changes under home");
         }
         std::process::exit(1)
     })

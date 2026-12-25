@@ -16,6 +16,7 @@ use mcsapi_canvas::{Pos2, Rect, Theme, Vec2};
 use mcsapi_theme::Tokens;
 
 use derisk_motion::{MotionClock, StartupAnimation};
+use derisk_nearest::Nearest;
 use derisk_shell::{
     effects::{BlurArea, Look},
     prompt::Prompt,
@@ -37,11 +38,14 @@ pub use places::NotificationInput;
 pub use ring::FOCUS_RING;
 pub use startup::paint_startup;
 
+use shutter::Shutter;
+
 /// Converts a logical geometry to a rectangle.
+#[must_use]
 pub fn to_rect(g: Geometry) -> Rect {
     Rect::from_min_size(
-        Pos2::new(g.loc.x as f32, g.loc.y as f32),
-        Vec2::new(g.size.w as f32, g.size.h as f32),
+        Pos2::new(g.loc.x.nearest(), g.loc.y.nearest()),
+        Vec2::new(g.size.w.nearest(), g.size.h.nearest()),
     )
 }
 
@@ -66,9 +70,8 @@ pub struct ShellUi {
     pub tokens: Tokens,
     /// The startup animation.
     pub startup: StartupAnimation,
-    /// The screen shutting into a line before the session ends: asked
-    /// for, and since when (ms on [`crate::motion::now`]'s clock).
-    shutting: Option<Option<f64>>,
+    /// The screen shutting into a line before the session ends.
+    shutter: Shutter,
     /// Whether it has shut.
     shut: bool,
     /// How many times as fast as the film the chrome moves, set by the host
@@ -107,15 +110,16 @@ pub struct ShellUi {
 impl ShellUi {
     /// Creates UI state; `reduced_motion` shortens the startup animation, as
     /// do the reduce motion setting and low power mode.
+    #[must_use]
     pub fn new(shell: &Shell, reduced_motion: bool) -> Self {
         Self {
             theme: Theme::default(),
             tokens: mcsapi_theme::Theme::dark().tokens(),
             startup: StartupAnimation {
                 reduced_motion,
-                bar_height: shell.profile().top_bar as f32,
+                bar_height: shell.profile().top_bar.nearest(),
             },
-            shutting: None,
+            shutter: Shutter::Open,
             shut: false,
             motion_speed: 1.0,
             palette: Prompt::default(),
@@ -144,6 +148,7 @@ impl ShellUi {
 
     /// Whether the shell animates: not when reduced motion was asked for,
     /// nor when the Look setting (or low power mode) turns animation off.
+    #[must_use]
     pub fn animates(&self, shell: &Shell) -> bool {
         !self.reduced_motion && shell.look().animate
     }

@@ -31,6 +31,7 @@ pub use time_zone::{
 
 /// Whether every word of `query` appears in `text`, ignoring case: how the
 /// setup screens' search fields match.
+#[must_use]
 pub fn matches(text: &str, query: &str) -> bool {
     let text = text.to_lowercase();
     query

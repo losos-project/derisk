@@ -2,7 +2,7 @@
 
 use derisk_actions::{
     action::Action,
-    keys::{Mods, Step},
+    keys::{Modifier, Modifiers, Step},
 };
 use mcsapi_compositor::{KeyInput, KeyRoute, Keysym};
 
@@ -60,36 +60,8 @@ impl Session {
             }
             return KeyRoute::Consume;
         }
-        if key.pressed {
-            let mods = Mods {
-                logo: key.mods.logo,
-                shift: key.mods.shift,
-                ctrl: key.mods.ctrl,
-                alt: key.mods.alt,
-            };
-            let step = match layout_key(key.sym) {
-                Some(k) => self.sequence.press(&self.shortcuts, mods, k),
-                // Shift, Ctrl and the like between two chords of a sequence
-                // are how the next chord is typed, not the end of it.
-                None if self.sequence.is_pending() => return KeyRoute::Consume,
-                None => Step::Unbound,
-            };
-            if step != Step::Unbound {
-                // A release lost to a focus change must not pile up.
-                if self.swallowed.len() >= 8 {
-                    self.swallowed.remove(0);
-                }
-                self.swallowed.push(key.sym);
-                self.guide_hint();
-            }
-            match step {
-                Step::Action(action) => {
-                    self.dispatch(vec![action]);
-                    return KeyRoute::Consume;
-                }
-                Step::Pending | Step::Cancelled => return KeyRoute::Consume,
-                Step::Unbound => {}
-            }
+        if self.shortcut_key(key) {
+            return KeyRoute::Consume;
         }
         if let Some(route) = self.guide_key(key) {
             return route;
@@ -136,6 +108,43 @@ impl Session {
             return KeyRoute::Chrome;
         }
         KeyRoute::Client
+    }
+
+    /// Carries out the shortcut a press ends, or keeps what is typed of one so
+    /// far. Returns whether the key was for that.
+    fn shortcut_key(&mut self, key: &KeyInput) -> bool {
+        if !key.pressed {
+            return false;
+        }
+        let mods: Modifiers = [
+            (Modifier::Super, key.mods.logo),
+            (Modifier::Shift, key.mods.shift),
+            (Modifier::Ctrl, key.mods.ctrl),
+            (Modifier::Alt, key.mods.alt),
+        ]
+        .into_iter()
+        .filter_map(|(modifier, held)| held.then_some(modifier))
+        .collect();
+        let step = match layout_key(key.sym) {
+            Some(k) => self.sequence.press(&self.shortcuts, mods, k),
+            // Shift, Ctrl and the like between two chords of a sequence
+            // are how the next chord is typed, not the end of it.
+            None if self.sequence.is_pending() => return true,
+            None => Step::Unbound,
+        };
+        if step == Step::Unbound {
+            return false;
+        }
+        // A release lost to a focus change must not pile up.
+        if self.swallowed.len() >= 8 {
+            self.swallowed.remove(0);
+        }
+        self.swallowed.push(key.sym);
+        self.guide_hint();
+        if let Step::Action(action) = step {
+            self.dispatch(vec![action]);
+        }
+        true
     }
 
     /// Forgets a multi-key shortcut typed so far, and its hint.

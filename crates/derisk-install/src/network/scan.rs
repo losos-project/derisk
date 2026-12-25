@@ -16,6 +16,7 @@ pub struct Network {
 
 impl Network {
     /// The SSID as text.
+    #[must_use]
     pub fn name(&self) -> String {
         String::from_utf8_lossy(&self.ssid).into_owned()
     }
@@ -25,6 +26,7 @@ impl Network {
 /// point a line: one network per SSID, strongest first, and the SSID of the
 /// one in use, if any. Hidden networks, which broadcast no SSID, are left
 /// out.
+#[must_use]
 pub fn parse_wifi_list(text: &str) -> (Vec<Network>, Option<Vec<u8>>) {
     let mut networks: Vec<Network> = Vec::new();
     let mut in_use = None;
@@ -60,6 +62,7 @@ pub fn parse_wifi_list(text: &str) -> (Vec<Network>, Option<Vec<u8>>) {
 }
 
 /// SSID-HEX's bytes; nothing for an empty or malformed one.
+#[must_use]
 pub fn decode_hex(text: &str) -> Option<Vec<u8>> {
     let text = text.trim();
     if text.is_empty() || !text.len().is_multiple_of(2) {

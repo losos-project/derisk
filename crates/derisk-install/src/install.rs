@@ -106,13 +106,16 @@ pub enum Request {
 
 /// Parses one line from the backend; `None` for a line that is not an
 /// event (a backend may print other things while starting).
+#[must_use]
 pub fn parse_event(line: &str) -> Option<Event> {
     serde_json::from_str(line.trim()).ok()
 }
 
 /// One request as a line to write to the backend.
+#[must_use]
 pub fn request_line(request: &Request) -> String {
-    let mut line = serde_json::to_string(request).expect("requests always serialize");
+    // A request is made of strings, which always serialize.
+    let mut line = serde_json::to_string(request).unwrap_or_default();
     line.push('\n');
     line
 }

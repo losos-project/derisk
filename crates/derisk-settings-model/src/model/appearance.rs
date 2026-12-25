@@ -44,12 +44,14 @@ impl Accent {
     ];
 
     /// The accent's color, from the theming engine's built-in accents.
+    #[must_use]
     pub fn spec_color(self) -> mcsapi_theme::Color {
         // Every name in `enum_text!` (text.rs) is one of mcsapi_theme::ACCENTS.
         mcsapi_theme::accent(self.as_str()).unwrap_or(mcsapi_theme::ACCENTS[0].1)
     }
 
     /// The accent's color.
+    #[must_use]
     pub fn color(self) -> Color32 {
         self.spec_color().into()
     }

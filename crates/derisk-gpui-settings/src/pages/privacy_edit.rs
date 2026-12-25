@@ -8,7 +8,6 @@ use crate::{SettingsWindow, field::Field};
 impl SettingsWindow {
     /// A line of `text` with a Remove button that runs `remove`.
     pub(super) fn removable(
-        &self,
         cx: &mut Context<Self>,
         id: (&'static str, usize),
         text: String,

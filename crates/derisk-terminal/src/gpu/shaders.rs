@@ -4,7 +4,7 @@ use glow::HasContext;
 
 use super::Error;
 
-const VERTEX: &str = r#"
+const VERTEX: &str = r"
 layout(location = 0) in vec4 rect;
 layout(location = 1) in vec4 uv;
 layout(location = 2) in vec4 color;
@@ -22,9 +22,9 @@ void main() {
     v_color = color.rgb;
     v_solid = color.a;
 }
-"#;
+";
 
-const FRAGMENT: &str = r#"
+const FRAGMENT: &str = r"
 precision mediump float;
 uniform sampler2D atlas;
 in vec2 v_uv;
@@ -35,7 +35,7 @@ void main() {
     float a = v_solid > 0.5 ? 1.0 : texture(atlas, v_uv).r;
     out_color = vec4(v_color * a, a);
 }
-"#;
+";
 
 /// Compiles the program, in GLSL ES 3.00 or, on a desktop context, 3.30:
 /// the same source, which uses nothing the two disagree on.

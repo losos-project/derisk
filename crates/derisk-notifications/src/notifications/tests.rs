@@ -35,6 +35,31 @@ async fn next<S: Stream>(stream: &mut Pin<Box<S>>) -> S::Item {
     }
 }
 
+/// Shows a download that is `value` percent done, in place of notification
+/// `replaces` unless that is 0. It never expires.
+async fn notify_download(proxy: &zbus::Proxy<'_>, replaces: u32, value: i32) -> u32 {
+    let hints = HashMap::from([
+        ("value", Variant::from(value)),
+        ("urgency", Variant::from(1u8)),
+    ]);
+    proxy
+        .call(
+            "Notify",
+            &(
+                "Danube",
+                replaces,
+                "",
+                "report.pdf",
+                "Downloading",
+                vec!["cancel", "Cancel"],
+                hints,
+                0i32,
+            ),
+        )
+        .await
+        .unwrap()
+}
+
 #[tokio::test]
 async fn serves_the_spec_on_a_bus() {
     let Some(bus) = Bus::start() else {
@@ -65,32 +90,7 @@ async fn serves_the_spec_on_a_bus() {
         proxy.call("GetServerInformation", &()).await.unwrap();
     assert_eq!((info.0.as_str(), info.3.as_str()), ("derisk", "1.2"));
 
-    let notify = |replaces: u32, value: i32| {
-        let hints = HashMap::from([
-            ("value", Variant::from(value)),
-            ("urgency", Variant::from(1u8)),
-        ]);
-        let proxy = proxy.clone();
-        async move {
-            let id: u32 = proxy
-                .call(
-                    "Notify",
-                    &(
-                        "Danube",
-                        replaces,
-                        "",
-                        "report.pdf",
-                        "Downloading",
-                        vec!["cancel", "Cancel"],
-                        hints,
-                        0i32,
-                    ),
-                )
-                .await
-                .unwrap();
-            id
-        }
-    };
+    let notify = |replaces: u32, value: i32| notify_download(&proxy, replaces, value);
     let first = notify(0, 10).await;
     let second = notify(0, 0).await;
     assert_eq!((first, second), (1, 2));
@@ -122,7 +122,7 @@ async fn serves_the_spec_on_a_bus() {
     shared
         .lock()
         .unwrap()
-        .expire(Instant::now() + Duration::from_secs(60));
+        .expire(Instant::now() + Duration::from_mins(1));
     // `quick` never expires (timeout 0), so nothing is sent for it yet.
     let short: u32 = proxy
         .call(
@@ -143,7 +143,7 @@ async fn serves_the_spec_on_a_bus() {
     shared
         .lock()
         .unwrap()
-        .expire(Instant::now() + Duration::from_secs(60));
+        .expire(Instant::now() + Duration::from_mins(1));
     let signal = next(&mut closed).await;
     let body: (u32, u32) = signal.body().deserialize().unwrap();
     assert_eq!(body, (short, 1));

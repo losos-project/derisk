@@ -49,12 +49,12 @@ impl SttConfig {
         if let Ok(url) = std::env::var("DERISK_SKYDIVE_STT_URL")
             && !url.trim().is_empty()
         {
-            cfg.local_url = url.trim().to_owned();
+            url.trim().clone_into(&mut cfg.local_url);
         }
         if let Ok(model) = std::env::var("DERISK_SKYDIVE_STT_MODEL")
             && !model.trim().is_empty()
         {
-            cfg.model = model.trim().to_owned();
+            model.trim().clone_into(&mut cfg.model);
         }
         if let Ok(key) = std::env::var("DERISK_SKYDIVE_API_KEY")
             && !key.trim().is_empty()
@@ -80,6 +80,9 @@ pub struct SttEndpoint {
 
 /// Resolves a strictly-local STT endpoint, preferring a reachable LosOS Box
 /// and falling back to on-device loopback (never a public cloud URL).
+///
+/// # Errors
+/// When [`LocalHttp::check`] refuses an address.
 pub fn resolve_stt_endpoint<F>(config: &SttConfig, mut probe: F) -> Result<SttEndpoint, String>
 where
     F: FnMut(&str) -> bool,
@@ -107,6 +110,9 @@ where
 /// Transcribes a 16 kHz mono PCM16 utterance into text.
 pub trait VoiceTranscriber {
     /// Returns the recognized transcript (empty string if silence).
+    ///
+    /// # Errors
+    /// When the recognizer cannot be reached, or its answer cannot be read.
     fn transcribe_pcm16(&self, samples: &[i16]) -> Result<String, String>;
 }
 

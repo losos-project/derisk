@@ -17,7 +17,7 @@ async fn answers_the_frontend_as_the_portal_says() {
         return;
     };
     let portal = bus.connect().await;
-    Background.serve(&portal).await.unwrap();
+    Background::default().serve(&portal).await.unwrap();
     let to = portal.unique_name().unwrap().to_owned();
     let app = bus.connect().await;
     let proxy = Proxy::new(&app, to, PATH, NAME).await.unwrap();

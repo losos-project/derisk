@@ -38,6 +38,7 @@ impl App {
     /// The app `id`, called `name` and installed for the user or not, from
     /// its `metadata` keyfile and the user's `overrides` of it, as they are
     /// in an installation's files.
+    #[must_use]
     pub fn from_files(
         id: String,
         name: String,
@@ -57,6 +58,7 @@ impl App {
 
     /// Whether `perm` is in effect, after the global and the app's own
     /// overrides.
+    #[must_use]
     pub fn effective(&self, global: &Context, key: Key, value: &str) -> Option<Grant> {
         self.overrides
             .get(key, value)

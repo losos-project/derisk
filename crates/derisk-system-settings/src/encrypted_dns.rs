@@ -39,6 +39,7 @@ impl Mode {
     }
 
     /// The mode's label in the Settings app.
+    #[must_use]
     pub fn label(self) -> &'static str {
         match self {
             Mode::On => "On",
@@ -49,6 +50,7 @@ impl Mode {
 }
 
 /// The command that sets it.
+#[must_use]
 pub fn set_argv(mode: Mode) -> [String; 3] {
     Unit::instance("losos-adblock-encrypted-dns", mode.word()).start_argv()
 }
@@ -67,6 +69,7 @@ pub struct Status {
 
 /// Reads `losos-adblock encrypted-dns status`: the mode on the first line,
 /// then the servers (`URL at [addresses]`), or why it is off.
+#[must_use]
 pub fn parse_status(out: &str) -> Option<Status> {
     let mut lines = out.lines();
     let mode = match lines.next()?.trim() {
@@ -92,6 +95,7 @@ pub fn parse_status(out: &str) -> Option<Status> {
 }
 
 /// The line under the choice.
+#[must_use]
 pub fn describe(status: &Status) -> String {
     let servers = if status.servers.is_empty() {
         "no server".to_owned()

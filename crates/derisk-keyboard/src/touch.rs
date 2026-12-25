@@ -2,6 +2,7 @@
 
 use std::collections::HashMap;
 
+use derisk_nearest::Nearest;
 use mcsapi::Geometry;
 
 use super::{Key, Keyboard, Output};
@@ -137,7 +138,8 @@ impl Touch {
 
     fn inside(cell: Geometry, gap: (f32, f32), at: (f32, f32)) -> bool {
         let within = |at: f32, from: i32, size: i32, gap: f32| {
-            at >= from as f32 + gap && at < (from + size) as f32 - gap
+            let (start, end): (f32, f32) = (from.nearest(), (from + size).nearest());
+            at >= start + gap && at < end - gap
         };
         within(at.0, cell.loc.x, cell.size.w, gap.0) && within(at.1, cell.loc.y, cell.size.h, gap.1)
     }

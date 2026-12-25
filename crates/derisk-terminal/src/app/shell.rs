@@ -1,10 +1,7 @@
 //! The shell's side: parsing what it prints, and doing what the emulator
 //! asks for in return, such as a title, the clipboard or a reply.
 
-use alacritty_terminal::{
-    event::{Event, WindowSize},
-    term::ClipboardType,
-};
+use alacritty_terminal::{event::Event, term::ClipboardType};
 use winit::window::UserAttentionType;
 
 use super::App;
@@ -71,15 +68,7 @@ impl App<'_> {
                 }
                 Event::TextAreaSizeRequest(format) => {
                     let cell = self.glyphs.fonts.cell();
-                    self.send(
-                        format(WindowSize {
-                            num_lines: self.layout.lines as u16,
-                            num_cols: self.layout.columns as u16,
-                            cell_width: cell.width as u16,
-                            cell_height: cell.height as u16,
-                        })
-                        .into_bytes(),
-                    );
+                    self.send(format(self.layout.window_size(cell)).into_bytes());
                 }
                 Event::Bell => {
                     if let Some(window) = &self.window

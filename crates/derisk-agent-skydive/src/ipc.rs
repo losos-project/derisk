@@ -37,6 +37,9 @@ impl UnixDesktopClient {
 
     /// Connects to the session whose agent protocol is on `socket`. The
     /// microphone follows the person's button in the pill from here on.
+    ///
+    /// # Errors
+    /// When nothing listens on `socket`.
     pub fn connect(socket: &Path) -> Result<Self, DesktopError> {
         let gone = |e| DesktopError::Gone(format!("connecting to {}: {e}", socket.display()));
         let stream = UnixStream::connect(socket).map_err(gone)?;
@@ -77,6 +80,9 @@ impl UnixDesktopClient {
     }
 
     /// Resolves the default `$XDG_RUNTIME_DIR/derisk/agent.sock` path.
+    ///
+    /// # Errors
+    /// When `XDG_RUNTIME_DIR` is not set.
     pub fn default_socket() -> Result<PathBuf, String> {
         let dir = std::env::var_os("XDG_RUNTIME_DIR")
             .ok_or_else(|| "XDG_RUNTIME_DIR is not set".to_owned())?;
@@ -84,12 +90,15 @@ impl UnixDesktopClient {
     }
 
     /// Sends one JSON-line request and returns `result` on `ok: true`.
+    ///
+    /// # Errors
+    /// When derisk refuses, is gone, or does not answer in time.
     pub fn call(&self, request: &Value) -> Result<Value, DesktopError> {
         let gone = |e: &dyn fmt::Display| DesktopError::Gone(format!("derisk is gone: {e}"));
         let mut link = self.link.lock().unwrap_or_else(PoisonError::into_inner);
-        let line = format!("{request}\n");
+        let message = format!("{request}\n");
         link.stream
-            .write_all(line.as_bytes())
+            .write_all(message.as_bytes())
             .map_err(|e| gone(&e))?;
         let reply = link.replies.recv_timeout(Self::PATIENCE).map_err(|e| {
             // A reply that comes after all would be taken for the next one's.
@@ -105,6 +114,9 @@ impl UnixDesktopClient {
 
     /// Becomes Skydive's agent, and says how things stand: the `mode`, and
     /// what the person `asked` already.
+    ///
+    /// # Errors
+    /// When derisk refuses or is gone.
     pub fn subscribe(&self) -> Result<Value, DesktopError> {
         self.call(&json!({"method": "skydive_subscribe"}))
     }

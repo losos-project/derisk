@@ -3,7 +3,6 @@
 use derisk_plugin::palette::Category;
 use tracing::warn;
 
-use crate::shell::Shell;
 use derisk_actions::{action::Action, systemd::SessionOp};
 
 /// One thing the palette can do.
@@ -49,24 +48,28 @@ impl Entry {
     }
 
     /// Sets the secondary text.
+    #[must_use]
     pub fn detail(mut self, detail: impl Into<String>) -> Self {
         self.detail = detail.into();
         self
     }
 
     /// Sets extra search terms.
+    #[must_use]
     pub fn keywords(mut self, keywords: impl Into<String>) -> Self {
         self.keywords = keywords.into();
         self
     }
 
     /// Sets the shortcut hint.
+    #[must_use]
     pub fn shortcut(mut self, shortcut: impl Into<String>) -> Self {
         self.shortcut = Some(shortcut.into());
         self
     }
 
     /// Whether choosing this entry hibernates the machine.
+    #[must_use]
     pub fn hibernates(&self) -> bool {
         self.actions.iter().any(|a| {
             matches!(
@@ -80,6 +83,7 @@ impl Entry {
     }
 
     /// Whether choosing this entry offers to report a problem.
+    #[must_use]
     pub fn reports(&self) -> bool {
         self.actions.iter().any(|a| {
             matches!(
@@ -92,11 +96,13 @@ impl Entry {
     }
 
     /// Whether this machine can carry the entry out, by `can`.
+    #[must_use]
     pub fn possible(&self, can: Can) -> bool {
         (can.hibernate || !self.hibernates()) && (can.report || !self.reports())
     }
 
     /// The key [`History`](super::History) remembers this entry by.
+    #[must_use]
     pub fn key(&self) -> String {
         format!("{:?}:{}:{}", self.category, self.title, self.detail)
     }
@@ -104,6 +110,7 @@ impl Entry {
     /// A plugin's row with its actions parsed, or `None` when one does not
     /// parse. A row that logs out, reboots or powers off asks for a second
     /// Enter whatever the plugin said.
+    #[must_use]
     pub fn from_plugin(row: derisk_plugin::palette::Entry) -> Option<Self> {
         let actions = row
             .actions
@@ -136,14 +143,4 @@ pub struct Can {
     pub hibernate: bool,
     /// Report a problem, when a reporter says where reports go.
     pub report: bool,
-}
-
-impl Can {
-    /// What `shell`'s host found the machine can do.
-    pub fn of(shell: &Shell) -> Self {
-        Self {
-            hibernate: shell.can_hibernate,
-            report: shell.can_report,
-        }
-    }
 }

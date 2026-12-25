@@ -91,21 +91,33 @@ fn read_message<T: for<'de> Deserialize<'de>>(r: &mut impl Read) -> io::Result<T
 }
 
 /// Writes one request (the greeter's side).
+///
+/// # Errors
+/// When the display manager cannot be written to.
 pub fn write_request(w: &mut impl Write, request: &Request) -> io::Result<()> {
     write_message(w, request)
 }
 
 /// Reads one response (the greeter's side).
+///
+/// # Errors
+/// When reading fails, or what arrives is too long or not a response.
 pub fn read_response(r: &mut impl Read) -> io::Result<Response> {
     read_message(r)
 }
 
 /// Reads one request (the display manager's side).
+///
+/// # Errors
+/// When reading fails, or what arrives is too long or not a request.
 pub fn read_request(r: &mut impl Read) -> io::Result<Request> {
     read_message(r)
 }
 
 /// Writes one response (the display manager's side).
+///
+/// # Errors
+/// When the greeter cannot be written to.
 pub fn write_response(w: &mut impl Write, response: &Response) -> io::Result<()> {
     write_message(w, response)
 }

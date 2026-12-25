@@ -1,9 +1,10 @@
 //! What every setting is until it is changed.
 
 use super::{
-    Accent, Appearance, BarPosition, ColorScheme, Defaults, DesktopPrefs, FileSearch, Input,
-    Layout, LowPower, MachinePrefs, Notifications, PanelOpacity, Power, Privacy, PrivacyDisplay,
-    Profile, Settings, ThemeId, TopBar, Vrr, Wallpaper, WindowStyle,
+    Accent, Appearance, BarClock, BarItems, BarPosition, ColorScheme, Defaults, DesktopPrefs,
+    DeviceAccess, FileSearch, Input, Layout, LowPower, MachinePrefs, Notifications, PanelOpacity,
+    Power, Privacy, PrivacyDisplay, Profile, Settings, ThemeId, TopBar, Vrr, Wallpaper,
+    WindowStyle,
 };
 
 use crate::{assistant::AssistantPrefs, shortcuts::Shortcuts, skydive::SkydivePrefs};
@@ -28,11 +29,15 @@ impl Default for Settings {
             top_bar: TopBar {
                 position: BarPosition::Top,
                 autohide: false,
-                search: true,
-                app_name: true,
-                date: true,
-                battery: true,
-                clock_24h: true,
+                shows: BarItems {
+                    search: true,
+                    app_name: true,
+                    battery: true,
+                },
+                clock: BarClock {
+                    date: true,
+                    hours_24: true,
+                },
             },
             windows: WindowStyle {
                 corner_radius: 10,
@@ -41,9 +46,11 @@ impl Default for Settings {
             wallpaper: Wallpaper::default(),
             shortcuts: Shortcuts::default(),
             privacy: Privacy {
-                location: true,
-                camera: true,
-                microphone: true,
+                devices: DeviceAccess {
+                    location: true,
+                    camera: true,
+                    microphone: true,
+                },
                 remember_recent: true,
                 empty_trash_days: 30,
                 usage_ping: true,

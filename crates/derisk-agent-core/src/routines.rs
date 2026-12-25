@@ -7,7 +7,6 @@
 
 // systemctl runs on the caller's thread; the window calls these from a
 // background thread.
-#![allow(clippy::disallowed_methods)]
 
 use std::{
     path::{Path, PathBuf},
@@ -29,10 +28,12 @@ fn unit_dir() -> Result<PathBuf> {
         .join("user"))
 }
 
+#[must_use]
 pub fn unit_name(routine: &Routine) -> String {
     format!("derisk-agent-routine-{}", routine.id)
 }
 
+#[must_use]
 pub fn service_unit(routine: &Routine, executable: &Path, store_root: &Path) -> String {
     format!(
         "[Unit]\n\
@@ -49,6 +50,7 @@ pub fn service_unit(routine: &Routine, executable: &Path, store_root: &Path) -> 
     )
 }
 
+#[must_use]
 pub fn timer_unit(routine: &Routine) -> String {
     format!(
         "[Unit]\n\
@@ -83,6 +85,9 @@ fn systemctl(args: &[&str]) -> Result<()> {
 }
 
 /// Checks a calendar expression the way the timer will read it.
+///
+/// # Errors
+/// When it is no calendar expression, or `systemd-analyze` cannot be run.
 pub fn validate_schedule(schedule: &str) -> Result<()> {
     let output = Command::new("systemd-analyze")
         .args(["calendar", schedule.trim()])
@@ -100,6 +105,9 @@ pub fn validate_schedule(schedule: &str) -> Result<()> {
 
 /// Writes the routine's units and starts or stops its timer to match
 /// `routine.enabled`.
+///
+/// # Errors
+/// When the schedule is wrong, a unit cannot be written, or systemd refuses.
 pub fn install(routine: &Routine, store: &Store) -> Result<()> {
     let name = unit_name(routine);
     if !routine.enabled {
@@ -122,6 +130,10 @@ pub fn install(routine: &Routine, store: &Store) -> Result<()> {
     systemctl(&["enable", "--now", &format!("{name}.timer")])
 }
 
+/// Stops the routine's timer and removes its units.
+///
+/// # Errors
+/// When a unit cannot be removed or systemd does not reload.
 pub fn uninstall(routine: &Routine) -> Result<()> {
     let name = unit_name(routine);
     systemctl(&["disable", "--now", &format!("{name}.timer")]).ok();
@@ -137,6 +149,9 @@ pub fn uninstall(routine: &Routine) -> Result<()> {
 
 /// Runs a routine now: a new chat in its project, with the prompt as the first
 /// message. Returns the chat's ID.
+///
+/// # Errors
+/// When there is no such routine or project, or the turn cannot be run.
 pub fn run(store: &Store, routine_id: &str) -> Result<String> {
     let routine = store.routine(routine_id)?;
     let project = store.project(&routine.project_id)?;

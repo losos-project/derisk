@@ -20,16 +20,21 @@ static GENERATION: AtomicU64 = AtomicU64::new(0);
 /// Sets the icon theme, by its directory name (`Papirus-Dark`, `Adwaita`),
 /// that every lookup starts from.
 pub fn set_theme(name: &str) {
-    let mut theme = THEME.write().unwrap_or_else(|e| e.into_inner());
+    let mut theme = THEME
+        .write()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     if *theme != name {
-        *theme = name.to_owned();
+        name.clone_into(&mut theme);
         GENERATION.fetch_add(1, Ordering::Relaxed);
     }
 }
 
 /// The icon theme set with [`set_theme`].
 pub fn current_theme() -> String {
-    THEME.read().unwrap_or_else(|e| e.into_inner()).clone()
+    THEME
+        .read()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .clone()
 }
 
 /// Changes whenever the icon theme does. [`texture`] keys on it; a cache
@@ -72,6 +77,7 @@ fn inherits(theme: &str, icons: &[PathBuf]) -> Vec<String> {
 
 /// The themes to search, in order: `theme`, everything it inherits
 /// (breadth first, each once), Papirus, then `hicolor`.
+#[must_use]
 pub fn theme_chain(theme: &str, icons: &[PathBuf]) -> Vec<String> {
     let mut chain: Vec<String> = Vec::new();
     let mut queue = std::collections::VecDeque::from([theme.to_owned()]);

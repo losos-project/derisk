@@ -45,6 +45,7 @@ pub type Start = (Request, Option<Request>);
 
 impl LockScreen {
     /// Whether the screen is locked.
+    #[must_use]
     pub fn is_locked(&self) -> bool {
         self.locked
     }
@@ -87,13 +88,14 @@ impl LockScreen {
 
     /// What the reader is saying while it waits for a finger, such as
     /// "Place your finger on the fingerprint reader".
+    #[must_use]
     pub fn fingerprint_notice(&self) -> Option<&Notice> {
         let reader = self.fingerprint.as_ref()?;
         let notice = reader.notice()?;
         (*reader.phase() == Phase::Waiting && !notice.error).then_some(notice)
     }
 
-    /// Asks the reader again after its conversation stopped (pam_fprintd
+    /// Asks the reader again after its conversation stopped (`pam_fprintd`
     /// gives up after a while with no finger), when the person does
     /// something on the lock screen. Only a reader that asked for a finger
     /// before is woken, so a machine whose reader is gone does not start a
@@ -110,6 +112,7 @@ impl LockScreen {
 
     /// The line under the field and whether it reports a failure: the
     /// field's own notice, else the reader's, else what to do.
+    #[must_use]
     pub fn message(&self) -> (&str, bool) {
         match (self.login.notice(), self.fingerprint_notice()) {
             (Some(notice), _) if notice.error => (&notice.text, true),

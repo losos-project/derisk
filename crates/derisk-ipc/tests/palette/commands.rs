@@ -113,7 +113,7 @@ fn hibernate_is_offered_only_where_logind_can() {
             .any(|e| e.title == "Hibernate")
     };
     assert!(!has(&shell));
-    shell.can_hibernate = true;
+    shell.can.hibernate = true;
     assert!(has(&shell));
     let hibernate = palette::entries(&shell, &[], &[])
         .into_iter()

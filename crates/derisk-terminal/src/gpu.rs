@@ -13,6 +13,7 @@ mod shaders;
 
 use std::rc::Rc;
 
+use derisk_nearest::Nearest;
 use glow::HasContext;
 use glutin::{
     context::PossiblyCurrentContext,
@@ -29,7 +30,7 @@ pub enum Error {
     #[error("no OpenGL display: {0}")]
     Display(String),
     #[error("no OpenGL ES 3 or OpenGL 3.3 context: {0}")]
-    Context(#[source] glutin::error::Error),
+    Context(#[source] Box<glutin::error::Error>),
     #[error("no OpenGL surface for the window: {0}")]
     Surface(String),
     #[error("OpenGL is drawn in software here ({0}), which the software renderer does faster")]
@@ -53,7 +54,7 @@ pub struct Renderer {
     // Drop the surface before the context it was made current with.
     surface: Surface<WindowSurface>,
     context: PossiblyCurrentContext,
-    /// GL_RENDERER, for the log.
+    /// `GL_RENDERER`, for the log.
     pub name: String,
 }
 
@@ -74,19 +75,20 @@ impl Renderer {
         self.scratch.clear();
         for quad in frame.rects.iter().chain(&frame.glyphs) {
             let (u, v, solid) = match quad.atlas {
-                Some((u, v)) => (u as f32, v as f32, 0.0),
+                Some((u, v)) => (u.nearest(), v.nearest(), 0.0),
                 None => (0.0, 0.0, 1.0),
             };
+            let (width, height) = (quad.width.nearest(), quad.height.nearest());
             let c = |v: u8| f32::from(v) / 255.0;
             self.scratch.extend_from_slice(&[
-                quad.x as f32,
-                quad.y as f32,
-                quad.width as f32,
-                quad.height as f32,
+                quad.x.nearest(),
+                quad.y.nearest(),
+                width,
+                height,
                 u,
                 v,
-                quad.width as f32,
-                quad.height as f32,
+                width,
+                height,
                 c(quad.color.r),
                 c(quad.color.g),
                 c(quad.color.b),
@@ -104,9 +106,9 @@ impl Renderer {
                 gl.tex_image_2d(
                     glow::TEXTURE_2D,
                     0,
-                    glow::R8 as i32,
-                    size.0 as i32,
-                    size.1 as i32,
+                    glow::R8.cast_signed(),
+                    size.0.nearest(),
+                    size.1.nearest(),
                     0,
                     glow::RED,
                     glow::UNSIGNED_BYTE,
@@ -119,26 +121,26 @@ impl Renderer {
                     glow::TEXTURE_2D,
                     0,
                     0,
-                    start as i32,
-                    size.0 as i32,
-                    (end - start) as i32,
+                    start.nearest(),
+                    size.0.nearest(),
+                    (end - start).nearest(),
                     glow::RED,
                     glow::UNSIGNED_BYTE,
                     glow::PixelUnpackData::Slice(Some(rows)),
                 );
             }
 
-            gl.viewport(0, 0, frame.width as i32, frame.height as i32);
+            gl.viewport(0, 0, frame.width.nearest(), frame.height.nearest());
             let c = |v: u8| f32::from(v) / 255.0;
             gl.clear_color(c(frame.clear.r), c(frame.clear.g), c(frame.clear.b), 1.0);
             gl.clear(glow::COLOR_BUFFER_BIT);
             gl.use_program(Some(self.program));
             gl.uniform_2_f32(
                 self.viewport.as_ref(),
-                frame.width as f32,
-                frame.height as f32,
+                frame.width.nearest(),
+                frame.height.nearest(),
             );
-            gl.uniform_2_f32(self.atlas_size.as_ref(), size.0 as f32, size.1 as f32);
+            gl.uniform_2_f32(self.atlas_size.as_ref(), size.0.nearest(), size.1.nearest());
             gl.bind_vertex_array(Some(self.vao));
             gl.bind_buffer(glow::ARRAY_BUFFER, Some(self.instances));
             let bytes = std::slice::from_raw_parts(
@@ -150,7 +152,7 @@ impl Renderer {
                 glow::TRIANGLE_STRIP,
                 0,
                 4,
-                (self.scratch.len() / STRIDE) as i32,
+                (self.scratch.len() / STRIDE).nearest(),
             );
         }
         window.pre_present_notify();

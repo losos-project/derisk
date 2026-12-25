@@ -107,6 +107,7 @@ pub struct BlurArea {
 
 impl Effects {
     /// Takes the effect preferences from the Settings app's model.
+    #[must_use]
     pub fn from_settings(settings: &Settings) -> Self {
         let a = &settings.appearance;
         Self {
@@ -124,6 +125,7 @@ impl Effects {
 
     /// The effects for this frame. A device without a battery is never on
     /// battery.
+    #[must_use]
     pub fn resolve(&self, battery: Option<Battery>) -> Look {
         let on_battery = battery.is_some_and(|b| b.discharging);
         let low_power = self.low_power.active(on_battery);

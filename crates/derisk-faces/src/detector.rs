@@ -2,6 +2,7 @@
 
 use std::sync::Mutex;
 
+use derisk_nearest::Nearest;
 use libfacedetection_sys as ffi;
 
 use crate::Bgr;
@@ -41,7 +42,8 @@ const STRIDE: usize = ffi::FACEDETECTION_RESULT_STRIDE_SHORTS as usize;
 
 /// libfacedetection's face detector, with the buffers it works in.
 pub struct Detector {
-    results: Box<[u32; RESULT_WORDS]>,
+    /// [`RESULT_WORDS`] of them.
+    results: Box<[u32]>,
     /// The library takes the image through a mutable pointer, so it reads a
     /// copy of the caller's rather than a cast of a shared borrow.
     image: Vec<u8>,
@@ -55,9 +57,10 @@ impl Default for Detector {
 
 impl Detector {
     /// A detector. The library's weights are filled on the first search.
+    #[must_use]
     pub fn new() -> Self {
         Self {
-            results: Box::new([0; RESULT_WORDS]),
+            results: vec![0; RESULT_WORDS].into_boxed_slice(),
             image: Vec::new(),
         }
     }
@@ -74,7 +77,7 @@ impl Detector {
         let count = {
             let _library = LIBRARY
                 .lock()
-                .unwrap_or_else(|poisoned| poisoned.into_inner());
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
             // SAFETY: the result buffer is FACEDETECTION_RESULT_BUFFER_SIZE
             // bytes, aligned for the int and shorts written into it; the
             // image is our own copy, `stride * (height - 1) + width * 3`
@@ -85,17 +88,19 @@ impl Detector {
                 ffi::facedetect_cnn(
                     self.results.as_mut_ptr().cast(),
                     self.image.as_mut_ptr(),
-                    image.width as i32,
-                    image.height as i32,
-                    image.stride as i32,
+                    image.width.nearest(),
+                    image.height.nearest(),
+                    image.stride.nearest(),
                 )
             };
             if found.is_null() {
                 0
             } else {
                 // The count is the buffer's first word, where `found` points.
-                (self.results[0] as i32).clamp(0, ffi::FACEDETECTION_RESULT_MAX_FACES as i32)
-                    as usize
+                let count = usize::try_from(self.results[0].cast_signed());
+                count
+                    .unwrap_or(0)
+                    .min(ffi::FACEDETECTION_RESULT_MAX_FACES as usize)
             }
         };
         let results: &[u32] = &self.results[1..];
@@ -123,7 +128,7 @@ fn face(results: &[u32], i: usize) -> Face {
         *point = (short(5 + 2 * k), short(6 + 2 * k));
     }
     Face {
-        confidence: short(0).clamp(0, 100) as u8,
+        confidence: short(0).clamp(0, 100).nearest(),
         rect: Rect {
             x: short(1),
             y: short(2),

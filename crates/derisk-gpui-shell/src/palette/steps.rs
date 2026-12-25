@@ -1,6 +1,7 @@
 //! What the assistant does for a request, step by step.
 
 use derisk_motion::{ease, f};
+use derisk_nearest::Nearest;
 use gpui::{
     AnyElement, Context, Div, IntoElement, ParentElement, SharedString,
     StatefulInteractiveElement as _, Styled, div, prelude::FluentBuilder as _, px, rgb,
@@ -22,7 +23,8 @@ impl PaletteView {
     ) -> Div {
         let key = format!("step {} {index}", turn.id);
         let shown = if turn.fresh {
-            let delay = f(4) + f(3) * index as f32;
+            let before: f32 = index.nearest();
+            let delay = f(4) + f(3) * before;
             self.motion.appear(&key, delay, f(12), ease::OUT)
         } else {
             1.0

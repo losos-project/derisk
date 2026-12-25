@@ -9,6 +9,16 @@ use super::{
     *,
 };
 
+/// A size as a ZIP has it in its long fields.
+fn size(bytes: usize) -> [u8; 4] {
+    u32::try_from(bytes).unwrap().to_le_bytes()
+}
+
+/// A size or a count as a ZIP has it in its short fields.
+fn short_size(count: usize) -> [u8; 2] {
+    u16::try_from(count).unwrap().to_le_bytes()
+}
+
 /// A ZIP of `parts`, each `(name, bytes, deflated)`, laid out as every
 /// writer lays one out: local headers and data, then the directory.
 fn zip(parts: &[(&str, &str, bool)]) -> Vec<u8> {
@@ -23,14 +33,14 @@ fn zip(parts: &[(&str, &str, bool)]) -> Vec<u8> {
             data.as_bytes().to_vec()
         };
         let method: u16 = if *deflated { 8 } else { 0 };
-        let offset = out.len() as u32;
+        let offset = size(out.len());
         out.extend(LOCAL.to_le_bytes());
         out.extend([20, 0, 0, 0]);
         out.extend(method.to_le_bytes());
         out.extend([0; 8]);
-        out.extend((body.len() as u32).to_le_bytes());
-        out.extend((data.len() as u32).to_le_bytes());
-        out.extend((name.len() as u16).to_le_bytes());
+        out.extend(size(body.len()));
+        out.extend(size(data.len()));
+        out.extend(short_size(name.len()));
         out.extend([0, 0]);
         out.extend(name.as_bytes());
         out.extend(&body);
@@ -38,21 +48,21 @@ fn zip(parts: &[(&str, &str, bool)]) -> Vec<u8> {
         directory.extend([20, 0, 20, 0, 0, 0]);
         directory.extend(method.to_le_bytes());
         directory.extend([0; 8]);
-        directory.extend((body.len() as u32).to_le_bytes());
-        directory.extend((data.len() as u32).to_le_bytes());
-        directory.extend((name.len() as u16).to_le_bytes());
+        directory.extend(size(body.len()));
+        directory.extend(size(data.len()));
+        directory.extend(short_size(name.len()));
         directory.extend([0; 12]);
-        directory.extend(offset.to_le_bytes());
+        directory.extend(offset);
         directory.extend(name.as_bytes());
     }
-    let start = out.len() as u32;
+    let start = size(out.len());
     out.extend(&directory);
     out.extend(END.to_le_bytes());
     out.extend([0; 4]);
-    out.extend((parts.len() as u16).to_le_bytes());
-    out.extend((parts.len() as u16).to_le_bytes());
-    out.extend((directory.len() as u32).to_le_bytes());
-    out.extend(start.to_le_bytes());
+    out.extend(short_size(parts.len()));
+    out.extend(short_size(parts.len()));
+    out.extend(size(directory.len()));
+    out.extend(start);
     out.extend([0, 0]);
     out
 }

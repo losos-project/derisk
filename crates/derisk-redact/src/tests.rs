@@ -40,7 +40,7 @@ fn text_hints_are_black_only_with_a_secret_in_them() {
     let image = Image {
         width: 100,
         height: 100,
-        rgba: &[0; 100 * 100 * 4],
+        rgba: &vec![0; 100 * 100 * 4],
     };
     let hints = [
         Hint::Text {
@@ -61,7 +61,7 @@ fn large_text_hints_defer_to_what_ocr_read_in_them() {
     let image = Image {
         width: 100,
         height: 100,
-        rgba: &[0; 100 * 100 * 4],
+        rgba: &vec![0; 100 * 100 * 4],
     };
     let document = rect(0, 0, 100, 50);
     let hints = [Hint::Text {
@@ -78,8 +78,9 @@ fn large_text_hints_defer_to_what_ocr_read_in_them() {
 #[test]
 fn boxes_cover_just_the_secret_characters() {
     let text = "mail me@x.io now";
-    let boxes = (0..text.len() as u32)
-        .map(|i| rect(i * 10, 20, 10, 10))
+    let boxes = (0..)
+        .zip(text.chars())
+        .map(|(i, _)| rect(i * 10, 20, 10, 10))
         .collect();
     let line = ocr::Line {
         text: text.into(),

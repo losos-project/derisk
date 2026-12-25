@@ -36,7 +36,7 @@ impl Ladder {
         for i in 1..Steps::lock() {
             let (pool, below) = (steps.pool(i), steps.pool(i - 1));
             for drop in 0..3_u8 {
-                let late = (moment.beat % 9) as f32 / 9.0 + f32::from(drop) / 3.0;
+                let late = moment.round(9) + f32::from(drop) / 3.0;
                 let y = Along::mix(pool.y + 14.0, below.y - 14.0, late.fract());
                 let x = pool.x - 23.0 + 5.0 * f32::from(drop);
                 pieces.push(Piece::Line {

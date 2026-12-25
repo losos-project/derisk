@@ -30,6 +30,7 @@ impl Guest for System {
 }
 
 /// The catalog, apart from the export so tests can call it.
+#[must_use]
 pub fn entries(view: &View) -> Vec<Entry> {
     let tray = view.tray.iter().map(|item| {
         Entry::new(

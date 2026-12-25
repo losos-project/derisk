@@ -15,6 +15,7 @@ use tokio::{
 
 /// `$DERISK_AGENT_SOCKET`, else `$XDG_RUNTIME_DIR/derisk/agent.sock`: the
 /// same lookup `derisk` itself makes.
+#[must_use]
 pub fn socket_path() -> Option<PathBuf> {
     if let Some(path) = std::env::var_os("DERISK_AGENT_SOCKET") {
         return Some(path.into());
@@ -24,6 +25,9 @@ pub fn socket_path() -> Option<PathBuf> {
 }
 
 /// Sends one request and returns its `result`, or the session's error.
+///
+/// # Errors
+/// Says why there is no session to ask, or what the session refused with.
 pub async fn call(request: Value) -> Result<Value, String> {
     let path = socket_path().ok_or("XDG_RUNTIME_DIR is not set")?;
     let stream = UnixStream::connect(&path)
@@ -45,6 +49,9 @@ pub async fn call(request: Value) -> Result<Value, String> {
 }
 
 /// Unwraps a response line.
+///
+/// # Errors
+/// The session's error, or that `line` is not a reply.
 pub fn result(line: &str) -> Result<Value, String> {
     let mut reply: Value =
         serde_json::from_str(line).map_err(|e| format!("bad reply from derisk: {e}"))?;
@@ -68,6 +75,7 @@ pub enum Visibility {
 }
 
 /// Each app with a window in a `state` result, at its most visible.
+#[must_use]
 pub fn apps(state: &Value) -> BTreeMap<String, Visibility> {
     let mut apps = BTreeMap::new();
     for window in state["windows"].as_array().into_iter().flatten() {

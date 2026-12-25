@@ -116,32 +116,31 @@ impl SettingsApp {
             .save(path)
             .context("Could not save")
             .doc(doc("settings-could-not-be-read-or-saved"));
-        match saved {
-            Err(error) => self.fail(error),
-            Ok(()) => {
-                let before = std::mem::replace(&mut self.saved, self.settings.clone());
-                if before.search != self.settings.search {
-                    restart_index();
-                }
-                let browser = &self.settings.defaults.browser;
-                let mimeapps = (before.defaults.browser != *browser && !browser.is_empty())
-                    .then(choice::mimeapps_path)
-                    .flatten()
-                    .and_then(|path| choice::apply_browser(&path, browser).err());
-                if let Some(error) = mimeapps {
-                    self.fail(
-                        Error::plain(error)
-                            .context("Saved, but could not set the browser")
-                            .with_doc(doc("the-default-browser-did-not-change")),
-                    );
-                    return;
-                }
-                self.status = Some(
-                    self.privacy
-                        .apply_masters(&before.privacy, &self.settings.privacy)
-                        .unwrap_or_else(|| "Saved".into()),
-                );
+        if let Err(error) = saved {
+            self.fail(error);
+        } else {
+            let before = std::mem::replace(&mut self.saved, self.settings.clone());
+            if before.search != self.settings.search {
+                restart_index();
             }
+            let browser = &self.settings.defaults.browser;
+            let mimeapps = (before.defaults.browser != *browser && !browser.is_empty())
+                .then(choice::mimeapps_path)
+                .flatten()
+                .and_then(|path| choice::apply_browser(&path, browser).err());
+            if let Some(error) = mimeapps {
+                self.fail(
+                    Error::plain(error)
+                        .context("Saved, but could not set the browser")
+                        .with_doc(doc("the-default-browser-did-not-change")),
+                );
+                return;
+            }
+            self.status = Some(
+                self.privacy
+                    .apply_masters(&before.privacy, &self.settings.privacy)
+                    .unwrap_or_else(|| "Saved".into()),
+            );
         }
     }
 

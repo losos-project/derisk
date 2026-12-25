@@ -34,7 +34,7 @@ fn text_round_trips_every_field() {
     settings.privacy.usage_ping = false;
     settings.privacy.redact_screenshots = false;
     settings.privacy_display.enabled = true;
-    settings.privacy_display.notifications = false;
+    settings.privacy_display.when.notifications = false;
     settings.privacy_display.maximum = true;
     settings.privacy_display.apps = vec!["org.derisk.files".into(), "org.mozilla.firefox".into()];
     settings.defaults.browser = "org.mozilla.firefox.desktop".into();
@@ -100,8 +100,8 @@ fn customization_round_trips() {
     let mut settings = Settings::default();
     settings.top_bar.position = BarPosition::Bottom;
     settings.top_bar.autohide = true;
-    settings.top_bar.search = false;
-    settings.top_bar.clock_24h = false;
+    settings.top_bar.shows.search = false;
+    settings.top_bar.clock.hours_24 = false;
     settings.windows.corner_radius = 0;
     settings.windows.shadows = false;
     settings.wallpaper.kind = WallpaperKind::Video;

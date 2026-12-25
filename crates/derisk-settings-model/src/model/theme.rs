@@ -29,6 +29,7 @@ impl ThemeId {
 
     /// Parses `auto` or a theme ID: letters, digits, `-`, `_` and `.`, not
     /// starting with a dot, at most [`ThemeId::MAX`] bytes.
+    #[must_use]
     pub fn parse(text: &str) -> Option<Self> {
         if text == "auto" {
             return Some(Self::AUTOMATIC);
@@ -39,22 +40,23 @@ impl ThemeId {
             && text
                 .bytes()
                 .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'));
-        valid.then(|| {
-            let mut bytes = [0; Self::MAX];
-            bytes[..text.len()].copy_from_slice(text.as_bytes());
-            Self {
-                bytes,
-                len: text.len() as u8,
-            }
-        })
+        if !valid {
+            return None;
+        }
+        let mut bytes = [0; Self::MAX];
+        bytes[..text.len()].copy_from_slice(text.as_bytes());
+        let len = u8::try_from(text.len()).ok()?;
+        Some(Self { bytes, len })
     }
 
     /// Whether this follows the scheme and accent settings.
+    #[must_use]
     pub fn is_automatic(self) -> bool {
         self.len == 0
     }
 
     /// The ID, or `auto`.
+    #[must_use]
     pub fn as_str(&self) -> &str {
         if self.is_automatic() {
             return "auto";
@@ -90,6 +92,7 @@ impl Settings {
     /// with the chosen accent, kept legible on the background. A named theme
     /// brings its own accent; if it cannot be loaded, the automatic theme is
     /// used and the error is returned alongside it.
+    #[must_use]
     pub fn theme_spec(
         &self,
         library: &mcsapi_theme::Library,
@@ -113,6 +116,7 @@ impl Settings {
 
     /// The shell and app colors these settings select, with theme files from
     /// the XDG data directories.
+    #[must_use]
     pub fn theme(&self) -> Theme {
         Theme::from(&self.theme_spec(&mcsapi_theme::Library::xdg("derisk")).0)
     }

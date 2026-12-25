@@ -18,6 +18,7 @@ derisk-ipc.workspace = true
 # The labels of the virtual machines windows come from, and on the host the
 # sockets and gate that bring their windows here.
 derisk-machines.workspace = true
+derisk-nearest.workspace = true
 # Blacks out the secrets in every screenshot before it is encoded: OCR,
 # patterns and the accessibility tree's password fields.
 derisk-redact.workspace = true
@@ -34,3 +35,6 @@ serde_json.workspace = true
 tokio = { version = "1.43", features = ["rt", "net", "io-util", "sync", "macros", "time"] }
 tracing.workspace = true
 zbus = { version = "6.1", default-features = false, features = ["tokio", "proxy", "service"] }
+
+[lints]
+workspace = true

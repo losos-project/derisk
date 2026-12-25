@@ -34,6 +34,7 @@ pub struct Keyboard {
 
 impl Keyboard {
     /// A keyboard with the built-in word list, starting a sentence.
+    #[must_use]
     pub fn new() -> Self {
         Self {
             shift: Shift::Once,
@@ -44,16 +45,19 @@ impl Keyboard {
     }
 
     /// The page showing.
+    #[must_use]
     pub fn page(&self) -> Page {
         self.page
     }
 
     /// The shift state.
+    #[must_use]
     pub fn shift(&self) -> Shift {
         self.shift
     }
 
     /// The word being typed.
+    #[must_use]
     pub fn word(&self) -> &str {
         &self.word
     }
@@ -83,6 +87,7 @@ impl Keyboard {
 
     /// Up to [`SUGGESTIONS`] words for the strip: completions of the word
     /// being typed, or likely next words after a space.
+    #[must_use]
     pub fn suggestions(&self) -> Vec<String> {
         self.predictor
             .complete(&self.word, self.previous.as_deref(), SUGGESTIONS)
@@ -148,7 +153,7 @@ impl Keyboard {
     pub fn choose(&mut self, word: &str) -> Vec<Output> {
         let mut out = vec![Output::Backspace; self.word.chars().count()];
         out.push(Output::Text(format!("{word} ")));
-        self.word = word.to_owned();
+        word.clone_into(&mut self.word);
         self.finish_word();
         if self.page == Page::Letters && self.shift == Shift::Once {
             self.shift = Shift::Off;

@@ -3,6 +3,7 @@
 
 use derisk_gpui_shell::cover::{Cover, CoverView, ShowAnyway};
 use derisk_motion::{ease, f};
+use derisk_nearest::Nearest;
 use derisk_shell::privacy_display::Area;
 use derisk_shell_ui::{motion, ui::to_rect};
 use mcsapi_compositor::{
@@ -38,7 +39,7 @@ impl Layer {
     fn ask(&mut self, area: Option<Area>, screen: Rect) {
         let width = (screen.width() - 32.0).min(Self::WIDTH) - 2.0;
         let cover = area.map(|area| match area {
-            Area::Screen => Cover::Screen(width as u16),
+            Area::Screen => Cover::Screen(width.nearest()),
             Area::Notifications => Cover::Notifications,
         });
         if self.shown != cover {
@@ -84,17 +85,17 @@ impl Session {
         // Nothing under the sheet takes a click while it shows.
         canvas.sense(Id::new("derisk-privacy-sheet"), Order::Top, screen);
         let sheet = self.ui.theme.background.to_opaque();
-        let painter = canvas.painter(Order::Top);
-        painter.rect_filled(screen, 0, sheet.gamma_multiply(shown));
+        let top = canvas.painter(Order::Top);
+        top.rect_filled(screen, 0, sheet.gamma_multiply(shown));
         let Some(picture) = picture else {
             return;
         };
         let middle = screen.center();
         let min = middle - Vec2::new(picture.size.x / 2.0, Layer::UP - 1.0);
         let rect = Rect::from_min_size(min.round(), picture.size);
-        Self::cover_paint(&painter, rect, &picture, Layer::RADIUS, shown);
+        Self::cover_paint(&top, rect, &picture, Layer::RADIUS, shown);
         let line = Stroke::new(1.0, self.ui.theme.border.gamma_multiply(shown));
-        painter.rect_stroke(rect, Layer::RADIUS, line, StrokeKind::Outside);
+        top.rect_stroke(rect, Layer::RADIUS, line, StrokeKind::Outside);
         // An agent may not uncover the screen.
         let pointer = if self.shell.synthetic_input() {
             Pointer::default()

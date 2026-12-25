@@ -52,8 +52,11 @@ pub enum WidgetRow {
 }
 
 impl CustomWidget {
-    /// Refuses a widget the overview would draw badly or that could crowd
-    /// it: an empty or overlong ID, too many rows, overlong text.
+    /// Refuses a widget the overview would draw badly or that could crowd it.
+    ///
+    /// # Errors
+    /// The ID is empty or too long, there are too many rows, or a text is
+    /// too long.
     pub fn check(&self) -> Result<(), String> {
         let long = |s: &str| s.chars().count() > MAX_TEXT;
         if self.id.is_empty() || long(&self.id) {

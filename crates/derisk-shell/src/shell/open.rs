@@ -1,6 +1,6 @@
 //! What the shell may hand to `xdg-open`, and the link that opens the Agent.
 
-use std::path::Path;
+use std::{fmt::Write, path::Path};
 
 /// File types whose default handler runs the file as a program rather than
 /// showing it: desktop launchers, Java archives, Windows programs (through
@@ -24,6 +24,7 @@ const LAUNCHER_EXTENSIONS: &[&str] = &[
 
 /// The link that opens the Agent (`derisk-agent`) on a new chat with `text`
 /// typed in for the person to send.
+#[must_use]
 pub fn agent_url(text: &str) -> String {
     let mut url = String::from("derisk-agent:ask?prompt=");
     for byte in text.trim().bytes() {
@@ -32,21 +33,15 @@ pub fn agent_url(text: &str) -> String {
                 url.push(byte as char);
             }
             b' ' => url.push('+'),
-            _ => url.push_str(&format!("%{byte:02X}")),
+            _ => {
+                // Writing to a string cannot fail.
+                let _ = write!(url, "%{byte:02X}");
+            }
         }
     }
     url
 }
 
-/// Whether `path` is safe to hand to `xdg-open`: absolute, existing, and
-/// neither executable nor a launcher, so opening it cannot run a program.
-///
-/// A launcher is recognised by its extension in any case, and by content
-/// too, because shared-mime-info sniffs a file whose name matches no glob:
-/// `[Desktop Entry]` anywhere in the first 4 KiB, an ELF (AppImages are
-/// ELF) or Windows `MZ` executable whatever its name, and a zip (a jar or
-/// apk) only without an extension, since documents like .docx are zips too
-/// and their glob decides their type first.
 /// Whether `url` is a web address `xdg-open` hands to a browser: `https://`
 /// or `http://`, with a host, and nothing in it a shell or an argument
 /// parser could read another way.
@@ -60,6 +55,8 @@ pub(super) fn is_web_url(url: &str) -> bool {
         && !url.chars().any(|c| c.is_whitespace() || c.is_control())
 }
 
+/// Whether `path` is safe to hand to `xdg-open`: absolute, existing, and
+/// neither executable nor a launcher, so opening it cannot run a program.
 pub(super) fn openable(path: &Path) -> bool {
     use std::{io::Read, os::unix::fs::PermissionsExt};
 
@@ -75,6 +72,12 @@ pub(super) fn openable(path: &Path) -> bool {
     if !meta.is_file() || meta.permissions().mode() & 0o111 != 0 {
         return false;
     }
+    // A launcher is recognised by its extension in any case, and by content
+    // too, because shared-mime-info sniffs a file whose name matches no glob:
+    // `[Desktop Entry]` anywhere in the first 4 KiB, an ELF (AppImages are
+    // ELF) or Windows `MZ` executable whatever its name, and a zip (a jar or
+    // apk) only without an extension, since documents like .docx are zips too
+    // and their glob decides their type first.
     let launcher = path.extension().and_then(|e| e.to_str()).is_some_and(|e| {
         LAUNCHER_EXTENSIONS
             .iter()

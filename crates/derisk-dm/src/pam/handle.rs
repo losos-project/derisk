@@ -44,7 +44,14 @@ impl Pam {
         let mut handle = ptr::null_mut();
         // SAFETY: Linux-PAM copies the conversation struct; the appdata it
         // points at is boxed and owned by the returned Pam.
-        let status = unsafe { pam_start(service.as_ptr(), user.as_ptr(), &*pam_conv, &mut handle) };
+        let status = unsafe {
+            pam_start(
+                service.as_ptr(),
+                user.as_ptr(),
+                &raw const *pam_conv,
+                &raw mut handle,
+            )
+        };
         if status != PAM_SUCCESS || handle.is_null() {
             return Err(std::io::Error::other(format!(
                 "pam_start failed ({status})"

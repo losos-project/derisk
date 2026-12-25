@@ -7,6 +7,7 @@ use std::{
     time::Duration,
 };
 
+use derisk_nearest::Nearest;
 use mcsapi_canvas::{Canvas, Painter, TextureHandle};
 
 use super::show_frame;
@@ -21,7 +22,8 @@ const WEB_MAX_PIXELS: f32 = 2560.0 * 1440.0;
 /// [`WEB_MAX_PIXELS`].
 pub fn danube_args(url: &str, size: [u32; 2], scale: f32) -> impl Iterator<Item = String> + use<> {
     let [w, h] = size.map(|v| v.max(1));
-    let most = (WEB_MAX_PIXELS / (w as f32 * h as f32)).sqrt();
+    let [width, height]: [f32; 2] = [w, h].map(Nearest::nearest);
+    let most = (WEB_MAX_PIXELS / (width * height)).sqrt();
     let scale = scale.min(most).clamp(0.5, 8.0);
     [
         "--background".to_owned(),

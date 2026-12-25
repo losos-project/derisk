@@ -7,14 +7,8 @@ use derisk_sys::{fs, unix::PermissionsExt};
 /// Copies a file, symbolic link, or directory tree to `to`, which must not
 /// exist. Symbolic links are copied as links, not followed.
 ///
-/// Nothing is written by path below `to` once `to` is made. A directory is
-/// created owner-only, opened without following links, and filled through
-/// `/proc/self/fd/<fd>/<name>`, which names the directory that was opened
-/// rather than whatever `to` names by then; files are created with
-/// `O_EXCL`. In a folder another user can write, they could otherwise swap a
-/// freshly made directory for a symlink to, say, `~/.config/autostart`
-/// between its creation and the files going in, and the copy would put their
-/// files there. Each directory gets its source's mode only once it is full.
+/// # Errors
+/// When `to` exists or is inside `from`, or a file cannot be copied.
 pub fn copy_recursive(from: &Path, to: &Path) -> io::Result<()> {
     if to.starts_with(from) {
         return Err(io::Error::new(
@@ -25,6 +19,14 @@ pub fn copy_recursive(from: &Path, to: &Path) -> io::Result<()> {
     copy_into(from, to)
 }
 
+// Nothing is written by path below `to` once `to` is made. A directory is
+// created owner-only, opened without following links, and filled through
+// `/proc/self/fd/<fd>/<name>`, which names the directory that was opened
+// rather than whatever `to` names by then; files are created with `O_EXCL`.
+// In a folder another user can write, they could otherwise swap a freshly
+// made directory for a symlink to, say, `~/.config/autostart` between its
+// creation and the files going in, and the copy would put their files there.
+// Each directory gets its source's mode only once it is full.
 #[cfg(unix)]
 fn copy_into(from: &Path, to: &Path) -> io::Result<()> {
     use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
@@ -87,6 +89,9 @@ fn copy_into(from: &Path, to: &Path) -> io::Result<()> {
 
 /// Moves `from` to `to`, copying and removing when they are on different
 /// filesystems. `to` must not exist.
+///
+/// # Errors
+/// When `to` exists or is inside `from`, or a file cannot be moved.
 pub fn move_path(from: &Path, to: &Path) -> io::Result<()> {
     if fs::symlink_metadata(to).is_ok() {
         return Err(io::ErrorKind::AlreadyExists.into());

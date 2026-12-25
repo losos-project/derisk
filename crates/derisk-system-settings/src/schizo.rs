@@ -19,6 +19,7 @@ use crate::admin::Unit;
 pub const STATUS_ARGV: [&str; 2] = ["losos-schizo", "status"];
 
 /// The command that turns schizo mode on or off.
+#[must_use]
 pub fn set_argv(on: bool) -> [String; 3] {
     Unit::instance("losos-schizo", if on { "on" } else { "off" }).start_argv()
 }
@@ -47,6 +48,7 @@ pub struct Status {
 }
 
 /// Reads `losos-schizo status`: `mode=`, `gateway=` and `tor=` lines.
+#[must_use]
 pub fn parse_status(out: &str) -> Option<Status> {
     let field = |key: &str| {
         out.lines()
@@ -71,6 +73,7 @@ pub fn parse_status(out: &str) -> Option<Status> {
 }
 
 /// The line under the switch.
+#[must_use]
 pub fn describe(status: &Status) -> &'static str {
     if !status.on {
         "Off. Connections go straight to the network."
