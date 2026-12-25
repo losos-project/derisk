@@ -1,0 +1,31 @@
+# Stop a pull request's runs when it closes.
+#
+# A merge is built again on main and a closed pull request is not built at
+# all, so nothing needs the result. Left running, those builds hold the
+# runners that open pull requests and main wait for.
+#
+# The `concurrency` groups do it: they are the ones ci.yml and
+# rust-clippy.yml run that pull request in, and entering one cancels the run
+# in it. That needs no runner. A run has one group of its own, so the job
+# enters the second. The job itself has nothing to do.
+name: cancel closed
+
+on:
+  pull_request:
+    types: [closed]
+
+permissions: {}
+
+concurrency:
+  group: CI-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  rust-clippy:
+    concurrency:
+      group: rust-clippy analyze-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: echo "Stopped the runs of this pull request."
