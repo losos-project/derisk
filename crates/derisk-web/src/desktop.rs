@@ -2,7 +2,8 @@
 
 use std::{path::PathBuf, time::Duration};
 
-use derisk_gpui::{Program, ThemeWatch, theme::install};
+use derisk_gpui::Program;
+use derisk_gpui_kit::{ThemeWatch, theme::install};
 use gpui::{App, Context, Pixels, Point, Window, point, px};
 
 use crate::{

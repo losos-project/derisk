@@ -1,0 +1,16 @@
+[package]
+name = "derisk-system-settings"
+description = "The pages of derisk Settings about the machine: updates, network, Bluetooth, power profiles, encrypted DNS, Schizo mode and backup"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+# The Network page shares its Wi-Fi thread (which the browser demo builds
+# without).
+derisk-install.workspace = true
+derisk-sys.workspace = true
+mcsapi-ui.workspace = true
+serde_json.workspace = true

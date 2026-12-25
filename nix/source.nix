@@ -11,7 +11,7 @@ lib.fileset.toSource {
     # The store's AppStream fixture, which its tests include_str!.
     ../crates/derisk-store/tests/data
     # The Agent's built-in skills, which it include_str!s.
-    ../crates/derisk-agent/skills
+    ../crates/derisk-agent-core/skills
     # The screenshot derisk-redact's OCR test redacts.
     ../crates/derisk-redact/tests/data
     (lib.fileset.fileFilter (f: f.hasExt "rs" || f.hasExt "webp" || f.name == "Cargo.toml") ../crates)

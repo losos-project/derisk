@@ -8,7 +8,7 @@ use gpui::{
 };
 
 use super::{Answer, Pick, to_image};
-use crate::ThemeWatch;
+use derisk_gpui_kit::ThemeWatch;
 
 /// The fullscreen window over the frozen screenshot.
 pub(super) struct Picker {
@@ -61,7 +61,7 @@ pub fn pick(pick: Pick) -> Option<Answer> {
     gpui_platform::application()
         .with_assets(mcsapi_components_gpui::Assets::new())
         .run(move |cx: &mut App| {
-            crate::theme::install(ThemeWatch::default().poll().unwrap_or_default(), cx);
+            derisk_gpui_kit::theme::install(ThemeWatch::default().poll().unwrap_or_default(), cx);
             let display = cx.primary_display();
             let bounds = display.map_or_else(
                 || Bounds::new(point(px(0.0), px(0.0)), gpui::size(px(1280.0), px(800.0))),

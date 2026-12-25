@@ -126,8 +126,8 @@ impl MachinesModel {
     pub fn look(&mut self) {
         let dirs = setup::data_dirs();
         self.templates = setup::templates(&dirs);
-        self.open_apps_in = derisk_settings::default_path()
-            .and_then(|path| derisk_settings::Settings::load(&path).ok())
+        self.open_apps_in = derisk_settings_model::default_path()
+            .and_then(|path| derisk_settings_model::Settings::load(&path).ok())
             .map(|(settings, _)| settings.machines.open_apps_in)
             .unwrap_or_default();
         self.looked = Some(Instant::now());

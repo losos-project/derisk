@@ -3,20 +3,21 @@
 
 use std::path::Path;
 
-use derisk::{
+use derisk_actions::{
     action::Action,
     assistant,
-    effects::{Effects, SettingsWatch},
-    geom::rect,
     menu::{Menu, MenuEntry},
+    systemd,
+    tray::Pixmap,
+};
+use derisk_geom::{geom::rect, snap::SnapZone};
+use derisk_shell::{
+    effects::{Effects, SettingsWatch},
     overview::Battery,
     shell::Shell,
-    snap::SnapZone,
-    systemd,
-    time::Clock,
-    tray::Pixmap,
-    ui::ShellUi,
 };
+use derisk_shell_ui::ui::ShellUi;
+use derisk_time::Clock;
 use mcsapi_canvas::{Canvas, Input, Order, Pos2, Rect, Vec2};
 
 use super::Result;
@@ -30,7 +31,7 @@ pub fn ask(text: &str) -> Result {
 pub(super) fn refresh(shell: &mut Shell) {
     shell.clock = Clock::now_local();
     shell.battery = Battery::read(Path::new("/sys/class/power_supply"));
-    if let Some(settings) = SettingsWatch::new(derisk_settings::default_path()).poll() {
+    if let Some(settings) = SettingsWatch::new(derisk_settings_model::default_path()).poll() {
         shell.effects = Effects::from_settings(&settings);
         shell.set_gaps(settings.desktop.gaps);
     }

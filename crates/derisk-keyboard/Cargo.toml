@@ -1,0 +1,12 @@
+[package]
+name = "derisk-keyboard"
+description = "derisk's on-screen keyboard: its layouts, touch input and word prediction"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+derisk-geom.workspace = true
+mcsapi.workspace = true

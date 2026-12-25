@@ -5,43 +5,7 @@
 //! announced by agents or the demo are simulated, while systemd effects
 //! (launching apps as units, session operations) can be executed for real.
 
-#[cfg(feature = "host")]
-mod ask;
-#[cfg(feature = "host")]
-mod auth;
-#[cfg(feature = "host")]
-mod box_search;
 mod cli;
-#[cfg(feature = "host")]
-mod computer;
-#[cfg(feature = "host")]
-mod dm;
-#[cfg(feature = "host")]
-mod file_search;
-#[cfg(feature = "host")]
-mod firstboot;
-#[cfg(feature = "host")]
-mod focus;
-#[cfg(feature = "host")]
-mod greeter;
-#[cfg(feature = "host")]
-mod host;
-#[cfg(feature = "host")]
-mod installer;
-#[cfg(feature = "host")]
-mod machines;
-#[cfg(feature = "host")]
-mod notifications;
-#[cfg(feature = "host")]
-mod pam;
-#[cfg(feature = "host")]
-mod polkit_agent;
-#[cfg(feature = "host")]
-mod power;
-
-// The host's modules name these by `crate::`.
-#[cfg(feature = "host")]
-use derisk::{ipc, systemd};
 
 use cli::{
     agent, client, headless, hosted, logging,

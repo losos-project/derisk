@@ -9,7 +9,7 @@ use mcsapi_components_gpui::{NativeDialog, Tokens, typography};
 use mcsapi_ui::dialog::{ActionRole, DialogAction};
 
 use super::Question;
-use crate::ThemeWatch;
+use derisk_gpui_kit::ThemeWatch;
 
 struct Consent {
     question: Question,
@@ -69,7 +69,7 @@ pub fn ask(question: Question) -> bool {
         .with_assets(mcsapi_components_gpui::Assets::new())
         .run(move |cx: &mut App| {
             mcsapi_components_gpui::bind_text_input_keys(cx);
-            crate::theme::install(ThemeWatch::default().poll().unwrap_or_default(), cx);
+            derisk_gpui_kit::theme::install(ThemeWatch::default().poll().unwrap_or_default(), cx);
             let title = if question.app.is_empty() {
                 question.title.clone()
             } else {

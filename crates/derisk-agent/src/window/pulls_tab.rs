@@ -1,7 +1,7 @@
 //! The pull requests tab: the open pull or merge requests of each of the
 //! project's folders, from their origin remotes.
 
-use derisk_gpui::frame::Frame;
+use derisk_gpui_kit::frame::Frame;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
 use mcsapi_components_gpui::{
     Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Card, Empty, ScrollArea, Spinner,
@@ -9,7 +9,7 @@ use mcsapi_components_gpui::{
 };
 
 use super::{Agent, FolderPulls, Page, fields::Field, nav::Nav};
-use crate::forge::{Forge, ForgeRepo, PullRequest};
+use derisk_agent_core::forge::{Forge, ForgeRepo, PullRequest};
 
 impl Agent {
     pub(super) fn pulls_tab(&mut self, cx: &mut Context<Self>) -> AnyElement {

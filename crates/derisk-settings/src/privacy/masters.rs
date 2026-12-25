@@ -1,10 +1,8 @@
 //! What switching a device off does to the Flatpak apps.
 
 use super::state::PrivacyUi;
-use crate::{
-    flatpak::{self, Portal},
-    model::Privacy,
-};
+use crate::flatpak::{self, Portal};
+use derisk_settings_model::Privacy;
 
 impl PrivacyUi {
     /// Denies, or forgets, a device for every Flatpak app after its master

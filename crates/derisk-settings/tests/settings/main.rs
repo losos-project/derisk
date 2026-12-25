@@ -1,17 +1,7 @@
 //! The Settings library from the outside, one module per subject.
 
-mod backup;
-mod browsers;
-mod file;
+mod app;
 mod flatpak;
-mod pages;
-mod power;
-mod privacy;
-mod programs;
-mod shortcuts;
-mod theme;
-mod users;
-mod wallpaper;
 
 use std::path::PathBuf;
 

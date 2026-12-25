@@ -1,0 +1,28 @@
+[package]
+name = "derisk-gpui-apps"
+description = "The windows of derisk's core apps: Files, Text Editor, System Monitor, Store, Machines, Image Viewer, Calculator and guests"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+derisk-calculator.workspace = true
+derisk-editor.workspace = true
+derisk-files.workspace = true
+derisk-gpui-kit.workspace = true
+derisk-guests.workspace = true
+derisk-icons.workspace = true
+derisk-machines.workspace = true
+derisk-monitor.workspace = true
+derisk-store.workspace = true
+derisk-sys.workspace = true
+derisk-viewer.workspace = true
+gpui.workspace = true
+image = { version = "0.25.10", default-features = false, features = ["png"] }
+mcsapi-components-gpui = { workspace = true, features = ["gpui"] }
+
+# The guests' setup runs programs, so it is not part of the browser demo.
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+derisk-gpui-wizard.workspace = true

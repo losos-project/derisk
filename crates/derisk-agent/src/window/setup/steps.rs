@@ -8,10 +8,8 @@ use mcsapi_components_gpui::{
 };
 
 use super::{SetupField, SetupState};
-use crate::{
-    questions::Language,
-    window::{Agent, nav::Nav},
-};
+use crate::window::{Agent, nav::Nav};
+use derisk_agent_core::questions::Language;
 
 impl Agent {
     fn setup_state(&self) -> Option<&SetupState> {
@@ -26,7 +24,7 @@ impl Agent {
         label: &'static str,
         hint: &'static str,
         on: bool,
-        set: fn(&mut crate::questions::AppSetup, bool),
+        set: fn(&mut derisk_agent_core::questions::AppSetup, bool),
     ) -> AnyElement {
         div()
             .flex()

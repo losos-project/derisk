@@ -3,7 +3,8 @@
 use gpui::{AppContext as _, Context, Entity, Subscription};
 use mcsapi_components_gpui::TextInput;
 
-use crate::{questions::SetupForm, window::Agent};
+use crate::window::Agent;
+use derisk_agent_core::questions::SetupForm;
 
 /// A field of the wizard, and the answer it edits.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

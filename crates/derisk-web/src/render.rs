@@ -1,6 +1,6 @@
 //! Drawing the desktop: the top bar over the area the windows sit in.
 
-use derisk_gpui::theme::DesktopTheme;
+use derisk_gpui_kit::theme::DesktopTheme;
 use gpui::{
     Context, InteractiveElement as _, IntoElement, MouseButton, MouseMoveEvent, ParentElement as _,
     Render, Styled as _, Window, div, prelude::FluentBuilder as _, px,

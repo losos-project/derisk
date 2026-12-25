@@ -8,9 +8,10 @@ use mcsapi_ui::{
     error::miette::{MietteDiagnostic, Severity},
 };
 
-use crate::{
-    Page, Settings, SettingsApp, backup, choice, default_path, privacy, signin, system, users,
-};
+use crate::{Page, SettingsApp, privacy};
+use derisk_accounts::{signin, users};
+use derisk_settings_model::{Settings, choice, default_path};
+use derisk_system_settings::{backup, system};
 
 /// The documentation section on `heading` of the troubleshooting page.
 fn doc(heading: &'static str) -> DocLink {

@@ -1,6 +1,8 @@
 //! The shell `derisk agent` serves, and the effects it carries out.
 
-use derisk::{action::Effect, ipc, shell::Shell, systemd};
+use derisk_actions::{action::Effect, systemd};
+use derisk_ipc::ipc;
+use derisk_shell::shell::Shell;
 use tracing::{info, warn};
 
 use crate::cli::headless::refresh;

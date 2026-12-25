@@ -1,0 +1,152 @@
+//! What the top bar shows, worked out for the GPUI bar panel.
+//!
+//! The panel is another process, so it asks (`{"method":"bar"}`) and gets a [`derisk_bar::Bar`]: the same
+//! things, already decided, down to which of the indicators show.
+
+mod press;
+
+use derisk_bar::{Bar, Charge, Chip, Focused, Machine, Menu, Pixels, TrayIcon};
+
+use crate::shell::{Shell, WindowMachine};
+use derisk_actions::menu;
+
+/// The size, in pixels, app icons are looked up at: twice the icon's size
+/// on the bar, so a scaled output still draws it sharp.
+const ICON: u32 = 32;
+
+/// What the bar shows of virtual machines.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct Machines {
+    /// Those that are on, and whether each is still booting. Empty unless
+    /// the person asked to see machines (`machines.show`).
+    pub on: Vec<(WindowMachine, bool)>,
+    /// The names of the apps opening in one, whether machines show or not:
+    /// a boot takes a while, and nothing else would say it is under way.
+    pub opening: Vec<String>,
+}
+
+impl Shell {
+    /// The bar's content now. `tray` is the tray generation the asker
+    /// already has; the tray's icons are left out when it is still current.
+    #[must_use]
+    pub fn bar(&self, tray: Option<u64>) -> Bar {
+        let prefs = self.effects.top_bar;
+        let focused = self.focused();
+        let clock = &self.clock;
+        let time = if prefs.clock_24h {
+            clock.time_label()
+        } else {
+            clock.time_label_12h()
+        };
+        let generation = self.tray.generation();
+        let menus = self.bar_menus();
+        Bar {
+            overview: self.overview_visible(),
+            palette: self.palette_visible(),
+            search: prefs.search,
+            focused: focused.map(|window| self.bar_window(window, prefs.app_name)),
+            menus: menus.0,
+            app_menu: menus.1,
+            time,
+            date: prefs.date.then(|| clock.date_label()),
+            battery: self
+                .battery
+                .filter(|_| prefs.battery)
+                .map(|battery| Charge {
+                    percent: battery.percent,
+                    charging: battery.charging,
+                }),
+            chips: self.bar_chips(),
+            keyboard_button: self.profile().touch || self.keyboard_visible(),
+            keyboard: self.keyboard_visible(),
+            tray_generation: generation,
+            tray: (tray != Some(generation)).then(|| self.bar_tray()),
+            room: (self.output().size.h - self.profile().top_bar) as f32,
+        }
+    }
+
+    fn bar_window(&self, window: mcsapi::WindowId, show_icon: bool) -> Focused {
+        let (app, title) = self.window_label(window).unwrap_or_default();
+        let look = self.apps.look(app);
+        Focused {
+            window: window.get(),
+            title: if title.is_empty() {
+                look.name.to_string()
+            } else {
+                title.to_owned()
+            },
+            icon: show_icon.then(|| icon_file(look.icon)).flatten(),
+            machine: self.window_machine(window).map(|machine| Machine {
+                name: machine.name.clone(),
+                rgb: machine.label.rgb(),
+            }),
+        }
+    }
+
+    /// The menus the bar lists, and the focused app's own, which opens
+    /// from the title instead.
+    fn bar_menus(&self) -> (Vec<Menu>, Option<Menu>) {
+        let focused = self.focused();
+        let mut menus: Vec<_> = self.menus.bar(focused.map(|w| w.get())).collect();
+        let app = focused.and_then(|window| {
+            let (app, title) = self.window_label(window).unwrap_or_default();
+            let name = self.apps.look(app).name.to_string();
+            menu::named_after(&menus, &[title, &name]).then(|| menus.remove(0))
+        });
+        (menus, app)
+    }
+
+    fn bar_chips(&self) -> Vec<Chip> {
+        let attention = self.wanting_attention().map(|window| {
+            let (app, title) = self.window_label(window).unwrap_or_default();
+            let look = self.apps.look(app);
+            Chip::Attention {
+                window: window.get(),
+                app: look.name.to_string(),
+                title: title.to_owned(),
+                icon: icon_file(look.icon),
+            }
+        });
+        let opening = &self.machines.opening;
+        let opening = opening.iter().cloned().map(|app| Chip::Opening { app });
+        let on = &self.machines.on;
+        let machines = on.iter().map(|(machine, starting)| Chip::Machine {
+            machine: Machine {
+                name: machine.name.clone(),
+                rgb: machine.label.rgb(),
+            },
+            starting: *starting,
+        });
+        let working = self.conversation.turns().any(|turn| !turn.is_settled());
+        attention
+            .chain(opening)
+            .chain(machines)
+            .chain(self.kept_awake.then_some(Chip::KeptAwake))
+            .chain((!self.failed_units.is_empty()).then_some(Chip::Failed {
+                count: self.failed_units.len(),
+            }))
+            .chain(working.then_some(Chip::Agent { working, unseen: 0 }))
+            .collect()
+    }
+
+    fn bar_tray(&self) -> Vec<TrayIcon> {
+        self.tray
+            .items()
+            .map(|item| TrayIcon {
+                id: item.id.clone(),
+                title: item.title.clone(),
+                icon: Pixels {
+                    width: item.icon.width,
+                    height: item.icon.height,
+                    rgba: item.icon.rgba.clone(),
+                },
+                menu: item.menu.clone(),
+            })
+            .collect()
+    }
+}
+
+/// The icon file for a theme name or path, as text.
+fn icon_file(name: &str) -> Option<String> {
+    derisk_icons::find(name, ICON).map(|path| path.to_string_lossy().into_owned())
+}

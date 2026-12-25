@@ -4,10 +4,8 @@ use gpui::{AnyElement, App, Context, Div, IntoElement, ParentElement, Styled as 
 use mcsapi_components_gpui::{Checkbox, Input, Select};
 
 use super::SetupField;
-use crate::{
-    questions::{FlatpakRuntime, PwaDisplay},
-    window::{Agent, nav::Nav},
-};
+use crate::window::{Agent, nav::Nav};
+use derisk_agent_core::questions::{FlatpakRuntime, PwaDisplay};
 
 impl Agent {
     pub(super) fn flatpak_rows(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
@@ -35,17 +33,18 @@ impl Agent {
                 });
             }
         }));
-        let permission = |cx: &mut Context<Self>,
-                          label: &'static str,
-                          on: bool,
-                          set: fn(&mut crate::questions::Metadata, bool)| {
-            Checkbox::new(label, on).label(label).on_change(cx.listener(
-                move |this, value: &bool, _, cx| {
-                    let value = *value;
-                    this.edit_setup(cx, |form| set(&mut form.setup.metadata, value));
-                },
-            ))
-        };
+        let permission =
+            |cx: &mut Context<Self>,
+             label: &'static str,
+             on: bool,
+             set: fn(&mut derisk_agent_core::questions::Metadata, bool)| {
+                Checkbox::new(label, on).label(label).on_change(cx.listener(
+                    move |this, value: &bool, _, cx| {
+                        let value = *value;
+                        this.edit_setup(cx, |form| set(&mut form.setup.metadata, value));
+                    },
+                ))
+            };
         let permissions = div()
             .flex()
             .flex_col()

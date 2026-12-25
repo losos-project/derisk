@@ -1,0 +1,19 @@
+[package]
+name = "derisk-agent-skydive"
+description = "Skydive in derisk Agent: a local model that sees the desktop, hears the person and acts for them"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+derisk-skydive.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+# Forges' REST APIs and MCP servers over HTTP.
+ureq = { version = "3.6.0", default-features = false, features = ["rustls", "json", "platform-verifier"] }
+
+[dev-dependencies]
+tempfile = "3.20.0"

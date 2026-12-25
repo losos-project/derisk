@@ -86,10 +86,12 @@ impl WallpaperImpl for Wallpaper {
             files::install_wallpaper(&picture, &data.join("derisk").join(folder))
                 .map_err(|e| PortalError::InvalidArgument(e.to_string()))
         };
-        let path = derisk_settings::default_path().ok_or_else(|| failed("HOME is not set"))?;
-        let (mut settings, _warnings) = derisk_settings::Settings::load(&path).map_err(failed)?;
+        let path =
+            derisk_settings_model::default_path().ok_or_else(|| failed("HOME is not set"))?;
+        let (mut settings, _warnings) =
+            derisk_settings_model::Settings::load(&path).map_err(failed)?;
         if desktop {
-            settings.wallpaper.kind = derisk_settings::WallpaperKind::Image;
+            settings.wallpaper.kind = derisk_settings_model::WallpaperKind::Image;
             settings.wallpaper.path = install("wallpapers")?;
         }
         if lock {

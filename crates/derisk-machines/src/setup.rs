@@ -70,7 +70,7 @@ pub fn data_dirs() -> Vec<PathBuf> {
 /// up to 31 lowercase letters, digits and hyphens. The same rule as
 /// `losos-machine`'s, so the app can say so before it runs.
 pub fn valid_name(name: &str) -> bool {
-    derisk_settings::machine_name(name)
+    derisk_settings_model::machine_name(name)
 }
 
 #[cfg(test)]

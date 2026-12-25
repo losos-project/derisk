@@ -1,0 +1,23 @@
+[package]
+name = "derisk-gpui-kit"
+description = "What every derisk GPUI window is made of: the theme, the frame, icons and labels for screen readers"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+derisk-icons.workspace = true
+derisk-motion.workspace = true
+derisk-settings-model.workspace = true
+derisk-sys.workspace = true
+derisk-time.workspace = true
+gpui.workspace = true
+mcsapi-components-gpui = { workspace = true, features = ["gpui"] }
+mcsapi-theme.workspace = true
+tracing.workspace = true
+
+# In a browser derisk-web starts the app on gpui_web itself, single-threaded.
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+gpui_platform.workspace = true

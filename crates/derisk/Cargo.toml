@@ -8,37 +8,21 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
-derisk-bar.workspace = true
-derisk-skydive.workspace = true
+derisk-actions.workspace = true
 derisk-desktop.workspace = true
 derisk-geom.workspace = true
 derisk-install.workspace = true
+derisk-ipc.workspace = true
+derisk-keyboard.workspace = true
 derisk-login.workspace = true
 derisk-motion.workspace = true
-derisk-installer.workspace = true
-derisk-report.workspace = true
 derisk-setup.workspace = true
+derisk-shell.workspace = true
+derisk-settings-model.workspace = true
+derisk-shell-ui.workspace = true
 derisk-time.workspace = true
-# The labels of the virtual machines windows come from, and on the host the
-# sockets and gate that bring their windows here.
-derisk-machines.workspace = true
-# The palette's plugin host; every palette row comes from a plugin.
-derisk-plugin.workspace = true
-# The client of the file index the palette searches files' text in; the
-# index itself is derisk-index's own service.
-derisk-index.workspace = true
-derisk-icons.workspace = true
-derisk-settings.workspace = true
 mcsapi.workspace = true
-# What the borders, the wallpaper and the startup animation are painted on.
 mcsapi-canvas.workspace = true
-# The installer's sign-in code for reporting a failed install, as a QR code
-# for a phone, drawn by derisk-settings' own.
-qrcode = { version = "0.15", default-features = false }
-# Wallpapers in the formats the Settings app offers.
-image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp"] }
-mcsapi-theme.workspace = true
-serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
@@ -46,63 +30,36 @@ tracing.workspace = true
 # stderr otherwise.
 tracing-journald.workspace = true
 tracing-subscriber.workspace = true
-# The library's errors are diagnostics; `fancy` is for the binary, which
+# The libraries' errors are diagnostics; `fancy` is for the binary, which
 # shares this package and prints them.
 miette = { workspace = true, features = ["fancy"] }
 
 # `derisk session` runs on mcsapi-compositor with the derisk core apps. Off by
 # default so the shell library and headless commands build without graphics.
-derisk-apps = { workspace = true, optional = true }
+derisk-dm = { workspace = true, optional = true }
+derisk-session = { workspace = true, optional = true }
+derisk-accounts = { workspace = true, optional = true }
 mcsapi-compositor = { workspace = true, optional = true }
-# Only its list of ported apps; the GPUI build is its own binary.
-derisk-gpui = { workspace = true, optional = true }
-# The lock screen's PAM conversation allocates with libc, which PAM frees.
-libc = { version = "0.2", optional = true }
-# The polkit agent: polkitd calls it on the system bus, on a thread of its
-# own with a small tokio runtime. zbus runs on tokio here, as it does in
-# derisk-portal through ashpd, so the workspace builds it one way.
-tokio = { version = "1.43", optional = true, features = ["rt", "net", "io-util", "sync", "macros", "time"] }
-zbus = { version = "6.1", optional = true, default-features = false, features = ["tokio", "proxy", "service"] }
-# Machines' lists come from a watching thread over a bounded channel.
-crossbeam-channel = { workspace = true, optional = true }
-# Ask derisk's language model: tinycode's provider holds the conversation
-# with an OpenAI-compatible server (LosOS's Ollama serves /v1), blocking,
-# which suits the thread that asks, with rustls for a server over https.
-# Unconditional because model's conversation and tool shapes are its types,
-# which the headless tests drive against a scripted server.
-tinycode = { git = "https://github.com/dasmatus/tinycode", rev = "c60655095e44e6c03672386e41bcd5adac8b9605" }
-# Ollama's own /api/pull, which tinycode's provider does not speak: the
-# first request downloads the model and shows its progress. The same ureq
-# major as tinycode's, so the build carries one HTTP stack.
-ureq = { version = "3", features = ["json"], optional = true }
-# Screenshots for agents (`{"method":"screenshot"}`).
-png = { version = "0.18.1", optional = true }
-# Blacks out the secrets in every screenshot before it is encoded: OCR,
-# patterns and the accessibility tree's password fields.
-derisk-redact = { workspace = true, optional = true }
 # GrapheneOS's hardened_malloc as the allocator (`hardened-malloc`). Links the
 # system's libhardened_malloc.so, so it is off by default: a build host
 # without that library can still build derisk.
 mcsapi-hardened-malloc = { workspace = true, optional = true }
 
+[dev-dependencies]
+derisk-apps.workspace = true
+derisk-bar.workspace = true
+derisk-gpui.workspace = true
+derisk-machines.workspace = true
+
 [features]
 host = [
-    "dep:derisk-apps",
-    "dep:derisk-gpui",
-    "derisk-gpui?/gpui",
-    "derisk-skydive/gpui",
-    "mcsapi-compositor/gpui",
-    "dep:libc",
+    "dep:derisk-dm",
+    "dep:derisk-session",
+    "dep:derisk-accounts",
     "dep:mcsapi-compositor",
-    # The display manager starts the login screen and the session on the
-    # bare seat, with no compositor underneath to nest in.
-    "mcsapi-compositor/kms",
-    "dep:png",
-    "dep:derisk-redact",
-    "dep:tokio",
-    "dep:zbus",
-    "dep:crossbeam-channel",
-    "dep:ureq",
+    # For the tests: a workspace build with the host lints and tests the
+    # windows too.
+    "derisk-gpui/gpui",
 ]
 # Make hardened_malloc derisk's allocator, for the Rust heap and every C
 # library in the process. Turn it on only where the system has

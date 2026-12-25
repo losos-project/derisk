@@ -10,12 +10,13 @@ use gpui::{
     Window, div,
 };
 
-use crate::{
-    Program, calculator::Calculator, editor::Editor, files::Files, monitor::Monitor,
-    settings::SettingsWindow, store::Store,
+use crate::Program;
+use derisk_gpui_apps::{
+    calculator::Calculator, editor::Editor, files::Files, monitor::Monitor, store::Store,
 };
 #[cfg(not(target_family = "wasm"))]
-use crate::{guest::GuestView, machines::Machines, viewer::Viewer};
+use derisk_gpui_apps::{guest::GuestView, machines::Machines, viewer::Viewer};
+use derisk_gpui_settings::SettingsWindow;
 #[cfg(not(target_family = "wasm"))]
 use derisk_guests::Guest;
 

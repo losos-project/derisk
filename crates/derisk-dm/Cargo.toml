@@ -1,0 +1,21 @@
+[package]
+name = "derisk-dm"
+description = "derisk's display manager, and the screens before a session: login, installer and first-boot setup"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+derisk-actions.workspace = true
+derisk-install.workspace = true
+derisk-login.workspace = true
+derisk-setup.workspace = true
+# The lock screen's PAM conversation allocates with libc, which PAM frees.
+libc = "0.2"
+# The login screen has the bare seat to itself.
+mcsapi-compositor = { workspace = true, features = ["kms"] }
+mcsapi.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
