@@ -56,11 +56,11 @@ pub fn paint_startup(
     }
     if frame.sweep > 0.0 {
         // Clockwise from twelve o'clock.
-        let steps = 96;
+        let steps = 96_u8;
         let sweep = frame.sweep * std::f32::consts::TAU;
         let points: Vec<Pos2> = (0..=steps)
             .map(|i| {
-                let a = -std::f32::consts::FRAC_PI_2 + sweep * i as f32 / steps as f32;
+                let a = -std::f32::consts::FRAC_PI_2 + sweep * f32::from(i) / f32::from(steps);
                 center + Vec2::new(a.cos(), a.sin()) * RING_RADIUS
             })
             .collect();

@@ -123,7 +123,7 @@ mod tests {
         count::reset(&path).unwrap();
         f.tick(s(50_031), true);
         assert_eq!(f.active(), Duration::ZERO);
-        assert_eq!(f.speed(), 1.0);
+        assert!((f.speed() - 1.0).abs() < 1e-6);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

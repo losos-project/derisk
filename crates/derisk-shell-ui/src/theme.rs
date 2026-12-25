@@ -62,6 +62,9 @@ fn replace(path: &Path, contents: &str) -> io::Result<()> {
 }
 
 /// Writes every published file for `theme`, named `id`, under `dir`.
+///
+/// # Errors
+/// One of the files, or its folder, cannot be written.
 pub fn publish(dir: &Path, id: &str, theme: &Theme) -> io::Result<()> {
     let gtk = export::gtk_settings(theme);
     replace(

@@ -5,6 +5,7 @@ use std::{
     time::Duration,
 };
 
+use derisk_nearest::Nearest;
 use derisk_settings_model::{IMAGE_EXTENSIONS, Wallpaper};
 
 /// The pictures directly inside `dir`, by name.
@@ -37,7 +38,7 @@ pub fn shuffled(n: usize, seed: u64) -> Vec<usize> {
         x ^= x << 13;
         x ^= x >> 7;
         x ^= x << 17;
-        order.swap(i, (x % (i as u64 + 1)) as usize);
+        order.swap(i, (x % (i as u64 + 1)).nearest());
     }
     order
 }

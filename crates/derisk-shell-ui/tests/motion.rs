@@ -4,6 +4,11 @@ use derisk_motion::ease;
 use derisk_shell_ui::motion::{appear, glide, outline, set_enabled, set_speed, tween};
 use mcsapi_canvas::{Canvas, Id, Input, Pos2, Rect, Vec2};
 
+/// Checks that `value` is `expected`, but for rounding.
+fn assert_near(value: f32, expected: f32) {
+    assert!((value - expected).abs() < 1e-6, "{value} is not {expected}");
+}
+
 fn frame(canvas: &Canvas, time: f64, run: impl FnOnce(&Canvas)) {
     let input = Input {
         time,
@@ -20,11 +25,11 @@ fn a_tween_eases_from_where_it_was() {
     frame(&canvas, 0.0, |c| {
         v = tween(c, id, 10.0, 100.0, ease::SMOOTH);
     });
-    assert_eq!(v, 10.0);
+    assert_near(v, 10.0);
     frame(&canvas, 1.0, |c| {
         v = tween(c, id, 20.0, 100.0, ease::SMOOTH);
     });
-    assert_eq!(v, 10.0);
+    assert_near(v, 10.0);
     frame(&canvas, 1.05, |c| {
         v = tween(c, id, 20.0, 100.0, ease::SMOOTH);
     });
@@ -32,7 +37,7 @@ fn a_tween_eases_from_where_it_was() {
     frame(&canvas, 1.2, |c| {
         v = tween(c, id, 20.0, 100.0, ease::SMOOTH);
     });
-    assert_eq!(v, 20.0);
+    assert_near(v, 20.0);
 }
 
 #[test]
@@ -45,11 +50,11 @@ fn motion_off_jumps_to_the_end() {
         v = tween(c, id, 1.0, 100.0, ease::OUT);
     });
     frame(&canvas, 0.01, |c| v = tween(c, id, 5.0, 100.0, ease::OUT));
-    assert_eq!(v, 5.0);
+    assert_near(v, 5.0);
     frame(&canvas, 0.02, |c| {
         v = appear(c, Id::new("a"), 0.0, 100.0, ease::OUT);
     });
-    assert_eq!(v, 1.0);
+    assert_near(v, 1.0);
 }
 
 #[test]
@@ -62,12 +67,12 @@ fn a_quicker_desktop_finishes_sooner() {
         v = tween(c, id, 0.0, 100.0, ease::SMOOTH);
     });
     frame(&canvas, 1.0, |c| v = tween(c, id, 1.0, 100.0, ease::SMOOTH));
-    assert_eq!(v, 0.0);
+    assert_near(v, 0.0);
     // A quarter of the film's 100 ms.
     frame(&canvas, 1.026, |c| {
         v = tween(c, id, 1.0, 100.0, ease::SMOOTH);
     });
-    assert_eq!(v, 1.0);
+    assert_near(v, 1.0);
 }
 
 #[test]

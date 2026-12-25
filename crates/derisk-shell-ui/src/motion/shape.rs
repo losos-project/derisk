@@ -17,8 +17,8 @@ pub fn outline(r: Rect, radius: f32, t: f32) -> Vec<Pos2> {
     use std::f32::consts::{FRAC_PI_2, PI};
     let radius = radius.min(r.width() / 2.0).min(r.height() / 2.0).max(0.0);
     let arc = |c: Pos2, from: f32, out: &mut Vec<Pos2>| {
-        for i in 1..=8 {
-            let a = from + FRAC_PI_2 * i as f32 / 8.0;
+        for i in 1_u8..=8 {
+            let a = from + FRAC_PI_2 * f32::from(i) / 8.0;
             out.push(c + Vec2::new(a.cos(), a.sin()) * radius);
         }
     };

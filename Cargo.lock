@@ -2742,6 +2742,7 @@ dependencies = [
  "derisk-keyboard",
  "derisk-machines",
  "derisk-motion",
+ "derisk-nearest",
  "derisk-settings-model",
  "derisk-shell",
  "image",
