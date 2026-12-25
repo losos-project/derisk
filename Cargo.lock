@@ -5373,7 +5373,7 @@ dependencies = [
 [[package]]
 name = "mcsapi"
 version = "0.1.0"
-source = "git+https://github.com/losos-project/mcsapi#fff9f7e8211e9678a803f3507853a743bf8d7536"
+source = "git+https://github.com/losos-project/mcsapi#36f4f1a4fc6e10802a1c207059eeb150caed95e8"
 dependencies = [
  "mcsapi-theme",
  "miette",
@@ -5382,9 +5382,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "mcsapi-a11y"
+version = "0.1.0"
+source = "git+https://github.com/losos-project/mcsapi#36f4f1a4fc6e10802a1c207059eeb150caed95e8"
+dependencies = [
+ "accesskit 0.25.2",
+ "accesskit_unix 0.24.2",
+ "mcsapi",
+ "smithay",
+ "tracing",
+]
+
+[[package]]
 name = "mcsapi-canvas"
 version = "0.1.0"
-source = "git+https://github.com/losos-project/mcsapi#fff9f7e8211e9678a803f3507853a743bf8d7536"
+source = "git+https://github.com/losos-project/mcsapi#36f4f1a4fc6e10802a1c207059eeb150caed95e8"
 dependencies = [
  "accesskit 0.25.2",
  "mcsapi-theme",
@@ -5393,7 +5405,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-components-gpui"
 version = "0.1.0"
-source = "git+https://github.com/losos-project/mcsapi#fff9f7e8211e9678a803f3507853a743bf8d7536"
+source = "git+https://github.com/losos-project/mcsapi#36f4f1a4fc6e10802a1c207059eeb150caed95e8"
 dependencies = [
  "gpui",
  "libc",
@@ -5408,14 +5420,18 @@ dependencies = [
 [[package]]
 name = "mcsapi-compositor"
 version = "0.1.0"
-source = "git+https://github.com/losos-project/mcsapi#fff9f7e8211e9678a803f3507853a743bf8d7536"
+source = "git+https://github.com/losos-project/mcsapi#36f4f1a4fc6e10802a1c207059eeb150caed95e8"
 dependencies = [
  "accesskit 0.25.2",
- "accesskit_unix 0.24.2",
  "glow 0.18.0",
  "libc",
  "mcsapi",
+ "mcsapi-a11y",
  "mcsapi-canvas",
+ "mcsapi-kms",
+ "mcsapi-protocols",
+ "mcsapi-scene",
+ "mcsapi-shell",
  "smithay",
  "smithay-gpui",
  "tracing",
@@ -5425,12 +5441,62 @@ dependencies = [
 [[package]]
 name = "mcsapi-hardened-malloc"
 version = "0.1.0"
-source = "git+https://github.com/losos-project/mcsapi#fff9f7e8211e9678a803f3507853a743bf8d7536"
+source = "git+https://github.com/losos-project/mcsapi#36f4f1a4fc6e10802a1c207059eeb150caed95e8"
+
+[[package]]
+name = "mcsapi-kms"
+version = "0.1.0"
+source = "git+https://github.com/losos-project/mcsapi#36f4f1a4fc6e10802a1c207059eeb150caed95e8"
+dependencies = [
+ "mcsapi-scene",
+ "smithay",
+ "tracing",
+]
+
+[[package]]
+name = "mcsapi-protocols"
+version = "0.1.0"
+source = "git+https://github.com/losos-project/mcsapi#36f4f1a4fc6e10802a1c207059eeb150caed95e8"
+dependencies = [
+ "glow 0.18.0",
+ "mcsapi",
+ "mcsapi-scene",
+ "mcsapi-shell",
+ "smithay",
+ "tracing",
+]
+
+[[package]]
+name = "mcsapi-scene"
+version = "0.1.0"
+source = "git+https://github.com/losos-project/mcsapi#36f4f1a4fc6e10802a1c207059eeb150caed95e8"
+dependencies = [
+ "glow 0.18.0",
+ "mcsapi",
+ "mcsapi-canvas",
+ "mcsapi-shell",
+ "smithay",
+ "tracing",
+]
+
+[[package]]
+name = "mcsapi-shell"
+version = "0.1.0"
+source = "git+https://github.com/losos-project/mcsapi#36f4f1a4fc6e10802a1c207059eeb150caed95e8"
+dependencies = [
+ "accesskit 0.25.2",
+ "mcsapi",
+ "mcsapi-a11y",
+ "mcsapi-canvas",
+ "smithay",
+ "smithay-gpui",
+ "tracing",
+]
 
 [[package]]
 name = "mcsapi-theme"
 version = "0.1.0"
-source = "git+https://github.com/losos-project/mcsapi#fff9f7e8211e9678a803f3507853a743bf8d7536"
+source = "git+https://github.com/losos-project/mcsapi#36f4f1a4fc6e10802a1c207059eeb150caed95e8"
 dependencies = [
  "miette",
  "thiserror 2.0.21",
@@ -5439,7 +5505,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-ui"
 version = "0.1.0"
-source = "git+https://github.com/losos-project/mcsapi#fff9f7e8211e9678a803f3507853a743bf8d7536"
+source = "git+https://github.com/losos-project/mcsapi#36f4f1a4fc6e10802a1c207059eeb150caed95e8"
 dependencies = [
  "mcsapi-theme",
  "miette",
@@ -5448,7 +5514,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-zed-component"
 version = "0.1.0"
-source = "git+https://github.com/losos-project/mcsapi#fff9f7e8211e9678a803f3507853a743bf8d7536"
+source = "git+https://github.com/losos-project/mcsapi#36f4f1a4fc6e10802a1c207059eeb150caed95e8"
 dependencies = [
  "collections",
  "gpui",
@@ -5461,7 +5527,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-zed-icons"
 version = "0.1.0"
-source = "git+https://github.com/losos-project/mcsapi#fff9f7e8211e9678a803f3507853a743bf8d7536"
+source = "git+https://github.com/losos-project/mcsapi#36f4f1a4fc6e10802a1c207059eeb150caed95e8"
 dependencies = [
  "serde",
  "strum",
@@ -5470,7 +5536,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-zed-menu"
 version = "0.1.0"
-source = "git+https://github.com/losos-project/mcsapi#fff9f7e8211e9678a803f3507853a743bf8d7536"
+source = "git+https://github.com/losos-project/mcsapi#36f4f1a4fc6e10802a1c207059eeb150caed95e8"
 dependencies = [
  "gpui",
 ]
@@ -5478,7 +5544,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-zed-theme"
 version = "0.1.0"
-source = "git+https://github.com/losos-project/mcsapi#fff9f7e8211e9678a803f3507853a743bf8d7536"
+source = "git+https://github.com/losos-project/mcsapi#36f4f1a4fc6e10802a1c207059eeb150caed95e8"
 dependencies = [
  "anyhow",
  "gpui",
@@ -5494,7 +5560,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-zed-ui"
 version = "0.1.0"
-source = "git+https://github.com/losos-project/mcsapi#fff9f7e8211e9678a803f3507853a743bf8d7536"
+source = "git+https://github.com/losos-project/mcsapi#36f4f1a4fc6e10802a1c207059eeb150caed95e8"
 dependencies = [
  "chrono",
  "documented",
@@ -5519,7 +5585,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-zed-ui-macros"
 version = "0.1.0"
-source = "git+https://github.com/losos-project/mcsapi#fff9f7e8211e9678a803f3507853a743bf8d7536"
+source = "git+https://github.com/losos-project/mcsapi#36f4f1a4fc6e10802a1c207059eeb150caed95e8"
 dependencies = [
  "quote",
  "syn 3.0.10",
@@ -8517,7 +8583,7 @@ dependencies = [
 [[package]]
 name = "smithay-gpui"
 version = "0.1.0"
-source = "git+https://github.com/losos-project/mcsapi#fff9f7e8211e9678a803f3507853a743bf8d7536"
+source = "git+https://github.com/losos-project/mcsapi#36f4f1a4fc6e10802a1c207059eeb150caed95e8"
 dependencies = [
  "anyhow",
  "futures",
