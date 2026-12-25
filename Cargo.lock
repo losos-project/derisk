@@ -2060,6 +2060,7 @@ dependencies = [
  "derisk-shell",
  "derisk-shell-ui",
  "derisk-time",
+ "listenfd",
  "mcsapi",
  "mcsapi-canvas",
  "mcsapi-compositor",
