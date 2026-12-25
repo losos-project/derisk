@@ -2440,6 +2440,7 @@ dependencies = [
  "derisk-desktop",
  "derisk-geom",
  "derisk-index",
+ "derisk-nearest",
  "derisk-settings-model",
  "derisk-shell",
  "derisk-skydive",

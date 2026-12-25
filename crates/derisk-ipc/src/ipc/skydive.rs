@@ -119,11 +119,6 @@ pub enum LiveRequest {
 /// Parses a [`LiveRequest`], if `line` is one.
 #[must_use]
 pub fn live_request(line: &str) -> Option<Result<LiveRequest, String>> {
-    let method = serde_json::from_str::<Value>(line)
-        .ok()?
-        .get("method")?
-        .as_str()?
-        .to_owned();
     const LIVE: [&str; 15] = [
         "tree",
         "find",
@@ -141,6 +136,12 @@ pub fn live_request(line: &str) -> Option<Result<LiveRequest, String>> {
         "overlay_set",
         "overlay_clear",
     ];
+
+    let method = serde_json::from_str::<Value>(line)
+        .ok()?
+        .get("method")?
+        .as_str()?
+        .to_owned();
     LIVE.contains(&method.as_str())
         .then(|| serde_json::from_str::<LiveRequest>(line).map_err(|e| format!("bad request: {e}")))
 }

@@ -1,5 +1,6 @@
 //! The model server over HTTP.
 
+use derisk_nearest::Nearest;
 use serde_json::{Value, json};
 use tinycode::provider::{Reply, ToolSpec};
 
@@ -130,7 +131,8 @@ impl Server for Http {
                 && total >= biggest.max(1)
             {
                 biggest = total;
-                progress(completed as f32 / total as f32);
+                let (completed, total): (f32, f32) = (completed.nearest(), total.nearest());
+                progress(completed / total);
             }
         }
         Err(format!("Couldn't download {model}: the server stopped"))

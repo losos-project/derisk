@@ -98,7 +98,7 @@ pub fn describe(state: &State, apps: &Apps) -> String {
             text.push_str("  no windows\n");
         }
     }
-    if state.overview {
+    if state.showing.overview {
         text.push_str("The overview is showing.\n");
     }
     if !state.windows.is_empty() {

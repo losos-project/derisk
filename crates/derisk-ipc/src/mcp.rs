@@ -15,6 +15,9 @@ use serde_json::{Value, json};
 const PROTOCOL_VERSION: &str = "2025-06-18";
 
 /// Turns a `tools/call` into the agent-protocol request it stands for.
+///
+/// # Errors
+/// When there is no such tool, or its arguments are not an object.
 pub fn request_for(name: &str, arguments: &Value) -> Result<Value, String> {
     let method = match name {
         "get_state" => "state",
@@ -68,7 +71,7 @@ pub fn respond(
 ) -> Option<Value> {
     let message: Value = match serde_json::from_str(line) {
         Ok(message) => message,
-        Err(e) => return Some(error(Value::Null, -32700, &format!("parse error: {e}"))),
+        Err(e) => return Some(error(&Value::Null, -32700, &format!("parse error: {e}"))),
     };
     let id = message.get("id").cloned()?;
     let method = message["method"].as_str().unwrap_or_default();
@@ -89,14 +92,14 @@ pub fn respond(
                     Ok(response) => call_result(&response),
                     Err(e) => json!({"content": [{"type": "text", "text": e}], "isError": true}),
                 },
-                Err(e) => return Some(error(id, -32602, &e)),
+                Err(e) => return Some(error(&id, -32602, &e)),
             }
         }
-        other => return Some(error(id, -32601, &format!("method not found: {other}"))),
+        other => return Some(error(&id, -32601, &format!("method not found: {other}"))),
     };
     Some(json!({"jsonrpc": "2.0", "id": id, "result": result}))
 }
 
-fn error(id: Value, code: i64, message: &str) -> Value {
+fn error(id: &Value, code: i64, message: &str) -> Value {
     json!({"jsonrpc": "2.0", "id": id, "error": {"code": code, "message": message}})
 }

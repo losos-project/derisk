@@ -33,6 +33,15 @@ pub struct WindowState {
     pub minimized: bool,
 }
 
+/// The shell's own views in a [`State`] snapshot.
+#[derive(Clone, Copy, Debug, Serialize)]
+pub struct Showing {
+    /// Overview visibility.
+    pub overview: bool,
+    /// Whether the command palette is showing.
+    pub palette: bool,
+}
+
 /// A snapshot of the desktop for agents.
 #[derive(Clone, Debug, Serialize)]
 pub struct State {
@@ -46,10 +55,9 @@ pub struct State {
     pub workspaces: Vec<u64>,
     /// All managed windows.
     pub windows: Vec<WindowState>,
-    /// Overview visibility.
-    pub overview: bool,
-    /// Whether the command palette is showing.
-    pub palette: bool,
+    /// Which of the shell's own views are showing.
+    #[serde(flatten)]
+    pub showing: Showing,
     /// Global menus of the focused window.
     pub menus: Vec<Menu>,
     /// Tray item titles.
@@ -104,8 +112,10 @@ pub fn state(shell: &Shell) -> State {
         active_workspace: shell.active_workspace(),
         workspaces: (1..=shell.workspaces().len() as u64).collect(),
         windows,
-        overview: shell.overview_visible(),
-        palette: shell.palette_visible(),
+        showing: Showing {
+            overview: shell.overview_visible(),
+            palette: shell.palette_visible(),
+        },
         menus: shell
             .menus
             .bar(focused.map(mcsapi::WindowId::get))

@@ -12,6 +12,7 @@ derisk-actions.workspace = true
 derisk-bar.workspace = true
 derisk-desktop.workspace = true
 derisk-geom.workspace = true
+derisk-nearest.workspace = true
 derisk-settings-model.workspace = true
 derisk-shell.workspace = true
 derisk-skydive.workspace = true

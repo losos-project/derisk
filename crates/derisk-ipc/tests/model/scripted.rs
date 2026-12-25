@@ -26,17 +26,17 @@ impl Scripted {
     }
 }
 
-pub(super) fn says(text: &str) -> Result<Reply, ServerError> {
-    Ok(Reply {
+pub(super) fn says(text: &str) -> Reply {
+    Reply {
         text: text.to_owned(),
         ..Reply::default()
-    })
+    }
 }
 
 /// A reply calling `calls`, with the arguments as the raw JSON strings the
 /// wire reassembles them into; `null` stands for a model that sent none.
-pub(super) fn calls(calls: &[(&str, Value)]) -> Result<Reply, ServerError> {
-    Ok(Reply {
+pub(super) fn calls(calls: &[(&str, Value)]) -> Reply {
+    Reply {
         calls: calls
             .iter()
             .enumerate()
@@ -50,7 +50,7 @@ pub(super) fn calls(calls: &[(&str, Value)]) -> Result<Reply, ServerError> {
             })
             .collect(),
         ..Reply::default()
-    })
+    }
 }
 
 impl Server for Scripted {

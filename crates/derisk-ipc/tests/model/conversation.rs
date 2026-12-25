@@ -16,9 +16,12 @@ fn the_model_looks_acts_and_answers() {
     let files = window_of(&desktop.shell, "org.derisk.files");
     let mut server = Scripted::new([
         // A model that sends no arguments at all still gets the desktop.
-        calls(&[("get_desktop", json!(null))]),
-        calls(&[("snap_window", json!({"zone": "left", "window": files}))]),
-        says("Files is on the left."),
+        Ok(calls(&[("get_desktop", json!(null))])),
+        Ok(calls(&[(
+            "snap_window",
+            json!({"zone": "left", "window": files}),
+        )])),
+        Ok(says("Files is on the left.")),
     ]);
     let answer = model::converse(
         &config(),
@@ -70,7 +73,7 @@ fn the_model_looks_acts_and_answers() {
 #[test]
 fn a_missing_model_is_downloaded_first() {
     let mut desktop = Headless::new("hi");
-    let mut server = Scripted::new([Err(ServerError::Missing), says("Hello.")]);
+    let mut server = Scripted::new([Err(ServerError::Missing), Ok(says("Hello."))]);
     let answer = model::converse(&config(), "hi", &mut server, &mut desktop);
     assert_eq!(answer, Ok("Hello.".into()));
     assert_eq!(server.pulled, ["qwen3:4b-instruct"]);
@@ -93,11 +96,11 @@ fn a_step_the_person_refuses_is_not_run_and_the_model_hears_so() {
     let mut desktop = Headless::new("dark theme please");
     desktop.allow = false;
     let mut server = Scripted::new([
-        calls(&[(
+        Ok(calls(&[(
             "change_setting",
             json!({"key": "appearance.scheme", "value": "dark"}),
-        )]),
-        says("I didn't change it."),
+        )])),
+        Ok(says("I didn't change it.")),
     ]);
     let answer = model::converse(&config(), "dark theme please", &mut server, &mut desktop);
     assert_eq!(answer, Ok("I didn't change it.".into()));
@@ -112,8 +115,11 @@ fn a_step_the_person_refuses_is_not_run_and_the_model_hears_so() {
 fn bad_calls_go_back_to_the_model_as_errors() {
     let mut desktop = Headless::new("snap it");
     let mut server = Scripted::new([
-        calls(&[("snap_window", json!({"zone": "sideways", "window": 1}))]),
-        says("Sorry."),
+        Ok(calls(&[(
+            "snap_window",
+            json!({"zone": "sideways", "window": 1}),
+        )])),
+        Ok(says("Sorry.")),
     ]);
     model::converse(&config(), "snap it", &mut server, &mut desktop).unwrap();
     let told = server.sent[1][2]["content"].as_str().unwrap();
@@ -125,7 +131,7 @@ fn bad_calls_go_back_to_the_model_as_errors() {
 fn a_model_that_loops_is_stopped() {
     let mut desktop = Headless::new("loop");
     let mut server =
-        Scripted::new((0..=model::MAX_CALLS).map(|_| calls(&[("get_desktop", json!({}))])));
+        Scripted::new((0..=model::MAX_CALLS).map(|_| Ok(calls(&[("get_desktop", json!({}))]))));
     let answer = model::converse(&config(), "loop", &mut server, &mut desktop);
     assert!(answer.unwrap_err().starts_with("Stopped after"));
     assert_eq!(desktop.ran.len(), model::MAX_CALLS);
