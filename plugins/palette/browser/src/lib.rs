@@ -18,6 +18,11 @@
 //! An address typed into the palette opens in Danube when it is running,
 //! and with the default browser otherwise.
 
+mod address;
+mod catalog;
+
+pub use address::address;
+pub use catalog::entries;
 use derisk_palette_sdk::{
     Category, Entry, Guest, Hook, Input, Manifest, Position, Value, View, export, json,
 };
@@ -63,132 +68,6 @@ fn command(command: Value) -> Value {
 
 fn text<'a>(value: &'a Value, key: &str) -> &'a str {
     value[key].as_str().unwrap_or_default()
-}
-
-/// The catalog: Danube's tabs, a new tab, and its extensions.
-pub fn entries(view: &View) -> Vec<Entry> {
-    let Some(data) = registered(view) else {
-        return Vec::new();
-    };
-    let none = Vec::new();
-    let tabs = data["tabs"].as_array().unwrap_or(&none);
-    let extensions = data["extensions"].as_array().unwrap_or(&none);
-    let mut out = Vec::new();
-    for tab in tabs {
-        let id = text(tab, "id");
-        let url = text(tab, "url");
-        let title = match text(tab, "title") {
-            "" => url,
-            title => title,
-        };
-        if id.is_empty() {
-            continue;
-        }
-        let mut detail = url.to_owned();
-        if tab["active"].as_bool() == Some(true) {
-            detail.push_str(" · current tab");
-        }
-        out.push(
-            Entry::new(
-                Category::Tab,
-                "web-browser",
-                title,
-                &[command(json!({"op": "activate_tab", "id": id}))],
-            )
-            .detail(detail)
-            .keywords(format!("tab switch {url}")),
-        );
-        out.push(
-            Entry::new(
-                Category::Tab,
-                "window-close",
-                format!("Close Tab: {title}"),
-                &[command(json!({"op": "close_tab", "id": id}))],
-            )
-            .detail(url)
-            .keywords("tab close"),
-        );
-    }
-    out.push(
-        Entry::new(
-            Category::Command,
-            "tab-new",
-            "New Tab",
-            &[command(json!({"op": "new_tab"}))],
-        )
-        .detail("Danube")
-        .keywords("browser tab web open"),
-    );
-    for extension in extensions {
-        let id = text(extension, "id");
-        let name = text(extension, "name");
-        if id.is_empty() || name.is_empty() {
-            continue;
-        }
-        let enabled = extension["enabled"].as_bool() == Some(true);
-        let (verb, op) = if enabled {
-            ("Disable", "disable_extension")
-        } else {
-            ("Enable", "enable_extension")
-        };
-        out.push(
-            Entry::new(
-                Category::Extension,
-                "application-x-addon",
-                format!("{verb} {name}"),
-                &[command(json!({"op": op, "id": id}))],
-            )
-            .detail("Danube extension")
-            .keywords(format!("extension addon {id}")),
-        );
-        if extension["options"].as_bool() == Some(true) {
-            out.push(
-                Entry::new(
-                    Category::Extension,
-                    "preferences-system",
-                    format!("{name} Options"),
-                    &[command(json!({"op": "extension_options", "id": id}))],
-                )
-                .detail("Danube extension")
-                .keywords(format!("extension addon settings preferences {id}")),
-            );
-        }
-    }
-    out
-}
-
-/// The address `text` names, if it reads like one: a URL with a scheme
-/// derisk opens, `localhost` with an optional port and path, or a host name
-/// with a dot and a top-level domain of letters.
-pub fn address(text: &str) -> Option<String> {
-    if text.is_empty() || text.chars().any(|c| c.is_whitespace() || c.is_control()) {
-        return None;
-    }
-    let lower = text.to_ascii_lowercase();
-    if lower.starts_with("https://") || lower.starts_with("http://") {
-        return (text.len() > lower.find("://")? + 3).then(|| text.to_owned());
-    }
-    let host_port = text.split(['/', '?', '#']).next()?;
-    let host = host_port.split(':').next()?;
-    if let Some(port) = host_port
-        .strip_prefix(host)
-        .and_then(|p| p.strip_prefix(':'))
-        && !(1..=5).contains(&port.len()) | !port.bytes().all(|b| b.is_ascii_digit())
-    {
-        return None;
-    }
-    if host.eq_ignore_ascii_case("localhost") {
-        return Some(format!("http://{text}"));
-    }
-    let labels: Vec<&str> = host.split('.').collect();
-    let valid = labels.len() >= 2
-        && labels
-            .iter()
-            .all(|l| !l.is_empty() && l.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-'))
-        && labels
-            .last()
-            .is_some_and(|tld| tld.len() >= 2 && tld.bytes().all(|b| b.is_ascii_alphabetic()));
-    valid.then(|| format!("https://{text}"))
 }
 
 /// The row opening a typed address. One with a scheme, or `localhost`, is
@@ -261,29 +140,6 @@ mod tests {
             ]
         );
         assert!(entries(&View::default()).is_empty());
-    }
-
-    #[test]
-    fn addresses_are_recognised() {
-        assert_eq!(
-            address("example.com").as_deref(),
-            Some("https://example.com")
-        );
-        assert_eq!(
-            address("localhost:8080/x").as_deref(),
-            Some("http://localhost:8080/x")
-        );
-        assert_eq!(address("HTTP://a.b").as_deref(), Some("HTTP://a.b"));
-        for not in [
-            "files",
-            "open firefox",
-            "v1.2",
-            "a.b:port",
-            "notes.txt2",
-            "https://",
-        ] {
-            assert_eq!(address(not), None, "{not}");
-        }
     }
 
     #[test]

@@ -17,8 +17,9 @@
 //! failed units, the browser, files, the assistant, the Agent and web
 //! search are all bundled plugins, under `plugins/palette/`.
 
+mod manifest;
+
 use miette::Result;
-use tracing::warn;
 use wasmtime::{
     Store,
     component::{Component, HasSelf, Linker},
@@ -28,11 +29,7 @@ pub use crate::wit::palette::derisk::palette::types::{
     App, AppAction, Category, Desk, Entry, File, FileMatch, Hook, Input, Manifest, MenuCommand,
     Position, Registration, TrayItem, View, Window, Workspace,
 };
-use crate::{Interpreter, Kind, bundled, check_actions, engine::Runtime, engine::State, wit};
-
-/// Most rows one call may return; past it the rest are dropped. A files
-/// index is capped well below this.
-const MAX_ROWS: usize = 100_000;
+use crate::{Interpreter, Kind, bundled, engine::Runtime, engine::State, wit};
 
 /// The palette plugin kind.
 #[derive(Debug)]
@@ -120,101 +117,6 @@ impl Default for View {
             search_engine: None,
             registered: Vec::new(),
         }
-    }
-}
-
-impl Plugin {
-    /// Whether it implements `hook`.
-    pub fn has(&self, hook: Hook) -> bool {
-        self.manifest.hooks.contains(&hook)
-    }
-
-    /// Whether it may see `input`.
-    pub fn reads(&self, input: Input) -> bool {
-        self.manifest.inputs.contains(&input)
-    }
-
-    /// `view` with only what this plugin may see; everything else empty.
-    pub fn view(&self, view: &View) -> View {
-        let mut out = View {
-            hour: view.hour,
-            ..View::default()
-        };
-        if self.reads(Input::Apps) {
-            out.apps.clone_from(&view.apps);
-            out.suggested.clone_from(&view.suggested);
-        }
-        if self.reads(Input::Windows) {
-            out.windows.clone_from(&view.windows);
-        }
-        if self.reads(Input::Menus) {
-            out.menus.clone_from(&view.menus);
-        }
-        if self.reads(Input::Workspaces) {
-            out.desk.clone_from(&view.desk);
-        }
-        if self.reads(Input::Tray) {
-            out.tray.clone_from(&view.tray);
-        }
-        if self.reads(Input::Units) {
-            out.failed_units.clone_from(&view.failed_units);
-        }
-        if self.reads(Input::Files) {
-            out.files.clone_from(&view.files);
-        }
-        if self.reads(Input::Contents) {
-            out.file_matches.clone_from(&view.file_matches);
-        }
-        if self.reads(Input::SearchEngine) {
-            out.search_engine.clone_from(&view.search_engine);
-        }
-        if self.reads(Input::Registered) {
-            out.registered = view
-                .registered
-                .iter()
-                .filter(|r| self.manifest.sources.contains(&r.source))
-                .cloned()
-                .collect();
-        }
-        out
-    }
-
-    /// Whether `entry` stays within the manifest: its category is listed,
-    /// and every action is a JSON object whose `action` tag is listed.
-    pub fn check(&self, entry: &Entry) -> std::result::Result<(), String> {
-        if !self.manifest.categories.contains(&entry.category) {
-            return Err(format!(
-                "category {:?} is not in its manifest",
-                entry.category
-            ));
-        }
-        check_actions(&entry.actions, &self.manifest.actions)
-    }
-
-    /// The rows of an answer that pass [`Plugin::check`], at most
-    /// [`MAX_ROWS`]; the rest are logged and dropped.
-    fn keep(&self, rows: Vec<Entry>) -> Vec<Entry> {
-        let total = rows.len();
-        if total > MAX_ROWS {
-            warn!(
-                plugin = self.name(),
-                total, "palette plugin returned too many rows"
-            );
-        }
-        rows.into_iter()
-            .take(MAX_ROWS)
-            .filter(|entry| match self.check(entry) {
-                Ok(()) => true,
-                Err(reason) => {
-                    warn!(
-                        plugin = self.name(),
-                        title = entry.title,
-                        "row dropped: {reason}"
-                    );
-                    false
-                }
-            })
-            .collect()
     }
 }
 
