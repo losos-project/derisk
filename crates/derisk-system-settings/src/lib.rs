@@ -15,6 +15,8 @@ pub mod bluetooth;
 #[cfg(not(target_family = "wasm"))]
 pub mod encrypted_dns;
 #[cfg(not(target_family = "wasm"))]
+mod found;
+#[cfg(not(target_family = "wasm"))]
 pub mod network;
 pub mod profiles;
 #[cfg(not(target_family = "wasm"))]

@@ -11,6 +11,7 @@ repository.workspace = true
 # The Network page shares its Wi-Fi thread (which the browser demo builds
 # without).
 derisk-install.workspace = true
+derisk-nearest.workspace = true
 derisk-sys.workspace = true
 mcsapi-ui.workspace = true
 serde_json.workspace = true

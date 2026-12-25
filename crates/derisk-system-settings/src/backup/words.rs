@@ -1,6 +1,7 @@
 //! How the Backups page puts things: when a run was, what it did, how often
 //! they go and what a job is called.
 
+use derisk_nearest::Nearest;
 use serde_json::Value;
 
 use super::Run;
@@ -22,7 +23,7 @@ pub fn ago(now: u64, then: u64) -> String {
 #[must_use]
 pub fn size(bytes: u64) -> String {
     const UNITS: [&str; 5] = ["bytes", "KB", "MB", "GB", "TB"];
-    let mut value = bytes as f64;
+    let mut value: f64 = bytes.nearest();
     let mut unit = 0;
     while value >= 1000.0 && unit + 1 < UNITS.len() {
         value /= 1000.0;

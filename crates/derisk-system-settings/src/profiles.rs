@@ -73,6 +73,9 @@ pub fn read() -> Option<Profiles> {
 
 /// Switches the whole machine to `profile`, or says why it could not;
 /// blocks like [`read`].
+///
+/// # Errors
+/// When `powerprofilesctl` cannot be run or refuses.
 pub fn set(profile: &str) -> Result<(), String> {
     Program::stdout(&set_argv(profile)).map(drop)
 }
