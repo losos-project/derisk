@@ -118,9 +118,7 @@ fn loads_pages_and_orders_without_a_window() {
 
     // Install: busy at once, the list read again after, and one order at a
     // time.
-    let chess = model.catalog.clone().unwrap();
-    let chess = chess.get("org.example.Chess").unwrap();
-    model.install(chess);
+    model.install("org.example.Chess");
     assert!(!model.idle());
     settle(&mut model);
     assert!(model.installed.contains_key("org.example.Chess"));

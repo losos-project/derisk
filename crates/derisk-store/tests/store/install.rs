@@ -13,8 +13,7 @@ const USER: &str = "install --user";
 fn install(error: &str) -> (Arc<Fake>, Result<String, String>) {
     let (fake, mut store) = Arc::new(Fake::default()).loaded();
     fake.answer(SYSTEM, Err(error));
-    let catalog = store.catalog.clone().unwrap();
-    store.install(catalog.get("org.example.Chess").unwrap());
+    store.install("org.example.Chess");
     Fake::settle(&mut store);
     (fake, store.status.unwrap())
 }

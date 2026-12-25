@@ -41,25 +41,22 @@ fn an_app_goes_by_its_flatpaks_id() {
 #[test]
 fn installs_and_knows_an_app_by_its_flatpaks_id() {
     let (fake, mut store) = store();
-    let catalog = store.catalog.clone().unwrap();
-    let kate = catalog.get("org.kde.kate").unwrap();
-    store.install(kate);
+    store.install("org.kde.kate");
     Fake::settle(&mut store);
     assert!(
         fake.has_run("install --system --noninteractive -y flathub org.kde.kate"),
         "{:?}",
         fake.ran
     );
-    let installed: Option<&Installed> = store.installed.get(kate.id());
+    let installed: Option<&Installed> = store.installed.get("org.kde.kate");
     assert_eq!(installed.unwrap().id, "org.kde.kate");
 }
 
 #[test]
 fn opens_an_app_by_its_flatpaks_id() {
     let (fake, mut store) = store();
-    let catalog = store.catalog.clone().unwrap();
     for id in ["org.telegram.desktop", "org.kde.kate"] {
-        store.open(catalog.get(id).unwrap());
+        store.open(id);
         Fake::settle(&mut store);
     }
     assert_eq!(

@@ -7,6 +7,7 @@ mod ids;
 mod install;
 mod reading;
 mod threads;
+mod unlisted;
 mod updates;
 mod xml;
 

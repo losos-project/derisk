@@ -20,7 +20,7 @@ fn waiting() -> (Arc<Fake>, StoreModel) {
 }
 
 fn update(store: &mut StoreModel) -> Result<String, String> {
-    store.update_named(PAINT, "Paint");
+    store.update(Some(PAINT));
     Fake::settle(store);
     store.status.clone().unwrap()
 }
@@ -31,8 +31,7 @@ fn a_check_that_hangs_holds_up_nothing() {
     let first = fake.hold(CHECK);
     // It is idle, with its buttons on, though the check has no answer.
     let (fake, mut store) = fake.loaded();
-    let catalog = store.catalog.clone().unwrap();
-    store.install(catalog.get("org.example.Chess").unwrap());
+    store.install("org.example.Chess");
     Fake::settle(&mut store);
     assert!(store.installed.contains_key("org.example.Chess"));
 

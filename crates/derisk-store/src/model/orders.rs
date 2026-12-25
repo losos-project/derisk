@@ -1,9 +1,10 @@
-//! The orders the store gives its threads.
+//! The orders the store gives its threads. An installed app is one
+//! whether the catalogue lists it or not, so each names it by its ID.
 
 use std::path::Path;
 
 use super::{Page, StoreModel};
-use crate::{catalog::App, flatpak::Installed, worker::Order};
+use crate::worker::Order;
 
 impl StoreModel {
     /// The store opened on a `.flatpakref` (an app to install) or a
@@ -28,38 +29,37 @@ impl StoreModel {
         self.order(Order::Refresh);
     }
 
-    /// Installs `app` from Flathub.
-    pub fn install(&mut self, app: &App) {
+    /// Installs app `id` from Flathub.
+    pub fn install(&mut self, id: &str) {
+        let name = self.name(id);
         self.order(Order::Install {
-            id: app.id().to_owned(),
-            name: app.component.name.clone(),
+            id: id.to_owned(),
+            name,
         });
     }
 
-    /// Removes `app`, which is installed as `installed`.
-    pub fn remove(&mut self, app: &App, installed: &Installed) {
+    /// Removes app `id` from the installation it is in.
+    pub fn remove(&mut self, id: &str) {
         self.confirm = None;
+        let Some(installed) = self.installed.get(id) else {
+            return;
+        };
         self.order(Order::Remove {
-            id: app.id().to_owned(),
-            name: app.component.name.clone(),
+            id: id.to_owned(),
+            name: self.name(id),
             installation: installed.installation.clone(),
         });
     }
 
-    /// Updates `app`, or every app with an update waiting.
-    pub fn update(&mut self, app: Option<&App>) {
-        let one = app.map(|app| (app.id().to_owned(), app.component.name.clone()));
+    /// Updates app `id`, or every app with an update waiting.
+    pub fn update(&mut self, id: Option<&str>) {
+        let one = id.map(|id| (id.to_owned(), self.name(id)));
         self.order(Order::Update(one));
     }
 
-    /// Updates the app with ID `id`, named `name`.
-    pub fn update_named(&mut self, id: &str, name: &str) {
-        self.order(Order::Update(Some((id.to_owned(), name.to_owned()))));
-    }
-
-    /// Opens installed `app` on the desktop.
-    pub fn open(&mut self, app: &App) {
-        self.order(Order::Open(app.id().to_owned()));
+    /// Opens installed app `id` on the desktop.
+    pub fn open(&mut self, id: &str) {
+        self.order(Order::Open(id.to_owned()));
     }
 
     fn order(&mut self, order: Order) {
