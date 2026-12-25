@@ -5,7 +5,7 @@ labels, templates and states from libvirt's domain XML, starting and stopping
 them, and running programs in them through the QEMU guest agent.
 
 It talks to libvirt's daemon in the daemon's own RPC protocol over its unix
-socket ([`derisk-libvirt`](../derisk-libvirt)), so building it needs no libvirt
+socket (`losos-libvirt`, from losos-project/common), so building it needs no libvirt
 headers or library, and what runs it needs only the daemon. On wasm32 it has
 the labels and the XML parsing only.
 

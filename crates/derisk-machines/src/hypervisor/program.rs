@@ -1,7 +1,7 @@
 //! Running a program in a machine, through its guest agent.
 
 use base64::{Engine, engine::general_purpose::STANDARD};
-use derisk_libvirt::code;
+use losos_libvirt::ErrorCode;
 use serde_json::{Value, json};
 
 use super::{Hypervisor, libvirt};
@@ -25,10 +25,8 @@ impl Hypervisor {
         ) {
             Ok(_) => Ok(true),
             Err(error)
-                if matches!(
-                    error.code(),
-                    Some(code::AGENT_UNRESPONSIVE | code::OPERATION_INVALID)
-                ) =>
+                if error.is(ErrorCode::AgentUnresponsive)
+                    || error.is(ErrorCode::OperationInvalid) =>
             {
                 Ok(false)
             }
