@@ -7,7 +7,7 @@ use mcsapi_components_gpui::{
 };
 
 use super::{Agent, Page, fields::Field, jobs::Job, nav::Nav};
-use crate::store::PermissionMode;
+use derisk_agent_core::store::PermissionMode;
 
 impl Agent {
     pub(super) fn project_page(&mut self, id: &str, cx: &mut Context<Self>) -> AnyElement {

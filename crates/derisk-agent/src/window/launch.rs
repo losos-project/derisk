@@ -3,7 +3,7 @@
 use miette::Result;
 
 use super::Agent;
-use crate::store::Store;
+use derisk_agent_core::store::Store;
 
 /// Opens the Agent's window, on a new chat with `ask` typed in when it is
 /// given, and returns when it closes.

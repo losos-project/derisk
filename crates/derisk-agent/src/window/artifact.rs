@@ -5,7 +5,7 @@ use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Card, ScrollArea};
 
 use super::{Agent, Page, RightTab, nav::Nav};
-use crate::store::ArtifactKind;
+use derisk_agent_core::store::ArtifactKind;
 
 /// The largest file the page shows.
 const SHOWN_BYTES: usize = 512 * 1024;

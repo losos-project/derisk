@@ -3,7 +3,7 @@
 use chrono::Utc;
 
 use super::Agent;
-use crate::{
+use derisk_agent_core::{
     agent::AgentEvent,
     store::{Entry, Role},
 };

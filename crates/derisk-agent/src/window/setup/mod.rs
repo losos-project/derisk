@@ -1,6 +1,6 @@
 //! The project setup wizard: five steps of questions about the app a new
 //! project builds, then the prompt they add up to. The answers and the
-//! prompt are [`crate::questions`]'s.
+//! prompt are [`derisk_agent_core::questions`]'s.
 
 mod fields;
 mod formats;
@@ -12,7 +12,7 @@ use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Card, ScrollArea, Tokens};
 
 use super::{Agent, CenterView, Page};
-use crate::questions::{AppSetup, STEPS, SetupForm};
+use derisk_agent_core::questions::{AppSetup, STEPS, SetupForm};
 
 pub(super) use fields::{SetupField, SetupFields};
 

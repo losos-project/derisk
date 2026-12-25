@@ -750,7 +750,8 @@ nothing but the workspace at the root:
 | `derisk-gpui-shell` | What the session draws over the desktop with GPUI: the top bar, the palette, the overview's cards, the dialogs. |
 | `derisk-gpui-flows`, `derisk-gpui-wizard` | The login and lock screens, the installer and first-boot setup, and the pages they share. |
 | `derisk-terminal` | Terminal, the `derisk-terminal` binary, below. |
-| `derisk-agent`, `derisk-agent-preview` | Agent, the `derisk-agent` binary, and the previews of the apps it builds, below. |
+| `derisk-agent`, `derisk-agent-core`, `derisk-agent-preview` | Agent: the `derisk-agent` binary and its window, what it does without one, and the previews of the apps it builds, below. |
+| `derisk-agent-skydive` | Skydive's side of the Agent: a local model that sees the desktop, hears the person and acts for them. |
 | `derisk-index` | The file index the palette searches files' text in: the `derisk-index` user service and the session's client. |
 | `derisk-redact` | Finds passwords, keys, card numbers and other secrets in a screenshot and blacks them out: OCR, patterns and the desktop's own hints. |
 | `derisk-faces` | Counts the faces in front of the camera for the privacy display: libfacedetection over low-resolution V4L2 frames, kept in memory. The `derisk-faces` binary is the camera side. |
@@ -881,7 +882,7 @@ project setup, skills and previews moved here, and the editor did not.
   plugin, a Flatpak, ...), writes the starter files, and starts the chat
   with a prompt made of the answers.
 - **Previews**: an app the agent builds is a GPUI program (`preview_new`
-  scaffolds one from `crates/derisk-agent/templates/app`). The Preview tab
+  scaffolds one from `crates/derisk-agent-core/templates/app`). The Preview tab
   runs it with `derisk-agent-preview` as a window of its own and shows its
   status and stderr, with Stop and Restart.
 - **Routines** are prompts on a schedule, as systemd user timers that run

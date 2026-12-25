@@ -2093,19 +2093,32 @@ version = "0.1.0"
 dependencies = [
  "ashpd 0.14.3",
  "chrono",
+ "derisk-agent-core",
  "derisk-agent-preview",
+ "derisk-agent-skydive",
  "derisk-gpui-kit",
- "derisk-skydive",
- "dirs 7.0.0",
  "gpui",
  "mcsapi-components-gpui",
  "miette",
- "serde",
  "serde_json",
  "tempfile",
  "tokio",
  "tracing",
  "tracing-subscriber",
+]
+
+[[package]]
+name = "derisk-agent-core"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "derisk-agent-preview",
+ "dirs 7.0.0",
+ "miette",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tracing",
  "ureq 3.6.0",
  "uuid",
 ]
@@ -2116,6 +2129,18 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "derisk-agent-skydive"
+version = "0.1.0"
+dependencies = [
+ "derisk-skydive",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tracing",
+ "ureq 3.6.0",
 ]
 
 [[package]]

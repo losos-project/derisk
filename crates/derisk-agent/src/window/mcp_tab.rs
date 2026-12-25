@@ -8,7 +8,7 @@ use mcsapi_components_gpui::{
 };
 
 use super::{Agent, nav::Nav};
-use crate::{
+use derisk_agent_core::{
     mcp::{self},
     store::McpTransport,
     tools,

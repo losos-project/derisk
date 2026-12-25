@@ -6,8 +6,8 @@ use mcsapi_components_gpui::{
     Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, ScrollArea, Spinner,
 };
 
-use super::{Agent, Page, fields::Field, nav::Nav};
-use crate::questions::AppSetup;
+use super::{Agent, Page, fields::Field, nav::Nav, transcript::Row};
+use derisk_agent_core::questions::AppSetup;
 
 /// What a new chat suggests asking.
 const IDEAS: [&str; 4] = [
@@ -128,7 +128,7 @@ impl Agent {
             .entries
             .iter()
             .enumerate()
-            .map(|(index, entry)| entry.show(index, cx));
+            .map(|(index, entry)| Row { entry, index }.show(cx));
         let transcript = ScrollArea::down("transcript")
             .bar_outside(Frame::BESIDE)
             .track(&self.chat_scroll)
