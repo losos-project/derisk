@@ -4,7 +4,7 @@
 /// the store.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct RefFile {
-    /// The file's own name, which it is put under where flatpak runs.
+    /// The file's own name, as flatpak takes it.
     pub name: String,
     /// `true` for a `.flatpakrepo`.
     pub repo: bool,
@@ -41,7 +41,7 @@ impl RefFile {
             }
         }
         let repo = repo?;
-        // A file name flatpak and the guest's script both take.
+        // A file name flatpak does not read as an option.
         let safe: String = name
             .chars()
             .map(|c| {
@@ -88,7 +88,7 @@ mod tests {
         let file = RefFile::parse("flathub beta.flatpakrepo", repo).unwrap();
         assert!(file.repo);
         assert_eq!(file.title, "Flathub beta");
-        // A name the guest's script takes, and the remote it becomes.
+        // A name flatpak takes, and the remote it becomes.
         assert_eq!(file.name, "flathub_beta.flatpakrepo");
         assert_eq!(file.remote(), "flathub_beta");
 

@@ -278,10 +278,6 @@ struct Fake {
 }
 
 impl Flatpak for Fake {
-    fn machine(&self) -> Option<&str> {
-        Some("flatpak")
-    }
-
     fn run(&self, args: &[&str], line: &mut dyn FnMut(&str)) -> Result<String, String> {
         self.ran.lock().unwrap().push(args.join(" "));
         match args {
@@ -412,9 +408,6 @@ fn a_store_without_a_catalogue_says_why() {
     #[derive(Default)]
     struct Nothing;
     impl Flatpak for Nothing {
-        fn machine(&self) -> Option<&str> {
-            None
-        }
         fn run(&self, _: &[&str], _: &mut dyn FnMut(&str)) -> Result<String, String> {
             Err("no network".into())
         }
@@ -432,25 +425,6 @@ fn a_store_without_a_catalogue_says_why() {
     settle(&mut store);
     assert!(store.catalog.is_none());
     assert!(store.catalog_error.is_some());
-}
-
-#[test]
-fn a_job_in_the_machine_reports_its_end() {
-    use derisk_store::flatpak::parse_progress;
-    assert_eq!(
-        parse_progress("running\nInstalling 1/2… 45%\n"),
-        (None, "Installing 1/2… 45%\n")
-    );
-    assert_eq!(parse_progress("running\n"), (None, ""));
-    assert_eq!(
-        parse_progress("done 0\nInstalling…\nInstalled\n"),
-        (Some(0), "Installing…\nInstalled\n")
-    );
-    assert_eq!(
-        parse_progress("done 1\nerror: No remote refs found\n"),
-        (Some(1), "error: No remote refs found\n")
-    );
-    assert_eq!(parse_progress("done ?\n"), (Some(1), ""));
 }
 
 #[test]

@@ -26,10 +26,10 @@ impl Store {
             rows.push(("Installed", installed.version.clone()));
             rows.push((
                 "Where",
-                match self.model.machine() {
-                    Some(machine) => format!("In the {machine} machine"),
-                    None if installed.installation == "user" => "For you".to_owned(),
-                    None => "For everyone on this computer".to_owned(),
+                if installed.installation == "user" {
+                    "For you".to_owned()
+                } else {
+                    "For everyone on this computer".to_owned()
                 },
             ));
         }
