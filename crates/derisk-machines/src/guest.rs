@@ -201,13 +201,13 @@ impl Hypervisor {
 }
 
 /// The apps in `losos-guest-run --list`'s output. A line without a tab, or
-/// with an empty ID, is not an app.
+/// with an empty ID or a path for one, is not an app.
 pub fn parse_apps(list: &str) -> impl Iterator<Item = GuestApp> + '_ {
     list.lines().filter_map(|line| {
         let (id, name) = line.split_once('\t')?;
         let id = id.trim().trim_end_matches(".desktop");
         let name = name.trim();
-        (!id.is_empty()).then(|| GuestApp {
+        (!id.is_empty() && !id.contains('/')).then(|| GuestApp {
             id: id.to_owned(),
             name: if name.is_empty() { id } else { name }.to_owned(),
         })
@@ -321,7 +321,7 @@ mod tests {
     #[test]
     fn lists_apps() {
         let list = "org.derisk.files\tFiles\nfoot.desktop\tTerminal\n\
-                    \nnot an app\nbare\t\n\tNameless\n";
+                    \nnot an app\nbare\t\n\tNameless\n/etc/x.png\tPath\n";
         let apps: Vec<_> = parse_apps(list).collect();
         assert_eq!(
             apps,

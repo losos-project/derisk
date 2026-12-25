@@ -256,7 +256,7 @@ impl SessionDesktop {
                 .ok_or_else(locked)?;
             if let Some((id, title)) = new {
                 self.set(step, StepStatus::Done);
-                return Ok(format!("Opened {app} as window {id}, \"{title}\"."));
+                return Ok(Tool::opened(&app, id, &title));
             }
         }
         self.set(step, StepStatus::Done);

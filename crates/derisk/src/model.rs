@@ -17,14 +17,16 @@
 //! `num_ctx`, so LosOS raises Ollama's default (4096 would cut a long
 //! request short) with `OLLAMA_CONTEXT_LENGTH` in its service.
 
-use std::fmt::Write as _;
+mod windows;
 
 pub use tinycode::provider::{Reply, ToolCall, ToolSpec};
 use tinycode::provider::{ResultMsg, assistant_message, tool_results_messages};
 
 use serde_json::{Map, Value, json};
 
-use crate::{action::Action, apps::Apps, ipc::State};
+pub use windows::describe;
+
+use crate::action::Action;
 
 /// The wire format and message shapes [`converse`] stores its history in.
 const WIRE: tinycode::config::ProviderKind = tinycode::config::ProviderKind::OpenAi;
@@ -429,46 +431,6 @@ pub fn tools() -> Vec<ToolSpec> {
             &["op"],
         ),
     ]
-}
-
-/// The desktop as `get_desktop` tells it: a line per window under its
-/// workspace. Small models read this more reliably than the agent
-/// protocol's JSON, and it is a fraction of the size.
-pub fn describe(state: &State, apps: &Apps) -> String {
-    let mut text = String::new();
-    for &n in &state.workspaces {
-        let shown = if n == state.active_workspace {
-            " (showing)"
-        } else {
-            ""
-        };
-        let _ = writeln!(text, "Workspace {n}{shown}:");
-        let mut any = false;
-        for w in state.windows.iter().filter(|w| w.workspace == n) {
-            any = true;
-            let name = apps.look(&w.app_id).name;
-            let mut notes = Vec::new();
-            if w.focused {
-                notes.push("focused");
-            }
-            if w.minimized {
-                notes.push("minimized");
-            }
-            let notes = if notes.is_empty() {
-                String::new()
-            } else {
-                format!(", {}", notes.join(", "))
-            };
-            let _ = writeln!(text, "  window {}: {name}, \"{}\"{notes}", w.id, w.title);
-        }
-        if !any {
-            text.push_str("  no windows\n");
-        }
-    }
-    if state.overview {
-        text.push_str("The overview is showing.\n");
-    }
-    text
 }
 
 /// What a tool that ran `action` tells the model. Saying which step was

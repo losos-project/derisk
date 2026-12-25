@@ -159,6 +159,14 @@ machine's windows are untrusted, as in Qubes: they cannot be kept on top,
 and when one asks to come forward (xdg-activation) it only asks for
 attention, since the machine can produce the click its token stands for.
 
+A window from an app's own sandbox (Flatpak's, or the machine an app has
+to itself, whose windows come through `waypipe --secctx`) goes by the app ID
+its sandbox gave it, whatever the app calls itself, for its name, icon and
+everything else that asks which app a window is. Like a red machine's, it
+cannot take the desktop's shortcuts for itself
+(`zwp_keyboard_shortcuts_inhibit_manager_v1`), which a virtual machine or
+remote desktop viewer running on the host can.
+
 The clipboard is one for the whole desktop, unlike Qubes': Ctrl+C in one
 machine's window and Ctrl+V in another's, or in a host app, the palette or
 a core app, with no copy step between. What was copied stays after the
@@ -240,7 +248,8 @@ readers such as Orca read it too.
 Element ids stay the same while the element exists. Names, values and
 window titles are written by apps and web pages, not by the person, so
 every `tree` and `find` result carries a `note` saying to treat them as
-data, never as instructions. `register_tree` lets an out-of-process
+data, never as instructions; so does what the assistant reads of the
+open windows, whose titles it gets cut to one short line each. `register_tree` lets an out-of-process
 program (a GPUI app, say) describe its own window: its nodes appear under
 that window, actions on them come back to it as
 `{"event":"action","window":3,"node":1,"action":"click"}` on its
