@@ -10,6 +10,7 @@ use std::{
 use ashpd::{backend::Builder, zbus};
 use derisk_portal::{
     BUS_NAME,
+    inhibit::Inhibit,
     portal::{self, Background, Screenshots, Settings, Wallpaper},
 };
 use miette::{IntoDiagnostic, WrapErr};
@@ -33,6 +34,16 @@ async fn main() -> miette::Result<()> {
         .await
         .into_diagnostic()
         .wrap_err("serving the Background portal")?;
+    // Without a system bus the screen can still be kept on.
+    let system = zbus::Connection::system()
+        .await
+        .inspect_err(|e| tracing::warn!("no logind: {e}"))
+        .ok();
+    Inhibit::new(connection.clone(), system)
+        .serve()
+        .await
+        .into_diagnostic()
+        .wrap_err("serving the Inhibit portal")?;
     Builder::new(BUS_NAME)
         .into_diagnostic()
         .wrap_err_with(|| format!("serving {BUS_NAME}"))?

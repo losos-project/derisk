@@ -1,6 +1,6 @@
 [package]
 name = "derisk-portal"
-description = "xdg-desktop-portal backend for derisk: appearance, screenshots, wallpaper and background apps"
+description = "xdg-desktop-portal backend for derisk: appearance, screenshots, wallpaper, background apps and keeping the screen on"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

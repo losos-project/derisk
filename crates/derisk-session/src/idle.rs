@@ -19,7 +19,7 @@ impl Session {
     pub(super) fn lock_screen(&mut self) {
         // Another locker already hides the session, and unlocking it
         // should not uncover a second lock screen.
-        if self.lock.is_locked() || self.locked_elsewhere {
+        if self.covered() {
             return;
         }
         // PAM would be asked about user "" and refuse every password, so the
@@ -64,7 +64,8 @@ impl Session {
         if !self.execute || self.wayland_display.is_empty() {
             return;
         }
-        let changed = self.idle.as_ref().is_some_and(|w| w.power != self.power);
+        let power = self.awake.timeouts(self.power, self.covered());
+        let changed = self.idle.as_ref().is_some_and(|w| w.power != power);
         let running = self.idle.as_mut().is_some_and(|w| w.running());
         let retry = self
             .idle_started
@@ -75,7 +76,7 @@ impl Session {
         self.idle_started = Some(Instant::now());
         // The old one goes first, so two never dim the screen at once.
         self.idle = None;
-        self.idle = idle_watch::IdleWatch::start(self.power, &self.wayland_display);
+        self.idle = idle_watch::IdleWatch::start(power, &self.wayland_display);
         if !self.idle.as_mut().is_some_and(|w| w.running()) {
             warn!("swayidle did not start: the screen will not dim, lock or suspend when idle");
         }
