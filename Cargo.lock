@@ -2780,6 +2780,7 @@ dependencies = [
 name = "derisk-sys"
 version = "0.1.0"
 dependencies = [
+ "derisk-nearest",
  "js-sys",
  "web-time",
 ]

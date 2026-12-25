@@ -74,6 +74,9 @@ pub mod path {
     use std::{io, path::Path, path::PathBuf};
 
     /// `std::path::absolute`. The demo system's working directory is `/`.
+    ///
+    /// # Errors
+    /// When `path` is empty, or the working directory cannot be read.
     pub fn absolute(path: impl AsRef<Path>) -> io::Result<PathBuf> {
         #[cfg(target_family = "wasm")]
         return Ok(crate::demo::normalize(path.as_ref()));
@@ -97,6 +100,9 @@ pub mod env {
     }
 
     /// `std::env::var`.
+    ///
+    /// # Errors
+    /// When it is not set or not Unicode.
     pub fn var(key: &str) -> Result<String, std::env::VarError> {
         #[cfg(target_family = "wasm")]
         return crate::demo::env(key)

@@ -11,6 +11,7 @@ repository.workspace = true
 # (wasm32-unknown-unknown) std has no files, clock, environment or process
 # ID, and asking for the last three panics, so the demo system stands in.
 [target.'cfg(target_family = "wasm")'.dependencies]
+derisk-nearest.workspace = true
 js-sys = "0.3.106"
 web-time = "1.1.0"
 

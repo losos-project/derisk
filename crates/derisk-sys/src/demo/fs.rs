@@ -5,6 +5,7 @@
 //! filesystems, and modes are kept but never checked.
 
 mod dir;
+mod dir_builder;
 mod file;
 mod metadata;
 mod open;
@@ -17,12 +18,14 @@ use std::{
 use super::{Body, Node, Tree, elapsed, normalize, with};
 
 pub use dir::{
-    DirBuilder, DirBuilderExt, DirEntry, ReadDir, create_dir, create_dir_all, read_dir, remove_dir,
-    remove_dir_all,
+    DirEntry, ReadDir, create_dir, create_dir_all, read_dir, remove_dir, remove_dir_all,
 };
+pub use dir_builder::{DirBuilder, DirBuilderExt};
 pub use file::File;
 pub use metadata::{FileType, Metadata, Permissions, PermissionsExt, metadata, symlink_metadata};
 pub use open::{OpenOptions, OpenOptionsExt};
+
+use open::Access;
 
 fn not_found() -> io::Error {
     io::ErrorKind::NotFound.into()
@@ -67,29 +70,44 @@ fn contents(node: &Node) -> io::Result<Vec<u8>> {
 }
 
 /// Always an error: the demo system has no links.
+///
+/// # Errors
+/// That it is not a link, or that nothing is there.
 pub fn read_link(path: impl AsRef<Path>) -> io::Result<PathBuf> {
     metadata(path)?;
     Err(io::Error::new(io::ErrorKind::InvalidInput, "not a link"))
 }
 
 /// `path` made absolute, when something is there.
+///
+/// # Errors
+/// When nothing is there.
 pub fn canonicalize(path: impl AsRef<Path>) -> io::Result<PathBuf> {
     let path = normalize(path.as_ref());
     metadata(&path).map(|_| path)
 }
 
 /// A file's bytes.
+///
+/// # Errors
+/// When nothing is there, or it is a folder.
 pub fn read(path: impl AsRef<Path>) -> io::Result<Vec<u8>> {
     let path = normalize(path.as_ref());
     with(|tree| contents(tree.get(&path).ok_or_else(not_found)?))
 }
 
 /// A file's text.
+///
+/// # Errors
+/// When it cannot be read, or is not UTF-8.
 pub fn read_to_string(path: impl AsRef<Path>) -> io::Result<String> {
     String::from_utf8(read(path)?).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
 }
 
 /// Replaces a file's contents, making it if it is missing.
+///
+/// # Errors
+/// When it is a folder, or the folder it would be in is missing.
 pub fn write(path: impl AsRef<Path>, contents: impl AsRef<[u8]>) -> io::Result<()> {
     OpenOptions::new()
         .write(true)
@@ -100,6 +118,9 @@ pub fn write(path: impl AsRef<Path>, contents: impl AsRef<[u8]>) -> io::Result<(
 }
 
 /// Removes a file.
+///
+/// # Errors
+/// When nothing is there, or it is a folder.
 pub fn remove_file(path: impl AsRef<Path>) -> io::Result<()> {
     let path = normalize(path.as_ref());
     with(|tree| match tree.get(&path) {
@@ -114,6 +135,9 @@ pub fn remove_file(path: impl AsRef<Path>) -> io::Result<()> {
 
 /// Moves `from` to `to`, replacing a file or an empty folder there, as
 /// `rename(2)` does.
+///
+/// # Errors
+/// When `from` is missing, or `to` cannot be replaced or is inside `from`.
 pub fn rename(from: impl AsRef<Path>, to: impl AsRef<Path>) -> io::Result<()> {
     let (from, to) = (normalize(from.as_ref()), normalize(to.as_ref()));
     with(|tree| {
@@ -139,15 +163,20 @@ pub fn rename(from: impl AsRef<Path>, to: impl AsRef<Path>) -> io::Result<()> {
         }
         tree.remove(&to);
         for old in subtree(tree, &from) {
-            let node = tree.remove(&old).expect("listed just now");
-            let new = to.join(old.strip_prefix(&from).expect("under `from`"));
-            tree.insert(new, node);
+            if let Ok(rest) = old.strip_prefix(&from)
+                && let Some(node) = tree.remove(&old)
+            {
+                tree.insert(to.join(rest), node);
+            }
         }
         Ok(())
     })
 }
 
 /// Copies a file's contents and mode, returning how many bytes it copied.
+///
+/// # Errors
+/// When `from` cannot be read or `to` cannot be written.
 pub fn copy(from: impl AsRef<Path>, to: impl AsRef<Path>) -> io::Result<u64> {
     let (data, mode) = {
         let from = normalize(from.as_ref());
@@ -162,6 +191,9 @@ pub fn copy(from: impl AsRef<Path>, to: impl AsRef<Path>) -> io::Result<u64> {
 }
 
 /// Changes a path's mode bits.
+///
+/// # Errors
+/// When nothing is there.
 pub fn set_permissions(path: impl AsRef<Path>, permissions: Permissions) -> io::Result<()> {
     let path = normalize(path.as_ref());
     with(|tree| {
