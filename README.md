@@ -451,6 +451,11 @@ same theme.
 
   It needs a `derisk-greeter` system user and the two PAM services in
   `crates/derisk/data/pam.d`.
+
+  `/run/derisk-dm/on-screen` holds the PID of the process that keeps the
+  login screen, once that connected, or of the session last started. The
+  service is ready before the first login screen, so a health check that
+  wants to know whether anyone can log in reads that file.
 - **Failed units widget.** Failed user units show in the top bar and overview
   with restart and reset actions.
 

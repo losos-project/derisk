@@ -32,6 +32,11 @@
 //! the login screen and the lock screen stays shared and unprivileged, and the
 //! root half stays small enough to read.
 //!
+//! What is on the screen, a login screen that connected or a session, is
+//! named in the runtime directory's `on-screen` file ([`RuntimeDir`]).
+//! Readiness (`READY=1`) comes before the first login screen and does not
+//! wait for one: a PC with no monitor never gets one.
+//!
 //! The daemon is single-threaded, so forking is safe; each session runs in a
 //! worker process that holds its PAM handle open while the session lives,
 //! the way login(1) and every other display manager do. Between rounds it
@@ -58,7 +63,9 @@ use derisk::{
 };
 use tracing::{error, info};
 
+mod runtime_dir;
 mod vt;
+use runtime_dir::RuntimeDir;
 use vt::Console;
 
 use crate::{
@@ -270,6 +277,8 @@ fn round(
     switch: &UnixListener,
     sessions: &[Live],
 ) -> Result<(Option<Live>, u32)> {
+    let runtime = RuntimeDir::new(&options.runtime_dir);
+    runtime.nothing_on_screen();
     let vt = Console::free(options.vt).ok_or("every VT is in use")?;
     // Held open until the session on it has its own: logind starts a
     // getty on a VT that comes to the front with nobody on it, unless
@@ -293,6 +302,7 @@ fn round(
         start: Some((cmd, env)),
     }) = pending
     else {
+        runtime.nothing_on_screen();
         return Ok((None, vt));
     };
     let Some(user) = account(&username) else {
@@ -304,6 +314,7 @@ fn round(
     info!(vt, "starting a session");
     apply_password_age(&username);
     let worker = spawn_session(pam, &user, vt, "user", &cmd, &env, true)?;
+    runtime.on_screen(worker);
     Ok((
         Some(Live {
             worker,
@@ -451,19 +462,14 @@ fn greet(
     switch: &UnixListener,
     sessions: &[Live],
 ) -> Result<Option<Pending>> {
-    fs::create_dir_all(&options.runtime_dir)?;
-    fs::set_permissions(&options.runtime_dir, fs::Permissions::from_mode(0o711))?;
+    let runtime = RuntimeDir::new(&options.runtime_dir);
+    runtime.create()?;
     let socket = options.runtime_dir.join(format!("greeter-vt{vt}.sock"));
-    match fs::remove_file(&socket) {
-        Err(e) if e.kind() != ErrorKind::NotFound => return Err(e.into()),
-        _ => {}
-    }
-    let listener = UnixListener::bind(&socket)?;
+    let listener = RuntimeDir::listen(&socket)?;
     // Only the greeter user may talk to the display manager: it is what can
     // ask for anyone's password to be checked.
     chown(&socket, Some(greeter.uid), Some(greeter.gid))?;
     fs::set_permissions(&socket, fs::Permissions::from_mode(0o600))?;
-    listener.set_nonblocking(true)?;
 
     let greeter_name = greeter.name.to_string_lossy().into_owned();
     let pam = Pam::start(&options.greeter_service, &greeter_name, None)?;
@@ -488,6 +494,9 @@ fn greet(
     match stream {
         Some(stream) => {
             stream.set_nonblocking(false)?;
+            // Its compositor has the display by now: that is what starts
+            // the program that connects.
+            runtime.on_screen(worker);
             let pending = serve(options, stream, vt, switch, sessions);
             wait(worker);
             Ok(pending)
@@ -821,16 +830,10 @@ fn wait(pid: libc::pid_t) {
 /// The socket sessions ask for the login screen on, open to everyone:
 /// connecting is the whole request.
 fn listen_for_switches(runtime_dir: &Path) -> Result<UnixListener> {
-    fs::create_dir_all(runtime_dir)?;
-    fs::set_permissions(runtime_dir, fs::Permissions::from_mode(0o711))?;
+    RuntimeDir::new(runtime_dir).create()?;
     let path = runtime_dir.join(Path::new(SWITCH_SOCKET).file_name().unwrap_or_default());
-    match fs::remove_file(&path) {
-        Err(e) if e.kind() != ErrorKind::NotFound => return Err(e.into()),
-        _ => {}
-    }
-    let listener = UnixListener::bind(&path)?;
+    let listener = RuntimeDir::listen(&path)?;
     fs::set_permissions(&path, fs::Permissions::from_mode(0o666))?;
-    listener.set_nonblocking(true)?;
     Ok(listener)
 }
 
