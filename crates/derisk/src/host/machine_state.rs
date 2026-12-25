@@ -13,6 +13,11 @@ impl Session {
     pub(super) fn tick_machines(&mut self) {
         if let Some(machines) = &mut self.machines {
             machines.poll(&mut self.commands);
+            for name in self.shell.machines_with_windows() {
+                if let Some(machine) = machines.machine(&name) {
+                    self.shell.relabel_machine(&name, machine.label);
+                }
+            }
             // The machines themselves are shown only when the person asked
             // for them. A machine's windows keep their label's frame
             // either way, and its apps stay in the palette.

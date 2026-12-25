@@ -1,7 +1,7 @@
 //! Windows of virtual machines, and what an untrusted machine's may not do:
 //! take the keyboard, the front or the workspace unless the person asks.
 
-use derisk_machines::APP_ID as MACHINES_APP;
+use derisk_machines::{APP_ID as MACHINES_APP, Label};
 use mcsapi::WindowId;
 
 use super::{Error, Mode, Shell, WindowInfo, WindowMachine};
@@ -30,6 +30,17 @@ impl Shell {
         }
         info.machine = Some(machine);
         Ok(())
+    }
+
+    /// Gives every window of the machine `name` the label it has now.
+    pub fn relabel_machine(&mut self, name: &str, label: Label) {
+        for info in self.windows.values_mut() {
+            if let Some(machine) = info.machine.as_mut().filter(|m| m.name == name) {
+                machine.label = label;
+                info.on_top &= !label.is_untrusted();
+                info.waiting &= label.is_untrusted();
+            }
+        }
     }
 
     /// Marks a window that just opened as `machine`'s. An untrusted

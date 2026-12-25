@@ -1687,14 +1687,13 @@ impl compositor::Shell for Session {
         let Some(name) = sandbox.app_id.clone() else {
             return;
         };
-        // Gray if the machine is not in the last list yet: the colour can
-        // wait, the name in the top bar cannot.
+        // Red if the machine is not in the last list yet, until a list has
+        // it: nothing says that it is trusted.
         let label = self
             .machines
             .as_ref()
             .and_then(|m| m.machine(&name))
-            .map(|m| m.label)
-            .unwrap_or_default();
+            .map_or(derisk_machines::Label::Red, |m| m.label);
         let asked = self
             .machines
             .as_mut()

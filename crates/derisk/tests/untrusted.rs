@@ -144,6 +144,18 @@ fn a_window_the_person_opened_comes_forward() {
 }
 
 #[test]
+fn windows_follow_their_machines_label() {
+    let mut shell = desktop();
+    let window = opens(&mut shell, Label::Red, false);
+    shell.relabel_machine("work", Label::Blue);
+    assert!(shell.is_untrusted(window));
+    shell.relabel_machine("mail", Label::Blue);
+    assert_eq!(shell.focused(), Some(window));
+    shell.relabel_machine("mail", Label::Red);
+    assert!(shell.is_untrusted(window));
+}
+
+#[test]
 fn an_untrusted_window_cannot_maximize_itself_over_another() {
     let mut shell = desktop();
     let red = opens(&mut shell, Label::Red, true);
