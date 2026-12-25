@@ -44,13 +44,13 @@ impl Clock {
         let month = if mp < 10 { mp + 3 } else { mp - 9 };
         let year = yoe + era * 400 + i64::from(month <= 2);
         Self {
-            year: year as i32,
-            month: month as u8,
-            day: day as u8,
-            hour: (secs / 3600) as u8,
-            minute: (secs % 3600 / 60) as u8,
+            year: i32::try_from(year).unwrap_or(i32::MAX),
+            month: small(month),
+            day: small(day),
+            hour: small(secs / 3600),
+            minute: small(secs % 3600 / 60),
             // 1970-01-01 was a Thursday.
-            weekday: (days + 3).rem_euclid(7) as u8,
+            weekday: small((days + 3).rem_euclid(7)),
         }
     }
 
@@ -116,12 +116,17 @@ impl Clock {
     /// Weekday (0 = Monday) of the first day of this clock's month.
     #[must_use]
     pub fn first_weekday(&self) -> u8 {
-        ((i32::from(self.weekday) - (i32::from(self.day) - 1)).rem_euclid(7)) as u8
+        small((i64::from(self.weekday) - (i64::from(self.day) - 1)).rem_euclid(7))
     }
+}
+
+/// A part of a date other than its year, all of which fit in a byte.
+fn small(part: i64) -> u8 {
+    u8::try_from(part).unwrap_or_default()
 }
 
 fn unix_now() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |d| d.as_secs() as i64)
+        .map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX))
 }

@@ -2496,6 +2496,9 @@ dependencies = [
 [[package]]
 name = "derisk-motion"
 version = "0.1.0"
+dependencies = [
+ "derisk-nearest",
+]
 
 [[package]]
 name = "derisk-nearest"

@@ -1,5 +1,7 @@
 //! The startup animation's timeline.
 
+use derisk_nearest::Nearest;
+
 use crate::{ease, f, hit_pulse, progress};
 
 /// The dot's diameter, as the boot left it.
@@ -114,14 +116,14 @@ impl StartupAnimation {
         if self.reduced_motion {
             300
         } else {
-            at::OPEN.1.ceil() as u32
+            at::OPEN.1.ceil().nearest()
         }
     }
 
     /// Samples the animation `elapsed_ms` after start.
     #[must_use]
     pub fn frame(&self, elapsed_ms: u32) -> StartupFrame {
-        let now = elapsed_ms as f32;
+        let now: f32 = elapsed_ms.nearest();
         let done = elapsed_ms >= self.duration_ms();
         if self.reduced_motion {
             let t = progress(now, 0.0, 300.0, ease::SMOOTH);

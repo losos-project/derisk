@@ -22,6 +22,6 @@ pub use startup::{DOT, RING_RADIUS, RING_WIDTH, Reveal, StartupAnimation, Startu
 
 /// `n` frames of the film (60 fps) in milliseconds.
 #[must_use]
-pub const fn f(n: u32) -> f32 {
+pub const fn f(n: u16) -> f32 {
     n as f32 * 1000.0 / 60.0
 }

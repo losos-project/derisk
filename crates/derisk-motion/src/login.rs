@@ -1,5 +1,7 @@
 //! The login screen's arrival and exit.
 
+use derisk_nearest::Nearest;
+
 use crate::{Reveal, StartupAnimation, StartupFrame, ease, f, progress};
 
 /// Where Plymouth's line lies on a `w`×`h` screen when it lets go of it
@@ -56,7 +58,7 @@ impl LoginAnimation {
     /// The arrival, `elapsed_ms` after the login screen's first frame.
     #[must_use]
     pub fn frame(&self, elapsed_ms: u32) -> LoginFrame {
-        let now = elapsed_ms as f32;
+        let now: f32 = elapsed_ms.nearest();
         if now < Self::COLLAPSE_MS {
             return LoginFrame::Collapse(progress(now, 0.0, Self::COLLAPSE_MS, ease::IN));
         }
@@ -65,7 +67,7 @@ impl LoginAnimation {
             // No top bar on the login screen.
             bar_height: 0.0,
         };
-        LoginFrame::Startup(startup.frame((now - Self::COLLAPSE_MS) as u32))
+        LoginFrame::Startup(startup.frame((now - Self::COLLAPSE_MS).nearest()))
     }
 
     /// Whether the arrival is over.
@@ -105,7 +107,7 @@ mod tests {
         let [x, y, w, h] = plymouth_line(1920.0, 1080.0);
         // 20 px type, a 216 px salmon 345 px wide, the line 1.2 times that.
         assert_eq!((w, h), (414.0, 4.0));
-        assert_eq!(x, 753.0);
+        assert!((x - 753.0).abs() < 1e-3);
         assert!((690.0..720.0).contains(&y));
     }
 

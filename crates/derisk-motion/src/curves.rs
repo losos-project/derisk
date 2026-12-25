@@ -1,5 +1,7 @@
 //! Easing curves and the small functions motion is built from.
 
+use derisk_nearest::Nearest;
+
 use crate::f;
 
 /// A CSS `cubic-bezier(x1, y1, x2, y2)` easing: progress through time in,
@@ -23,7 +25,7 @@ impl Ease {
     #[must_use]
     pub fn at(&self, t: f32) -> f32 {
         let t = t.clamp(0.0, 1.0);
-        if t == 0.0 || t == 1.0 {
+        if t <= 0.0 || t >= 1.0 {
             return t;
         }
         let s = self.solve_x(t);
@@ -115,7 +117,8 @@ pub fn progress(now: f32, from: f32, to: f32, ease: Ease) -> f32 {
 #[must_use]
 pub fn stagger(i: usize, n: usize, span: f32) -> f32 {
     if n > 1 {
-        span * (i as f32 / (n - 1) as f32).clamp(0.0, 1.0)
+        let (i, last): (f32, f32) = (i.nearest(), (n - 1).nearest());
+        span * (i / last).clamp(0.0, 1.0)
     } else {
         0.0
     }
@@ -157,8 +160,8 @@ mod tests {
     #[test]
     fn eases_run_from_zero_to_one() {
         for e in [ease::OUT, ease::IN, ease::SMOOTH, ease::GLIDE, ease::REST] {
-            assert_eq!(e.at(0.0), 0.0);
-            assert_eq!(e.at(1.0), 1.0);
+            assert!(e.at(0.0).abs() < 1e-6);
+            assert!((e.at(1.0) - 1.0).abs() < 1e-6);
             assert!((0.0..=1.0).contains(&e.at(0.5)));
         }
         // Symmetric curves cross the middle in the middle.
@@ -170,10 +173,10 @@ mod tests {
 
     #[test]
     fn a_hit_peaks_then_dies_away() {
-        assert_eq!(hit_pulse(0.0), 0.0);
+        assert!(hit_pulse(0.0).abs() < 1e-6);
         assert!((hit_pulse(f(2)) - 1.0).abs() < 1e-3);
         assert!(hit_pulse(f(10)) < 0.3);
-        assert_eq!(hit_pulse(f(40)), 0.0);
+        assert!(hit_pulse(f(40)).abs() < 1e-6);
     }
 
     #[test]
