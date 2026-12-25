@@ -1,0 +1,31 @@
+[package]
+name = "derisk-ipc"
+description = "How agents and language models drive the derisk desktop: the IPC protocol, its MCP server and the model"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+derisk-actions.workspace = true
+derisk-bar.workspace = true
+derisk-desktop.workspace = true
+derisk-geom.workspace = true
+derisk-settings.workspace = true
+derisk-shell.workspace = true
+derisk-skydive.workspace = true
+derisk-time.workspace = true
+mcsapi.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+# Ask derisk's language model: tinycode's provider holds the conversation
+# with an OpenAI-compatible server (LosOS's Ollama serves /v1), blocking,
+# which suits the thread that asks, with rustls for a server over https.
+# Unconditional because model's conversation and tool shapes are its types,
+# which the headless tests drive against a scripted server.
+tinycode = { git = "https://github.com/dasmatus/tinycode", rev = "c60655095e44e6c03672386e41bcd5adac8b9605" }
+ureq = { version = "3", features = ["json"] }
+
+[dev-dependencies]
+derisk-index.workspace = true

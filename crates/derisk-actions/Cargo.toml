@@ -1,0 +1,22 @@
+[package]
+name = "derisk-actions"
+description = "What the derisk desktop can be asked to do, and the systemd calls that carry it out"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+derisk-bar.workspace = true
+derisk-geom.workspace = true
+# The labels of the virtual machines windows come from, and on the host the
+# sockets and gate that bring their windows here.
+derisk-machines.workspace = true
+derisk-report.workspace = true
+derisk-settings.workspace = true
+miette.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true

@@ -3,20 +3,21 @@
 
 use std::path::Path;
 
-use derisk::{
+use derisk_actions::{
     action::Action,
     assistant,
-    effects::{Effects, SettingsWatch},
-    geom::rect,
     menu::{Menu, MenuEntry},
+    systemd,
+    tray::Pixmap,
+};
+use derisk_geom::{geom::rect, snap::SnapZone};
+use derisk_shell::{
+    effects::{Effects, SettingsWatch},
     overview::Battery,
     shell::Shell,
-    snap::SnapZone,
-    systemd,
-    time::Clock,
-    tray::Pixmap,
-    ui::ShellUi,
 };
+use derisk_shell_ui::ui::ShellUi;
+use derisk_time::Clock;
 use mcsapi_canvas::{Canvas, Input, Order, Pos2, Rect, Vec2};
 
 use super::Result;

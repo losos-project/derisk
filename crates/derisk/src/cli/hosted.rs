@@ -9,7 +9,9 @@ use super::Result;
 #[cfg(feature = "host")]
 use super::usage::usage;
 #[cfg(feature = "host")]
-use crate::{auth, dm, firstboot, greeter, host, installer, pam};
+use derisk_dm::{auth, pam};
+use derisk_dm::{dm, firstboot, greeter, installer};
+use derisk_session as host;
 
 #[cfg(feature = "host")]
 pub fn session(args: &[String]) -> Result {
@@ -57,7 +59,7 @@ pub fn session(args: &[String]) -> Result {
         derisk_setup::pwquality::Checker::load()?.weakness(password, user)
     });
     derisk_settings::users::set_password_age(|| {
-        derisk::password_age::PasswordAge::system()
+        derisk_setup::password_age::PasswordAge::system()
             .homectl_args()
             .collect()
     });

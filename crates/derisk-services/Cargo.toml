@@ -1,0 +1,36 @@
+[package]
+name = "derisk-services"
+description = "What the derisk session asks of the programs around it: machines, searches, GameMode, power and screenshots"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+# Machines' lists come from a watching thread over a bounded channel.
+crossbeam-channel.workspace = true
+derisk-geom.workspace = true
+# The client of the file index the palette searches files' text in; the
+# index itself is derisk-index's own service.
+derisk-index.workspace = true
+derisk-ipc.workspace = true
+# The labels of the virtual machines windows come from, and on the host the
+# sockets and gate that bring their windows here.
+derisk-machines.workspace = true
+# Blacks out the secrets in every screenshot before it is encoded: OCR,
+# patterns and the accessibility tree's password fields.
+derisk-redact.workspace = true
+derisk-settings.workspace = true
+derisk-shell.workspace = true
+mcsapi-compositor.workspace = true
+mcsapi.workspace = true
+# Screenshots for agents (`{"method":"screenshot"}`).
+png = "0.18.1"
+serde_json.workspace = true
+# The polkit agent: polkitd calls it on the system bus, on a thread of its
+# own with a small tokio runtime. zbus runs on tokio here, as it does in
+# derisk-portal through ashpd, so the workspace builds it one way.
+tokio = { version = "1.43", features = ["rt", "net", "io-util", "sync", "macros", "time"] }
+tracing.workspace = true
+zbus = { version = "6.1", default-features = false, features = ["tokio", "proxy", "service"] }

@@ -1,0 +1,30 @@
+[package]
+name = "derisk-shell-ui"
+description = "What the derisk shell paints itself: the wallpaper, the frames, the startup animation and the theme"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+derisk-actions.workspace = true
+derisk-icons.workspace = true
+# The labels of the virtual machines windows come from, and on the host the
+# sockets and gate that bring their windows here.
+derisk-machines.workspace = true
+derisk-motion.workspace = true
+derisk-settings.workspace = true
+derisk-shell.workspace = true
+# Wallpapers in the formats the Settings app offers.
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp"] }
+# What the borders, the wallpaper and the startup animation are painted on.
+mcsapi-canvas.workspace = true
+mcsapi-theme.workspace = true
+mcsapi.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+derisk-desktop.workspace = true
+derisk-geom.workspace = true
+derisk-keyboard.workspace = true

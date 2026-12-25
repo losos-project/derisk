@@ -15,7 +15,9 @@ use std::{
     thread,
 };
 
-use derisk::{geom::rect, shell::Shell, systemd};
+use derisk_actions::systemd;
+use derisk_geom::geom::rect;
+use derisk_shell::shell::Shell;
 use tracing::{info, warn};
 
 use super::{Result, usage::usage};
@@ -107,7 +109,7 @@ pub fn agent(args: &[String]) -> Result {
 fn serve(stream: UnixStream, host: &Mutex<Host>) -> io::Result<()> {
     let mut writer = stream.try_clone()?;
     let mut reader = BufReader::new(stream);
-    while let Some(line) = derisk::ipc::read_request(&mut reader)? {
+    while let Some(line) = derisk_ipc::ipc::read_request(&mut reader)? {
         if line.trim().is_empty() {
             continue;
         }
@@ -127,7 +129,7 @@ fn bind(path: &Path) -> Result<UnixListener> {
             .recursive(true)
             .mode(0o700)
             .create(dir)?;
-        derisk::ipc::check_socket_dir(dir)?;
+        derisk_ipc::ipc::check_socket_dir(dir)?;
     }
     if let Ok(meta) = std::fs::symlink_metadata(path) {
         if !meta.file_type().is_socket() {

@@ -64,7 +64,7 @@ everything. Type to search, in a single ranked list:
   never asks for the keyring's password, and without it there are no such
   rows. Nor are there any for someone who is not an administrator, since
   typing must not bring up a password dialog
-  (`crates/derisk/src/box_search.rs`, `plugins/palette/boxes`).
+  (`crates/derisk-services/src/box_search.rs`, `plugins/palette/boxes`).
 
 Anything else goes to the assistant: `open firefox and snap it left`,
 Enter, done. When a typed sentence is something the assistant understands
@@ -188,7 +188,7 @@ can read it (mcsapi-compositor's `host/clipboard.rs`).
 
 ## Agent-first
 
-Everything the shell can do is an `Action` (see `crates/derisk/src/action.rs`). The UI,
+Everything the shell can do is an `Action` (see `crates/derisk-actions/src/action.rs`). The UI,
 keyboard, assistant and external agents all go through the same actions, so
 anything a person can do an agent can do too, under the same rules.
 
@@ -196,7 +196,7 @@ anything a person can do an agent can do too, under the same rules.
   `open firefox and snap it left, then go to workspace 2`.
   Try it from a terminal with `derisk ask open firefox and snap it left`.
 - **Language model**: what the assistant's rules don't follow goes to a
-  small model on an Ollama-compatible server (`crates/derisk/src/model.rs`;
+  small model on an Ollama-compatible server (`crates/derisk-ipc/src/model.rs`;
   `http://localhost:11434` and `qwen3:4b-instruct` by default, changed in
   Settings › Assistant). It works through flat versions of the agent
   tools, as an agent connection, with a step per tool in the palette's
@@ -727,7 +727,16 @@ nothing but the workspace at the root:
 
 | Crate | What it holds |
 | --- | --- |
-| `derisk` | The shell (`shell`, `ui`, `palette`, `ipc`, ...) and the `derisk` binary with all its subcommands. |
+| `derisk` | The `derisk` binary with all its subcommands, and the shell's crates below under one name. |
+| `derisk-actions` | Everything the desktop can be asked to do, and the systemd calls, shortcuts, menus and requests that lead to it. |
+| `derisk-keyboard` | The on-screen keyboard: layouts, touch and word prediction. |
+| `derisk-shell` | The desktop's state, with nothing drawn: windows, the top bar, the overview, the palette, the widgets and the notifications on screen. |
+| `derisk-shell-ui` | What the shell paints itself: the wallpaper, the frames, the startup animation, the theme apps are told of. |
+| `derisk-ipc` | The agent protocol, its MCP server, and requests carried out by a language model. |
+| `derisk-session` | `derisk session`: the shell on mcsapi's compositor. |
+| `derisk-services` | What the session asks of the programs around it: machines, searches, GameMode, power profiles, screenshots. |
+| `derisk-notifications`, `derisk-polkit` | The session's notification server and its polkit agent. |
+| `derisk-dm` | The display manager, the login screen's compositor, the installer and first-boot setup, and PAM, which no other crate talks to. |
 | `derisk-geom` | Geometry, snapping and server-side decorations. |
 | `derisk-desktop` | `.desktop` entries and app names and icons by app ID. |
 | `derisk-install` | The installer's backend protocol, locales and time zones, and the network. |
@@ -750,13 +759,15 @@ LICENSE and any `data/`), and reaches its siblings only through the
 workspace's `[workspace.dependencies]`, so any crate can move to a
 repository of its own.
 
-The four shell crates have nothing of the shell's above them, so they build
-and test without the compositor; `derisk` re-exports each of their
-modules at the path it had before (`derisk::geom`, `derisk::install`, ...).
-The rest of the shell stays one crate because its modules use one another
-in a cycle (the shell's model and its drawing). A bare
-`cargo build` or `cargo test` at the root covers `derisk` and those four
-crates; `--workspace` adds the apps, the portal and GPUI.
+The shell's crates are layers, each using only those under it: `derisk-geom`,
+`derisk-desktop`, `derisk-install` and `derisk-login`, then `derisk-actions`,
+`derisk-keyboard`, `derisk-shell`, and `derisk-shell-ui` and `derisk-ipc` on
+top. They build and test without the compositor, and `derisk` re-exports each
+of their modules at the path it had before (`derisk::geom`, `derisk::shell`,
+...). The `host` feature adds the crates of a running session, with
+`derisk-session` above the others. A bare `cargo build` or `cargo test` at the
+root covers `derisk` and the shell's layers; `--workspace` adds the apps, the
+portal and GPUI.
 
 The core apps live under `crates/` too. Each app has its logic in a UI-free crate with its own
 tests, and an ID under `org.derisk.*`. `derisk-gpui` draws them all in one
