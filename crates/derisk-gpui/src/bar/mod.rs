@@ -30,7 +30,10 @@ use gpui::{
 };
 pub use mcsapi_components_gpui::Assets;
 
-use crate::{ThemeWatch, walk::Walk};
+use crate::{
+    ThemeWatch,
+    walk::{Stops, Walk},
+};
 use link::Link;
 pub use parts::HEIGHT;
 pub use wire::Wire;
@@ -42,6 +45,10 @@ pub struct Bar {
     icons: tray::Icons,
     glyphs: crate::glyph::Glyphs,
     spots: spots::Spots,
+    /// The menus, which scroll when there is no room for all of them.
+    menus: Stops,
+    /// The tray and what wants a look, which scroll too.
+    status: Stops,
     dragging: bool,
     /// The keys that walk it.
     _walk: gpui::Subscription,
@@ -79,6 +86,8 @@ impl Bar {
             icons: tray::Icons::default(),
             glyphs: crate::glyph::Glyphs::default(),
             spots: spots::Spots::default(),
+            menus: Stops::default(),
+            status: Stops::default(),
             dragging: false,
             pressed: None,
             _walk: Walk::follow(window, cx),
@@ -92,6 +101,11 @@ impl Bar {
             cx.notify();
         }
         if self.bar != bar {
+            let window = |bar: &derisk_bar::Bar| bar.focused.as_ref().map(|focused| focused.window);
+            if window(&self.bar) != window(&bar) {
+                // Another window's menus start at the first.
+                self.menus.list.set_offset(gpui::Point::default());
+            }
             self.bar = bar;
             cx.notify();
         }

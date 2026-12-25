@@ -16,6 +16,12 @@ impl Render for Bar {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let size = window.viewport_size();
         let look = Look::new(self.bar.focused.is_some(), f32::from(size.height), cx);
+        self.menus.follow(self.bar.menus.len(), window, cx);
+        self.status.follow(
+            self.icons.items().len() + 1 + self.bar.chips.len(),
+            window,
+            cx,
+        );
         let view = cx.entity();
         // The drag goes on after the pointer leaves the bar, so it is
         // followed here, over the whole window, not on the title.
@@ -57,7 +63,6 @@ impl Render for Bar {
             .text_size(px(look.size))
             .child(follow)
             .child(self.left(&look, f32::from(size.width), cx))
-            .child(div().flex_1())
             .child(self.right(&look, cx))
     }
 }

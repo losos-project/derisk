@@ -80,7 +80,7 @@ impl Agent {
             return div().into_any_element();
         };
         let busy = self.turns.contains_key(id);
-        let servers = self
+        let servers: Vec<_> = self
             .servers
             .get(id)
             .into_iter()
@@ -92,9 +92,14 @@ impl Agent {
                     BadgeVariant::Destructive
                 };
                 Badge::new(format!("{name}: {status}")).variant(variant)
-            });
+            })
+            .collect();
+        // Under the title: there can be more of them than a line holds.
+        let servers =
+            (!servers.is_empty()).then(|| div().flex().flex_wrap().gap(px(8.0)).children(servers));
         let doomed = id.to_owned();
         let header = div()
+            .flex_none()
             .flex()
             .items_center()
             .gap(px(8.0))
@@ -107,7 +112,6 @@ impl Agent {
                     .text_ellipsis()
                     .child(Nav::title(cx, chat.title.clone())),
             )
-            .children(servers)
             .children((!busy).then(|| {
                 Button::new("Delete")
                     .variant(ButtonVariant::Ghost)
@@ -148,11 +152,24 @@ impl Agent {
         div()
             .size_full()
             .flex()
-            .flex_col()
-            .gap(px(8.0))
-            .child(header)
-            .child(transcript)
-            .child(self.composer(busy, cx))
+            .child(
+                // Out to where the transcript's own bar stands beside it.
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .mr(px(-Frame::BESIDE))
+                    .flex()
+                    .child(
+                        ScrollArea::down("chat")
+                            .track(&self.page_scroll)
+                            .gap(px(8.0))
+                            .pr(px(Frame::BESIDE))
+                            .child(header)
+                            .children(servers)
+                            .child(Frame::list(transcript))
+                            .child(self.composer(busy, cx)),
+                    ),
+            )
             .into_any_element()
     }
 }

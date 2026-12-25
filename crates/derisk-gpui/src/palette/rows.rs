@@ -44,12 +44,13 @@ impl PaletteView {
     ) -> AnyElement {
         if rows.is_empty() {
             return div()
+                .flex_none()
                 .text_color(look.dim())
                 .reads("hint", "Type to search, or ask in plain words.")
                 .into_any_element();
         }
         let mut list = ScrollArea::down("rows")
-            .up_to(Self::LIST)
+            .hug()
             .track(&self.list)
             .named(Role::ListBox, "Results")
             .w_full()
@@ -68,7 +69,13 @@ impl PaletteView {
             list = list.child(self.row(row, index == selected, top, width, look, cx));
             top += Self::ROW + Self::GAP;
         }
-        list.into_any_element()
+        Self::at_most(Self::LIST, list).into_any_element()
+    }
+
+    /// `list`, `height` high at most, and less when the card has less room.
+    pub(super) fn at_most(height: f32, list: ScrollArea) -> Div {
+        let room = div().min_h_0().max_h(px(height)).flex().flex_col();
+        room.child(list)
     }
 
     fn heading(&mut self, row: &Row, nth: usize, top: f32, look: &Look) -> Div {

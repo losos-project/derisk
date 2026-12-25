@@ -30,9 +30,15 @@ impl SheetView {
                 .rounded(px(6.0))
                 .when(picked, |row| row.bg(t.primary.opacity(0.35)))
                 .when(!picked, |row| row.hover(move |row| row.bg(hover)))
-                .child(div().text_size(px(14.0)).child(row.label.clone()))
+                .child(
+                    div()
+                        .truncate()
+                        .text_size(px(14.0))
+                        .child(row.label.clone()),
+                )
                 .children(row.detail.clone().map(|detail| {
                     div()
+                        .truncate()
                         .pt(px(2.0))
                         .text_size(px(12.0))
                         .text_color(t.foreground.opacity(0.6))
@@ -47,7 +53,8 @@ impl SheetView {
                 }))
         });
         ScrollArea::down("rows")
-            .up_to(320.0)
+            .hug()
+            .track(&self.list)
             .named(Role::ListBox, sheet.title.clone())
             .gap(px(3.0))
             .children(rows)

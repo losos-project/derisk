@@ -16,6 +16,8 @@ pub const MARGIN: f32 = 6.0;
 pub const PAD: f32 = 2.0;
 /// The space between a label and its shortcut, and the room an arrow takes.
 pub const SPACE: f32 = 10.0;
+/// The room for the bar that scrolls a menu that is too high.
+pub const BAR: f32 = 6.0;
 
 /// The width, and then the height, of `entries` in a menu.
 pub fn size(entries: &[MenuEntry], font: &SharedString, text: f32, window: &Window) -> (f32, f32) {

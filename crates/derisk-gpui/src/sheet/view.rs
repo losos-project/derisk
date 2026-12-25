@@ -1,6 +1,6 @@
 //! The dialog's state between frames.
 
-use gpui::{AppContext as _, Context, Entity, FocusHandle, Subscription, Window};
+use gpui::{AppContext as _, Context, Entity, FocusHandle, ScrollHandle, Subscription, Window};
 use mcsapi_components_gpui::TextInput;
 
 use super::{ActionRole, Field, Reply, Sheet};
@@ -14,6 +14,8 @@ pub struct SheetView {
     pub(super) sheet: Option<Sheet>,
     /// The row picked.
     pub(super) row: usize,
+    /// Where the rows are scrolled to.
+    pub(super) list: ScrollHandle,
     /// The button Enter presses.
     pub(super) focused: Option<usize>,
     /// Whether Tab moved the focus, which then shows.
@@ -41,6 +43,7 @@ impl Overlay for SheetView {
         Self {
             sheet: None,
             row: 0,
+            list: ScrollHandle::new(),
             focused: None,
             moved: false,
             focus: cx.focus_handle(),
@@ -59,6 +62,7 @@ impl Overlay for SheetView {
         let same = matches!((&self.sheet, &sheet), (Some(old), Some(new)) if old.id == new.id);
         if !same {
             self.row = 0;
+            self.list.set_offset(gpui::Point::default());
             self.note = Self::note(cx);
         }
         let actions = |sheet: &Option<Sheet>| sheet.as_ref().map(|sheet| sheet.actions.clone());

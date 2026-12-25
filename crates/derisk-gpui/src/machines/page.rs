@@ -2,62 +2,17 @@
 
 use derisk_machines::{Act, Confirm, Machine, made_from, removable, remove_note};
 use gpui::{AnyElement, Context, FontWeight, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Button, ButtonVariant, Tokens};
+use mcsapi_components_gpui::{Button, ButtonVariant};
 
 use super::Machines;
 use crate::frame::Frame;
 
 impl Machines {
-    /// Force off and Remove lose something, so they ask first, in a card at
-    /// the top of the page.
-    fn confirmation(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
-        let t = Tokens::get(cx);
-        let (question, button, act, name) = match self.model.confirm.as_ref()? {
-            Confirm::ForceOff(name) => (
-                format!("Force {name} off? Whatever it has not saved is lost."),
-                "Force off",
-                Act::ForceOff,
-                name.clone(),
-            ),
-            Confirm::Remove(name) => (
-                format!("Remove {name} and its disk? Its files cannot be brought back."),
-                "Remove",
-                Act::Remove,
-                name.clone(),
-            ),
-        };
-        let confirm = Button::new(button)
-            .variant(ButtonVariant::Destructive)
-            .on_click(cx.listener(move |this, _, _, cx| {
-                this.model.confirm = None;
-                let machine = this.model.machines.iter().find(|m| m.name == name).cloned();
-                if let Some(machine) = machine {
-                    this.model.act(act, &machine);
-                }
-                cx.notify();
-            }));
-        let cancel = Button::new("Cancel")
-            .variant(ButtonVariant::Outline)
-            .on_click(cx.listener(|this, _, _, cx| {
-                this.model.confirm = None;
-                cx.notify();
-            }));
-        let body = Frame::body().child(
-            div()
-                .flex()
-                .flex_wrap()
-                .items_center()
-                .gap(px(8.0))
-                .child(div().flex_1().child(question))
-                .child(cancel)
-                .child(confirm),
-        );
-        Some(Frame::striped_card(cx, t.destructive, body).into_any_element())
-    }
-
     /// The page: a machine, or what to do without one.
     pub(super) fn machine_page(&mut self, phone: bool, cx: &mut Context<Self>) -> AnyElement {
-        let column = Frame::column("machines-page").children(self.confirmation(cx));
+        // A question starts the page at its top, where it is.
+        let asking = usize::from(self.model.confirm.is_some());
+        let column = Frame::column(("machines-page", asking)).children(self.confirmation(cx));
         let Some(machine) = self.model.shown() else {
             return column
                 .child(self.no_machines(phone, cx))

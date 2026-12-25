@@ -42,9 +42,7 @@ impl Session {
         let picture = self.palette.picture();
         let picture = picture.map(|p| (p.texture, p.window, p.size));
         let size = picture.map_or(Vec2::ZERO, |(_, _, size)| size);
-        let bar = self.shell.profile().top_bar as f32;
-        let top = screen.top() + (screen.height() * 0.14).max(bar + 16.0);
-        let place = Pos2::new(screen.center().x - size.x / 2.0, top);
+        let place = Pos2::new(screen.center().x - size.x / 2.0, self.palette_top(screen));
         let whole = Rect::from_min_size(place.round(), size);
         let over = self.palette_card(canvas, card, whole, picture.map(|(texture, ..)| texture));
         let Some((_, window, _)) = picture else {
@@ -60,6 +58,12 @@ impl Session {
         };
         let scale = canvas.scale();
         self.palette.link.point(scale, placed, &pointer);
+    }
+
+    /// Where the top of the card is on `screen`.
+    pub(super) fn palette_top(&self, screen: Rect) -> f32 {
+        let bar = self.shell.profile().top_bar as f32;
+        screen.top() + (screen.height() * 0.14).max(bar + 16.0)
     }
 
     /// Dims the desktop. Returns whether that was clicked, which closes the

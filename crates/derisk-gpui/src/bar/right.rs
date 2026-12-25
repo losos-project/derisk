@@ -6,6 +6,7 @@ use gpui::{
     AnyElement, Context, InteractiveElement as _, IntoElement, MouseButton, MouseDownEvent,
     ParentElement, SharedString, StatefulInteractiveElement as _, Styled, div, img, px,
 };
+use mcsapi_components_gpui::ScrollArea;
 
 use super::{
     Bar,
@@ -16,6 +17,9 @@ use super::{
 use crate::say::Reads;
 
 impl Bar {
+    /// How far the ring around a window that wants a look reaches out.
+    const RING: f32 = 3.0;
+
     pub(super) fn right(&self, look: &Look, cx: &mut Context<Self>) -> AnyElement {
         let keyboard = self.bar.keyboard_button.then(|| {
             let color = if self.bar.keyboard {
@@ -26,6 +30,7 @@ impl Bar {
             flat("keyboard", "On-screen keyboard", look)
                 .child(self.glyphs.show("input-keyboard", 16.0, color))
                 .on_click(cx.listener(|this, _, _, cx| this.press(Press::Keyboard, cx)))
+                .into_any_element()
         });
         // The chips are in order from the right edge.
         let chips = self
@@ -50,17 +55,35 @@ impl Bar {
             Some(date) => format!("{date}  {}", self.bar.time),
             None => self.bar.time.clone(),
         };
+        let status = self.tray(look, cx).into_iter();
+        let status = status.chain(keyboard).chain(chips).enumerate();
+        let status = status.map(|(index, item)| self.status.hold(index, item));
+        // The battery and the clock are not in it: they always show.
+        let status = ScrollArea::across("status")
+            .track(&self.status.list)
+            .bar_outside(Look::BAR)
+            .h(px(look.height))
+            .items_center()
+            .gap(px(12.0))
+            .px(px(Self::RING))
+            .children(status.collect::<Vec<_>>());
         div()
-            .flex_none()
+            .min_w_0()
+            .pl(px(12.0 - Self::RING))
             .h_full()
             .flex()
             .items_center()
-            .gap(px(12.0))
-            .children(self.tray(look, cx))
-            .children(keyboard)
-            .children(chips)
-            .children(battery)
-            .child(div().flex_none().reads("clock", clock))
+            .child(status)
+            .child(
+                div()
+                    .flex_none()
+                    .ml(px(12.0 - Self::RING))
+                    .flex()
+                    .items_center()
+                    .gap(px(12.0))
+                    .children(battery)
+                    .child(div().flex_none().reads("clock", clock)),
+            )
             .into_any_element()
     }
 

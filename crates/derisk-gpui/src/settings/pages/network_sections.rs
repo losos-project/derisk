@@ -54,7 +54,8 @@ impl SettingsWindow {
             if status.gateway == "running" {
                 line = line.child(Spinner::new());
             }
-            parts.push(line.child(describe(&status)).into_any_element());
+            let said = div().flex_1().min_w_0().child(describe(&status));
+            parts.push(line.child(said).into_any_element());
         } else {
             parts.push(Frame::note(cx, describe(&status)).into_any_element());
         }

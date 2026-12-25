@@ -160,6 +160,9 @@ pub fn area(from: (u32, u32), to: (u32, u32)) -> Answer {
 }
 
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
+mod hint;
+
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 mod window {
     use std::{cell::Cell, rc::Rc};
 
@@ -167,11 +170,11 @@ mod window {
         App, AppContext, Bounds, Context, CursorStyle, FocusHandle, Hsla, InteractiveElement,
         IntoElement, KeyDownEvent, MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent,
         ObjectFit, ParentElement, Pixels, Point, Render, Styled, StyledImage, Window, WindowBounds,
-        WindowKind, WindowOptions, div, img, point, px, rgb,
+        WindowKind, WindowOptions, div, img, point, px,
     };
     use mcsapi_components_gpui::Tokens;
 
-    use super::{Answer, Mode, Pick, area, to_image};
+    use super::{Answer, Mode, Pick, area, hint::Hint, to_image};
     use crate::ThemeWatch;
 
     struct Picker {
@@ -306,54 +309,12 @@ mod window {
             // The color under the pointer, beside it.
             if self.pick.mode == Mode::Color
                 && let Some(at) = self.pointer
-                && let Some([r, g, b]) = self.color(at, window)
+                && let Some(color) = self.color(at, window)
             {
-                let hex = format!("#{r:02x}{g:02x}{b:02x}");
-                root = root.child(
-                    div()
-                        .absolute()
-                        .left(at.x + px(16.0))
-                        .top(at.y + px(16.0))
-                        .flex()
-                        .gap(px(8.0))
-                        .items_center()
-                        .p(px(6.0))
-                        .rounded(t.radius)
-                        .bg(t.card)
-                        .border_1()
-                        .border_color(t.border)
-                        .text_color(t.foreground)
-                        .child(
-                            div()
-                                .size(px(24.0))
-                                .rounded(t.radius)
-                                .border_1()
-                                .border_color(t.border)
-                                .bg(rgb(u32::from_be_bytes([0, r, g, b]))),
-                        )
-                        .child(hex),
-                );
+                root = root.child(Hint::color(&t, at, window.viewport_size(), color));
             }
 
-            root.child(
-                div()
-                    .absolute()
-                    .top(px(24.0))
-                    .w_full()
-                    .flex()
-                    .justify_center()
-                    .child(
-                        div()
-                            .px(px(16.0))
-                            .py(px(10.0))
-                            .rounded(t.radius)
-                            .bg(t.card)
-                            .border_1()
-                            .border_color(t.border)
-                            .text_color(t.foreground)
-                            .child(self.pick.banner()),
-                    ),
-            )
+            root.child(Hint::banner(&t, self.pick.banner()))
         }
     }
 

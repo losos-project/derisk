@@ -15,10 +15,11 @@ impl SettingsWindow {
         remove: impl Fn(&mut Self) + 'static,
     ) -> AnyElement {
         div()
+            .max_w_full()
             .flex()
             .items_center()
             .gap(px(8.0))
-            .child(text)
+            .child(div().min_w_0().child(text))
             .child(
                 Button::new("Remove")
                     .id(id)

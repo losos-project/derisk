@@ -4,7 +4,8 @@ use gpui::{Bounds, IntoElement, Styled, canvas, fill, point, px, rgb, size};
 use qrcode::{Color, QrCode};
 
 /// `code` drawn `side` pixels wide: dark modules on white, with the quiet
-/// zone scanners need, whatever the theme.
+/// zone scanners need, whatever the theme. It never shrinks: what is left
+/// of one cannot be read.
 pub fn qr(code: &QrCode, side: f32) -> impl IntoElement {
     let width = code.width();
     let modules = code.to_colors();
@@ -29,4 +30,5 @@ pub fn qr(code: &QrCode, side: f32) -> impl IntoElement {
     )
     .w(px(side))
     .h(px(side))
+    .flex_none()
 }

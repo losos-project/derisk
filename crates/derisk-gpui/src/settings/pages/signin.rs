@@ -25,7 +25,7 @@ impl SettingsWindow {
                     .items_center()
                     .gap(px(8.0))
                     .child(Spinner::new())
-                    .child(line.clone())
+                    .child(div().flex_1().min_w_0().child(line.clone()))
                     .into_any_element(),
             );
         } else if let Some((line, failed)) = status {

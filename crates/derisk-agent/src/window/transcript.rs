@@ -17,6 +17,7 @@ impl Entry {
                 .justify_end()
                 .child(
                     div()
+                        .min_w_0()
                         .max_w(px(520.0))
                         .px(px(12.0))
                         .py(px(8.0))

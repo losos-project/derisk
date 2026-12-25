@@ -36,6 +36,7 @@ impl MenuView {
             parent: Some(window.window_handle()),
             // The first row of the submenu lines up with the row that opened it.
             offset: (0.0, -(MARGIN + 1.0)),
+            room: self.room,
         }
         .open(window, cx);
         self.child = handle.map(|handle| (index, handle));

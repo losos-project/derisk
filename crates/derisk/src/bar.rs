@@ -63,6 +63,7 @@ impl Shell {
             keyboard: self.keyboard_visible(),
             tray_generation: generation,
             tray: (tray != Some(generation)).then(|| self.bar_tray()),
+            room: (self.output().size.h - self.profile().top_bar) as f32,
         }
     }
 

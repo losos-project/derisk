@@ -28,7 +28,7 @@ impl Render for Monitor {
         .collect();
         let navigation = Frame::navigation(cx, phone, "System Monitor", entries);
         let page = match self.app.view {
-            View::Processes => self.processes(phone, cx),
+            View::Processes => self.processes(phone, window, cx),
             View::Resources => self.resources(phone, cx),
         };
         let body = if phone {

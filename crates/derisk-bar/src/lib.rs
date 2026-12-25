@@ -68,6 +68,10 @@ pub struct Bar {
     /// The tray's items, or `None` when `tray_generation` is the one the
     /// panel asked about, and so it already has them.
     pub tray: Option<Vec<TrayIcon>>,
+    /// How much of the screen is under the bar, for its menus, or 0 from a
+    /// session that does not say.
+    #[serde(default)]
+    pub room: f32,
 }
 
 impl Bar {

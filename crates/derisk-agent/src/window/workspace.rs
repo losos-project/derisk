@@ -71,6 +71,7 @@ impl Agent {
         let path = row.path.clone();
         div()
             .id(("code-row", index))
+            .flex_none()
             .pl(px(row.depth as f32 * 12.0))
             .cursor_pointer()
             .whitespace_nowrap()
@@ -132,6 +133,7 @@ impl Agent {
         };
         let header = div()
             .flex()
+            .flex_wrap()
             .items_center()
             .gap(px(8.0))
             .child(Nav::title(cx, name))

@@ -69,6 +69,7 @@ impl Agent {
             control: crate::control::start(),
             dirty: Arc::new(AtomicBool::new(false)),
             chat_scroll: gpui::ScrollHandle::new(),
+            page_scroll: gpui::ScrollHandle::new(),
             stick: 0,
             errors: Vec::new(),
             _subscriptions: vec![code_text],

@@ -85,7 +85,8 @@ impl Nav {
             .flex()
             .items_center()
             .justify_between()
-            .mt(px(10.0))
+            // Not a margin: one above the first is not scrolled past.
+            .pt(px(10.0))
             .child(
                 div()
                     .text_size(px(12.0))

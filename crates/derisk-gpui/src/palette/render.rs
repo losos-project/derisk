@@ -33,7 +33,7 @@ impl PaletteView {
             ),
         };
         let message = palette.message.clone().map(|message| {
-            let line = div().pt(px(9.0)).text_color(look.accent);
+            let line = div().flex_none().pt(px(9.0)).text_color(look.accent);
             line.reads("message", message)
         });
         div()
@@ -42,14 +42,23 @@ impl PaletteView {
             .relative()
             .flex_none()
             .w(px(width))
+            .max_h(px(palette.height - 2.0 * Self::PADDING))
             .flex()
             .flex_col()
             .child(self.field(palette, look, cx))
-            .child(div().mt(px(7.0)).mb(px(5.0)).h(px(1.0)).bg(t.border))
+            .child(
+                div()
+                    .flex_none()
+                    .mt(px(7.0))
+                    .mb(px(5.0))
+                    .h(px(1.0))
+                    .bg(t.border),
+            )
             .child(body)
             .children(message)
             .child(
                 div()
+                    .flex_none()
                     .pt(px(7.0))
                     .text_size(px(11.0))
                     .text_color(look.dim())

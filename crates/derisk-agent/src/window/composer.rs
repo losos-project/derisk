@@ -30,7 +30,7 @@ impl Agent {
                         })),
                 )
         } else {
-            div().child(
+            div().flex_none().child(
                 Button::new("Send")
                     .size(ButtonSize::Sm)
                     .on_click(cx.listener(|this, _, _, cx| this.send(cx))),
@@ -44,7 +44,9 @@ impl Agent {
                     .items_center()
                     .gap(px(8.0))
                     .children(project.map(|project| {
-                        Badge::new(project.name.clone()).variant(BadgeVariant::Secondary)
+                        let name = Badge::new(project.name.clone());
+                        let name = name.variant(BadgeVariant::Secondary);
+                        div().min_w_0().child(name)
                     }))
                     .children(
                         project.map(|project| Nav::small_note(cx, project.permission_mode.label())),

@@ -69,7 +69,7 @@ impl Store {
             );
         }
         let body = page.child(card).into_any_element();
-        self.shell(phone, "Installed", &count, body, cx)
+        self.shell(phone, "Installed", &count, None, body, cx)
     }
 
     const UNLISTED: &str = "The installed apps could not be listed";

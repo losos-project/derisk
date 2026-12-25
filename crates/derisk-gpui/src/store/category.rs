@@ -21,8 +21,8 @@ impl Store {
             .as_ref()
             .map(|catalog| Self::apps(catalog.count(category)))
             .unwrap_or_default();
-        let body = match self.model.catalog.clone() {
-            None => self.pending(cx),
+        let (above, body) = match self.model.catalog.clone() {
+            None => (None, self.pending(cx)),
             Some(catalog) => {
                 let sections = catalog.sections(category, 3);
                 let ids: Vec<String> = catalog
@@ -30,18 +30,13 @@ impl Store {
                     .map(|app| app.id().to_owned())
                     .collect();
                 let list = Self::key(&["category", category.name(), section.unwrap_or_default()]);
-                div()
-                    .flex_1()
-                    .min_h_0()
-                    .flex()
-                    .flex_col()
-                    .gap(px(8.0))
-                    .children(Self::sections(category, section, &sections, cx))
-                    .child(Self::grid(list, ids, phone, window, cx))
-                    .into_any_element()
+                (
+                    Self::sections(category, section, &sections, cx),
+                    Self::grid(list, ids, phone, window, cx),
+                )
             }
         };
-        self.shell(phone, category.name(), &count, body, cx)
+        self.shell(phone, category.name(), &count, above, body, cx)
     }
 
     /// The row of a category's sections, which replace each other rather
@@ -79,6 +74,7 @@ impl Store {
         }
         Some(
             div()
+                .flex_none()
                 .flex()
                 .flex_wrap()
                 .gap(px(6.0))
@@ -108,6 +104,6 @@ impl Store {
         } else {
             Self::grid("results".into(), ids, phone, window, cx)
         };
-        self.shell(phone, "Search", &shown, body, cx)
+        self.shell(phone, "Search", &shown, None, body, cx)
     }
 }

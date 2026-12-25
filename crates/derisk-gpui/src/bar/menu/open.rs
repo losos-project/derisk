@@ -13,7 +13,7 @@ use gpui::{
 use super::{MenuView, Owner, look::MenuLook, measure};
 use crate::{
     bar::{look::Look, spots::Spots, wire::Wire},
-    walk::Walk,
+    walk::{Stops, Walk},
 };
 
 /// A menu to open and where it hangs.
@@ -29,12 +29,23 @@ pub(super) struct Hang {
     pub(super) parent: Option<AnyWindowHandle>,
     /// How far from the anchor it hangs, right and down.
     pub(super) offset: (f32, f32),
+    /// How high it may be, or 0 when nobody knows.
+    pub(super) room: f32,
 }
 
 impl Hang {
     /// Opens the menu as a popup of `window`.
     pub(super) fn open(self, window: &Window, cx: &mut App) -> Option<AnyWindowHandle> {
         open(self, window, cx)
+    }
+
+    /// The size of a menu whose rows need `size`: no higher than `room`, and
+    /// then wide enough for the bar that scrolls it.
+    fn fit((width, height): (f32, f32), room: f32) -> (f32, f32) {
+        if room <= 0.0 || height <= room {
+            return (width, height);
+        }
+        (width + measure::BAR, room)
     }
 }
 
@@ -47,13 +58,15 @@ fn open(hang: Hang, window: &Window, cx: &mut App) -> Option<AnyWindowHandle> {
         at,
         parent,
         offset,
+        room,
     } = hang;
     if entries.is_empty() {
         return None;
     }
     let look = Look::new(false, 0.0, cx);
     let colours = MenuLook::of(cx);
-    let (width, height) = measure::size(&entries, &look.font, look.size, window);
+    let wanted = measure::size(&entries, &look.font, look.size, window);
+    let (width, height) = Hang::fit(wanted, room);
     let options = WindowOptions {
         window_bounds: Some(WindowBounds::Windowed(Bounds::new(
             point(px(0.0), px(0.0)),
@@ -87,10 +100,26 @@ fn open(hang: Hang, window: &Window, cx: &mut App) -> Option<AnyWindowHandle> {
             parent,
             child: None,
             spots: Spots::default(),
+            stops: Stops::default(),
+            scrolls: height < wanted.1,
+            room,
             _walk: walk,
         })
     })
     .inspect_err(|error| tracing::warn!("opening a menu: {error}"))
     .ok()
     .map(Into::into)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Hang, measure::BAR};
+
+    #[test]
+    fn a_menu_is_no_higher_than_the_screen_under_the_bar() {
+        assert_eq!(Hang::fit((200.0, 300.0), 448.0), (200.0, 300.0));
+        assert_eq!(Hang::fit((200.0, 960.0), 448.0), (200.0 + BAR, 448.0));
+        // A session that does not say how much room there is.
+        assert_eq!(Hang::fit((200.0, 960.0), 0.0), (200.0, 960.0));
+    }
 }

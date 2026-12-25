@@ -97,6 +97,7 @@ impl Render for Agent {
         if self.stick > 0 {
             self.stick -= 1;
             self.chat_scroll.scroll_to_bottom();
+            self.page_scroll.scroll_to_bottom();
             cx.notify();
         }
         let phone = Frame::is_phone(window);

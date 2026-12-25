@@ -1,6 +1,6 @@
 //! The package step's parts for Flatpak and WASM apps.
 
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
+use gpui::{AnyElement, App, Context, Div, IntoElement, ParentElement, Styled as _, div, px};
 use mcsapi_components_gpui::{Checkbox, Input, Select};
 
 use super::SetupField;
@@ -80,6 +80,7 @@ impl Agent {
                 "Runtime",
                 div()
                     .flex()
+                    .flex_wrap()
                     .gap(px(8.0))
                     .child(runtime)
                     .child(self.field_only(SetupField::RuntimeVersion, 80.0)),
@@ -95,6 +96,16 @@ impl Agent {
                 .into_any_element(),
             None => div().into_any_element(),
         }
+    }
+
+    /// A colour's field with its name in front, which stay together.
+    fn colour(&self, cx: &App, name: &'static str, field: SetupField) -> Div {
+        div()
+            .flex()
+            .items_center()
+            .gap(px(8.0))
+            .child(Nav::small_note(cx, name))
+            .child(self.field_only(field, 90.0))
     }
 
     pub(super) fn wasm_rows(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
@@ -137,12 +148,11 @@ impl Agent {
             "Colours",
             div()
                 .flex()
+                .flex_wrap()
                 .items_center()
                 .gap(px(8.0))
-                .child(Nav::small_note(cx, "theme"))
-                .child(self.field_only(SetupField::PwaThemeColor, 90.0))
-                .child(Nav::small_note(cx, "background"))
-                .child(self.field_only(SetupField::PwaBackgroundColor, 90.0)),
+                .child(self.colour(cx, "theme", SetupField::PwaThemeColor))
+                .child(self.colour(cx, "background", SetupField::PwaBackgroundColor)),
         ));
         rows
     }

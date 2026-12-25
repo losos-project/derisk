@@ -5,14 +5,14 @@
 
 use derisk_calculator::{CalculatorApp, KEYS, evaluate, format_number};
 use gpui::{
-    Context, Entity, FontWeight, IntoElement, ParentElement, Render, Styled, Subscription, Window,
-    div, prelude::*, px,
+    Context, Entity, IntoElement, ParentElement, Render, Styled, Subscription, Window, div,
+    prelude::*, px,
 };
-use mcsapi_components_gpui::{
-    Button, ButtonSize, ButtonVariant, Input, ScrollArea, TextInput, Tokens,
-};
+use mcsapi_components_gpui::{Input, ScrollArea, TextInput, Tokens};
 
 use crate::theme::DesktopTheme;
+
+mod history;
 
 /// The Calculator window's root view.
 pub struct Calculator {
@@ -130,15 +130,7 @@ impl Render for Calculator {
             .unwrap_or_default();
         let (preview, is_error) = self.preview();
         let narrow = window.viewport_size().width < px(NARROW);
-        let card = || {
-            div()
-                .bg(t.card)
-                .border_1()
-                .border_color(t.border)
-                .rounded(t.card_radius())
-        };
-
-        let display = card()
+        let display = Self::card(&t)
             .flex()
             .flex_col()
             .gap(px(4.0))
@@ -146,17 +138,23 @@ impl Render for Calculator {
             .py(px(16.0))
             .child(Input::new(&self.input))
             .child(
-                div()
+                // An error is longer than the field in a small window.
+                ScrollArea::across("preview")
+                    .bar_outside(10.0)
                     .h(px(26.0))
-                    .flex()
-                    .justify_end()
                     .text_size(px(18.0))
                     .text_color(if is_error {
                         t.destructive
                     } else {
                         t.muted_foreground
                     })
-                    .child(preview),
+                    .child(
+                        div()
+                            .ml_auto()
+                            .flex_none()
+                            .whitespace_nowrap()
+                            .child(preview),
+                    ),
             );
 
         let mut keypad = div().flex().flex_col().flex_1().gap(px(8.0));
@@ -171,81 +169,7 @@ impl Render for Calculator {
             keypad = keypad.child(line);
         }
 
-        let mut entries = ScrollArea::down("history").gap(px(2.0));
-        for (index, (expression, value)) in self.app.history.iter().enumerate() {
-            let reuse = expression.clone();
-            entries = entries.child(
-                div()
-                    .id(("entry", index))
-                    .flex()
-                    .flex_col()
-                    .items_end()
-                    .px(px(10.0))
-                    .py(px(6.0))
-                    .rounded(t.radius)
-                    .hover(|style| style.bg(t.hover))
-                    .cursor_pointer()
-                    .child(
-                        div()
-                            .text_size(px(12.0))
-                            .text_color(t.muted_foreground)
-                            .child(expression.clone()),
-                    )
-                    .child(
-                        div()
-                            .text_size(px(17.0))
-                            .child(format!("= {}", format_number(*value))),
-                    )
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.app.input = reuse.clone();
-                        this.sync(cx);
-                    })),
-            );
-        }
-        if self.app.history.is_empty() {
-            entries = entries.child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .items_center()
-                    .py(px(24.0))
-                    .child(div().font_weight(FontWeight::SEMIBOLD).child("Nothing yet"))
-                    .child(
-                        div()
-                            .text_size(px(12.0))
-                            .text_color(t.muted_foreground)
-                            .child("Results show up here."),
-                    ),
-            );
-        }
-        let history = card()
-            .flex()
-            .flex_col()
-            .gap(px(4.0))
-            .p(px(6.0))
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .pl(px(8.0))
-                    .child(
-                        div()
-                            .flex_1()
-                            .text_size(px(16.0))
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .child("History"),
-                    )
-                    .child(
-                        Button::new("Clear")
-                            .variant(ButtonVariant::Ghost)
-                            .size(ButtonSize::Sm)
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.app.history.clear();
-                                cx.notify();
-                            })),
-                    ),
-            )
-            .child(entries);
+        let history = self.history(&t, cx);
 
         // Scrolls in a short window, by how much taller its direct child is.
         let page = ScrollArea::down("calculator").gap(px(14.0));
@@ -264,8 +188,15 @@ impl Render for Calculator {
         } else {
             let row = div().flex().flex_1().gap(px(14.0));
             page.px(px(32.0)).py(px(28.0)).child(
-                row.child(calculator.flex_1().max_w(px(560.0)))
-                    .child(history.w(px(260.0)).flex_none()),
+                row.child(calculator.flex_1().min_w_0().max_w(px(560.0)))
+                    // Laid over its column, so the keys alone set the height.
+                    .child(
+                        div()
+                            .relative()
+                            .w(px(260.0))
+                            .flex_none()
+                            .child(history.absolute().inset_0()),
+                    ),
             )
         };
         div()
