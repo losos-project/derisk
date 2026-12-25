@@ -25,6 +25,7 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
+mod actions;
 mod browser;
 mod drives;
 pub mod fs_ops;
@@ -166,18 +167,6 @@ impl FilesApp {
         self.sync_location();
     }
 
-    /// Opens a place from the sidebar.
-    pub fn open_place(&mut self, dir: &Path) {
-        if self.browser.is_some() {
-            self.go(|b| b.navigate(dir));
-        } else {
-            *self = Self::new(
-                Browser::new(dir),
-                std::mem::replace(&mut self.opener, Box::new(xdg_open)),
-            );
-        }
-    }
-
     /// Puts the open folder in the location field.
     pub fn sync_location(&mut self) {
         if let Some(browser) = &self.browser {
@@ -192,67 +181,5 @@ impl FilesApp {
             Ok(None) => self.status = None,
             Err(error) => self.fail(error),
         }
-    }
-
-    /// Runs a named action (`folder`, `file`, `rename`, `paste`, `trash`).
-    pub fn run_action(&mut self, action: Option<&str>) {
-        let Some(browser) = &mut self.browser else {
-            return;
-        };
-        match action {
-            Some("folder") => {
-                self.prompt = Some(Prompt {
-                    kind: PromptKind::NewFolder,
-                    text: "New folder".into(),
-                });
-            }
-            Some("file") => {
-                self.prompt = Some(Prompt {
-                    kind: PromptKind::NewFile,
-                    text: "New file.txt".into(),
-                });
-            }
-            Some("rename") => {
-                if let Some(path) = browser.selection().first().cloned() {
-                    let text = path
-                        .file_name()
-                        .map(|n| n.to_string_lossy().into_owned())
-                        .unwrap_or_default();
-                    self.prompt = Some(Prompt {
-                        kind: PromptKind::Rename(path),
-                        text,
-                    });
-                }
-            }
-            Some("paste") => {
-                let result = browser
-                    .paste()
-                    .map(|p| Some(format!("Pasted {} item(s)", p.len())));
-                self.report(result);
-            }
-            Some("trash") => {
-                let result = browser
-                    .trash_selection()
-                    .map(|n| Some(format!("Moved {n} item(s) to the trash")));
-                self.report(result);
-            }
-            _ => {}
-        }
-    }
-
-    /// Does what the open prompt asks, keeping it open when that fails.
-    pub fn submit_prompt(&mut self) {
-        let (Some(prompt), Some(browser)) = (self.prompt.take(), &mut self.browser) else {
-            return;
-        };
-        let result = match &prompt.kind {
-            PromptKind::NewFolder => browser.create_folder(&prompt.text),
-            PromptKind::NewFile => browser.create_file(&prompt.text),
-            PromptKind::Rename(path) => browser.rename(path, &prompt.text),
-        };
-        if result.is_err() {
-            self.prompt = Some(prompt);
-        }
-        self.report(result.map(|_| None));
     }
 }
