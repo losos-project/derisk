@@ -2749,6 +2749,7 @@ name = "derisk-skydive"
 version = "0.1.0"
 dependencies = [
  "derisk-geom",
+ "derisk-nearest",
  "derisk-settings-model",
  "gpui",
  "mcsapi-components-gpui",

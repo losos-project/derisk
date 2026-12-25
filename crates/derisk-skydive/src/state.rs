@@ -1,6 +1,7 @@
 //! Shared Skydive overlay UI state, hit-region calculation, and actions.
 
 use derisk_geom::geom::Rect;
+use derisk_nearest::Nearest;
 use serde::{Deserialize, Serialize};
 
 use crate::{OverlayPrimitive, PillPlace, SkydiveMode};
@@ -100,9 +101,14 @@ impl SkydiveUiState {
         !(self.active && matches!(self.mode, SkydiveMode::Guide))
     }
 
+    /// The output's width and height, as annotations are measured.
+    pub(crate) fn output(&self) -> (f32, f32) {
+        (self.output_size.0.nearest(), self.output_size.1.nearest())
+    }
+
     /// Replaces the current annotations, clamping each to the output bounds.
     pub fn set_primitives(&mut self, primitives: Vec<OverlayPrimitive>) {
-        let (w, h) = (self.output_size.0 as f32, self.output_size.1 as f32);
+        let (w, h) = self.output();
         self.primitives = primitives
             .into_iter()
             .map(|p| p.clamp_to_output(w, h))

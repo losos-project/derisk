@@ -1,6 +1,7 @@
 //! Floating always-on-top GPUI control pill: Stop, the mode, the prompt and
 //! the microphone, or what the agent asks before it goes on.
 
+use derisk_nearest::Nearest;
 use gpui::{
     Context, Div, InteractiveElement, IntoElement, MouseButton, ParentElement, Styled, div,
     prelude::FluentBuilder as _, px,
@@ -20,10 +21,10 @@ pub(crate) fn render(
     let rect = state.pill_rect();
     let pill = div()
         .absolute()
-        .left(px(rect.x as f32))
-        .top(px(rect.y as f32))
-        .w(px(rect.w as f32))
-        .h(px(rect.h as f32))
+        .left(px(rect.x.nearest()))
+        .top(px(rect.y.nearest()))
+        .w(px(rect.w.nearest()))
+        .h(px(rect.h.nearest()))
         .px(px(12.0))
         .rounded(px(14.0))
         .bg(gpui_rgba(Rgba::surface()))
