@@ -89,7 +89,6 @@ fn loads_pages_and_orders_without_a_window() {
             ran[0],
             "list --app --columns=application,version,branch,origin,installation"
         );
-        assert_eq!(ran[1], "remote-ls --updates --app --columns=application");
     }
 
     // Pages stack up Back; sections replace each other.

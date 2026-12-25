@@ -3,7 +3,7 @@
 use image::RgbaImage;
 
 use super::{Said, StoreModel};
-use crate::{when::When, worker::Event};
+use crate::{flatpak::Installed, when::When, worker::Event};
 
 /// An icon the thread decoded, by its file: its picture, or `None`.
 pub type IconEvent = (String, Option<RgbaImage>);
@@ -34,10 +34,10 @@ impl StoreModel {
                     self.catalog = Some(catalog);
                 }
                 Event::Catalog(Err(error)) => self.catalog_error = Some(error),
-                Event::Installed(installed) => {
-                    self.installed = installed.into_iter().map(|i| (i.id.clone(), i)).collect();
-                }
-                Event::Updates(updates) => self.updates = updates.unwrap_or_default(),
+                Event::Installed(installed) => self.list(installed),
+                Event::Updates { asked, updates } => self.checked(asked, updates),
+                Event::Updated(Some(id)) => self.updates.retain(|update| *update != id),
+                Event::Updated(None) => self.updates.clear(),
                 Event::Idle => {
                     self.doing = None;
                     self.progress = None;
@@ -67,6 +67,29 @@ impl StoreModel {
             }
         }
         (any, icons)
+    }
+
+    /// Takes in the installed apps. The list from before stays when flatpak
+    /// could not make a new one.
+    fn list(&mut self, installed: Result<Vec<Installed>, String>) {
+        match installed {
+            Ok(installed) => {
+                self.installed = installed.into_iter().map(|i| (i.id.clone(), i)).collect();
+                self.updates.retain(|id| self.installed.contains_key(id));
+                self.installed_error = None;
+            }
+            Err(error) => self.installed_error = Some(error),
+        }
+    }
+
+    /// Takes in the `asked`th check's answer, unless a later one is here.
+    /// The updates already known stay when it could not reach Flathub.
+    fn checked(&mut self, asked: u64, updates: Result<Vec<String>, String>) {
+        if asked < self.updates_asked {
+            return;
+        }
+        self.updates_asked = asked;
+        self.updates_error = updates.map(|updates| self.updates = updates).err();
     }
 
     /// Asks the icon thread for `file` at `size` the first time, and says

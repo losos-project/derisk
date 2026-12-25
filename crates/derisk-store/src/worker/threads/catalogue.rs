@@ -1,5 +1,4 @@
-//! Reading what flatpak knows: Flathub's catalogue, the installed apps and
-//! their updates.
+//! Reading what flatpak knows: Flathub's catalogue and the installed apps.
 
 use std::sync::Arc;
 
@@ -7,7 +6,7 @@ use super::{super::Event, orders::Orders};
 use crate::{
     appstream,
     catalog::Catalog,
-    flatpak::{self, LIST, REMOTE, UPDATES},
+    flatpak::{self, LIST, REMOTE},
     unfetched::Unfetched,
 };
 
@@ -96,26 +95,11 @@ impl Orders<'_> {
         Ok(catalog)
     }
 
-    /// Lists the installed apps, then their updates, sending each as it is
-    /// known.
+    /// Lists the installed apps and sends them, or why flatpak could not.
     pub(super) fn list(&self) {
-        let installed = self
-            .flatpak
-            .run(&LIST, &mut |_| {})
-            .map(|out| flatpak::parse_installed(&out).collect())
-            .unwrap_or_default();
-        self.tell(Event::Installed(installed));
-        // Asking for updates needs the network; the page is usable before.
-        let updates = self.flatpak.run(&UPDATES, &mut |_| {}).map(|out| {
-            let mut ids: Vec<String> = out
-                .lines()
-                .map(str::trim)
-                .filter(|l| !l.is_empty())
-                .map(str::to_owned)
-                .collect();
-            ids.dedup();
-            ids
-        });
-        self.tell(Event::Updates(updates));
+        let installed = self.flatpak.run(&LIST, &mut |_| {});
+        self.tell(Event::Installed(
+            installed.map(|out| flatpak::parse_installed(&out).collect()),
+        ));
     }
 }

@@ -1,8 +1,10 @@
 //! The threads themselves, and the app's end of them.
 
 mod catalogue;
+mod checks;
 mod icons;
 mod orders;
+mod update;
 
 use std::sync::{Arc, Mutex};
 
@@ -14,6 +16,7 @@ use crate::{
     flatpak::{self, Flatpak},
     reviews,
 };
+use checks::Checks;
 use icons::icon_loop;
 use orders::Orders;
 
@@ -42,6 +45,7 @@ impl Worker {
             .name("derisk-store".into())
             .spawn(move || {
                 let installation: Found = Mutex::new(None);
+                let checks = Checks::new(flatpak.clone(), events_tx.clone());
                 std::thread::scope(|scope| {
                     let (flatpak, events, installation) = (&flatpak, &events_tx, &installation);
                     scope.spawn(move || {
@@ -52,6 +56,7 @@ impl Worker {
                         flatpak: flatpak.as_ref(),
                         events,
                         found: installation,
+                        checks,
                         language: Language::from_env(),
                     }
                     .carry_out(&orders_rx);

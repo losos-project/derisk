@@ -28,8 +28,15 @@ pub struct StoreModel {
     pub feed: Vec<String>,
     /// The installed apps, by ID.
     pub installed: HashMap<String, Installed>,
-    /// IDs of the apps with an update waiting.
+    /// Why the installed apps could not be listed, the last time: what is
+    /// in `installed` is then from before.
+    pub installed_error: Option<String>,
+    /// IDs of the apps with an update waiting, as far as is known.
     pub updates: Vec<String>,
+    /// Why Flathub could not be asked for updates, the last time.
+    pub updates_error: Option<String>,
+    /// Which check for updates answered last.
+    pub(crate) updates_asked: u64,
     /// What the thread is doing, while it is.
     pub doing: Option<String>,
     /// How far along it says it is, from 0 to 1.
@@ -100,7 +107,10 @@ impl StoreModel {
             catalog_error: None,
             feed: Vec::new(),
             installed: HashMap::new(),
+            installed_error: None,
             updates: Vec::new(),
+            updates_error: None,
+            updates_asked: 0,
             doing: Some("Reading Flathub's catalogue".into()),
             progress: None,
             line: String::new(),

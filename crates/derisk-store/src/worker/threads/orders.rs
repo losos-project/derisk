@@ -7,6 +7,7 @@ use crossbeam_channel::{Receiver, Sender};
 use super::{
     super::{Event, Order},
     Found,
+    checks::Checks,
 };
 use crate::{
     appstream::Language,
@@ -18,6 +19,7 @@ pub(super) struct Orders<'a> {
     pub(super) flatpak: &'a dyn Flatpak,
     pub(super) events: &'a Sender<Event>,
     pub(super) found: &'a Found,
+    pub(super) checks: Checks,
     pub(super) language: Language,
 }
 
@@ -27,6 +29,7 @@ impl Orders<'_> {
         self.first();
         self.list();
         self.tell(Event::Idle);
+        self.checks.ask();
         while let Ok(order) = orders.recv() {
             // An open changes nothing; anything else may have changed what
             // is installed.
@@ -39,6 +42,9 @@ impl Orders<'_> {
             }
             if self.events.send(Event::Done(done)).is_err() {
                 return;
+            }
+            if !open {
+                self.checks.ask();
             }
         }
     }
@@ -89,20 +95,6 @@ impl Orders<'_> {
                 line: line.to_owned(),
                 progress: flatpak::progress(line),
             });
-        })
-    }
-
-    /// Updates `app` (its ID and name), or everything with an update.
-    fn update(&self, app: Option<&(String, String)>) -> Result<String, String> {
-        self.doing(&match app {
-            Some((_, name)) => format!("Updating {name}"),
-            None => "Updating every app".into(),
-        });
-        let mut args = vec!["update", "--noninteractive", "-y"];
-        args.extend(app.map(|(id, _)| id.as_str()));
-        self.flatpak(&args).map(|_| match app {
-            Some((_, name)) => format!("Updated {name}"),
-            None => "Every app is up to date".into(),
         })
     }
 

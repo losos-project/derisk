@@ -6,6 +6,7 @@ mod fake;
 mod ids;
 mod reading;
 mod threads;
+mod updates;
 mod xml;
 
 use derisk_store::{

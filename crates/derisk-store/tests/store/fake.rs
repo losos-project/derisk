@@ -1,6 +1,9 @@
 //! A stand-in for flatpak and for the reviews, and waiting for the store.
 
+mod answer;
+
 use std::{
+    collections::HashMap,
     sync::{Arc, Mutex},
     time::{Duration, Instant},
 };
@@ -12,6 +15,7 @@ use derisk_store::{
 };
 
 use super::FIXTURE;
+use answer::Answer;
 
 /// flatpak as a test wants it: a catalogue, a list of what is installed,
 /// and a record of what it was asked.
@@ -28,6 +32,8 @@ pub struct Fake {
     pub files: Mutex<Vec<(&'static str, Vec<u8>)>>,
     /// What fetching the catalogue writes over them, or nothing.
     pub fetched: Mutex<Option<Vec<u8>>>,
+    /// Its answers to the runs that start so.
+    answers: Mutex<HashMap<&'static str, Answer>>,
 }
 
 impl Default for Fake {
@@ -39,6 +45,7 @@ impl Default for Fake {
             put: Mutex::default(),
             files: Mutex::new(vec![("appstream.xml.gz", FIXTURE.into())]),
             fetched: Mutex::default(),
+            answers: Mutex::default(),
         }
     }
 }
@@ -110,6 +117,9 @@ impl Fake {
 impl Flatpak for Fake {
     fn run(&self, args: &[&str], line: &mut dyn FnMut(&str)) -> Result<String, String> {
         self.ran.lock().unwrap().push(args.join(" "));
+        if let Some(answer) = self.answered(&args.join(" ")) {
+            return answer;
+        }
         match args {
             ["list", ..] => Ok(self.installed.lock().unwrap().clone()),
             ["remote-ls", ..] => Ok("org.example.Paint\n".into()),

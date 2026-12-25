@@ -5,9 +5,9 @@
 //! catalogue takes a second or two, an install minutes. So the app hands
 //! orders to these threads and reads their events each frame: one thread
 //! carries out the orders, one at a time, another loads icons, so a long
-//! install never holds up the pictures of the page being scrolled, and a
-//! third asks for ratings and reviews, which come from the network and not
-//! from flatpak.
+//! install never holds up the pictures of the page being scrolled, a third
+//! asks for ratings and reviews, which come from the network and not from
+//! flatpak, and a check for updates has a thread of its own.
 
 #[cfg(target_arch = "wasm32")]
 mod stub;
@@ -56,10 +56,16 @@ pub(crate) enum Event {
     Doing(String),
     /// The catalogue, read.
     Catalog(Result<Arc<Catalog>, String>),
-    /// The installed apps.
-    Installed(Vec<Installed>),
-    /// The apps with an update waiting, or why they could not be asked for.
-    Updates(Result<Vec<String>, String>),
+    /// The installed apps, or why flatpak could not list them.
+    Installed(Result<Vec<Installed>, String>),
+    /// The apps with an update waiting, or why Flathub could not be asked,
+    /// from the `asked`th check: an earlier one may answer later.
+    Updates {
+        asked: u64,
+        updates: Result<Vec<String>, String>,
+    },
+    /// An app was updated, or with `None` every app.
+    Updated(Option<String>),
     /// A line flatpak printed, and how far along it says it is.
     Line { line: String, progress: Option<f32> },
     /// An order finished: what to tell the person, or what went wrong.
