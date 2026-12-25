@@ -18,12 +18,11 @@ impl Store {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let description = "Apps from Flathub, and what is new in them.";
         let body = match self.model.catalog.clone() {
             Some(catalog) => self.front(&catalog, phone, window, cx),
             None => self.pending(cx),
         };
-        self.shell(phone, "Explore", description, None, body, cx)
+        self.shell(phone, "Explore", "", None, body, cx)
     }
 
     fn front(
@@ -58,11 +57,7 @@ impl Store {
         page = page
             .child(Frame::subheading(cx, "Categories"))
             .child(self.category_tiles(catalog, phone, window, cx))
-            .child(Frame::subheading(cx, "Just released on Flathub"))
-            .child(Frame::note(
-                cx,
-                "The newest releases of Flathub's apps, with what their developers say changed.",
-            ));
+            .child(Frame::subheading(cx, "Just released on Flathub"));
         let ids: Vec<String> = self.model.feed.iter().take(Self::FEED).cloned().collect();
         if ids.is_empty() {
             page = page.child("No app in the catalogue has release notes yet.");

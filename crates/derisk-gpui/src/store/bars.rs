@@ -78,17 +78,15 @@ impl Store {
                 );
             }
         } else {
-            status.push(
-                match &model.status {
-                    Some(Ok(message)) => div().child(message.clone()),
-                    Some(Err(error)) => div().text_color(t.destructive).child(error.clone()),
-                    None => Frame::note(cx, "Apps from Flathub"),
-                }
-                // One line, which the bar scrolls: a reason is read nowhere else.
-                .flex_none()
-                .whitespace_nowrap()
-                .into_any_element(),
-            );
+            let said = model.status.as_ref().map(|status| match status {
+                Ok(message) => div().child(message.clone()),
+                Err(error) => div().text_color(t.destructive).child(error.clone()),
+            });
+            // One line, which the bar scrolls: a reason is read nowhere else.
+            status.extend(said.map(|said| {
+                let line = said.flex_none().whitespace_nowrap();
+                line.into_any_element()
+            }));
         }
         let mut buttons = Vec::new();
         if model.status.is_some() && model.doing.is_none() {
