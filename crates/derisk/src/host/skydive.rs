@@ -6,6 +6,7 @@ mod person;
 mod shot;
 #[cfg(test)]
 mod tests;
+mod tree;
 
 pub(crate) use feed::Layer;
 pub(super) use shot::Shot;

@@ -378,6 +378,7 @@ struct Choice {
 enum TreeQuery {
     Tree {
         window: Option<u64>,
+        redact: bool,
     },
     Find {
         role: Option<String>,
@@ -1059,10 +1060,10 @@ impl Session {
             Some(Ok(request)) => request,
         };
         match request {
-            LiveRequest::Tree { window } => {
+            LiveRequest::Tree { window, redact } => {
                 self.requests += 1;
                 self.trees
-                    .insert(self.requests, (reply, TreeQuery::Tree { window }));
+                    .insert(self.requests, (reply, TreeQuery::Tree { window, redact }));
                 self.commands.push(Command::Describe(self.requests));
             }
             LiveRequest::Find { role, name, window } => {
@@ -2298,7 +2299,11 @@ impl compositor::Shell for Session {
             return;
         };
         let result = match query {
-            TreeQuery::Tree { window } => computer::tree_json(&tree, window),
+            TreeQuery::Tree {
+                window,
+                redact: true,
+            } => return self.send_redacted(tree, window, reply),
+            TreeQuery::Tree { window, .. } => computer::tree_json(&tree, window),
             TreeQuery::Find { role, name, window } => {
                 computer::find_json(&tree, role.as_deref(), name.as_deref(), window)
             }

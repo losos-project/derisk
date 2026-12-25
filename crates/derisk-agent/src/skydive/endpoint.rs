@@ -25,6 +25,15 @@ pub struct LocalEndpoint {
     pub api_key: Option<String>,
 }
 
+impl LocalEndpoint {
+    /// Whether it is on another computer. A box is, also at the end of a
+    /// tunnel that begins on this one.
+    #[must_use]
+    pub fn is_remote(&self) -> bool {
+        self.source == InferenceSource::LososBox || !LocalHttp::is_here(&self.base_url)
+    }
+}
+
 /// Configuration for local endpoint discovery.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct EndpointConfig {
@@ -144,11 +153,13 @@ mod tests {
         };
         let ep = resolve_endpoint(&cfg, |url| url.contains("losos-box.local")).unwrap();
         assert_eq!(ep.source, InferenceSource::LososBox);
+        assert!(ep.is_remote());
         assert_eq!(ep.base_url, "https://losos-box.local:11434/v1");
 
         // Also when only something on another port of this computer answers.
         let fallback = resolve_endpoint(&cfg, |url| url.contains("127.0.0.1:8080")).unwrap();
         assert_eq!(fallback.source, InferenceSource::OnDevice);
+        assert!(!fallback.is_remote());
         assert_eq!(fallback.base_url, "http://127.0.0.1:11434/v1");
 
         for refused in ["https://api.example.com/v1", "http://losos-box.local:11434"] {
@@ -158,5 +169,7 @@ mod tests {
         cfg.box_url = None;
         cfg.local_url = "http://192.168.1.20:11434".into();
         assert!(resolve_endpoint(&cfg, |_| true).is_err());
+        cfg.local_url = "https://192.168.1.20".into();
+        assert!(resolve_endpoint(&cfg, |_| true).unwrap().is_remote());
     }
 }

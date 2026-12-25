@@ -30,7 +30,7 @@ impl<D: DesktopClient, V: VlmClient> SkydiveRunner<'_, D, V> {
             if self.config.mode != SkydiveMode::Act {
                 return Err(Halt::LookAgain);
             }
-            let now = self.desktop.tree()?;
+            let now = self.desktop.tree(false)?;
             let now = Glance(&now);
             if (check || self.touched) && !now.agrees(Glance(&reply.seen), step) {
                 self.history

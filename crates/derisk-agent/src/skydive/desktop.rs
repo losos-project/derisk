@@ -41,8 +41,9 @@ pub trait DesktopClient {
     /// Captures a redacted screenshot without the overlay, at most `fit`
     /// pixels wide and high.
     fn screenshot_clean(&self, fit: u32) -> Result<ScreenshotFrame, DesktopError>;
-    /// Fetches the current AccessKit accessibility tree.
-    fn tree(&self) -> Result<Value, DesktopError>;
+    /// Fetches the current AccessKit accessibility tree, without the secrets
+    /// a screenshot has black if it is to `leave` this computer.
+    fn tree(&self, leave: bool) -> Result<Value, DesktopError>;
     /// Injects synthetic pointer/keyboard events.
     fn input(&self, events: Vec<Value>) -> Result<(), DesktopError>;
     /// Performs an AccessKit element action.

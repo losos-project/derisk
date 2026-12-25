@@ -59,7 +59,8 @@ impl SettingsWindow {
                         cx,
                         "Passwords, keys and tokens, card numbers, IBANs, email addresses, phone \
                          numbers, onion, wallet and public IP addresses, and password managers' \
-                         windows, in your screenshots and in those apps and agents take.",
+                         windows, in your screenshots and in those apps and agents take, and \
+                         in what Skydive tells a model on another computer.",
                     ),
                 ]),
                 ),
