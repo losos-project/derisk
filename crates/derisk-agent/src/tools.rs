@@ -6,17 +6,22 @@
 // what a tool call is.
 #![allow(clippy::disallowed_methods)]
 
+mod app;
+mod definitions;
+mod sockets;
+
 use std::{
-    io::{BufRead as _, BufReader, Write as _},
-    os::unix::net::UnixStream,
     path::{Path, PathBuf},
     process::{Command, Stdio},
-    time::Duration,
 };
 
-use derisk_agent_preview::PreviewSource;
+use app::{preview_build, scaffold};
 use miette::{Context as _, IntoDiagnostic as _, Result, bail, miette};
 use serde_json::{Value, json};
+use sockets::derisk;
+
+pub use definitions::definitions;
+pub use sockets::{control, control_socket};
 
 use crate::{
     forge,
@@ -37,71 +42,6 @@ pub struct ToolContext {
 pub struct ToolOutput {
     pub text: String,
     pub is_error: bool,
-}
-
-pub fn definitions() -> Value {
-    let dir = json!({"type": "string", "description": "Absolute path; defaults to the project's first folder"});
-    json!([
-        {
-            "name": "preview_new",
-            "description": "Create a new Rust app that draws with GPUI and mcsapi-components-gpui, and opens as a window of its own on the desktop. Edit src/main.rs afterwards, then call preview_build.",
-            "inputSchema": {"type": "object", "required": ["dir", "name"], "properties": {
-                "dir": {"type": "string", "description": "Absolute path of the new app's folder; must be empty or not exist yet"},
-                "name": {"type": "string", "description": "Cargo package name, such as todo-app"}
-            }}
-        },
-        {
-            "name": "preview_build",
-            "description": "Build an app with cargo and run it: it opens its own window on the desktop, and the preview tab on the right of the user's Agent window shows whether it is running, with Stop and Restart. Returns cargo's errors on failure. The app is saved as an artifact of this project.",
-            "inputSchema": {"type": "object", "required": ["dir"], "properties": {
-                "dir": dir,
-                "package": {"type": "string", "description": "Cargo package to build in a workspace"},
-                "title": {"type": "string", "description": "Name for the artifact; defaults to the package"}
-            }}
-        },
-        {
-            "name": "preview_status",
-            "description": "Whether the app the preview tab started is still running, for how long, and the last lines it wrote to stderr. Use after preview_build to check the app started.",
-            "inputSchema": {"type": "object", "properties": {}}
-        },
-        {
-            "name": "artifact_save",
-            "description": "List a file you produced (a document, an image, a release build) under this project's artifacts in the Agent's sidebar.",
-            "inputSchema": {"type": "object", "required": ["path", "title"], "properties": {
-                "path": {"type": "string"}, "title": {"type": "string"}
-            }}
-        },
-        {
-            "name": "nix_build",
-            "description": "Build a flake output, such as the LosOS image (.#image) or a package (.#derisk), and return its store paths.",
-            "inputSchema": {"type": "object", "required": ["installable"], "properties": {"installable": {"type": "string"}, "dir": dir}}
-        },
-        {
-            "name": "nix_eval",
-            "description": "Evaluate a flake attribute without building it, for example a NixOS option.",
-            "inputSchema": {"type": "object", "required": ["installable"], "properties": {"installable": {"type": "string"}, "dir": dir}}
-        },
-        {
-            "name": "derisk_state",
-            "description": "Describe the derisk desktop: workspaces, windows, focus, tray, failed systemd units, battery.",
-            "inputSchema": {"type": "object", "properties": {}}
-        },
-        {
-            "name": "derisk_dispatch",
-            "description": "Apply derisk desktop actions in order, for example [{\"action\":\"snap\",\"zone\":\"right\"}]. Call derisk_tools for the full action schema.",
-            "inputSchema": {"type": "object", "required": ["actions"], "properties": {"actions": {"type": "array", "items": {"type": "object"}}}}
-        },
-        {
-            "name": "derisk_tools",
-            "description": "derisk's own tool list, including every action derisk_dispatch accepts.",
-            "inputSchema": {"type": "object", "properties": {}}
-        },
-        {
-            "name": "forge_pull_requests",
-            "description": "Open pull requests (GitHub, Forgejo) or merge requests (GitLab) of a folder's origin remote.",
-            "inputSchema": {"type": "object", "properties": {"dir": dir}}
-        }
-    ])
 }
 
 pub fn call(context: &ToolContext, name: &str, arguments: &Value) -> ToolOutput {
@@ -211,170 +151,9 @@ fn tail(text: &str, lines: usize) -> String {
     kept
 }
 
-fn preview_build(
-    context: &ToolContext,
-    dir: &Path,
-    package: Option<&str>,
-    title: Option<&str>,
-) -> Result<String> {
-    let mut command = Command::new("cargo");
-    command
-        .args([
-            "build",
-            "--release",
-            "--message-format=json-render-diagnostics",
-        ])
-        .current_dir(dir)
-        .stdin(Stdio::null());
-    if let Some(package) = package {
-        command.args(["--package", package]);
-    }
-    let output = command
-        .output()
-        .into_diagnostic()
-        .context("cargo is not on PATH")?;
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    if !output.status.success() {
-        bail!("cargo build failed:\n{}", tail(&stderr, OUTPUT_LINES));
-    }
-    let (package_name, executable) = String::from_utf8_lossy(&output.stdout)
-        .lines()
-        .rev()
-        .filter_map(|line| serde_json::from_str::<Value>(line).ok())
-        .filter(|message| message["reason"] == "compiler-artifact")
-        .filter_map(|message| {
-            let executable = message["executable"].as_str()?.to_owned();
-            let package = message["target"]["name"].as_str()?.to_owned();
-            Some((package, executable))
-        })
-        .next()
-        .context("cargo built no binary; a preview app needs a [[bin]] or src/main.rs")?;
-    let source = PreviewSource::Native {
-        program: PathBuf::from(&executable),
-        args: Vec::new(),
-        cwd: Some(dir.to_path_buf()),
-    };
-    context.store.add_artifact(
-        &context.project_id,
-        context.chat_id.as_deref(),
-        title.unwrap_or(&package_name),
-        ArtifactKind::App {
-            source: source.clone(),
-        },
-    )?;
-    let shown = match control(&json!({"method": "preview_run", "source": source})) {
-        Ok(_) => {
-            "It was started from the Agent's preview tab; call preview_status to check it is running."
-        }
-        Err(_) => "The Agent's window is not open, so it was only saved as an artifact.",
-    };
-    Ok(format!("Built {executable}. {shown}"))
-}
-
-fn scaffold(dir: &Path, name: &str) -> Result<String> {
-    // An empty folder is fine: the setup wizard creates the app's folder
-    // before the agent scaffolds into it.
-    if dir.exists() && std::fs::read_dir(dir).into_diagnostic()?.next().is_some() {
-        bail!("{} already exists and is not empty", dir.display());
-    }
-    if name.is_empty()
-        || !name
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
-    {
-        bail!("`{name}` is not a valid cargo package name");
-    }
-    std::fs::create_dir_all(dir.join("src")).into_diagnostic()?;
-    std::fs::write(
-        dir.join("Cargo.toml"),
-        include_str!("../templates/app/Cargo.toml").replace("APP_NAME", name),
-    )
-    .into_diagnostic()?;
-    std::fs::write(
-        dir.join("src/main.rs"),
-        include_str!("../templates/app/main.rs").replace("APP_NAME", name),
-    )
-    .into_diagnostic()?;
-    std::fs::write(dir.join(".gitignore"), "/target\n").into_diagnostic()?;
-    Ok(format!(
-        "Created {name} in {}. Edit src/main.rs, then call preview_build with dir {}.",
-        dir.display(),
-        dir.display()
-    ))
-}
-
-/// The socket the Agent's window listens on for preview and store messages.
-pub fn control_socket() -> PathBuf {
-    if let Some(path) = std::env::var_os("DERISK_AGENT_CONTROL_SOCKET") {
-        return PathBuf::from(path);
-    }
-    let runtime = std::env::var_os("XDG_RUNTIME_DIR")
-        .map(PathBuf::from)
-        .unwrap_or_else(std::env::temp_dir);
-    runtime.join("derisk-agent").join("control.sock")
-}
-
-/// Sends one JSON line to the Agent's window and returns its reply.
-pub fn control(request: &Value) -> Result<Value> {
-    exchange(&control_socket(), request, Duration::from_secs(10))
-}
-
-/// derisk's agent socket: `$DERISK_AGENT_SOCKET`, else
-/// `$XDG_RUNTIME_DIR/derisk/agent.sock`, the same lookup `derisk ctl` uses.
-fn derisk_socket() -> Result<PathBuf> {
-    if let Some(path) = std::env::var_os("DERISK_AGENT_SOCKET") {
-        return Ok(PathBuf::from(path));
-    }
-    let runtime = std::env::var_os("XDG_RUNTIME_DIR").context("XDG_RUNTIME_DIR is not set")?;
-    Ok(PathBuf::from(runtime).join("derisk").join("agent.sock"))
-}
-
-fn derisk(request: &Value) -> Result<Value> {
-    let reply = exchange(&derisk_socket()?, request, Duration::from_secs(30))
-        .context("derisk is not running in this session")?;
-    if reply["ok"] == true {
-        Ok(reply["result"].clone())
-    } else {
-        Err(miette!("derisk refused: {}", reply["error"]))
-    }
-}
-
-fn exchange(socket: &Path, request: &Value, timeout: Duration) -> Result<Value> {
-    let mut stream = UnixStream::connect(socket)
-        .into_diagnostic()
-        .with_context(|| format!("connecting to {}", socket.display()))?;
-    stream.set_read_timeout(Some(timeout)).into_diagnostic()?;
-    let mut line = request.to_string();
-    line.push('\n');
-    stream.write_all(line.as_bytes()).into_diagnostic()?;
-    let mut reply = String::new();
-    BufReader::new(stream)
-        .read_line(&mut reply)
-        .into_diagnostic()?;
-    serde_json::from_str(&reply)
-        .into_diagnostic()
-        .with_context(|| format!("bad reply from {}", socket.display()))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn scaffold_refuses_folders_with_files_and_bad_names() -> Result<()> {
-        let dir = tempfile::tempdir().into_diagnostic()?;
-        std::fs::write(dir.path().join("notes.txt"), "").into_diagnostic()?;
-        assert!(scaffold(dir.path(), "app").is_err());
-        std::fs::create_dir(dir.path().join("empty")).into_diagnostic()?;
-        scaffold(&dir.path().join("empty"), "empty")?;
-        assert!(scaffold(&dir.path().join("x"), "bad name").is_err());
-        scaffold(&dir.path().join("app"), "app")?;
-        let manifest =
-            std::fs::read_to_string(dir.path().join("app/Cargo.toml")).into_diagnostic()?;
-        assert!(manifest.contains("name = \"app\""));
-        assert!(!manifest.contains("APP_NAME"));
-        Ok(())
-    }
 
     #[test]
     fn tail_keeps_the_end() {
