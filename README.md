@@ -411,7 +411,8 @@ same theme.
   critical urgency, stays until the app closes it or the person dismisses
   it, and replacing it updates the card in place, which is how Danube shows
   a download's progress. "Hide banners" (do not disturb) hides only the
-  ones that would expire by themselves. Notifications play no sound yet.
+  ones that would expire by themselves. A sandboxed app can replace or
+  close only its own. Notifications play no sound yet.
 - **Display manager.** `derisk display-manager` replaces gdm: run as root
   from a system service, it starts `derisk greeter` (the lock screen as a
   login screen) on a VT as an unprivileged user, checks the password it is
