@@ -2,12 +2,12 @@
 //!
 //! The store is drawn on the compositor's thread, between every other
 //! window's frames, so nothing it does there may wait. Reading Flathub's
-//! catalogue takes a second or two, an install minutes, and in the flatpak
-//! machine each first has to boot it. So the app hands orders to these
-//! threads and reads their events each frame: one thread carries out the
-//! orders, one at a time, another loads icons, so a long install never
-//! holds up the pictures of the page being scrolled, and a third asks for
-//! ratings and reviews, which come from the network and not from flatpak.
+//! catalogue takes a second or two, an install minutes. So the app hands
+//! orders to these threads and reads their events each frame: one thread
+//! carries out the orders, one at a time, another loads icons, so a long
+//! install never holds up the pictures of the page being scrolled, and a
+//! third asks for ratings and reviews, which come from the network and not
+//! from flatpak.
 
 use std::sync::Arc;
 
@@ -47,8 +47,6 @@ pub(crate) enum Order {
 /// never makes one.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub(crate) enum Event {
-    /// Where flatpak runs: the machine's name, or `None` for this computer.
-    Place(Option<String>),
     /// What the order thread is doing, while it does.
     Doing(String),
     /// The catalogue, read.
@@ -135,18 +133,13 @@ mod threads {
     }
 
     impl Worker {
-        /// Starts the threads on flatpak where [`place`] finds it.
+        /// Starts the threads on this computer's flatpak.
         pub fn start() -> Worker {
-            Self::start_with(place, reviews::fetch)
+            Self::start_with(Arc::new(flatpak::Local), reviews::fetch)
         }
 
-        /// Starts the threads on the flatpak `place` gives, called on the
-        /// threads since finding a machine asks libvirt, with reviews from
-        /// `fetch`.
-        pub fn start_with(
-            place: impl FnOnce() -> Arc<dyn Flatpak> + Send + 'static,
-            fetch: reviews::Fetch,
-        ) -> Worker {
+        /// Starts the threads on `flatpak`, with reviews from `fetch`.
+        pub fn start_with(flatpak: Arc<dyn Flatpak>, fetch: reviews::Fetch) -> Worker {
             let (orders, orders_rx) = bounded(16);
             let (icons, icons_rx) = bounded::<(String, u32)>(256);
             let (reviews, reviews_rx) = bounded::<String>(16);
@@ -154,13 +147,6 @@ mod threads {
             let spawned = std::thread::Builder::new()
                 .name("derisk-store".into())
                 .spawn(move || {
-                    let flatpak = place();
-                    if events_tx
-                        .send(Event::Place(flatpak.machine().map(str::to_owned)))
-                        .is_err()
-                    {
-                        return;
-                    }
                     let installation: Found = Mutex::new(None);
                     std::thread::scope(|scope| {
                         let (flatpak, events, installation) = (&flatpak, &events_tx, &installation);
@@ -216,15 +202,6 @@ mod threads {
             if events.send(Event::Reviews { id, reviews }).is_err() {
                 return;
             }
-        }
-    }
-
-    /// Where the store finds flatpak: in the Flatpak machine when libvirt has
-    /// one, otherwise on this computer.
-    pub fn place() -> Arc<dyn Flatpak> {
-        match flatpak::Machine::find() {
-            Some(machine) => Arc::new(machine),
-            None => Arc::new(flatpak::Local),
         }
     }
 
@@ -322,7 +299,6 @@ mod threads {
         );
         match system {
             Ok(_) => Ok(format!("Installed {name}")),
-            Err(error) if flatpak.machine().is_some() => Err(error),
             Err(_) => {
                 let flatpakref = format!("https://dl.flathub.org/repo/appstream/{id}.flatpakref");
                 run(
@@ -336,8 +312,7 @@ mod threads {
     }
 
     /// Installs from a `.flatpakref` or adds a `.flatpakrepo`'s remote,
-    /// for this person alone, where flatpak runs: the file is copied there
-    /// first, since in the Flatpak machine the host's files are not.
+    /// for this person alone, from a copy under a name flatpak takes.
     fn from_file(
         flatpak: &dyn Flatpak,
         events: &Sender<Event>,
@@ -384,7 +359,7 @@ mod threads {
         let _ = events.send(Event::Doing("Fetching Flathub's catalogue".into()));
         run(flatpak, events, &["update", "--appstream", REMOTE])
             .map(drop)
-            .map_err(|error| Unfetched::from(error).told(flatpak.machine()))
+            .map_err(|error| Unfetched::from(error).told())
     }
 
     /// Reads the catalogue when `catalogue` says to (fetching it first when
@@ -420,8 +395,7 @@ mod threads {
         send(Event::Updates(updates))
     }
 
-    /// Reads the catalogue, fetching it first when there is none yet, and
-    /// sends it.
+    /// Reads the catalogue, fetching it first when there is none, and sends it.
     fn read(
         flatpak: &dyn Flatpak,
         events: &Sender<Event>,
@@ -432,8 +406,7 @@ mod threads {
         send(Event::Doing("Reading Flathub's catalogue".into()))?;
         let mut catalogue = read_catalogue(flatpak);
         if catalogue.is_err() {
-            // A system that never fetched it: a fresh machine, a first boot
-            // without the network.
+            // Never fetched yet: a new computer, or a first boot offline.
             catalogue = refresh(flatpak, events).and_then(|()| read_catalogue(flatpak));
         }
         let catalog = catalogue.and_then(|(installation, bytes)| {

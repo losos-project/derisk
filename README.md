@@ -159,6 +159,14 @@ machine's windows are untrusted, as in Qubes: they cannot be kept on top,
 and when one asks to come forward (xdg-activation) it only asks for
 attention, since the machine can produce the click its token stands for.
 
+A window from an app's own sandbox (Flatpak's, or the machine an app has
+to itself, whose windows come through `waypipe --secctx`) goes by the app ID
+its sandbox gave it, whatever the app calls itself, for its name, icon and
+everything else that asks which app a window is. Like a red machine's, it
+cannot take the desktop's shortcuts for itself
+(`zwp_keyboard_shortcuts_inhibit_manager_v1`), which a virtual machine or
+remote desktop viewer running on the host can.
+
 The clipboard is one for the whole desktop, unlike Qubes': Ctrl+C in one
 machine's window and Ctrl+V in another's, or in a host app, the palette or
 a core app, with no copy step between. What was copied stays after the
@@ -240,7 +248,8 @@ readers such as Orca read it too.
 Element ids stay the same while the element exists. Names, values and
 window titles are written by apps and web pages, not by the person, so
 every `tree` and `find` result carries a `note` saying to treat them as
-data, never as instructions. `register_tree` lets an out-of-process
+data, never as instructions; so does what the assistant reads of the
+open windows, whose titles it gets cut to one short line each. `register_tree` lets an out-of-process
 program (a GPUI app, say) describe its own window: its nodes appear under
 that window, actions on them come back to it as
 `{"event":"action","window":3,"node":1,"action":"click"}` on its
@@ -354,7 +363,10 @@ same theme.
   (`ext_idle_notifier_v1`); swayidle also keeps logind's idle hint. A
   playing video or anything else holding `zwp_idle_inhibit_v1` on a
   visible window keeps all of that from happening, and the top bar says
-  an app is keeping the screen on.
+  an app is keeping the screen on. A logind lock against sleeping
+  (`systemd-inhibit --what=sleep`, `--mode=block-weak` to leave the person's
+  own Suspend working) puts off only the suspend, until it is let go; the
+  screen still dims and locks.
 - **Other screen lockers.** swaylock or any `ext_session_lock_v1` locker
   can lock the session; derisk sets logind's `LockedHint` for it and does
   not lock again underneath.
@@ -629,8 +641,9 @@ screen and the session. `--dry-run --force` walks the pages without saving.
 backend's, started from the command after `--`, which speaks JSON lines
 (`crates/derisk-install/src/install.rs`): it says hello with the system's name and source, lists
 disks, installs one with its steps and output, and reboots. LosOS's backend
-is `losos-installer serve`. The installer names the disk and asks once more,
-with the only red button, before anything is erased.
+is `losos-installer serve`. Where the backend says it can, the Disk page takes
+several disks for one system. The installer names every disk picked and asks
+once more, with the only red button, before anything is erased.
 
 Both share the Network page: wired ports and Wi-Fi through NetworkManager,
 spoken to with `nmcli` (`crates/derisk-install/src/network.rs`). The setup
@@ -702,7 +715,7 @@ nothing but the workspace at the root:
 | `derisk-faces` | Counts the faces in front of the camera for the privacy display: libfacedetection over low-resolution V4L2 frames, kept in memory. The `derisk-faces` binary is the camera side. |
 | `derisk-sys` | What the derisk apps ask of the system: std on Linux, an in-memory demo system in a browser. |
 | `derisk-web` | The derisk core apps in a browser, on derisk-sys's demo system, for showing them off. |
-| `derisk-android` | The Android app: a person's virtual Pixel, its state and its apps, each opened as a window of its own. |
+| `derisk-guests` | The Android, Windows and macOS apps: a system that runs in a virtual machine of the person's own, its setup and state, and its apps, each opened as a window of its own. |
 
 Each crate keeps everything it needs in its own directory (its README,
 LICENSE and any `data/`), and reaches its siblings only through the
@@ -731,9 +744,11 @@ theme restyles them together.
 | Image Viewer | `derisk-viewer` | Screenshots, photos and other pictures (PNG, JPEG, WebP, GIF, SVG, BMP, TIFF, ICO, Netpbm, QOI), and the rest of their folder with Previous, Next or the arrow keys. Zoom with the buttons, `+` and `-` or Ctrl and the wheel, `1` for the actual size and `0` to fit; drag to move around. Without a file it opens the newest screenshot, and so does the button on a screenshot's notification. |
 | System Monitor | `derisk-monitor` | CPU graph, memory, swap, load, uptime, and a sortable, filterable process table with End process, from `/proc`. |
 | Calculator | `derisk-calculator` | Expressions with precedence, `^`, `%`, functions, `pi`, `e`, `ans`, and history. |
-| Machines | `derisk-machines` | Hidden unless `machines.show` is on (Settings, System). The libvirt machines apps run in, each in its label's colour: make one from a template the OS ships (through `losos-machine create`), start, shut down, force off and remove them, open the apps a machine has, choose the machine apps you launch open in (`machines.open_apps_in` in `settings.conf`; derisk's own apps stay on the host). |
-| Store | `derisk-store` | Flathub's apps, sorted into categories and their sections from everything their AppStream data says (categories, additional categories, keywords, name and summary), searched, and installed, updated, opened and removed through flatpak: in the `flatpak` machine when libvirt has one, on the computer itself otherwise. The front page leads with the updates waiting, your apps' release notes and then the newest release notes on Flathub. |
-| Android | `derisk-android` | A person's own virtual Pixel, and its apps each opened as a window of their own (`org.derisk.android`). The Pixel itself is the OS's: LosOS's `android-app-support` downloads Google's Android Emulator and Android with Google Play, makes a Pixel 10 Pro of them, runs it as the person's user unit and opens each app on a display of the Pixel's own through scrcpy. This crate asks it for status (`android-app-support status`) and the app list. |
+| Machines | `derisk-machines` | Hidden unless `machines.show` is on (Settings, System). The libvirt machines apps run in, each in its label's colour: make one from a template the OS ships (through `losos-machine create`), start, shut down, force off and remove them, see whether each is starting, running, off or failed, open the apps a machine has, choose the machine apps you launch open in (`machines.open_apps_in` in `settings.conf`; derisk's own apps stay on the host). |
+| Store | `derisk-store` | Flathub's apps, sorted into categories and their sections from everything their AppStream data says (categories, additional categories, keywords, name and summary), searched, and installed, updated, opened and removed through flatpak. The front page leads with the updates waiting, your apps' release notes and then the newest release notes on Flathub. |
+| Android | `derisk-guests` | A person's own virtual Pixel, and its apps each opened as a window of their own (`org.derisk.android`). The Pixel itself is the OS's: LosOS's `android-app-support` downloads Google's Android Emulator and Android with Google Play, makes a Pixel 10 Pro of them, runs it as the person's user unit and opens each app on a display of the Pixel's own through scrcpy. This crate asks it for status (`android-app-support status`: the state, and during the setup what is under way and its percentage) and the app list. |
+| Windows | `derisk-guests` | A person's own Windows 11 and its apps, laid out as Android's are (`org.derisk.windows`). LosOS's `windows-app-support` downloads Windows and installs it in a container's virtual machine; `windows-app-support status` says which step that is at and how far, and Show screen opens Windows' own screen. |
+| macOS | `derisk-guests` | The same for a person's own macOS, or PureDarwin in its place (`org.derisk.macos`), through LosOS's `macos-app-support`. |
 
 `derisk-apps` lists them with their names, icons and `.desktop` files, which
 is what the palette and `derisk launch` read.

@@ -41,13 +41,15 @@ impl SettingsWindow {
         id: &'static str,
         add: fn(String, &mut Self) -> bool,
     ) -> AnyElement {
+        // The button and the gap beside the field.
+        const ADD: f32 = 62.0;
         let input = self.field(field, cx);
         let width = if self.phone { 180.0 } else { 260.0 };
         div()
             .flex()
             .items_center()
             .gap(px(8.0))
-            .child(Input::new(&input).width(width))
+            .child(Input::new(&input).width(self.room.fit(width + ADD) - ADD))
             .child(
                 Button::new("Add")
                     .id(id)

@@ -17,6 +17,10 @@ pub enum Program {
     Machines,
     /// The Android app.
     Android,
+    /// The Windows app.
+    Windows,
+    /// The macOS app.
+    MacOs,
     /// The Store.
     Store,
     /// The Image Viewer.
@@ -26,7 +30,7 @@ pub enum Program {
 impl Program {
     /// Every program, in the order they are listed.
     #[must_use]
-    pub const fn all() -> [Self; 9] {
+    pub const fn all() -> [Self; 11] {
         [
             Self::Calculator,
             Self::Editor,
@@ -35,6 +39,8 @@ impl Program {
             Self::Settings,
             Self::Machines,
             Self::Android,
+            Self::Windows,
+            Self::MacOs,
             Self::Store,
             Self::Viewer,
         ]
@@ -57,6 +63,8 @@ impl Program {
             Self::Settings => "org.derisk.settings",
             Self::Machines => "org.derisk.machines",
             Self::Android => "org.derisk.android",
+            Self::Windows => "org.derisk.windows",
+            Self::MacOs => "org.derisk.macos",
             Self::Store => "org.derisk.store",
             Self::Viewer => derisk_viewer::APP_ID,
         }
@@ -73,6 +81,8 @@ impl Program {
             Self::Settings => "Settings",
             Self::Machines => "Machines",
             Self::Android => "Android",
+            Self::Windows => "Windows",
+            Self::MacOs => "macOS",
             Self::Store => "Store",
             Self::Viewer => "Image Viewer",
         }
@@ -84,21 +94,31 @@ impl Program {
         match self {
             Self::Calculator => (640.0, 480.0),
             Self::Editor => (900.0, 640.0),
-            Self::Monitor | Self::Files | Self::Settings | Self::Machines | Self::Android => {
-                (960.0, 640.0)
-            }
+            Self::Monitor
+            | Self::Files
+            | Self::Settings
+            | Self::Machines
+            | Self::Android
+            | Self::Windows
+            | Self::MacOs => (960.0, 640.0),
             Self::Store | Self::Viewer => (1000.0, 680.0),
         }
     }
 
     /// Whether the browser demo shows this program: the Store installs
-    /// Flatpaks, Machines and Android drive the machine's own tools, which a
-    /// page has none of, and its home holds no pictures to view.
+    /// Flatpaks, and Machines, Android, Windows and macOS drive the
+    /// machine's own tools, which a page has none of, and its home holds no
+    /// pictures to view.
     #[must_use]
     pub const fn in_browser(self) -> bool {
         !matches!(
             self,
-            Self::Store | Self::Machines | Self::Android | Self::Viewer
+            Self::Store
+                | Self::Machines
+                | Self::Android
+                | Self::Windows
+                | Self::MacOs
+                | Self::Viewer
         )
     }
 

@@ -5,7 +5,7 @@ use gpui::{
     Role, Stateful, StatefulInteractiveElement as _, Styled, div, prelude::FluentBuilder as _, px,
     rgb,
 };
-use mcsapi_components_gpui::{Button, ButtonVariant, Tokens};
+use mcsapi_components_gpui::{Button, ButtonVariant, ScrollArea, Tokens};
 
 use super::{ActionRole, Sheet, Style, view::SheetView};
 use crate::say::Named;
@@ -13,7 +13,7 @@ use crate::say::Named;
 impl SheetView {
     /// The options, the picked one highlighted. A double click picks it and
     /// presses the default button.
-    pub(super) fn rows(&self, sheet: &Sheet, t: &Tokens, cx: &mut Context<Self>) -> Stateful<Div> {
+    pub(super) fn rows(&self, sheet: &Sheet, t: &Tokens, cx: &mut Context<Self>) -> ScrollArea {
         let rows = sheet.rows.iter().enumerate().map(|(index, row)| {
             let (picked, hover) = (index == self.row, t.card);
             div()
@@ -46,14 +46,10 @@ impl SheetView {
                     cx.notify();
                 }))
         });
-        div()
-            .id("rows")
+        ScrollArea::down("rows")
+            .up_to(320.0)
             .named(Role::ListBox, sheet.title.clone())
-            .flex()
-            .flex_col()
             .gap(px(3.0))
-            .max_h(px(320.0))
-            .overflow_y_scroll()
             .children(rows)
     }
 

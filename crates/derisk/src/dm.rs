@@ -58,6 +58,9 @@ use derisk::{
 };
 use tracing::{error, info};
 
+mod vt;
+use vt::Console;
+
 use crate::{
     greeter as greeter_command,
     pam::{self, Auth, Pam},
@@ -67,14 +70,6 @@ type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 const PAM_ESTABLISH_CRED: c_int = 0x2;
 const PAM_DELETE_CRED: c_int = 0x4;
-
-const VT_GETSTATE: libc::c_ulong = 0x5603;
-const VT_ACTIVATE: libc::c_ulong = 0x5606;
-const VT_WAITACTIVE: libc::c_ulong = 0x5607;
-
-/// The highest VT whose state `VT_GETSTATE` reports (its mask is 16 bits,
-/// bit 0 unused).
-const LAST_VT: u32 = 15;
 
 /// Where a session asks for the login screen, to let someone else log in
 /// while it stays running. Anyone can connect; only the session on the
@@ -228,7 +223,7 @@ pub fn run(options: Options) -> Result {
     let mut sessions: Vec<Live> = Vec::new();
     let mut greet = true;
     loop {
-        let active = active_vt();
+        let active = Console::active();
         sessions.retain(|session| {
             if !exited(session.worker) {
                 return true;
@@ -251,7 +246,7 @@ pub fn run(options: Options) -> Result {
             // The greeter went back to someone's running session, or
             // stopped with nobody logged in; if its VT is still the one on
             // the screen, it is blank and needs a login screen again.
-            Ok((None, vt)) => greet = still_active(vt),
+            Ok((None, vt)) => greet = Console::still_active(vt),
             Err(e) => {
                 error!("{e}");
                 greet = true;
@@ -275,7 +270,7 @@ fn round(
     switch: &UnixListener,
     sessions: &[Live],
 ) -> Result<(Option<Live>, u32)> {
-    let vt = free_vt(options.vt).ok_or("every VT is in use")?;
+    let vt = Console::free(options.vt).ok_or("every VT is in use")?;
     // Held open until the session on it has its own: logind starts a
     // getty on a VT that comes to the front with nobody on it, unless
     // something has it open.
@@ -287,7 +282,7 @@ fn round(
         .write(true)
         .custom_flags(libc::O_NOCTTY)
         .open(format!("/dev/tty{vt}"));
-    activate_vt(vt);
+    Console::activate(vt);
     let pending = match first.then(|| first_login(options, vt)).flatten() {
         Some(pending) => Some(pending),
         None => greet(options, greeter, vt, switch, sessions)?,
@@ -823,61 +818,6 @@ fn wait(pid: libc::pid_t) {
     }
 }
 
-/// The console's VT state: which VT is on the screen, and a mask of those
-/// something has open (bit N for VT N).
-fn vt_state() -> Option<(u32, u16)> {
-    use std::os::unix::fs::OpenOptionsExt;
-    let console = fs::OpenOptions::new()
-        .read(true)
-        .write(true)
-        .custom_flags(libc::O_NOCTTY)
-        .open(Path::new("/dev/tty0"))
-        .ok()?;
-    use std::os::fd::AsRawFd;
-    #[repr(C)]
-    #[derive(Default)]
-    struct VtStat {
-        v_active: u16,
-        v_signal: u16,
-        v_state: u16,
-    }
-    let mut state = VtStat::default();
-    // SAFETY: VT_GETSTATE fills a `struct vt_stat`, which VtStat lays out.
-    let r = unsafe { libc::ioctl(console.as_raw_fd(), VT_GETSTATE, &mut state) };
-    (r == 0).then_some((u32::from(state.v_active), state.v_state))
-}
-
-/// The VT on the screen.
-fn active_vt() -> Option<u32> {
-    vt_state().map(|(active, _)| active)
-}
-
-/// Whether `vt` is on the screen, giving a VT switch that logind was asked
-/// for time to land: the greeter quits as soon as logind takes the request,
-/// and the switch waits for its compositor to let the VT go. Called back
-/// too early, a login screen would start on the VT being left and stay
-/// there behind the session, where Switch user could not reach it.
-fn still_active(vt: u32) -> bool {
-    for _ in 0..50 {
-        if active_vt() != Some(vt) {
-            return false;
-        }
-        std::thread::sleep(Duration::from_millis(100));
-    }
-    true
-}
-
-/// The first VT from `from` that nothing has open: not a session, not a
-/// getty (logind keeps one on its reserved VT).
-fn free_vt(from: u32) -> Option<u32> {
-    let (_, open) = vt_state().unwrap_or((0, 0));
-    first_free(from, open)
-}
-
-fn first_free(from: u32, open: u16) -> Option<u32> {
-    (from.max(1)..=LAST_VT).find(|vt| open & (1 << vt) == 0)
-}
-
 /// The socket sessions ask for the login screen on, open to everyone:
 /// connecting is the whole request.
 fn listen_for_switches(runtime_dir: &Path) -> Result<UnixListener> {
@@ -920,8 +860,8 @@ fn switch_requested(listener: &UnixListener, sessions: &[Live], active: Option<u
 /// back to it from the login screen without logging in, and now wants the
 /// login screen again.
 fn answer_switches(switch: &UnixListener, sessions: &[Live], vt: u32) {
-    if switch_requested(switch, sessions, active_vt()) {
-        activate_vt(vt);
+    if switch_requested(switch, sessions, Console::active()) {
+        Console::activate(vt);
     }
 }
 
@@ -970,37 +910,9 @@ fn peer_uid(stream: &UnixStream) -> Option<libc::uid_t> {
     (r == 0).then_some(cred.uid)
 }
 
-/// Brings `vt` to the front, so the session on it is the seat's active one.
-fn activate_vt(vt: u32) {
-    let Ok(console) = fs::OpenOptions::new()
-        .read(true)
-        .write(true)
-        .open(Path::new("/dev/tty0"))
-    else {
-        return;
-    };
-    use std::os::fd::AsRawFd;
-    let fd = console.as_raw_fd();
-    // SAFETY: VT ioctls on an open console descriptor, with an int argument.
-    unsafe {
-        libc::ioctl(fd, VT_ACTIVATE, vt as c_int);
-        libc::ioctl(fd, VT_WAITACTIVE, vt as c_int);
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn the_greeter_takes_the_first_vt_nothing_has_open() {
-        // tty1 has a session, tty6 logind's reserved getty.
-        let open = (1 << 1) | (1 << 6);
-        assert_eq!(first_free(1, open), Some(2));
-        assert_eq!(first_free(1, 0), Some(1));
-        assert_eq!(first_free(6, open), Some(7));
-        assert_eq!(first_free(1, u16::MAX), None);
-    }
 
     #[test]
     fn the_command_runs_after_the_profile() {

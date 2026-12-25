@@ -17,8 +17,6 @@
 //!   [`Hypervisor::open_app`] opens an app in a machine.
 //! - [`display`] (not on wasm32) brings a machine's windows to the desktop
 //!   and makes sure each one is known by the machine it came from.
-//! - [`flatpak`] (not on wasm32) is the machine Flatpak runs in, as
-//!   Settings' Privacy page reads and changes its apps' permissions.
 //! - [`MachinesModel`] is the Machines core app (`org.derisk.machines`)
 //!   as `derisk-gpui` draws it: the list, the form, and orders to make
 //!   machines through `losos-machine create`, start, shut down, force off and
@@ -38,12 +36,12 @@ mod machine;
 pub mod model;
 mod open_in;
 mod orders;
+mod phases;
 pub mod setup;
+mod state;
 
 #[cfg(not(target_arch = "wasm32"))]
 pub mod display;
-#[cfg(not(target_arch = "wasm32"))]
-pub mod flatpak;
 #[cfg(not(target_arch = "wasm32"))]
 mod guest;
 #[cfg(not(target_arch = "wasm32"))]
@@ -53,11 +51,12 @@ mod worker;
 
 pub use form::NewMachine;
 pub use label::{Label, UnknownLabel};
-pub use machine::{Machine, State, TemplateRef};
+pub use machine::{Machine, TemplateRef};
 pub use model::{Act, Confirm, MachinesModel};
 pub use open_in::{made_from, open_apps_note, removable, remove_note};
 #[cfg(not(target_arch = "wasm32"))]
 pub use orders::Apps;
+pub use state::{Agent, Phase, State};
 
 #[cfg(not(target_arch = "wasm32"))]
 pub use guest::{GUEST_RUN, GuestApp, list_apps, parse_apps, template_apps};

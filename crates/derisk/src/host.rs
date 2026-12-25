@@ -29,7 +29,7 @@ use std::{
         net::{UnixListener, UnixStream},
     },
     path::{Path, PathBuf},
-    process::{Child, ChildStdin, Command as ProcessCommand, Stdio},
+    process::{Child, Command as ProcessCommand, Stdio},
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, AtomicU64, Ordering},
@@ -98,11 +98,14 @@ mod cover;
 mod gpui;
 mod guide;
 mod icons;
+mod idle_watch;
 mod lock;
+mod machine_state;
 mod osk;
 mod overlay;
 mod pictures;
 mod prompt;
+mod sandbox;
 mod sheet;
 mod skydive;
 mod stage;
@@ -172,7 +175,7 @@ struct Polled {
     clock: Clock,
     battery: Option<Battery>,
     failed_units: Vec<String>,
-    machines: Vec<WindowMachine>,
+    machines: derisk::bar::Machines,
     can_hibernate: bool,
     dimmed: bool,
     locked: bool,
@@ -314,7 +317,7 @@ pub struct Session {
     session_path: Option<String>,
     /// swayidle, telling the session when nobody uses it (see
     /// [`derisk::idle`]), with the Power settings it was started for.
-    idle: Option<IdleWatch>,
+    idle: Option<idle_watch::IdleWatch>,
     power: Power,
     /// When swayidle was last started, so one that keeps exiting (or is
     /// not installed) is retried once a minute rather than every second.
@@ -664,7 +667,7 @@ impl Session {
         self.idle_started = Some(Instant::now());
         // The old one goes first, so two never dim the screen at once.
         self.idle = None;
-        self.idle = IdleWatch::start(self.power, &self.wayland_display);
+        self.idle = idle_watch::IdleWatch::start(self.power, &self.wayland_display);
         if !self.idle.as_mut().is_some_and(|w| w.running()) {
             warn!("swayidle did not start: the screen will not dim, lock or suspend when idle");
         }
@@ -700,6 +703,8 @@ impl Session {
                         watch.sleep_waiting = true;
                     }
                 }
+                // The watch's own (idle_watch.rs).
+                IdleEvent::Awake => {}
                 IdleEvent::Suspend => self.perform(vec![Effect::Session {
                     op: SessionOp::Suspend,
                 }]),
@@ -1625,9 +1630,7 @@ impl compositor::Shell for Session {
     }
 
     fn map_window(&mut self, app_id: &str, title: &str) -> WindowId {
-        let (id, effects) = self.shell.map_window(app_id, title);
-        self.perform(effects);
-        id
+        self.shell.insert_window(app_id, title)
     }
 
     fn set_app_id(&mut self, window: WindowId, app_id: &str) {
@@ -1650,7 +1653,11 @@ impl compositor::Shell for Session {
         self.hung.retain(|h| h.window != window);
     }
 
+    /// The last the compositor says of a new window, after its sandbox: only
+    /// now is it known which app it is, and what waits for that app may run.
     fn window_process(&mut self, window: WindowId, pid: u32) {
+        let effects = self.shell.window_identified(window);
+        self.perform(effects);
         self.pids.insert(window, pid);
         self.ask_focus(window);
     }
@@ -1671,9 +1678,10 @@ impl compositor::Shell for Session {
     /// A window that came in through a machine's socket wears that
     /// machine's label. The socket is the machine's alone (see
     /// [`derisk_machines::display`]), so this is where it came from,
-    /// whatever its client says about itself.
+    /// whatever its client says about itself. Any other sandbox holds an app.
     fn window_sandbox(&mut self, window: WindowId, sandbox: &compositor::Sandbox) {
         if sandbox.engine.as_deref() != Some(derisk_machines::SANDBOX_ENGINE) {
+            self.name_by_sandbox(window, sandbox);
             return;
         }
         let Some(name) = sandbox.app_id.clone() else {
@@ -1843,48 +1851,7 @@ impl compositor::Shell for Session {
         // another desktop doesn't quicken the person's own.
         let in_use = self.execute && !self.lock.is_locked() && !self.shell.dimmed;
         self.familiarity.tick(Instant::now(), in_use);
-        if let Some(machines) = &mut self.machines {
-            machines.poll(&mut self.commands);
-            // The machines themselves are shown only when the person asked
-            // for them. A machine's windows keep their label's frame
-            // either way, and its apps stay in the palette.
-            let show = self.settings.current().machines.show;
-            self.shell.machines = machines
-                .running()
-                .filter(|_| show)
-                .map(|m| WindowMachine {
-                    name: m.name.clone(),
-                    label: m.label,
-                })
-                .collect();
-            // Machines nobody can see are stopped once their apps are gone;
-            // a person who manages them stops them as they like.
-            if show {
-                machines.keep_all();
-            } else {
-                machines.tidy(&self.shell.machines_with_windows());
-            }
-            // Registered again each tick; the palette and the overview ask
-            // their plugins again only when what they read has changed.
-            let card = match show.then(|| machines.card()).flatten() {
-                Some(card) => self.shell.widgets.register(card, Some(SHELL)),
-                None => self.shell.widgets.remove(machines::SOURCE, Some(SHELL)),
-            };
-            let apps = if machines.any() {
-                self.shell.palette_sources.register(
-                    machines::SOURCE.into(),
-                    machines.palette(show),
-                    Some(SHELL),
-                )
-            } else {
-                self.shell
-                    .palette_sources
-                    .remove(machines::SOURCE, Some(SHELL))
-            };
-            if let Err(e) = card.and(apps) {
-                debug!(error = e, "machines are not in the palette and overview");
-            }
-        }
+        self.tick_machines();
         self.shell.clock = Clock::now_local();
         self.shell.battery = Battery::read(Path::new("/sys/class/power_supply"));
         if let Some(settings) = self.settings.poll() {
@@ -2472,6 +2439,10 @@ impl compositor::Shell for Session {
         }
     }
 
+    fn inhibit_shortcuts(&mut self, window: WindowId) -> bool {
+        self.may_hold_keys(window)
+    }
+
     /// Shown in the top bar, so a screen that does not dim has a reason.
     fn idle_inhibited(&mut self, inhibited: bool) {
         self.shell.kept_awake = inhibited;
@@ -2705,67 +2676,6 @@ impl FacesWatch {
 impl Drop for FacesWatch {
     /// Stopping the helper closes the camera; the reader thread ends at the
     /// end of its output.
-    fn drop(&mut self) {
-        let _ = self.child.kill();
-        let _ = self.child.wait();
-    }
-}
-
-/// swayidle running for the session, its lines read on a thread of their
-/// own into `events`.
-struct IdleWatch {
-    child: Child,
-    /// Where [`idle::SLEEP_DONE`] goes.
-    stdin: ChildStdin,
-    events: mpsc::Receiver<IdleEvent>,
-    /// Sleep waits for the lock screen, which the next frame draws.
-    sleep_waiting: bool,
-    /// The settings its timeouts come from.
-    power: Power,
-}
-
-impl IdleWatch {
-    fn start(power: Power, wayland_display: &str) -> Option<Self> {
-        let argv = idle::argv(&power);
-        let mut child = ProcessCommand::new(&argv[0])
-            .args(&argv[1..])
-            .env("WAYLAND_DISPLAY", wayland_display)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .spawn()
-            .inspect_err(|e| warn!("swayidle: {e}"))
-            .ok()?;
-        let stdout = child.stdout.take()?;
-        let stdin = child.stdin.take()?;
-        // A handful of lines a minute at most; a full queue means the
-        // session stopped reading, and the thread stops with it.
-        let (send, events) = mpsc::sync_channel(16);
-        std::thread::spawn(move || {
-            for line in BufReader::new(stdout).lines() {
-                let Ok(line) = line else { return };
-                if let Some(event) = IdleEvent::parse(&line)
-                    && send.send(event).is_err()
-                {
-                    return;
-                }
-            }
-        });
-        Some(Self {
-            child,
-            stdin,
-            events,
-            sleep_waiting: false,
-            power,
-        })
-    }
-
-    fn running(&mut self) -> bool {
-        matches!(self.child.try_wait(), Ok(None))
-    }
-}
-
-impl Drop for IdleWatch {
-    /// The reader thread ends at the end of swayidle's output.
     fn drop(&mut self) {
         let _ = self.child.kill();
         let _ = self.child.wait();

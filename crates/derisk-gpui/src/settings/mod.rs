@@ -11,6 +11,7 @@ mod field_kind;
 mod fields;
 mod pages;
 mod render;
+mod room;
 mod sections;
 mod sidebar;
 mod thumbs;
@@ -23,6 +24,7 @@ use fields::Fields;
 #[cfg(not(target_family = "wasm"))]
 use pages::NetworkState;
 use pages::PowerModes;
+use room::Room;
 use sections::Work;
 use thumbs::Thumbs;
 
@@ -31,6 +33,8 @@ pub struct SettingsWindow {
     app: SettingsApp,
     /// Whether the window is as narrow as a phone's, as of the last frame.
     phone: bool,
+    /// How wide a row's parts are in that window.
+    room: Room,
     power_modes: PowerModes,
     fields: Fields,
     thumbs: Thumbs,
@@ -47,12 +51,7 @@ impl SettingsWindow {
     /// Settings on the page for desktop action `action` (`privacy`, `power`,
     /// ...), or on Appearance without one.
     pub fn new(action: Option<&str>, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let app = SettingsApp::default();
-        // Its Privacy page reads Flatpak's apps from the machine they run in
-        // when there is one, and this computer's own otherwise.
-        #[cfg(not(target_family = "wasm"))]
-        let app = app.with_flatpak_finder(derisk_machines::flatpak::find);
-        let mut app = app;
+        let mut app = SettingsApp::default();
         if let Some(page) = action.and_then(Page::from_action) {
             app.page = page;
         }
@@ -89,6 +88,7 @@ impl SettingsWindow {
         Self {
             app,
             phone: false,
+            room: Room::new(false, crate::Program::Settings.size().0),
             power_modes: PowerModes::default(),
             fields: Fields::default(),
             thumbs: Thumbs::default(),

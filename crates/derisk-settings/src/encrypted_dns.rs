@@ -3,15 +3,17 @@
 //!
 //! It is LosOS's ad blocker's, not derisk's: `losos-adblock encrypted-dns
 //! status` says where it stands, and starting
-//! `losos-adblock-encrypted-dns@on.service`, `@strict` or `@off` sets it,
-//! after polkit asks an administrator, as for any unit started by hand
-//! (LosOS's nixos/modules/adblock.nix, docs/adblock.md). A system without
-//! the command has no such setting, and the page shows nothing of it.
+//! `losos-adblock-encrypted-dns@on.service`, `@strict` or `@off` through
+//! `losos-system` sets it, after an administrator authenticates (LosOS's
+//! nixos/modules/adblock.nix, docs/adblock.md). A system without the command
+//! has no such setting, and the page shows nothing of it.
 //!
 //! Both run on a worker thread, so a slow polkit prompt never holds a
 //! frame.
 
 pub mod state;
+
+use crate::admin::Unit;
 
 /// The command that says where encrypted DNS stands.
 pub const STATUS_ARGV: [&str; 3] = ["losos-adblock", "encrypted-dns", "status"];
@@ -48,11 +50,7 @@ impl Mode {
 
 /// The command that sets it.
 pub fn set_argv(mode: Mode) -> [String; 3] {
-    [
-        "systemctl".into(),
-        "start".into(),
-        format!("losos-adblock-encrypted-dns@{}.service", mode.word()),
-    ]
+    Unit::instance("losos-adblock-encrypted-dns", mode.word()).start_argv()
 }
 
 /// Where encrypted DNS stands.
@@ -155,7 +153,7 @@ mod tests {
         assert_eq!(
             set_argv(Mode::Strict),
             [
-                "systemctl",
+                "losos-system",
                 "start",
                 "losos-adblock-encrypted-dns@strict.service"
             ]
@@ -163,7 +161,7 @@ mod tests {
         assert_eq!(
             set_argv(Mode::Off),
             [
-                "systemctl",
+                "losos-system",
                 "start",
                 "losos-adblock-encrypted-dns@off.service"
             ]

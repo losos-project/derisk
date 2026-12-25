@@ -1,8 +1,8 @@
 //! The bars: the header every page has, the line along the bottom, and what
 //! a page shows before the catalogue is here.
 
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Button, ButtonVariant, Input, Progress, Spinner, Tokens};
+use gpui::{AnyElement, App, Context, IntoElement, ParentElement, Styled, div, px};
+use mcsapi_components_gpui::{Button, ButtonVariant, Input, Progress, ScrollArea, Spinner, Tokens};
 
 use super::Store;
 use crate::frame::{Frame, Page};
@@ -34,13 +34,18 @@ impl Store {
             description.to_owned(),
             vec![search, back],
         );
-        let content = div()
-            .size_full()
-            .flex()
-            .flex_col()
+        // The list's own bar is beside the page, so the page reaches there.
+        let content = ScrollArea::down("store-page")
             .gap(px(12.0))
+            .pr(px(Frame::BESIDE))
             .child(header)
-            .child(body);
+            .child(Frame::list(body).min_h(px(Self::LIST)));
+        let content = div()
+            .flex_1()
+            .min_h_0()
+            .mr(px(-Frame::BESIDE))
+            .flex()
+            .child(content);
         Page::new().wide().show(phone, content).into_any_element()
     }
 
@@ -71,13 +76,7 @@ impl Store {
                         .truncate()
                         .text_color(t.destructive)
                         .child(error.clone()),
-                    None => Frame::note(
-                        cx,
-                        match model.machine() {
-                            Some(machine) => format!("Apps install into the {machine} machine"),
-                            None => "Apps from Flathub".to_owned(),
-                        },
-                    ),
+                    None => Frame::note(cx, "Apps from Flathub"),
                 }
                 .into_any_element(),
             );
@@ -107,11 +106,17 @@ impl Store {
         Frame::action_bar(cx, status, buttons).into_any_element()
     }
 
+    /// What a page shows in place of its apps when there are none.
+    pub(super) fn message(cx: &App, title: &'static str, why: String) -> AnyElement {
+        let card = Frame::card(cx).child(Frame::empty(cx, title, why));
+        Self::scroller("message").child(card).into_any_element()
+    }
+
     /// What a page shows until the catalogue is here: a card saying it is
     /// being read, or why it could not be.
     pub(super) fn pending(&self, cx: &mut Context<Self>) -> AnyElement {
         let card = Frame::card(cx);
-        match &self.model.catalog_error {
+        let card = match &self.model.catalog_error {
             Some(error) => card
                 .flex()
                 .flex_col()
@@ -138,11 +143,13 @@ impl Store {
                 .gap(px(10.0))
                 .p(px(24.0))
                 .child(Spinner::new())
-                .child(match self.model.machine() {
-                    Some(machine) => format!("Reading Flathub's catalogue in {machine}"),
-                    None => "Reading Flathub's catalogue".to_owned(),
-                }),
-        }
-        .into_any_element()
+                .child(
+                    self.model
+                        .doing
+                        .clone()
+                        .unwrap_or_else(|| "Reading Flathub's catalogue".to_owned()),
+                ),
+        };
+        Self::scroller("pending").child(card).into_any_element()
     }
 }

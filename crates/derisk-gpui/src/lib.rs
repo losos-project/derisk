@@ -32,9 +32,9 @@ use derisk_settings::Settings;
 use mcsapi_theme::{Library, Theme};
 
 mod actions;
-#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
-pub mod android;
 pub mod ask;
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
+pub mod guest;
 // The top bar talks to the compositor over a Unix socket, so it is not part of
 // the browser demo.
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]

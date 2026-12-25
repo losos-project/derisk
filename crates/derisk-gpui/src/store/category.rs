@@ -5,7 +5,6 @@ use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, Window, div,
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant};
 
 use super::Store;
-use crate::frame::Frame;
 
 impl Store {
     pub(super) fn category(
@@ -13,7 +12,7 @@ impl Store {
         category: Category,
         section: Option<&str>,
         phone: bool,
-        window: &Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let count = self
@@ -92,7 +91,7 @@ impl Store {
     pub(super) fn results(
         &mut self,
         phone: bool,
-        window: &Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let words = self.model.query.trim().to_owned();
@@ -101,13 +100,11 @@ impl Store {
         let body = if self.model.catalog.is_none() {
             self.pending(cx)
         } else if ids.is_empty() {
-            Frame::card(cx)
-                .child(Frame::empty(
-                    cx,
-                    "No apps found",
-                    format!("Nothing on Flathub matches “{words}”."),
-                ))
-                .into_any_element()
+            Self::message(
+                cx,
+                "No apps found",
+                format!("Nothing on Flathub matches “{words}”."),
+            )
         } else {
             Self::grid("results".into(), ids, phone, window, cx)
         };

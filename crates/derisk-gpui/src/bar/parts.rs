@@ -63,25 +63,26 @@ pub fn pill(name: impl Into<SharedString>, rgb: [u8; 3]) -> Div {
         .child(name.into())
 }
 
-/// A dot in a machine's label colour, ringed so it shows on any bar.
+/// A dot in a machine's label colour, ringed so it shows on any bar:
+/// `filled` for one that runs, an open ring for one on its way.
 pub fn dot(
     id: impl Into<ElementId>,
     name: impl Into<SharedString>,
     rgb: [u8; 3],
+    filled: bool,
     look: &Look,
 ) -> Stateful<Div> {
     let mut ring = look.ink;
     ring.a *= 0.5;
+    let circle = div().size(px(11.0)).rounded_full();
+    let circle = if filled {
+        circle.bg(label(rgb)).border_1().border_color(ring)
+    } else {
+        circle.border_2().border_color(label(rgb))
+    };
     flat(id, name, look)
         .w(px(12.0))
         .h(px(18.0))
         .justify_center()
-        .child(
-            div()
-                .size(px(11.0))
-                .rounded_full()
-                .bg(label(rgb))
-                .border_1()
-                .border_color(ring),
-        )
+        .child(circle)
 }

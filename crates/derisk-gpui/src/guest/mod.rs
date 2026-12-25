@@ -1,26 +1,27 @@
-//! The Android app as a GPUI view.
+//! The Android, Windows and macOS apps as one GPUI view.
 //!
-//! The Pixel's state, its apps and the orders to it come from
-//! `derisk-android`; this draws them in the shared frame.
+//! The system's state, its apps and the orders to it come from
+//! `derisk-guests`; this draws them in the shared frame.
 
 mod pages;
 mod render;
+mod setup;
 
-use derisk_android::{AndroidModel, Page};
+use derisk_guests::{Guest, GuestModel, Page};
 use gpui::{AppContext as _, Context, Entity, Subscription, Window};
 use mcsapi_components_gpui::TextInput;
 
-/// The Android window's root view.
-pub struct Android {
-    model: AndroidModel,
+/// The window's root view.
+pub struct GuestView {
+    model: GuestModel,
     search: Entity<TextInput>,
     _search: Subscription,
 }
 
-impl Android {
-    /// The Android app, on the Apps page when `apps`.
-    pub fn new(apps: bool, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let mut model = AndroidModel::new();
+impl GuestView {
+    /// `guest`'s app, on the Apps page when `apps`.
+    pub fn new(guest: Guest, apps: bool, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let mut model = GuestModel::new(guest);
         if apps {
             model.page = Page::Apps;
         }
@@ -29,7 +30,7 @@ impl Android {
             input.read(cx).text().clone_into(&mut this.model.search);
             cx.notify();
         });
-        window.set_window_title("Android");
+        window.set_window_title(guest.name());
         cx.spawn(async move |this, cx| {
             loop {
                 let wait = this.update(cx, |this, cx| {

@@ -3,10 +3,10 @@
 use derisk_install::locale;
 use derisk_setup::Step;
 use gpui::{Context, Div, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::Tokens;
+use mcsapi_components_gpui::{ScrollArea, Tokens};
 
 use super::SetupView;
-use crate::wizard::{Row, Rows, Stack, alarm, busy, notice, steps};
+use crate::wizard::{Current, Row, Rows, Stack, alarm, busy, filled, notice, scrolling, steps};
 
 impl SetupView {
     /// Brings the current choice of the list at `which` into view the first
@@ -35,15 +35,17 @@ impl SetupView {
             .collect();
         self.bring_into_view(0, String::new(), self.state.language);
         let this = cx.entity().downgrade();
-        div().flex().flex_col().min_h_0().child(
-            Rows::new("languages", rows, self.state.language, &self.scrolls[0])
-                .on_pick(move |i, _, cx| {
-                    let _ = this.update(cx, |this, cx| {
-                        this.state.language = Some(i);
-                        cx.notify();
-                    });
-                })
-                .element(cx),
+        filled(
+            ScrollArea::down("language-page").child(
+                Rows::new("languages", rows, self.state.language, &self.scrolls[0])
+                    .on_pick(move |i, _, cx| {
+                        let _ = this.update(cx, |this, cx| {
+                            this.state.language = Some(i);
+                            cx.notify();
+                        });
+                    })
+                    .element(cx),
+            ),
         )
     }
 
@@ -75,10 +77,7 @@ impl SetupView {
             })
             .collect();
         let this = cx.entity().downgrade();
-        div()
-            .size_full()
-            .flex()
-            .flex_col()
+        let page = ScrollArea::down("keyboard-page")
             .gap(px(3.0))
             .child(self.layout_try.element(&t))
             .child(self.layout_search.element(&t))
@@ -95,7 +94,8 @@ impl SetupView {
                         });
                     })
                     .element(cx),
-            )
+            );
+        filled(page)
     }
 
     pub(super) fn zone_page(&mut self, cx: &mut Context<Self>) -> Div {
@@ -120,10 +120,7 @@ impl SetupView {
             })
             .collect();
         let this = cx.entity().downgrade();
-        div()
-            .size_full()
-            .flex()
-            .flex_col()
+        let page = ScrollArea::down("zone-page")
             .gap(px(3.0))
             .child(self.zone_search.element(&t))
             .child(
@@ -137,7 +134,8 @@ impl SetupView {
                         });
                     })
                     .element(cx),
-            )
+            );
+        filled(page)
     }
 
     pub(super) fn applying_page(&self, cx: &Context<Self>) -> Div {
@@ -149,12 +147,12 @@ impl SetupView {
             &t,
             applying.tasks.iter().map(|t| t.label),
             applying.current,
-            applying.failed,
+            Current::minutes(applying.failed),
         ));
         if let Some(error) = &applying.error {
             page = page.item(alarm(&t, error.clone()));
         }
         debug_assert_eq!(self.state.step, Step::Applying);
-        page.into_div()
+        scrolling("applying", page.into_div())
     }
 }

@@ -4,13 +4,19 @@ use std::path::PathBuf;
 
 use gpui::{
     AnyElement, App, Div, ElementId, Hsla, InteractiveElement as _, IntoElement, ParentElement,
-    SharedString, Stateful, StatefulInteractiveElement as _, Styled, div, img, px,
+    SharedString, Stateful, Styled, div, img, px,
 };
-use mcsapi_components_gpui::Tokens;
+use mcsapi_components_gpui::{ScrollArea, Tokens};
 
 use super::Frame;
 
 impl Frame {
+    /// How far beside a page's column its scrollbar is: in its margin,
+    /// which is this wide on a phone.
+    pub const BESIDE: f32 = 12.0;
+    /// The least height of a page's list.
+    const LIST: f32 = 180.0;
+
     /// A card's padded body: what a page puts in a [`Frame::card`] besides a
     /// list.
     #[must_use]
@@ -108,26 +114,28 @@ impl Frame {
     }
 
     /// The page's column of cards, scrolling when they do not fit.
+    pub fn column(id: impl Into<ElementId>) -> ScrollArea {
+        ScrollArea::down(id).bar_outside(Self::BESIDE).gap(px(12.0))
+    }
+
+    /// A list that scrolls by itself, in the height a [`Frame::column`]
+    /// has left. It is always a few rows tall, so the column scrolls in a
+    /// window too short for that. Its rows must not count for its height,
+    /// so it is laid over the room.
     #[must_use]
-    pub fn column(id: impl Into<ElementId>) -> Stateful<Div> {
-        div()
-            .id(id)
-            .size_full()
-            .flex()
-            .flex_col()
-            .gap(px(12.0))
-            .overflow_y_scroll()
+    pub fn list(content: impl IntoElement) -> Div {
+        let room = div().relative().flex_1().min_h(px(Self::LIST));
+        room.child(div().absolute().inset_0().flex().flex_col().child(content))
     }
 
     /// What an app's page shows while the program it asks cannot be asked.
-    #[must_use]
     pub fn unavailable(
         cx: &App,
         phone: bool,
         app: &'static str,
         title: &'static str,
         why: String,
-    ) -> Stateful<Div> {
+    ) -> ScrollArea {
         Self::column(app)
             .child(Self::header(cx, phone, app, "", Vec::new()))
             .child(Self::card(cx).child(Self::empty(cx, title, why)))

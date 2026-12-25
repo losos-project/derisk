@@ -1,12 +1,12 @@
-//! The installer's pages before the install: what it does, the disk, the
-//! PIN and the last look.
+//! The installer's pages before the install, besides the disk's: what it
+//! does and the PIN.
 
 use derisk_install::install::Request;
-use gpui::{Context, Div, FontWeight, ParentElement, Styled, div, px};
+use gpui::{Context, Div, ParentElement, Styled, div};
 use mcsapi_components_gpui::{Button, ButtonVariant, Checkbox, Tokens};
 
 use super::InstallerView;
-use crate::wizard::{Row, Rows, Stack, alarm, busy, notice, scrolling};
+use crate::wizard::{Stack, alarm, notice, scrolling};
 
 impl InstallerView {
     pub(super) fn welcome(&mut self, cx: &mut Context<Self>) -> Div {
@@ -51,47 +51,6 @@ impl InstallerView {
         scrolling("welcome", page.into_div())
     }
 
-    pub(super) fn disk_page(&mut self, cx: &mut Context<Self>) -> Div {
-        let t = Tokens::get(cx);
-        let mut page = div().flex().flex_col().min_h_0().gap(px(8.0));
-        if let Some(message) = &self.state.error {
-            page = page.child(alarm(&t, message.clone()));
-        }
-        let Some(disks) = &self.state.disks else {
-            return page.child(busy("Looking for disks…"));
-        };
-        if disks.is_empty() {
-            return page.child(alarm(
-                &t,
-                "No disk was found to install onto. The one this installer started from is not offered."));
-        }
-        let rows = disks
-            .iter()
-            .map(|d| {
-                Row::new(
-                    d.title(),
-                    format!(
-                        "{}{} · {}",
-                        d.size_text(),
-                        if d.removable { " · removable" } else { "" },
-                        d.path
-                    ),
-                )
-            })
-            .collect();
-        let this = cx.entity().downgrade();
-        page.child(
-            Rows::new("disks", rows, self.state.disk, &self.disks)
-                .on_pick(move |index, _, cx| {
-                    let _ = this.update(cx, |this, cx| {
-                        this.state.disk = Some(index);
-                        cx.notify();
-                    });
-                })
-                .element(cx),
-        )
-    }
-
     pub(super) fn pin_page(&mut self, cx: &mut Context<Self>) -> Div {
         let t = Tokens::get(cx);
         let wanted = self.state.pin.wanted;
@@ -127,30 +86,5 @@ impl InstallerView {
                 "A recovery key is shown once the install is done. Keep it somewhere safe: it is the only way in if the PIN is forgotten."));
         }
         scrolling("pin", page.into_div())
-    }
-
-    pub(super) fn confirm_page(&mut self, cx: &mut Context<Self>) -> Div {
-        let t = Tokens::get(cx);
-        let Some(disk) = self.state.chosen() else {
-            return div();
-        };
-        let mut page = Stack::new()
-            .item(
-                div()
-                    .text_size(px(18.0))
-                    .font_weight(FontWeight::MEDIUM)
-                    .child(format!("{} ({})", disk.title(), disk.size_text())),
-            )
-            .item(div().text_color(t.muted_foreground).child(disk.path.clone()))
-            .space(12.0)
-            .item(alarm(
-                &t,
-                "Everything on this disk will be erased: every partition, every file and any other system on it."));
-        if self.state.pin.chosen().is_some() {
-            page = page.space(8.0).item(notice(
-                &t,
-                "The system's data will be encrypted, and the computer will ask for the PIN at every start."));
-        }
-        page.into_div()
     }
 }

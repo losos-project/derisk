@@ -1,6 +1,6 @@
 [package]
-name = "derisk-android"
-description = "The Android app: a person's virtual Pixel, its state and its apps, each opened as a window of its own"
+name = "derisk-guests"
+description = "The Android, Windows and macOS apps: each system's state, its setup's progress and its apps, opened as windows of their own"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -9,11 +9,11 @@ repository.workspace = true
 
 [dependencies]
 derisk-sys.workspace = true
-# `android-app-support status` answers in a line of JSON.
+# `android-app-support status` and the others answer in a line of JSON.
 serde.workspace = true
 serde_json.workspace = true
 
-# The Pixel runs on the computer itself; the browser demo of the core apps
+# These systems run on the computer itself; the browser demo of the core apps
 # builds this crate for wasm32 with the parsing and the page alone.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 crossbeam-channel.workspace = true

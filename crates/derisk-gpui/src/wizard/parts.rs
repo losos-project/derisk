@@ -1,12 +1,10 @@
 //! The small pieces of a page: a notice, work in progress, the steps.
 
-use gpui::{
-    Div, ElementId, FontWeight, InteractiveElement as _, IntoElement, ParentElement, SharedString,
-    StatefulInteractiveElement as _, Styled, div, px,
-};
-use mcsapi_components_gpui::{Spinner, Tokens};
+use gpui::{Div, ElementId, FontWeight, IntoElement, ParentElement, SharedString, Styled, div, px};
+use mcsapi_components_gpui::{ScrollArea, Spinner, Tokens};
 
 use super::Stack;
+use crate::frame::Frame;
 
 /// A note under the controls.
 pub fn notice(t: &Tokens, text: impl Into<SharedString>) -> Div {
@@ -35,23 +33,45 @@ pub fn busy(text: impl Into<SharedString>) -> Div {
         .child(text.into())
 }
 
-/// The steps of work in progress: done ones ticked, the current one with a
-/// spinner (or a cross when it failed), the rest dimmed.
+/// How [`steps`] marks the step under way.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Current {
+    /// A spinner, for work of minutes.
+    Spins,
+    /// A filled dot, for work of an hour: a spinner redraws the window all
+    /// that time, on processors the work could use.
+    Rests,
+    /// A cross: the work stopped there.
+    Failed,
+}
+
+impl Current {
+    /// The mark of a step that takes minutes, or has `failed`.
+    #[must_use]
+    pub fn minutes(failed: bool) -> Self {
+        if failed { Self::Failed } else { Self::Spins }
+    }
+}
+
+/// The steps of work in progress: done ones ticked, the current one marked
+/// as `under_way` says, the rest dimmed.
 pub fn steps<'a>(
     t: &Tokens,
     labels: impl IntoIterator<Item = &'a str>,
     current: usize,
-    failed: bool,
+    under_way: Current,
 ) -> Div {
     let mut list = Stack::new();
     for (i, label) in labels.into_iter().enumerate() {
-        let mark: gpui::AnyElement = if i == current && !failed {
+        let mark: gpui::AnyElement = if i == current && under_way == Current::Spins {
             Spinner::new().size(16.0).into_any_element()
         } else {
             let (mark, color) = if i < current {
                 ("✔", t.foreground)
-            } else if i == current {
+            } else if i == current && under_way == Current::Failed {
                 ("✖", t.foreground)
+            } else if i == current {
+                ("●", t.primary)
             } else {
                 ("○", t.muted_foreground)
             };
@@ -80,13 +100,13 @@ pub fn steps<'a>(
 
 /// `content` in a column that scrolls when it is taller than the room.
 pub fn scrolling(id: impl Into<ElementId>, content: impl IntoElement) -> Div {
-    div().size_full().child(
-        div()
-            .id(id)
-            .size_full()
-            .flex()
-            .flex_col()
-            .overflow_y_scroll()
-            .child(content),
-    )
+    filled(ScrollArea::down(id).child(content))
+}
+
+/// A page's room, all of it `area`'s.
+pub fn filled(area: ScrollArea) -> Div {
+    div()
+        .size_full()
+        .flex()
+        .child(area.bar_outside(Frame::BESIDE))
 }

@@ -18,6 +18,7 @@
 #![deny(missing_docs)]
 
 mod access;
+mod admin;
 mod assistant;
 pub mod backup;
 pub mod bluetooth;
@@ -228,8 +229,7 @@ fn restart_index() {
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null())
         .spawn();
-    // Reaped on its own thread, so the frame never waits on systemd and no
-    // zombie is left behind.
+    // Reaped on its own thread: no frame waits on systemd, no zombie stays.
     if let Ok(mut child) = child {
         std::thread::spawn(move || child.wait());
     }
@@ -246,13 +246,6 @@ impl SettingsApp {
     /// Reads Flatpak apps from `dirs` instead of the standard places.
     pub fn with_flatpak_dirs(mut self, dirs: flatpak::Dirs) -> Self {
         self.privacy = privacy::state::PrivacyUi::with_dirs(dirs);
-        self
-    }
-
-    /// Looks for Flatpak apps with `find` before this computer's standard
-    /// places: derisk-machines finds the machine Flatpak runs in.
-    pub fn with_flatpak_finder(mut self, find: flatpak::FindInstallation) -> Self {
-        self.privacy = privacy::state::PrivacyUi::with_finder(find);
         self
     }
 

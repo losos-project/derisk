@@ -1,10 +1,7 @@
 //! What the backend printed, with the newest line in view.
 
-use gpui::{
-    App, Div, InteractiveElement as _, ParentElement as _, ScrollHandle,
-    StatefulInteractiveElement as _, Styled as _, div, px,
-};
-use mcsapi_components_gpui::Tokens;
+use gpui::{App, Div, ParentElement as _, ScrollHandle, Styled as _, div, px};
+use mcsapi_components_gpui::{ScrollArea, Tokens};
 
 use crate::frame::Frame;
 
@@ -23,14 +20,9 @@ impl Log {
         }
         let (mono, _) = Frame::monospace(cx);
         let lines = lines.iter().map(|line| div().child(line.clone()));
-        div().flex_1().min_h(px(80.0)).child(
-            div()
-                .id("install-log")
-                .size_full()
-                .flex()
-                .flex_col()
-                .overflow_y_scroll()
-                .track_scroll(&self.scroll)
+        div().flex_1().min_h(px(80.0)).flex().child(
+            ScrollArea::down("install-log")
+                .track(&self.scroll)
                 .font_family(mono)
                 .text_size(px(12.0))
                 .text_color(Tokens::get(cx).muted_foreground)

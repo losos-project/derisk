@@ -150,8 +150,16 @@ impl Bar {
                     }))
                     .into_any_element()
             }
-            Chip::Machine { machine } => dot(id, name, machine.rgb, look)
+            Chip::Machine { machine, starting } => dot(id, name, machine.rgb, !starting, look)
                 .on_click(cx.listener(|this, _, _, cx| this.press(Press::Machines, cx)))
+                .into_any_element(),
+            // In words: it is what the person waits for, and there is no
+            // window yet to say so.
+            Chip::Opening { .. } => div()
+                .id(id)
+                .flex_none()
+                .text_color(look.ink)
+                .reads("opening", name)
                 .into_any_element(),
             Chip::KeptAwake => counted("video-display", look.ink, None).into_any_element(),
             Chip::Failed { count } => counted("dialog-warning", look.ink, Some(*count))

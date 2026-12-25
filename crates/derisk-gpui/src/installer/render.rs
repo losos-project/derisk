@@ -5,7 +5,7 @@ use gpui::{Context, Div, IntoElement, ParentElement, Render, Styled, Subscriptio
 use mcsapi_components_gpui::Tokens;
 
 use super::{InstallerView, story::Story};
-use crate::wizard::{Forward, Page, ReportPage};
+use crate::wizard::{Forward, Page, ReportPage, filled};
 
 impl InstallerView {
     /// Enter moves on, as in any dialog, unless the page is the one that
@@ -50,7 +50,7 @@ impl InstallerView {
                     strong: Tokens::get(cx).foreground,
                     filled: true,
                 };
-                page.element(&self.state.report, &self.note, cx)
+                filled(page.element(&self.state.report, &self.note, cx))
             }
         }
     }
@@ -81,7 +81,7 @@ impl Render for InstallerView {
             heading.title.to_owned()
         };
         let subtitle = if first {
-            "It goes onto one disk of this computer and replaces everything on it."
+            "It goes onto the disk you choose and replaces everything on it."
         } else {
             heading.subtitle
         };

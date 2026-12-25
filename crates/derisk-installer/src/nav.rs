@@ -73,17 +73,24 @@ impl Installer {
     }
 
     fn start_install(&mut self) {
-        let Some(disk) = self.chosen().map(|d| d.path.clone()) else {
+        let mut disks = self.disks.chosen().map(|d| d.path.clone());
+        let Some(disk) = disks.next() else {
             return;
         };
+        let more: Vec<String> = disks.collect();
         let pin = self.pin.chosen();
         info!(
-            "installing onto {disk}{}",
+            "installing onto {}{}",
+            std::iter::once(&disk)
+                .chain(&more)
+                .map(String::as_str)
+                .collect::<Vec<_>>()
+                .join(", "),
             if pin.is_some() { ", encrypted" } else { "" }
         );
         self.install = Progress::default();
         self.report = Report::default();
-        self.backend.send(&Request::Install { disk, pin });
+        self.backend.send(&Request::Install { disk, more, pin });
         self.step = Step::Installing;
     }
 

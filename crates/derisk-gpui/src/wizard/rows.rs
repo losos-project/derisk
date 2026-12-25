@@ -1,13 +1,13 @@
-//! A scrolling list to pick one row from.
+//! A scrolling list to pick one row from, or several.
 
-use std::rc::Rc;
+use std::{collections::BTreeSet, rc::Rc};
 
 use gpui::{
     AnyElement, App, Div, ElementId, FontWeight, InteractiveElement as _, IntoElement,
-    ParentElement, ScrollStrategy, SharedString, StatefulInteractiveElement as _, Styled,
-    UniformListScrollHandle, Window, div, prelude::FluentBuilder as _, px, uniform_list,
+    ParentElement, Role, ScrollStrategy, SharedString, StatefulInteractiveElement as _, Styled,
+    Toggled, UniformListScrollHandle, Window, div, prelude::FluentBuilder as _, px, uniform_list,
 };
-use mcsapi_components_gpui::Tokens;
+use mcsapi_components_gpui::{ScrollBar, Tokens};
 
 /// What a click on a row does.
 type Pick = dyn Fn(usize, &mut Window, &mut App);
@@ -29,6 +29,75 @@ impl Row {
             detail: detail.into(),
         }
     }
+
+    /// The row, `at` its place in the list so named. `tickable` puts a box
+    /// at its start, for a list several rows can be picked from.
+    fn element(
+        &self,
+        t: &Tokens,
+        (list, index): (&SharedString, usize),
+        selected: bool,
+        tickable: bool,
+        on_pick: &Rc<Pick>,
+    ) -> AnyElement {
+        let on_pick = on_pick.clone();
+        let hover = t.hover;
+        let inner = div()
+            .size_full()
+            .px(px(12.0))
+            .flex()
+            .items_center()
+            .gap(px(12.0))
+            .rounded(t.radius)
+            .when(selected, |row| {
+                row.bg(t.primary)
+                    .text_color(t.primary_foreground)
+                    .font_weight(FontWeight::SEMIBOLD)
+            })
+            .when(!selected, |row| row.hover(move |row| row.bg(hover)))
+            .when(tickable, |row| row.child(Self::tick(t, selected)))
+            .child(div().flex_1().child(self.title.clone()))
+            .child(
+                div()
+                    .text_size(px(13.0))
+                    .when(!selected, |detail| detail.text_color(t.muted_foreground))
+                    .child(self.detail.clone()),
+            );
+        div()
+            .id(ElementId::NamedInteger(list.clone(), index as u64))
+            .when(tickable, |row| {
+                row.role(Role::CheckBox)
+                    .aria_label(self.title.clone())
+                    .aria_toggled(Toggled::from(selected))
+            })
+            .w_full()
+            .h(px(Rows::HEIGHT))
+            .cursor_pointer()
+            .on_click(move |_, window, cx| on_pick(index, window, cx))
+            .child(inner)
+            .into_any_element()
+    }
+
+    /// The box of a row several can be picked with, as mcsapi's Checkbox
+    /// draws one, in colours that show on a picked row.
+    fn tick(t: &Tokens, ticked: bool) -> Div {
+        let colour = if ticked {
+            t.primary_foreground
+        } else {
+            t.muted_foreground
+        };
+        div()
+            .flex()
+            .flex_none()
+            .items_center()
+            .justify_center()
+            .size(px(16.0))
+            .rounded(px(4.0))
+            .border_1()
+            .border_color(colour)
+            .text_size(px(12.0))
+            .when(ticked, |tick| tick.child("✓"))
+    }
 }
 
 /// A list that shrinks to the height it is given, drawing only the rows in view
@@ -38,7 +107,8 @@ impl Row {
 pub struct Rows {
     id: SharedString,
     items: Vec<Row>,
-    selected: Option<usize>,
+    selected: BTreeSet<usize>,
+    several: bool,
     scroll: UniformListScrollHandle,
     on_pick: Rc<Pick>,
 }
@@ -51,20 +121,28 @@ impl Rows {
     /// A list too long for its page keeps this much of itself.
     const LEAST: f32 = 142.0;
 
-    /// A list called `id` of `items`, `selected` marked, tracked by `scroll`.
+    /// A list called `id` of `items`, `selected` marked (an
+    /// `Option` for a list with one choice), tracked by `scroll`.
     pub fn new(
         id: impl Into<SharedString>,
         items: Vec<Row>,
-        selected: Option<usize>,
+        selected: impl IntoIterator<Item = usize>,
         scroll: &UniformListScrollHandle,
     ) -> Self {
         Self {
             id: id.into(),
             items,
-            selected,
+            selected: selected.into_iter().collect(),
+            several: false,
             scroll: scroll.clone(),
             on_pick: Rc::new(|_, _, _| {}),
         }
+    }
+
+    /// Puts a box to tick on every row where `several` can be picked.
+    pub fn several(mut self, several: bool) -> Self {
+        self.several = several;
+        self
     }
 
     /// Calls `handler` with the row clicked.
@@ -85,64 +163,31 @@ impl Rows {
             id,
             items,
             selected,
+            several,
             scroll,
             on_pick,
         } = self;
         let count = items.len();
+        let name = id.clone();
         let list = uniform_list(ElementId::from(id.clone()), count, move |range, _, _| {
             range
-                .map(|i| Self::row(&t, &id, i, &items[i], selected == Some(i), &on_pick))
+                .map(|i| {
+                    let ticked = selected.contains(&i);
+                    items[i].element(&t, (&name, i), ticked, several, &on_pick)
+                })
                 .collect::<Vec<_>>()
         })
         .track_scroll(&scroll)
         .size_full();
         let tall = Self::HEIGHT * count as f32 + 2.0 * Self::INSET;
         div()
+            .relative()
             .h(px(tall))
             .min_h(px(tall.min(Self::LEAST)))
             .p(px(Self::INSET))
             .rounded(t.radius + px(Self::INSET))
             .bg(t.field)
             .child(list)
-    }
-
-    fn row(
-        t: &Tokens,
-        id: &SharedString,
-        index: usize,
-        item: &Row,
-        selected: bool,
-        on_pick: &Rc<Pick>,
-    ) -> AnyElement {
-        let on_pick = on_pick.clone();
-        let hover = t.hover;
-        let inner = div()
-            .size_full()
-            .px(px(12.0))
-            .flex()
-            .items_center()
-            .justify_between()
-            .rounded(t.radius)
-            .when(selected, |row| {
-                row.bg(t.primary)
-                    .text_color(t.primary_foreground)
-                    .font_weight(FontWeight::SEMIBOLD)
-            })
-            .when(!selected, |row| row.hover(move |row| row.bg(hover)))
-            .child(div().child(item.title.clone()))
-            .child(
-                div()
-                    .text_size(px(13.0))
-                    .when(!selected, |detail| detail.text_color(t.muted_foreground))
-                    .child(item.detail.clone()),
-            );
-        div()
-            .id(ElementId::NamedInteger(id.clone(), index as u64))
-            .w_full()
-            .h(px(Self::HEIGHT))
-            .cursor_pointer()
-            .on_click(move |_, window, cx| on_pick(index, window, cx))
-            .child(inner)
-            .into_any_element()
+            .child(ScrollBar::new(id, &scroll))
     }
 }

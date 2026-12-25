@@ -2,12 +2,9 @@
 //! its own, and how it is doing.
 
 use derisk_agent_preview::PreviewStatus;
-use gpui::{
-    AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement,
-    StatefulInteractiveElement as _, Styled as _, div, px,
-};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
 use mcsapi_components_gpui::{
-    Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Card, Empty, Tokens,
+    Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Card, Empty, ScrollArea, Tokens,
 };
 
 use super::{Agent, nav::Nav};
@@ -80,10 +77,8 @@ impl Agent {
         };
         let log = (!stderr.is_empty()).then(|| {
             Card::new().title("stderr").child(
-                div()
-                    .id("preview-stderr")
-                    .max_h(px(360.0))
-                    .overflow_y_scroll()
+                ScrollArea::down("preview-stderr")
+                    .up_to(360.0)
                     .child(Nav::code(cx, stderr.join("\n"))),
             )
         });
