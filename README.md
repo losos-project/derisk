@@ -618,9 +618,10 @@ session knows, and `crates/derisk-portal/data/portal/derisk-portals.conf` leaves
 | Portal | What it does |
 | --- | --- |
 | Settings | `org.freedesktop.appearance` from the published `theme.json`, so GTK 4, Qt, Firefox and Electron apps follow dark mode and the accent, live |
-| Screenshot | The whole screen from the compositor, secrets blacked out (above, Screenshots), over the agent socket, saved to Pictures/Screenshots |
+| Screenshot | The whole screen from the compositor, or an area the person frames, secrets blacked out (above, Screenshots), over the agent socket, saved to Pictures/Screenshots. The color of a pixel they point at |
 | Wallpaper | Sets a picture as the background through `settings.conf`, which the session reloads |
 | Background | Which apps have windows, over the agent socket; apps running without one are allowed for that run and nothing is stored |
+| Inhibit | An app that asks for the screen to stay on keeps it on, and one that asks the machine not to sleep holds logind's weak `sleep` lock, so the person can still suspend. Logging out and switching users are only ever the person's doing, so nothing is held for those |
 | ScreenCast | Not derisk's: `derisk-portals.conf` gives it to xdg-desktop-portal-wlr (above, Screen sharing) |
 
 xdg-desktop-portal asks before a non-interactive screenshot or a wallpaper
@@ -628,9 +629,14 @@ without a preview. The interactive and preview cases are the backend's to
 confirm, and it asks with derisk's own consent dialog, `derisk-gpui ask`
 (an mcsapi `NativeDialog` on the desktop theme; `$DERISK_PORTAL_DIALOG` names
 another program). Where `derisk-gpui` is not installed it asks through the GTK
-backend's access dialog instead (`$DERISK_PORTAL_ACCESS` names another backend). There is no area picker or color
-picker yet, and the lock screen draws its own gradient, so a wallpaper for
-the lock screen alone is refused.
+backend's access dialog instead (`$DERISK_PORTAL_ACCESS` names another backend).
+
+An app outside a sandbox keeps the screen on through
+`org.freedesktop.ScreenSaver` on the session bus, which `derisk session`
+serves and the Inhibit portal uses. While an app asks, the session neither
+dims, locks nor suspends for want of use, and the top bar shows it. It ends
+when the app says so, leaves the bus, or the person locks the screen. Before
+the machine sleeps the session still locks.
 
 Install `crates/derisk-portal/data/portal/derisk.portal` to `share/xdg-desktop-portal/portals`,
 `derisk-portals.conf` to `share/xdg-desktop-portal`, the D-Bus service to
@@ -735,7 +741,7 @@ nothing but the workspace at the root:
 | `derisk-ipc` | The agent protocol, its MCP server, and requests carried out by a language model. |
 | `derisk-session` | `derisk session`: the shell on mcsapi's compositor. |
 | `derisk-services` | What the session asks of the programs around it: machines, searches, GameMode, power profiles, screenshots. |
-| `derisk-notifications`, `derisk-polkit` | The session's notification server and its polkit agent. |
+| `derisk-notifications`, `derisk-screensaver`, `derisk-polkit` | The session's notification server, the screen saver apps ask to keep the screen on, and its polkit agent. |
 | `derisk-dm` | The display manager, the login screen's compositor, the installer and first-boot setup, and PAM, which no other crate talks to. |
 | `derisk-geom` | Geometry, snapping and server-side decorations. |
 | `derisk-desktop` | `.desktop` entries and app names and icons by app ID. |

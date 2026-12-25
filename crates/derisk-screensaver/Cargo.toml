@@ -1,0 +1,15 @@
+[package]
+name = "derisk-screensaver"
+description = "derisk's screen saver on D-Bus: apps that ask for the screen to stay on"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+mcsapi-compositor.workspace = true
+# On a thread of its own with a small runtime, as the notification server is.
+tokio = { version = "1.43", features = ["rt", "net", "io-util", "sync", "macros", "time"] }
+tracing.workspace = true
+zbus = { version = "6.1", default-features = false, features = ["tokio", "proxy", "service"] }

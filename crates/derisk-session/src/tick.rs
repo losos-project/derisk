@@ -26,6 +26,7 @@ impl Session {
             .at(self.start.elapsed().as_secs_f64() * 1000.0);
         self.poll_idle();
         self.retry_lock();
+        self.tell_locked();
         self.dim_for_password();
         if !self.tutorial_checked && self.startup_done() && !self.lock.is_locked() {
             self.tutorial_checked = true;
