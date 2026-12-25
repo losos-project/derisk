@@ -87,6 +87,9 @@ fn what_waits_for_an_app_is_not_done_to_one_posing_as_it() {
     desk.0.shell.run([launch, snap]).result.unwrap();
     let posing = desk.window(Some(("waypipe", Desk::GAME)));
     assert_ne!(desk.0.shell.mode(posing), Some(snapped));
+    // Nor to that app's window in a machine it was not opened in.
+    let elsewhere = desk.window(Some((SANDBOX_ENGINE, "work")));
+    assert_ne!(desk.0.shell.mode(elsewhere), Some(snapped));
     let real = desk.window(Some(("waypipe", Desk::FIREFOX)));
     assert_eq!(desk.0.shell.mode(real), Some(snapped));
 }

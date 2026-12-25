@@ -120,10 +120,14 @@ fn metadata_in_another_namespace_is_not_ours() {
 }
 
 #[test]
-fn an_unknown_label_is_gray() {
-    let xml = RUNNING.replace("<pm:label>blue", "<pm:label>teal");
-    let machine = Machine::from_xml(&xml, State::Running).unwrap();
-    assert_eq!(machine.label, Label::Gray);
+fn an_unknown_label_is_red_and_a_missing_one_gray() {
+    let label = |label: &str| {
+        let xml = RUNNING.replace("<pm:label>blue</pm:label>", label);
+        Machine::from_xml(&xml, State::Running).unwrap().label
+    };
+    assert_eq!(label("<pm:label>teal</pm:label>"), Label::Red);
+    assert_eq!(label("<pm:label/>"), Label::Red);
+    assert_eq!(label(""), Label::Gray);
 }
 
 #[test]

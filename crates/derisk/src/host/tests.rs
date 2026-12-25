@@ -1,5 +1,7 @@
 //! Tests of the session host.
 
+use compositor::Shell as _;
+
 use super::*;
 
 #[test]
@@ -47,4 +49,27 @@ fn runtime_roles_parse() {
     ] {
         assert!(parse_role(bad).is_err(), "{bad}");
     }
+}
+
+#[test]
+fn an_unlisted_machines_window_waits_behind_the_one_in_use() {
+    let mut session = Session::new(&Options {
+        size: (1920, 1080),
+        ..Options::default()
+    });
+    let used = session.map_window("terminal", "sh");
+    session.window_process(used, 1);
+    let guest = session.map_window("foot", "Foot");
+    let sandbox = compositor::Sandbox {
+        engine: Some(derisk_machines::SANDBOX_ENGINE.into()),
+        app_id: Some("no such machine".into()),
+        instance_id: None,
+    };
+    session.window_sandbox(guest, &sandbox);
+    session.window_process(guest, 1);
+    assert_eq!(session.shell.focused(), Some(used));
+    session.client_request(guest, ClientRequest::Maximize);
+    assert_eq!(session.shell.focused(), Some(used));
+    let wanting: Vec<WindowId> = session.shell.wanting_attention().collect();
+    assert_eq!(wanting, [guest]);
 }

@@ -13,6 +13,11 @@ impl Session {
     pub(super) fn tick_machines(&mut self) {
         if let Some(machines) = &mut self.machines {
             machines.poll(&mut self.commands);
+            for name in self.shell.machines_with_windows() {
+                if let Some(machine) = machines.machine(&name) {
+                    self.shell.relabel_machine(&name, machine.label);
+                }
+            }
             // The machines themselves are shown only when the person asked
             // for them. A machine's windows keep their label's frame
             // either way, and its apps stay in the palette.
@@ -31,11 +36,11 @@ impl Session {
                     .collect(),
                 opening: machines.opening(),
             };
-            for app in machines.take_unopened() {
+            for failure in machines.take_failures() {
                 let failed = Incoming {
                     app_name: "derisk".into(),
-                    summary: format!("{} could not start", app.name),
-                    body: app.why,
+                    summary: failure.summary,
+                    body: failure.why,
                     expire_timeout: -1,
                     ..Incoming::default()
                 };

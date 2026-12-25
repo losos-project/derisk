@@ -89,12 +89,12 @@ impl Machine {
                     .find(|n| n.has_tag_name((METADATA_NAMESPACE, name)))
             })
         };
-        // A label this version does not know (a newer pm's) is drawn gray
-        // rather than refusing the whole machine.
-        let label = ours_child("label")
-            .and_then(|n| n.text())
-            .and_then(|t| t.trim().parse().ok())
-            .unwrap_or_default();
+        // A label this version does not know (a newer pm's) is red, as the
+        // network has it, rather than refusing the whole machine.
+        let label = ours_child("label").map_or(Label::default(), |n| {
+            let name = n.text().unwrap_or_default().trim();
+            name.parse().unwrap_or(Label::Red)
+        });
         let template = ours_child("template").and_then(|n| {
             Some(TemplateRef {
                 name: n.attribute("name")?.to_owned(),

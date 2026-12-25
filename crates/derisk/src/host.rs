@@ -104,7 +104,9 @@ mod machine_state;
 mod osk;
 mod overlay;
 mod pictures;
+mod power_modes;
 mod prompt;
+mod refused;
 mod sandbox;
 mod sheet;
 mod skydive;
@@ -682,11 +684,10 @@ impl Session {
         {
             let _ = watch.stdin.write_all(idle::SLEEP_DONE);
         }
-        let events: Vec<IdleEvent> = self
+        let events = self
             .idle
             .as_ref()
-            .map(|w| w.events.try_iter().collect())
-            .unwrap_or_default();
+            .map_or_else(Vec::new, |w| w.reported(self.last_tick));
         for event in events {
             match event {
                 IdleEvent::Dim => self.shell.dimmed = true,
@@ -1235,24 +1236,7 @@ impl Session {
             self.ui.palette.set_files(files);
             self.index = None;
         }
-        if let Some(read) = self.power_modes.poll() {
-            // Without power-profiles-daemon there is nothing to switch, so
-            // there are no rows rather than dead ones.
-            let shown = match read {
-                Some(profiles) => self.shell.palette_sources.register(
-                    power::SOURCE.into(),
-                    power::palette(&profiles),
-                    Some(SHELL),
-                ),
-                None => self
-                    .shell
-                    .palette_sources
-                    .remove(power::SOURCE, Some(SHELL)),
-            };
-            if let Err(e) = shown {
-                debug!(error = e, "power modes are not in the palette");
-            }
-        }
+        self.poll_power_modes();
     }
 
     /// Runs `argv` for `app`: as a transient unit with `--execute`,
@@ -1443,7 +1427,10 @@ impl Session {
                         let session = self.session_id.as_deref();
                         let instance = systemd::instance(self.launches);
                         if let Some(argv) = systemd::effect_argv(&effect, instance, session) {
-                            let _ = systemd::run(&argv);
+                            let ran = systemd::run(&argv);
+                            if let Effect::Session { op } = &effect {
+                                self.tell_refused(*op, ran);
+                            }
                         }
                         if matches!(
                             effect,
@@ -1688,17 +1675,20 @@ impl compositor::Shell for Session {
         let Some(name) = sandbox.app_id.clone() else {
             return;
         };
-        // Gray if the machine is not in the last list yet: the colour can
-        // wait, the name in the top bar cannot.
+        // Red if the machine is not in the last list yet, until a list has
+        // it: nothing says that it is trusted.
         let label = self
             .machines
             .as_ref()
             .and_then(|m| m.machine(&name))
-            .map(|m| m.label)
-            .unwrap_or_default();
+            .map_or(derisk_machines::Label::Red, |m| m.label);
+        let asked = self
+            .machines
+            .as_mut()
+            .is_some_and(|m| m.asked_for_window(&name));
         let _ = self
             .shell
-            .set_window_machine(window, WindowMachine { name, label });
+            .window_from_machine(window, WindowMachine { name, label }, asked);
     }
 
     fn set_output(&mut self, size: (i32, i32)) {
@@ -1827,12 +1817,13 @@ impl compositor::Shell for Session {
         self.move_windows();
         if !self.ending.is_empty() && self.ui.has_shut() {
             let ending = std::mem::take(&mut self.ending);
+            // Before it runs, as a refusal opens the screen again itself.
+            self.ended = Some(Instant::now());
             self.perform(ending);
             self.redraw = true;
-            self.ended = Some(Instant::now());
         }
-        // Still here a while later (refused, or not --execute): the screen
-        // opens again.
+        // Still here a while later (not --execute, say): the screen opens
+        // again.
         if self
             .ended
             .is_some_and(|t| t.elapsed() >= Duration::from_secs(5))
@@ -2102,14 +2093,17 @@ impl compositor::Shell for Session {
         if self.lock.is_locked() {
             return;
         }
-        let window = Some(window.get());
         let action = match request {
-            ClientRequest::Maximize => Action::ToggleMaximize { window },
-            ClientRequest::Minimize => Action::Minimize { window },
+            ClientRequest::Maximize => self.shell.maximize_asked(window),
+            ClientRequest::Minimize => Some(Action::Minimize {
+                window: Some(window.get()),
+            }),
             // Requests added to the compositor later are ignored until handled.
-            _ => return,
+            _ => None,
         };
-        self.dispatch(vec![action]);
+        if let Some(action) = action {
+            self.dispatch(vec![action]);
+        }
     }
 
     /// The chrome asks the canvas for the frames its own motion needs; this adds

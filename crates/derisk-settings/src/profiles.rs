@@ -10,6 +10,8 @@
 
 use std::process::{Command, Stdio};
 
+use crate::admin::Program;
+
 /// The profiles power-profiles-daemon offers, in its order, and the active
 /// one.
 pub type Profiles = (Vec<String>, Option<String>);
@@ -66,13 +68,20 @@ pub fn read() -> Option<Profiles> {
     Some(parse_list(&String::from_utf8_lossy(&out.stdout)))
 }
 
-/// Switches the whole machine to `profile`; blocks like [`read`].
-pub fn set(profile: &str) {
-    let argv = set_argv(profile);
-    let _ = Command::new(argv[0])
-        .args(&argv[1..])
-        .stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status();
+/// Switches the whole machine to `profile`, or says why it could not;
+/// blocks like [`read`].
+pub fn set(profile: &str) -> Result<(), String> {
+    Program::stdout(&set_argv(profile)).map(drop)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_switch_that_fails_says_so() {
+        // Refused by powerprofilesctl, or by there being none.
+        let error = set("no-such-mode").unwrap_err();
+        assert!(!error.is_empty());
+    }
 }

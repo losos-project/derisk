@@ -4,7 +4,7 @@ use std::io::{BufRead as _, BufReader};
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender, SyncSender};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use derisk::idle::{self, Event, SleepLocks};
 use derisk_settings::Power;
@@ -15,7 +15,7 @@ pub(super) struct IdleWatch {
     child: Child,
     /// Where [`idle::SLEEP_DONE`] goes.
     pub(super) stdin: ChildStdin,
-    pub(super) events: Receiver<Event>,
+    events: Receiver<Event>,
     /// Sleep waits for the lock screen, which the next frame draws.
     pub(super) sleep_waiting: bool,
     /// The settings its timeouts come from.
@@ -64,6 +64,22 @@ impl IdleWatch {
             sleep_waiting: false,
             power,
         })
+    }
+
+    /// What swayidle reported since the tick at `last`.
+    pub(super) fn reported(&self, last: Option<Instant>) -> Vec<Event> {
+        Self::current(&self.events, last)
+    }
+
+    /// The `events` that still hold. A session behind another one does not
+    /// tick while swayidle counts on, so after a gap somebody has just come
+    /// back to it: it locks, but neither dims nor suspends under them.
+    fn current(events: &Receiver<Event>, last: Option<Instant>) -> Vec<Event> {
+        let away = last.is_some_and(|t| t.elapsed() >= Duration::from_secs(5));
+        events
+            .try_iter()
+            .filter(|event| !(away && matches!(event, Event::Dim | Event::Suspend)))
+            .collect()
     }
 
     pub(super) fn running(&mut self) -> bool {
@@ -134,6 +150,21 @@ mod tests {
         assert_eq!(events.recv_timeout(SOON), Err(RecvTimeoutError::Timeout));
         locked.store(false, Ordering::Relaxed);
         assert_eq!(events.recv_timeout(SOON * 10), Ok(Event::Suspend));
+    }
+
+    #[test]
+    fn coming_back_to_a_session_locks_but_does_not_suspend() {
+        let (send, events) = mpsc::sync_channel(8);
+        let queue = [Event::Dim, Event::Lock, Event::Suspend, Event::Sleep];
+        let queued = || queue.iter().for_each(|event| send.send(*event).unwrap());
+        queued();
+        let last = Instant::now().checked_sub(Duration::from_secs(60));
+        assert_eq!(
+            IdleWatch::current(&events, last),
+            [Event::Lock, Event::Sleep]
+        );
+        queued();
+        assert_eq!(IdleWatch::current(&events, Some(Instant::now())), queue);
     }
 
     #[test]

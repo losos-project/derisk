@@ -72,6 +72,7 @@ impl SettingsWindow {
                         this.app.page,
                         Page::Network
                             | Page::Bluetooth
+                            | Page::DefaultApps
                             | Page::Privacy
                             | Page::SignIn
                             | Page::Users

@@ -4,7 +4,7 @@
 use derisk_install::account;
 
 use super::state::UsersUi;
-use crate::users::{NewPerson, Person, create, last_admin, remove, rename, set_admin, sign_out};
+use crate::users::{Accounts, NewPerson, Person, last_admin};
 
 impl UsersUi {
     /// Reads the list when it is out of date and takes what the running job
@@ -82,13 +82,13 @@ impl UsersUi {
 
     /// Renames `person` to `real_name`.
     pub fn rename(&mut self, person: &Person, real_name: &str) {
-        let job = rename(&person.user_name, &self.me, real_name);
+        let job = Accounts::here().rename(&person.user_name, &self.me, real_name);
         self.run(job);
     }
 
     /// Makes `person` an administrator or standard.
     pub fn set_admin(&mut self, person: &Person, admin: bool) {
-        let job = set_admin(person, &self.me, admin);
+        let job = Accounts::here().set_admin(person, &self.me, admin);
         self.run(job);
     }
 
@@ -106,12 +106,12 @@ impl UsersUi {
 
     /// Removes `person`'s account.
     pub fn remove(&mut self, person: &Person) {
-        self.run(remove(&person.user_name));
+        self.run(Accounts::remove(&person.user_name));
     }
 
     /// Signs `person` out.
     pub fn sign_out(&mut self, person: &Person) {
-        self.run(sign_out(&person.user_name));
+        self.run(Accounts::sign_out(&person.user_name));
     }
 
     /// The person being added, while the form is open.
@@ -158,7 +158,7 @@ impl UsersUi {
             return;
         };
         let extra = account::device_groups(std::path::Path::new("/etc/group"));
-        let job = create(new, &extra);
+        let job = Accounts::here().create(new, &extra);
         self.cancel_adding();
         self.run(job);
     }

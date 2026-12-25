@@ -12,6 +12,7 @@
 
 mod opened;
 mod opening;
+mod orders;
 
 use std::{
     collections::{HashMap, HashSet},
@@ -22,7 +23,7 @@ use std::{
 
 use crossbeam_channel::{Receiver, Sender, bounded};
 use derisk_machines::{
-    GuestApp, Hypervisor, Machine, Phase,
+    GuestApp, Hypervisor, Machine, Manager, Phase,
     display::{self, Sockets},
     setup,
 };
@@ -32,7 +33,8 @@ use tracing::{info, warn};
 
 use derisk::widgets::{CustomWidget, MAX_ROWS, WidgetRow};
 use opened::{Opened, Verdict};
-use opening::{Heard, Openings, Unopened};
+use opening::{Failure, Heard, Openings};
+use orders::Order;
 
 /// How often libvirt is asked whether machines started or stopped.
 const WATCH: Duration = Duration::from_secs(1);
@@ -57,20 +59,6 @@ pub const SOURCE: &str = "machines";
 
 /// The overview button that opens the Machines app.
 pub const MANAGE: &str = "manage";
-
-/// What the session asks of libvirt, carried out one after another on a
-/// thread of its own, since any of it can take seconds.
-enum Order {
-    /// Open an app (a desktop file ID) in a machine, starting it first if
-    /// it is off.
-    Open { machine: String, app: String },
-    /// Start a machine.
-    Start(String),
-    /// Ask a machine to shut down.
-    ShutDown(String),
-    /// Ask a running machine which apps it has.
-    Apps(String),
-}
 
 /// The URI virt-viewer reaches pm's machines at.
 const LIBVIRT_URI: &str = "qemu:///system";
@@ -113,9 +101,12 @@ pub struct MachineDisplays {
     /// one (an installer's, or Windows' whole desktop).
     viewers: HashMap<String, Child>,
     /// Running machines whose screen is not shown: its window was closed,
-    /// or virt-viewer could not start. Shown again when the palette asks,
-    /// or the next time the machine starts.
+    /// virt-viewer could not start, or polkit would ask for a password
+    /// first. Shown again when the palette asks, or the next time the
+    /// machine starts.
     hidden: HashSet<String>,
+    /// Running machines whose screen may be shown ([`Heard::Show`]).
+    shown: HashSet<String>,
 }
 
 impl MachineDisplays {
@@ -153,7 +144,9 @@ impl MachineDisplays {
         let (heard_tx, heard) = bounded(ORDERS);
         let spawned = std::thread::Builder::new()
             .name("derisk-machines-orders".into())
-            .spawn(move || carry_out(&orders_rx, &heard_tx));
+            .spawn(move || {
+                Order::carry_out_all(&orders_rx, &mut Manager::default(), &heard_tx);
+            });
         if let Err(e) = spawned {
             warn!(error = %e, "cannot drive machines");
         }
@@ -189,6 +182,7 @@ impl MachineDisplays {
             failed: HashSet::new(),
             viewers: HashMap::new(),
             hidden: HashSet::new(),
+            shown: HashSet::new(),
         })
     }
 
@@ -219,7 +213,7 @@ impl MachineDisplays {
             // started.
             let shown = found.screen && found.state.is_active();
             if shown {
-                self.hidden.remove(machine);
+                self.show(machine.to_owned());
             }
             return shown;
         }
@@ -244,9 +238,15 @@ impl MachineDisplays {
         self.openings.names()
     }
 
-    /// The apps that could not open since this was last asked.
-    pub fn take_unopened(&mut self) -> Vec<Unopened> {
-        self.openings.take_unopened()
+    /// Whether the window `machine` just opened is that of an app, or the
+    /// screen, the person opened there.
+    pub fn asked_for_window(&mut self, machine: &str) -> bool {
+        self.openings.take_expected(machine, Instant::now())
+    }
+
+    /// What the person asked for that failed since this was last asked.
+    pub fn take_failures(&mut self) -> Vec<Failure> {
+        self.openings.take_failures()
     }
 
     /// Remembers that an app was opened in `machine`, which makes it this
@@ -290,7 +290,7 @@ impl MachineDisplays {
         });
         for name in stop {
             info!(machine = name, "no window left; shutting the machine down");
-            self.send(Order::ShutDown(name));
+            self.send(Order::Tidy(name));
         }
     }
 
@@ -303,9 +303,9 @@ impl MachineDisplays {
     fn send(&mut self, order: Order) {
         if let Err(refused) = self.orders.try_send(order) {
             warn!("too much asked of machines at once; dropped");
-            if let Order::Open { machine, app } = refused.into_inner() {
-                let why = "Too much was asked for at once".to_owned();
-                self.openings.over(&machine, &app, Some(why));
+            let why = "Too much was asked for at once".to_owned();
+            if let Some(failed) = refused.into_inner().failed(why) {
+                self.hear(failed);
             }
         }
     }
@@ -406,6 +406,7 @@ impl MachineDisplays {
                 let _ = child.wait();
             }
             self.hidden.remove(&name);
+            self.shown.remove(&name);
             info!(
                 machine = name,
                 "machine stopped; its windows' socket is closed"
@@ -460,11 +461,22 @@ impl MachineDisplays {
                 }
                 self.apps.insert(machine, apps);
             }
-            Heard::Opened { machine, app } => self.openings.over(&machine, &app, None),
-            Heard::Failed { machine, app, why } => {
-                self.openings.over(&machine, &app, Some(why));
+            Heard::Opened { machine, app } => {
+                self.openings.over(&machine, &app, None, Instant::now());
             }
+            Heard::Failed { machine, app, why } => {
+                self.openings
+                    .over(&machine, &app, Some(why), Instant::now());
+            }
+            Heard::Refused(failure) => self.openings.refused(failure),
+            Heard::Show(machine) => self.show(machine),
         }
+    }
+
+    /// Lets `machine`'s screen be shown, by the next poll.
+    fn show(&mut self, machine: String) {
+        self.hidden.remove(&machine);
+        self.shown.insert(machine);
     }
 }
 
@@ -581,9 +593,18 @@ impl MachineDisplays {
             {
                 continue;
             }
+            // Nobody asked for this screen yet, so polkit is asked first
+            // whether showing it would put up a password dialog.
+            if !self.shown.contains(name) {
+                if self.orders.try_send(Order::Screen(name.clone())).is_ok() {
+                    self.hidden.insert(name.clone());
+                }
+                continue;
+            }
             match viewer(name, &socket).spawn() {
                 Ok(child) => {
                     info!(machine = name, "showing the machine's screen");
+                    self.openings.screen(name, Instant::now());
                     self.viewers.insert(name.clone(), child);
                 }
                 Err(e) => {
@@ -698,62 +719,6 @@ fn apps_file(dir: &std::path::Path, uuid: &str) -> PathBuf {
     dir.join(format!("{uuid}.apps"))
 }
 
-/// Carries out each order it is sent, one after another, and sends back
-/// the apps machines list. A read-write connection, which polkit grants an
-/// administrator outright and asks anyone else about, made at the first
-/// order and kept.
-fn carry_out(orders: &Receiver<Order>, heard: &Sender<Heard>) {
-    let mut hypervisor = None;
-    for order in orders {
-        if hypervisor.is_none() {
-            match Hypervisor::open() {
-                Ok(opened) => hypervisor = Some(opened),
-                Err(e) => {
-                    warn!(error = %e, "cannot reach libvirt to drive a machine");
-                    if let Order::Open { machine, app } = order {
-                        let why = e.to_string();
-                        let _ = heard.send(Heard::Failed { machine, app, why });
-                    }
-                    continue;
-                }
-            }
-        }
-        let Some(hypervisor) = &hypervisor else {
-            continue;
-        };
-        match order {
-            Order::Open { machine, app } => match hypervisor.open_app(&machine, &app) {
-                Ok(()) => {
-                    info!(machine, app, "opened an app in a machine");
-                    let _ = heard.send(Heard::Opened { machine, app });
-                }
-                Err(e) => {
-                    warn!(machine, app, error = %e, "cannot open an app in a machine");
-                    let why = e.to_string();
-                    let _ = heard.send(Heard::Failed { machine, app, why });
-                }
-            },
-            Order::Start(machine) => match hypervisor.start(&machine) {
-                Ok(()) => info!(machine, "started a machine"),
-                Err(e) => warn!(machine, error = %e, "cannot start a machine"),
-            },
-            Order::ShutDown(machine) => match hypervisor.shut_down(&machine) {
-                Ok(()) => info!(machine, "asked a machine to shut down"),
-                Err(e) => warn!(machine, error = %e, "cannot shut a machine down"),
-            },
-            // A machine still booting has no agent yet; it is asked again.
-            Order::Apps(machine) => match hypervisor.guest_apps(&machine) {
-                Ok(apps) => {
-                    if heard.send(Heard::Apps(machine, apps)).is_err() {
-                        return;
-                    }
-                }
-                Err(e) => tracing::debug!(machine, error = %e, "no apps from a machine yet"),
-            },
-        }
-    }
-}
-
 impl Drop for MachineDisplays {
     fn drop(&mut self) {
         for (_, mut child) in self.viewers.drain() {
@@ -854,6 +819,54 @@ mod tests {
         assert_eq!(env[OsStr::new("WAYLAND_DISPLAY")], Some(socket.as_os_str()));
         assert_eq!(env[OsStr::new("GDK_BACKEND")], Some(OsStr::new("wayland")));
         assert_eq!(env[OsStr::new("DISPLAY")], None);
+    }
+
+    #[test]
+    fn a_screen_waits_for_polkits_answer_before_a_viewer_opens_on_it() {
+        let runtime = std::env::temp_dir().join(format!("derisk-screen-{}", std::process::id()));
+        let sockets = Sockets::new(&runtime);
+        sockets.create().unwrap();
+        std::fs::write(sockets.wayland("win"), "").unwrap();
+        let (_changes, changes) = bounded(1);
+        let (stop, _) = bounded(0);
+        let (orders, asked) = bounded(ORDERS);
+        let (_heard, heard) = bounded(1);
+        let mut displays = MachineDisplays {
+            sockets,
+            changes,
+            _stop: stop,
+            orders,
+            opened: HashMap::new(),
+            openings: Openings::default(),
+            heard,
+            machines: vec![Machine {
+                screen: true,
+                cid: Some(3),
+                ..machine("win", Label::Blue, State::Running)
+            }],
+            apps: HashMap::new(),
+            answered: HashMap::new(),
+            asked: HashMap::new(),
+            cache: None,
+            clients: HashMap::new(),
+            failed: HashSet::new(),
+            viewers: HashMap::new(),
+            hidden: HashSet::new(),
+            shown: HashSet::new(),
+        };
+        let client = std::process::Command::new("true").spawn().unwrap();
+        displays.clients.insert("win".into(), client);
+        displays.show_screens();
+        displays.show_screens();
+        assert!(displays.viewers.is_empty());
+        let sent: Vec<Order> = asked.try_iter().collect();
+        assert!(matches!(&sent[..], [Order::Screen(name)] if name == "win"));
+        // Without an answer it stays hidden; polkit's yes brings it out.
+        assert!(displays.hidden.contains("win"));
+        displays.hear(Heard::Show("win".into()));
+        assert!(displays.shown.contains("win") && !displays.hidden.contains("win"));
+        drop(displays);
+        let _ = std::fs::remove_dir_all(&runtime);
     }
 
     #[test]

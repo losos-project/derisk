@@ -8,99 +8,19 @@
 //! the request's cookie, and relays what PAM's `polkit-1` stack asks; the
 //! helper answers polkitd itself. So the dialog asks whatever that stack
 //! asks, in order: the fingerprint reader first when the person enrolled a
-//! finger, then a password or a security key's PIN, a verification code
-//! where the stack has one, and a new password when the old one expired.
+//! finger, then a password or a security key's PIN, and a verification code
+//! where the stack has one. An expired password cannot be changed here: the
+//! helper refuses it, and the dialog keeps what PAM said about it.
 //!
 //! This is the dialog's state, kept free of D-Bus, sockets and drawing so it
 //! is tested on its own; `derisk session` holds the conversation and draws
 //! it.
 
+mod helper;
+
+pub use helper::{HelperLine, compress};
+
 use crate::greetd::{Ask, Notice};
-
-/// One line from the helper, unescaped.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub enum HelperLine {
-    /// PAM asks for something: hidden as typed unless `echo`.
-    Prompt {
-        /// PAM's prompt, such as `Password: `.
-        text: String,
-        /// Whether what is typed may be shown.
-        echo: bool,
-    },
-    /// Something went wrong, in PAM's words.
-    Error(String),
-    /// Something to tell the person, such as the reader listening.
-    Info(String),
-    /// polkitd has been told the person authenticated.
-    Success,
-    /// PAM refused.
-    Failure,
-}
-
-impl HelperLine {
-    /// Parses one line the helper wrote, the newline already removed. The
-    /// helper escapes each message as `g_strescape` does; anything it never
-    /// writes is `None`.
-    pub fn parse(line: &str) -> Option<Self> {
-        let line = compress(line);
-        let message = |prefix: &str| line.strip_prefix(prefix).map(str::to_owned);
-        if let Some(text) = message("PAM_PROMPT_ECHO_OFF ") {
-            Some(Self::Prompt { text, echo: false })
-        } else if let Some(text) = message("PAM_PROMPT_ECHO_ON ") {
-            Some(Self::Prompt { text, echo: true })
-        } else if let Some(text) = message("PAM_ERROR_MSG ") {
-            Some(Self::Error(text))
-        } else if let Some(text) = message("PAM_TEXT_INFO ") {
-            Some(Self::Info(text))
-        } else if line.starts_with("SUCCESS") {
-            Some(Self::Success)
-        } else if line.starts_with("FAILURE") {
-            Some(Self::Failure)
-        } else {
-            None
-        }
-    }
-}
-
-/// Undoes `g_strescape`: `\n`, `\t` and the other C escapes, octal bytes,
-/// and a backslash before anything else as that character, as
-/// `g_strcompress` reads them. Octal bytes are UTF-8 put back together.
-pub fn compress(text: &str) -> String {
-    let mut out = Vec::with_capacity(text.len());
-    let mut bytes = text.bytes().peekable();
-    while let Some(b) = bytes.next() {
-        if b != b'\\' {
-            out.push(b);
-            continue;
-        }
-        let Some(next) = bytes.next() else {
-            break;
-        };
-        out.push(match next {
-            b'0'..=b'7' => {
-                let mut value = u32::from(next - b'0');
-                for _ in 0..2 {
-                    match bytes.peek() {
-                        Some(d @ b'0'..=b'7') => {
-                            value = value * 8 + u32::from(d - b'0');
-                            bytes.next();
-                        }
-                        _ => break,
-                    }
-                }
-                value as u8
-            }
-            b'b' => 8,
-            b'f' => 12,
-            b'n' => b'\n',
-            b'r' => b'\r',
-            b't' => b'\t',
-            b'v' => 11,
-            other => other,
-        });
-    }
-    String::from_utf8_lossy(&out).into_owned()
-}
 
 /// Someone polkit accepts as authenticating the request.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -186,7 +106,8 @@ impl AuthDialog {
     }
 
     /// PAM refused what was typed; the agent starts over with the same
-    /// person, who is told why.
+    /// person, who is told why: in PAM's words when it said something was
+    /// wrong since, such as that the password expired.
     pub fn failed(&mut self) {
         let text = match self.ask() {
             Some(Ask::NewPassword) => "The new password was not accepted, try again",
@@ -194,10 +115,12 @@ impl AuthDialog {
             Some(Ask::Pin) => "Wrong PIN, try again",
             _ => "Wrong password, try again",
         };
-        self.notice = Some(Notice {
-            text: text.to_owned(),
-            error: true,
-        });
+        if !self.notice.as_ref().is_some_and(|notice| notice.error) {
+            self.notice = Some(Notice {
+                text: text.to_owned(),
+                error: true,
+            });
+        }
         self.prompt = None;
         self.answer.clear();
         self.waiting = false;
@@ -237,6 +160,8 @@ impl AuthDialog {
             return None;
         }
         self.waiting = true;
+        // What was said before is about an earlier answer.
+        self.notice = None;
         Some(std::mem::take(&mut self.answer))
     }
 
@@ -284,39 +209,6 @@ mod tests {
                 name: "grace".into(),
             },
         ]
-    }
-
-    #[test]
-    fn the_helpers_lines_parse() {
-        assert_eq!(
-            HelperLine::parse("PAM_PROMPT_ECHO_OFF Password: "),
-            Some(HelperLine::Prompt {
-                text: "Password: ".into(),
-                echo: false
-            })
-        );
-        assert_eq!(
-            HelperLine::parse("PAM_TEXT_INFO Place your finger on the fingerprint reader"),
-            Some(HelperLine::Info(
-                "Place your finger on the fingerprint reader".into()
-            ))
-        );
-        assert_eq!(
-            HelperLine::parse("PAM_ERROR_MSG Password expired\\nChange it"),
-            Some(HelperLine::Error("Password expired\nChange it".into()))
-        );
-        assert_eq!(HelperLine::parse("SUCCESS"), Some(HelperLine::Success));
-        assert_eq!(HelperLine::parse("FAILURE"), Some(HelperLine::Failure));
-        assert_eq!(HelperLine::parse("HELLO"), None);
-    }
-
-    #[test]
-    fn escapes_come_back_as_g_strcompress_reads_them() {
-        assert_eq!(compress(r#"a\"b\\c\td"#), "a\"b\\c\td");
-        // g_strescape writes bytes above 0x7e in octal.
-        assert_eq!(compress(r"Caf\303\251"), "Café");
-        assert_eq!(compress(r"\101\0"), "A\0");
-        assert_eq!(compress("trailing\\"), "trailing");
     }
 
     #[test]
@@ -372,6 +264,32 @@ mod tests {
         dialog.failed();
         assert_eq!(dialog.status(), ("Wrong password or code, try again", true));
         assert!(!dialog.editable());
+    }
+
+    #[test]
+    fn an_expired_password_is_not_called_wrong() {
+        let mut dialog = AuthDialog::new("", "", people(), 0);
+        let password = HelperLine::Prompt {
+            text: "Password: ".into(),
+            echo: false,
+        };
+        let error = |text: &str| HelperLine::Error(text.into());
+        dialog.apply(&password);
+        dialog.submit();
+        dialog.apply(&error("Password expired, change required."));
+        dialog.failed();
+        dialog.apply(&password);
+        assert_eq!(
+            dialog.status(),
+            ("Password expired, change required.", true)
+        );
+
+        // An error about an earlier answer says nothing about this one.
+        dialog.apply(&error("Failed to match fingerprint"));
+        dialog.submit();
+        assert_eq!(dialog.status(), ("Checking…", false));
+        dialog.failed();
+        assert_eq!(dialog.status(), ("Wrong password, try again", true));
     }
 
     #[test]

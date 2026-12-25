@@ -5,14 +5,14 @@ use crate::{Machine, MachinesModel, model::Act};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::{
     GuestApp, State,
-    worker::{Create, Event, Order},
+    worker::{Create, Event, Order, Unlisted},
 };
 #[cfg(not(target_arch = "wasm32"))]
 use derisk_sys::time::Instant;
 
 /// A machine's answer to which apps it has.
 #[cfg(not(target_arch = "wasm32"))]
-pub(crate) type AppList = Result<Vec<GuestApp>, String>;
+pub(crate) type AppList = Result<Vec<GuestApp>, Unlisted>;
 
 /// What a running machine says of its apps, as the page needs it.
 #[cfg(not(target_arch = "wasm32"))]
@@ -22,6 +22,9 @@ pub enum Apps {
     NotRunning,
     /// Asked, no answer yet (or the machine is still booting).
     Asking,
+    /// Asking takes an administrator's password, which waits until the
+    /// person presses for it ([`MachinesModel::list_apps`]).
+    Password,
     /// It has none to show.
     Empty,
     /// The apps it can open.
@@ -135,6 +138,22 @@ impl MachinesModel {
         );
     }
 
+    /// Lists `machine`'s apps for the person who pressed for them, with an
+    /// administrator's password if it takes one.
+    pub fn list_apps(&mut self, machine: &str) {
+        self.ask_apps(machine, true);
+    }
+
+    fn ask_apps(&mut self, machine: &str, pressed: bool) {
+        let machine = machine.to_owned();
+        if self.worker.send(Order::Apps {
+            machine: machine.clone(),
+            pressed,
+        }) {
+            self.asked.insert(machine, (Instant::now(), None));
+        }
+    }
+
     /// The running machine's apps. A machine is asked for its list once it
     /// runs; one that does not answer (it is still booting) is asked again
     /// a little later.
@@ -143,19 +162,19 @@ impl MachinesModel {
             return Apps::NotRunning;
         }
         let stale = |asked: &Instant, answer: &Option<AppList>| match answer {
-            Some(Err(_)) => asked.elapsed() >= std::time::Duration::from_secs(5),
+            Some(Err(Unlisted::Unanswered)) => asked.elapsed() >= std::time::Duration::from_secs(5),
             _ => false,
         };
         let ask = self
             .asked
             .get(&machine.name)
             .is_none_or(|(asked, answer)| stale(asked, answer));
-        if ask && self.worker.send(Order::Apps(machine.name.clone())) {
-            self.asked
-                .insert(machine.name.clone(), (Instant::now(), None));
+        if ask {
+            self.ask_apps(&machine.name, false);
         }
         match self.asked.get(&machine.name).and_then(|(_, a)| a.as_ref()) {
-            None | Some(Err(_)) => Apps::Asking,
+            None | Some(Err(Unlisted::Unanswered)) => Apps::Asking,
+            Some(Err(Unlisted::Password)) => Apps::Password,
             Some(Ok(apps)) if apps.is_empty() => Apps::Empty,
             Some(Ok(apps)) => Apps::Some(apps.clone()),
         }

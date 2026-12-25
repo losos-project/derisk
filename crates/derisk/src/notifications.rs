@@ -20,6 +20,10 @@
 //! person does to a card, and what expires, comes back on a channel, and
 //! this thread sends it out as `ActionInvoked` and `NotificationClosed`.
 
+mod sender;
+#[cfg(test)]
+mod test_bus;
+
 use std::{collections::HashMap, time::Instant};
 
 use derisk::{
@@ -27,13 +31,15 @@ use derisk::{
     ui::NotificationInput,
 };
 use mcsapi_compositor::Remote;
+use sender::Sender;
 use tokio::sync::{mpsc, oneshot};
 use tracing::{info, warn};
 use zbus::{
-    OwnedVariant, Variant,
+    Connection, OwnedVariant, Variant,
     connection::Builder,
     fdo::{self, RequestNameFlags, RequestNameReply},
     interface,
+    message::Header,
     object_server::SignalEmitter,
 };
 
@@ -65,6 +71,8 @@ pub enum Event {
 #[derive(Default)]
 pub struct Center {
     stack: Stack,
+    /// Who sent each notification that came over the bus.
+    senders: HashMap<u32, Sender>,
     /// To the D-Bus thread, once it owns the name.
     events: Option<mpsc::UnboundedSender<Event>>,
 }
@@ -157,12 +165,14 @@ fn ended() -> fdo::Error {
 
 #[interface(name = "org.freedesktop.Notifications")]
 impl Server {
-    /// Shows a notification, or updates `replaces_id` in place, and
-    /// returns its id.
+    /// Shows a notification, or updates `replaces_id` in place when it is
+    /// the caller's ([`Sender`]), and returns its id.
     // The spec's signature, argument for argument.
     #[allow(clippy::too_many_arguments)]
     async fn notify(
         &self,
+        #[zbus(header)] header: Header<'_>,
+        #[zbus(connection)] connection: &Connection,
         app_name: String,
         replaces_id: u32,
         app_icon: String,
@@ -183,7 +193,8 @@ impl Server {
             hints: Hints::parse(hints.iter().map(|(k, v)| (*k, v))),
             expire_timeout,
         };
-        self.ask(move |center| center.notify(incoming, Instant::now()))
+        let sender = Sender::of(connection, &header).await;
+        self.ask(move |center| center.notify_from(sender, incoming, Instant::now()))
             .await
             .ok_or_else(ended)
     }
@@ -191,9 +202,16 @@ impl Server {
     /// Closes `id` and sends `NotificationClosed` with reason 3. The spec
     /// asks for an error when `id` is gone; GNOME Shell and most servers
     /// send none, and apps closing a notification the person already
-    /// dismissed should not get one, so neither does this.
-    async fn close_notification(&self, id: u32) -> fdo::Result<()> {
-        self.ask(move |center| center.close(id, Reason::Closed))
+    /// dismissed should not get one, so neither does this. Another app's
+    /// notification stays.
+    async fn close_notification(
+        &self,
+        #[zbus(header)] header: Header<'_>,
+        #[zbus(connection)] connection: &Connection,
+        id: u32,
+    ) -> fdo::Result<()> {
+        let sender = Sender::of(connection, &header).await;
+        self.ask(move |center| center.close_from(&sender, id))
             .await
             .ok_or_else(ended)
     }
@@ -352,16 +370,14 @@ pub fn start(remote: Remote<Session>) {
 #[cfg(test)]
 mod tests {
     use std::{
-        io::{BufRead as _, BufReader},
         pin::Pin,
-        process::{Child, Command, Stdio},
         sync::{Arc, Mutex},
         time::Duration,
     };
 
     use zbus::export::futures_core::Stream;
 
-    use super::*;
+    use super::{test_bus::Bus, *};
 
     /// A center with its events on a channel, as the session has it.
     fn center() -> (Center, mpsc::UnboundedReceiver<Event>) {
@@ -434,63 +450,6 @@ mod tests {
         );
         center.expire(now + Duration::from_secs(60));
         assert_eq!(drain(&mut received), [Event::Closed(id, Reason::Expired)]);
-    }
-
-    /// A private session bus, killed when dropped.
-    struct Bus {
-        daemon: Child,
-        address: String,
-    }
-
-    impl Bus {
-        /// `None` when `dbus-daemon` is not installed or does not start.
-        /// It gets a configuration of its own: the system's session one
-        /// may be missing (Nix's daemon looks in an `/etc` it has none in).
-        fn start() -> Option<Self> {
-            let dir = std::env::temp_dir();
-            let config = dir.join(format!("derisk-notifications-{}.conf", std::process::id()));
-            std::fs::write(
-                &config,
-                format!(
-                    "<busconfig><type>session</type>\
-                     <listen>unix:dir={}</listen><auth>EXTERNAL</auth>\
-                     <policy context=\"default\"><allow send_destination=\"*\"/>\
-                     <allow receive_sender=\"*\"/><allow own=\"*\"/></policy>\
-                     </busconfig>",
-                    dir.display()
-                ),
-            )
-            .ok()?;
-            let mut daemon = Command::new("dbus-daemon")
-                .arg(format!("--config-file={}", config.display()))
-                .args(["--nofork", "--print-address=1"])
-                .stdout(Stdio::piped())
-                .spawn()
-                .ok()?;
-            let mut address = String::new();
-            let read = BufReader::new(daemon.stdout.take()?).read_line(&mut address);
-            let _ = std::fs::remove_file(&config);
-            if read.is_err() || address.trim().is_empty() {
-                let _ = daemon.kill();
-                let _ = daemon.wait();
-                return None;
-            }
-            Some(Self {
-                daemon,
-                address: address.trim().to_owned(),
-            })
-        }
-
-        fn builder(&self) -> Builder<'static> {
-            Builder::address(self.address.as_str())
-        }
-    }
-
-    impl Drop for Bus {
-        fn drop(&mut self) {
-            let _ = self.daemon.kill();
-            let _ = self.daemon.wait();
-        }
     }
 
     /// The next item of `stream`, failing the test after ten seconds

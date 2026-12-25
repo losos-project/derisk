@@ -29,6 +29,7 @@ impl Files {
                     .into_any_element(),
             );
         }
+        entries.extend(self.drives(phone, cx));
         Frame::navigation(cx, phone, "Places", entries).into_any_element()
     }
 

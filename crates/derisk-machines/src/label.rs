@@ -44,7 +44,7 @@ impl Label {
     /// Qubes' convention, is where a person opens what they would not let
     /// near anything else (a mail attachment, a site they do not know).
     /// The desktop gives such a machine's windows less: they cannot be kept
-    /// on top of other windows, nor bring themselves forward.
+    /// on top of other windows, nor take the keyboard or the front.
     pub fn is_untrusted(self) -> bool {
         self == Label::Red
     }
