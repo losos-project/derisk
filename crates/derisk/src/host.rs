@@ -105,6 +105,7 @@ mod osk;
 mod overlay;
 mod pictures;
 mod prompt;
+mod sandbox;
 mod sheet;
 mod skydive;
 mod stage;
@@ -1629,9 +1630,7 @@ impl compositor::Shell for Session {
     }
 
     fn map_window(&mut self, app_id: &str, title: &str) -> WindowId {
-        let (id, effects) = self.shell.map_window(app_id, title);
-        self.perform(effects);
-        id
+        self.shell.insert_window(app_id, title)
     }
 
     fn set_app_id(&mut self, window: WindowId, app_id: &str) {
@@ -1654,7 +1653,11 @@ impl compositor::Shell for Session {
         self.hung.retain(|h| h.window != window);
     }
 
+    /// The last the compositor says of a new window, after its sandbox: only
+    /// now is it known which app it is, and what waits for that app may run.
     fn window_process(&mut self, window: WindowId, pid: u32) {
+        let effects = self.shell.window_identified(window);
+        self.perform(effects);
         self.pids.insert(window, pid);
         self.ask_focus(window);
     }
@@ -1675,9 +1678,10 @@ impl compositor::Shell for Session {
     /// A window that came in through a machine's socket wears that
     /// machine's label. The socket is the machine's alone (see
     /// [`derisk_machines::display`]), so this is where it came from,
-    /// whatever its client says about itself.
+    /// whatever its client says about itself. Any other sandbox holds an app.
     fn window_sandbox(&mut self, window: WindowId, sandbox: &compositor::Sandbox) {
         if sandbox.engine.as_deref() != Some(derisk_machines::SANDBOX_ENGINE) {
+            self.name_by_sandbox(window, sandbox);
             return;
         }
         let Some(name) = sandbox.app_id.clone() else {
@@ -2433,6 +2437,10 @@ impl compositor::Shell for Session {
                 window: window.get(),
             }]);
         }
+    }
+
+    fn inhibit_shortcuts(&mut self, window: WindowId) -> bool {
+        self.may_hold_keys(window)
     }
 
     /// Shown in the top bar, so a screen that does not dim has a reason.

@@ -30,6 +30,7 @@ use crate::{
     widgets::CustomWidgets,
 };
 
+mod identity;
 mod open;
 
 pub use open::agent_url;
@@ -181,6 +182,8 @@ pub enum Mode {
 #[derive(Clone, Debug)]
 struct WindowInfo {
     app_id: String,
+    /// Whose word `app_id` is.
+    named_by: identity::NamedBy,
     title: String,
     mode: Mode,
     /// Mode to return to when un-maximizing.
@@ -775,9 +778,8 @@ impl Shell {
     }
 
     /// Starts managing a new toplevel on the active workspace and focuses it.
-    ///
-    /// Actions an agent queued after launching `app_id` are applied now.
-    pub fn map_window(&mut self, app_id: &str, title: &str) -> (WindowId, Vec<Effect>) {
+    /// What waits for its app waits on until [`Shell::window_identified`].
+    pub fn insert_window(&mut self, app_id: &str, title: &str) -> WindowId {
         let id = WindowId::new(self.next_id).expect("IDs start at 1");
         self.next_id += 1;
         // Tiled windows are drawn under snapped ones, so a new window tiled
@@ -800,6 +802,7 @@ impl Shell {
             id,
             WindowInfo {
                 app_id: app_id.to_owned(),
+                named_by: identity::NamedBy::Client,
                 title: title.to_owned(),
                 mode,
                 before_maximize: None,
@@ -813,38 +816,7 @@ impl Shell {
             },
         );
         self.stack.push(id);
-        let effects = self.apply_pending(app_id);
-        (id, effects)
-    }
-
-    /// Updates a window's app ID, for toolkits that set it after mapping
-    /// (GPUI), and applies actions an agent queued for that app.
-    pub fn set_app_id(&mut self, window: WindowId, app_id: &str) -> Result<Vec<Effect>, Error> {
-        let info = self.info_mut(window)?;
-        if info.app_id == app_id {
-            return Ok(Vec::new());
-        }
-        info.app_id = app_id.to_owned();
-        Ok(self.apply_pending(app_id))
-    }
-
-    /// Carries on with a request that was waiting for `app_id`'s window:
-    /// the launch's own step is done now that its window is here, and the
-    /// steps after it run (and may wait again, for the next launch).
-    fn apply_pending(&mut self, app_id: &str) -> Vec<Effect> {
-        let key = app_id.to_lowercase();
-        let Some(i) = self
-            .pending
-            .iter()
-            .position(|p| p.app == key || key.contains(p.app.as_str()))
-        else {
-            return Vec::new();
-        };
-        let pending = self.pending.remove(i);
-        if let Some(step) = pending.launch {
-            self.conversation.set(step, StepStatus::Done);
-        }
-        self.run_deferred(pending.rest).effects
+        id
     }
 
     /// Stops managing a destroyed toplevel.

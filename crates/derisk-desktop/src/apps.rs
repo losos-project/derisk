@@ -35,7 +35,8 @@ pub struct AppLook<'a> {
     /// `.desktop` file matches.
     pub name: Cow<'a, str>,
     /// Icon theme name or absolute path. Without a matching `.desktop` file
-    /// it is the app ID, which is the icon name most apps install under.
+    /// it is the app ID, which is the icon name most apps install under,
+    /// or empty when that is a path: only a `.desktop` file may name one.
     pub icon: &'a str,
     /// A glyph to draw when the icon theme has no such icon, empty if none.
     pub glyph: &'a str,
@@ -140,6 +141,17 @@ impl Apps {
         }
     }
 
+    /// The icon an app ID stands for, empty for one with a path in it. A
+    /// client writes its own app ID, and a path would have the shell open
+    /// and decode a file of the client's choice.
+    fn icon_name(app_id: &str) -> &str {
+        if app_id.contains('/') || app_id.contains("..") {
+            ""
+        } else {
+            app_id
+        }
+    }
+
     /// The name and icon to show for windows of `app_id`.
     pub fn look<'a>(&'a self, app_id: &'a str) -> AppLook<'a> {
         let key = app_id.to_lowercase();
@@ -151,7 +163,7 @@ impl Apps {
             Some(app) => AppLook {
                 name: Cow::Borrowed(&app.name),
                 icon: if app.icon.is_empty() {
-                    stem(app_id)
+                    Self::icon_name(stem(app_id))
                 } else {
                     &app.icon
                 },
@@ -160,7 +172,7 @@ impl Apps {
             },
             None => AppLook {
                 name: Cow::Owned(readable(app_id)),
-                icon: app_id,
+                icon: Self::icon_name(app_id),
                 glyph: "",
                 focus: false,
             },
