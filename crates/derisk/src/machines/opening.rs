@@ -10,6 +10,7 @@ use derisk_machines::GuestApp;
 const WINDOW_WAIT: Duration = Duration::from_secs(20);
 
 /// What the ordering thread hears back.
+#[derive(Debug, Eq, PartialEq)]
 pub(super) enum Heard {
     /// The apps a machine has.
     Apps(String, Vec<GuestApp>),
@@ -21,6 +22,9 @@ pub(super) enum Heard {
         app: String,
         why: String,
     },
+    /// A machine's screen may be shown: polkit would not ask for a password
+    /// first, or the person started the machine.
+    Show(String),
 }
 
 /// An app that did not open.

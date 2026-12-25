@@ -62,7 +62,8 @@ everything. Type to search, in a single ranked list:
   file there, in the default browser. LosOS Desktop's `losos-boxes search`
   asks the boxes, in the LosOS boxes machine and only while it runs; it
   never asks for the keyring's password, and without it there are no such
-  rows
+  rows. Nor are there any for someone who is not an administrator, since
+  typing must not bring up a password dialog
   (`crates/derisk/src/box_search.rs`, `plugins/palette/boxes`).
 
 Anything else goes to the assistant: `open firefox and snap it left`,
@@ -151,6 +152,12 @@ screen" brings it back. A Windows machine is not asked for its apps, which
 open through WinApps instead, and a Linux guest that is not LosOS's
 template lists and opens its apps once the LosOS tools CD's `setup.sh` has
 installed `losos-guest-run` in `/usr/local/bin`.
+
+Listing a machine's apps, showing its screen and stopping it all take a
+connection that polkit gives an administrator outright and asks anyone else
+an administrator's password for. The session asks polkit first
+(`derisk_machines::Manager`) and does by itself only what brings up no
+dialog; what a person presses may ask.
 
 Any window can be kept on top (Window › Keep on Top in the palette, "keep
 it on top" to the assistant, or `{"action":"keep_on_top"}` from an agent),

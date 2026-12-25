@@ -6,16 +6,15 @@
 //! shut down), and `losos-machine create` uploads a template of gigabytes. So
 //! the app hands orders to this thread and reads its events each frame.
 
-use std::{
-    io::{BufRead, BufReader},
-    path::PathBuf,
-    process::{Command, Stdio},
-    time::Duration,
-};
+mod tool;
+
+use std::time::Duration;
 
 use crossbeam_channel::{Receiver, Sender, bounded, select};
 
-use crate::{Hypervisor, Label, Machine};
+use crate::{Hypervisor, Machine, Manager, orders::AppList};
+pub(crate) use tool::Create;
+use tool::machine_tool;
 
 /// How often the list is read again when nothing has been asked of the
 /// thread, so a machine started from virsh or the command line shows up.
@@ -29,44 +28,17 @@ pub(crate) enum Order {
     ForceOff(String),
     Create(Create),
     Remove(String),
-    /// Ask a running machine which apps it has.
-    Apps(String),
+    /// Ask a running machine which apps it has. Unless the person pressed
+    /// for it, the app does by itself when a machine is shown.
+    Apps {
+        machine: String,
+        pressed: bool,
+    },
     /// Open an app in a machine, starting it first if it is off.
     Open {
         machine: String,
         app: crate::GuestApp,
     },
-}
-
-/// `losos-machine create`'s arguments.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub(crate) struct Create {
-    pub name: String,
-    pub image: PathBuf,
-    pub label: Label,
-    pub memory_mib: u32,
-    pub cpus: u32,
-    pub disk_gib: u32,
-}
-
-impl Create {
-    /// The `losos-machine` command line, after the program.
-    pub fn args(&self) -> Vec<String> {
-        vec![
-            "create".into(),
-            self.name.clone(),
-            "--image".into(),
-            self.image.display().to_string(),
-            "--label".into(),
-            self.label.name().into(),
-            "--memory".into(),
-            self.memory_mib.to_string(),
-            "--cpus".into(),
-            self.cpus.to_string(),
-            "--disk".into(),
-            self.disk_gib.to_string(),
-        ]
-    }
 }
 
 /// What the thread tells the app.
@@ -81,10 +53,16 @@ pub(crate) enum Event {
     /// An order finished: what to tell the person, or what went wrong.
     Done(Result<String, String>),
     /// The apps a machine has, or why they could not be listed.
-    Apps {
-        machine: String,
-        apps: Result<Vec<crate::GuestApp>, String>,
-    },
+    Apps { machine: String, apps: AppList },
+}
+
+/// Why a machine's apps could not be listed.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum Unlisted {
+    /// It did not answer; it may still be booting.
+    Unanswered,
+    /// Asking it takes an administrator's password.
+    Password,
 }
 
 /// The app's end of the thread. Dropping it ends the thread at its next
@@ -127,9 +105,7 @@ fn run(orders: &Receiver<Order>, events: &Sender<Event>) {
             return;
         }
     };
-    // Opened at the first order that changes something: polkit may ask for a
-    // password, and only a person pressing a button should cause that.
-    let mut changing: Option<Hypervisor> = None;
+    let mut changing = Manager::default();
     let mut last: Option<Vec<Machine>> = None;
     loop {
         match looking.machines() {
@@ -151,11 +127,9 @@ fn run(orders: &Receiver<Order>, events: &Sender<Event>) {
         }
         select! {
             recv(orders) -> order => match order {
-                // Asked in the background, when a machine is chosen: its
-                // answer is a list, not something the person did.
-                Ok(Order::Apps(machine)) => {
-                    let apps = changing_connection(&mut changing)
-                        .and_then(|h| h.guest_apps(&machine).map_err(|e| e.to_string()));
+                // Its answer is a list, not something the person did.
+                Ok(Order::Apps { machine, pressed }) => {
+                    let apps = list_apps(&mut changing, &machine, pressed);
                     if events.send(Event::Apps { machine, apps }).is_err() {
                         return;
                     }
@@ -175,20 +149,23 @@ fn run(orders: &Receiver<Order>, events: &Sender<Event>) {
 
 fn carry_out(
     order: Order,
-    changing: &mut Option<Hypervisor>,
+    changing: &mut Manager,
     events: &Sender<Event>,
 ) -> Result<String, String> {
     match order {
-        Order::Start(name) => changing_connection(changing)?
-            .start(&name)
+        Order::Start(name) => changing
+            .for_person()
+            .and_then(|h| h.start(&name))
             .map(|()| format!("Started {name}"))
             .map_err(|e| e.to_string()),
-        Order::ShutDown(name) => changing_connection(changing)?
-            .shut_down(&name)
+        Order::ShutDown(name) => changing
+            .for_person()
+            .and_then(|h| h.shut_down(&name))
             .map(|()| format!("Asked {name} to shut down"))
             .map_err(|e| e.to_string()),
-        Order::ForceOff(name) => changing_connection(changing)?
-            .force_off(&name)
+        Order::ForceOff(name) => changing
+            .for_person()
+            .and_then(|h| h.force_off(&name))
             .map(|()| format!("Forced {name} off"))
             .map_err(|e| e.to_string()),
         Order::Create(create) => {
@@ -199,124 +176,41 @@ fn carry_out(
             machine_tool(&["remove".into(), name.clone()], events)?;
             Ok(format!("Removed {name}"))
         }
-        Order::Open { machine, app } => changing_connection(changing)?
-            .open_app(&machine, &app.id)
+        Order::Open { machine, app } => changing
+            .for_person()
+            .and_then(|h| h.open_app(&machine, &app.id))
             .map(|()| format!("Opened {} in {machine}", app.name))
             .map_err(|e| e.to_string()),
         // `run` answers it with Event::Apps before it would come here.
-        Order::Apps(machine) => Err(format!("listing {machine}'s apps is not an action")),
+        Order::Apps { machine, .. } => Err(format!("listing {machine}'s apps is not an action")),
     }
 }
 
-/// The read-write connection, opened the first time it is needed.
-fn changing_connection(slot: &mut Option<Hypervisor>) -> Result<&Hypervisor, String> {
-    if slot.is_none() {
-        *slot = Some(Hypervisor::open().map_err(|e| e.to_string())?);
-    }
-    Ok(slot.as_ref().expect("opened above"))
-}
-
-/// Runs `losos-machine` with `args`, sending each line it prints, and fails
-/// with its last line of complaint when it fails.
-fn machine_tool(args: &[String], events: &Sender<Event>) -> Result<(), String> {
-    let mut child = Command::new("losos-machine")
-        .args(args)
-        // Its lines are shown as they are, in the app rather than a
-        // terminal: without this its log lines carry colour escapes.
-        .env("NO_COLOR", "1")
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|e| format!("cannot run losos-machine: {e}"))?;
-    let (stdout, stderr) = (child.stdout.take(), child.stderr.take());
-    let (lines_tx, lines) = bounded::<(bool, String)>(64);
-    let mut complaints = Vec::new();
-    std::thread::scope(|scope| {
-        let streams: [(bool, Option<Box<dyn std::io::Read + Send>>); 2] = [
-            (false, stdout.map(|s| Box::new(s) as _)),
-            (true, stderr.map(|s| Box::new(s) as _)),
-        ];
-        for (is_stderr, stream) in streams {
-            let Some(stream) = stream else { continue };
-            let lines_tx = lines_tx.clone();
-            scope.spawn(move || {
-                for line in BufReader::new(stream).lines().map_while(Result::ok) {
-                    if lines_tx.send((is_stderr, line)).is_err() {
-                        return;
-                    }
-                }
-            });
-        }
-        drop(lines_tx);
-        for (is_stderr, line) in lines {
-            if is_stderr && !line.trim().is_empty() {
-                complaints.push(line.clone());
-            }
-            let _ = events.send(Event::Line(line));
-        }
-    });
-    let status = child.wait().map_err(|e| format!("losos-machine: {e}"))?;
-    if status.success() {
-        Ok(())
+/// The apps `machine` has.
+fn list_apps(changing: &mut Manager, machine: &str, pressed: bool) -> AppList {
+    let hypervisor = if pressed {
+        changing.for_person().ok()
     } else {
-        Err(complaint(&complaints).unwrap_or_else(|| format!("losos-machine failed ({status})")))
-    }
-}
-
-/// The line of `losos-machine`'s standard error that says what went wrong:
-/// miette marks the report's message with `×` (or `Error:` without its
-/// graphical theme); a warning it logged on the way is not it.
-fn complaint(stderr: &[String]) -> Option<String> {
-    stderr
-        .iter()
-        .find_map(|line| {
-            let line = line.trim();
-            line.strip_prefix('×')
-                .or_else(|| line.strip_prefix("Error:"))
-                .map(|message| message.trim().to_owned())
-        })
-        .or_else(|| stderr.last().map(|line| line.trim().to_owned()))
+        changing.for_desktop()
+    };
+    hypervisor
+        .ok_or(Unlisted::Password)?
+        .guest_apps(machine)
+        .map_err(|_| Unlisted::Unanswered)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::Error;
 
     #[test]
-    fn complaints() {
-        let stderr = [
-            "WARN a warning on the way".to_owned(),
-            "  × there is no machine called work".to_owned(),
-            "  help: `losos-machine list` lists them".to_owned(),
-        ];
-        assert_eq!(
-            complaint(&stderr).as_deref(),
-            Some("there is no machine called work")
-        );
-        assert_eq!(
-            complaint(&["Error: virsh failed".to_owned()]).as_deref(),
-            Some("virsh failed")
-        );
-        assert_eq!(complaint(&["odd".to_owned()]).as_deref(), Some("odd"));
-        assert_eq!(complaint(&[]), None);
-    }
+    fn showing_a_machine_asks_for_no_password_and_pressing_for_its_apps_may() {
+        let mut polkit_asks = Manager::with(|| panic!("opened a connection"), || false);
+        let shown = list_apps(&mut polkit_asks, "work", false);
+        assert_eq!(shown, Err(Unlisted::Password));
 
-    #[test]
-    fn create_arguments() {
-        let create = Create {
-            name: "work".into(),
-            image: "/run/current-system/sw/share/losos/machines/losos-guest.qcow2".into(),
-            label: Label::Blue,
-            memory_mib: 4096,
-            cpus: 4,
-            disk_gib: 64,
-        };
-        assert_eq!(
-            create.args().join(" "),
-            "create work \
-             --image /run/current-system/sw/share/losos/machines/losos-guest.qcow2 \
-             --label blue --memory 4096 --cpus 4 --disk 64"
-        );
+        let mut unopened = Manager::with(|| Err(Error::Libvirt("opened".into())), || false);
+        assert!(list_apps(&mut unopened, "work", true).is_err());
     }
 }
