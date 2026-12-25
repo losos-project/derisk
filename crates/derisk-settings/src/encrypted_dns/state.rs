@@ -2,16 +2,24 @@
 //! encrypted-dns status` last said, and the change in progress, run on
 //! worker threads.
 
-use std::sync::mpsc;
+use std::{
+    sync::mpsc,
+    time::{Duration, Instant},
+};
 
 use super::{Mode, STATUS_ARGV, Status, parse_status, set_argv};
 use crate::admin::Program;
+
+/// How often the status is read again while the page is shown: a VPN or an
+/// edge set elsewhere puts encrypted DNS aside too.
+const REFRESH: Duration = Duration::from_secs(10);
 
 /// The section's state.
 #[derive(Debug, Default)]
 pub struct EncryptedDnsUi {
     /// `Some(None)` once it is known this system has no such setting.
     pub(crate) status: Option<Option<Status>>,
+    read_at: Option<Instant>,
     reading: Option<mpsc::Receiver<Option<Status>>>,
     /// What it is being set to, while polkit asks and the unit runs.
     pub(crate) switching: Option<(Mode, mpsc::Receiver<Result<String, String>>)>,
@@ -19,7 +27,8 @@ pub struct EncryptedDnsUi {
 }
 
 impl EncryptedDnsUi {
-    fn refresh(&mut self) {
+    /// Reads where it stands, off the calling thread.
+    pub fn refresh(&mut self) {
         let (tx, rx) = mpsc::channel();
         derisk_sys::thread::detach(move || {
             let _ = tx.send(
@@ -29,6 +38,7 @@ impl EncryptedDnsUi {
             );
         });
         self.reading = Some(rx);
+        self.read_at = Some(Instant::now());
     }
 
     /// Sets encrypted DNS to `mode`, off the calling thread.
@@ -42,7 +52,8 @@ impl EncryptedDnsUi {
         self.switching = Some((mode, rx));
     }
 
-    /// Takes in the worker's answers, and reads when it has not yet.
+    /// Takes in the worker's answers, and reads again when the last read
+    /// is old.
     pub fn poll(&mut self) {
         if let Some((_, rx)) = &self.switching
             && let Ok(done) = rx.try_recv()
@@ -58,7 +69,9 @@ impl EncryptedDnsUi {
             self.status = Some(status);
             self.reading = None;
         }
-        if self.status.is_none() && self.reading.is_none() {
+        let stale = self.read_at.is_none_or(|at| at.elapsed() >= REFRESH);
+        let known = !matches!(self.status, Some(None));
+        if self.reading.is_none() && stale && known {
             self.refresh();
         }
     }
@@ -82,5 +95,28 @@ impl EncryptedDnsUi {
     #[must_use]
     pub fn error(&self) -> Option<&str> {
         self.error.as_deref()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_status_already_known_is_read_again() {
+        let mut ui = EncryptedDnsUi {
+            status: Some(parse_status("on\n")),
+            read_at: Some(Instant::now()),
+            ..EncryptedDnsUi::default()
+        };
+        ui.poll();
+        assert!(ui.reading.is_none(), "read a moment ago");
+        ui.refresh();
+        assert!(ui.reading.is_some());
+
+        ui.reading = None;
+        ui.read_at = Instant::now().checked_sub(REFRESH);
+        ui.poll();
+        assert!(ui.reading.is_some(), "the last read is old");
     }
 }

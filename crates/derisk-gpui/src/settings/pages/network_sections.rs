@@ -19,7 +19,7 @@ use crate::{
 impl SettingsWindow {
     /// Schizo mode's switch; nothing on a system without the mode.
     pub(super) fn schizo_section(&mut self, cx: &mut Context<Self>) -> Option<AnyElement> {
-        self.network.schizo.poll();
+        self.network.poll_schizo();
         let status = self.network.schizo.status()?.clone();
         let pending = self.network.schizo.switching();
         let on = pending.unwrap_or(status.on);
