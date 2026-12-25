@@ -3,14 +3,19 @@
 //! [`Local`] is this computer's. LosOS Desktop's `flatpak` opens each app in
 //! a machine of its own, which changes nothing here.
 
+#[cfg(not(target_arch = "wasm32"))]
+mod local;
+#[cfg(not(target_arch = "wasm32"))]
+mod opened;
+#[cfg(not(target_arch = "wasm32"))]
+mod program;
 mod ref_file;
+mod stop;
 
-use std::{
-    io::Read,
-    process::{Command, Stdio},
-};
-
+#[cfg(not(target_arch = "wasm32"))]
+pub use local::Local;
 pub use ref_file::RefFile;
+pub use stop::{Running, Stop, Stops};
 
 /// The remote the store offers apps from.
 pub const REMOTE: &str = "flathub";
@@ -30,18 +35,23 @@ pub struct Installed {
     pub installation: String,
 }
 
+/// What is told why an app did not open after all.
+pub type Failed = Box<dyn FnOnce(String) + Send>;
+
 /// flatpak, or a test's stand-in for it.
 pub trait Flatpak: Send + Sync {
     /// Runs `flatpak` with `args`, handing each line it prints, progress
     /// included, to `line` as it comes. Returns what it printed, or why it
-    /// failed in its own words.
-    fn run(&self, args: &[&str], line: &mut dyn FnMut(&str)) -> Result<String, String>;
+    /// failed in its own words. Once `stop` is asked it ends flatpak.
+    fn run(&self, args: &[&str], stop: &Stop, line: &mut dyn FnMut(&str))
+    -> Result<String, String>;
 
     /// The bytes of `path`, a file of the system installation.
     fn read(&self, path: &str) -> Result<Vec<u8>, String>;
 
-    /// Opens installed app `id` on the desktop.
-    fn open(&self, id: &str) -> Result<(), String>;
+    /// Opens installed app `id` on the desktop, without waiting for it to
+    /// end. `failed` is told why, should it end soon with an error.
+    fn open(&self, id: &str, failed: Failed) -> Result<(), String>;
 
     /// Puts `contents` where flatpak can read it, as a file named `name`
     /// (a `.flatpakref` or `.flatpakrepo` opened on the host), and returns
@@ -114,117 +124,34 @@ pub fn progress(line: &str) -> Option<f32> {
     })
 }
 
-/// flatpak on this computer.
-#[derive(Clone, Debug, Default)]
-pub struct Local;
-
-impl Local {
-    fn program() -> std::ffi::OsString {
-        derisk_sys::env::var_os("DERISK_FLATPAK").unwrap_or_else(|| "flatpak".into())
+/// A line of flatpak's progress in words: without the bar it draws, as the
+/// store draws one of its own.
+pub fn words(line: &str) -> String {
+    let bar = |word: &str| word.chars().all(|c| ('█'..='▏').contains(&c));
+    if progress(line).is_none() {
+        return line.to_owned();
     }
-}
-
-impl Flatpak for Local {
-    fn run(&self, args: &[&str], line: &mut dyn FnMut(&str)) -> Result<String, String> {
-        let mut child = Command::new(Self::program())
-            .args(args)
-            .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .map_err(|e| format!("Could not run flatpak: {e}"))?;
-        let stderr = child.stderr.take();
-        // stderr on a thread of its own, so a full pipe on either side
-        // never stops flatpak.
-        let (output, errors) = std::thread::scope(|scope| {
-            let errors = scope.spawn(move || {
-                let mut text = String::new();
-                if let Some(mut stderr) = stderr {
-                    let _ = stderr.read_to_string(&mut text);
-                }
-                text
-            });
-            let mut output = String::new();
-            if let Some(mut stdout) = child.stdout.take() {
-                // Progress is redrawn with carriage returns rather than new
-                // lines, so either ends a line.
-                let mut chunk = [0; 4096];
-                let mut pending = Vec::new();
-                while let Ok(read) = stdout.read(&mut chunk) {
-                    if read == 0 {
-                        break;
-                    }
-                    for &byte in &chunk[..read] {
-                        if byte == b'\r' || byte == b'\n' {
-                            let text = String::from_utf8_lossy(&pending);
-                            if !text.trim().is_empty() {
-                                line(text.trim_end());
-                            }
-                            pending.clear();
-                        } else {
-                            pending.push(byte);
-                        }
-                    }
-                    output.push_str(&String::from_utf8_lossy(&chunk[..read]));
-                }
-            }
-            (output, errors.join().unwrap_or_default())
-        });
-        let status = child.wait().map_err(|e| e.to_string())?;
-        if status.success() {
-            Ok(output)
-        } else {
-            Err(failure(&errors, &output))
-        }
-    }
-
-    fn read(&self, path: &str) -> Result<Vec<u8>, String> {
-        std::fs::read(path).map_err(|e| format!("{path}: {e}"))
-    }
-
-    fn open(&self, id: &str) -> Result<(), String> {
-        Command::new(Self::program())
-            .args(["run", id])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
-            .map(drop)
-            .map_err(|e| format!("Could not run flatpak: {e}"))
-    }
-
-    fn put(&self, name: &str, contents: &[u8]) -> Result<String, String> {
-        let dir = std::env::temp_dir().join(format!("derisk-store-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-        let path = dir.join(name);
-        std::fs::write(&path, contents).map_err(|e| format!("{}: {e}", path.display()))?;
-        Ok(path.to_string_lossy().into_owned())
-    }
-
-    fn installations(&self) -> Vec<String> {
-        // A person without the system remote (a computer set up by hand) may
-        // have Flathub for themselves only.
-        let mut all = vec!["/var/lib/flatpak".to_owned()];
-        if let Ok(home) = derisk_sys::env::var("HOME") {
-            let data = derisk_sys::env::var("XDG_DATA_HOME")
-                .unwrap_or_else(|_| format!("{home}/.local/share"));
-            all.push(format!("{data}/flatpak"));
-        }
-        all
-    }
+    let words: Vec<&str> = line.split_whitespace().filter(|word| !bar(word)).collect();
+    words.join(" ")
 }
 
 /// What to tell the person of a failed flatpak: its last error line, which
-/// says what went wrong (`error: No remote refs found similar to ‘x’`).
+/// says what went wrong (`error: No remote refs found similar to ‘x’`). An
+/// update tells each app's failure in a line before that one, and then
+/// only that there were some.
 pub fn failure(stderr: &str, stdout: &str) -> String {
     let last = |text: &str| {
         text.lines()
             .map(str::trim)
-            .rfind(|l| !l.is_empty())
+            .filter(|l| !l.is_empty() && !l.starts_with("Hint: "))
+            .rfind(|l| *l != "error: There were one or more errors")
             .map(str::to_owned)
     };
     last(stderr)
         .or_else(|| last(stdout))
-        .map(|l| l.strip_prefix("error: ").map(str::to_owned).unwrap_or(l))
+        .map(|l| {
+            let said = l.strip_prefix("error: ").or(l.strip_prefix("Error: "));
+            said.map(str::to_owned).unwrap_or(l)
+        })
         .unwrap_or_else(|| "flatpak failed".into())
 }

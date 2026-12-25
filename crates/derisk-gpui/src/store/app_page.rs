@@ -31,6 +31,7 @@ impl Store {
             None => (id.to_owned(), String::new()),
         };
         let body = match (&self.model.catalog, known) {
+            (_, None) if self.model.installed.contains_key(id) => self.unlisted(id, cx),
             (None, _) => self.pending(cx),
             (Some(_), None) => Self::message(
                 cx,
@@ -45,10 +46,8 @@ impl Store {
     fn app_sections(&mut self, app: &App, phone: bool, cx: &mut Context<Self>) -> AnyElement {
         let id = app.id().to_owned();
         self.model.ask_reviews(&id);
-        let installed = self.model.installed.get(&id).cloned();
-        let update = self.model.updates.contains(&id);
         let icon = self.icon(app, if phone { 64.0 } else { 96.0 }, cx);
-        let actions = self.actions(app, installed.as_ref(), update, cx);
+        let actions = self.actions(&id, cx);
         let top = Frame::card(cx)
             .flex()
             .gap(px(16.0))
@@ -82,8 +81,30 @@ impl Store {
             .child(self.reviews_card(&id, cx))
             .children(self.whats_new(app, cx))
             .child(Frame::subheading(cx, "Details"))
-            .child(self.details(app, installed.as_ref(), cx));
+            .child(self.details(&id, Some(app), cx));
         page.into_any_element()
+    }
+
+    /// An installed app the catalogue does not list, or there is no
+    /// catalogue to: what flatpak knows of it, and what can be done to it.
+    fn unlisted(&mut self, id: &str, cx: &mut Context<Self>) -> AnyElement {
+        let why = match (&self.model.catalog, &self.model.catalog_error) {
+            (Some(_), _) => "It is not on Flathub, or no longer.".to_owned(),
+            (None, Some(error)) => format!("Flathub's catalogue could not be read. {error}"),
+            (None, None) => "Flathub's catalogue is not here yet.".to_owned(),
+        };
+        let top = Frame::card(cx)
+            .flex()
+            .flex_col()
+            .gap(px(10.0))
+            .p(px(16.0))
+            .child(Frame::note(cx, why))
+            .child(self.actions(id, cx));
+        Self::scroller(Self::key(&["app", id]))
+            .child(top)
+            .child(Frame::subheading(cx, "Details"))
+            .child(self.details(id, None, cx))
+            .into_any_element()
     }
 
     /// The categories the app is in, and their sections, to open.
