@@ -1,6 +1,7 @@
 //! Locking the screen, with `derisk-gpui lock` over everything else.
 
 use std::{
+    env,
     path::Path,
     time::{Duration, Instant},
 };
@@ -40,6 +41,24 @@ impl Lock {
     fn retry() -> Self {
         Self::Retry(Instant::now() + Duration::from_secs(1))
     }
+
+    /// What starts `user`'s lock screen, `gpui lock`. It is told where
+    /// `derisk` is, which asks PAM for it: `gpui` can be a link into a
+    /// package of its own, with no `derisk` beside the file it leads to.
+    fn argv(gpui: &Path, derisk: &Path, user: &str, switch: bool) -> Vec<String> {
+        let mut argv = vec![
+            gpui.to_string_lossy().into_owned(),
+            "lock".to_owned(),
+            "--user".to_owned(),
+            user.to_owned(),
+            "--derisk".to_owned(),
+            derisk.to_string_lossy().into_owned(),
+        ];
+        if switch {
+            argv.push("--switch".to_owned());
+        }
+        argv
+    }
 }
 
 impl Session {
@@ -63,20 +82,13 @@ impl Session {
     }
 
     fn start_lock_screen(&mut self) {
-        let Some(gpui) = bare::gpui_beside() else {
+        let (Some(gpui), Ok(derisk)) = (bare::gpui_beside(), env::current_exe()) else {
             warn!("derisk-gpui is not installed beside derisk, so nothing can unlock the screen");
             self.lock = Lock::retry();
             return;
         };
-        let mut argv = vec![
-            gpui.to_string_lossy().into_owned(),
-            "lock".to_owned(),
-            "--user".to_owned(),
-            self.user.clone(),
-        ];
-        if self.execute && Path::new(systemd::SWITCH_USER_SOCKET).exists() {
-            argv.push("--switch".to_owned());
-        }
+        let switch = self.execute && Path::new(systemd::SWITCH_USER_SOCKET).exists();
+        let argv = Lock::argv(&gpui, &derisk, &self.user, switch);
         self.lock = Lock::Shown;
         self.commands
             .push(Command::Runtime(RuntimeClient::new(argv, Role::Overlay)));
@@ -96,5 +108,26 @@ impl Session {
             warn!("the lock screen stopped: starting it again");
             self.lock = Lock::retry();
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_lock_screen_is_told_where_derisk_is() {
+        let argv = |switch| {
+            Lock::argv(
+                Path::new("/a/bin/derisk-gpui"),
+                Path::new("/b/bin/derisk"),
+                "ada",
+                switch,
+            )
+            .join(" ")
+        };
+        let plain = "/a/bin/derisk-gpui lock --user ada --derisk /b/bin/derisk";
+        assert_eq!(argv(false), plain);
+        assert_eq!(argv(true), format!("{plain} --switch"));
     }
 }
