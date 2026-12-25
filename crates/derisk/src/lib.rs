@@ -94,6 +94,7 @@ pub mod plugins;
 pub mod privacy;
 pub mod privacy_display;
 pub mod prompt;
+pub mod ready;
 pub mod report;
 pub mod setup;
 pub mod shell;

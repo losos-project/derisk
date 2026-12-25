@@ -100,6 +100,7 @@ impl Session {
         let in_use = self.execute && !self.lock.is_locked() && !self.shell.dimmed;
         self.familiarity.tick(Instant::now(), in_use);
         self.tick_machines();
+        self.tick_ready();
         self.shell.clock = Clock::now_local();
         self.shell.battery = Battery::read(Path::new("/sys/class/power_supply"));
         if let Some(settings) = self.settings.poll() {
