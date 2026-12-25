@@ -1,7 +1,7 @@
 //! The small pieces the window is built from: headings, notes and the rows
 //! of the left column.
 
-use derisk_gpui::frame::Frame;
+use derisk_gpui_kit::frame::Frame;
 use gpui::{
     AnyElement, App, ClickEvent, Div, ElementId, FontWeight, IntoElement, ParentElement,
     SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,

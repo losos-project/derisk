@@ -1,0 +1,24 @@
+[package]
+name = "derisk-gpui-flows"
+description = "derisk's screens with nothing around them: the login and lock screens, the installer and first-boot setup"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+derisk-gpui-kit.workspace = true
+derisk-gpui-wizard.workspace = true
+derisk-install.workspace = true
+derisk-installer.workspace = true
+derisk-login.workspace = true
+derisk-scene.workspace = true
+derisk-settings-model.workspace = true
+derisk-setup.workspace = true
+derisk-time.workspace = true
+gpui.workspace = true
+gpui_platform.workspace = true
+mcsapi-components-gpui = { workspace = true, features = ["gpui"] }
+mcsapi-theme.workspace = true
+tracing.workspace = true

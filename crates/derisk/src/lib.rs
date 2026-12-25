@@ -51,10 +51,14 @@
 //!   backend protocol an installer speaks, languages, keyboard layouts and
 //!   time zones, and Wi-Fi. `derisk-gpui` draws their pages.
 //!
-//! The shell's lowest layers are crates of their own, re-exported here at the
-//! paths they always had: `derisk-geom` ([`geom`], [`snap`], [`decorations`]),
-//! `derisk-desktop` ([`desktop`], [`apps`]), `derisk-install` ([`install`],
-//! [`locale`], [`network`]) and `derisk-login` ([`greetd`], [`lock`], [`polkit`]).
+//! Each layer is a crate of its own, re-exported here at the paths it always
+//! had. From the bottom: `derisk-geom`, `derisk-desktop`, `derisk-install` and
+//! `derisk-login`; `derisk-actions` (what can be asked for, and systemd);
+//! `derisk-keyboard`; `derisk-shell` (the desktop's state, headless);
+//! `derisk-shell-ui` (what the shell paints); and `derisk-ipc` (agents, MCP
+//! and the language model). The `host` feature adds `derisk-services`,
+//! `derisk-polkit`, `derisk-notifications`, `derisk-dm` and, above them all,
+//! `derisk-session`.
 //!
 //! ```
 //! use derisk::{action::Action, geom::rect, shell::Shell, snap::SnapZone};
@@ -70,57 +74,25 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
-pub mod action;
-pub mod adaptive;
-pub mod assistant;
-pub mod bar;
-pub mod conversation;
-pub mod effects;
-pub mod familiarity;
-pub mod icons;
-pub mod idle;
-pub mod ipc;
-pub mod keyboard;
-pub mod keys;
-pub mod mcp;
-pub mod menu;
-pub mod model;
-pub mod motion;
-pub mod notification_stack;
-pub mod overview;
-pub mod palette;
-pub use derisk_setup::password_age;
-pub mod plugins;
-pub mod privacy;
-pub mod privacy_display;
-pub mod prompt;
-pub mod ready;
-pub mod report;
 pub mod setup;
-pub mod shell;
-pub mod systemd;
-pub mod theme;
-pub mod tray;
-pub mod tutorial;
-pub mod ui;
-pub mod wallpaper;
-pub mod widgets;
-pub mod window_motion;
 
-// The layers with nothing above them in the shell live in their own crates;
-// they stay at the paths they had when they were modules here.
-pub use derisk_desktop::apps;
-pub use derisk_desktop::desktop;
-pub use derisk_geom::decorations;
-pub use derisk_geom::geom;
-pub use derisk_geom::snap;
-pub use derisk_install::install;
-pub use derisk_install::locale;
-pub use derisk_install::network;
-pub use derisk_login::backlight;
-pub use derisk_login::greetd;
-pub use derisk_login::lock;
-pub use derisk_login::polkit;
+// The shell is made of crates of its own, one for each layer; their modules
+// stay at the paths they had when all of it was one crate.
+pub use derisk_actions::{
+    action, assistant, conversation, idle, keys, menu, privacy, report, systemd, tray,
+};
+pub use derisk_desktop::{apps, desktop};
+pub use derisk_geom::{decorations, geom, snap};
+pub use derisk_install::{install, locale, network};
+pub use derisk_ipc::{ipc, mcp, model};
+pub use derisk_keyboard as keyboard;
+pub use derisk_login::{backlight, greetd, lock, polkit};
 pub use derisk_motion as animation;
+pub use derisk_setup::password_age;
+pub use derisk_shell::{
+    adaptive, bar, effects, notification_stack, overview, palette, plugins, privacy_display,
+    prompt, shell, widgets, window_motion,
+};
+pub use derisk_shell_ui::{familiarity, icons, motion, theme, tutorial, ui, wallpaper};
 pub use derisk_time as time;
 pub use mcsapi;

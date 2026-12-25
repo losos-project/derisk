@@ -20,9 +20,9 @@ impl MachinesModel {
 
 /// Sets which machine apps open in, keeping the rest of the settings file.
 fn save(machine: &str) -> Result<(), String> {
-    let path = derisk_settings::default_path()
+    let path = derisk_settings_model::default_path()
         .ok_or_else(|| "There is no config directory to save the setting in".to_owned())?;
-    let (mut settings, _) = derisk_settings::Settings::load(&path)
+    let (mut settings, _) = derisk_settings_model::Settings::load(&path)
         .map_err(|e| format!("Cannot read {}: {e}", path.display()))?;
     machine.clone_into(&mut settings.machines.open_apps_in);
     settings

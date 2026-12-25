@@ -4,7 +4,7 @@ use derisk_agent_preview::PreviewSource;
 use gpui::{AnyElement, Context, IntoElement};
 
 use super::{Agent, Page, RightTab, nav::Nav};
-use crate::store::{ArtifactKind, Routine};
+use derisk_agent_core::store::{ArtifactKind, Routine};
 
 impl Agent {
     pub(super) fn project_rows(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
@@ -180,7 +180,7 @@ impl Agent {
             return;
         };
         let routine = Routine {
-            id: crate::store::new_id(),
+            id: derisk_agent_core::store::new_id(),
             project_id,
             name: "New routine".into(),
             prompt: String::new(),

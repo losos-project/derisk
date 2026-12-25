@@ -1,6 +1,6 @@
 //! The usage text, and the reports errors on the command line end in.
 
-use derisk::assistant;
+use derisk_actions::assistant;
 
 pub const USAGE: &str = "\
 derisk: an adaptive, agent-first Wayland desktop shell built on mcsapi
@@ -106,7 +106,7 @@ pub fn report(error: Box<dyn std::error::Error>) -> miette::Report {
         Ok(not_understood) => return miette::Report::new(*not_understood),
         Err(error) => error,
     };
-    match error.downcast::<derisk::shell::Error>() {
+    match error.downcast::<derisk_shell::shell::Error>() {
         Ok(shell) => miette::Report::new(*shell),
         Err(error) => miette::miette!("{error}"),
     }

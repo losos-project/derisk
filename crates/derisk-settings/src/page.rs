@@ -32,10 +32,10 @@ pub enum Page {
     Notifications,
     /// Dimming, locking, suspend, low power mode, and the power mode.
     Power,
-    /// Backups of the home to a LosOS box ([`crate::backup`]).
+    /// Backups of the home to a LosOS box ([`derisk_system_settings::backup`]).
     Backups,
     /// The browser and search engine choice screens; listed only while the
-    /// policy turns one on ([`crate::choice`]).
+    /// policy turns one on ([`derisk_settings_model::choice`]).
     DefaultApps,
     /// Which releases updates come from, the security report and the
     /// factory reset.

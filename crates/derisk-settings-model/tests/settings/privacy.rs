@@ -1,0 +1,41 @@
+//! What apps may reach, what is remembered, and the privacy display.
+
+use derisk_settings_model::Settings;
+
+#[test]
+fn privacy_settings_round_trip() {
+    let mut settings = Settings::default();
+    settings.privacy.location = false;
+    settings.privacy.camera = false;
+    settings.privacy.remember_recent = false;
+    settings.privacy.empty_trash_days = 7;
+    let text = settings.to_text();
+    assert!(text.contains("privacy.empty_trash_days = 7\n"), "{text}");
+    let (parsed, warnings) = Settings::parse(&text);
+    assert!(warnings.is_empty(), "{warnings:?}");
+    assert_eq!(parsed, settings);
+    let (_, warnings) = Settings::parse("privacy.empty_trash_days = 400\n");
+    assert_eq!(warnings.len(), 1);
+}
+
+#[test]
+fn screenshots_are_redacted_unless_switched_off() {
+    assert!(Settings::default().privacy.redact_screenshots);
+    let (settings, warnings) = Settings::parse("privacy.redact_screenshots = false\n");
+    assert!(warnings.is_empty(), "{warnings:?}");
+    assert!(!settings.privacy.redact_screenshots);
+}
+
+#[test]
+fn the_privacy_display_is_off_until_turned_on() {
+    let defaults = Settings::default().privacy_display;
+    assert!(!defaults.enabled);
+    assert!(defaults.passwords && defaults.notifications && !defaults.maximum);
+    assert!(defaults.apps.is_empty());
+    let mut settings = Settings::default();
+    assert!(settings.set("privacy_display.apps", "a.desktop, b"));
+    assert_eq!(settings.privacy_display.apps, ["a.desktop", "b"]);
+    assert!(settings.set("privacy_display.apps", ""));
+    assert!(settings.privacy_display.apps.is_empty());
+    assert!(!settings.set("privacy_display.apps", "ok,../bad/path"));
+}

@@ -1,0 +1,55 @@
+[package]
+name = "derisk-session"
+description = "The derisk session: the shell on mcsapi's compositor, with the core apps, the agent socket and the lock screen"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+# Machines' lists come from a watching thread over a bounded channel.
+crossbeam-channel.workspace = true
+derisk-actions.workspace = true
+derisk-apps.workspace = true
+derisk-polkit.workspace = true
+derisk-bar.workspace = true
+derisk-desktop.workspace = true
+derisk-dm.workspace = true
+derisk-geom.workspace = true
+# Only its list of ported apps; the apps' windows are the derisk-gpui binary.
+derisk-gpui.workspace = true
+derisk-gpui-shell.workspace = true
+derisk-icons.workspace = true
+derisk-ipc.workspace = true
+derisk-keyboard.workspace = true
+derisk-login.workspace = true
+# The labels of the virtual machines windows come from, and on the host the
+# sockets and gate that bring their windows here.
+derisk-machines.workspace = true
+derisk-motion.workspace = true
+derisk-notifications.workspace = true
+# The palette's plugin host; every palette row comes from a plugin.
+derisk-plugin.workspace = true
+# Blacks out the secrets in every screenshot before it is encoded: OCR,
+# patterns and the accessibility tree's password fields.
+derisk-redact.workspace = true
+derisk-services.workspace = true
+derisk-settings-model.workspace = true
+derisk-shell-ui.workspace = true
+derisk-shell.workspace = true
+derisk-skydive = { workspace = true, features = ["gpui"] }
+derisk-time.workspace = true
+# Wallpapers in the formats the Settings app offers.
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp"] }
+# The display manager starts the session on the bare seat, with no compositor
+# underneath to nest in.
+mcsapi-compositor = { workspace = true, features = ["gpui", "kms"] }
+mcsapi-theme.workspace = true
+mcsapi.workspace = true
+serde_json.workspace = true
+# The polkit agent: polkitd calls it on the system bus, on a thread of its
+# own with a small tokio runtime. zbus runs on tokio here, as it does in
+# derisk-portal through ashpd, so the workspace builds it one way.
+tokio = { version = "1.43", features = ["rt", "net", "io-util", "sync", "macros", "time"] }
+tracing.workspace = true

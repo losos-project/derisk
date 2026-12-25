@@ -16,10 +16,8 @@ use super::{
     Agent, CenterView, Page, Pane, RightTab,
     fields::{Field, Forms},
 };
-use crate::{
-    code::CodeView,
-    store::{Chat, Project, Store},
-};
+use crate::code::CodeView;
+use derisk_agent_core::store::{Chat, Project, Store};
 
 /// How often the window looks for what happened off its thread.
 const POLL: Duration = Duration::from_millis(100);
@@ -112,7 +110,7 @@ impl Agent {
             Ok(())
         })();
         if let Err(error) = result {
-            self.fail(&crate::describe(&error));
+            self.fail(&derisk_agent_core::describe(&error));
         }
         self.store_modified = self.store.modified();
     }
@@ -125,7 +123,7 @@ impl Agent {
 
     pub(super) fn report(&mut self, result: miette::Result<()>) {
         if let Err(error) = result {
-            self.fail(&crate::describe(&error));
+            self.fail(&derisk_agent_core::describe(&error));
         }
     }
 
