@@ -9,6 +9,7 @@ pub fn enroll(finger: &str) -> Job {
         argv: vec!["fprintd-enroll".into(), "-f".into(), finger.into()],
         // Its messages in English, which `enroll_message` reads.
         env: vec![("LC_ALL".into(), "C".into())],
+        ..Job::default()
     }
 }
 
@@ -17,7 +18,7 @@ pub fn delete_fingerprints(user: &str) -> Job {
     Job {
         label: "Removing fingerprints",
         argv: vec!["fprintd-delete".into(), user.into()],
-        env: Vec::new(),
+        ..Job::default()
     }
 }
 

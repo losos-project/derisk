@@ -2,16 +2,17 @@
 //! removing people, their names, and who administers the machine.
 //!
 //! An account is a systemd-homed record ([`derisk_install::account`]), so
-//! every change here is a `homectl` command, run on the Sign-in page's worker
-//! ([`crate::signin`]). homed asks polkit before it makes, removes or changes
-//! anyone's account but the caller's own name, and derisk's polkit agent
-//! asks for an administrator's password over the desktop; a standard user can
-//! open this page too and have an administrator type theirs.
+//! every change here is a `homectl` command, or LosOS Desktop's own in its
+//! place ([`Accounts`]), run on the Sign-in page's worker ([`crate::signin`]).
+//! polkit is asked before anyone's account but the caller's own name is made,
+//! removed or changed, and derisk's polkit agent asks for an administrator's
+//! password over the desktop; a standard user can open this page too and have
+//! an administrator type theirs.
 //!
 //! An administrator is a member of `wheel`, which is how run0, polkit and
 //! Flatpak know who administers the machine, the same as the account
 //! first-boot setup makes. Someone else's home area is locked while they are
-//! logged out, so their record is changed with `--offline`: homed updates its
+//! logged out, so their record is changed `--offline`: homed updates its
 //! own copy and writes it into the home area at their next login.
 //!
 //! Each person's virtual machines live in their home area and run as their
@@ -21,9 +22,12 @@
 
 use derisk_install::account;
 mod actions;
+mod jobs;
 pub mod state;
 
-use crate::signin::{self, Job};
+pub use jobs::Accounts;
+
+use crate::signin;
 
 /// Asks homed's password quality check whether it would take a new password
 /// (`password`, for `user`), and says why not. The Settings library cannot
@@ -183,96 +187,6 @@ pub fn group_members<'a>(group_file: &'a str, group: &'a str) -> impl Iterator<I
         .filter(|name| !name.is_empty())
 }
 
-/// Makes an account for `new`, in the groups `extra` names beside
-/// [`ADMIN_GROUP`] when they administer the machine. The password goes
-/// through `NEWPASSWORD`, which homectl reads instead of asking.
-pub fn create(new: &NewPerson, extra: &[String]) -> Job {
-    let groups: Vec<&str> = new
-        .admin
-        .then_some(ADMIN_GROUP)
-        .into_iter()
-        .chain(extra.iter().map(String::as_str))
-        .collect();
-    let mut argv = vec![
-        "homectl".into(),
-        "create".into(),
-        new.user_name.clone(),
-        format!("--real-name={}", new.real_name.trim()),
-    ];
-    // An empty --member-of= would be read as "no groups" anyway; leaving it
-    // out keeps the command line what someone would type.
-    if !groups.is_empty() {
-        argv.push(format!("--member-of={}", groups.join(",")));
-    }
-    argv.extend(PASSWORD_AGE.get().map(|args| args()).unwrap_or_default());
-    Job {
-        label: "Adding the account",
-        argv,
-        env: vec![("NEWPASSWORD".into(), new.password.clone())],
-    }
-}
-
-/// `homectl update` for `user` with `args`. Someone else's home area is
-/// locked, so their change goes to homed's copy of the record (`--offline`)
-/// and into the home area at their next login; one's own is open, and
-/// changes in place.
-fn update(user: &str, me: &str, label: &'static str, args: Vec<String>) -> Job {
-    let mut argv = vec!["homectl".into(), "update".into(), user.into()];
-    if user != me {
-        argv.push("--offline".into());
-    }
-    argv.extend(args);
-    Job {
-        label,
-        argv,
-        env: Vec::new(),
-    }
-}
-
-/// Changes `user`'s full name to `real_name`.
-pub fn rename(user: &str, me: &str, real_name: &str) -> Job {
-    update(
-        user,
-        me,
-        "Changing the name",
-        vec![format!("--real-name={}", real_name.trim())],
-    )
-}
-
-/// Makes `person` an administrator, or takes it away.
-pub fn set_admin(person: &Person, me: &str, admin: bool) -> Job {
-    let groups = person.groups_with_admin(admin);
-    update(
-        &person.user_name,
-        me,
-        if admin {
-            "Making them an administrator"
-        } else {
-            "Making them a standard user"
-        },
-        vec![format!("--member-of={}", groups.join(","))],
-    )
-}
-
-/// Removes `user`'s account and their home area with every file in it.
-pub fn remove(user: &str) -> Job {
-    Job {
-        label: "Removing the account",
-        argv: vec!["homectl".into(), "remove".into(), user.into()],
-        env: Vec::new(),
-    }
-}
-
-/// Ends every session `user` has, which closes their apps and their virtual
-/// machines and closes their home area, so it can be removed.
-pub fn sign_out(user: &str) -> Job {
-    Job {
-        label: "Signing them out",
-        argv: vec!["loginctl".into(), "terminate-user".into(), user.into()],
-        env: vec![("SYSTEMD_BUS_TIMEOUT".into(), "2min".into())],
-    }
-}
-
 /// Why `person` cannot stop administering the machine (they are the last
 /// administrator), or `None`. Without one nobody could install updates,
 /// change the system or add anyone again.
@@ -401,22 +315,6 @@ mod tests {
         let ada = &people[0];
         assert_eq!(ada.groups_with_admin(false), ["networkmanager"]);
         assert_eq!(ada.groups_with_admin(true), ["wheel", "networkmanager"]);
-        let job = set_admin(&people[1], "ada", true);
-        assert_eq!(
-            job.argv,
-            ["homectl", "update", "bob", "--offline", "--member-of=wheel"]
-        );
-        // One's own home is open, so it changes in place.
-        let job = rename("ada", "ada", " Ada King ");
-        assert_eq!(
-            job.argv,
-            ["homectl", "update", "ada", "--real-name=Ada King"]
-        );
-    }
-
-    #[test]
-    fn signing_out_ends_every_session() {
-        assert_eq!(sign_out("bob").argv, ["loginctl", "terminate-user", "bob"]);
     }
 
     #[test]
@@ -429,7 +327,7 @@ mod tests {
     }
 
     #[test]
-    fn a_new_person_is_checked_before_homectl_runs() {
+    fn a_new_person_is_checked_before_anything_runs() {
         let mut new = NewPerson::default();
         assert_eq!(new.problem([]), Some("Enter their name."));
         new.set_real_name("Bob Builder".into());
@@ -440,20 +338,6 @@ mod tests {
         assert_eq!(new.problem([]), Some("The passwords do not match."));
         new.confirm = "correct horse".into();
         assert_eq!(new.problem([]), None);
-        let job = create(&new, &["networkmanager".into()]);
-        assert_eq!(
-            job.argv,
-            [
-                "homectl",
-                "create",
-                "bob",
-                "--real-name=Bob Builder",
-                "--member-of=networkmanager"
-            ]
-        );
-        assert_eq!(job.env, [("NEWPASSWORD".into(), "correct horse".into())]);
-        new.admin = true;
-        assert!(create(&new, &[]).argv.contains(&"--member-of=wheel".into()));
         assert!(!format!("{new:?}").contains("horse"));
     }
 }
