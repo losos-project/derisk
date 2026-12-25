@@ -2559,7 +2559,6 @@ version = "0.1.0"
 dependencies = [
  "derisk-dm",
  "derisk-login",
- "libc",
  "mcsapi-compositor",
  "tokio",
  "tracing",

@@ -10,8 +10,6 @@ repository.workspace = true
 [dependencies]
 derisk-dm.workspace = true
 derisk-login.workspace = true
-# The lock screen's PAM conversation allocates with libc, which PAM frees.
-libc = "0.2"
 mcsapi-compositor.workspace = true
 # The polkit agent: polkitd calls it on the system bus, on a thread of its
 # own with a small tokio runtime. zbus runs on tokio here, as it does in
@@ -20,5 +18,12 @@ tokio = { version = "1.43", features = ["rt", "net", "io-util", "sync", "macros"
 tracing.workspace = true
 zbus = { version = "6.1", default-features = false, features = ["tokio", "proxy", "service"] }
 
-[lints]
-workspace = true
+[lints.rust]
+unsafe_code = "forbid"
+
+# The workspace's lints, repeated: a crate that adds its own cannot inherit.
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+perf = { level = "deny", priority = -1 }
+too_many_lines = "deny"

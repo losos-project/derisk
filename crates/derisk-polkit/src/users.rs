@@ -1,7 +1,8 @@
 //! The people polkit names.
 
-use std::{collections::HashMap, ffi::CStr};
+use std::collections::HashMap;
 
+use derisk_dm::pam;
 use derisk_login::polkit::Identity;
 use zbus::{OwnedVariant, Variant};
 
@@ -17,31 +18,29 @@ pub(super) fn unix_user(kind: &str, details: &HashMap<String, OwnedVariant>) -> 
     };
     Some(Identity {
         uid,
-        name: user_name(uid)?,
+        name: pam::user_name(uid)?,
     })
 }
 
-/// The name NSS has for `uid`; homed's users come from its NSS module, so
-/// they are found too.
-fn user_name(uid: u32) -> Option<String> {
-    let mut buffer = vec![0 as libc::c_char; 4096];
-    let mut entry: libc::passwd = unsafe { std::mem::zeroed() };
-    let mut found: *mut libc::passwd = std::ptr::null_mut();
-    // SAFETY: every pointer is to a live local of the right type, and the
-    // buffer's length is the one passed.
-    let status = unsafe {
-        libc::getpwuid_r(
-            uid,
-            &raw mut entry,
-            buffer.as_mut_ptr(),
-            buffer.len(),
-            &raw mut found,
-        )
-    };
-    if status != 0 || found.is_null() {
-        return None;
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn named(kind: &str, uid: u32) -> Option<Identity> {
+        let details = HashMap::from([("uid".to_owned(), OwnedVariant::from(uid))]);
+        unix_user(kind, &details)
     }
-    // SAFETY: on success pw_name points into `buffer`, NUL-terminated.
-    let name = unsafe { CStr::from_ptr(entry.pw_name) };
-    name.to_str().ok().map(str::to_owned)
+
+    #[test]
+    fn a_unix_user_is_asked_by_name() {
+        let root = named("unix-user", 0).unwrap();
+        assert_eq!((root.uid, root.name.as_str()), (0, "root"));
+    }
+
+    #[test]
+    fn who_has_no_name_is_not_asked() {
+        assert!(named("unix-user", 3_999_999_999).is_none());
+        assert!(named("unix-group", 0).is_none());
+        assert!(unix_user("unix-user", &HashMap::new()).is_none());
+    }
 }
