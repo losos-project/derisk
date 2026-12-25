@@ -31,6 +31,10 @@ pub struct Store {
 }
 
 impl Store {
+    /// Opens the store in its usual folder.
+    ///
+    /// # Errors
+    /// When no data directory is known or the store cannot be made there.
     pub fn open_default() -> Result<Self> {
         let root = match std::env::var_os("DERISK_AGENT_DATA_DIR") {
             Some(dir) => PathBuf::from(dir),
@@ -41,6 +45,10 @@ impl Store {
         Self::open(root)
     }
 
+    /// Opens the store in `root`, making its folders.
+    ///
+    /// # Errors
+    /// When its folders cannot be made.
     pub fn open(root: PathBuf) -> Result<Self> {
         fs::create_dir_all(root.join("chats"))
             .into_diagnostic()

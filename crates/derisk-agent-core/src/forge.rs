@@ -2,7 +2,6 @@
 //! Forgejo and Gitea, read from whichever forge a folder's `origin` points at.
 
 // Runs `git` on the calling thread; callers are background threads.
-#![allow(clippy::disallowed_methods)]
 
 mod pulls;
 mod remote;

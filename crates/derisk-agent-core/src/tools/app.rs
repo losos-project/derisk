@@ -43,12 +43,11 @@ pub(super) fn preview_build(
         .rev()
         .filter_map(|line| serde_json::from_str::<Value>(line).ok())
         .filter(|message| message["reason"] == "compiler-artifact")
-        .filter_map(|message| {
+        .find_map(|message| {
             let executable = message["executable"].as_str()?.to_owned();
             let package = message["target"]["name"].as_str()?.to_owned();
             Some((package, executable))
         })
-        .next()
         .context("cargo built no binary; a preview app needs a [[bin]] or src/main.rs")?;
     let source = PreviewSource::Native {
         program: PathBuf::from(&executable),

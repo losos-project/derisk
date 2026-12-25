@@ -38,7 +38,7 @@ impl Agent {
                             .flex()
                             .child(Button::new("Run it").on_click(cx.listener(
                                 move |this, _, _, cx| {
-                                    this.run_preview(source.clone());
+                                    this.run_preview(&source);
                                     this.right_tab = RightTab::Preview;
                                     cx.notify();
                                 },

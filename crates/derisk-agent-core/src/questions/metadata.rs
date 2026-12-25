@@ -74,6 +74,36 @@ impl PwaDisplay {
     }
 }
 
+/// What the Flatpak may reach outside its sandbox.
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(default)]
+pub struct FlatpakReach {
+    #[serde(rename = "flatpak_network")]
+    pub network: bool,
+    /// The person's home folder.
+    #[serde(rename = "flatpak_home")]
+    pub home: bool,
+}
+
+/// The devices the Flatpak may use.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(default)]
+pub struct FlatpakDevices {
+    #[serde(rename = "flatpak_gpu")]
+    pub gpu: bool,
+    #[serde(rename = "flatpak_audio")]
+    pub audio: bool,
+}
+
+impl Default for FlatpakDevices {
+    fn default() -> Self {
+        Self {
+            gpu: true,
+            audio: false,
+        }
+    }
+}
+
 /// The manifest file a PWA build ships, beside its `index.html`.
 pub const PWA_MANIFEST: &str = "manifest.webmanifest";
 
@@ -92,10 +122,10 @@ pub struct Metadata {
     pub flatpak_id: String,
     pub flatpak_runtime: FlatpakRuntime,
     pub flatpak_runtime_version: String,
-    pub flatpak_network: bool,
-    pub flatpak_home: bool,
-    pub flatpak_gpu: bool,
-    pub flatpak_audio: bool,
+    #[serde(flatten)]
+    pub flatpak_reach: FlatpakReach,
+    #[serde(flatten)]
+    pub flatpak_devices: FlatpakDevices,
     /// The WASM app also runs in a browser as an installable web app.
     pub pwa: bool,
     /// Empty means the display name.
@@ -119,10 +149,8 @@ impl Default for Metadata {
             flatpak_id: String::new(),
             flatpak_runtime: FlatpakRuntime::Freedesktop,
             flatpak_runtime_version: FlatpakRuntime::Freedesktop.default_version().into(),
-            flatpak_network: false,
-            flatpak_home: false,
-            flatpak_gpu: true,
-            flatpak_audio: false,
+            flatpak_reach: FlatpakReach::default(),
+            flatpak_devices: FlatpakDevices::default(),
             pwa: true,
             pwa_short_name: String::new(),
             pwa_start_url: "/".into(),

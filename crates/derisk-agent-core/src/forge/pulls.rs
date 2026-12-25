@@ -8,6 +8,9 @@ use miette::{Context as _, IntoDiagnostic as _, Result};
 use super::{Forge, ForgeRepo, PullRequest, http_agent};
 
 /// The open pull or merge requests of `repo`, newest first.
+///
+/// # Errors
+/// When the forge cannot be reached, refuses, or answers with no list.
 pub fn open_pull_requests(repo: &ForgeRepo) -> Result<Vec<PullRequest>> {
     let token = token(repo);
     let (url, auth) = match repo.forge {

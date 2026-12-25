@@ -57,14 +57,23 @@ fn path_from_uri(uri: &str) -> Option<PathBuf> {
     let mut input = path.bytes();
     while let Some(byte) = input.next() {
         if byte == b'%' {
-            let high = (input.next()? as char).to_digit(16)?;
-            let low = (input.next()? as char).to_digit(16)?;
-            bytes.push((high * 16 + low) as u8);
+            let (high, low) = (hex_digit(input.next()?)?, hex_digit(input.next()?)?);
+            bytes.push(high * 16 + low);
         } else {
             bytes.push(byte);
         }
     }
     Some(PathBuf::from(OsString::from_vec(bytes)))
+}
+
+/// What the hexadecimal digit `digit` is worth.
+fn hex_digit(digit: u8) -> Option<u8> {
+    match digit {
+        b'0'..=b'9' => Some(digit - b'0'),
+        b'a'..=b'f' => Some(digit - b'a' + 10),
+        b'A'..=b'F' => Some(digit - b'A' + 10),
+        _ => None,
+    }
 }
 
 #[cfg(test)]

@@ -2,7 +2,6 @@
 //! server attached, and turns its `stream-json` output into transcript entries.
 
 // A turn runs on a thread of its own, never on the UI thread.
-#![allow(clippy::disallowed_methods)]
 
 mod command;
 mod stream;
@@ -60,6 +59,9 @@ impl Drop for Turn {
 
 /// Starts a turn; events arrive on [`Turn::events`] and `notify` runs after
 /// each, so a window can repaint.
+///
+/// # Errors
+/// When Claude Code cannot be started or its skills cannot be written.
 pub fn start(
     project: &Project,
     chat: &Chat,
@@ -127,6 +129,9 @@ pub fn start(
 
 /// Runs a whole turn on the calling thread, saving the chat as it goes. Used by
 /// routines, which have no window.
+///
+/// # Errors
+/// When the turn cannot be started or the chat cannot be saved.
 pub fn run_to_end(store: &Store, project: &Project, chat: &mut Chat, prompt: &str) -> Result<()> {
     chat.entries.push(Entry {
         role: Role::User,

@@ -66,6 +66,9 @@ fn forge_for_host(host: &str) -> Option<Forge> {
 }
 
 /// The forge repository behind `folder`'s `origin` remote.
+///
+/// # Errors
+/// When git cannot be run, there is no such remote, or its forge is unknown.
 pub fn repo_for_folder(folder: &Path) -> Result<ForgeRepo> {
     let output = Command::new("git")
         .arg("-C")

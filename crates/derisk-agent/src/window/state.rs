@@ -70,7 +70,7 @@ impl Agent {
             page_scroll: gpui::ScrollHandle::new(),
             stick: 0,
             errors: Vec::new(),
-            _subscriptions: vec![code_text],
+            subscriptions: vec![code_text],
         };
         agent.reload();
         agent.project_id = agent.projects.first().map(|project| project.id.clone());

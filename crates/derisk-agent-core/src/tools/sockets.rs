@@ -21,6 +21,9 @@ pub fn control_socket() -> PathBuf {
 }
 
 /// Sends one JSON line to the Agent's window and returns its reply.
+///
+/// # Errors
+/// When no window listens, or it does not answer in time.
 pub fn control(request: &Value) -> Result<Value> {
     exchange(&control_socket(), request, Duration::from_secs(10))
 }

@@ -30,14 +30,26 @@ pub enum ArtifactKind {
 }
 
 impl Store {
+    /// Every artifact, in the order they were made.
+    ///
+    /// # Errors
+    /// When their file cannot be read or parsed.
     pub fn artifacts(&self) -> Result<Vec<Artifact>> {
         files::read_or_default(&self.root.join("artifacts.json"))
     }
 
+    /// Changes the artifacts with `edit`, and returns what it does.
+    ///
+    /// # Errors
+    /// When their file cannot be read, parsed or replaced.
     pub fn update_artifacts<R>(&self, edit: impl FnOnce(&mut Vec<Artifact>) -> R) -> Result<R> {
         files::update(&self.root.join("artifacts.json"), edit)
     }
 
+    /// Adds an artifact to a project.
+    ///
+    /// # Errors
+    /// When the artifacts cannot be read or saved.
     pub fn add_artifact(
         &self,
         project_id: &str,

@@ -159,7 +159,7 @@ impl Agent {
                     &artifact.title,
                     Some(kind),
                     cx.listener(move |this, _, _, cx| {
-                        if let Some(source) = source.clone() {
+                        if let Some(source) = &source {
                             this.run_preview(source);
                             this.right_tab = RightTab::Preview;
                         }

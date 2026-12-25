@@ -23,7 +23,6 @@ impl Agent {
     /// # Errors
     ///
     /// Returns an error when `xdg-open` cannot be run.
-    #[allow(clippy::disallowed_methods)]
     pub(super) fn open_external(target: &str) -> miette::Result<()> {
         std::process::Command::new("xdg-open")
             .arg(target)
@@ -64,7 +63,7 @@ impl Agent {
                 cx.stop_propagation();
             });
         });
-        self._subscriptions.push(subscription);
+        self.subscriptions.push(subscription);
     }
 
     fn phone_bar(&self, cx: &mut Context<Self>) -> AnyElement {

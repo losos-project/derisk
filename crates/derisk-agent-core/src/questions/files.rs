@@ -35,16 +35,19 @@ impl AppSetup {
         Some(manifest)
     }
 
-    /// Creates the app's folder and writes the PWA's manifest and each
-    /// plugin's starter crate into it, leaving any file that is there
-    /// already: the agent may have edited it since, and the prompt tells it
-    /// what to keep.
+    /// Writes the PWA's manifest and each plugin's starter crate into the
+    /// app's folder, leaving any file that is there already.
+    ///
+    /// # Errors
+    /// When the folder or a file in it cannot be written.
     pub fn write_files(&self) -> std::io::Result<()> {
         let folder = self.folder();
         std::fs::create_dir_all(&folder)?;
         for plugin in self.plugins() {
             for (path, text) in self.plugin_files(plugin) {
                 let path = folder.join(path);
+                // The agent may have edited it since, and the prompt tells it
+                // what to keep.
                 if path.exists() {
                     continue;
                 }

@@ -2110,6 +2110,7 @@ dependencies = [
  "derisk-agent-preview",
  "derisk-agent-skydive",
  "derisk-gpui-kit",
+ "derisk-nearest",
  "gpui",
  "mcsapi-components-gpui",
  "miette",

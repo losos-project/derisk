@@ -19,7 +19,9 @@ use serde::{Deserialize, Serialize};
 
 pub use form::{STEPS, SetupAction, SetupForm};
 pub use language::Language;
-pub use metadata::{FlatpakRuntime, Metadata, PWA_MANIFEST, PwaDisplay};
+pub use metadata::{
+    FlatpakDevices, FlatpakReach, FlatpakRuntime, Metadata, PWA_MANIFEST, PwaDisplay,
+};
 pub use plugin::PluginTemplate;
 
 /// What a project is set up to build, saved on the project so the wizard can
@@ -29,14 +31,24 @@ pub use plugin::PluginTemplate;
 pub struct AppSetup {
     pub flatpak: bool,
     pub wasm: bool,
-    /// A plugin for derisk's command palette, from [`PluginTemplate::Palette`].
-    pub palette_plugin: bool,
-    /// A plugin for derisk's overview widgets, from [`PluginTemplate::Widget`].
-    pub widget_plugin: bool,
+    #[serde(flatten)]
+    pub picked: PickedPlugins,
     pub language: Language,
     pub metadata: Metadata,
     /// What the app should do, in the user's words.
     pub description: String,
+}
+
+/// The derisk plugins a project builds.
+#[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(default)]
+pub struct PickedPlugins {
+    /// One for the command palette, from [`PluginTemplate::Palette`].
+    #[serde(rename = "palette_plugin")]
+    pub palette: bool,
+    /// One for the overview's widgets, from [`PluginTemplate::Widget`].
+    #[serde(rename = "widget_plugin")]
+    pub widget: bool,
 }
 
 impl Default for AppSetup {
@@ -44,8 +56,7 @@ impl Default for AppSetup {
         Self {
             flatpak: true,
             wasm: false,
-            palette_plugin: false,
-            widget_plugin: false,
+            picked: PickedPlugins::default(),
             language: Language::Rust,
             metadata: Metadata::default(),
             description: String::new(),
@@ -108,7 +119,7 @@ impl AppSetup {
 
     /// The derisk plugins picked, in the order the prompt names them.
     pub fn plugins(&self) -> impl Iterator<Item = PluginTemplate> {
-        let picked = [self.palette_plugin, self.widget_plugin];
+        let picked = [self.picked.palette, self.picked.widget];
         PluginTemplate::ALL
             .into_iter()
             .zip(picked)

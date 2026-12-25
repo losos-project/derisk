@@ -1,6 +1,7 @@
 //! The code view: the project's first folder as a tree, and a file open in
 //! an editor beside it.
 
+use derisk_nearest::Nearest;
 use gpui::{
     AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement,
     StatefulInteractiveElement as _, Styled as _, div, px,
@@ -37,7 +38,7 @@ impl Agent {
             .rows()
             .into_iter()
             .enumerate()
-            .map(|(index, row)| self.tree_row(index, row, cx))
+            .map(|(index, row)| self.tree_row(index, &row, cx))
             .collect();
         let tree = div()
             .w(px(220.0))
@@ -56,7 +57,7 @@ impl Agent {
             .into_any_element()
     }
 
-    fn tree_row(&self, index: usize, row: TreeRow, cx: &mut Context<Self>) -> AnyElement {
+    fn tree_row(&self, index: usize, row: &TreeRow, cx: &mut Context<Self>) -> AnyElement {
         let t = Tokens::get(cx);
         let selected = self
             .code
@@ -68,11 +69,12 @@ impl Agent {
             (true, false) => "⏵",
             (false, _) => " ",
         };
-        let path = row.path.clone();
+        let (path, is_dir) = (row.path.clone(), row.is_dir);
+        let depth: f32 = row.depth.nearest();
         div()
             .id(("code-row", index))
             .flex_none()
-            .pl(px(row.depth as f32 * 12.0))
+            .pl(px(depth * 12.0))
             .cursor_pointer()
             .whitespace_nowrap()
             .overflow_hidden()
@@ -83,7 +85,7 @@ impl Agent {
                 t.muted_foreground
             })
             .on_click(cx.listener(move |this, _, _, cx| {
-                if row.is_dir {
+                if is_dir {
                     this.code.toggle(&path);
                 } else {
                     this.open_code_file(path.clone(), cx);

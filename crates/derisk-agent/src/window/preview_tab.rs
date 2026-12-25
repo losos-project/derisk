@@ -56,7 +56,7 @@ impl Agent {
                     .on_click(cx.listener(|this, _, _, cx| {
                         if let Some(preview) = &this.preview {
                             let source = preview.source().clone();
-                            this.run_preview(source);
+                            this.run_preview(&source);
                         }
                         cx.notify();
                     })),

@@ -4,7 +4,6 @@
 
 // `derisk-agent mcp` is its own process with no UI thread; blocking on a child here is
 // what a tool call is.
-#![allow(clippy::disallowed_methods)]
 
 mod app;
 mod definitions;
