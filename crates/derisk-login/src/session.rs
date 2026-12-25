@@ -28,6 +28,9 @@ impl Options {
     }
 
     /// Reads `derisk greeter`'s arguments (what follows `greeter`).
+    ///
+    /// # Errors
+    /// When an option is unknown or lacks its value.
     pub fn parse(args: &[String]) -> std::result::Result<Self, String> {
         let mut options = Self::default();
         let mut it = args.iter();

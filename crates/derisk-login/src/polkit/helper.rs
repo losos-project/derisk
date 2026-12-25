@@ -73,7 +73,8 @@ pub fn compress(text: &str) -> String {
                         _ => break,
                     }
                 }
-                value as u8
+                // As in C, an octal byte above 0o377 keeps its low eight bits.
+                value.to_le_bytes()[0]
             }
             b'b' => 8,
             b'f' => 12,

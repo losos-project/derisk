@@ -105,8 +105,10 @@ pub fn set_brightness_argv(name: &str, value: u32) -> Vec<String> {
     .to_vec()
 }
 
-/// Sets backlight `name` to `level` through logind, saying why not when it
-/// cannot: the session is not active, or logind refused.
+/// Sets backlight `name` to `level` through logind.
+///
+/// # Errors
+/// Says why not: the session is not active, logind refused, or `busctl` is missing.
 pub fn set(name: &str, level: u32) -> Result<(), String> {
     let argv = set_brightness_argv(name, level);
     let output = std::process::Command::new(&argv[0])

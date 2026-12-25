@@ -148,7 +148,7 @@ impl Login {
                 if username.is_empty() {
                     return None;
                 }
-                self.username = username.clone();
+                self.username.clone_from(&username);
                 self.notice = None;
                 self.asked.clear();
                 self.phase = Phase::Waiting;
