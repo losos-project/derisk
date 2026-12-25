@@ -48,6 +48,7 @@ derisk-dm = { path = "crates/derisk-dm", version = "0.1.0" }
 derisk-ipc = { path = "crates/derisk-ipc", version = "0.1.0" }
 derisk-keyboard = { path = "crates/derisk-keyboard", version = "0.1.0" }
 derisk-notifications = { path = "crates/derisk-notifications", version = "0.1.0" }
+derisk-screensaver = { path = "crates/derisk-screensaver", version = "0.1.0" }
 derisk-services = { path = "crates/derisk-services", version = "0.1.0" }
 derisk-session = { path = "crates/derisk-session", version = "0.1.0" }
 derisk-shell = { path = "crates/derisk-shell", version = "0.1.0" }

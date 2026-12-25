@@ -10,6 +10,7 @@
 //! | `Screenshot` | the compositor, over the agent socket; an area or a color picked with `derisk-gpui pick` ([`pick`]) |
 //! | `Wallpaper` | derisk's settings file, which the session watches: the desktop's picture, the lock screen's, or both |
 //! | `Background` | which apps have windows, over the agent socket |
+//! | `Inhibit` | the session for the screen staying on, logind for not sleeping ([`inhibit`]) |
 //!
 //! Everything else (the file chooser, the access dialog, printing, ...) is
 //! left to the GTK backend, which `derisk-portals.conf` lists after this
@@ -24,6 +25,8 @@ pub mod access;
 pub mod agent;
 pub mod appearance;
 pub mod files;
+mod frontend;
+pub mod inhibit;
 pub mod pick;
 pub mod portal;
 
