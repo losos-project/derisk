@@ -83,7 +83,7 @@ fn registering_again_replaces_the_palette_commands() {
     derisk_ipc::ipc::register_menu(&mut shell, 1, w.get(), tabs(&["Mail"])).unwrap();
     assert_eq!(commands(&shell), ["Switch to Mail"]);
     shell.menus.disown(1);
-    assert!(commands(&shell).is_empty());
+    assert_eq!(commands(&shell).len(), 0);
 }
 
 #[test]

@@ -28,12 +28,12 @@ fn translucent_panels_report_blur_areas_unless_low_power() {
 
     shell.effects.low_power = LowPower::On;
     desk.frame(&shell, 0.0, 5100);
-    assert!(desk.ui.blur_regions().is_empty());
+    assert_eq!(desk.ui.blur_regions(), []);
 
     shell.effects.low_power = LowPower::Off;
     shell.effects.blur = 0;
     desk.frame(&shell, 0.0, 5200);
-    assert!(desk.ui.blur_regions().is_empty());
+    assert_eq!(desk.ui.blur_regions(), []);
 }
 
 #[test]

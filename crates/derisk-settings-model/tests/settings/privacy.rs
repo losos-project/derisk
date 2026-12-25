@@ -31,11 +31,11 @@ fn the_privacy_display_is_off_until_turned_on() {
     let defaults = Settings::default().privacy_display;
     assert!(!defaults.enabled);
     assert!(defaults.when.passwords && defaults.when.notifications && !defaults.maximum);
-    assert!(defaults.apps.is_empty());
+    assert_eq!(defaults.apps.len(), 0);
     let mut settings = Settings::default();
     assert!(settings.set("privacy_display.apps", "a.desktop, b"));
     assert_eq!(settings.privacy_display.apps, ["a.desktop", "b"]);
     assert!(settings.set("privacy_display.apps", ""));
-    assert!(settings.privacy_display.apps.is_empty());
+    assert_eq!(settings.privacy_display.apps.len(), 0);
     assert!(!settings.set("privacy_display.apps", "ok,../bad/path"));
 }

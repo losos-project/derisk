@@ -107,7 +107,7 @@ fn several_disks_are_ticked_and_unticked() {
         Some("2 disks (1.5 TB together)")
     );
     choice.allow_several(false);
-    assert!(picked(&choice).is_empty());
+    assert_eq!(picked(&choice).len(), 0);
 }
 
 #[test]
@@ -136,7 +136,7 @@ fn another_disk_under_the_same_name_is_not_picked() {
         ..disk("sdb", 1)
     };
     choice.list(vec![disk("sda", 1), twin]);
-    assert!(picked(&choice).is_empty());
+    assert_eq!(picked(&choice).len(), 0);
 }
 
 #[test]

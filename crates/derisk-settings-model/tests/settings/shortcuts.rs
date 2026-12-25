@@ -13,7 +13,7 @@ fn chords_parse_and_clash() {
     assert_eq!(Chord::parse("Super+Super+M"), None);
     assert_eq!(Chord::parse("Super+F13"), None);
     let mut shortcuts = Shortcuts::default();
-    assert!(shortcuts.clashes().is_empty());
+    assert_eq!(shortcuts.clashes().len(), 0);
     shortcuts.set(Shortcut::Close, Keys::parse("Super+F"));
     assert_eq!(shortcuts.clashes(), [Shortcut::Close, Shortcut::Float]);
     // The first in the list keeps the chord until the clash is fixed.

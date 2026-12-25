@@ -40,7 +40,7 @@ fn ipc_dispatch_state_and_tools() {
     assert!(names.contains(&"dispatch".to_owned()));
 
     let (resp, effects) = ipc::handle_line(&mut shell, "{nope");
-    assert!(effects.is_empty());
+    assert_eq!(effects.len(), 0);
     assert_eq!(serde_json::from_str::<Value>(&resp).unwrap()["ok"], false);
 }
 

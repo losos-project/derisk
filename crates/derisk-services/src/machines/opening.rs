@@ -153,15 +153,15 @@ mod tests {
         assert_eq!(openings.names(), ["Maps", "Foot"]);
         openings.over("flatpak", "org.gnome.Maps", None, now);
         assert_eq!(openings.names(), ["Foot"]);
-        assert!(openings.take_failures().is_empty());
+        assert_eq!(openings.take_failures().len(), 0);
         openings.over("work", "foot", Some("no foot".into()), now);
-        assert!(openings.names().is_empty());
+        assert_eq!(openings.names().len(), 0);
         let expected = Failure {
             summary: "Foot could not start".into(),
             why: "no foot".into(),
         };
         assert_eq!(openings.take_failures(), [expected]);
-        assert!(openings.take_failures().is_empty());
+        assert_eq!(openings.take_failures().len(), 0);
     }
 
     #[test]

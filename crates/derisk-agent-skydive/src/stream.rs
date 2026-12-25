@@ -86,7 +86,7 @@ mod tests {
     #[test]
     fn a_step_is_there_as_soon_as_it_is_written() {
         let mut stream = StepStream::new(SCREEN);
-        assert!(stream.push("{\"steps\": [{\"step\":\"cli").is_empty());
+        assert_eq!(stream.push("{\"steps\": [{\"step\":\"cli").len(), 0);
         let first = stream.push("ck\",\"x\":500,\"y\":10}, {\"st");
         let [SkydiveStep::Click { x: 1000, y: 10, .. }] = first[..] else {
             panic!("{first:?}");
@@ -99,7 +99,7 @@ mod tests {
     #[test]
     fn a_lone_step_is_read_at_the_end_and_a_list_cut_short_as_far_as_it_goes() {
         let mut lone = StepStream::new(SCREEN);
-        assert!(lone.push(r#"{"step":"overlay_clear"}"#).is_empty());
+        assert_eq!(lone.push(r#"{"step":"overlay_clear"}"#).len(), 0);
         assert_eq!(lone.finish(), Ok(vec![SkydiveStep::OverlayClear]));
 
         let mut cut = StepStream::new(SCREEN);

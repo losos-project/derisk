@@ -52,7 +52,7 @@ fn a_press_outside_closes_the_menu_and_its_release_is_not_a_click() {
     assert_eq!(router.route(&windows, &press)[0], Tell::Close(WindowId(2)));
     let mut release = at(500.0, 300.0);
     release.released.push(Button::Left);
-    assert!(router.route(&windows, &release).is_empty());
+    assert_eq!(router.route(&windows, &release).len(), 0);
 }
 
 #[test]

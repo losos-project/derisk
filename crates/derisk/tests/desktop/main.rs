@@ -76,5 +76,5 @@ fn exec_lines_split_and_drop_field_codes() {
         ["app", "name"],
         "\\s is a string escape"
     );
-    assert!(argv(r#"app "unterminated"#).is_empty());
+    assert_eq!(argv(r#"app "unterminated"#).len(), 0);
 }

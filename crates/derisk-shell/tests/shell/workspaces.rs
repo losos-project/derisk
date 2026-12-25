@@ -82,7 +82,7 @@ fn empty_workspaces_close_and_the_rest_renumber() {
             .unwrap();
     }
     assert_eq!(shell.workspaces().len(), 2);
-    assert!(shell.placements().is_empty());
+    assert_eq!(shell.placements().len(), 0);
     shell
         .apply(Action::SwitchWorkspace { workspace: 2 })
         .unwrap();

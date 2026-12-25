@@ -28,7 +28,7 @@ fn lists_what_is_mounted_for_the_person() {
     let names: Vec<&str> = drives.iter().map(|d| d.name.as_str()).collect();
     assert_eq!(names, ["Card", "MY STICK", "Photos", "a\\b"]);
     assert_eq!(drives[1].path, Path::new("/run/media/alice/MY STICK"));
-    assert!(Drive::listed(b"", Path::new("/run/media/alice")).is_empty());
+    assert_eq!(Drive::listed(b"", Path::new("/run/media/alice")).len(), 0);
 }
 
 #[test]
@@ -62,7 +62,7 @@ fn an_ejected_drive_is_left_and_a_refusal_is_shown() {
     assert!(app.error().unwrap().details().contains("STICK is in use"));
 
     app.ejected(&drives[0], Ok(()));
-    assert!(app.drives.is_empty());
+    assert_eq!(app.drives.len(), 0);
     assert_eq!(app.status(), Some("You can unplug STICK now"));
     let cwd = app.browser.as_ref().unwrap().cwd().to_owned();
     assert!(!cwd.starts_with(&stick), "{cwd:?}");

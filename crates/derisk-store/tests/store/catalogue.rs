@@ -59,7 +59,7 @@ fn sorts_apps_into_categories_from_all_they_say() {
         catalog.sections(Category::Games, 1),
         [("ArcadeGame".to_owned(), 1), ("BoardGame".to_owned(), 1)]
     );
-    assert!(catalog.sections(Category::Games, 2).is_empty());
+    assert_eq!(catalog.sections(Category::Games, 2).len(), 0);
     assert_eq!(catalog.count(Category::Science), 0);
     let paint = &catalog.get("org.example.Paint").unwrap().component;
     let sections: Vec<&str> = category::sections(paint, Category::Graphics).collect();
@@ -91,7 +91,7 @@ fn searches_names_first() {
     assert_eq!(names("rocks"), ["Blaster"]);
     // Every word must be found somewhere.
     assert_eq!(names("paint rocks"), Vec::<String>::new());
-    assert!(names("   ").is_empty());
+    assert_eq!(names("   ").len(), 0);
 }
 
 #[test]

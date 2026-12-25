@@ -75,7 +75,7 @@ fn odrs_answers() {
     let said = derisk_store::reviews::fetch("org.gnome.Maps", "en_US").unwrap();
     let ratings = said.ratings.expect("Maps has ratings");
     assert!(ratings.total() > 0);
-    assert!(!said.reviews.is_empty());
+    assert_ne!(said.reviews.len(), 0);
     eprintln!(
         "{:.1} from {} ratings; first review: {:?}",
         ratings.average().unwrap(),

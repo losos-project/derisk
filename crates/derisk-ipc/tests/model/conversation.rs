@@ -104,7 +104,7 @@ fn a_step_the_person_refuses_is_not_run_and_the_model_hears_so() {
     ]);
     let answer = model::converse(&config(), "dark theme please", &mut server, &mut desktop);
     assert_eq!(answer, Ok("I didn't change it.".into()));
-    assert!(desktop.ran.is_empty());
+    assert_eq!(desktop.ran.len(), 0);
     let told = &server.sent[1][2]["content"];
     assert!(told.as_str().unwrap().contains("did not allow"), "{told}");
     let turn = desktop.shell.conversation.turns().last().unwrap();
@@ -124,7 +124,7 @@ fn bad_calls_go_back_to_the_model_as_errors() {
     model::converse(&config(), "snap it", &mut server, &mut desktop).unwrap();
     let told = server.sent[1][2]["content"].as_str().unwrap();
     assert!(told.starts_with("Error: snap_window"), "{told}");
-    assert!(desktop.ran.is_empty());
+    assert_eq!(desktop.ran.len(), 0);
 }
 
 #[test]

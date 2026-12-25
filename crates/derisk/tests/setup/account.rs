@@ -134,7 +134,7 @@ fn the_account_joins_only_device_groups_that_exist() {
     std::fs::write(&file, "root:x:0:\nwheel:x:1:\nnetworkmanager:x:991:\n").unwrap();
     assert_eq!(setup::device_groups(&file), ["networkmanager"]);
     std::fs::write(&file, "root:x:0:\nwheel:x:1:\n").unwrap();
-    assert!(setup::device_groups(&file).is_empty());
-    assert!(setup::device_groups(&dir.join("missing")).is_empty());
+    assert_eq!(setup::device_groups(&file).len(), 0);
+    assert_eq!(setup::device_groups(&dir.join("missing")).len(), 0);
     std::fs::remove_dir_all(dir).unwrap();
 }

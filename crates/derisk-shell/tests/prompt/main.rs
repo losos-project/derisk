@@ -76,13 +76,13 @@ fn enter_runs_the_picked_row() {
     open.press(Press::Up);
     assert_eq!(open.prompt.selected(), 0);
     assert_eq!(open.press(Press::Row(key))[0], moved);
-    assert!(open.press(Press::Row("no such row".into())).is_empty());
+    assert_eq!(open.press(Press::Row("no such row".into())).len(), 0);
 }
 
 #[test]
 fn shutting_down_takes_a_second_enter() {
     let mut open = Open::empty();
-    assert!(open.enter("shut down").is_empty());
+    assert_eq!(open.enter("shut down").len(), 0);
     let message = open.prompt.message().unwrap();
     assert!(message.starts_with("Press Enter again"), "{message}");
     let off = Action::Session {
@@ -93,10 +93,10 @@ fn shutting_down_takes_a_second_enter() {
 
     // Typing something else takes the first one back.
     let mut open = Open::empty();
-    assert!(open.enter("shut down").is_empty());
+    assert_eq!(open.enter("shut down").len(), 0);
     open.prompt.typed("shut");
     assert_eq!(open.prompt.message(), None);
-    assert!(open.enter("shut down").is_empty());
+    assert_eq!(open.enter("shut down").len(), 0);
 }
 
 #[test]

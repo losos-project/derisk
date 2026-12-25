@@ -123,7 +123,7 @@ mod tests {
     #[test]
     fn hit_rects_are_empty_when_inactive_and_cover_only_pill_when_active() {
         let mut state = SkydiveUiState::default();
-        assert!(state.hit_rects().is_empty());
+        assert_eq!(state.hit_rects().len(), 0);
 
         state.active = true;
         state.output_size = (1280, 800);

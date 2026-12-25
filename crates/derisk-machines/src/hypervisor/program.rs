@@ -170,7 +170,7 @@ mod tests {
         .unwrap();
         assert!(exit.success());
         assert_eq!(exit.stdout, b"org.derisk.files\n");
-        assert!(exit.stderr.is_empty());
+        assert_eq!(exit.stderr.len(), 0);
 
         let killed = Exit::from_status(&json!({ "exited": true, "signal": 9 }))
             .unwrap()

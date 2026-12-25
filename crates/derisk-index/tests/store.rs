@@ -95,8 +95,8 @@ fn finds_files_by_name_and_by_text() {
     assert_eq!(found[0].line, None);
 
     // Every word has to be somewhere; a finished word is whole.
-    assert!(store.search("milk rent eggs", 10).unwrap().is_empty());
-    assert!(store.search("bud ", 10).unwrap().is_empty());
+    assert_eq!(store.search("milk rent eggs", 10).unwrap().len(), 0);
+    assert_eq!(store.search("bud ", 10).unwrap().len(), 0);
 }
 
 #[test]

@@ -55,7 +55,7 @@ fn custom_widgets_register_press_and_go_with_their_owner() {
     assert_eq!(widgets.recipient("weather", "refresh"), Some(1));
     assert_eq!(widgets.recipient("weather", "other"), None);
     widgets.disown(1);
-    assert!(widgets.list().is_empty());
+    assert_eq!(widgets.list(), []);
 
     // Oversized widgets are refused instead of crowding the overview.
     let mut long = widget;
@@ -64,5 +64,5 @@ fn custom_widgets_register_press_and_go_with_their_owner() {
 
     let (resp, _) = ipc::handle_line(&mut shell, r#"{"method":"remove_widget","id":"weather"}"#);
     assert!(resp.contains("\"ok\":true"), "{resp}");
-    assert!(shell.widgets.list().is_empty());
+    assert_eq!(shell.widgets.list(), []);
 }

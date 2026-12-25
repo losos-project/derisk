@@ -28,7 +28,7 @@ fn a_named_theme_is_loaded_and_a_missing_one_falls_back() {
     let library = mcsapi_theme::Library::new([dir.clone()]);
 
     let (mut settings, warnings) = Settings::parse("appearance.theme = paper\n");
-    assert!(warnings.is_empty());
+    assert_eq!(warnings.len(), 0);
     assert_eq!(settings.appearance.theme.as_str(), "paper");
     let (theme, error) = settings.theme_spec(&library);
     assert!(error.is_none());

@@ -98,7 +98,7 @@ fn dragging_the_title_moves_the_focused_window() {
     let (window, _) = shell.map_window("org.example.notes", "Notes");
     let before = shell.placements()[0].frame;
     let title = |drag, x, y| Press::Title { drag, x, y };
-    assert!(shell.press(title(Drag::Start, 200, 10)).is_empty());
+    assert_eq!(shell.press(title(Drag::Start, 200, 10)).len(), 0);
     shell.press(title(Drag::Move, 400, 300));
     shell.press(title(Drag::End, 400, 300));
     let placement = shell
@@ -130,7 +130,7 @@ fn a_machines_window_leads_with_its_label_and_running_ones_show_as_chips() {
         name: "work".into(),
         label: Label::Blue,
     };
-    assert!(shell.bar(None).chips.is_empty());
+    assert_eq!(shell.bar(None).chips.len(), 0);
     shell.set_window_machine(window, machine.clone()).unwrap();
     shell.machines.on = vec![(machine, false)];
     let bar = shell.bar(None);

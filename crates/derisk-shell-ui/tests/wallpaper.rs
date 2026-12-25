@@ -77,7 +77,7 @@ fn shuffles_are_permutations() {
     assert_eq!(sorted, (0..50).collect::<Vec<_>>());
     assert_ne!(order, sorted);
     assert_eq!(shuffled(50, 42), order);
-    assert!(shuffled(0, 1).is_empty());
+    assert_eq!(shuffled(0, 1).len(), 0);
 }
 
 #[test]
