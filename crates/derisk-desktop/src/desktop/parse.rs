@@ -60,14 +60,14 @@ impl DesktopEntry {
             let (key, value) = (key.trim(), value.trim());
             match group {
                 Some(None) => match key {
-                    "Type" => kind = value.to_owned(),
+                    "Type" => value.clone_into(&mut kind),
                     "Name" => entry.name = unescape(value),
                     "GenericName" => entry.generic_name = unescape(value),
                     "Comment" => entry.comment = unescape(value),
                     "Keywords" => entry.keywords = list(value),
                     "Icon" => entry.icon = unescape(value),
                     "StartupWMClass" => entry.wm_class = unescape(value),
-                    "Exec" => entry.exec = value.to_owned(),
+                    "Exec" => value.clone_into(&mut entry.exec),
                     "NoDisplay" => entry.no_display = value == "true",
                     "Hidden" => hidden = value == "true",
                     "TryExec" => entry.try_exec = unescape(value),
@@ -83,7 +83,7 @@ impl DesktopEntry {
                 },
                 Some(Some(i)) if i < groups.len() => match key {
                     "Name" => groups[i].name = unescape(value),
-                    "Exec" => groups[i].exec = value.to_owned(),
+                    "Exec" => value.clone_into(&mut groups[i].exec),
                     _ => {}
                 },
                 _ => {}
@@ -93,7 +93,7 @@ impl DesktopEntry {
             return None;
         }
         if entry.name.is_empty() {
-            entry.name = id.trim_end_matches(".desktop").to_owned();
+            id.trim_end_matches(".desktop").clone_into(&mut entry.name);
         }
         entry.actions = action_ids
             .iter()

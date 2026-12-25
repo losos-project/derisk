@@ -153,7 +153,7 @@ impl Keyboard {
     pub fn choose(&mut self, word: &str) -> Vec<Output> {
         let mut out = vec![Output::Backspace; self.word.chars().count()];
         out.push(Output::Text(format!("{word} ")));
-        self.word = word.to_owned();
+        word.clone_into(&mut self.word);
         self.finish_word();
         if self.page == Page::Letters && self.shift == Shift::Once {
             self.shift = Shift::Off;

@@ -14,14 +14,14 @@ pub(super) fn unescape(value: &str) -> String {
             Some('n') => out.push('\n'),
             Some('t') => out.push('\t'),
             Some('r') => out.push('\r'),
-            Some('\\') => out.push('\\'),
+            // An escaped backslash, or one with nothing after it.
+            Some('\\') | None => out.push('\\'),
             // Other backslashes belong to the value (for example Exec
             // quoting) and are kept.
             Some(other) => {
                 out.push('\\');
                 out.push(other);
             }
-            None => out.push('\\'),
         }
     }
     out

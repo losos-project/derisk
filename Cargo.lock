@@ -2458,6 +2458,7 @@ name = "derisk-keyboard"
 version = "0.1.0"
 dependencies = [
  "derisk-geom",
+ "derisk-nearest",
  "mcsapi",
 ]
 

@@ -9,6 +9,7 @@ repository.workspace = true
 
 [dependencies]
 derisk-geom.workspace = true
+derisk-nearest.workspace = true
 mcsapi.workspace = true
 
 [lints]
