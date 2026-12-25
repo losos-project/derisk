@@ -74,6 +74,7 @@ impl DesktopPrefs {
                 ("workspaces", &self.workspaces),
                 ("profile", &self.profile.as_str()),
                 ("vrr", &self.vrr.as_str()),
+                ("ready_apps", &self.ready_apps),
             ],
         )
     }

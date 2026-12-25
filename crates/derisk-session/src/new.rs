@@ -50,11 +50,7 @@ impl Session {
         let words = Predictor::default_path();
         let osk = osk::Layer::new(core_apps.iter().chain(&installed));
         ui.palette.apps = palette_apps(&core_apps, &installed, false);
-        let logind_id = systemd::session_id();
-        let logind_path = logind_id
-            .as_deref()
-            .filter(|_| options.execute)
-            .and_then(systemd::session_path);
+        let (logind_id, logind_path) = Self::logind_session(options.execute);
         shell.apps = app_index(&core_apps, &installed);
         Self {
             shell,
@@ -143,6 +139,17 @@ impl Session {
             report: None,
             reports_to: Self::probe_reports(),
         }
+    }
+
+    /// The id of this logind session, and its object path when the session
+    /// carries out what it says.
+    fn logind_session(execute: bool) -> (Option<String>, Option<String>) {
+        let id = systemd::session_id();
+        let path = id
+            .as_deref()
+            .filter(|_| execute)
+            .and_then(systemd::session_path);
+        (id, path)
     }
 
     /// Who is logged in, for the lock screen to check the password of.
