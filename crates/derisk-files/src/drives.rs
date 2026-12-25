@@ -106,6 +106,9 @@ impl Drive {
 
     /// Ejects it, or says why it could not. It waits for what is left to
     /// be written, so call it off the UI thread.
+    ///
+    /// # Errors
+    /// When it cannot be ejected, with why.
     pub fn eject(&self) -> Result<(), String> {
         let [tool, args @ ..] = self.eject_argv().ok_or("this computer cannot eject it")?;
         let done = std::process::Command::new(&tool)

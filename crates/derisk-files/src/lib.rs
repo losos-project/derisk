@@ -52,6 +52,9 @@ fn doc() -> DocLink {
 pub type Opener = Box<dyn FnMut(&Path) -> io::Result<()>>;
 
 /// Opens files with `xdg-open`, without waiting for it.
+///
+/// # Errors
+/// When `xdg-open` cannot be run.
 pub fn xdg_open(path: &Path) -> io::Result<()> {
     std::process::Command::new("xdg-open")
         .arg(path)

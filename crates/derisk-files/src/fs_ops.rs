@@ -84,6 +84,9 @@ impl Entry {
 }
 
 /// Lists a directory. Entries that vanish while listing are skipped.
+///
+/// # Errors
+/// When `dir` or an entry of it cannot be read.
 pub fn list(dir: &Path) -> io::Result<Vec<Entry>> {
     let mut entries = Vec::new();
     for item in fs::read_dir(dir)? {
@@ -97,6 +100,9 @@ pub fn list(dir: &Path) -> io::Result<Vec<Entry>> {
 }
 
 /// Checks a single file name typed by the user.
+///
+/// # Errors
+/// When it cannot be a file name, with why.
 pub fn validate_name(name: &str) -> Result<&str, &'static str> {
     if name.is_empty() {
         Err("The name is empty")
@@ -125,20 +131,22 @@ pub fn unused_path(dir: &Path, name: &OsStr) -> PathBuf {
         (Some(stem), Some(ext)) if !stem.is_empty() => (stem, Some(ext)),
         _ => (name, None),
     };
-    (1u32..)
-        .map(|n| {
-            let mut file = stem.to_owned();
-            file.push(if n == 1 {
-                " (copy)".into()
-            } else {
-                format!(" (copy {n})")
-            });
-            if let Some(ext) = extension {
-                file.push(".");
-                file.push(ext);
-            }
-            dir.join(file)
-        })
-        .find(|path| fs::symlink_metadata(path).is_err())
-        .expect("u32 suffixes exhausted")
+    let mut copy = 1_u64;
+    loop {
+        let mut file = stem.to_owned();
+        file.push(if copy == 1 {
+            " (copy)".into()
+        } else {
+            format!(" (copy {copy})")
+        });
+        if let Some(ext) = extension {
+            file.push(".");
+            file.push(ext);
+        }
+        let path = dir.join(file);
+        if fs::symlink_metadata(&path).is_err() {
+            return path;
+        }
+        copy += 1;
+    }
 }

@@ -22,9 +22,10 @@ impl Browser {
     }
 
     /// Pastes the clipboard into the current directory, renaming on name
-    /// clashes. Cut entries pasted into their own folder stay put and stay on
-    /// the clipboard. Returns
-    /// the new paths; stops at the first failure.
+    /// clashes, and returns the paths. What was cut here stays put.
+    ///
+    /// # Errors
+    /// When an entry cannot be copied or moved; those after it are left.
     pub fn paste(&mut self) -> io::Result<Vec<PathBuf>> {
         let Some((op, paths)) = self.clipboard.clone() else {
             return Ok(Vec::new());

@@ -2228,6 +2228,7 @@ name = "derisk-files"
 version = "0.1.0"
 dependencies = [
  "derisk-icons",
+ "derisk-nearest",
  "derisk-sys",
  "libc",
  "mcsapi-ui",
