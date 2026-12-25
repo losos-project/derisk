@@ -6,6 +6,9 @@ use crate::{protocol::SkydiveStep, screen::Screen};
 
 /// Parses one or more [`SkydiveStep`] values from a local model's text reply,
 /// placed on `screen`.
+///
+/// # Errors
+/// When the reply is not JSON, or has something in it that is no step.
 pub fn parse_steps(raw: &str, screen: Screen) -> Result<Vec<SkydiveStep>, String> {
     let json_text = strip_code_fence(raw).trim();
     let unreadable = || format!("The model's reply is not a list of steps: {json_text}");
@@ -68,11 +71,11 @@ fn line(element: &Value, screen: Screen) -> Option<String> {
     }
     let mut line = format!("#{id} {role} \"{name}\"");
     if !value.is_empty() {
-        line += &format!(" containing \"{value}\"");
+        line.extend([" containing \"", &value, "\""]);
     }
     for state in ["focused", "disabled"] {
         if element[state] == true {
-            line += &format!(" {state}");
+            line.extend([" ", state]);
         }
     }
     Some(format!("{line} at {}", screen.say(x, y)))

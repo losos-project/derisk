@@ -1,6 +1,8 @@
 //! Energy-based voice activity detection (VAD) and minimal 16 kHz mono
 //! PCM16 RIFF/WAVE encoding for fully-local Whisper transcription.
 
+use derisk_nearest::Nearest;
+
 /// Standard sample rate for local Whisper models (16 kHz mono).
 pub const SAMPLE_RATE: u32 = 16_000;
 /// Number of PCM16 samples in one 20 ms frame at 16 kHz.
@@ -47,7 +49,8 @@ pub fn frame_rms(samples: &[i16]) -> f32 {
             norm * norm
         })
         .sum();
-    (sum_sq / samples.len() as f64).sqrt() as f32
+    let count: f64 = samples.len().nearest();
+    (sum_sq / count).sqrt().nearest()
 }
 
 /// Splits a stream of PCM16 frames into speech utterances.
@@ -125,7 +128,7 @@ impl VadSegmenter {
 /// Encodes mono 16-bit signed PCM samples into a RIFF/WAVE byte buffer.
 #[must_use]
 pub fn encode_wav_pcm16(samples: &[i16], sample_rate: u32) -> Vec<u8> {
-    let data_bytes = (samples.len() * 2) as u32;
+    let data_bytes = u32::try_from(samples.len() * 2).unwrap_or(u32::MAX);
     let riff_size = 36u32.saturating_add(data_bytes);
     let byte_rate = sample_rate.saturating_mul(2);
     let mut out = Vec::with_capacity(44 + samples.len() * 2);

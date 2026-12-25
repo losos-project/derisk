@@ -2149,6 +2149,7 @@ dependencies = [
 name = "derisk-agent-skydive"
 version = "0.1.0"
 dependencies = [
+ "derisk-nearest",
  "derisk-skydive",
  "serde",
  "serde_json",

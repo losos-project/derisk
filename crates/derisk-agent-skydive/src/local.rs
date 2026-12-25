@@ -14,8 +14,10 @@ pub struct LocalHttp;
 
 impl LocalHttp {
     /// Refuses `url`, in words for the person, unless it leads to this
-    /// computer or, over HTTPS, to one [`Self::reaches`]. Anyone on the
-    /// network could read and answer plain HTTP.
+    /// computer or, over HTTPS, to one [`Self::reaches`].
+    ///
+    /// # Errors
+    /// When `url` is refused, with why.
     pub fn check(url: &str) -> Result<(), String> {
         let uri: Uri = url.parse().unwrap_or_default();
         if !Self::reaches(url) {
@@ -25,6 +27,7 @@ impl LocalHttp {
         } else if uri.scheme_str() == Some("https") || Self::is_here(url) {
             Ok(())
         } else {
+            // Anyone on the network could read and answer plain HTTP.
             Err(format!(
                 "Skydive needs an https:// address for a server on another computer, not {url}"
             ))

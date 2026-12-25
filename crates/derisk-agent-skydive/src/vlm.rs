@@ -42,6 +42,9 @@ pub struct Observation {
 /// Interface for a vision-language planner that returns structured next steps.
 pub trait VlmClient {
     /// Gets the model ready, calling `say` with how that goes.
+    ///
+    /// # Errors
+    /// When there is no server for the model, or it cannot get it.
     fn prepare(&mut self, _say: &dyn Fn(&str)) -> Result<(), String> {
         Ok(())
     }
