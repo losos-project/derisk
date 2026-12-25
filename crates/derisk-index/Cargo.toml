@@ -27,6 +27,8 @@ ignore = { version = "0.4.33", optional = true }
 flate2 = { version = "1.1.10", optional = true }
 # What changed, straight from the kernel.
 inotify = { version = "0.11.5", default-features = false, optional = true }
+# The socket systemd passes to the service.
+listenfd = { version = "1.0.2", optional = true }
 miette = { workspace = true, optional = true, features = ["fancy"] }
 thiserror = { workspace = true, optional = true }
 tracing = { workspace = true, optional = true }
@@ -41,6 +43,7 @@ service = [
     "dep:flate2",
     "dep:ignore",
     "dep:inotify",
+    "dep:listenfd",
     "dep:miette",
     "dep:tantivy",
     "dep:tracing",
@@ -48,5 +51,12 @@ service = [
     "dep:tracing-subscriber",
 ]
 
-[lints]
-workspace = true
+[lints.rust]
+unsafe_code = "forbid"
+
+# The workspace's lints, repeated: a crate that adds its own cannot inherit.
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+perf = { level = "deny", priority = -1 }
+too_many_lines = "deny"

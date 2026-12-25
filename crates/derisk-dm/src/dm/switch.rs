@@ -9,6 +9,7 @@ use std::{
     path::Path,
 };
 
+use nix::sys::socket::{getsockopt, sockopt::PeerCredentials};
 use tracing::info;
 
 use super::{Result, round::Live, runtime_dir::RuntimeDir, vt::Console};
@@ -65,22 +66,19 @@ pub(super) fn answer_switches(switch: &UnixListener, sessions: &[Live], vt: u32)
 
 /// Who connected on `stream`, as the kernel recorded at connect time.
 fn peer_uid(stream: &UnixStream) -> Option<libc::uid_t> {
-    use std::os::fd::AsRawFd;
-    let mut cred = libc::ucred {
-        pid: 0,
-        uid: 0,
-        gid: 0,
-    };
-    let mut len = libc::socklen_t::try_from(size_of::<libc::ucred>()).ok()?;
-    // SAFETY: SO_PEERCRED fills a `struct ucred` of `len` bytes.
-    let r = unsafe {
-        libc::getsockopt(
-            stream.as_raw_fd(),
-            libc::SOL_SOCKET,
-            libc::SO_PEERCRED,
-            (&raw mut cred).cast(),
-            &raw mut len,
-        )
-    };
-    (r == 0).then_some(cred.uid)
+    let credentials = getsockopt(stream, PeerCredentials).ok()?;
+    Some(credentials.uid())
+}
+
+#[cfg(test)]
+mod tests {
+    use nix::unistd::geteuid;
+
+    use super::*;
+
+    #[test]
+    fn the_peer_is_the_user_who_connected() {
+        let (ours, _theirs) = UnixStream::pair().unwrap();
+        assert_eq!(peer_uid(&ours), Some(geteuid().as_raw()));
+    }
 }

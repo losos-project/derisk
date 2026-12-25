@@ -2060,6 +2060,7 @@ dependencies = [
  "derisk-shell",
  "derisk-shell-ui",
  "derisk-time",
+ "listenfd",
  "mcsapi",
  "mcsapi-canvas",
  "mcsapi-compositor",
@@ -2200,8 +2201,10 @@ dependencies = [
  "libc",
  "mcsapi",
  "mcsapi-compositor",
+ "nix",
  "serde_json",
  "tracing",
+ "zeroize",
 ]
 
 [[package]]
@@ -2412,6 +2415,7 @@ dependencies = [
  "flate2",
  "ignore",
  "inotify",
+ "listenfd",
  "miette",
  "serde",
  "serde_json",
@@ -2557,7 +2561,6 @@ version = "0.1.0"
 dependencies = [
  "derisk-dm",
  "derisk-login",
- "libc",
  "mcsapi-compositor",
  "tokio",
  "tracing",
@@ -5182,6 +5185,17 @@ name = "linux-raw-sys"
 version = "0.12.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53"
+
+[[package]]
+name = "listenfd"
+version = "1.0.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b87bc54a4629b4294d0b3ef041b64c40c611097a677d9dc07b2c67739fe39dba"
+dependencies = [
+ "libc",
+ "uuid",
+ "winapi",
+]
 
 [[package]]
 name = "litemap"

@@ -1,9 +1,11 @@
 //! Starting a session in a worker process, and waiting for it.
 
-use std::{
-    ffi::CString,
-    io::{self, ErrorKind},
-    path::Path,
+use std::{ffi::CString, io, path::Path};
+
+use nix::{
+    errno::Errno,
+    sys::wait::{WaitPidFlag, WaitStatus, waitpid},
+    unistd::Pid,
 };
 
 use super::{Result, account::Account, worker::session_worker};
@@ -76,27 +78,59 @@ fn shell_argv(cmd: &[String]) -> Result<Vec<CString>> {
 
 /// Whether `pid` has exited, reaping it if so.
 pub(super) fn exited(pid: libc::pid_t) -> bool {
-    let mut status = 0;
-    // SAFETY: waitpid on our own child.
-    let r = unsafe { libc::waitpid(pid, &raw mut status, libc::WNOHANG) };
-    r == pid || r == -1
+    // An error counts as exited: there is no such child any more, or it was
+    // reaped just now and nix has no name for the signal that ended it.
+    waitpid(Pid::from_raw(pid), Some(WaitPidFlag::WNOHANG)) != Ok(WaitStatus::StillAlive)
 }
 
 /// Waits for `pid` to exit.
 pub(super) fn wait(pid: libc::pid_t) {
-    let mut status = 0;
-    loop {
-        // SAFETY: waitpid on our own child.
-        let r = unsafe { libc::waitpid(pid, &raw mut status, 0) };
-        if r == pid || (r == -1 && io::Error::last_os_error().kind() != ErrorKind::Interrupted) {
-            return;
-        }
-    }
+    while waitpid(Pid::from_raw(pid), None) == Err(Errno::EINTR) {}
 }
 
 #[cfg(test)]
 mod tests {
+    use std::process::{Command, Stdio};
+
     use super::*;
+
+    /// A shell running `script` until its stdin closes or it ends by itself.
+    fn child(script: &str) -> (std::process::Child, libc::pid_t) {
+        let child = Command::new("/bin/sh")
+            .args(["-c", script])
+            .stdin(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let pid = child.id().try_into().unwrap();
+        (child, pid)
+    }
+
+    #[test]
+    fn a_running_worker_has_not_exited() {
+        let (mut running, pid) = child("read line");
+        assert!(!exited(pid));
+        drop(running.stdin.take());
+        wait(pid);
+        // Reaped by the wait, so there is nothing left to ask about.
+        assert!(exited(pid));
+        assert_eq!(
+            waitpid(Pid::from_raw(pid), None),
+            Err(Errno::ECHILD),
+            "the worker is still there to be reaped"
+        );
+    }
+
+    #[test]
+    fn a_worker_a_real_time_signal_ended_has_exited() {
+        // nix has no name for signal 40 and reports it as an error.
+        let (_waited, pid) = child("kill -40 $$");
+        wait(pid);
+        assert!(exited(pid));
+        let (_polled, pid) = child("kill -40 $$");
+        while !exited(pid) {
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+    }
 
     #[test]
     fn the_command_runs_after_the_profile() {

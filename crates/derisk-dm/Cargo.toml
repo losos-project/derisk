@@ -17,8 +17,12 @@ libc = "0.2"
 # The login screen has the bare seat to itself.
 mcsapi-compositor = { workspace = true, features = ["kms"] }
 mcsapi.workspace = true
+# Safe calls for what the display manager asks the kernel and NSS.
+nix = { version = "0.31", default-features = false, features = ["poll", "process", "socket", "user"] }
 serde_json.workspace = true
 tracing.workspace = true
+# Overwrites a password in a way the compiler may not leave out.
+zeroize = { version = "1.9", default-features = false }
 
 [lints]
 workspace = true
