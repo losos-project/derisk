@@ -1,0 +1,70 @@
+//! The drives Files lists, and leaving one that was ejected.
+
+use std::path::Path;
+
+use derisk_files::{Browser, Drive, FilesApp};
+
+const MOUNTS: &[u8] = b"/dev/vda2 / ext4 rw 0 0
+sys-files /run/media/alice/MY\\040STICK fuse.losos-files rw,user_id=0 0 0
+sys-shares /run/media/alice/Photos fuse.losos-files rw 0 0
+/dev/sdb1 /run/media/alice/Card vfat rw 0 0
+sys-files /run/media/bob/HIS fuse.losos-files rw 0 0
+tmpfs /run/media/alice/Card/inner tmpfs rw 0 0
+sys-files /run/media/alice/a\\134b fuse.losos-files rw 0 0
+";
+
+fn drives() -> Vec<Drive> {
+    Drive::listed(MOUNTS, Path::new("/run/media/alice"))
+}
+
+fn eject(drive: &Drive) -> Option<String> {
+    let argv = drive.eject_argv()?;
+    Some(argv.map(|arg| arg.to_string_lossy().into_owned()).join("|"))
+}
+
+#[test]
+fn lists_what_is_mounted_for_the_person() {
+    let drives = drives();
+    let names: Vec<&str> = drives.iter().map(|d| d.name.as_str()).collect();
+    assert_eq!(names, ["Card", "MY STICK", "Photos", "a\\b"]);
+    assert_eq!(drives[1].path, Path::new("/run/media/alice/MY STICK"));
+    assert!(Drive::listed(b"", Path::new("/run/media/alice")).is_empty());
+}
+
+#[test]
+fn each_is_ejected_by_the_machine_that_holds_it() {
+    let drives = drives();
+    assert_eq!(
+        eject(&drives[1]).as_deref(),
+        Some("losos-files|eject|MY STICK")
+    );
+    assert_eq!(
+        eject(&drives[2]).as_deref(),
+        Some("losos-shares|eject|Photos")
+    );
+    assert_eq!(eject(&drives[0]), None, "not LosOS's to eject");
+    assert!(drives[0].eject().is_err());
+}
+
+#[test]
+fn an_ejected_drive_is_left_and_a_refusal_is_shown() {
+    let media = std::env::temp_dir().join(format!("derisk-files-drives-{}", std::process::id()));
+    let stick = media.join("STICK");
+    std::fs::create_dir_all(stick.join("photos")).unwrap();
+    let mounts = format!("sys-files {} fuse.losos-files rw 0 0\n", stick.display());
+    let drives = Drive::listed(mounts.as_bytes(), &media);
+    let mut app = FilesApp::new(Browser::new(stick.join("photos")), Box::new(|_| Ok(())));
+    app.drives = drives.clone();
+
+    app.ejected(&drives[0], Err("STICK is in use".into()));
+    assert_eq!(app.drives, drives);
+    assert!(app.status().unwrap().starts_with("Could not eject STICK"));
+    assert!(app.error().unwrap().details().contains("STICK is in use"));
+
+    app.ejected(&drives[0], Ok(()));
+    assert!(app.drives.is_empty());
+    assert_eq!(app.status(), Some("You can unplug STICK now"));
+    let cwd = app.browser.as_ref().unwrap().cwd().to_owned();
+    assert!(!cwd.starts_with(&stick), "{cwd:?}");
+    std::fs::remove_dir_all(&media).unwrap();
+}

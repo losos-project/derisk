@@ -756,7 +756,7 @@ theme restyles them together.
 
 | App | Crate | What it does |
 | --- | --- | --- |
-| Files | `derisk-files` | Places, back/forward/up, sort, filter, hidden files, new folder/file, rename (never overwrites), copy/cut/paste with `name (copy).ext` on clashes, the freedesktop.org trash, and `xdg-open`. |
+| Files | `derisk-files` | Places, back/forward/up, sort, filter, hidden files, new folder/file, rename (never overwrites), copy/cut/paste with `name (copy).ext` on clashes, the freedesktop.org trash, and `xdg-open`. The drives, memory cards and network shares under `/run/media/<user>` are places too, and on LosOS each has an Eject button (`losos-files eject`, `losos-shares eject`). |
 | Settings | `derisk-settings` | Dark/light, accent, text size, reduced motion, window corners and shadows, wallpaper, the top bar's position, auto-hide and contents, layout, gaps, workspaces, adaptive profile, input, shortcuts, notifications, and power, saved to `$XDG_CONFIG_HOME/derisk/settings.conf`. `Settings::theme()` gives the shell its colors. |
 | Text Editor | `derisk-editor` | UTF-8 files up to 8 MiB, atomic saves that keep permissions, find and replace, line/column, unsaved-change prompts. |
 | Image Viewer | `derisk-viewer` | Screenshots, photos and other pictures (PNG, JPEG, WebP, GIF, SVG, BMP, TIFF, ICO, Netpbm, QOI), and the rest of their folder with Previous, Next or the arrow keys. Zoom with the buttons, `+` and `-` or Ctrl and the wheel, `1` for the actual size and `0` to fit; drag to move around. Without a file it opens the newest screenshot, and so does the button on a screenshot's notification. |

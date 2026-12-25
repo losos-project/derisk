@@ -4,6 +4,7 @@
 //! `derisk-files`; this draws them in the shared frame.
 
 mod bars;
+mod drives;
 mod listing;
 mod render;
 
@@ -19,6 +20,8 @@ pub struct Files {
     location: Entity<TextInput>,
     filter: Entity<TextInput>,
     prompt: Entity<TextInput>,
+    /// Whether a drive is being ejected.
+    ejecting: bool,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -84,11 +87,13 @@ impl Files {
             },
         ];
         window.set_window_title("Files");
+        Self::watch_drives(cx);
         Self {
             app,
             location,
             filter,
             prompt,
+            ejecting: false,
             _subscriptions: subscriptions,
         }
     }
