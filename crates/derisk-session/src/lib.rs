@@ -65,6 +65,7 @@ mod pointer;
 mod power_modes;
 mod privacy;
 mod prompt;
+mod ready;
 mod refused;
 mod requests;
 mod sandbox;

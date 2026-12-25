@@ -30,6 +30,7 @@ impl Settings {
              desktop.workspaces = {}\n\
              desktop.profile = {}\n\
              desktop.vrr = {}\n\
+             desktop.ready_apps = {}\n\
              input.natural_scroll = {}\n\
              input.tap_to_click = {}\n\
              input.repeat_delay_ms = {}\n\
@@ -99,6 +100,7 @@ impl Settings {
             d.workspaces,
             d.profile.as_str(),
             d.vrr.as_str(),
+            d.ready_apps,
             i.natural_scroll,
             i.tap_to_click,
             i.repeat_delay_ms,

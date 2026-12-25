@@ -79,17 +79,28 @@ impl Profile {
 /// Learns which apps the user launches at which hour, to suggest them.
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Habits {
-    launches: BTreeMap<String, [u32; 24]>,
+    /// By the app's name in lowercase.
+    launches: BTreeMap<String, Launches>,
+}
+
+/// One app's launches.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+struct Launches {
+    /// As it was written last: a desktop file is found by its exact ID.
+    app: String,
+    hours: [u32; 24],
 }
 
 impl Habits {
     /// Records a launch of `app` during `hour` (0–23).
     pub fn record(&mut self, app: &str, hour: u8) {
-        let app = app.trim().to_lowercase();
+        let app = app.trim();
         if app.is_empty() {
             return;
         }
-        let slot = &mut self.launches.entry(app).or_default()[usize::from(hour % 24)];
+        let launches = self.launches.entry(app.to_lowercase()).or_default();
+        app.clone_into(&mut launches.app);
+        let slot = &mut launches.hours[usize::from(hour % 24)];
         *slot = slot.saturating_add(1);
     }
 
@@ -101,8 +112,8 @@ impl Habits {
         let h = usize::from(hour % 24);
         let mut scored: Vec<(u64, &String)> = self
             .launches
-            .iter()
-            .map(|(app, hours)| {
+            .values()
+            .map(|Launches { app, hours }| {
                 let at = |i: usize| u64::from(hours[i % 24]);
                 let score = 4 * at(h)
                     + 2 * (at(h + 23) + at(h + 1))

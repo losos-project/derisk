@@ -15,6 +15,7 @@ impl Session {
     }
 
     pub(super) fn unmap_window(&mut self, window: WindowId) {
+        self.ready_closed(window);
         let _ = self.shell.unmap_window(window);
         if self.focused.remove(&window)
             && let Some(&pid) = self.pids.get(&window)
@@ -30,6 +31,7 @@ impl Session {
     /// The last the compositor says of a new window, after its sandbox: only
     /// now is it known which app it is, and what waits for that app may run.
     pub(super) fn window_process(&mut self, window: WindowId, pid: u32) {
+        self.ready_shown(window, pid);
         let effects = self.shell.window_identified(window);
         self.perform(effects);
         self.pids.insert(window, pid);
