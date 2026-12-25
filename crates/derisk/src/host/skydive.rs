@@ -6,6 +6,7 @@ mod person;
 mod shot;
 #[cfg(test)]
 mod tests;
+mod tree;
 
 pub(crate) use feed::Layer;
 pub(super) use shot::Shot;
@@ -112,8 +113,12 @@ impl Session {
         self.sync_skydive();
     }
 
-    /// The compositor started Skydive, for the hotkey or a request.
+    /// The compositor started Skydive, for the hotkey or a request. Behind
+    /// the lock screen it ends again before it has an agent.
     pub(super) fn on_skydive_started(&mut self) {
+        if self.lock.is_locked() || self.locked_elsewhere {
+            return self.skydive_stop(StopReason::Api);
+        }
         let mode = self.skydive.state.mode;
         self.skydive.state.active = true;
         self.skydive.state.status = match Process::start(self.skydive.socket.as_deref()) {
