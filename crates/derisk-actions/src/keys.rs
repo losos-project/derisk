@@ -11,6 +11,7 @@
 //! | Super+/ | Show the keyboard shortcuts |
 //! | Super+D | Show the desktop, or bring the windows back |
 //! | Print | Take a screenshot |
+//! | F-row `XF86_*` (volume, brightness, media, touchpad, display) | Hardware keys the session consumes; not rebindable |
 //! | Super+←/→/↑/↓ | Snap, maximize, restore or minimize (Windows-style) |
 //! | Super+1…9 | Switch workspace |
 //! | Super+Shift+1…9 | Move the focused window to a workspace (one past the last opens a new one) |

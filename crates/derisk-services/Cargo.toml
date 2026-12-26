@@ -1,6 +1,6 @@
 [package]
 name = "derisk-services"
-description = "What the derisk session asks of the programs around it: machines, searches, GameMode, power and screenshots"
+description = "What the derisk session asks of the programs around it: machines, searches, GameMode, power, screenshots and laptop hardware keys"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -15,6 +15,8 @@ derisk-geom.workspace = true
 # index itself is derisk-index's own service.
 derisk-index.workspace = true
 derisk-ipc.workspace = true
+# Panel and keyboard brightness through logind's SetBrightness.
+derisk-login.workspace = true
 # The labels of the virtual machines windows come from, and on the host the
 # sockets and gate that bring their windows here.
 derisk-machines.workspace = true
