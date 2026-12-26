@@ -962,7 +962,7 @@ $ nix build                  # derisk with the host feature and its portal, plus
 $ nix build .#derisk-gpui    # the core apps, login, lock screen and installer
 $ nix run . -- session --launch derisk-terminal
 $ nix flake check            # rustfmt, clippy and tests (default and host)
-$ nix fmt                    # nixfmt and rustfmt
+$ cargo fmt                  # rustfmt
 ```
 
 mcsapi comes from Cargo.lock, not a flake input: `cargo update -p mcsapi`
