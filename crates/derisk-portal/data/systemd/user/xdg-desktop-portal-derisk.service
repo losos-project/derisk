@@ -17,4 +17,6 @@ NoNewPrivileges=yes
 LockPersonality=yes
 RestrictRealtime=yes
 SystemCallArchitectures=native
-MemoryDenyWriteExecute=yes
+# Not MemoryDenyWriteExecute=: the dialogs and pickers this service starts
+# inherit it, and without a graphics card they are drawn by Mesa's CPU
+# renderer, which writes machine code and runs it.
