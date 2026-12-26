@@ -2629,6 +2629,7 @@ dependencies = [
  "derisk-geom",
  "derisk-index",
  "derisk-ipc",
+ "derisk-login",
  "derisk-machines",
  "derisk-nearest",
  "derisk-redact",
