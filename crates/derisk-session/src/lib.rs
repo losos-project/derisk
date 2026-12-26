@@ -44,6 +44,7 @@ mod dialogs;
 mod effects;
 mod gpui;
 mod guide;
+mod hardware;
 mod hung;
 mod icons;
 mod idle;

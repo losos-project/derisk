@@ -47,8 +47,9 @@ pub struct Session {
     pub(super) super_tap: SuperTap,
     /// A multi-key shortcut typed so far (`Super+W`, waiting for `Left`).
     pub(super) sequence: Sequence,
-    /// Keys whose press the shell took for a shortcut: their releases are
-    /// the shell's too, so a window never sees a release without a press.
+    /// Keys whose press the shell took for a shortcut or an F-row key:
+    /// their releases are the shell's too, so a window never sees a
+    /// release without a press.
     pub(super) swallowed: Vec<Keysym>,
     pub(super) start: Instant,
     /// A power off, reboot or log out waiting for the screen to shut, and

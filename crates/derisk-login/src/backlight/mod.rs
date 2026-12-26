@@ -87,7 +87,15 @@ pub fn dim_level(current: u32, max: u32) -> u32 {
 
 /// `busctl` arguments that set backlight `name` to `value` through logind,
 /// on the caller's own session.
+#[must_use]
 pub fn set_brightness_argv(name: &str, value: u32) -> Vec<String> {
+    set_kind_argv("backlight", name, value)
+}
+
+/// `busctl` arguments that set a logind brightness device: `backlight` for
+/// the panel, `leds` for a keyboard light.
+#[must_use]
+pub fn set_kind_argv(kind: &str, name: &str, value: u32) -> Vec<String> {
     [
         "busctl",
         "--system",
@@ -97,7 +105,7 @@ pub fn set_brightness_argv(name: &str, value: u32) -> Vec<String> {
         "org.freedesktop.login1.Session",
         "SetBrightness",
         "ssu",
-        "backlight",
+        kind,
         name,
         &value.to_string(),
     ]
@@ -110,7 +118,15 @@ pub fn set_brightness_argv(name: &str, value: u32) -> Vec<String> {
 /// # Errors
 /// Says why not: the session is not active, logind refused, or `busctl` is missing.
 pub fn set(name: &str, level: u32) -> Result<(), String> {
-    let argv = set_brightness_argv(name, level);
+    set_kind("backlight", name, level)
+}
+
+/// Sets logind brightness device `name` of `kind` to `level`.
+///
+/// # Errors
+/// Says why not: the session is not active, logind refused, or `busctl` is missing.
+pub fn set_kind(kind: &str, name: &str, level: u32) -> Result<(), String> {
+    let argv = set_kind_argv(kind, name, level);
     let output = std::process::Command::new(&argv[0])
         .args(&argv[1..])
         .output()

@@ -15,6 +15,18 @@ impl Session {
         if matches!(key.sym, Keysym::Super_L | Keysym::Super_R) {
             self.shell.set_move_modifier(key.pressed);
         }
+        if !key.pressed
+            && let Some(i) = self.swallowed.iter().position(|s| *s == key.sym)
+        {
+            self.swallowed.swap_remove(i);
+            return KeyRoute::Consume;
+        }
+        // Volume and the other F-row keys, even over a dialog: they are
+        // not typed into a field. While locked, mcsapi currently forwards
+        // every key to the locker first, so this runs only if it asks.
+        if let Some(route) = self.hardware_key(key) {
+            return route;
+        }
         // Every key goes to the lock screen's field: no shortcut, and no
         // client.
         if self.lock.is_locked() {
@@ -40,12 +52,6 @@ impl Session {
             return KeyRoute::Consume;
         }
         if is_super {
-            return KeyRoute::Consume;
-        }
-        if !key.pressed
-            && let Some(i) = self.swallowed.iter().position(|s| *s == key.sym)
-        {
-            self.swallowed.swap_remove(i);
             return KeyRoute::Consume;
         }
         // The confirmation dialog takes every key until it is answered.
@@ -135,11 +141,7 @@ impl Session {
         if step == Step::Unbound {
             return false;
         }
-        // A release lost to a focus change must not pile up.
-        if self.swallowed.len() >= 8 {
-            self.swallowed.remove(0);
-        }
-        self.swallowed.push(key.sym);
+        self.swallow(key.sym);
         self.guide_hint();
         if let Step::Action(action) = step {
             self.dispatch(vec![action]);
@@ -151,5 +153,14 @@ impl Session {
     fn cancel_sequence(&mut self) {
         self.sequence.cancel();
         self.guide_hint();
+    }
+
+    /// Remembers a key whose press the shell took, so its release is
+    /// swallowed too. A release lost to a focus change must not pile up.
+    pub(super) fn swallow(&mut self, sym: Keysym) {
+        if self.swallowed.len() >= 8 {
+            self.swallowed.remove(0);
+        }
+        self.swallowed.push(sym);
     }
 }

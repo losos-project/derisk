@@ -6,6 +6,8 @@
 //!   boxes and of the file index.
 //! - [`computer`]: the screenshots and accessibility trees agents are given.
 //! - [`focus`] and [`power`]: GameMode's focus mode and the power profiles.
+//! - [`hardware`]: volume, brightness, media, the touchpad and the display
+//!   keys on a laptop's F-row.
 //! - [`ready`]: the Flatpak apps kept started, for the next click.
 
 #![forbid(unsafe_code)]
@@ -15,6 +17,7 @@ pub mod box_search;
 pub mod computer;
 pub mod file_search;
 pub mod focus;
+pub mod hardware;
 pub mod machines;
 pub mod power;
 pub mod ready;

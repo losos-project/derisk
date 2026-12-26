@@ -113,4 +113,8 @@ fn logind_sets_it_on_the_callers_session() {
         &argv[6..],
         ["SetBrightness", "ssu", "backlight", "panel", "15"]
     );
+    assert_eq!(
+        &set_kind_argv("leds", "tpacpi::kbd_backlight", 1)[6..],
+        ["SetBrightness", "ssu", "leds", "tpacpi::kbd_backlight", "1"]
+    );
 }
