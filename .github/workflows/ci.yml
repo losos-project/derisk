@@ -58,6 +58,9 @@ jobs:
       # rustc wasmtime 49, which runs them, builds with.
       - name: Install rustup
         run: |
+          zlib_lib=$(nix build --no-link --print-out-paths nixpkgs#zlib.out)/lib
+          echo "LD_LIBRARY_PATH=$zlib_lib:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
+          export LD_LIBRARY_PATH="$zlib_lib:${LD_LIBRARY_PATH:-}"
           nix profile add nixpkgs#rustup
           rustup toolchain install 1.96 --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
           rustup default 1.96

@@ -60,6 +60,9 @@ jobs:
 
       - name: Install Rust toolchain
         run: |
+          zlib_lib=$(nix build --no-link --print-out-paths nixpkgs#zlib.out)/lib
+          echo "LD_LIBRARY_PATH=$zlib_lib:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
+          export LD_LIBRARY_PATH="$zlib_lib:${LD_LIBRARY_PATH:-}"
           nix profile add nixpkgs#rustup nixpkgs#gcc
           rustup toolchain install stable --profile minimal --component clippy
           rustup default stable
