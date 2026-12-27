@@ -87,6 +87,26 @@
               inherit pkgs craneLib commonArgs;
               postFixup = withRuntimeRpath;
             };
+            derisk-terminal = import ./nix/derisk-terminal.nix {
+              inherit craneLib commonArgs;
+              postFixup = withRuntimeRpath;
+            };
+            derisk-agent = import ./nix/derisk-agent.nix {
+              inherit pkgs craneLib commonArgs;
+              postFixup = withRuntimeRpath;
+            };
+            # derisk and its core apps as Flatpaks (packaging/flatpak/):
+            # the LosOS part of the runtime, and one derivation per app.
+            # Not checks (below): scripts/flatpak-build.sh builds them.
+            flatpakRuntimeOverlay = import ./packaging/flatpak/runtime.nix { inherit pkgs; };
+            flatpakApps = import ./packaging/flatpak/apps.nix {
+              inherit pkgs;
+              src = self;
+              inherit derisk;
+              deriskGpui = derisk-gpui;
+              deriskTerminal = derisk-terminal;
+              deriskAgent = derisk-agent;
+            };
             default = derisk;
           };
         in
@@ -103,7 +123,8 @@
                 cargoExtraArgs = "--all";
               };
             }
-            // lib.mapAttrs' (name: lib.nameValuePair "package-${name}") (removeAttrs packages [ "default" ]);
+            // lib.mapAttrs' (name: lib.nameValuePair "package-${name}")
+              (removeAttrs packages [ "default" "flatpakRuntimeOverlay" "flatpakApps" ]);
 
           devShells.default = craneLib.devShell {
             inherit (commonArgs) LD_LIBRARY_PATH;
