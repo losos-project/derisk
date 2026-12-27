@@ -29,6 +29,7 @@ jobs:
   # a required check reads as passed. If this job fails, they run anyway.
   changes:
     runs-on: ubuntu-24.04
+    container: ghcr.io/losos-project/common:latest
     timeout-minutes: 5
     outputs:
       code: ${{ steps.changes.outputs.code }}
@@ -45,6 +46,7 @@ jobs:
     needs: [changes]
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-24.04
+    container: ghcr.io/losos-project/common:latest
     strategy:
       matrix:
         features: ["", "--features derisk/host"]
@@ -54,29 +56,34 @@ jobs:
       # wasm32-unknown-unknown: derisk-plugin's build script compiles the
       # palette's and the overview's plugins under plugins/ to WebAssembly. 1.96 is the oldest
       # rustc wasmtime 49, which runs them, builds with.
-      - run: rustup toolchain install 1.96 --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown && rustup default 1.96
-      # mesa-vulkan-drivers: derisk-skydive's offscreen test draws with GPUI's
-      # wgpu renderer, which needs a driver; this one draws on the processor.
-      - run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libegl-dev libgles-dev libpam0g-dev libinput-dev libudev-dev libgbm-dev libseat-dev libdrm-dev libclang-dev libfontconfig-dev libfreetype-dev libxkbcommon-x11-dev libvulkan-dev mesa-vulkan-drivers
-      - run: cargo fmt --all -- --check
-      - run: cargo clippy --workspace --all-targets ${{ matrix.features }} -- -D warnings
-      # The browser demo of the core apps (scripts/build-web.sh): derisk-web
-      # and everything it links, built for wasm32 as the page runs it.
-      - if: matrix.features == ''
-        run: cargo clippy -p derisk-web --target wasm32-unknown-unknown -- -D warnings
-      - run: cargo test --workspace ${{ matrix.features }}
+      - name: Install rustup
+        run: |
+          nix profile add nixpkgs#rustup
+          rustup toolchain install 1.96 --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
+          rustup default 1.96
+      - name: Format, clippy, and test in nix devShell
+        run: |
+          nix develop --command bash -euo pipefail -c '
+            export PATH="$HOME/.cargo/bin:$PATH"
+            cargo fmt --all -- --check
+            cargo clippy --workspace --all-targets ${{ matrix.features }} -- -D warnings
+            if [ -z "${{ matrix.features }}" ]; then
+              cargo clippy -p derisk-web --target wasm32-unknown-unknown -- -D warnings
+            fi
+            cargo test --workspace ${{ matrix.features }}
+          '
 
   nix:
     needs: [changes]
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-24.04
+    container: ghcr.io/losos-project/common:latest
     permissions:
       contents: read
       issues: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
-      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v31
       # Clippy and tests for the default and host builds, rustfmt and the
       # packages; see `checks` in flake.nix.
       - name: nix flake check
