@@ -29,6 +29,7 @@ jobs:
       github.event.workflow_run.head_repository.full_name == github.repository &&
       github.event.workflow_run.head_branch == github.event.repository.default_branch
     runs-on: ubuntu-24.04
+    container: ghcr.io/losos-project/common:latest
     timeout-minutes: 20
     # One publisher per commit, so a re-run cannot delete the draft another
     # run of it is still uploading to. Other commits' nightlies make other
@@ -44,6 +45,8 @@ jobs:
       # released: CI ran on a push to it.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false, fetch-depth: 0 }
+      - name: Install GitHub CLI and jq
+        run: nix profile add nixpkgs#gh nixpkgs#jq
       - name: Publish the nightly
         env:
           GH_TOKEN: ${{ github.token }}
@@ -59,6 +62,7 @@ jobs:
   cadences:
     if: github.event_name != 'workflow_run'
     runs-on: ubuntu-24.04
+    container: ghcr.io/losos-project/common:latest
     timeout-minutes: 20
     # A dispatched check and the scheduled one would publish the same tags;
     # one waits. A newer waiting one replacing it does the same work.
@@ -72,6 +76,8 @@ jobs:
         with:
           persist-credentials: false
           sparse-checkout: .github/release
+      - name: Install GitHub CLI and jq
+        run: nix profile add nixpkgs#gh nixpkgs#jq
       - name: Cut the releases that are due
         env:
           GH_TOKEN: ${{ github.token }}
