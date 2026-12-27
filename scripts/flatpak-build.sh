@@ -19,7 +19,11 @@
 # build instead of all of them: scripts/flatpak-build.sh derisk-files
 set -euo pipefail
 
-work=${WORK:-$(mktemp -d)}
+# Prefer RUNNER_TEMP/host-backed temp: container overlayfs can lack O_TMPFILE.
+# Prefer a filesystem that supports O_TMPFILE (container overlayfs may not).
+_tmpbase="${RUNNER_TEMP:-/tmp}"
+[ -d /dev/shm ] && [ -w /dev/shm ] && _tmpbase=/dev/shm
+work=${WORK:-$(mktemp -d "$_tmpbase/flatpak.XXXXXX")}"
 mkdir -p "$work"
 export WORK="$work"
 export HOME="$work/home"
