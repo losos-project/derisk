@@ -33,6 +33,7 @@ permissions:
 jobs:
   update:
     runs-on: ubuntu-24.04
+    container: ghcr.io/losos-project/common:latest
     timeout-minutes: 60
     # Only for the push without LOCKFILE_UPDATE_TOKEN.
     permissions:
@@ -46,7 +47,11 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
           ref: ${{ github.event.repository.default_branch }}
-      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v31
+      - name: Install tools
+        run: zlib_lib=$(nix build --no-link --print-out-paths nixpkgs#zlib.out)/lib
+          echo "LD_LIBRARY_PATH=$zlib_lib:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
+          export LD_LIBRARY_PATH="$zlib_lib:${LD_LIBRARY_PATH:-}"
+          nix profile add nixpkgs#rustup nixpkgs#gcc nixpkgs#nodejs nixpkgs#gh nixpkgs#jq
 
       # Today's stable cargo resolves each lock; resolver 3 keeps every crate
       # within the workspace's rust-version, which CI builds with.
