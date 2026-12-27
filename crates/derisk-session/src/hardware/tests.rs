@@ -109,7 +109,7 @@ fn hardware_presses_are_consumed_and_releases_are_swallowed() {
     assert_eq!(session.key(&press(volume)), KeyRoute::Consume);
     assert_eq!(session.swallowed, [volume]);
     assert_eq!(session.key(&release(volume)), KeyRoute::Consume);
-    assert!(session.swallowed.is_empty());
+    assert_eq!(session.swallowed, [] as [mcsapi_compositor::Keysym; 0]);
     assert_eq!(session.key(&press(Keysym::a)), KeyRoute::Client);
 }
 
