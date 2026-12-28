@@ -97,7 +97,7 @@
             };
             # derisk and its core apps as Flatpaks (packaging/flatpak/):
             # the LosOS part of the runtime, and one derivation per app.
-            # Not checks (below): scripts/flatpak-build.sh builds them.
+            # Not checks (below): the build script is the publish entry.
             flatpakRuntimeOverlay = import ./packaging/flatpak/runtime.nix { inherit pkgs; };
             flatpakApps = import ./packaging/flatpak/apps.nix {
               inherit pkgs;
@@ -106,6 +106,14 @@
               deriskGpui = derisk-gpui;
               deriskTerminal = derisk-terminal;
               deriskAgent = derisk-agent;
+            };
+            flatpakRuntimeScript = import ./packaging/flatpak/runtime-script.nix {
+              inherit pkgs;
+              overlay = packages.flatpakRuntimeOverlay;
+            };
+            flatpakBuildScript = import ./packaging/flatpak/build-script.nix {
+              inherit pkgs;
+              runtimeScript = packages.flatpakRuntimeScript;
             };
             default = derisk;
           };
