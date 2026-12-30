@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Terminal
+Comment=Use the command line
+Keywords=shell;prompt;command;
+Icon=utilities-terminal
+Exec=derisk-terminal
+Categories=System;TerminalEmulator;
+StartupWMClass=org.derisk.terminal

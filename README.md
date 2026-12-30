@@ -991,6 +991,24 @@ extra-substituters = https://losos-desktop-ghcr-cache.onrender.com
 extra-trusted-public-keys = losos-desktop-1:dyW7JUBM96cVu8Ai3qEe0iubFqvI00IcOqyocI2Row0=
 ```
 
+### Flatpaks
+
+`packaging/flatpak/` packs the programs above as Flatpaks: `org.derisk.Shell`,
+the whole desktop in a window of another one, and each app by its own ID. They
+are the same builds as outside Flatpak, on Flathub's
+`org.freedesktop.Platform`, with the hardened allocator preloaded.
+
+```sh
+nix build .#flatpakApps.derisk-calculator
+flatpak install --user ./result/repo org.derisk.calculator
+```
+
+CI builds them for every pull request, and signs and uploads those of `main`.
+LosOS Desktop's documentation, `docs/flatpak-remote.md`, says where they are
+listed and how to install them. The terminal, the Agent, Settings and the
+desktop work with the computer's own programs, through `flatpak-spawn --host`,
+so they have as much access as a program without a sandbox.
+
 ## Releases
 
 Every push to `main` that passes CI is published as a GitHub prerelease,
