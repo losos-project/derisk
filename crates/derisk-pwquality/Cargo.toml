@@ -1,0 +1,23 @@
+[package]
+name = "derisk-pwquality"
+description = "Safe calls to libpwquality, the password quality library, loaded with dlopen when it is installed"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+# dlopen, dlsym and dlclose: nix and rustix have no safe function for them.
+libc = "0.2"
+
+[lints.rust]
+missing_docs = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+
+# The workspace's lints, repeated: a crate that adds its own cannot inherit.
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+perf = { level = "deny", priority = -1 }
+too_many_lines = "deny"

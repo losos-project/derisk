@@ -1,12 +1,18 @@
-//! libfacedetection's C++ entry point, as bindgen sees it.
+//! libfacedetection, a CNN that finds faces in a picture.
 //!
-//! `facedetect_cnn` runs the CNN over a BGR image and writes what it found
-//! into a caller-owned buffer of [`FACEDETECTION_RESULT_BUFFER_SIZE`] bytes:
-//! an `int` count, then [`FACEDETECTION_RESULT_STRIDE_SHORTS`] `short`s a
-//! face (confidence 0–100, x, y, width, height, then five landmarks). It
-//! keeps its weights in globals it fills on the first call, so no two calls
-//! may run at once. The safe wrapper is `derisk-faces`.
+//! The C++ is built from the vendored source and called through bindgen's
+//! bindings, which stay in this crate: [`Search::run`] is the only way in.
+//! It takes a [`Bgr`], whose size and length were checked when it was made.
 
-#![allow(non_upper_case_globals, non_camel_case_types, non_snake_case)]
+mod image;
+mod search;
 
-include!(concat!(env!("OUT_DIR"), "/bindings.rs"));
+/// The library's one function and its buffer sizes, as bindgen writes them.
+mod bindings {
+    #![allow(non_upper_case_globals, non_camel_case_types, non_snake_case)]
+
+    include!(concat!(env!("OUT_DIR"), "/bindings.rs"));
+}
+
+pub use image::{Bgr, ImageError};
+pub use search::{Record, Search};

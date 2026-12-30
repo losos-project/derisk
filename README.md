@@ -756,6 +756,7 @@ nothing but the workspace at the root:
 | `derisk-desktop` | `.desktop` entries and app names and icons by app ID. |
 | `derisk-install` | The installer's backend protocol, locales and time zones, and the network. |
 | `derisk-scene` | The pictures behind the installer's and the setup's pages, in six looks. |
+| `derisk-pwquality` | libpwquality, which first-boot setup and Settings check a new password with. |
 | `derisk-login` | The greetd login protocol, the lock screen's state and the polkit dialog's. |
 | `derisk-portal` | `xdg-desktop-portal-derisk`. |
 | `derisk-machines` | The libvirt machines apps run in (labels, states, starting and stopping them, running programs in them) and the Machines app. |
@@ -767,11 +768,14 @@ nothing but the workspace at the root:
 | `derisk-gpui-shell` | What the session draws over the desktop with GPUI: the top bar, the palette, the overview's cards, the dialogs. |
 | `derisk-gpui-flows`, `derisk-gpui-wizard` | The login and lock screens, the installer and first-boot setup, and the pages they share. |
 | `derisk-terminal` | Terminal, the `derisk-terminal` binary, below. |
+| `derisk-terminal-clipboard` | smithay-clipboard, which the Terminal copies and pastes with, kept safe to use after the event loop ends. |
+| `derisk-terminal-gl` | OpenGL for the Terminal: its window's context, and drawing the rectangles and glyphs it is handed. |
 | `derisk-agent`, `derisk-agent-core`, `derisk-agent-preview` | Agent: the `derisk-agent` binary and its window, what it does without one, and the previews of the apps it builds, below. |
 | `derisk-agent-skydive` | Skydive's side of the Agent: a local model that sees the desktop, hears the person and acts for them. |
 | `derisk-index` | The file index the palette searches files' text in: the `derisk-index` user service and the session's client. |
 | `derisk-redact` | Finds passwords, keys, card numbers and other secrets in a screenshot and blacks them out: OCR, patterns and the desktop's own hints. |
 | `derisk-faces` | Counts the faces in front of the camera for the privacy display: libfacedetection over low-resolution V4L2 frames, kept in memory. The `derisk-faces` binary is the camera side. |
+| `libfacedetection-sys` | libfacedetection, the face detector `derisk-faces` runs, built from its vendored C++. |
 | `derisk-sys` | What the derisk apps ask of the system: std on Linux, an in-memory demo system in a browser. |
 | `derisk-web` | The derisk core apps in a browser, on derisk-sys's demo system, for showing them off. |
 | `derisk-guests` | The Android, Windows and macOS apps: a system that runs in a virtual machine of the person's own, its setup and state, and its apps, each opened as a window of its own. |
