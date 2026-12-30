@@ -21,7 +21,8 @@ pub struct Launcher {
 impl Launcher {
     /// Reads `flatpak run <options> <app> [@@ @@]`. None for anything else,
     /// and for an app that is always opened with arguments of its own: those
-    /// may ask it for more than a window.
+    /// may ask it for more than a window. GNOME's `gapplication launch` does
+    /// not: LosOS's `flatpak` starts the app for it.
     #[must_use]
     pub fn parse(argv: &[String]) -> Option<Self> {
         let [program, run, rest @ ..] = argv else {
@@ -34,6 +35,9 @@ impl Launcher {
         let (options, [app, arguments @ ..]) = rest.split_at(at) else {
             return None;
         };
+        let launch = options.iter().any(|o| o == "--command=gapplication")
+            && arguments.starts_with(&["launch".to_owned(), app.clone()]);
+        let (launch, arguments) = arguments.split_at(if launch { 2 } else { 0 });
         // Flatpak's marks around the files it is opened with: none.
         if arguments.iter().any(|a| !a.starts_with("@@")) {
             return None;
@@ -45,6 +49,7 @@ impl Launcher {
                 .into_iter()
                 .chain(options.cloned())
                 .chain([app.clone()])
+                .chain(launch.iter().cloned())
                 .collect(),
         })
     }
@@ -134,6 +139,15 @@ mod tests {
         assert_eq!(
             launcher.argv().join(" "),
             "/usr/bin/flatpak run --ready --branch=stable --command=gimp org.gimp.GIMP"
+        );
+    }
+
+    #[test]
+    fn an_app_that_its_launcher_asks_the_bus_for_can_wait() {
+        let line = "flatpak run --command=gapplication org.gnome.Weather launch org.gnome.Weather";
+        assert_eq!(
+            parse(line).unwrap().argv().join(" "),
+            line.replace("run", "run --ready")
         );
     }
 

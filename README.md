@@ -328,8 +328,8 @@ same theme.
   up to 16 ahead of time (`flatpak run --ready`), the ones used last first,
   keeps their windows to itself, and freezes each app's unit once it has
   drawn. Opening one lets it go on and shows its window at once. The first
-  four keep their memory as it is, and zswap compresses that of the others.
-  Without zswap or swap only four wait. The least wanted end when memory runs
+  eight keep their memory as it is, and zswap compresses that of the others.
+  Without zswap or swap only eight wait. The least wanted end when memory runs
   short, and all do in low power mode. Settings › Desktop turns it off, and
   the list is `$XDG_STATE_HOME/derisk/used-apps`.
 - **Focus mode.** A window whose app's desktop entry is in the category

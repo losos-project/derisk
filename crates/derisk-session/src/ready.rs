@@ -14,8 +14,8 @@ mod units;
 
 /// How many apps wait at most.
 enum Most {
-    /// About what a person has in turns. Each holds some hundred megabytes.
-    Whole = 4,
+    /// About what a person has in turns. Each holds 100 to 200 megabytes.
+    Whole = 8,
     /// With the memory of the others compressed.
     Squeezed = 16,
 }
