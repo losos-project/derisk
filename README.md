@@ -1000,22 +1000,28 @@ nix build .#flatpakApps.derisk-calculator
 flatpak install --user ./result/repo org.derisk.calculator
 ```
 
-CI builds them for every pull request, and signs and uploads those of `main`.
-LosOS Desktop's documentation, `docs/flatpak-remote.md`, says where they are
-listed and how to install them. The terminal, the Agent, Settings and the
-desktop work with the computer's own programs, through `flatpak-spawn --host`,
-so they have as much access as a program without a sandbox.
+CI builds them for every pull request and for every nightly release, which holds
+them as `derisk-flatpaks-<program>-<version>.tar`. The slower releases copy
+those files. `.github/flatpaks` then signs and uploads the ones of the newest
+nightly, weekly, monthly and yearly release, without building them again. Each
+of the four is a remote of its own. LosOS Desktop's documentation,
+`docs/flatpak-remote.md`, says where they are listed and how to install them.
+The terminal, the Agent, Settings and the desktop work with the computer's own
+programs, through `flatpak-spawn --host`, so they have as much access as a
+program without a sandbox.
 
 A session opens an app from its Flatpak when that is installed for the whole
 system, and its own copy when it is not or does not start. Its own copy also
-opens the System Monitor, which lists only its sandbox's processes as a
-Flatpak, and files in folders no Flatpak sees, such as `/tmp` and `/etc`.
+opens an app that is newer there than the Flatpak, going by
+`share/derisk/built`, which has the time of the commit. And it opens the System
+Monitor, which lists only its sandbox's processes as a Flatpak, and files in
+folders no Flatpak sees, such as `/tmp` and `/etc`.
 
 ## Releases
 
 Every push to `main` that passes CI is published as a GitHub prerelease,
-`nightly-<YYYYMMDD>T<HHMM>` after the commit's time in UTC, with the source as `derisk-<version>.tar.gz` and
-a `SHA256SUMS`. Every day at 02:17 UTC `release.yml` also cuts a `weekly-`,
+`nightly-<YYYYMMDD>T<HHMM>` after the commit's time in UTC, with the source as `derisk-<version>.tar.gz`,
+the Flatpaks and a `SHA256SUMS`. Every day at 02:17 UTC `release.yml` also cuts a `weekly-`,
 `monthly-` or `yearly-` release from the newest nightly when that cadence has
 none yet this ISO week, month or year: the same commit and files under the
 cadence's tag. Only a yearly release becomes GitHub's latest. These are the

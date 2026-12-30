@@ -1,39 +1,37 @@
 # derisk, its core apps, the terminal and the Agent as Flatpaks
-# (packaging/flatpak/apps.nix), uploaded to the LosOS remote
-# (docs/flatpak-remote.md in the desktop repository).
+# (packaging/flatpak/apps.nix), for each pull request and for the release of
+# a nightly (release.yml), which publishes them.
 #
 # They are this flake's own packages, so a Flatpak here and the same program
 # in the LosOS image are one build. Each job compiles one program and packs
-# every Flatpak that is made of it.
-#
-# A pull request builds everything and signs and pushes nothing (DRY_RUN).
-# On main, the key of the `flatpak` environment signs each image, and it goes
-# to ghcr.io/losos-project/derisk/flatpak as <app>-x86_64. The desktop's
-# documentation site lists what is there within the hour.
+# every Flatpak that is made of it into one file (.github/flatpaks).
 name: flatpak
 
 on:
-  push:
-    branches: [main]
-    paths: &paths
+  pull_request:
+    paths:
+      - .github/flatpaks
       - .github/workflows/flatpak.yml
       - packaging/flatpak/**
       - nix/**
       - flake.*
       - crates/**
       - Cargo.*
-  pull_request:
-    paths: *paths
+  workflow_call:
+    inputs:
+      sha:
+        description: The commit to build
+        type: string
+        required: true
   workflow_dispatch:
 
-# Read-only by default; the publish job asks for what it needs itself.
-# Every action is pinned to a commit, with its tag beside it, as in
-# ci.yml: these steps run beside the signing key.
+# Every action is pinned to a commit, with its tag beside it, as in ci.yml.
 permissions:
   contents: read
 
+# A nightly's build is not another commit's to cancel.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: flatpak-${{ inputs.sha || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # The CI image's LD_LIBRARY_PATH breaks programs of the flake's nixpkgs.
@@ -43,12 +41,11 @@ defaults:
 
 jobs:
   build:
-    if: github.event_name == 'pull_request'
     name: build (${{ matrix.name }})
     runs-on: ubuntu-24.04
     timeout-minutes: 180
     container: ghcr.io/losos-project/common:latest
-    strategy: &matrix
+    strategy:
       fail-fast: false
       matrix:
         include:
@@ -58,43 +55,35 @@ jobs:
           - { name: agent, slugs: agent }
           - { name: desktop, slugs: shell }
     env:
-      DRY_RUN: "1"
       NIX_CONFIG: "experimental-features = nix-command flakes"
-    steps: &steps
+    steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with: { persist-credentials: false }
+        with: { persist-credentials: false, ref: "${{ inputs.sha }}" }
+      - name: Install what packs them
+        run: |
+          nix profile add nixpkgs#ostree
+          nix profile add --print-build-logs .#losos-flatpak-publish
       - name: Build
         env:
           SLUGS: ${{ matrix.slugs }}
         run: |
-          nix build --no-link --print-build-logs .#losos-flatpak-publish
           for slug in $SLUGS; do
             nix build --out-link "result-$slug" ".#flatpakApps.derisk-$slug"
           done
-      - name: Pack, and on main sign and upload
+      - name: Pack
         env:
-          SLUGS: ${{ matrix.slugs }}
-          GHCR_TOKEN: ${{ github.event_name != 'pull_request' && github.token || '' }}
-          FLATPAK_GPG_PRIVATE_KEY: ${{ secrets.FLATPAK_GPG_PRIVATE_KEY }}
-          FLATPAK_GPG_FINGERPRINT: ${{ secrets.FLATPAK_GPG_FINGERPRINT }}
-          GHCR_REF: ghcr.io/losos-project/derisk/flatpak
+          NAME: ${{ matrix.name }}
         run: |
-          for slug in $SLUGS; do
-            app=result-$slug
-            nix run .#losos-flatpak-publish -- "$app/repo" "$(cat "$app/ref")" "$(cat "$app/tag")"
-          done
-
-  publish:
-    if: github.event_name != 'pull_request'
-    name: publish (${{ matrix.name }})
-    runs-on: ubuntu-24.04
-    timeout-minutes: 180
-    container: ghcr.io/losos-project/common:latest
-    environment: flatpak
-    permissions:
-      contents: read
-      packages: write
-    strategy: *matrix
-    env:
-      NIX_CONFIG: "experimental-features = nix-command flakes"
-    steps: *steps
+          version=$(TZ=UTC0 git show -s --format=%cd --date=format-local:%Y%m%d.%H%M%S)
+          mkdir flatpaks
+          .github/flatpaks pack "flatpaks/derisk-flatpaks-$NAME-$version.tar" result-*
+      - name: Try to make the images
+        env:
+          DRY_RUN: "1"
+        run: .github/flatpaks upload nightly flatpaks
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: flatpaks-${{ matrix.name }}
+          path: flatpaks
+          retention-days: 3
+          compression-level: 0
