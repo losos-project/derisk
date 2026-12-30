@@ -20,8 +20,8 @@ use std::{collections::HashSet, sync::Arc};
 use image::RgbaImage;
 
 use crate::{
-    Facts, Next, Shelves, Source, appstream::Component, catalog::Catalog, flatpak::Installed,
-    reviews::Reviews, stores::Tor,
+    Facts, Next, Shelves, Source, Themed, appstream::Component, catalog::Catalog,
+    flatpak::Installed, reviews::Reviews, stores::Tor,
 };
 
 #[cfg(target_arch = "wasm32")]
@@ -133,6 +133,8 @@ pub(crate) enum Event {
     /// What the order thread is doing, while it does, and whether that can
     /// be cancelled.
     Doing { what: String, stoppable: bool },
+    /// The icon theme's pictures of apps, listed.
+    Themed(Arc<Themed>),
     /// The catalogue, read.
     Catalog(Result<Arc<Catalog>, String>),
     /// The installed apps, or why flatpak could not list them.

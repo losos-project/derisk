@@ -8,6 +8,7 @@ mod extras;
 mod get;
 mod orders;
 mod page;
+mod pictures;
 mod receive;
 mod search;
 mod stores;
@@ -19,6 +20,7 @@ use std::{
 
 pub use apps::Apps;
 pub use page::{Page, Said};
+use pictures::Pictures;
 pub use stores::{Answer, Next, Stores};
 
 use crate::{Facts, catalog::Catalog, flatpak::Installed, worker::Worker};
@@ -72,6 +74,7 @@ pub struct StoreModel {
     pub stores: Stores,
     /// What the person can do about the last order, when it failed.
     pub next: Option<Next>,
+    pub(crate) pictures: Pictures,
     pub(crate) icons_asked: HashSet<String>,
     /// The facts and screenshots that were asked for and are not here.
     pub(crate) wanted: HashSet<String>,
@@ -154,6 +157,7 @@ impl StoreModel {
             confirm: None,
             stores: Stores::default(),
             next: None,
+            pictures: Pictures::default(),
             icons_asked: HashSet::new(),
         }
     }

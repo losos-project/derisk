@@ -1,12 +1,15 @@
 //! The icon thread: each cached icon, decoded once.
 
-use std::{collections::HashSet, io::Cursor};
+use std::{collections::HashSet, io::Cursor, sync::Arc};
 
 use crossbeam_channel::{Receiver, Sender};
 use image::RgbaImage;
 
 use super::{super::Event, Found};
-use crate::flatpak::{self, Flatpak, REMOTE};
+use crate::{
+    Themed,
+    flatpak::{self, Flatpak, REMOTE},
+};
 
 /// The biggest icon edge the store draws, in pixels.
 pub(super) const ICON: u32 = 128;
@@ -16,18 +19,27 @@ pub(super) fn icon_loop(
     icons: &Receiver<(String, u32)>,
     events: &Sender<Event>,
     found: &Found,
+    themed: Themed,
 ) {
+    let themed = Arc::new(themed);
+    if events.send(Event::Themed(themed.clone())).is_err() {
+        return;
+    }
     // Each file is decoded once; the app keeps the textures.
     let mut seen = HashSet::new();
     while let Ok((file, size)) = icons.recv() {
         if !seen.insert(file.clone()) {
             continue;
         }
-        let installation = found.lock().ok().and_then(|f| f.clone());
-        let image = installation.and_then(|installation| {
-            let path = flatpak::icon_path(&installation, REMOTE, &file, size);
-            decode(&flatpak.read(&path).ok()?, ICON)
-        });
+        let image = if let Some(path) = themed.file(&file) {
+            derisk_icons::load(path, ICON)
+        } else {
+            let installation = found.lock().ok().and_then(|f| f.clone());
+            installation.and_then(|installation| {
+                let path = flatpak::icon_path(&installation, REMOTE, &file, size);
+                decode(&flatpak.read(&path).ok()?, ICON)
+            })
+        };
         if events.send(Event::Icon { file, image }).is_err() {
             return;
         }

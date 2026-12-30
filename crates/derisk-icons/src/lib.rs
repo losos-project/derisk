@@ -18,6 +18,7 @@
 //!
 //! [icon theme spec]: https://specifications.freedesktop.org/icon-theme-spec/latest/
 
+mod apps;
 mod decode;
 mod files;
 mod symbolic;
@@ -27,6 +28,7 @@ use std::path::PathBuf;
 
 use derisk_sys::fs;
 
+pub use apps::{app_icons, app_icons_in};
 pub use decode::load;
 use files::{in_theme, roots};
 pub use symbolic::{battery, glyph};
