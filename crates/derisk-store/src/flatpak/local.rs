@@ -1,6 +1,6 @@
 //! Running flatpak on this computer.
 
-use std::ffi::OsString;
+use std::{ffi::OsString, time::Duration};
 
 use super::{Failed, Flatpak, Stop, opened::Opened, program::Program};
 
@@ -25,6 +25,12 @@ impl Local {
             program: program.into(),
         }
     }
+
+    /// Where Flathub keeps the pictures of its catalogue: nothing the
+    /// catalogue says makes the store ask another server.
+    const MEDIA: &str = "https://dl.flathub.org/";
+    /// The most a picture may be, in bytes.
+    const MOST: u64 = 16 << 20;
 }
 
 impl Flatpak for Local {
@@ -60,6 +66,20 @@ impl Flatpak for Local {
         let path = dir.join(name);
         std::fs::write(&path, contents).map_err(|e| format!("{}: {e}", path.display()))?;
         Ok(path.to_string_lossy().into_owned())
+    }
+
+    fn fetch(&self, address: &str) -> Result<Vec<u8>, String> {
+        if !address.starts_with(Self::MEDIA) {
+            return Err("It is not on Flathub's server".into());
+        }
+        let agent: ureq::Agent = ureq::Agent::config_builder()
+            .timeout_global(Some(Duration::from_secs(30)))
+            .https_only(true)
+            .build()
+            .into();
+        let answer = agent.get(address).call().map_err(|e| e.to_string())?;
+        let body = answer.into_body().into_with_config().limit(Self::MOST);
+        body.read_to_vec().map_err(|e| e.to_string())
     }
 
     fn installations(&self) -> Vec<String> {

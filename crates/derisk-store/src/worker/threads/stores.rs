@@ -1,5 +1,4 @@
-//! Other systems' stores: reading their lists, asking them, and carrying
-//! out the orders for their apps.
+//! Other systems' stores: reading their lists, and asking them.
 
 use std::{collections::HashSet, sync::Arc};
 
@@ -8,12 +7,11 @@ use crossbeam_channel::{Receiver, Sender};
 use super::{
     super::{Event, Question, Told},
     icons,
-    orders::Orders,
 };
 use crate::{
-    Next, Shelves, Source, Trials,
+    Shelves, Source, Trials,
     appstream::{self, Component, Language},
-    flatpak::{Stop, Stops},
+    flatpak::Stops,
     stores::{self, CATALOGUES, Ended, Programs, Tor},
 };
 
@@ -89,13 +87,24 @@ impl Asker {
     pub(super) fn icons(&self, ids: &Receiver<String>) {
         while let Ok(file) = ids.recv() {
             let image = file.split_once('/').and_then(|(source, id)| {
-                let path = self.run(&["icon", source, id]).ok()?;
-                icons::decode(&self.programs.read(path.trim()).ok()?)
+                let bytes = self.file(&["icon", source, id]).ok()?;
+                icons::decode(&bytes, icons::ICON)
             });
             if self.events.send(Event::Icon { file, image }).is_err() {
                 return;
             }
         }
+    }
+
+    /// The bytes of `source`'s screenshot at `address`.
+    pub(super) fn screenshot(&self, source: Source, address: &str) -> Result<Vec<u8>, String> {
+        self.file(&["screenshot", source.key(), address])
+    }
+
+    /// The file whose name `losos-catalogues` prints.
+    fn file(&self, args: &[&str]) -> Result<Vec<u8>, String> {
+        let path = self.run(args).map_err(|ended| ended.why)?;
+        self.programs.read(path.trim())
     }
 
     /// Says how the stores are reached now.
@@ -136,65 +145,5 @@ impl Asker {
 
     fn tell(&self, told: Told) {
         let _ = self.events.send(Event::Stores(told));
-    }
-}
-
-impl Orders<'_> {
-    /// Installs app `id` from `source` in the system it is for.
-    pub(super) fn get(&self, source: Source, id: &str, name: &str) -> Result<String, String> {
-        self.stoppable(&format!("Installing {name}"));
-        let ran = self.program(CATALOGUES, &["install", source.key(), id], &self.stop);
-        self.stores.phone();
-        self.next(ran, source, id)
-            .map(|()| format!("Installed {name}"))
-    }
-
-    /// Opens app `id`'s page in the store its system has.
-    pub(super) fn page(&self, source: Source, id: &str) -> Result<String, String> {
-        self.stoppable(&format!("Opening the {}", source.name()));
-        let ran = self.program(CATALOGUES, &["page", source.key(), id], &self.stop);
-        self.next(ran, source, id).map(|()| String::new())
-    }
-
-    /// Says what can be done about `ran` when that is known.
-    fn next(&self, ran: Result<String, Ended>, source: Source, id: &str) -> Result<(), String> {
-        let Err(ended) = ran else {
-            return Ok(());
-        };
-        let next = match ended.code {
-            Some(Ended::NOT_SET_UP) if source.platform().app().is_some() => {
-                Some(Next::SetUp(source.platform()))
-            }
-            Some(Ended::OWN_STORE) => Some(Next::OwnStore(source, id.to_owned())),
-            _ => None,
-        };
-        if let Some(next) = next {
-            self.tell(Event::Next(next));
-        }
-        Err(ended.why)
-    }
-
-    /// Turns Tor for the stores on or off, for the whole computer.
-    pub(super) fn tor(&self, on: bool) -> Result<String, String> {
-        let unit = format!("losos-store-tor@{}.service", if on { "on" } else { "off" });
-        self.doing(if on {
-            "Turning Tor on"
-        } else {
-            "Turning Tor off"
-        });
-        let ran = self.program("losos-system", &["start", &unit], &self.never);
-        self.stores.tell_tor();
-        ran.map(|_| String::new()).map_err(|ended| ended.why)
-    }
-
-    /// Starts `program`, whose own window says how it goes.
-    pub(super) fn start(&self, program: &str, args: &[&str]) -> Result<String, String> {
-        let started = self.stores.programs.start(program, args);
-        started.map(|()| String::new())
-    }
-
-    fn program(&self, program: &str, args: &[&str], stop: &Stop) -> Result<String, Ended> {
-        let programs = &self.stores.programs;
-        programs.run(program, args, stop, &mut |line| self.printed(line))
     }
 }

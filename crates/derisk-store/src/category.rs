@@ -13,7 +13,7 @@ mod freedesktop;
 mod guess;
 mod section;
 
-use crate::appstream::{Component, Kind};
+use crate::appstream::Component;
 
 use guess::guess;
 pub use section::{section_name, sections};
@@ -75,16 +75,17 @@ impl Category {
         }
     }
 
-    /// Its icon, a name in derisk's icon set.
+    /// Its icon, a name in derisk's icon set. Papirus draws all of these in
+    /// one colour; of `applications-internet` it only has a coloured disc.
     #[must_use]
     pub const fn icon(self) -> &'static str {
         match self {
             Self::AudioVideo => "applications-multimedia",
-            Self::Development => "applications-development",
+            Self::Development => "utilities-terminal",
             Self::Education => "applications-education",
             Self::Games => "applications-games",
             Self::Graphics => "applications-graphics",
-            Self::Internet => "applications-internet",
+            Self::Internet => "web-browser",
             Self::Productivity => "applications-office",
             Self::Science => "applications-science",
             Self::System => "applications-system",
@@ -133,11 +134,5 @@ pub fn categorise(app: &Component) -> Vec<Category> {
     if !all.is_empty() {
         return all;
     }
-    match guess(app) {
-        Some(category) => vec![category],
-        // A program for the terminal that says nothing of itself is most
-        // likely a tool for developers or the system's administrator.
-        None if app.kind == Kind::Console => vec![Category::Development],
-        None => vec![Category::Utilities],
-    }
+    vec![guess(app).unwrap_or(Category::Utilities)]
 }

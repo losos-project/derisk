@@ -20,7 +20,7 @@ use std::{collections::HashSet, sync::Arc};
 use image::RgbaImage;
 
 use crate::{
-    Next, Shelves, Source, appstream::Component, catalog::Catalog, flatpak::Installed,
+    Facts, Next, Shelves, Source, appstream::Component, catalog::Catalog, flatpak::Installed,
     reviews::Reviews, stores::Tor,
 };
 
@@ -96,6 +96,18 @@ pub(crate) enum Question {
     About(Source, String),
 }
 
+/// What an app's page wants beyond the catalogue.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) enum Wanted {
+    /// An app's ratings and reviews, by its ID.
+    Reviews(String),
+    /// What flatpak knows of an app, by its whole ref.
+    Facts(String),
+    /// A screenshot, by its address, which comes as an icon does: Flathub's,
+    /// or one of another system's store.
+    Screenshot(Option<Source>, String),
+}
+
 /// What is known of other systems' apps.
 #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
 pub(crate) enum Told {
@@ -151,6 +163,8 @@ pub(crate) enum Event {
         id: String,
         reviews: Result<Reviews, String>,
     },
+    /// What flatpak knows of the app of this whole ref, if it answered.
+    Facts { whole: String, facts: Option<Facts> },
     /// What the person can do about the order that is about to fail.
     Next(Next),
     /// What is known of other systems' apps.

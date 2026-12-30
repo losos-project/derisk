@@ -11,6 +11,7 @@
 pub mod appstream;
 pub mod catalog;
 pub mod category;
+mod facts;
 pub mod flatpak;
 mod link;
 pub mod model;
@@ -27,6 +28,7 @@ mod worker;
 
 pub use catalog::{App, Catalog, News};
 pub use category::Category;
+pub use facts::{Facts, Permission};
 pub use link::Link;
 pub use model::{Answer, Apps, Next, Page, Said, StoreModel};
 pub use offer::Offer;

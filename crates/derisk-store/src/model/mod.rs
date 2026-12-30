@@ -4,6 +4,7 @@
 //! methods; it never waits, since the threads answer between frames.
 
 mod apps;
+mod extras;
 mod get;
 mod orders;
 mod page;
@@ -20,7 +21,7 @@ pub use apps::Apps;
 pub use page::{Page, Said};
 pub use stores::{Answer, Next, Stores};
 
-use crate::{catalog::Catalog, flatpak::Installed, worker::Worker};
+use crate::{Facts, catalog::Catalog, flatpak::Installed, worker::Worker};
 
 /// The store's state.
 pub struct StoreModel {
@@ -62,6 +63,9 @@ pub struct StoreModel {
     pub results: Option<(String, Vec<String>)>,
     /// Ratings and reviews, by app ID, for the pages opened so far.
     pub said: HashMap<String, Said>,
+    /// What flatpak knows of the apps whose pages were opened, by whole ref:
+    /// `None` until it answers, and when it could not.
+    pub facts: HashMap<String, Option<Facts>>,
     /// An app waiting for the person to confirm its removal.
     pub confirm: Option<String>,
     /// What is known of other systems' apps.
@@ -69,6 +73,8 @@ pub struct StoreModel {
     /// What the person can do about the last order, when it failed.
     pub next: Option<Next>,
     pub(crate) icons_asked: HashSet<String>,
+    /// The facts and screenshots that were asked for and are not here.
+    pub(crate) wanted: HashSet<String>,
 }
 
 impl std::fmt::Debug for StoreModel {
@@ -143,6 +149,8 @@ impl StoreModel {
             query: String::new(),
             results: None,
             said: HashMap::new(),
+            facts: HashMap::new(),
+            wanted: HashSet::new(),
             confirm: None,
             stores: Stores::default(),
             next: None,

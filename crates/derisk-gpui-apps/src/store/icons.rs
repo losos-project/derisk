@@ -2,7 +2,7 @@
 
 use std::{collections::HashMap, sync::Arc};
 
-use derisk_store::App;
+use derisk_store::{App, StoreModel};
 use gpui::{
     AnyElement, ImageSource, IntoElement, ParentElement, RenderImage, Styled, div, img, px,
 };
@@ -32,8 +32,25 @@ impl IconCache {
         RenderImage::new(vec![Frame::new(image)])
     }
 
-    fn get(&self, file: &str) -> Option<Arc<RenderImage>> {
+    pub(super) fn get(&self, file: &str) -> Option<Arc<RenderImage>> {
         self.pictures.get(file)?.clone()
+    }
+
+    /// Whether the thread answered that there is no such picture.
+    pub(super) fn failed(&self, file: &str) -> bool {
+        self.pictures.get(file).is_some_and(Option::is_none)
+    }
+
+    /// Lets go of the screenshots, which take a megabyte or two each.
+    pub(super) fn forget_screenshots(&mut self, cx: &mut gpui::App) {
+        let old = self
+            .pictures
+            .extract_if(|file, _| StoreModel::is_screenshot(file));
+        for (_, picture) in old {
+            if let Some(picture) = picture {
+                cx.drop_image(picture, None);
+            }
+        }
     }
 }
 
