@@ -151,6 +151,9 @@ in
             [ -L app/files/${path} ] || chmod -R u+w app/files/${path}
           '') files
         )}
+        # The session leaves a Flatpak that is older than the image's copy.
+        mkdir -p app/files/share/derisk
+        echo ${toString time} > app/files/share/derisk/built
         ! [ -e app/files/share/metainfo ] && ! [ -e app/files/share/appdata ]
         cp ${metadata appId slug permissions} app/metadata
 
