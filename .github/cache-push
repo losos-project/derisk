@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Sign derisk's packages and put them in LosOS Desktop's Nix cache in GHCR,
+# which https://losos-desktop-ghcr-cache.onrender.com serves (LosOS's
+# tools/ghcr-cache; docs/binary-cache.md in losos-project/desktop).
+#
+#   .github/cache-push INSTALLABLE...
+#
+# Only what this machine built is pushed: the rest of the closure is signed by
+# and downloaded from the cache it came from, such as cache.nixos.org.
+#
+# NIX_CACHE_SIGNING_KEY is the key desktop's CI signs with, from the
+# `rust-binaries` environment. GHCR_TOKEN is the job's own token; the package
+# belongs to the desktop repository, whose settings let this one write to it.
+# Without either, this warns and pushes nothing, and the build stays green.
+set -euo pipefail
+
+cache=ghcr.io/losos-project/desktop/nix-cache
+# The publisher from losos-project/desktop, pinned to a commit and checked
+# against its hash, since it runs beside the signing key.
+rev=a2c8937bd794e0deea5cd23e3506870a417274dc
+sha256=9ca87029d7cbb193ab5c8a657446fef83ccdc579d36663226216c7db8c312970
+
+[ $# -gt 0 ] || { sed -n 's/^#   //p' "$0" >&2; exit 2; }
+if [ -z "${NIX_CACHE_SIGNING_KEY:-}" ]; then
+  echo "::warning::NIX_CACHE_SIGNING_KEY is not set, so nothing goes to the Nix cache."
+  exit 0
+fi
+
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+export DOCKER_CONFIG="$work/docker"
+(umask 077 && printf '%s' "$NIX_CACHE_SIGNING_KEY" > "$work/cache.sec")
+unset NIX_CACHE_SIGNING_KEY
+
+curl -fsSL --proto '=https' --retry 3 -o "$work/nix-cache-push" \
+  "https://raw.githubusercontent.com/losos-project/desktop/$rev/tools/nix-cache-push"
+echo "$sha256  $work/nix-cache-push" | sha256sum --check --quiet
+
+printf '%s' "${GHCR_TOKEN:?}" \
+  | oras login ghcr.io --username "${GITHUB_ACTOR:?}" --password-stdin
+
+nix build --no-link --print-out-paths "$@" > "$work/outputs"
+# `ultimate` marks what this machine built itself.
+xargs nix path-info --recursive --json --json-format 1 < "$work/outputs" \
+  | jq -r 'to_entries[] | select(.value.ultimate | not) | .key' > "$work/downloaded"
+xargs bash "$work/nix-cache-push" --repository "$cache" \
+  --secret-key-file "$work/cache.sec" --exclude-from "$work/downloaded" \
+  < "$work/outputs"
+
+# The publisher skips what it cannot push and ends well, so ask.
+while read -r path; do
+  name=${path#/nix/store/}
+  if oras manifest fetch --descriptor "$cache:${name:0:32}" > /dev/null 2>&1; then
+    echo "$name is in the cache"
+  else
+    echo "::warning::$name did not reach $cache. Its package settings must give this repository the role Write."
+  fi
+done < "$work/outputs"
