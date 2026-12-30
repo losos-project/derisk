@@ -1,7 +1,8 @@
 //! Starting a session in a worker process, and waiting for it.
 
-use std::{ffi::CString, io, path::Path};
+use std::{ffi::CString, path::Path};
 
+use derisk_linux::fork;
 use nix::{
     errno::Errno,
     sys::wait::{WaitPidFlag, WaitStatus, waitpid},
@@ -49,19 +50,13 @@ pub(super) fn spawn_session(
         pam.putenv(&pair)?;
     }
     let argv: Vec<CString> = shell_argv(cmd)?;
-    // SAFETY: the daemon is single-threaded, so the child may allocate.
-    match unsafe { libc::fork() } {
-        -1 => Err(io::Error::last_os_error().into()),
-        0 => {
-            let code = session_worker(pam, user, vt, &argv, env, authenticated);
-            // SAFETY: leaves without running the parent's destructors twice.
-            unsafe { libc::_exit(code) }
-        }
-        pid => {
-            pam.forget();
-            Ok(pid)
-        }
-    }
+    // A PAM module or a homectl run may have left a thread that is just
+    // ending; fork waits for it, and refuses one that stays.
+    let (worker, pam) = fork(pam, |pam| {
+        session_worker(pam, user, vt, &argv, env, authenticated)
+    })?;
+    pam.forget();
+    Ok(worker.as_raw())
 }
 
 /// The command, run through `sh` so /etc/profile sets up PATH and the rest
