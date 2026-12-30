@@ -20,8 +20,8 @@ pub struct Files {
     location: Entity<TextInput>,
     filter: Entity<TextInput>,
     prompt: Entity<TextInput>,
-    /// Whether a drive is being ejected.
-    ejecting: bool,
+    /// Whether a drive is being opened or ejected.
+    drive_busy: bool,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -93,7 +93,7 @@ impl Files {
             location,
             filter,
             prompt,
-            ejecting: false,
+            drive_busy: false,
             _subscriptions: subscriptions,
         }
     }

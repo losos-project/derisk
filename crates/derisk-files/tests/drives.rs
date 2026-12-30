@@ -1,8 +1,8 @@
-//! The drives Files lists, and leaving one that was ejected.
+//! The drives Files lists, opening one, and leaving one that was ejected.
 
 use std::path::Path;
 
-use derisk_files::{Browser, Drive, FilesApp};
+use derisk_files::{Browser, ClosedDrive, Drive, FilesApp};
 
 const MOUNTS: &[u8] = b"/dev/vda2 / ext4 rw 0 0
 sys-files /run/media/alice/MY\\040STICK fuse.losos-files rw,user_id=0 0 0
@@ -67,4 +67,29 @@ fn an_ejected_drive_is_left_and_a_refusal_is_shown() {
     let cwd = app.browser.as_ref().unwrap().cwd().to_owned();
     assert!(!cwd.starts_with(&stick), "{cwd:?}");
     std::fs::remove_dir_all(&media).unwrap();
+}
+
+#[test]
+fn the_computers_own_drives_are_listed_and_opened() {
+    let closed = ClosedDrive::listed(
+        "sdb1\tWindows\tntfs\t500000000000\nsdc\t2 TB drive\text4\t2000000000000\nsdd\n",
+    );
+    let names: Vec<&str> = closed.iter().map(ClosedDrive::name).collect();
+    assert_eq!(names, ["Windows", "2 TB drive"]);
+
+    let folder = std::env::temp_dir().join(format!("derisk-files-closed-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let mut app = FilesApp::new(Browser::new("/"), Box::new(|_| Ok(())));
+    app.closed = closed.clone();
+
+    app.opened(&closed[0], Err("Not allowed".into()));
+    assert_eq!(app.closed, closed);
+    assert!(app.status().unwrap().starts_with("Could not open Windows"));
+    assert!(app.error().unwrap().details().contains("Not allowed"));
+
+    app.opened(&closed[0], Ok(folder.clone()));
+    assert_eq!(app.closed, closed[1..]);
+    assert_eq!(app.browser.as_ref().unwrap().cwd(), folder);
+    assert!(app.error().is_none());
+    std::fs::remove_dir_all(&folder).unwrap();
 }

@@ -26,10 +26,12 @@
 
 mod actions;
 mod browser;
+mod closed;
 mod drives;
 pub mod fs_ops;
 mod places;
 mod prompt;
+mod tool;
 
 use std::{
     io,
@@ -37,6 +39,7 @@ use std::{
 };
 
 pub use browser::{Browser, ClipboardOp, SortKey};
+pub use closed::{ClosedDrive, Devices};
 pub use drives::Drive;
 pub use fs_ops::{Entry, Kind, Trash};
 use mcsapi_ui::{Context as _, DocLink, Error};
@@ -70,6 +73,8 @@ pub struct FilesApp {
     pub browser: Option<Browser>,
     /// The drives and network shares plugged in or connected now.
     pub drives: Vec<Drive>,
+    /// The computer's own drives that can be opened.
+    pub closed: Vec<ClosedDrive>,
     opener: Opener,
     /// What the location field holds.
     pub location: String,
@@ -122,6 +127,7 @@ impl FilesApp {
         Self {
             browser,
             drives: Drive::mounted(),
+            closed: Vec::new(),
             opener,
             location,
             prompt: None,

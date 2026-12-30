@@ -1,5 +1,5 @@
 //! The sidebar's places: home and its folders, the trash, the computer and
-//! the drives, and letting go of a drive.
+//! the drives, and opening and letting go of a drive.
 
 use std::{
     io,
@@ -8,7 +8,7 @@ use std::{
 
 use mcsapi_ui::Error;
 
-use crate::{Browser, Drive, FilesApp, doc, xdg_open};
+use crate::{Browser, ClosedDrive, Drive, FilesApp, doc, xdg_open};
 
 impl FilesApp {
     /// The places above the drives: symbolic icon, label and folder.
@@ -66,6 +66,23 @@ impl FilesApp {
         let changed = now != self.drives;
         self.drives = now;
         changed
+    }
+
+    /// Goes to `drive`, which was opened at the folder in `result`, or says
+    /// why it was not.
+    pub fn opened(&mut self, drive: &ClosedDrive, result: Result<PathBuf, String>) {
+        match result {
+            Ok(folder) => {
+                self.closed.retain(|other| other != drive);
+                self.look_for_drives();
+                self.open_place(&folder);
+            }
+            Err(why) => {
+                let error = Error::plain(io::Error::other(why))
+                    .context(format!("Could not open {}", drive.name()));
+                self.fail(error.with_doc(doc()));
+            }
+        }
     }
 
     /// Says how ejecting `drive` went, and leaves it for home if it was
