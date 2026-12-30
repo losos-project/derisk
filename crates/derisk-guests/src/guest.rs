@@ -144,6 +144,6 @@ impl Guest {
     /// Whether each of its apps opens in a window of its own.
     #[must_use]
     pub const fn has_windows(self) -> bool {
-        matches!(self, Self::Android | Self::Windows | Self::MacOs)
+        !matches!(self, Self::Ios | Self::IpadOs | Self::WatchOs)
     }
 }
