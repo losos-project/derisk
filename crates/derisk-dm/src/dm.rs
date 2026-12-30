@@ -48,7 +48,6 @@
 
 mod account;
 mod greet;
-mod pam_session;
 mod round;
 mod runtime_dir;
 mod session;

@@ -53,6 +53,7 @@ derisk-actions = { path = "crates/derisk-actions", version = "0.1.0" }
 derisk-polkit = { path = "crates/derisk-polkit", version = "0.1.0" }
 derisk-dm = { path = "crates/derisk-dm", version = "0.1.0" }
 derisk-linux = { path = "crates/derisk-linux", version = "0.1.0" }
+derisk-pam = { path = "crates/derisk-pam", version = "0.1.0" }
 derisk-ipc = { path = "crates/derisk-ipc", version = "0.1.0" }
 derisk-keyboard = { path = "crates/derisk-keyboard", version = "0.1.0" }
 derisk-nearest = { path = "crates/derisk-nearest", version = "0.1.0" }

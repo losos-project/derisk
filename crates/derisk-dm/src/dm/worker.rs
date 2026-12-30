@@ -13,14 +13,8 @@ use nix::{
 };
 use tracing::error;
 
-use super::{
-    account::Account,
-    pam_session::{
-        PAM_DELETE_CRED, PAM_ESTABLISH_CRED, pam_close_session, pam_open_session, pam_setcred,
-    },
-    session::wait,
-};
-use crate::pam::{self, Pam};
+use super::{account::Account, session::wait};
+use crate::pam::Pam;
 
 /// Opens `pam`'s session for `user` on `vt`, runs `argv` in it as them, and
 /// closes it when that exits. Returns the worker's exit status.
@@ -33,31 +27,20 @@ pub(super) fn session_worker(
     authenticated: bool,
 ) -> i32 {
     take_terminal(vt);
-    if !authenticated {
-        // SAFETY: valid handle.
-        let status = unsafe { pam::pam_acct_mgmt(pam.handle, 0) };
-        if let Err(e) = pam.check("pam_acct_mgmt", status) {
-            error!("{e}");
-            return 1;
-        }
+    if !authenticated && let Err(e) = pam.check_account() {
+        error!("{e}");
+        return 1;
     }
     // Credentials come from authenticating, which the greeter never does:
     // its service's auth stack is free to refuse everything.
-    if authenticated {
-        // SAFETY: valid handle.
-        let status = unsafe { pam_setcred(pam.handle, PAM_ESTABLISH_CRED) };
-        if let Err(e) = pam.check("pam_setcred", status) {
-            error!("{e}");
-            return 1;
-        }
+    if authenticated && let Err(e) = pam.establish_credentials() {
+        error!("{e}");
+        return 1;
     }
-    // SAFETY: valid handle.
-    let status = unsafe { pam_open_session(pam.handle, 0) };
-    if let Err(e) = pam.check("pam_open_session", status) {
+    if let Err(e) = pam.open_session() {
         error!("{e}");
         if authenticated {
-            // SAFETY: valid handle.
-            unsafe { pam_setcred(pam.handle, PAM_DELETE_CRED) };
+            let _ = pam.delete_credentials();
         }
         return 1;
     }
@@ -70,13 +53,10 @@ pub(super) fn session_worker(
         Ok((child, ())) => wait(child.as_raw()),
         Err(e) => error!("fork for the session failed: {e}"),
     }
-    // SAFETY: valid handle; close what was opened above.
-    unsafe {
-        let status = pam_close_session(pam.handle, 0);
-        if authenticated {
-            pam_setcred(pam.handle, PAM_DELETE_CRED);
-        }
-        pam.status = status;
+    // Close what was opened above.
+    let _ = pam.close_session();
+    if authenticated {
+        let _ = pam.delete_credentials();
     }
     0
 }
@@ -102,7 +82,7 @@ fn take_terminal(vt: u32) {
 /// The session's environment: what PAM's modules built, then `env`, then who
 /// the user is.
 fn environment(pam: &Pam, user: &Account, env: &[String]) -> Vec<CString> {
-    let mut envp = pam.env();
+    let mut envp = pam.environment();
     let set = |envp: &mut Vec<CString>, pair: String| {
         let key = pair.split('=').next().unwrap_or_default().to_owned() + "=";
         envp.retain(|e| !e.to_bytes().starts_with(key.as_bytes()));

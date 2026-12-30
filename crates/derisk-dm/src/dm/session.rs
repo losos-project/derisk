@@ -25,7 +25,7 @@ pub(super) fn spawn_session(
     env: &[String],
     authenticated: bool,
 ) -> Result<libc::pid_t> {
-    pam.set_tty(vt)?;
+    pam.set_tty(&format!("tty{vt}"))?;
     for pair in [
         "XDG_SEAT=seat0".to_owned(),
         format!("XDG_VTNR={vt}"),
