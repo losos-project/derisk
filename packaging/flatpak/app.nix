@@ -163,7 +163,7 @@ in
         icon=${if icon == null then "" else icon}
         if [ -z "$icon" ]; then
           name=$(sed -n '0,/^Icon=/s/^Icon=//p' $entry)
-          for icon in ${pkgs.papirus-icon-theme}/share/icons/Papirus/64x64/{apps,devices,places}/$name.svg; do
+          for icon in ${pkgs.papirus-icon-theme}/share/icons/Papirus/{64x64/{apps,devices,places},24x24/actions}/$name.svg; do
             [ ! -e "$icon" ] || break
           done
         fi
