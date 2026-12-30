@@ -2,7 +2,7 @@
 
 use std::ops::Range;
 
-use derisk_store::{App, Category, Page};
+use derisk_store::{App, Category, Page, Trial};
 use gpui::{
     AnyElement, Context, Div, FontWeight, InteractiveElement as _, IntoElement, ParentElement,
     SharedString, Stateful, StatefulInteractiveElement as _, Styled, UniformListScrollHandle,
@@ -46,6 +46,9 @@ impl Store {
         if app.component.verified {
             marks.push("✔ Verified");
         }
+        let catalog = self.model.catalog.as_ref();
+        let trial = catalog.and_then(|catalog| catalog.trial(app));
+        marks.extend(trial.as_ref().and_then(Trial::mark));
         let icon = self.icon(app, 48.0, cx);
         let text = div()
             .flex_1()

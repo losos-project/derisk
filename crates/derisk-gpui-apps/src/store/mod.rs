@@ -19,6 +19,7 @@ mod render;
 mod reviews;
 mod sidebar;
 mod tiles;
+mod trial;
 
 use std::{collections::HashSet, path::PathBuf, time::Duration};
 

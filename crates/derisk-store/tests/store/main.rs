@@ -9,6 +9,7 @@ mod ids;
 mod install;
 mod reading;
 mod threads;
+mod trials;
 mod unlisted;
 mod updates;
 mod xml;

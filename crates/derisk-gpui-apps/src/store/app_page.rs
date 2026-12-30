@@ -62,11 +62,11 @@ impl Store {
                     .gap(px(10.0))
                     .child(app.component.summary.clone())
                     .child(actions)
+                    .children(self.trial(app))
                     .child(Self::kinds(app, cx)),
             );
         let mut page = Self::scroller(Self::key(&["app", &id])).child(top);
-        // What the app is and what people think of it come first; its
-        // release notes are for those who already know it.
+        // Its release notes come later: they are for those who know it.
         if !app.component.description.is_empty() {
             page = page.child(Frame::subheading(cx, "About")).child(
                 Frame::card(cx).p(px(14.0)).child(Self::notes(
