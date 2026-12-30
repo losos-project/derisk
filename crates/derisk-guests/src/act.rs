@@ -29,6 +29,9 @@ impl Act {
             Self::SetUp => format!("Setting {} up", guest.name()),
             Self::Start => format!("Starting {machine}"),
             Self::Stop => format!("Stopping {machine}"),
+            Self::Screen if matches!(guest, Guest::Ubuntu | Guest::Fedora) => {
+                format!("Opening {machine}'s terminal")
+            }
             Self::Screen => format!("Opening {machine}'s screen"),
             Self::Choose => "Asking which system to use".to_owned(),
         }
@@ -56,5 +59,9 @@ mod tests {
         assert_eq!(Act::Stop.done(Guest::Android), "The Pixel is off");
         assert_eq!(Act::Start.done(Guest::Windows), "Windows is running");
         assert_eq!(Act::SetUp.doing(Guest::MacOs), "Setting macOS up");
+        assert_eq!(
+            Act::Screen.doing(Guest::Ubuntu),
+            "Opening Ubuntu's terminal"
+        );
     }
 }

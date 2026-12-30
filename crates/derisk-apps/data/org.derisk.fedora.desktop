@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Fedora
+GenericName=Fedora App Support
+Comment=Fedora apps in windows of their own
+Keywords=fedora;app support;linux;red hat;dnf;rpm;
+Icon=distributor-logo-fedora
+Exec=derisk launch org.derisk.fedora
+TryExec=fedora-app-support
+Categories=System;Emulator;
+Actions=apps;
+
+[Desktop Action apps]
+Name=Fedora Apps
+Exec=derisk launch org.derisk.fedora --action apps

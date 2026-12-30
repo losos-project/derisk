@@ -26,6 +26,10 @@ pub enum Guest {
     HomeView,
     /// macOS for Apple silicon, as iOS.
     MacOsArm64,
+    /// Ubuntu, in a virtual PC.
+    Ubuntu,
+    /// Fedora, as Ubuntu.
+    Fedora,
 }
 
 impl Guest {
@@ -52,6 +56,8 @@ impl Guest {
             Self::TvOs => "org.derisk.tvos",
             Self::HomeView => "org.derisk.homeview",
             Self::MacOsArm64 => "org.derisk.macos-arm64",
+            Self::Ubuntu => "org.derisk.ubuntu",
+            Self::Fedora => "org.derisk.fedora",
         }
     }
 
@@ -69,6 +75,8 @@ impl Guest {
             Self::TvOs => "tvOS",
             Self::HomeView => "HomeView",
             Self::MacOsArm64 => "macOS 27",
+            Self::Ubuntu => "Ubuntu",
+            Self::Fedora => "Fedora",
         }
     }
 
@@ -85,6 +93,8 @@ impl Guest {
             Self::TvOs => "tvos-app-support",
             Self::HomeView => "homeview-app-support",
             Self::MacOsArm64 => "macos-arm64-app-support",
+            Self::Ubuntu => "ubuntu-app-support",
+            Self::Fedora => "fedora-app-support",
         }
     }
 
@@ -92,7 +102,13 @@ impl Guest {
     #[must_use]
     pub fn opened_by(program: &str) -> Option<Self> {
         let name = program.rsplit('/').next();
-        let guests = [Self::Android, Self::Windows, Self::MacOs];
+        let guests = [
+            Self::Android,
+            Self::Windows,
+            Self::MacOs,
+            Self::Ubuntu,
+            Self::Fedora,
+        ];
         guests
             .into_iter()
             .find(|guest| name == Some(guest.command()))
@@ -112,6 +128,8 @@ impl Guest {
             Self::TvOs => "Apple TV 4K (3rd generation)",
             Self::HomeView => "Apple HomeView",
             Self::MacOsArm64 => "MacBook Air (M1)",
+            Self::Ubuntu => "Ubuntu",
+            Self::Fedora => "Fedora",
         }
     }
 
@@ -129,6 +147,8 @@ impl Guest {
             Self::TvOs => "tvOS 27.3",
             Self::HomeView => "HomeView Software 27.3",
             Self::MacOsArm64 => "macOS 27.2.1",
+            Self::Ubuntu => "Ubuntu 26.04 LTS",
+            Self::Fedora => "Fedora Linux",
         }
     }
 
@@ -146,6 +166,8 @@ impl Guest {
             Self::TvOs => "tvOS",
             Self::HomeView => "HomeView",
             Self::MacOsArm64 => "macOS 27",
+            Self::Ubuntu => "Ubuntu",
+            Self::Fedora => "Fedora",
         }
     }
 
@@ -154,6 +176,7 @@ impl Guest {
     pub const fn screen_label(self) -> &'static str {
         match self {
             Self::Android => "Show phone",
+            Self::Ubuntu | Self::Fedora => "Open terminal",
             _ => "Show screen",
         }
     }

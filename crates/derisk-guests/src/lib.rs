@@ -1,8 +1,8 @@
-//! The apps of Android, Windows, macOS and Apple's other systems: systems of a
-//! person's own that run here. The first three's apps each open as a window
-//! of their own on the desktop. Each app shows its system's state with Start
-//! and Stop beside it, its setup's progress the first time, and every app it
-//! has, as icons that open them.
+//! The apps of Android, Windows, macOS, Apple's other systems, Ubuntu and
+//! Fedora: systems of a person's own that run here. The apps of those that
+//! have windows each open as one of their own on the desktop. Each app shows
+//! its system's state with Start and Stop beside it, its setup's progress the
+//! first time, and every app it has, as icons that open them.
 //!
 //! The systems themselves are the OS's: LosOS's `android-app-support`,
 //! `windows-app-support` and the others like them (losos-desktop,

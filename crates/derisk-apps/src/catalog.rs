@@ -1,12 +1,12 @@
 //! The list of core apps, and what a launcher shows of each.
 
 use crate::{
-    ANDROID, AppInfo, CALCULATOR, EDITOR, FILES, HOMEVIEW, IOS, IPADOS, MACHINES, MACOS,
-    MACOS_ARM64, MONITOR, SETTINGS, STORE, TVOS, VIEWER, WATCHOS, WINDOWS,
+    ANDROID, AppInfo, CALCULATOR, EDITOR, FEDORA, FILES, HOMEVIEW, IOS, IPADOS, MACHINES, MACOS,
+    MACOS_ARM64, MONITOR, SETTINGS, STORE, TVOS, UBUNTU, VIEWER, WATCHOS, WINDOWS,
 };
 
 /// Every core app, in launcher order.
-pub const APPS: [AppInfo; 17] = [
+pub const APPS: [AppInfo; 19] = [
     AppInfo {
         id: FILES,
         name: "Files",
@@ -194,5 +194,21 @@ pub const APPS: [AppInfo; 17] = [
             "dmg",
         ],
         desktop_file: include_str!("../data/org.derisk.macos-arm64.desktop"),
+    },
+    AppInfo {
+        id: UBUNTU,
+        name: "Ubuntu",
+        summary: "Ubuntu apps in windows of their own",
+        icon: "🟠",
+        keywords: &["ubuntu", "app support", "linux", "debian", "apt", "deb"],
+        desktop_file: include_str!("../data/org.derisk.ubuntu.desktop"),
+    },
+    AppInfo {
+        id: FEDORA,
+        name: "Fedora",
+        summary: "Fedora apps in windows of their own",
+        icon: "🔵",
+        keywords: &["fedora", "app support", "linux", "red hat", "dnf", "rpm"],
+        desktop_file: include_str!("../data/org.derisk.fedora.desktop"),
     },
 ];
