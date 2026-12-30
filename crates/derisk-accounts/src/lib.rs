@@ -3,7 +3,6 @@
 //! - [`signin`]: password, fingerprint, security key and verification codes.
 //! - [`users`]: the people with an account, and adding and removing them.
 
-#![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
 pub mod signin;

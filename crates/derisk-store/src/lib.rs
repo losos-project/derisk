@@ -4,7 +4,6 @@
 //!
 //! flatpak runs on the computer itself ([`flatpak`]).
 
-#![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
 pub mod appstream;

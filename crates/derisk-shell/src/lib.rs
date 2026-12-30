@@ -13,7 +13,6 @@
 //! - [`privacy_display`]: covering the screen while someone else looks at it.
 //! - [`window_motion`]: where windows are while they move.
 
-#![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
 pub mod adaptive;

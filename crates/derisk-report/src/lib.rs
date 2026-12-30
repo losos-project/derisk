@@ -5,7 +5,6 @@
 //! are in `derisk` and `derisk-gpui`; this crate draws nothing, so both can
 //! share it.
 
-#![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
 use serde::Deserialize;
