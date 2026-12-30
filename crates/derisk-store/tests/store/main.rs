@@ -11,6 +11,7 @@ mod los;
 mod pages;
 mod reading;
 mod stores;
+mod themed;
 mod threads;
 mod trials;
 mod unlisted;

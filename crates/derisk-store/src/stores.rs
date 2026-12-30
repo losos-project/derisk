@@ -11,7 +11,7 @@ mod local;
 #[cfg(not(target_arch = "wasm32"))]
 pub use local::Local;
 
-use crate::{Source, flatpak::Stop};
+use crate::{Source, Themed, flatpak::Stop};
 
 /// The program itself.
 pub const CATALOGUES: &str = "losos-catalogues";
@@ -68,6 +68,11 @@ pub trait Programs: Send + Sync {
 
     /// The folder of the person's own that programs keep their data in.
     fn data(&self) -> String;
+
+    /// The icon theme's pictures of apps.
+    fn themed(&self) -> Themed {
+        Themed::default()
+    }
 }
 
 /// How `losos-catalogues` reaches the stores.

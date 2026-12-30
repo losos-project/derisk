@@ -58,9 +58,9 @@ impl Store {
     /// `app`'s icon at `size` pixels: its picture, or its initial on a tile
     /// while there is none. The first time, it asks the thread for it.
     pub(super) fn icon(&mut self, app: &App, size: f32, cx: &gpui::App) -> AnyElement {
-        if let Some((file, wanted)) = app.picture() {
-            self.model.ask_icon(file, wanted);
-            if let Some(picture) = self.icons.get(file) {
+        if let Some((file, wanted)) = self.model.picture(app) {
+            self.model.ask_icon(&file, wanted);
+            if let Some(picture) = self.icons.get(&file) {
                 return img(ImageSource::Render(picture))
                     .size(px(size))
                     .flex_none()

@@ -32,7 +32,9 @@ impl StoreModel {
                     self.progress = None;
                     self.line.clear();
                 }
+                Event::Themed(themed) => self.pictures.take(themed),
                 Event::Catalog(Ok(catalog)) => {
+                    self.pictures.forget();
                     self.catalog_error = None;
                     self.results = None;
                     self.feed = catalog
@@ -74,6 +76,9 @@ impl StoreModel {
                 }
                 Event::Icon { file, image } => {
                     self.wanted.remove(&file);
+                    if image.is_none() {
+                        self.pictures.miss(&file);
+                    }
                     icons.push((file, image));
                 }
                 Event::Facts { whole, facts } => {
@@ -122,6 +127,7 @@ impl StoreModel {
         match told {
             Told::Shelves(shelves) => {
                 self.stores.shelves = Some(Arc::new(*shelves));
+                self.pictures.forget();
                 // What they were asked for is not on the new shelves.
                 self.stores.asked.clear();
             }

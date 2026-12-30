@@ -91,8 +91,10 @@ impl Worker {
                 let listing = Listing::new(flatpak.clone(), events_tx.clone(), last);
                 std::thread::scope(|scope| {
                     let (flatpak, events, installation) = (&flatpak, &events_tx, &installation);
+                    let themed = &stores.programs;
                     scope.spawn(move || {
-                        icon_loop(flatpak.as_ref(), &icons_rx, events, installation);
+                        let themed = themed.themed();
+                        icon_loop(flatpak.as_ref(), &icons_rx, events, installation, themed);
                     });
                     let (stores, pages) = (&stores, &pages);
                     scope.spawn(move || stores.load());
