@@ -17,6 +17,8 @@ use crate::{Guest, GuestApp};
 pub(crate) struct AppList {
     guest: Guest,
     data: PathBuf,
+    /// When the list that was read last was written.
+    read: Option<SystemTime>,
 }
 
 impl AppList {
@@ -31,12 +33,31 @@ impl AppList {
             .or_else(|| {
                 derisk_sys::env::var_os("HOME").map(|h| PathBuf::from(h).join(".local/share"))
             })?;
-        Some(Self { guest, data })
+        Some(Self {
+            guest,
+            data,
+            read: None,
+        })
+    }
+
+    /// `guest`'s apps, when they changed since the last call. macOS's
+    /// program tells which system it runs only once it is asked, so the
+    /// system may differ from the last call's.
+    pub fn news(&mut self, guest: Guest) -> Option<Vec<GuestApp>> {
+        if guest != self.guest {
+            self.guest = guest;
+            self.read = None;
+        }
+        let written = self.written();
+        (written != self.read).then(|| {
+            self.read = written;
+            self.apps()
+        })
     }
 
     /// When the list was last written; reading it again before it changes
     /// gives nothing new.
-    pub fn changed(&self) -> Option<SystemTime> {
+    fn written(&self) -> Option<SystemTime> {
         let written = match self.guest {
             Guest::Android => self.data.join("android-app-support/apps.tsv"),
             _ => self.data.join("applications"),
@@ -45,7 +66,7 @@ impl AppList {
     }
 
     /// Every app: the person's own first, then the system's, each by name.
-    pub fn read(&self) -> Vec<GuestApp> {
+    fn apps(&self) -> Vec<GuestApp> {
         let mut apps = match self.guest {
             Guest::Android => {
                 let folder = self.data.join("android-app-support");
@@ -108,7 +129,11 @@ mod tests {
 
     fn list(guest: Guest, folder: &str) -> AppList {
         let data = std::env::temp_dir().join(format!("{folder}-{}", std::process::id()));
-        AppList { guest, data }
+        AppList {
+            guest,
+            data,
+            read: None,
+        }
     }
 
     #[test]
@@ -125,11 +150,11 @@ mod tests {
              com.example\t\tuser\n",
         )
         .unwrap();
-        let apps = list.read();
+        let apps = list.apps();
         let names: Vec<&str> = apps.iter().map(|a| a.name.as_str()).collect();
         assert_eq!(names, ["com.example", "F-Droid", "Chrome", "Settings"]);
         assert_eq!(apps[1].icon, folder.join("icons/org.fdroid.fdroid.png"));
-        assert!(!apps[1].system && apps[2].system && list.changed().is_some());
+        assert!(!apps[1].system && apps[2].system && list.written().is_some());
         fs::remove_dir_all(&list.data).unwrap();
     }
 
@@ -148,16 +173,25 @@ mod tests {
             let entry = format!("[Desktop Entry]\nType=Application\nName={name}\n");
             fs::write(folder.join(format!("{file}.desktop")), entry).unwrap();
         }
-        let apps = list.read();
+        let apps = list.apps();
         let ids: Vec<&str> = apps.iter().map(|a| a.id.as_str()).collect();
         assert_eq!(ids, ["calc", "notepad"]);
         assert!(apps[1].icon.ends_with("128x128/apps/windows.notepad.png"));
-        let puredarwin = AppList {
-            guest: Guest::PureDarwin,
-            ..list.clone()
-        };
-        let ids: Vec<String> = puredarwin.read().into_iter().map(|a| a.id).collect();
-        assert_eq!(ids, ["org.puredarwin.Calculator"]);
+        fs::remove_dir_all(&list.data).unwrap();
+    }
+
+    #[test]
+    fn follows_the_system_that_runs_in_macoss_place() {
+        let mut list = list(Guest::MacOs, "derisk-guests-in-place");
+        let folder = list.data.join("applications");
+        fs::create_dir_all(&folder).unwrap();
+        let entry = folder.join("puredarwin.org.puredarwin.Calculator.desktop");
+        fs::write(entry, "[Desktop Entry]\nName=Calculator\n").unwrap();
+        assert_eq!(list.news(Guest::MacOs), Some(vec![]));
+        assert_eq!(list.news(Guest::MacOs), None);
+        let apps = list.news(Guest::PureDarwin).unwrap();
+        assert_eq!(apps[0].id, "org.puredarwin.Calculator");
+        assert_eq!(list.news(Guest::PureDarwin), None);
         fs::remove_dir_all(&list.data).unwrap();
     }
 }
