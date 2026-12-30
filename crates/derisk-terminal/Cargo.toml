@@ -24,16 +24,12 @@ crossbeam-channel.workspace = true
 # Fonts add like any other outline.
 fontdb = { version = "0.24.0", default-features = false, features = ["std", "fs", "memmap", "fontconfig"] }
 swash = { version = "0.2.10", default-features = false, features = ["std", "scale", "render"] }
-# The GPU path: OpenGL ES 3 (or desktop GL 3.3) through EGL, found
-# at run time.
-glow = "0.18.0"
-glutin = { version = "0.32.3", default-features = false, features = ["egl", "wayland", "x11"] }
-glutin-winit = { version = "0.5.0", default-features = false, features = ["egl", "wayland", "x11"] }
+# The GPU path: OpenGL ES 3 (or desktop GL 3.3) through EGL.
+derisk-terminal-gl.workspace = true
 # The software path: a shared-memory buffer the CPU fills.
 softbuffer = { version = "0.4.8", default-features = false, features = ["wayland", "wayland-dlopen", "x11", "x11-dlopen"] }
 mcsapi-theme.workspace = true
 miette = { workspace = true, features = ["fancy"] }
-raw-window-handle = "0.6.2"
 # The pty's stop signal, polling it beside the pty itself, and telling
 # the pty its size.
 rustix = { version = "1.1.5", features = ["event", "fs", "termios"] }
@@ -43,5 +39,12 @@ tracing.workspace = true
 tracing-subscriber.workspace = true
 winit = { version = "0.30.13", default-features = false, features = ["rwh_06", "wayland", "wayland-dlopen", "x11"] }
 
-[lints]
-workspace = true
+[lints.rust]
+unsafe_code = "forbid"
+
+# The workspace's lints, repeated: a crate that adds its own cannot inherit.
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+perf = { level = "deny", priority = -1 }
+too_many_lines = "deny"

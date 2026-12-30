@@ -31,7 +31,7 @@ impl App<'_> {
         }
         self.layout = layout;
         if let Some(Renderer::Gpu(gpu)) = &self.renderer {
-            gpu.resize(window);
+            gpu.resize();
         }
         self.redraw();
     }
@@ -83,7 +83,7 @@ impl App<'_> {
         );
         self.term.reset_damage();
         match &mut self.renderer {
-            Some(Renderer::Gpu(gpu)) => gpu.draw(&window, &self.frame, &mut self.glyphs.atlas),
+            Some(Renderer::Gpu(gpu)) => gpu.draw(&self.frame, &mut self.glyphs.atlas),
             Some(Renderer::Cpu(cpu)) => {
                 window.pre_present_notify();
                 if let Err(error) = cpu.draw(&self.frame, &self.glyphs.atlas) {
