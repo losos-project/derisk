@@ -1,7 +1,8 @@
-//! What the session asks of libvirt, and the thread that carries it out.
+//! What the session asks of the machines' keeper, and the thread that carries
+//! it out.
 
 use crossbeam_channel::{Receiver, Sender};
-use derisk_machines::Manager;
+use derisk_machines::{Hypervisor, Manager};
 use tracing::{debug, info, warn};
 
 use super::{
@@ -9,15 +10,15 @@ use super::{
     opening::{Failure, Heard},
 };
 
-/// Orders waiting for libvirt. Opening an app can take as long as its
-/// machine takes to boot, and what is asked meanwhile waits its turn; past
+/// Orders waiting for the machines' keeper. Opening an app can take as long as
+/// its machine takes to boot, and what is asked meanwhile waits its turn; past
 /// this many, more are dropped with a warning rather than queued.
 pub(super) const ORDERS: usize = 8;
 
-/// What the session asks of libvirt, carried out one after another on a
-/// thread of its own, since any of it can take seconds.
+/// What the session asks of the machines' keeper, carried out one after
+/// another on a thread of its own, since any of it can take seconds.
 ///
-/// The first three are the person's: polkit may ask for a password, and a
+/// The first four are the person's: polkit may ask for a password, and a
 /// failure is told. The rest the desktop does by itself: nobody is asked
 /// for a password for it, and nobody hears of its failures.
 #[derive(Debug)]
@@ -29,12 +30,14 @@ pub(super) enum Order {
     Start(String),
     /// Ask a machine to shut down.
     ShutDown(String),
+    /// Show the screen of a machine that runs.
+    Show(String),
     /// Ask a machine that no window is left of to shut down.
     Tidy(String),
     /// Ask a running machine which apps it has.
     Apps(String),
-    /// Whether a machine's screen may be shown: virt-viewer needs to manage
-    /// the machine too.
+    /// What shows a machine's screen, which takes the permission to manage
+    /// it.
     Screen(String),
 }
 
@@ -62,6 +65,10 @@ impl Order {
             }
             Self::Start(machine) => manager.for_person().and_then(|h| h.start(machine)),
             Self::ShutDown(machine) => manager.for_person().and_then(|h| h.shut_down(machine)),
+            Self::Show(machine) => manager
+                .for_person()
+                .and_then(|h| h.viewer(machine))
+                .map(drop),
             Self::Tidy(machine) => manager.for_desktop()?.shut_down(machine),
             Self::Apps(machine) => {
                 return match manager.for_desktop()?.guest_apps(machine) {
@@ -74,14 +81,12 @@ impl Order {
                     }
                 };
             }
-            Self::Screen(machine) => {
-                return manager.granted().then(|| Heard::Show(machine.clone()));
-            }
+            Self::Screen(machine) => return Self::shown(manager.for_desktop()?, machine),
         };
         match done {
             Ok(()) => {
                 info!(order = ?self, "done in a machine");
-                self.done()
+                self.done(manager)
             }
             Err(e) => {
                 warn!(order = ?self, error = %e, "cannot do what was asked of a machine");
@@ -90,12 +95,21 @@ impl Order {
         }
     }
 
+    /// `machine`'s screen can be shown, if it has one.
+    fn shown(hypervisor: &Hypervisor, machine: &str) -> Option<Heard> {
+        let viewer = hypervisor.viewer(machine);
+        let viewer = viewer.inspect_err(|e| debug!(machine, error = %e, "no screen to show"));
+        Some(Heard::Show(machine.to_owned(), viewer.ok()?))
+    }
+
     /// What there is to hear once this is done.
-    fn done(self) -> Option<Heard> {
+    fn done(self, manager: &mut Manager) -> Option<Heard> {
         match self {
             Self::Open { machine, app } => Some(Heard::Opened { machine, app }),
             // Whoever starts a machine wants to see its screen.
-            Self::Start(machine) => Some(Heard::Show(machine)),
+            Self::Start(machine) | Self::Show(machine) => {
+                Self::shown(manager.for_person().ok()?, &machine)
+            }
             Self::ShutDown(_) | Self::Tidy(_) | Self::Apps(_) | Self::Screen(_) => None,
         }
     }
@@ -106,6 +120,7 @@ impl Order {
             Self::Open { machine, app } => return Some(Heard::Failed { machine, app, why }),
             Self::Start(machine) => format!("{machine} could not start"),
             Self::ShutDown(machine) => format!("{machine} could not be shut down"),
+            Self::Show(machine) => format!("{machine}'s screen could not be shown"),
             Self::Tidy(_) | Self::Apps(_) | Self::Screen(_) => return None,
         };
         Some(Heard::Refused(Failure { summary, why }))
@@ -126,14 +141,16 @@ impl MachineDisplays {
 
 #[cfg(test)]
 mod tests {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
     use derisk_machines::Error;
 
     use super::*;
 
     /// What a session hears of `order` where polkit would ask for a
-    /// password. libvirt's stand-in refuses, which shows it was asked.
+    /// password. The keeper's stand-in refuses, which shows it was asked.
     fn heard_of(order: Order) -> Option<Heard> {
-        let refuse = || Err(Error::Libvirt("reached".into()));
+        let refuse = || Err(Error::Hypervisor("reached".into()));
         order.carry_out(&mut Manager::with(refuse, || false))
     }
 
@@ -146,8 +163,8 @@ mod tests {
     }
 
     #[test]
-    fn what_a_person_asked_for_reaches_libvirt_and_says_so_when_it_fails() {
-        let why = "libvirt: reached".to_owned();
+    fn what_a_person_asked_for_reaches_the_keeper_and_says_so_when_it_fails() {
+        let why = "reached".to_owned();
         let open = Order::Open {
             machine: "work".into(),
             app: "foot".into(),
@@ -169,6 +186,10 @@ mod tests {
             refused("work could not start")
         );
         assert_eq!(
+            heard_of(Order::Show("work".into())),
+            refused("work's screen could not be shown")
+        );
+        assert_eq!(
             heard_of(Order::ShutDown("work".into())),
             refused("work could not be shut down")
         );
@@ -176,10 +197,16 @@ mod tests {
 
     #[test]
     fn an_administrator_keeps_what_the_desktop_does_by_itself() {
-        let mut granted = Manager::with(|| Err(Error::Libvirt("reached".into())), || true);
-        let show = Order::Screen("windows".into()).carry_out(&mut granted);
-        assert_eq!(show, Some(Heard::Show("windows".into())));
-        // A machine nobody asked to stop fails to in silence.
-        assert_eq!(Order::Tidy("web".into()).carry_out(&mut granted), None);
+        // The keeper is asked, and what fails without a person fails in silence.
+        static ASKED: AtomicUsize = AtomicUsize::new(0);
+        let refuse = || {
+            ASKED.fetch_add(1, Ordering::Relaxed);
+            Err(Error::Hypervisor("reached".into()))
+        };
+        let mut granted = Manager::with(refuse, || true);
+        for order in [Order::Screen, Order::Tidy] {
+            assert_eq!(order("web".into()).carry_out(&mut granted), None);
+        }
+        assert_eq!(ASKED.load(Ordering::Relaxed), 2);
     }
 }

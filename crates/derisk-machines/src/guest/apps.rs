@@ -38,7 +38,7 @@ pub fn parse_apps(list: &str) -> impl Iterator<Item = GuestApp> + '_ {
 #[must_use]
 pub fn template_apps(data_dirs: &[PathBuf], template: &str) -> Option<Vec<GuestApp>> {
     // A name pm accepts cannot climb out of the directory, but this one
-    // came from a domain definition anyone with libvirt's ear could write.
+    // came from a domain definition another program may have written.
     if template.is_empty() || template.contains('/') || template.starts_with('.') {
         return None;
     }

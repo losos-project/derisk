@@ -1,16 +1,17 @@
-//! The libvirt machines on this computer, as derisk shows and drives them.
+//! The machines on this computer, as derisk shows and drives them.
 //!
-//! On LosOS the apps a person works in run in virtual machines, and libvirt's
-//! system daemon (`qemu:///system`) is the one place those machines are
-//! defined: `losos-machine create` makes them, and derisk, virsh and
-//! virt-manager all see the same list. This crate is derisk's side of that.
+//! On LosOS the apps a person works in run in virtual machines, and LosOS's
+//! keeper of them (`org.losos.Machines` on the system bus) is the one place
+//! those machines are defined: `losos-machine create` makes them, and derisk
+//! sees the same list. This crate is derisk's side of that.
 //!
-//! - [`Machine`] is one libvirt domain as derisk shows it: its name, its
+//! - [`Machine`] is one machine as derisk shows it: its name, its
 //!   [`Label`] (the colour its windows are drawn in), the template it was
 //!   made from, whether it runs, and the vsock address its windows arrive
-//!   from. [`Machine::from_xml`] reads one from the domain's XML, so
-//!   everything derisk knows about a machine is what libvirt says.
-//! - [`Hypervisor`] (not on wasm32) is a connection to libvirt: it lists
+//!   from. [`Machine::from_xml`] reads one from its definition, which is
+//!   written as libvirt's XML, so everything derisk knows about a machine is
+//!   what the keeper says.
+//! - [`Hypervisor`] (not on wasm32) is a connection to the keeper: it lists
 //!   machines, finds the one behind a vsock address, starts, shuts down and
 //!   forces off machines, and runs a program in one through the QEMU guest
 //!   agent. [`watch`] keeps a caller's copy of the list current, and
@@ -22,9 +23,9 @@
 //!   machines through `losos-machine create`, start, shut down, force off and
 //!   remove them.
 //!
-//! The label and template live in the domain's `<metadata>` under
-//! [`METADATA_NAMESPACE`], where `losos-machine` writes them. A domain
-//! made some other way (virt-manager, a hand-written XML) is still a
+//! The label and template live in the definition's `<metadata>` under
+//! [`METADATA_NAMESPACE`], where `losos-machine` writes them. A machine
+//! made some other way (by hand, or in virt-manager before) is still a
 //! machine; it is gray and has no template.
 
 #![forbid(unsafe_code)]
@@ -70,11 +71,7 @@ pub use manager::Manager;
 /// The app's ID.
 pub const APP_ID: &str = "org.derisk.machines";
 
-/// The libvirt connection every part of LosOS uses: the system daemon, the
-/// only one that can give a guest a vsock device.
-pub const URI: &str = "qemu:///system";
-
-/// The XML namespace of the `<metadata>` on a machine's domain. `losos-machine`
+/// The XML namespace of the `<metadata>` in a machine's definition. `losos-machine`
 /// (losos-project/desktop, `src/losos-machine`) writes it; this crate reads
 /// it. A change here is a change there.
 pub const METADATA_NAMESPACE: &str = "https://losos-project.github.io/xmlns/pm-machine/1";
@@ -83,25 +80,23 @@ pub const METADATA_NAMESPACE: &str = "https://losos-project.github.io/xmlns/pm-m
 /// carries one machine's windows. The socket's app id is the machine's name
 /// and its instance id the machine's UUID, so the compositor knows which
 /// machine a window came from without asking the guest.
-pub const SANDBOX_ENGINE: &str = "org.libvirt";
+pub const SANDBOX_ENGINE: &str = "org.losos.Machines";
 
 /// The vsock port the desktop listens on for guests' windows. A guest's
 /// apps draw through `waypipe --vsock -s 2:7350 server`; 2 is the host's
 /// address.
 pub const DISPLAY_PORT: u32 = 7350;
 
-/// What can go wrong between derisk and libvirt.
+/// What can go wrong between derisk and the machines.
 #[derive(Debug, thiserror::Error, miette::Diagnostic)]
 pub enum Error {
-    /// libvirt refused or failed a call.
-    #[error("libvirt: {0}")]
+    /// What keeps the machines refused, failed or does not answer.
+    #[error("{0}")]
     #[diagnostic(
-        code(derisk::machines::libvirt),
-        help(
-            "derisk talks to libvirt's system daemon at qemu:///system; `systemctl status libvirtd` says whether it runs"
-        )
+        code(derisk::machines::hypervisor),
+        help("`systemctl status losos-machine-keeper` says how the machines' keeper is")
     )]
-    Libvirt(String),
+    Hypervisor(String),
     /// No machine has that name.
     #[error("there is no machine called {0}")]
     #[diagnostic(
@@ -109,7 +104,7 @@ pub enum Error {
         help("`losos-machine list` lists them")
     )]
     NoMachine(String),
-    /// libvirt handed back a definition this crate cannot read.
+    /// The keeper has a definition this crate cannot read.
     #[error("{name}'s definition is not readable: {reason}")]
     #[diagnostic(code(derisk::machines::definition))]
     Definition {

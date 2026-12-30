@@ -26,12 +26,8 @@ fn a_machine_is_starting_until_its_agent_answers() {
         Phase::Starting
     );
     assert_eq!(phase(" state='connected'", State::Running), Phase::Running);
-    assert_eq!(
-        phase(" state='disconnected'", State::ShuttingDown),
-        Phase::ShuttingDown
-    );
     assert_eq!(phase("", State::Off), Phase::Off);
-    assert_eq!(phase("", State::Crashed), Phase::Failed);
+    assert_eq!(phase("", State::Paused), Phase::Paused);
 }
 
 #[test]

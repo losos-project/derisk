@@ -2490,7 +2490,6 @@ dependencies = [
  "crossbeam-channel",
  "derisk-settings-model",
  "derisk-sys",
- "losos-libvirt",
  "losos-machines",
  "miette",
  "roxmltree",
@@ -5250,15 +5249,17 @@ dependencies = [
 [[package]]
 name = "losos-libvirt"
 version = "0.1.0"
-source = "git+https://github.com/losos-project/common?rev=da1b86e07cec90475145199700ec552d6047d2f1#da1b86e07cec90475145199700ec552d6047d2f1"
+source = "git+https://github.com/losos-project/common?rev=9bd15bb2425286ae33b0603eb78c65d447211bfa#9bd15bb2425286ae33b0603eb78c65d447211bfa"
 
 [[package]]
 name = "losos-machines"
 version = "0.1.0"
-source = "git+https://github.com/losos-project/common?rev=da1b86e07cec90475145199700ec552d6047d2f1#da1b86e07cec90475145199700ec552d6047d2f1"
+source = "git+https://github.com/losos-project/common?rev=9bd15bb2425286ae33b0603eb78c65d447211bfa#9bd15bb2425286ae33b0603eb78c65d447211bfa"
 dependencies = [
  "losos-libvirt",
  "roxmltree",
+ "serde",
+ "zbus 5.19.0",
 ]
 
 [[package]]

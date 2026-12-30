@@ -15,12 +15,12 @@ pub struct TemplateRef {
     pub digest: String,
 }
 
-/// One libvirt domain, as derisk shows it.
+/// One machine, as derisk shows it.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Machine {
-    /// The domain's name, which is what pm and virsh call it.
+    /// Its name, which is what `losos-machine` calls it.
     pub name: String,
-    /// The domain's UUID, which stays the same for the machine's life.
+    /// Its UUID, which stays the same for the machine's life.
     pub uuid: String,
     /// The colour its windows are drawn in.
     pub label: Label,
@@ -40,7 +40,7 @@ pub struct Machine {
     pub cpus: u32,
     /// Whether it runs.
     pub state: State,
-    /// Its vsock address while it runs. libvirt picks it when the machine
+    /// Its vsock address while it runs. It is picked as the machine
     /// starts, and the guest cannot change it, so it is how the desktop
     /// knows which machine a connection came from.
     pub cid: Option<u32>,
@@ -56,8 +56,8 @@ pub struct Machine {
 }
 
 impl Machine {
-    /// Reads a machine from its domain XML (`virsh dumpxml`), in the state libvirt
-    /// reports separately. It has a vsock address only while it [`State::is_active`].
+    /// Reads a machine from its definition, in the state that is
+    /// reported separately. It has a vsock address only while it [`State::is_active`].
     ///
     /// # Errors
     /// When this is not XML, or lacks a name, a UUID or an amount of memory.
@@ -126,7 +126,7 @@ impl Machine {
             .and_then(|t| t.trim().parse().ok())
             .ok_or_else(|| broken("its <memory> is not a number"))?;
         let memory_mib = to_mib(amount, memory.attribute("unit").unwrap_or("KiB"))
-            .ok_or_else(|| broken("its <memory> has a unit libvirt does not use"))?;
+            .ok_or_else(|| broken("its <memory> has an unknown unit"))?;
         let cpus = text("vcpu").and_then(|t| t.parse().ok()).unwrap_or(1);
 
         let cid = state

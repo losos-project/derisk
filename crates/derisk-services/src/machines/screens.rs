@@ -1,4 +1,4 @@
-//! A machine's own screen in a window, through virt-viewer.
+//! A machine's own screen in a window, through a viewer (remote-viewer).
 
 use std::{process::Stdio, time::Instant};
 
@@ -7,15 +7,12 @@ use tracing::{info, warn};
 
 use super::{MachineDisplays, orders::Order};
 
-/// The URI virt-viewer reaches pm's machines at.
-const LIBVIRT_URI: &str = "qemu:///system";
-
 impl MachineDisplays {
-    /// Opens a virt-viewer on the screen of each running machine that has
+    /// Opens a viewer on the screen of each running machine that has
     /// one, its socket open and its screen not hidden, and notes which
     /// viewers were closed.
     ///
-    /// virt-viewer is a client of the machine's own socket, not the
+    /// The viewer is a client of the machine's own socket, not the
     /// session's, so its window is framed in the machine's colour like the
     /// machine's apps' windows are, and whatever the compositor holds back
     /// from an untrusted machine it holds back from its screen too.
@@ -50,39 +47,40 @@ impl MachineDisplays {
             }
             // Nobody asked for this screen yet, so polkit is asked first
             // whether showing it would put up a password dialog.
-            if !self.shown.contains(name) {
+            let Some(command) = self.shown.get(name) else {
                 if self.orders.try_send(Order::Screen(name.clone())).is_ok() {
                     self.hidden.insert(name.clone());
                 }
                 continue;
-            }
-            match viewer(name, &socket).spawn() {
+            };
+            match viewer(command, &socket).spawn() {
                 Ok(child) => {
                     info!(machine = name, "showing the machine's screen");
                     self.openings.screen(name, Instant::now());
                     self.viewers.insert(name.clone(), child);
                 }
                 Err(e) => {
-                    warn!(machine = name, error = %e, "cannot start virt-viewer");
+                    warn!(machine = name, error = %e, "cannot start the viewer");
                     self.hidden.insert(name.clone());
                 }
             }
         }
     }
 
-    /// Lets `machine`'s screen be shown, by the next poll.
-    pub(super) fn show(&mut self, machine: String) {
+    /// Lets `machine`'s screen be shown by the command `viewer`, by the next
+    /// poll.
+    pub(super) fn show(&mut self, machine: String, viewer: Vec<String>) {
         self.hidden.remove(&machine);
-        self.shown.insert(machine);
+        self.shown.insert(machine, viewer);
     }
 }
 
-/// virt-viewer on `machine`'s screen, a client of `socket`.
-fn viewer(machine: &str, socket: &std::path::Path) -> std::process::Command {
-    let mut command = std::process::Command::new("virt-viewer");
+/// The program and arguments in `viewer`, a client of `socket`.
+fn viewer(viewer: &[String], socket: &std::path::Path) -> std::process::Command {
+    let mut words = viewer.iter();
+    let mut command = std::process::Command::new(words.next().map_or("", String::as_str));
     command
-        .args(["--connect", LIBVIRT_URI, "--attach", "--reconnect", "--"])
-        .arg(machine)
+        .args(words)
         // An absolute WAYLAND_DISPLAY is used as the socket's path, and GTK
         // would take an X display over it if it had one.
         .env("WAYLAND_DISPLAY", socket)
@@ -112,20 +110,11 @@ mod tests {
     #[test]
     fn a_screen_is_shown_on_its_machines_socket_and_nowhere_else() {
         let socket = std::path::Path::new("/run/user/1000/derisk/machines/win.wayland");
-        let command = viewer("win", socket);
-        assert_eq!(command.get_program(), "virt-viewer");
+        let words = ["remote-viewer", "--", "spice+unix:///run/win"].map(str::to_owned);
+        let command = viewer(&words, socket);
+        assert_eq!(command.get_program(), "remote-viewer");
         let args: Vec<_> = command.get_args().collect();
-        assert_eq!(
-            args,
-            [
-                "--connect",
-                LIBVIRT_URI,
-                "--attach",
-                "--reconnect",
-                "--",
-                "win"
-            ]
-        );
+        assert_eq!(args, ["--", "spice+unix:///run/win"]);
         let env: HashMap<&OsStr, Option<&OsStr>> = command.get_envs().collect();
         assert_eq!(env[OsStr::new("WAYLAND_DISPLAY")], Some(socket.as_os_str()));
         assert_eq!(env[OsStr::new("GDK_BACKEND")], Some(OsStr::new("wayland")));
@@ -166,7 +155,7 @@ mod tests {
             failed: HashSet::new(),
             viewers: HashMap::new(),
             hidden: HashSet::new(),
-            shown: HashSet::new(),
+            shown: HashMap::new(),
         };
         let client = std::process::Command::new("true").spawn().unwrap();
         displays.clients.insert("win".into(), client);
@@ -177,8 +166,8 @@ mod tests {
         assert!(matches!(&sent[..], [Order::Screen(name)] if name == "win"));
         // Without an answer it stays hidden; polkit's yes brings it out.
         assert!(displays.hidden.contains("win"));
-        displays.hear(Heard::Show("win".into()));
-        assert!(displays.shown.contains("win") && !displays.hidden.contains("win"));
+        displays.hear(Heard::Show("win".into(), vec!["true".into()]));
+        assert!(displays.shown.contains_key("win") && !displays.hidden.contains("win"));
         drop(displays);
         let _ = std::fs::remove_dir_all(&runtime);
     }

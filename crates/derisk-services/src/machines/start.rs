@@ -1,4 +1,4 @@
-//! Starting the threads that watch libvirt, carry out orders and let the
+//! Starting the threads that watch the machines, carry out orders and let the
 //! guests in.
 
 use std::{
@@ -21,14 +21,14 @@ use super::{
     orders::{ORDERS, Order},
 };
 
-/// How often libvirt is asked whether machines started or stopped.
+/// How often it is asked whether machines started or stopped.
 const WATCH: Duration = Duration::from_secs(1);
 
 impl MachineDisplays {
-    /// Starts watching libvirt and listening for guests. `None` without
+    /// Starts watching the machines and listening for guests. `None` without
     /// `$XDG_RUNTIME_DIR`, which a session always has.
     ///
-    /// Where libvirt cannot be reached (a nested session on a developer's
+    /// Where the machines' keeper cannot be reached (a nested session on a developer's
     /// machine, say) the watch thread logs why and the session simply has
     /// no machines; likewise for the gate without vhost-vsock.
     pub fn start() -> Option<Self> {
@@ -50,7 +50,7 @@ impl MachineDisplays {
                         warn!(error = %e, "stopped watching machines");
                     }
                 }
-                Err(e) => info!(error = %e, "no machines: libvirt cannot be reached"),
+                Err(e) => info!(error = %e, "no machines: their keeper cannot be reached"),
             });
         if let Err(e) = spawned {
             warn!(error = %e, "cannot watch machines");
@@ -97,7 +97,7 @@ impl MachineDisplays {
             failed: HashSet::new(),
             viewers: HashMap::new(),
             hidden: HashSet::new(),
-            shown: HashSet::new(),
+            shown: HashMap::new(),
         })
     }
 }

@@ -96,7 +96,7 @@ pub struct Shell {
     /// Failed user units, updated by the host (see [`derisk_actions::systemd::failed_units`]).
     pub failed_units: Vec<String>,
     /// Virtual machines that run and the apps opening in them, updated by
-    /// the host from libvirt, for the top bar.
+    /// the host from the machines' keeper, for the top bar.
     pub machines: crate::bar::Machines,
     /// What this machine can do that not every one can, updated by the host
     /// (see [`derisk_actions::systemd::can_hibernate`] and
