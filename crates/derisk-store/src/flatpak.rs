@@ -68,6 +68,12 @@ pub trait Flatpak: Send + Sync {
     /// When the file cannot be written.
     fn put(&self, name: &str, contents: &[u8]) -> Result<String, String>;
 
+    /// The bytes at `address`, a screenshot on Flathub's own server.
+    ///
+    /// # Errors
+    /// When it is not there, or cannot be reached.
+    fn fetch(&self, address: &str) -> Result<Vec<u8>, String>;
+
     /// The installations a catalogue is looked for in, in order.
     fn installations(&self) -> Vec<String> {
         vec!["/var/lib/flatpak".into()]

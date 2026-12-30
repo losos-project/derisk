@@ -39,7 +39,7 @@ fn a_damaged_catalogue_gives_way_to_the_one_beside_it() {
             ("appstream.xml", FIXTURE.as_bytes()),
         ];
         let (fake, store) = store(&both, None);
-        assert_eq!(store.catalog.as_ref().unwrap().apps().len(), 5);
+        assert_eq!(store.catalog.as_ref().unwrap().apps().len(), 4);
         assert_eq!(fake.times(FETCH), 0, "nothing had to be fetched");
     }
 }
@@ -47,7 +47,7 @@ fn a_damaged_catalogue_gives_way_to_the_one_beside_it() {
 #[test]
 fn a_catalogue_none_can_read_is_fetched_once() {
     let (fake, store) = store(&[("appstream.xml.gz", &cut())], Some(FIXTURE));
-    assert_eq!(store.catalog.as_ref().unwrap().apps().len(), 5);
+    assert_eq!(store.catalog.as_ref().unwrap().apps().len(), 4);
     assert!(store.catalog_error.is_none());
     assert_eq!(fake.times(FETCH), 1);
 }

@@ -76,6 +76,9 @@ fn a_store_without_a_catalogue_says_why() {
         fn read(&self, path: &str) -> Result<Vec<u8>, String> {
             Err(format!("{path}: missing"))
         }
+        fn fetch(&self, _: &str) -> Result<Vec<u8>, String> {
+            Err("Nothing".into())
+        }
         fn open(&self, _: &str, _: Failed) -> Result<(), String> {
             Err("no".into())
         }

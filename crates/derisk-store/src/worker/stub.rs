@@ -1,7 +1,7 @@
 //! A browser has no flatpak and no threads to run it on: nothing is ever
 //! done, and the app says so.
 
-use super::{Event, Order, Question};
+use super::{Event, Order, Question, Wanted};
 
 pub(crate) struct Worker {
     /// Whether flatpak can be asked, which here it never can.
@@ -25,7 +25,7 @@ impl Worker {
         self.available
     }
 
-    pub fn reviews(&self, _: &str) -> bool {
+    pub fn want(&self, _: Wanted) -> bool {
         self.available
     }
 

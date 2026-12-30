@@ -32,13 +32,13 @@ pub struct Catalog {
 }
 
 impl Catalog {
-    /// The apps among `components`: everything a person opens, in a window
-    /// or a terminal, that has a Flatpak to install. A component listed
-    /// twice (once per branch) is kept once, its stable branch if it has one.
+    /// The apps among `components`: everything with a window that has a
+    /// Flatpak to install. A component listed twice (once per branch) is
+    /// kept once, its stable branch if it has one.
     pub fn new(components: impl IntoIterator<Item = Component>) -> Self {
         let mut catalog = Self::default();
         for component in components {
-            if component.kind == Kind::Other
+            if component.kind != Kind::Desktop
                 || !component
                     .bundle
                     .as_deref()
