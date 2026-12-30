@@ -1,6 +1,19 @@
 {
   description = "derisk: an adaptive, agent-first Wayland desktop shell built on mcsapi";
 
+  # The packages CI built, in desktop's Nix cache.
+  # Nix checks each one against these keys, and asks before it uses this
+  # unless --accept-flake-config is given. With fallback it builds a
+  # package itself when the cache does not answer.
+  nixConfig = {
+    extra-substituters = [ "https://losos-desktop-ghcr-cache.onrender.com" ];
+    extra-trusted-public-keys = [
+      "losos-desktop-1:dyW7JUBM96cVu8Ai3qEe0iubFqvI00IcOqyocI2Row0="
+      "losos-derisk-1:4TJVvrpDe+4R4ge+3xBp4sclapqt2p6WO2vPpwkONjs="
+    ];
+    fallback = true;
+  };
+
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     # The toolchain comes from nixpkgs (rustc there is newer than the

@@ -8,9 +8,10 @@
 # Only what this machine built is pushed: the rest of the closure is signed by
 # and downloaded from the cache it came from, such as cache.nixos.org.
 #
-# NIX_CACHE_SIGNING_KEY is the key desktop's CI signs with, from the
-# `rust-binaries` environment. GHCR_TOKEN is the job's own token; the package
-# belongs to the desktop repository, whose settings let this one write to it.
+# NIX_CACHE_SIGNING_KEY is the key `losos-derisk-1`, from the `rust-binaries`
+# environment; its public half is in flake.nix. GHCR_TOKEN is the job's own
+# token; the package belongs to the desktop repository, whose settings let this
+# one write to it.
 # Without either, this warns and pushes nothing, and the build stays green.
 set -euo pipefail
 
