@@ -66,7 +66,7 @@ jobs:
           rustup default 1.96
       - name: Format, clippy, and test in nix devShell
         run: |
-          nix develop --command bash -euo pipefail -c '
+          nix develop .#test --command bash -euo pipefail -c '
             export PATH="$HOME/.cargo/bin:$PATH"
             cargo fmt --all -- --check
             cargo clippy --workspace --all-targets ${{ matrix.features }} -- -D warnings
