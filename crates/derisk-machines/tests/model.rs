@@ -1,4 +1,4 @@
-//! The Machines app's state, without a libvirt to ask.
+//! The Machines app's state, without machines to ask about.
 
 use derisk_machines::{Label, Machine, MachinesModel, NewMachine, TemplateRef, made_from};
 
@@ -41,7 +41,7 @@ fn cards_say_where_a_machine_came_from() {
 #[test]
 fn the_sidebar_shows_only_with_something_in_it() {
     let mut model = MachinesModel::new();
-    model.unavailable = Some("no libvirt".into());
+    model.unavailable = Some("no keeper".into());
     assert!(!model.has_sidebar());
     model.machines = vec![machine("work", Label::Blue)];
     assert!(model.has_sidebar());

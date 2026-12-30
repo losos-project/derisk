@@ -48,8 +48,8 @@ impl BoxesMachine {
         };
         let listed = looking.machines().map(Iterator::collect);
         listed.unwrap_or_else(|e| {
-            // libvirtd went away; opened again for the next search.
-            debug!(error = %e, "libvirt did not list the machines");
+            // The keeper went away; opened again for the next search.
+            debug!(error = %e, "the machines were not listed");
             self.looking = None;
             self.manager.close();
             Vec::new()

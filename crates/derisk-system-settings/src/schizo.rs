@@ -40,8 +40,7 @@ pub enum Tor {
 pub struct Status {
     /// Whether it is on.
     pub on: bool,
-    /// The gateway machine's state as libvirt words it (`running`, `shut
-    /// off`), or `none` before it was first started.
+    /// The gateway machine's state (`running`, `shut off`), or `none` before it was first started.
     pub gateway: String,
     /// Whether Tor is through.
     pub tor: Tor,

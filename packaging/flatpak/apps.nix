@@ -42,11 +42,12 @@ let
       homepage = "https://github.com/losos-project/derisk";
     };
 
-  machines = [
+  keeper = import ./keeper.nix;
+
+  machines = keeper ++ [
     "--device=kvm"
     "--share=network"
     "--filesystem=home"
-    "--system-talk-name=org.libvirt.XX"
     "--talk-name=org.freedesktop.Notifications"
   ];
 in
@@ -63,7 +64,7 @@ in
     summary = "The derisk desktop session, nested in your compositor";
     license = "GPL-3.0-only";
     homepage = "https://github.com/losos-project/derisk";
-    finishArgs = wayland ++ [
+    finishArgs = wayland ++ keeper ++ [
       "--device=kvm"
       "--share=network"
       "--filesystem=home"
@@ -74,7 +75,6 @@ in
       "--system-talk-name=org.freedesktop.home1"
       "--system-talk-name=org.freedesktop.timedate1"
       "--system-talk-name=org.freedesktop.hostname1"
-      "--system-talk-name=org.libvirt.XX"
     ];
     desktop.categories = "System;";
   };

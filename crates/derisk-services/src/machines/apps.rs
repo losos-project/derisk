@@ -135,7 +135,7 @@ mod tests {
             apps_file(dir, "6f1c2d9e-0a7b-4e33-9c1d-2b8f5e6a7c90"),
             dir.join("6f1c2d9e-0a7b-4e33-9c1d-2b8f5e6a7c90.apps")
         );
-        // Whatever libvirt says the UUID is, the file stays in the directory.
+        // Whatever the UUID is said to be, the file stays in the directory.
         assert_eq!(apps_file(dir, "../../x"), dir.join(".apps"));
     }
 }

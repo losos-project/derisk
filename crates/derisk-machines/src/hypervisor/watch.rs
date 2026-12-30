@@ -11,16 +11,15 @@ use crate::{Machine, Result};
 /// them changed, until `stop` receives or closes or nobody listens. It blocks.
 ///
 /// # Errors
-/// When libvirt does not answer.
+/// When the keeper does not answer.
 pub fn watch(
     hypervisor: &Hypervisor,
     every: Duration,
     changes: &Sender<Vec<Machine>>,
     stop: &Receiver<()>,
 ) -> Result<()> {
-    // libvirt can push lifecycle events instead, but only into an event loop this
-    // process would have to run for it; a look every second or two costs one
-    // round trip on a local socket.
+    // What runs is a folder of records, so a look every second or two costs
+    // little.
     let mut last = None;
     loop {
         let machines: Vec<Machine> = hypervisor.machines()?.collect();
