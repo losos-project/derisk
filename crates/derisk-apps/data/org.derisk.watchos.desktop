@@ -8,3 +8,8 @@ Icon=preferences-system-time
 Exec=derisk launch org.derisk.watchos
 TryExec=watchos-app-support
 Categories=System;Emulator;
+Actions=apps;
+
+[Desktop Action apps]
+Name=watchOS Apps
+Exec=derisk launch org.derisk.watchos --action apps

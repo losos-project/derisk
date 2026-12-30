@@ -8,3 +8,8 @@ Icon=tablet
 Exec=derisk launch org.derisk.ipados
 TryExec=ipados-app-support
 Categories=System;Emulator;
+Actions=apps;
+
+[Desktop Action apps]
+Name=iPadOS Apps
+Exec=derisk launch org.derisk.ipados --action apps
