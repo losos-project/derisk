@@ -780,6 +780,11 @@ nothing but the workspace at the root:
 | `derisk-web` | The derisk core apps in a browser, on derisk-sys's demo system, for showing them off. |
 | `derisk-guests` | The Android, Windows and macOS apps: a system that runs in a virtual machine of the person's own, its setup and state, and its apps, each opened as a window of its own. |
 
+No crate may contain unsafe Rust: the workspace's lints forbid it. The
+exceptions do nothing but call C, and give the others safe functions for it:
+`derisk-pam`, `derisk-linux`, `derisk-pwquality`, `derisk-terminal-gl`,
+`derisk-terminal-clipboard` and `libfacedetection-sys`.
+
 Each crate keeps everything it needs in its own directory (its README,
 LICENSE and any `data/`), and reaches its siblings only through the
 workspace's `[workspace.dependencies]`, so any crate can move to a

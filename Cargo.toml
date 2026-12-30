@@ -27,6 +27,11 @@ license = "GPL-3.0-only"
 repository = "https://github.com/losos-project/derisk"
 
 # Every crate takes these (`[lints] workspace = true`), and no code opts out.
+# A crate that calls C, and does nothing else, holds the unsafe code: it
+# repeats the clippy table alone, as Cargo has a crate take all or nothing.
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
 [workspace.lints.clippy]
 all = { level = "deny", priority = -1 }
 pedantic = { level = "deny", priority = -1 }

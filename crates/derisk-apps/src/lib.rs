@@ -9,7 +9,6 @@
 //! assert_eq!(editor.id, derisk_apps::EDITOR);
 //! ```
 
-#![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
 mod catalog;

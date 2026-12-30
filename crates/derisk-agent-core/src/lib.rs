@@ -8,8 +8,6 @@
 //! - [`forge`]: GitHub's and GitLab's pull and merge requests.
 //! - [`routines`]: requests that run on a timer.
 
-#![forbid(unsafe_code)]
-
 pub mod agent;
 pub mod forge;
 pub mod mcp;

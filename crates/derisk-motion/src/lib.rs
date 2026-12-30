@@ -7,7 +7,6 @@
 //! Timelines are pure functions of elapsed time, so any renderer (GPUI,
 //! the compositor, a test) can sample them.
 
-#![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
 mod clock;

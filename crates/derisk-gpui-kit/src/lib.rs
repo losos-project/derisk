@@ -8,7 +8,6 @@
 //!   [`walk`]: going through a window with the arrow keys.
 //! - [`run_view`]: opens a view in a window of its own.
 
-#![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
 pub mod frame;

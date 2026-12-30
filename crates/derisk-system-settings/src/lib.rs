@@ -6,7 +6,6 @@
 //! - `network`, `encrypted_dns` and `schizo`: Wi-Fi, DNS over TLS and Tor,
 //!   which the browser demo builds without.
 
-#![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
 mod admin;

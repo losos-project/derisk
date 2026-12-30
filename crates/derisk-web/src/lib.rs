@@ -12,7 +12,6 @@
 //! `scripts/build-web.sh` builds the page; on Linux this crate is empty.
 
 #![cfg(target_family = "wasm")]
-#![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
 mod apps;
