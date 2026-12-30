@@ -52,6 +52,9 @@ impl StoreModel {
         let Some(installed) = self.installed.get(id) else {
             return;
         };
+        if installed.comes_with_the_system() {
+            return;
+        }
         self.order(Order::Remove {
             id: id.to_owned(),
             name: self.name(id),

@@ -35,6 +35,8 @@ use std::path::Path;
 pub use scan::{application_dirs, scan};
 pub use value::exec_argv;
 
+use crate::host::Host;
+
 /// The name derisk matches against `OnlyShowIn` and `NotShowIn`.
 pub const DESKTOP_NAME: &str = "derisk";
 
@@ -93,10 +95,8 @@ pub const FOCUS_CATEGORIES: &[&str] = &[
     "Midi",
 ];
 
-/// Whether `program`, a `TryExec` value, is an executable file: the path
-/// itself when it has a slash, else a file of that name in a `PATH`
-/// directory.
-fn installed(program: &str) -> bool {
+/// Whether `program`, a `TryExec` value, is an executable file on `host`.
+fn installed(program: &str, host: &Host) -> bool {
     #[cfg(unix)]
     let executable = |path: &Path| {
         use std::os::unix::fs::PermissionsExt;
@@ -105,11 +105,7 @@ fn installed(program: &str) -> bool {
     // A browser has no programs.
     #[cfg(not(unix))]
     let executable = Path::is_file;
-    if program.contains('/') {
-        return executable(Path::new(program));
-    }
-    std::env::var_os("PATH")
-        .is_some_and(|path| std::env::split_paths(&path).any(|dir| executable(&dir.join(program))))
+    host.candidates(program).iter().any(|path| executable(path))
 }
 
 impl DesktopEntry {
@@ -126,7 +122,7 @@ impl DesktopEntry {
     /// which needs the OS's android-app-support), is not listed at all.
     #[must_use]
     pub fn installed(&self) -> bool {
-        self.try_exec.is_empty() || installed(&self.try_exec)
+        self.try_exec.is_empty() || installed(&self.try_exec, &Host::current())
     }
 
     /// The command line that starts the app.
