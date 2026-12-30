@@ -61,14 +61,25 @@ impl Program {
             #[cfg(not(target_family = "wasm"))]
             Self::MacOs => Self::guest(Guest::MacOs, path.as_deref(), window, cx),
             #[cfg(not(target_family = "wasm"))]
+            Self::Ios => Self::guest(Guest::Ios, path.as_deref(), window, cx),
+            #[cfg(not(target_family = "wasm"))]
+            Self::IpadOs => Self::guest(Guest::IpadOs, path.as_deref(), window, cx),
+            #[cfg(not(target_family = "wasm"))]
+            Self::WatchOs => Self::guest(Guest::WatchOs, path.as_deref(), window, cx),
+            #[cfg(not(target_family = "wasm"))]
             Self::Machines => cx.new(|cx| Machines::new(window, cx)).into(),
             #[cfg(not(target_family = "wasm"))]
             Self::Viewer => cx.new(|cx| Viewer::new(path, window, cx)).into(),
             // They need the machine's own tools or pictures; a page has none.
             #[cfg(target_family = "wasm")]
-            Self::Android | Self::Windows | Self::MacOs | Self::Machines | Self::Viewer => {
-                cx.new(|_| Unavailable).into()
-            }
+            Self::Android
+            | Self::Windows
+            | Self::MacOs
+            | Self::Ios
+            | Self::IpadOs
+            | Self::WatchOs
+            | Self::Machines
+            | Self::Viewer => cx.new(|_| Unavailable).into(),
             Self::Settings => {
                 let action = path.as_deref().and_then(std::path::Path::to_str);
                 cx.new(|cx| SettingsWindow::new(action, window, cx)).into()

@@ -1,6 +1,6 @@
 //! The pages: the system, and every app it has.
 
-use derisk_guests::{Act, Guest, GuestApp, State};
+use derisk_guests::{Act, GuestApp, State};
 use gpui::{
     AnyElement, Context, IntoElement, ParentElement, StatefulInteractiveElement as _, Styled, div,
 };
@@ -30,7 +30,9 @@ impl GuestView {
         let mut buttons = match state {
             State::Running | State::Starting => vec![
                 act("Stop", Act::Stop, idle, solid),
-                screen(idle && (state == State::Running || self.shows_while_starting())),
+                screen(
+                    idle && (state == State::Running || self.model.guest.shows_while_starting()),
+                ),
             ],
             State::Off => vec![act("Start", Act::Start, idle, solid)],
             State::New | State::Failed => {
@@ -41,7 +43,7 @@ impl GuestView {
                 };
                 vec![act(label, Act::SetUp, idle, solid)]
             }
-            State::SettingUp if self.shows_while_starting() && self.last_step() => {
+            State::SettingUp if self.model.guest.shows_while_starting() && self.last_step() => {
                 vec![screen(idle)]
             }
             State::SettingUp | State::Unsupported | State::Unknown => Vec::new(),
@@ -51,12 +53,6 @@ impl GuestView {
             buttons.push(act(label, Act::Choose, idle, ButtonVariant::Outline));
         }
         buttons
-    }
-
-    /// A PC and a Mac have a screen as they start and install themselves;
-    /// the phone's shows only once Android is up.
-    fn shows_while_starting(&self) -> bool {
-        self.model.guest != Guest::Android
     }
 
     /// Whether the setup is at its last step, the system's own installer.
@@ -95,7 +91,7 @@ impl GuestView {
         let apps = if installed.is_empty() {
             Frame::body().child(Frame::note(
                 cx,
-                if state.is_set_up() || guest == Guest::PureDarwin {
+                if state.is_set_up() || !guest.has_windows() {
                     guest.no_apps_note().to_owned()
                 } else {
                     format!(
@@ -117,14 +113,16 @@ impl GuestView {
 
     /// Every app it has, the person's first, with a search field.
     pub(super) fn apps_page(&self, phone: bool, cx: &mut Context<Self>) -> AnyElement {
+        let guest = self.model.guest;
         let shown = self.model.matching();
         let body = if self.model.apps.is_empty() {
             Frame::empty(
                 cx,
                 "No apps yet",
-                match self.model.guest {
-                    Guest::PureDarwin => Guest::PureDarwin.no_apps_note().to_owned(),
-                    guest => format!("{} lists its apps once it has started.", guest.machine()),
+                if guest.has_windows() {
+                    format!("{} lists its apps once it has started.", guest.machine())
+                } else {
+                    guest.no_apps_note().to_owned()
                 },
             )
         } else if shown.is_empty() {

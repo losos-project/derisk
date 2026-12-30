@@ -42,6 +42,11 @@ let
       homepage = "https://github.com/losos-project/derisk";
     };
 
+  # The core apps that run machines and other systems.
+  machineApp =
+    name: title: summary:
+    gpuiApp "org.derisk.${name}" "derisk-${name}" title summary machines;
+
   machines = [
     "--device=kvm"
     "--share=network"
@@ -116,14 +121,13 @@ in
     "--system-talk-name=org.freedesktop.Flatpak.SystemHelper"
     "--talk-name=org.freedesktop.Flatpak"
   ];
-  derisk-machines =
-    gpuiApp "org.derisk.machines" "derisk-machines" "Machines" "Make, start and stop the machines apps run in" machines;
-  derisk-android =
-    gpuiApp "org.derisk.android" "derisk-android" "Android" "Your own Pixel, and its apps in windows of their own" machines;
-  derisk-windows =
-    gpuiApp "org.derisk.windows" "derisk-windows" "Windows" "Your own Windows, and its apps in windows of their own" machines;
-  derisk-macos =
-    gpuiApp "org.derisk.macos" "derisk-macos" "macOS" "Your own macOS, and its apps in windows of their own" machines;
+  derisk-machines = machineApp "machines" "Machines" "Make, start and stop the machines apps run in";
+  derisk-android = machineApp "android" "Android" "Your own Pixel, and its apps in windows of their own";
+  derisk-windows = machineApp "windows" "Windows" "Your own Windows, and its apps in windows of their own";
+  derisk-macos = machineApp "macos" "macOS" "Your own macOS, and its apps in windows of their own";
+  derisk-ios = machineApp "ios" "iOS" "Your own iOS, without a virtual machine";
+  derisk-ipados = machineApp "ipados" "iPadOS" "Your own iPadOS, without a virtual machine";
+  derisk-watchos = machineApp "watchos" "watchOS" "Your own watchOS, without a virtual machine";
 
   derisk-terminal = mkApp {
     appId = "org.derisk.terminal";
