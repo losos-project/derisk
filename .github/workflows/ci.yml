@@ -86,9 +86,14 @@ jobs:
     container:
       image: ghcr.io/losos-project/common:latest
       options: --privileged
+    # The key that signs the Nix cache. Only main may use the environment, and
+    # a pull request's run has none.
+    environment: ${{ github.ref == 'refs/heads/main' && 'rust-binaries' || '' }}
     permissions:
       contents: read
       issues: write
+      # Reaches only the last step.
+      packages: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -106,3 +111,12 @@ jobs:
           target: checks (nix flake check)
       - name: Dev shell
         run: nix develop -i -k TERM -k HOME -c cargo --version
+      # The packages the checks above built, for LosOS Desktop's cache.
+      - name: Push the packages to the Nix cache
+        if: github.ref == 'refs/heads/main'
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+          NIX_CACHE_SIGNING_KEY: ${{ secrets.NIX_CACHE_SIGNING_KEY }}
+        run: |
+          nix shell nixpkgs#oras nixpkgs#jq -c .github/cache-push \
+            .#derisk .#derisk-gpui .#derisk-terminal .#derisk-agent
