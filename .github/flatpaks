@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# derisk's Flatpaks in its releases, and from there in the LosOS remote
+# (losos-project/desktop, docs/flatpak-remote.md):
+#
+#   .github/flatpaks pack FILE APP...       the results of `nix build` as one FILE
+#   .github/flatpaks upload CADENCE DIR     sign and upload what is in DIR's files
+#   .github/flatpaks publish CADENCE...     the same with each cadence's newest release
+#
+# A file is a tar archive of an ostree repository, which holds what the apps
+# share once. An image keeps the commit of the app it is made of, so the
+# same app is never compiled again for a slower cadence. Its tag starts with
+# the cadence, of which each is a remote of its own.
+#
+# `publish` needs GH_TOKEN and GH_REPO, as gh reads them, and both need what
+# packaging/flatpak/publish-script.nix does. With DRY_RUN=1 nothing is
+# uploaded.
+set -euo pipefail
+
+usage() { sed -n 's/^#   //p' "$0" >&2; exit 2; }
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+
+pack() {
+  local file=$1 app
+  shift
+  ostree init --mode=archive --repo="$work/repo"
+  for app; do
+    ostree pull-local --repo="$work/repo" "$app/repo"
+  done
+  tar -cf "$file" -C "$work" repo
+}
+
+upload() {
+  local cadence=$1 file dir ref id
+  for file in "$2"/*-flatpaks-*.tar; do
+    dir=$(mktemp -d -p "$work")
+    tar -xf "$file" -C "$dir"
+    for ref in $(ostree refs --repo="$dir/repo"); do
+      IFS=/ read -r _ id _ <<< "$ref"
+      losos-flatpak-publish "$dir/repo" "$ref" "$cadence-$id-x86_64"
+    done
+    rm -rf "$dir"
+  done
+}
+
+publish() {
+  local cadence tag dir
+  gh release list --limit 100000 --exclude-drafts --json tagName --jq '.[].tagName' > "$work/tags"
+  for cadence; do
+    tag=$(grep -xE "$cadence-[0-9]{8}T[0-9]{4}" "$work/tags" | sort | tail -n 1 || true)
+    if [ -z "$tag" ]; then
+      echo "::notice::There is no $cadence release yet."
+      continue
+    fi
+    dir=$work/$cadence
+    gh release download "$tag" --dir "$dir"
+    (cd "$dir" && sha256sum --check SHA256SUMS)
+    if ! compgen -G "$dir/*-flatpaks-*.tar" > /dev/null; then
+      echo "::notice::$tag has no Flatpaks; it is older than they are."
+      continue
+    fi
+    echo "Uploading the Flatpaks of $tag"
+    upload "$cadence" "$dir"
+    rm -rf "$dir"
+  done
+}
+
+[ $# -ge 2 ] || usage
+command=$1
+shift
+case $command in
+  pack | publish) "$command" "$@" ;;
+  upload) [ $# = 2 ] || usage; upload "$@" ;;
+  *) usage ;;
+esac

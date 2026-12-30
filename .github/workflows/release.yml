@@ -1,12 +1,13 @@
 # Publishes derisk's GitHub releases on the OS's cadences, through
 # .github/release, which says how tags, titles and names are made.
 #
-# `nightly` wakes when CI finishes a push to main and, if it passed, releases
-# that commit as nightly-<stamp>, with its source as an archive. `cadences`
-# runs daily at 02:17 UTC, the minute the OS's own cadence.yml runs, so a
-# weekly release here is out before the OS's Monday 03:00 lockfile update
-# reads it, and cuts the weekly, monthly and yearly releases due from the
-# newest nightly.
+# When CI finishes a push to main and passed, `flatpaks` builds derisk's
+# Flatpaks, and `nightly` releases that commit as nightly-<stamp>, with its
+# source as an archive and the Flatpaks. `cadences` runs daily at 02:17 UTC,
+# the minute the OS's own cadence.yml runs, so a weekly release here is out
+# before the OS's Monday 03:00 lockfile update reads it, and cuts the weekly,
+# monthly and yearly releases due from the newest nightly. `remote` then signs
+# the Flatpaks of the newest releases and uploads them, without building.
 name: release
 
 on:
@@ -21,13 +22,19 @@ permissions:
   contents: read
 
 jobs:
-  nightly:
+  flatpaks:
     if: >-
       github.event_name == 'workflow_run' &&
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.event == 'push' &&
       github.event.workflow_run.head_repository.full_name == github.repository &&
       github.event.workflow_run.head_branch == github.event.repository.default_branch
+    uses: ./.github/workflows/flatpak.yml
+    with:
+      sha: ${{ github.event.workflow_run.head_sha }}
+
+  nightly:
+    needs: flatpaks
     runs-on: ubuntu-24.04
     container: ghcr.io/losos-project/common:latest
     timeout-minutes: 20
@@ -47,6 +54,8 @@ jobs:
         with: { persist-credentials: false, fetch-depth: 0 }
       - name: Install GitHub CLI and jq
         run: nix profile add nixpkgs#gh nixpkgs#jq
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: { pattern: flatpaks-*, path: files, merge-multiple: true }
       - name: Publish the nightly
         env:
           GH_TOKEN: ${{ github.token }}
@@ -54,10 +63,9 @@ jobs:
           SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           version=$(TZ=UTC0 git show -s --format=%cd --date=format-local:%Y%m%d.%H%M%S "$SHA")
-          mkdir "$RUNNER_TEMP/files"
           git archive --format=tar.gz --prefix="${GH_REPO#*/}-$version/" \
-            -o "$RUNNER_TEMP/files/${GH_REPO#*/}-$version.tar.gz" "$SHA"
-          .github/release nightly "$SHA" "$RUNNER_TEMP/files"
+            -o "files/${GH_REPO#*/}-$version.tar.gz" "$SHA"
+          .github/release nightly "$SHA" files
 
   cadences:
     if: github.event_name != 'workflow_run'
@@ -83,3 +91,45 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: .github/release cadences
+
+  # ghcr.io/losos-project/derisk/flatpak, which the desktop's documentation
+  # site lists within the hour.
+  remote:
+    needs: [nightly, cadences]
+    if: >-
+      !cancelled() &&
+      (needs.nightly.result == 'success' || needs.cadences.result == 'success')
+    runs-on: ubuntu-24.04
+    container: ghcr.io/losos-project/common:latest
+    timeout-minutes: 60
+    # One at a time. Each takes the newest releases, so a waiting one that
+    # replaces another does its work.
+    concurrency:
+      group: flatpak-remote-${{ github.event_name == 'workflow_run' && 'nightly' || 'cadences' }}
+      cancel-in-progress: false
+    # The key that signs them.
+    environment: flatpak
+    permissions:
+      contents: read
+      packages: write
+    # The CI image's LD_LIBRARY_PATH breaks programs of the flake's nixpkgs.
+    defaults:
+      run:
+        shell: env -u LD_LIBRARY_PATH bash -e {0}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Install what uploads them
+        run: |
+          nix profile add nixpkgs#gh nixpkgs#ostree
+          nix profile add .#losos-flatpak-publish
+      - name: Sign and upload the newest releases' Flatpaks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          GHCR_TOKEN: ${{ github.token }}
+          GHCR_REF: ghcr.io/losos-project/derisk/flatpak
+          FLATPAK_GPG_PRIVATE_KEY: ${{ secrets.FLATPAK_GPG_PRIVATE_KEY }}
+          FLATPAK_GPG_FINGERPRINT: ${{ secrets.FLATPAK_GPG_FINGERPRINT }}
+          CADENCES: ${{ github.event_name == 'workflow_run' && 'nightly' || 'weekly monthly yearly' }}
+        run: .github/flatpaks publish $CADENCES

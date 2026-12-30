@@ -1,8 +1,9 @@
 //! derisk's own apps as Flatpaks, which are updated without the image.
 
 use std::{
+    env,
     ffi::OsStr,
-    io,
+    fs, io,
     os::unix::process::CommandExt,
     path::Path,
     process::{Command, ExitStatus},
@@ -21,7 +22,8 @@ pub struct Packed {
 impl Packed {
     /// The Flatpak of `id`, if it can do all that the image's copy can with
     /// `arguments`. None when derisk is in a Flatpak itself: its apps come
-    /// with it then.
+    /// with it then. None too when the image's copy is the newer one, as it can
+    /// be on a slow update channel.
     #[must_use]
     pub fn find(id: &str, arguments: &[String]) -> Option<Self> {
         // The System Monitor would list its own sandbox's processes only.
@@ -29,7 +31,15 @@ impl Packed {
         if less || Host::current().is_outside() {
             return None;
         }
-        Self::find_in(Path::new("/var/lib/flatpak"), id)
+        let image = env::current_exe().ok()?;
+        Self::find_in(Path::new("/var/lib/flatpak"), id, image.parent()?.parent()?)
+    }
+
+    /// The time of the commit that what is in `prefix` was built from. None
+    /// where the package does not say.
+    fn built(prefix: &Path) -> Option<u64> {
+        let time = fs::read_to_string(prefix.join("share/derisk/built")).ok()?;
+        time.trim().parse().ok()
     }
 
     /// Whether `argument` is a path in a folder that every Flatpak has of its
@@ -62,14 +72,17 @@ impl Packed {
         own && !path.starts_with("/run/media")
     }
 
-    fn find_in(installation: &Path, id: &str) -> Option<Self> {
+    fn find_in(installation: &Path, id: &str, image: &Path) -> Option<Self> {
         let name = id.strip_prefix("org.derisk.")?;
-        let plain = !name.is_empty() && name.bytes().all(|b| b.is_ascii_alphanumeric());
+        let is_plain = |b: u8| b.is_ascii_alphanumeric() || b == b'-';
+        let plain = !name.is_empty() && name.bytes().all(is_plain);
         let files = installation
             .join("app")
             .join(id)
             .join("current/active/files");
-        (plain && files.is_dir()).then(|| Self { id: id.to_owned() })
+        let older =
+            || matches!((Self::built(&files), Self::built(image)), (Some(a), Some(b)) if a < b);
+        (plain && files.is_dir() && !older()).then(|| Self { id: id.to_owned() })
     }
 
     /// The command with which `derisk` opens it with `arguments`, and the
@@ -120,66 +133,4 @@ impl Packed {
 }
 
 #[cfg(test)]
-mod tests {
-    use std::{fs, os::unix::process::ExitStatusExt};
-
-    use super::*;
-
-    fn words(words: &str) -> Vec<String> {
-        words.split(' ').map(str::to_owned).collect()
-    }
-
-    #[test]
-    fn only_derisks_own_installed_apps_are_found() {
-        let dir = std::env::temp_dir().join(format!("derisk-packed-{}", std::process::id()));
-        for id in ["org.derisk.files", "org.gimp.GIMP"] {
-            fs::create_dir_all(dir.join("app").join(id).join("current/active/files")).unwrap();
-        }
-        assert!(Packed::find_in(&dir, "org.derisk.files").is_some());
-        assert_eq!(Packed::find_in(&dir, "org.derisk.viewer"), None);
-        assert_eq!(Packed::find_in(&dir, "org.gimp.GIMP"), None);
-        assert_eq!(Packed::find_in(&dir, "org.derisk."), None);
-        assert_eq!(Packed::find_in(&dir, "org.derisk.../files"), None);
-        fs::remove_dir_all(dir).unwrap();
-    }
-
-    #[test]
-    fn the_image_opens_what_a_flatpak_cannot_see() {
-        for hidden in ["/tmp/shot.png", "/etc/hosts", "/usr", "/run/user/1000/a"] {
-            assert!(Packed::is_hidden(hidden), "{hidden}");
-        }
-        for seen in [
-            "/",
-            "/home/me/tmp",
-            "/run/media/me/STICK",
-            "/mnt/a",
-            "etc",
-            "-e",
-        ] {
-            assert!(!Packed::is_hidden(seen), "{seen}");
-        }
-        assert_eq!(Packed::find("org.derisk.monitor", &[]), None);
-    }
-
-    #[test]
-    fn the_command_names_both_programs() {
-        let packed = Packed {
-            id: "org.derisk.files".to_owned(),
-        };
-        let program = words("/bin/derisk-gpui org.derisk.files");
-        assert_eq!(
-            packed.command(Path::new("/bin/derisk"), &program, &words("/home/me")),
-            words("/bin/derisk app org.derisk.files /bin/derisk-gpui org.derisk.files -- /home/me")
-        );
-    }
-
-    #[test]
-    fn the_image_takes_over_only_from_one_that_never_opened() {
-        let (soon, late) = (Duration::from_millis(300), Duration::from_mins(1));
-        let failed = ExitStatus::from_raw(1 << 8);
-        assert!(Packed::is_broken(failed, soon));
-        assert!(!Packed::is_broken(failed, late));
-        assert!(!Packed::is_broken(ExitStatus::from_raw(0), soon));
-        assert!(!Packed::is_broken(ExitStatus::from_raw(15), soon));
-    }
-}
+mod tests;
