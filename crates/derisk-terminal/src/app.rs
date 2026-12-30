@@ -19,6 +19,7 @@ use alacritty_terminal::{
 };
 use crossbeam_channel::{Receiver, Sender, TrySendError};
 use derisk_nearest::Nearest;
+use derisk_terminal_clipboard::Clipboard;
 use winit::{dpi::PhysicalPosition, keyboard::ModifiersState, window::Window};
 
 use crate::{
@@ -60,7 +61,7 @@ enum Renderer {
 pub struct App<'a> {
     // Dropped before the window it draws into.
     renderer: Option<Renderer>,
-    clipboard: Option<smithay_clipboard::Clipboard>,
+    clipboard: Option<Clipboard>,
     window: Option<Rc<Window>>,
     choice: Choice,
     name: crate::Name,

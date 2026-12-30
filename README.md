@@ -767,6 +767,7 @@ nothing but the workspace at the root:
 | `derisk-gpui-shell` | What the session draws over the desktop with GPUI: the top bar, the palette, the overview's cards, the dialogs. |
 | `derisk-gpui-flows`, `derisk-gpui-wizard` | The login and lock screens, the installer and first-boot setup, and the pages they share. |
 | `derisk-terminal` | Terminal, the `derisk-terminal` binary, below. |
+| `derisk-terminal-clipboard` | smithay-clipboard, which the Terminal copies and pastes with, kept safe to use after the event loop ends. |
 | `derisk-agent`, `derisk-agent-core`, `derisk-agent-preview` | Agent: the `derisk-agent` binary and its window, what it does without one, and the previews of the apps it builds, below. |
 | `derisk-agent-skydive` | Skydive's side of the Agent: a local model that sees the desktop, hears the person and acts for them. |
 | `derisk-index` | The file index the palette searches files' text in: the `derisk-index` user service and the session's client. |

@@ -100,6 +100,7 @@ losos-libvirt = { git = "https://github.com/losos-project/common", rev = "da1b86
 losos-machines = { git = "https://github.com/losos-project/common", rev = "da1b86e07cec90475145199700ec552d6047d2f1" }
 derisk-machines = { path = "crates/derisk-machines", version = "0.1.0" }
 derisk-terminal = { path = "crates/derisk-terminal", version = "0.1.0" }
+derisk-terminal-clipboard = { path = "crates/derisk-terminal-clipboard", version = "0.1.0" }
 derisk-store = { path = "crates/derisk-store", version = "0.1.0" }
 derisk-guests = { path = "crates/derisk-guests", version = "0.1.0" }
 derisk-redact = { path = "crates/derisk-redact", version = "0.1.0" }
