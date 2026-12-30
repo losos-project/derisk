@@ -35,6 +35,15 @@ pub struct Installed {
     pub installation: String,
 }
 
+impl Installed {
+    /// Whether it is part of LosOS Desktop: derisk's own apps, which the
+    /// system installs from its remote and lets nobody remove.
+    #[must_use]
+    pub fn comes_with_the_system(&self) -> bool {
+        self.origin == "losos" && self.installation == "system"
+    }
+}
+
 /// What is told why an app did not open after all.
 pub type Failed = Box<dyn FnOnce(String) + Send>;
 

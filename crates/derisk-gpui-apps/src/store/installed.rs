@@ -14,7 +14,10 @@ impl Store {
     pub(super) fn installed(&mut self, phone: bool, cx: &mut Context<Self>) -> AnyElement {
         let t = Tokens::get(cx);
         let catalog = self.model.catalog.clone().unwrap_or_default();
-        let count = match self.model.installed.len() {
+        let mut apps: Vec<_> = self.model.installed.values().cloned().collect();
+        apps.retain(|item| !item.comes_with_the_system());
+        apps.sort_by_cached_key(|item| self.model.name(&item.id).to_lowercase());
+        let count = match apps.len() {
             0 => String::new(),
             1 => "1 app from Flathub".to_owned(),
             n => format!("{n} apps from Flathub"),
@@ -25,8 +28,6 @@ impl Store {
                 .child(self.updates_section(&catalog, cx))
                 .child(Frame::subheading(cx, "Your apps"));
         }
-        let mut apps: Vec<_> = self.model.installed.values().cloned().collect();
-        apps.sort_by_cached_key(|item| self.model.name(&item.id).to_lowercase());
         let mut card = Frame::card(cx).flex().flex_col().gap(px(10.0)).p(px(14.0));
         if apps.is_empty() {
             card = card.child(match &self.model.installed_error {

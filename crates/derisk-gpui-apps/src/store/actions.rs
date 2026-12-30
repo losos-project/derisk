@@ -39,7 +39,8 @@ impl Store {
                 )
                 .into_any_element();
         }
-        if self.model.installed.contains_key(&id) {
+        if let Some(installed) = self.model.installed.get(&id) {
+            let removable = !installed.comes_with_the_system();
             let (open, update_id, remove) = (id.clone(), id.clone(), id.clone());
             row = row.child(
                 button("Open".into(), "open")
@@ -60,15 +61,17 @@ impl Store {
                         })),
                 );
             }
-            row = row.child(
-                button("Remove".into(), "remove")
-                    .variant(ButtonVariant::Outline)
-                    .enabled(idle)
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.model.confirm = Some(remove.clone());
-                        cx.notify();
-                    })),
-            );
+            if removable {
+                row = row.child(
+                    button("Remove".into(), "remove")
+                        .variant(ButtonVariant::Outline)
+                        .enabled(idle)
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.model.confirm = Some(remove.clone());
+                            cx.notify();
+                        })),
+                );
+            }
         } else if self.model.on_phone(&id) {
             let open = id.clone();
             row = row.child(
