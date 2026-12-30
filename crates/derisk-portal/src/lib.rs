@@ -18,7 +18,6 @@
 //! dialog, `derisk-gpui ask`, or the GTK access dialog without it
 //! ([`access`]).
 
-#![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
 pub mod access;

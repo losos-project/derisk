@@ -15,7 +15,6 @@
 //! reach a file, an app or an agent. Without the OCR models only the hints
 //! are used, and the [`Report`] says so.
 
-#![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
 pub mod ocr;

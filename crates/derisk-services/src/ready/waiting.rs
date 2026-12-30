@@ -24,7 +24,7 @@ impl Wait {
             Self::Settled => 2,
             Self::Restless => 10,
             Self::Window => 60,
-            Self::Retry => 600,
+            Self::Retry => 3600,
         })
     }
 }
@@ -33,8 +33,13 @@ impl Wait {
 #[derive(Clone, Debug)]
 pub(super) enum Stage {
     Starting,
-    Drawing { first: Instant, last: Instant },
+    Drawing {
+        first: Instant,
+        last: Instant,
+    },
     Frozen,
+    /// Frozen, and its memory compressed.
+    Squeezed,
 }
 
 /// An app that was opened and that nobody sees.
@@ -66,7 +71,7 @@ impl Waiting {
     pub(super) fn drew(&mut self, now: Instant) {
         let first = match self.stage {
             Stage::Drawing { first, .. } => first,
-            Stage::Starting | Stage::Frozen => now,
+            Stage::Starting | Stage::Frozen | Stage::Squeezed => now,
         };
         self.stage = Stage::Drawing { first, last: now };
     }
@@ -86,6 +91,10 @@ impl Waiting {
     #[must_use]
     pub const fn is_drawn(&self) -> bool {
         !matches!(self.stage, Stage::Starting)
+    }
+
+    pub(super) const fn is_frozen(&self) -> bool {
+        matches!(self.stage, Stage::Frozen | Stage::Squeezed)
     }
 
     pub(super) fn is_finished(&self, now: Instant) -> bool {

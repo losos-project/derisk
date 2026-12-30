@@ -12,7 +12,6 @@
 //! - [`privacy`]: forgetting recent files and emptying old trash.
 //! - [`report`]: offering to report what failed.
 
-#![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
 pub mod action;

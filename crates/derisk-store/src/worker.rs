@@ -7,18 +7,22 @@
 //! carries out the orders, one at a time, another loads icons, so a long
 //! install never holds up the pictures of the page being scrolled, a third
 //! asks for ratings and reviews, which come from the network and not from
-//! flatpak, and a check for updates has a thread of its own.
+//! flatpak, and a check for updates has a thread of its own. Other systems'
+//! stores have threads of their own too, as each takes its time to answer.
 
 #[cfg(target_arch = "wasm32")]
 mod stub;
 #[cfg(not(target_arch = "wasm32"))]
 mod threads;
 
-use std::sync::Arc;
+use std::{collections::HashSet, sync::Arc};
 
 use image::RgbaImage;
 
-use crate::{catalog::Catalog, flatpak::Installed, reviews::Reviews};
+use crate::{
+    Next, Shelves, Source, appstream::Component, catalog::Catalog, flatpak::Installed,
+    reviews::Reviews, stores::Tor,
+};
 
 #[cfg(target_arch = "wasm32")]
 pub(crate) use stub::Worker;
@@ -51,6 +55,63 @@ pub(crate) enum Order {
     /// Install the app a `.flatpakref` names, or add the remote a
     /// `.flatpakrepo` describes: a file opened in the store.
     File(std::path::PathBuf),
+    /// Install an app from another system's store: its ID there, and its
+    /// name.
+    Get {
+        source: Source,
+        id: String,
+        name: String,
+    },
+    /// Open an app's page in the store its system has.
+    Page(Source, String),
+    /// Open an app of the virtual Android phone, by its package.
+    Phone(String),
+    /// Open a derisk app, by its ID, which sets a system up.
+    SetUp(&'static str),
+    /// Reach the other systems' stores through Tor, or directly.
+    Tor(bool),
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+impl Order {
+    /// Whether it can change which Flatpaks are installed.
+    pub(crate) fn changes_flatpaks(&self) -> bool {
+        !matches!(
+            self,
+            Self::Open(_)
+                | Self::Get { .. }
+                | Self::Page(..)
+                | Self::Phone(_)
+                | Self::SetUp(_)
+                | Self::Tor(_)
+        )
+    }
+}
+
+/// What the app asks another system's store.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) enum Question {
+    Search(Source, String),
+    /// All it says of an app.
+    About(Source, String),
+}
+
+/// What is known of other systems' apps.
+#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
+pub(crate) enum Told {
+    /// The apps in the lists.
+    Shelves(Box<Shelves>),
+    Tor(Option<Tor>),
+    /// The packages the virtual Android phone has.
+    Phone(HashSet<String>),
+    /// What a store found, or why it did not search.
+    Found {
+        source: Source,
+        words: String,
+        found: Result<Vec<Component>, String>,
+    },
+    /// All that a store says of an app.
+    More(Vec<Component>),
 }
 
 /// What the threads tell the app. A browser's build has no threads, and
@@ -90,4 +151,8 @@ pub(crate) enum Event {
         id: String,
         reviews: Result<Reviews, String>,
     },
+    /// What the person can do about the order that is about to fail.
+    Next(Next),
+    /// What is known of other systems' apps.
+    Stores(Told),
 }

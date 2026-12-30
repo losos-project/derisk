@@ -9,7 +9,6 @@
 //! assert_eq!(editor.id, derisk_apps::EDITOR);
 //! ```
 
-#![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
 mod catalog;
@@ -39,6 +38,12 @@ pub const ANDROID: &str = Guest::Android.app_id();
 pub const WINDOWS: &str = Guest::Windows.app_id();
 /// App ID of macOS.
 pub const MACOS: &str = Guest::MacOs.app_id();
+/// App ID of iOS.
+pub const IOS: &str = Guest::Ios.app_id();
+/// App ID of iPadOS.
+pub const IPADOS: &str = Guest::IpadOs.app_id();
+/// App ID of watchOS.
+pub const WATCHOS: &str = Guest::WatchOs.app_id();
 
 /// A catalog entry for one core app.
 #[derive(Clone, Copy, Debug)]

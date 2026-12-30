@@ -145,7 +145,7 @@ System, "Show virtual machines") the palette offers "Start web", "Shut down
 work" and each running machine's apps ("Foot in work",
 `plugins/palette/machines`), and the overview gets a Machines card.
 A running machine with a screen of its own (one installing from a CD, or
-Windows) has that screen shown in a virt-viewer window on the machine's own
+Windows) has that screen shown in a remote-viewer window on the machine's own
 socket, so it is framed in the machine's colour like its apps; closing it
 hides it until the machine next starts or the palette's "Show work's
 screen" brings it back. A Windows machine is not asked for its apps, which
@@ -323,13 +323,15 @@ same theme.
 - **Focus boost.** The focused app's unit gets more CPU and IO weight
   (`systemd::FocusBoost`, with the unit found from the client's cgroup via
   `systemd::unit_of_pid`; called by the compositor host on focus changes).
-- **Apps used last are ready.** On LosOS a Flatpak app has a machine of its
-  own and needs about two seconds to its first window. So the session opens
-  the up to four used last ahead of time (`flatpak run --ready`), keeps their
-  windows to itself, and freezes each app's unit once it has drawn. Opening
-  one lets it go on and shows its window at once. They end when memory runs
-  short and in low power mode. Settings › Desktop turns it off, and the list
-  is `$XDG_STATE_HOME/derisk/used-apps`.
+- **Flatpak apps are ready.** A Flatpak app needs from half a second to some
+  seconds to its first window. So on LosOS the session opens
+  up to 16 ahead of time (`flatpak run --ready`), the ones used last first,
+  keeps their windows to itself, and freezes each app's unit once it has
+  drawn. Opening one lets it go on and shows its window at once. The first
+  eight keep their memory as it is, and zswap compresses that of the others.
+  Without zswap or swap only eight wait. The least wanted end when memory runs
+  short, and all do in low power mode. Settings › Desktop turns it off, and
+  the list is `$XDG_STATE_HOME/derisk/used-apps`.
 - **Focus mode.** A window whose app's desktop entry is in the category
   `Game`, `3DGraphics`, `Engineering`, `AudioVideoEditing`, `Sequencer` or
   `Midi` asks [GameMode](https://github.com/FeralInteractive/gamemode) for
@@ -375,11 +377,13 @@ same theme.
 - **Rendering.** On the bare seat the compositor draws with Mesa's llvmpipe on
   the processor, and the graphics card only scans the frame out, so its 3D
   engine stays free for virtual machines and games (mcsapi's compositor
-  README says how the frames are kept cheap there). Settings › Power › "Draw
-  the desktop with it" (`power.gpu_rendering`) draws with the card instead, at
-  the next sign-in; `MCSAPI_RENDERER=gpu` does the same for one run, and the
-  login screen follows the environment only. Apps still choose their own
-  drivers.
+  README says how the frames are kept cheap there). The login screen, the
+  setup, the bar and everything else the desktop draws of its own are drawn
+  there too, and nothing moves them to the card. Apps use it, each until it is
+  switched off for it in Settings › Graphics card (`graphics.off`): the app
+  then starts with the variables that have OpenGL and Vulkan draw on the
+  processor. A Flatpak app's switch is Flatpak's own override. Android's,
+  Windows' and macOS's stand for their whole machine, which the OS starts.
 - **Idle.** With `--execute` the session dims the screen, locks it and
   suspends after the minutes Settings › Power sets, and locks before the
   machine sleeps. It learns when nobody is using it from swayidle, which it
@@ -750,11 +754,13 @@ nothing but the workspace at the root:
 | `derisk-session` | `derisk session`: the shell on mcsapi's compositor. |
 | `derisk-services` | What the session asks of the programs around it: machines, searches, GameMode, power profiles, screenshots. |
 | `derisk-notifications`, `derisk-screensaver`, `derisk-polkit` | The session's notification server, the screen saver apps ask to keep the screen on, and its polkit agent. |
-| `derisk-dm` | The display manager, the login screen's compositor, the installer and first-boot setup, and PAM, which no other crate talks to. |
+| `derisk-dm` | The display manager, the login screen's compositor, the installer and first-boot setup, and what derisk asks PAM. |
+| `derisk-pam`, `derisk-linux` | The only crates `derisk-dm` calls C through: a safe client of Linux-PAM, and the kernel calls std, nix and rustix have no safe function for (`fork`, the virtual terminals). |
 | `derisk-geom` | Geometry, snapping and server-side decorations. |
 | `derisk-desktop` | `.desktop` entries and app names and icons by app ID. |
 | `derisk-install` | The installer's backend protocol, locales and time zones, and the network. |
 | `derisk-scene` | The pictures behind the installer's and the setup's pages, in six looks. |
+| `derisk-pwquality` | libpwquality, which first-boot setup and Settings check a new password with. |
 | `derisk-login` | The greetd login protocol, the lock screen's state and the polkit dialog's. |
 | `derisk-portal` | `xdg-desktop-portal-derisk`. |
 | `derisk-machines` | The virtual machines apps run in (labels, states, starting and stopping them, running programs in them) and the Machines app. |
@@ -766,14 +772,22 @@ nothing but the workspace at the root:
 | `derisk-gpui-shell` | What the session draws over the desktop with GPUI: the top bar, the palette, the overview's cards, the dialogs. |
 | `derisk-gpui-flows`, `derisk-gpui-wizard` | The login and lock screens, the installer and first-boot setup, and the pages they share. |
 | `derisk-terminal` | Terminal, the `derisk-terminal` binary, below. |
+| `derisk-terminal-clipboard` | smithay-clipboard, which the Terminal copies and pastes with, kept safe to use after the event loop ends. |
+| `derisk-terminal-gl` | OpenGL for the Terminal: its window's context, and drawing the rectangles and glyphs it is handed. |
 | `derisk-agent`, `derisk-agent-core`, `derisk-agent-preview` | Agent: the `derisk-agent` binary and its window, what it does without one, and the previews of the apps it builds, below. |
 | `derisk-agent-skydive` | Skydive's side of the Agent: a local model that sees the desktop, hears the person and acts for them. |
 | `derisk-index` | The file index the palette searches files' text in: the `derisk-index` user service and the session's client. |
 | `derisk-redact` | Finds passwords, keys, card numbers and other secrets in a screenshot and blacks them out: OCR, patterns and the desktop's own hints. |
 | `derisk-faces` | Counts the faces in front of the camera for the privacy display: libfacedetection over low-resolution V4L2 frames, kept in memory. The `derisk-faces` binary is the camera side. |
+| `libfacedetection-sys` | libfacedetection, the face detector `derisk-faces` runs, built from its vendored C++. |
 | `derisk-sys` | What the derisk apps ask of the system: std on Linux, an in-memory demo system in a browser. |
 | `derisk-web` | The derisk core apps in a browser, on derisk-sys's demo system, for showing them off. |
 | `derisk-guests` | The Android, Windows and macOS apps: a system that runs in a virtual machine of the person's own, its setup and state, and its apps, each opened as a window of its own. |
+
+No crate may contain unsafe Rust: the workspace's lints forbid it. The
+exceptions do nothing but call C, and give the others safe functions for it:
+`derisk-pam`, `derisk-linux`, `derisk-pwquality`, `derisk-terminal-gl`,
+`derisk-terminal-clipboard` and `libfacedetection-sys`.
 
 Each crate keeps everything it needs in its own directory (its README,
 LICENSE and any `data/`), and reaches its siblings only through the
@@ -809,6 +823,7 @@ theme restyles them together.
 | Android | `derisk-guests` | A person's own virtual Pixel, and its apps each opened as a window of their own (`org.derisk.android`). The Pixel itself is the OS's: LosOS's `android-app-support` downloads Google's Android Emulator and Android with Google Play, makes a Pixel 10 Pro of them, runs it as the person's user unit and opens each app on a display of the Pixel's own through scrcpy. This crate asks it for status (`android-app-support status`: the state, and during the setup what is under way and its percentage) and the app list. |
 | Windows | `derisk-guests` | A person's own Windows 11 and its apps, laid out as Android's are (`org.derisk.windows`). LosOS's `windows-app-support` downloads Windows and installs it in a container's virtual machine; `windows-app-support status` says which step that is at and how far, and Show screen opens Windows' own screen. |
 | macOS | `derisk-guests` | The same for a person's own macOS, or PureDarwin in its place (`org.derisk.macos`), through LosOS's `macos-app-support`. |
+| iOS, iPadOS, watchOS | `derisk-guests` | A person's own iPhone, iPad and Apple Watch system (`org.derisk.ios`, `org.derisk.ipados`, `org.derisk.watchos`), without a virtual machine, through LosOS's `ios-app-support` and the others like it. Their apps open on the system's own screen. |
 
 `derisk-apps` lists them with their names, icons and `.desktop` files, which
 is what the palette and `derisk launch` read.

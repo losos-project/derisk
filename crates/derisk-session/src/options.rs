@@ -74,10 +74,3 @@ pub(super) fn choice_needed() -> bool {
         .unwrap_or_default();
     derisk_settings_model::choice::Policy::load().unanswered(&settings.defaults)
 }
-
-/// Whether Settings asks for the desktop to be drawn by the graphics card.
-pub(super) fn gpu_rendering() -> bool {
-    derisk_settings_model::default_path()
-        .and_then(|path| derisk_settings_model::Settings::load(&path).ok())
-        .is_some_and(|(settings, _)| settings.power.gpu_rendering)
-}

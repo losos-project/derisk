@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=iPadOS
+GenericName=iPadOS App Support
+Comment=Your own iPadOS, without a virtual machine
+Keywords=ipados;app support;ipad;apple;ipa;
+Icon=tablet
+Exec=derisk launch org.derisk.ipados
+TryExec=ipados-app-support
+Categories=System;Emulator;

@@ -1,175 +1,145 @@
-//! The GPU renderer: the frame as one instanced draw call through OpenGL ES
-//! 3 (or desktop OpenGL 3.3 where only that is offered), over EGL.
+//! The GPU renderer: the frame as plain numbers for `derisk-terminal-gl`,
+//! which draws them in one instanced call.
 //!
-//! Every quad of the frame, rectangles first and glyphs after, goes into one
-//! instance buffer; a vertex shader turns each into a rectangle and a
-//! fragment shader either fills it or tints the glyph's coverage from the
-//! atlas texture. The atlas lives in memory ([`Atlas`]) and only the rows
-//! that changed are uploaded, so a frame of text already seen uploads
-//! nothing but the quads.
-
-mod context;
-mod shaders;
+//! Every quad of the frame, rectangles first and glyphs after, becomes one
+//! instance. The atlas lives in memory ([`Atlas`]) and only the rows that
+//! changed are uploaded, so a frame of text already seen uploads nothing but
+//! the quads.
 
 use std::rc::Rc;
 
+use alacritty_terminal::vte::ansi::Rgb;
 use derisk_nearest::Nearest;
-use glow::HasContext;
-use glutin::{
-    context::PossiblyCurrentContext,
-    prelude::GlSurface,
-    surface::{Surface, WindowSurface},
+pub use derisk_terminal_gl::{Error, Failure};
+use derisk_terminal_gl::{Instance, Picture};
+use winit::{
+    event_loop::ActiveEventLoop,
+    window::{Window, WindowAttributes},
 };
-use glutin_winit::GlWindow;
-use winit::window::Window;
 
-use crate::{atlas::Atlas, frame::Frame};
-
-#[derive(Debug, thiserror::Error)]
-pub enum Error {
-    #[error("no OpenGL display: {0}")]
-    Display(String),
-    #[error("no OpenGL ES 3 or OpenGL 3.3 context: {0}")]
-    Context(#[source] Box<glutin::error::Error>),
-    #[error("no OpenGL surface for the window: {0}")]
-    Surface(String),
-    #[error("OpenGL is drawn in software here ({0}), which the software renderer does faster")]
-    Software(String),
-    #[error("the shaders did not build: {0}")]
-    Shader(String),
-}
+use crate::{
+    atlas::Atlas,
+    frame::{Frame, Quad},
+};
 
 pub struct Renderer {
-    gl: glow::Context,
-    program: glow::Program,
-    vao: glow::VertexArray,
-    instances: glow::Buffer,
-    texture: glow::Texture,
-    viewport: Option<glow::UniformLocation>,
-    atlas_size: Option<glow::UniformLocation>,
-    /// The atlas size the texture was last allocated at.
-    uploaded: Option<(u32, u32)>,
+    gl: derisk_terminal_gl::Renderer,
     /// Instance data, kept between frames so its allocation is.
-    scratch: Vec<f32>,
-    // Drop the surface before the context it was made current with.
-    surface: Surface<WindowSurface>,
-    context: PossiblyCurrentContext,
-    /// `GL_RENDERER`, for the log.
-    pub name: String,
+    instances: Vec<Instance>,
 }
-
-/// A window that could not be given a GPU renderer, if one was made, and
-/// why not.
-pub type Failure = (Option<Rc<Window>>, Error);
-
-/// Floats per instance: the rectangle, the atlas rectangle, the colour.
-const STRIDE: usize = 12;
 
 impl Renderer {
-    /// Follows a window resize.
-    pub fn resize(&self, window: &Window) {
-        window.resize_surface(&self.surface, &self.context);
+    /// A window and a renderer for it, on a software GL only if `software_ok`.
+    ///
+    /// # Errors
+    ///
+    /// When no GPU can draw it; the window comes along if it was made.
+    pub fn new(
+        event_loop: &ActiveEventLoop,
+        attributes: WindowAttributes,
+        software_ok: bool,
+    ) -> Result<(Rc<Window>, Self), Failure> {
+        let (window, gl) = derisk_terminal_gl::Renderer::new(event_loop, attributes, software_ok)?;
+        let instances = Vec::new();
+        Ok((window, Self { gl, instances }))
     }
 
-    pub fn draw(&mut self, window: &Window, frame: &Frame, atlas: &mut Atlas) {
-        self.scratch.clear();
-        for quad in frame.rects.iter().chain(&frame.glyphs) {
-            let (u, v, solid) = match quad.atlas {
-                Some((u, v)) => (u.nearest(), v.nearest(), 0.0),
-                None => (0.0, 0.0, 1.0),
-            };
-            let (width, height) = (quad.width.nearest(), quad.height.nearest());
-            let c = |v: u8| f32::from(v) / 255.0;
-            self.scratch.extend_from_slice(&[
-                quad.x.nearest(),
-                quad.y.nearest(),
-                width,
-                height,
-                u,
-                v,
-                width,
-                height,
-                c(quad.color.r),
-                c(quad.color.g),
-                c(quad.color.b),
-                solid,
-            ]);
-        }
-        let gl = &self.gl;
-        // SAFETY: the context is current: nothing else makes one current on
-        // this thread.
-        unsafe {
-            gl.bind_texture(glow::TEXTURE_2D, Some(self.texture));
-            let size = (atlas.width(), atlas.height());
-            let dirty = atlas.take_dirty();
-            if self.uploaded != Some(size) {
-                gl.tex_image_2d(
-                    glow::TEXTURE_2D,
-                    0,
-                    glow::R8.cast_signed(),
-                    size.0.nearest(),
-                    size.1.nearest(),
-                    0,
-                    glow::RED,
-                    glow::UNSIGNED_BYTE,
-                    glow::PixelUnpackData::Slice(Some(atlas.pixels())),
-                );
-                self.uploaded = Some(size);
-            } else if let Some((start, end)) = dirty {
-                let rows = &atlas.pixels()[(start * size.0) as usize..(end * size.0) as usize];
-                gl.tex_sub_image_2d(
-                    glow::TEXTURE_2D,
-                    0,
-                    0,
-                    start.nearest(),
-                    size.0.nearest(),
-                    (end - start).nearest(),
-                    glow::RED,
-                    glow::UNSIGNED_BYTE,
-                    glow::PixelUnpackData::Slice(Some(rows)),
-                );
-            }
+    /// `GL_RENDERER`, for the log.
+    #[must_use]
+    pub fn name(&self) -> &str {
+        self.gl.name()
+    }
 
-            gl.viewport(0, 0, frame.width.nearest(), frame.height.nearest());
-            let c = |v: u8| f32::from(v) / 255.0;
-            gl.clear_color(c(frame.clear.r), c(frame.clear.g), c(frame.clear.b), 1.0);
-            gl.clear(glow::COLOR_BUFFER_BIT);
-            gl.use_program(Some(self.program));
-            gl.uniform_2_f32(
-                self.viewport.as_ref(),
-                frame.width.nearest(),
-                frame.height.nearest(),
-            );
-            gl.uniform_2_f32(self.atlas_size.as_ref(), size.0.nearest(), size.1.nearest());
-            gl.bind_vertex_array(Some(self.vao));
-            gl.bind_buffer(glow::ARRAY_BUFFER, Some(self.instances));
-            let bytes = std::slice::from_raw_parts(
-                self.scratch.as_ptr().cast::<u8>(),
-                self.scratch.len() * 4,
-            );
-            gl.buffer_data_u8_slice(glow::ARRAY_BUFFER, bytes, glow::STREAM_DRAW);
-            gl.draw_arrays_instanced(
-                glow::TRIANGLE_STRIP,
-                0,
-                4,
-                (self.scratch.len() / STRIDE).nearest(),
-            );
-        }
-        window.pre_present_notify();
-        if let Err(error) = self.surface.swap_buffers(&self.context) {
-            tracing::warn!("swapping buffers: {error}");
+    /// Follows a window resize.
+    pub fn resize(&self) {
+        self.gl.resize();
+    }
+
+    pub fn draw(&mut self, frame: &Frame, atlas: &mut Atlas) {
+        self.instances.clear();
+        self.instances
+            .extend(frame.rects.iter().chain(&frame.glyphs).map(Quad::instance));
+        let changed = atlas.take_dirty().map(|(start, end)| start..end);
+        let picture = Picture {
+            width: frame.width,
+            height: frame.height,
+            clear: channels(frame.clear),
+            instances: &self.instances,
+            atlas: derisk_terminal_gl::Atlas {
+                width: atlas.width(),
+                height: atlas.height(),
+                pixels: atlas.pixels(),
+                changed,
+            },
+        };
+        if let Err(error) = self.gl.draw(&picture) {
+            tracing::warn!("{error}");
         }
     }
 }
 
-impl Drop for Renderer {
-    fn drop(&mut self) {
-        // SAFETY: still current; these are this renderer's own objects.
-        unsafe {
-            self.gl.delete_program(self.program);
-            self.gl.delete_vertex_array(self.vao);
-            self.gl.delete_buffer(self.instances);
-            self.gl.delete_texture(self.texture);
-        }
+/// Red, green and blue from 0 to 1.
+fn channels(color: Rgb) -> [f32; 3] {
+    [color.r, color.g, color.b].map(|v| f32::from(v) / 255.0)
+}
+
+impl Quad {
+    /// Its rectangle, its rectangle in the atlas, its colour, and 1 when it
+    /// is solid.
+    fn instance(&self) -> Instance {
+        let (left, top, solid) = match self.atlas {
+            Some((left, top)) => (left.nearest(), top.nearest(), 0.0),
+            None => (0.0, 0.0, 1.0),
+        };
+        let (width, height) = (self.width.nearest(), self.height.nearest());
+        let [red, green, blue] = channels(self.color);
+        [
+            self.x.nearest(),
+            self.y.nearest(),
+            width,
+            height,
+            left,
+            top,
+            width,
+            height,
+            red,
+            green,
+            blue,
+            solid,
+        ]
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn quads_become_instances() {
+        let glyph = Quad {
+            x: -2,
+            y: 3,
+            width: 8,
+            height: 16,
+            atlas: Some((40, 50)),
+            color: Rgb {
+                r: 255,
+                g: 0,
+                b: 51,
+            },
+        };
+        let expected = [
+            -2.0, 3.0, 8.0, 16.0, 40.0, 50.0, 8.0, 16.0, 1.0, 0.0, 0.2, 0.0,
+        ];
+        assert_eq!(
+            glyph.instance().map(f32::to_bits),
+            expected.map(f32::to_bits)
+        );
+        let solid = Quad {
+            atlas: None,
+            ..glyph
+        };
+        assert_eq!(solid.instance()[4..6].iter().sum::<f32>().to_bits(), 0);
+        assert_eq!(solid.instance()[11].to_bits(), 1.0_f32.to_bits());
     }
 }

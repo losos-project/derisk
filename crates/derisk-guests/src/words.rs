@@ -1,0 +1,89 @@
+//! What an app says of its system.
+
+use crate::Guest;
+
+impl Guest {
+    /// What the first setup does, under its progress.
+    #[must_use]
+    pub const fn setup_note(self) -> &'static str {
+        match self {
+            Self::Android => {
+                "Android is downloaded from Google the first time, about 3 GB, and the Pixel \
+                 then starts for the first time. It carries on while this window is closed, and \
+                 a notification says when it is ready."
+            }
+            Self::Windows => {
+                "Windows is downloaded from Microsoft the first time, about 8.5 GB, and then \
+                 installs itself, which takes most of an hour. It carries on while this window \
+                 is closed, and a notification says when it is ready."
+            }
+            Self::MacOs => {
+                "macOS is downloaded from Apple the first time. Its own screen then asks you to \
+                 install it and set it up. The download carries on while this window is closed."
+            }
+            Self::PureDarwin => {
+                "PureDarwin is downloaded from its makers the first time, about 660 MB. It \
+                 carries on while this window is closed, and its screen opens when it is ready."
+            }
+            Self::Ios => {
+                "iOS is downloaded from Apple the first time, about 11 GB, and then unpacked. It \
+                 carries on while this window is closed, and a notification says when it is \
+                 ready."
+            }
+            Self::IpadOs => {
+                "iPadOS is downloaded from Apple the first time, about 11 GB, and then unpacked. \
+                 It carries on while this window is closed, and a notification says when it is \
+                 ready."
+            }
+            Self::WatchOs => {
+                "watchOS is downloaded from Apple the first time, about 5 GB, and then unpacked. \
+                 It carries on while this window is closed, and a notification says when it is \
+                 ready."
+            }
+        }
+    }
+
+    /// Where its apps come from once it is set up, while it has none.
+    #[must_use]
+    pub const fn no_apps_note(self) -> &'static str {
+        match self {
+            Self::Android => {
+                "Apps you install from Google Play, or by opening an APK in Files, show up here \
+                 and in the app grid."
+            }
+            Self::Windows | Self::MacOs => {
+                "Its apps show up here and in the app grid once it has started."
+            }
+            Self::PureDarwin | Self::Ios | Self::IpadOs | Self::WatchOs => {
+                "Its apps open on its own screen, not in windows of their own."
+            }
+        }
+    }
+
+    /// The last words on the page: what the machine is to this computer.
+    #[must_use]
+    pub const fn about(self) -> &'static str {
+        match self {
+            Self::Android => {
+                "Each app opens in a window of its own. Android runs in a virtual Pixel of \
+                 yours: its apps see its files, not this computer's."
+            }
+            Self::Windows => {
+                "Each app opens in a window of its own. Windows runs in a virtual PC of yours, \
+                 which sees your home folder as a network drive."
+            }
+            Self::MacOs => {
+                "Each app opens in a window of its own. macOS runs in a virtual Mac of yours: \
+                 its apps see its files, not this computer's."
+            }
+            Self::PureDarwin => {
+                "PureDarwin is a free system that opens some Mac apps. Its makers call it \
+                 experimental. Closing its screen leaves it running."
+            }
+            Self::Ios | Self::IpadOs | Self::WatchOs => {
+                "It runs without a virtual machine. Its apps see its files, not this computer's. \
+                 Closing its screen leaves it running."
+            }
+        }
+    }
+}

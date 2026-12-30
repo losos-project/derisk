@@ -9,16 +9,13 @@
 # runtime's ld-linux with RUNPATH /app/lib:/usr/lib, store prefixes in
 # text rewritten to /app, libhardened_malloc.so linked in (common.nix).
 # Signing/bundling are the build script's; nothing here signs.
-{
-  pkgs,
-}:
+{ pkgs }:
 
 let
   inherit (pkgs) lib;
   inherit (import ./common.nix { inherit pkgs; }) common;
 
-  genericIcon = pkgs.writeText "losos-flatpak-icon.svg"
-    ''<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128"><rect width="128" height="128" rx="24" fill="#f08080"/><circle cx="64" cy="64" r="26" fill="#fff4e6"/></svg>'';
+  genericIcon = ./icon.svg;
 
   metaJson = appId: slug: branch:
     pkgs.writeText "flatpak.json" (builtins.toJSON {

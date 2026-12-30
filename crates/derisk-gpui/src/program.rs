@@ -21,6 +21,12 @@ pub enum Program {
     Windows,
     /// The macOS app.
     MacOs,
+    /// The iOS app.
+    Ios,
+    /// The iPadOS app.
+    IpadOs,
+    /// The watchOS app.
+    WatchOs,
     /// The Store.
     Store,
     /// The Image Viewer.
@@ -30,7 +36,7 @@ pub enum Program {
 impl Program {
     /// Every program, in the order they are listed.
     #[must_use]
-    pub const fn all() -> [Self; 11] {
+    pub const fn all() -> [Self; 14] {
         [
             Self::Calculator,
             Self::Editor,
@@ -41,6 +47,9 @@ impl Program {
             Self::Android,
             Self::Windows,
             Self::MacOs,
+            Self::Ios,
+            Self::IpadOs,
+            Self::WatchOs,
             Self::Store,
             Self::Viewer,
         ]
@@ -65,6 +74,9 @@ impl Program {
             Self::Android => "org.derisk.android",
             Self::Windows => "org.derisk.windows",
             Self::MacOs => "org.derisk.macos",
+            Self::Ios => "org.derisk.ios",
+            Self::IpadOs => "org.derisk.ipados",
+            Self::WatchOs => "org.derisk.watchos",
             Self::Store => "org.derisk.store",
             Self::Viewer => derisk_viewer::APP_ID,
         }
@@ -83,6 +95,9 @@ impl Program {
             Self::Android => "Android",
             Self::Windows => "Windows",
             Self::MacOs => "macOS",
+            Self::Ios => "iOS",
+            Self::IpadOs => "iPadOS",
+            Self::WatchOs => "watchOS",
             Self::Store => "Store",
             Self::Viewer => "Image Viewer",
         }
@@ -100,13 +115,16 @@ impl Program {
             | Self::Machines
             | Self::Android
             | Self::Windows
-            | Self::MacOs => (960.0, 640.0),
+            | Self::MacOs
+            | Self::Ios
+            | Self::IpadOs
+            | Self::WatchOs => (960.0, 640.0),
             Self::Store | Self::Viewer => (1000.0, 680.0),
         }
     }
 
     /// Whether the browser demo shows this program: the Store installs
-    /// Flatpaks, and Machines, Android, Windows and macOS drive the
+    /// Flatpaks, and Machines and the other systems' apps drive the
     /// machine's own tools, which a page has none of, and its home holds no
     /// pictures to view.
     #[must_use]
@@ -118,6 +136,9 @@ impl Program {
                 | Self::Android
                 | Self::Windows
                 | Self::MacOs
+                | Self::Ios
+                | Self::IpadOs
+                | Self::WatchOs
                 | Self::Viewer
         )
     }

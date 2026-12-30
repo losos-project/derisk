@@ -1,6 +1,7 @@
 //! One app of the store: where it is listed and how well it fits a search.
 
 use crate::{
+    Offer, Source,
     appstream::{Component, Release},
     category::{self, Category},
 };
@@ -60,6 +61,28 @@ impl App {
         &self.id
     }
 
+    /// Where it comes from, for an app of another system.
+    #[must_use]
+    pub fn offer(&self) -> Option<&Offer> {
+        self.component.offer.as_deref()
+    }
+
+    /// The store it comes from, for an app of another system.
+    #[must_use]
+    pub fn source(&self) -> Option<Source> {
+        self.offer().map(|offer| offer.source)
+    }
+
+    /// The name its icon is asked for by, and the size it was kept at: a
+    /// file of the catalogue's, or the app's ID for one whose store is asked.
+    #[must_use]
+    pub fn picture(&self) -> Option<(&str, u32)> {
+        match &self.component.icon {
+            Some((file, size)) => Some((file, *size)),
+            None => self.offer()?.icon.then_some((self.id(), 0)),
+        }
+    }
+
     /// Its newest release, the one AppStream lists first.
     #[must_use]
     pub fn latest(&self) -> Option<&Release> {
@@ -70,6 +93,11 @@ impl App {
     /// `None` when it does not. Every word of the query must be found.
     #[must_use]
     pub fn score(&self, query: &str) -> Option<u32> {
+        // Most apps don't match, and there are tens of thousands.
+        let mut words = query.split_whitespace();
+        if !words.all(|word| self.haystack.contains(word)) {
+            return None;
+        }
         let name = self.component.name.to_lowercase();
         let mut score = 0;
         for word in query.split_whitespace() {

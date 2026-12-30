@@ -66,7 +66,7 @@ jobs:
           rustup default 1.96
       - name: Format, clippy, and test in nix devShell
         run: |
-          nix develop --command bash -euo pipefail -c '
+          nix develop .#test --command bash -euo pipefail -c '
             export PATH="$HOME/.cargo/bin:$PATH"
             cargo fmt --all -- --check
             cargo clippy --workspace --all-targets ${{ matrix.features }} -- -D warnings
@@ -80,7 +80,12 @@ jobs:
     needs: [changes]
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-24.04
-    container: ghcr.io/losos-project/common:latest
+    # Privileged, for the namespaces Nix's sandbox is made of. The image turns
+    # the sandbox off, and without it a build that writes to its home
+    # directory stops every build after it.
+    container:
+      image: ghcr.io/losos-project/common:latest
+      options: --privileged
     permissions:
       contents: read
       issues: write
@@ -93,7 +98,7 @@ jobs:
         id: flake-check
         run: |
           set -o pipefail
-          nix flake check -L 2>&1 | tee "$RUNNER_TEMP/nix-build.log"
+          nix flake check -L --option sandbox true 2>&1 | tee "$RUNNER_TEMP/nix-build.log"
       - name: file an issue for the failed nix build
         if: failure() && steps.flake-check.outcome == 'failure'
         uses: ./.github/actions/nix-build-failure

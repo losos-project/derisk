@@ -28,7 +28,6 @@
 //! made some other way (by hand, or in virt-manager before) is still a
 //! machine; it is gray and has no template.
 
-#![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
 mod form;

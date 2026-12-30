@@ -31,8 +31,11 @@ impl StoreModel {
         self.order(Order::Refresh);
     }
 
-    /// Installs app `id` from Flathub.
+    /// Installs app `id`: from Flathub, or in the system it is for.
     pub fn install(&mut self, id: &str) {
+        if self.get(id) {
+            return;
+        }
         let name = self.name(id);
         let app = self.catalog.as_ref().and_then(|catalog| catalog.get(id));
         let whole = app.and_then(|app| app.component.bundle.clone());
@@ -64,6 +67,9 @@ impl StoreModel {
 
     /// Opens installed app `id` on the desktop.
     pub fn open(&mut self, id: &str) {
+        if self.open_on_phone(id) {
+            return;
+        }
         self.order(Order::Open(id.to_owned()));
     }
 
@@ -76,9 +82,10 @@ impl StoreModel {
         }
     }
 
-    fn order(&mut self, order: Order) {
+    pub(super) fn order(&mut self, order: Order) {
         if self.worker.send(order) {
             self.status = None;
+            self.next = None;
             // Busy from the moment it is asked, not from when the thread
             // gets to it: every order ends in a Done, whose words replace
             // these, and a click in between must not send a second order.

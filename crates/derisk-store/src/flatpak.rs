@@ -8,7 +8,7 @@ mod local;
 #[cfg(not(target_arch = "wasm32"))]
 mod opened;
 #[cfg(not(target_arch = "wasm32"))]
-mod program;
+pub(crate) mod program;
 mod ref_file;
 mod stop;
 

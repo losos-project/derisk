@@ -7,6 +7,7 @@ use super::{
     date::parse_date,
     draft::{Description, Draft, Field},
 };
+use crate::offer::Told;
 
 /// Collapses runs of whitespace, as XML text in AppStream is wrapped and
 /// indented however the file's writer liked.
@@ -60,12 +61,16 @@ pub(super) fn start(
         }
         [b"launchable"] => (attribute(element, b"type").as_deref() == Some("desktop-id"))
             .then_some(Field::Launchable),
-        [b"bundle"] => {
-            (attribute(element, b"type").as_deref() == Some("flatpak")).then_some(Field::Bundle)
-        }
-        [b"custom", b"value"] => (attribute(element, b"key").as_deref()
-            == Some("flathub::verification::verified"))
-        .then_some(Field::Verified),
+        [b"bundle"] => match attribute(element, b"type").as_deref() {
+            Some("flatpak") => Some(Field::Bundle),
+            Some("losos-catalogues") => Some(Field::Offered),
+            _ => None,
+        },
+        [b"custom", b"value"] => match attribute(element, b"key").as_deref() {
+            Some("flathub::verification::verified") => Some(Field::Verified),
+            Some(key) => Told::named(key).map(Field::Told),
+            None => None,
+        },
         [b"description", .., b"p" | b"li"] => Some(Field::Block(fit)),
         [b"releases", b"release"] => {
             release(component, element);
@@ -166,6 +171,8 @@ pub(super) fn end(component: &mut Draft, path: &[(Vec<u8>, Option<u8>)]) {
         Field::Launchable => component.launchable = Some(text),
         Field::Bundle => component.bundle = Some(text),
         Field::Verified => component.verified = text == "true",
+        Field::Offered => component.offer.get_or_insert_default().bundle(&text),
+        Field::Told(told) => component.offer.get_or_insert_default().tell(told, text),
         Field::Block(fit) if !text.is_empty() => {
             component.description.blocks[usize::from(fit)].push(block(text));
         }

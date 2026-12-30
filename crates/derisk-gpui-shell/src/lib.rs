@@ -8,7 +8,6 @@
 //! on-screen keyboard ([`osk`]), the tour's [`guide`], the [`caption`] and the
 //! privacy display's [`cover`].
 
-#![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
 pub mod bar;

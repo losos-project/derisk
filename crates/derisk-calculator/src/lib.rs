@@ -11,7 +11,6 @@
 //! assert!(derisk_calculator::evaluate("1 / 0", 0.0).is_err());
 //! ```
 
-#![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
 mod parser;

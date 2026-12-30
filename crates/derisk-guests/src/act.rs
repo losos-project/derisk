@@ -23,7 +23,7 @@ impl Act {
     pub fn doing(self, guest: Guest) -> String {
         let machine = match guest {
             Guest::Android => "the Pixel",
-            Guest::Windows | Guest::MacOs | Guest::PureDarwin => guest.name(),
+            _ => guest.name(),
         };
         match self {
             Self::SetUp => format!("Setting {} up", guest.name()),

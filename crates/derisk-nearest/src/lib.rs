@@ -5,7 +5,6 @@
 //! better, and where every value fits, `from` does.
 
 #![no_std]
-#![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
 use num_traits::{Bounded, NumCast, Zero};
