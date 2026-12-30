@@ -2,12 +2,8 @@
 
 use std::rc::Rc;
 
-use raw_window_handle::{HasDisplayHandle, RawDisplayHandle};
-use winit::{
-    dpi::LogicalSize,
-    event_loop::ActiveEventLoop,
-    window::{Window, WindowAttributes},
-};
+use derisk_terminal_clipboard::Clipboard;
+use winit::{dpi::LogicalSize, event_loop::ActiveEventLoop, window::WindowAttributes};
 
 use super::{App, Renderer, screen::PADDING};
 use crate::{Renderer as Choice, cpu, gpu};
@@ -57,7 +53,8 @@ impl App<'_> {
                 Err(error) => return fail(event_loop, &error),
             },
         };
-        self.clipboard = clipboard(&window);
+        // None on X11, where derisk does not run.
+        self.clipboard = Clipboard::new(event_loop.owned_display_handle());
         self.scale = window.scale_factor();
         self.glyphs.resize(self.font_size());
         self.renderer = Some(renderer);
@@ -78,17 +75,4 @@ fn with_app_id(attributes: WindowAttributes, app_id: &str) -> WindowAttributes {
     use winit::platform::{wayland::WindowAttributesExtWayland, x11::WindowAttributesExtX11};
     let attributes = WindowAttributesExtWayland::with_name(attributes, app_id, "");
     WindowAttributesExtX11::with_name(attributes, app_id, app_id)
-}
-
-/// The Wayland clipboard; none on X11, where derisk does not run.
-fn clipboard(window: &Window) -> Option<smithay_clipboard::Clipboard> {
-    match window.display_handle().ok()?.as_raw() {
-        RawDisplayHandle::Wayland(handle) => {
-            // SAFETY: the display is winit's connection, which lives as long
-            // as the event loop; the clipboard is dropped with the App,
-            // before the event loop is.
-            Some(unsafe { smithay_clipboard::Clipboard::new(handle.display.as_ptr()) })
-        }
-        _ => None,
-    }
 }

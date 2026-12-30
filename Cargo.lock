@@ -2831,6 +2831,7 @@ dependencies = [
  "alacritty_terminal",
  "crossbeam-channel",
  "derisk-nearest",
+ "derisk-terminal-clipboard",
  "fontdb 0.24.0",
  "glow 0.18.0",
  "glutin",
@@ -2840,12 +2841,20 @@ dependencies = [
  "raw-window-handle",
  "rustix 1.1.6",
  "serde_json",
- "smithay-clipboard",
  "softbuffer",
  "swash",
  "thiserror 2.0.21",
  "tracing",
  "tracing-subscriber",
+ "winit",
+]
+
+[[package]]
+name = "derisk-terminal-clipboard"
+version = "0.1.0"
+dependencies = [
+ "raw-window-handle",
+ "smithay-clipboard",
  "winit",
 ]
 
