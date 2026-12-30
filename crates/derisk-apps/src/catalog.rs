@@ -1,12 +1,12 @@
 //! The list of core apps, and what a launcher shows of each.
 
 use crate::{
-    ANDROID, AppInfo, CALCULATOR, EDITOR, FILES, HOMEVIEW, IOS, IPADOS, MACHINES, MACOS, MONITOR,
-    SETTINGS, STORE, TVOS, VIEWER, WATCHOS, WINDOWS,
+    ANDROID, AppInfo, CALCULATOR, EDITOR, FILES, HOMEVIEW, IOS, IPADOS, MACHINES, MACOS,
+    MACOS_ARM64, MONITOR, SETTINGS, STORE, TVOS, VIEWER, WATCHOS, WINDOWS,
 };
 
 /// Every core app, in launcher order.
-pub const APPS: [AppInfo; 16] = [
+pub const APPS: [AppInfo; 17] = [
     AppInfo {
         id: FILES,
         name: "Files",
@@ -178,5 +178,21 @@ pub const APPS: [AppInfo; 16] = [
         icon: "🏠",
         keywords: &["homeview", "app support", "smart home", "apple"],
         desktop_file: include_str!("../data/org.derisk.homeview.desktop"),
+    },
+    AppInfo {
+        id: MACOS_ARM64,
+        name: "macOS 27",
+        summary: "Your own macOS for Apple silicon, without a virtual machine",
+        icon: "💻",
+        keywords: &[
+            "macos",
+            "app support",
+            "mac",
+            "apple silicon",
+            "arm64",
+            "apple",
+            "dmg",
+        ],
+        desktop_file: include_str!("../data/org.derisk.macos-arm64.desktop"),
     },
 ];

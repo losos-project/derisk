@@ -24,6 +24,8 @@ pub enum Guest {
     TvOs,
     /// `HomeView`'s system, as iOS.
     HomeView,
+    /// macOS for Apple silicon, as iOS.
+    MacOsArm64,
 }
 
 impl Guest {
@@ -49,6 +51,7 @@ impl Guest {
             Self::WatchOs => "org.derisk.watchos",
             Self::TvOs => "org.derisk.tvos",
             Self::HomeView => "org.derisk.homeview",
+            Self::MacOsArm64 => "org.derisk.macos-arm64",
         }
     }
 
@@ -65,6 +68,7 @@ impl Guest {
             Self::WatchOs => "watchOS",
             Self::TvOs => "tvOS",
             Self::HomeView => "HomeView",
+            Self::MacOsArm64 => "macOS 27",
         }
     }
 
@@ -80,6 +84,7 @@ impl Guest {
             Self::WatchOs => "watchos-app-support",
             Self::TvOs => "tvos-app-support",
             Self::HomeView => "homeview-app-support",
+            Self::MacOsArm64 => "macos-arm64-app-support",
         }
     }
 
@@ -106,6 +111,7 @@ impl Guest {
             Self::WatchOs => "Apple Watch Series 9",
             Self::TvOs => "Apple TV 4K (3rd generation)",
             Self::HomeView => "Apple HomeView",
+            Self::MacOsArm64 => "MacBook Air (M1)",
         }
     }
 
@@ -122,6 +128,7 @@ impl Guest {
             Self::WatchOs => "watchOS 27.2",
             Self::TvOs => "tvOS 27.3",
             Self::HomeView => "HomeView Software 27.3",
+            Self::MacOsArm64 => "macOS 27.2.1",
         }
     }
 
@@ -138,6 +145,7 @@ impl Guest {
             Self::WatchOs => "watchOS",
             Self::TvOs => "tvOS",
             Self::HomeView => "HomeView",
+            Self::MacOsArm64 => "macOS 27",
         }
     }
 
@@ -162,7 +170,12 @@ impl Guest {
     pub const fn has_windows(self) -> bool {
         !matches!(
             self,
-            Self::Ios | Self::IpadOs | Self::WatchOs | Self::TvOs | Self::HomeView
+            Self::Ios
+                | Self::IpadOs
+                | Self::WatchOs
+                | Self::TvOs
+                | Self::HomeView
+                | Self::MacOsArm64
         )
     }
 }

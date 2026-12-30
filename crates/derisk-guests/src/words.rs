@@ -51,6 +51,11 @@ impl Guest {
                  unpacked. It carries on while this window is closed, and a notification says \
                  when it is ready."
             }
+            Self::MacOsArm64 => {
+                "macOS 27 is downloaded from Apple the first time, about 14 GB, and then \
+                 unpacked. It needs 65 GB of free space, carries on while this window is closed, \
+                 and a notification says when it is ready."
+            }
         }
     }
 
@@ -65,9 +70,12 @@ impl Guest {
             Self::Windows | Self::MacOs | Self::PureDarwin => {
                 "Its apps show up here and in the app grid once it has started."
             }
-            Self::Ios | Self::IpadOs | Self::WatchOs | Self::TvOs | Self::HomeView => {
-                "Its apps open on its own screen, not in windows of their own."
-            }
+            Self::Ios
+            | Self::IpadOs
+            | Self::WatchOs
+            | Self::TvOs
+            | Self::HomeView
+            | Self::MacOsArm64 => "Its apps open on its own screen, not in windows of their own.",
         }
     }
 
@@ -94,6 +102,10 @@ impl Guest {
             Self::TvOs => {
                 "Your keyboard is its remote: the arrows, Enter to select, Escape to go back and \
                  Home for the TV button. Closing its screen leaves it running."
+            }
+            Self::MacOsArm64 => {
+                "The Super key is Command. Its login window asks for the password, which is \
+                 darwin until you change it. Closing its screen leaves it running."
             }
             Self::Ios | Self::IpadOs | Self::WatchOs | Self::HomeView => {
                 "It runs without a virtual machine. Its apps see its files, not this computer's. \
