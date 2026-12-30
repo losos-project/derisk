@@ -2196,6 +2196,7 @@ version = "0.1.0"
 dependencies = [
  "derisk-actions",
  "derisk-install",
+ "derisk-linux",
  "derisk-login",
  "derisk-setup",
  "libc",
@@ -2472,6 +2473,14 @@ dependencies = [
  "derisk-geom",
  "derisk-nearest",
  "mcsapi",
+]
+
+[[package]]
+name = "derisk-linux"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "nix",
 ]
 
 [[package]]
