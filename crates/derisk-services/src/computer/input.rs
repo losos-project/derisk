@@ -1,7 +1,7 @@
 //! Agents' pointer and keyboard events as compositor input.
 
 use derisk_ipc::ipc::{InputEvent, MouseButton};
-use mcsapi_compositor::{Input, Keysym, Modifiers};
+use mcsapi_compositor::{Input, Keysym, Modifier, Modifiers};
 
 /// A key chord such as `ctrl+shift+t` or `super+space`.
 ///
@@ -19,13 +19,13 @@ pub fn parse_chord(chord: &str) -> Result<(Keysym, Modifiers), String> {
         None => return Err("empty key".into()),
     };
     for m in held {
-        match m.to_ascii_lowercase().as_str() {
-            "ctrl" | "control" => mods.ctrl = true,
-            "alt" => mods.alt = true,
-            "shift" => mods.shift = true,
-            "super" | "logo" | "meta" | "win" | "cmd" => mods.logo = true,
+        mods = mods.with(match m.to_ascii_lowercase().as_str() {
+            "ctrl" | "control" => Modifier::Control,
+            "alt" => Modifier::Alt,
+            "shift" => Modifier::Shift,
+            "super" | "logo" | "meta" | "win" | "cmd" => Modifier::Logo,
             other => return Err(format!("unknown modifier {other:?}")),
-        }
+        });
     }
     let lower = key.to_ascii_lowercase();
     let sym = match lower.as_str() {
@@ -126,7 +126,8 @@ mod tests {
     fn chords_parse_with_modifiers() {
         let (sym, mods) = parse_chord("ctrl+shift+T").unwrap();
         assert_eq!(sym, Keysym::t);
-        assert!(mods.ctrl && mods.shift && !mods.alt && !mods.logo);
+        let held = Modifiers::default().with(Modifier::Control);
+        assert_eq!(mods, held.with(Modifier::Shift));
         assert_eq!(parse_chord("super+space").unwrap().0, Keysym::space);
         assert_eq!(parse_chord("F5").unwrap().0, Keysym::F5);
         assert_eq!(parse_chord("ctrl++").unwrap().0, Keysym::plus);

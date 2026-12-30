@@ -28,6 +28,7 @@ impl Settings {
             self.input.lines(),
             self.notifications.lines(),
             self.power.lines(),
+            self.graphics.lines(),
             self.top_bar.lines(),
             self.windows.lines(),
             self.wallpaper.lines(),
@@ -116,7 +117,6 @@ impl Power {
                 ("lock_after_min", &self.lock_after_min),
                 ("suspend_after_min", &self.suspend_after_min),
                 ("low_power", &self.low_power.as_str()),
-                ("gpu_rendering", &self.gpu_rendering),
             ],
         )
     }

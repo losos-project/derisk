@@ -45,6 +45,7 @@ impl Settings {
             "input" => self.input.set(name, value),
             "notifications" => self.notifications.set(name, value),
             "power" => self.power.set(name, value),
+            "graphics" => self.graphics.set(name, value),
             "top_bar" => self.top_bar.set(name, value),
             "windows" => self.windows.set(name, value),
             "wallpaper" => self.wallpaper.set(name, value),
@@ -123,7 +124,8 @@ impl Power {
             "lock_after_min" => put(&mut self.lock_after_min, parse_in(value, 0, 240)),
             "suspend_after_min" => put(&mut self.suspend_after_min, parse_in(value, 0, 240)),
             "low_power" => put(&mut self.low_power, LowPower::parse(value)),
-            "gpu_rendering" => put(&mut self.gpu_rendering, parse_bool(value)),
+            // Drew the whole desktop with the card, which only apps use now.
+            "gpu_rendering" => parse_bool(value).is_some(),
             _ => false,
         }
     }

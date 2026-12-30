@@ -97,10 +97,14 @@ pub const FOCUS_CATEGORIES: &[&str] = &[
 /// itself when it has a slash, else a file of that name in a `PATH`
 /// directory.
 fn installed(program: &str) -> bool {
-    use std::os::unix::fs::PermissionsExt;
+    #[cfg(unix)]
     let executable = |path: &Path| {
+        use std::os::unix::fs::PermissionsExt;
         std::fs::metadata(path).is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
     };
+    // A browser has no programs.
+    #[cfg(not(unix))]
+    let executable = Path::is_file;
     if program.contains('/') {
         return executable(Path::new(program));
     }

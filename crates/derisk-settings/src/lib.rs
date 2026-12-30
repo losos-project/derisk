@@ -9,6 +9,7 @@
 
 mod access;
 pub mod flatpak;
+mod graphics;
 mod page;
 pub mod privacy;
 mod saving;
@@ -19,6 +20,7 @@ use std::{path::PathBuf, time::Duration};
 use derisk_accounts::{signin, users};
 use derisk_settings_model::{Settings, choice};
 use derisk_system_settings::{backup, system};
+pub use graphics::GraphicsApp;
 use mcsapi_ui::Error;
 pub use page::Page;
 
@@ -34,6 +36,8 @@ pub struct SettingsApp {
     status: Option<String>,
     error: Option<Error>,
     privacy: privacy::state::PrivacyUi,
+    /// The apps of the Graphics card page, read when it first shows.
+    drawing: Option<Vec<GraphicsApp>>,
     signin: signin::state::SigninUi,
     users: users::state::UsersUi,
     system: system::state::SystemUi,

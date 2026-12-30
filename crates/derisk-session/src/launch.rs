@@ -106,10 +106,11 @@ impl Session {
     /// Runs `argv` for `app`: as a transient unit with `--execute`,
     /// otherwise as a child with this session's `WAYLAND_DISPLAY`.
     pub(super) fn spawn_command(&mut self, app: &str, argv: &[String]) {
+        let argv = self.drawing(app, argv.to_vec());
         self.launches += 1;
         if self.execute {
             let instance = systemd::instance(self.launches);
-            if let Some(mut unit) = systemd::launch_command_argv(app, instance, argv) {
+            if let Some(mut unit) = systemd::launch_command_argv(app, instance, &argv) {
                 let split = unit.iter().position(|a| a == "--").unwrap_or(unit.len());
                 unit.insert(
                     split,
@@ -143,7 +144,7 @@ impl Session {
 
     pub(super) fn spawn_argv(&mut self, app: &str) -> Vec<String> {
         if let Some(core) = derisk_apps::named(app) {
-            return Self::core_argv(core.id, &[]);
+            return self.drawing(core.id, Self::core_argv(core.id, &[]));
         }
         if !systemd::is_launchable(app) {
             warn!("refusing to launch {app:?}");
@@ -159,6 +160,7 @@ impl Session {
             warn!("invalid Exec for {app:?}");
             return Vec::new();
         }
+        let command = self.drawing(app, command);
         self.launches += 1;
         if self.execute
             && let Some(mut argv) =

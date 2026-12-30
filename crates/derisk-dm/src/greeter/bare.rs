@@ -15,7 +15,7 @@ use std::{
 };
 
 use mcsapi_compositor::{
-    self as compositor, Command, Compositor, Placement, Remote, Role, RuntimeClient,
+    self as compositor, Command, Compositor, Placement, Remote, Renderer, Role, RuntimeClient,
 };
 
 type Result<T = ()> = std::result::Result<T, Box<dyn std::error::Error>>;
@@ -60,6 +60,7 @@ impl compositor::Shell for Bare {
 fn run(title: &str, argv: Vec<String>, size: Option<(i32, i32)>, keymap: Option<&Path>) -> Result {
     let client = RuntimeClient::new(argv, Role::Overlay).ends_session(true);
     let mut compositor = Compositor::new(Bare::default())
+        .renderer(Renderer::Software)
         .title(title)
         .runtime(client);
     // Only set when nested in another session, to try a screen's size.
