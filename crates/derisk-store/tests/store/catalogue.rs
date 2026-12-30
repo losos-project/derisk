@@ -11,14 +11,13 @@ use super::catalog;
 fn keeps_apps_once_with_their_stable_branch() {
     let catalog = catalog();
     let ids: Vec<&str> = catalog.apps().iter().map(derisk_store::App::id).collect();
-    // No runtime, no add-on, Blaster once.
+    // No runtime, no add-on, no terminal program, Blaster once.
     assert_eq!(
         ids,
         [
             "org.example.Paint",
             "org.example.Blaster",
             "org.example.Chess",
-            "org.example.Thing",
             "org.example.Tunes",
         ]
     );
@@ -42,8 +41,6 @@ fn sorts_apps_into_categories_from_all_they_say() {
     assert_eq!(at("org.example.Chess"), [Category::Games]);
     // No categories: its keywords, name and summary decide.
     assert_eq!(at("org.example.Tunes"), [Category::AudioVideo]);
-    // A terminal program that says nothing of itself.
-    assert_eq!(at("org.example.Thing"), [Category::Development]);
 
     let games: Vec<&str> = catalog
         .in_category(Category::Games, None)

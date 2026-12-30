@@ -8,6 +8,7 @@ mod fake;
 mod ids;
 mod install;
 mod los;
+mod pages;
 mod reading;
 mod stores;
 mod threads;

@@ -9,7 +9,7 @@ use super::{super::Event, Found};
 use crate::flatpak::{self, Flatpak, REMOTE};
 
 /// The biggest icon edge the store draws, in pixels.
-const ICON: u32 = 128;
+pub(super) const ICON: u32 = 128;
 
 pub(super) fn icon_loop(
     flatpak: &dyn Flatpak,
@@ -26,7 +26,7 @@ pub(super) fn icon_loop(
         let installation = found.lock().ok().and_then(|f| f.clone());
         let image = installation.and_then(|installation| {
             let path = flatpak::icon_path(&installation, REMOTE, &file, size);
-            decode(&flatpak.read(&path).ok()?)
+            decode(&flatpak.read(&path).ok()?, ICON)
         });
         if events.send(Event::Icon { file, image }).is_err() {
             return;
@@ -38,8 +38,8 @@ pub(super) fn icon_loop(
 /// a picture that fills the memory.
 const MOST: u32 = 4096;
 
-/// An icon, shrunk to at most [`ICON`] pixels square.
-pub(super) fn decode(bytes: &[u8]) -> Option<RgbaImage> {
+/// A picture, shrunk so that its longest side is `edge` pixels at most.
+pub(super) fn decode(bytes: &[u8], edge: u32) -> Option<RgbaImage> {
     let mut reader = image::ImageReader::new(Cursor::new(bytes));
     let mut limits = image::Limits::default();
     limits.max_image_width = Some(MOST);
@@ -51,8 +51,12 @@ pub(super) fn decode(bytes: &[u8]) -> Option<RgbaImage> {
         .decode()
         .ok()?
         .into_rgba8();
-    if image.width() > ICON || image.height() > ICON {
-        image = image::imageops::thumbnail(&image, ICON, ICON);
+    let longest = image.width().max(image.height());
+    if longest > edge {
+        // The other side shrinks as much, and never to nothing.
+        let side = |side: u32| (side * edge / longest).max(1);
+        let (width, height) = (side(image.width()), side(image.height()));
+        image = image::imageops::thumbnail(&image, width, height);
     }
     Some(image)
 }

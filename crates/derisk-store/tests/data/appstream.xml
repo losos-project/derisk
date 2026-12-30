@@ -54,9 +54,29 @@
         <description><p>First.</p></description>
       </release>
     </releases>
-    <content_rating type="oars-1.1"/>
+    <screenshots>
+      <screenshot type="default">
+        <caption>Drawing</caption>
+        <image type="source" width="1920" height="1080">https://dl.flathub.org/1_orig.png</image>
+        <image type="thumbnail" width="1248" height="702">https://dl.flathub.org/1_1248.png</image>
+        <image type="thumbnail" width="752" height="423">https://dl.flathub.org/1_752.png</image>
+        <image type="thumbnail" width="224" height="126">https://dl.flathub.org/1_224.png</image>
+        <image type="thumbnail" width="224" height="126" xml:lang="de">https://dl.flathub.org/1_de.png</image>
+      </screenshot>
+      <screenshot>
+        <image type="source" width="400" height="300">https://dl.flathub.org/2_orig.png</image>
+        <image type="thumbnail" width="224" height="168">https://dl.flathub.org/2_224.png</image>
+      </screenshot>
+    </screenshots>
+    <content_rating type="oars-1.1">
+      <content_attribute id="drugs-tobacco">mild</content_attribute>
+      <content_attribute id="social-chat">intense</content_attribute>
+      <content_attribute id="violence-cartoon">none</content_attribute>
+    </content_rating>
     <custom>
       <value key="flathub::verification::verified">true</value>
+      <value key="flathub::verification::login_name">painter</value>
+      <value key="flathub::verification::login_provider">github</value>
     </custom>
     <bundle type="flatpak" runtime="org.gnome.Platform/x86_64/49">app/org.example.Paint/x86_64/stable</bundle>
   </component>
@@ -100,7 +120,7 @@
     <summary>Does it</summary>
     <bundle type="flatpak">app/org.example.Thing/x86_64/stable</bundle>
   </component>
-  <component type="desktop-application">
+  <component type="desktop">
     <id>org.example.Tunes</id>
     <name>Tunes</name>
     <summary>Listen to your music library</summary>

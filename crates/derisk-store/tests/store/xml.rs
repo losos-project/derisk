@@ -65,6 +65,8 @@ fn reads_what_the_store_shows_and_nothing_else() {
     assert_eq!(paint.releases[2].notes, [Block::Paragraph("First.".into())]);
     assert_eq!(all.len(), 8);
     assert_eq!(all[4].kind, Kind::Console);
+    // The older name of an app with a window, which Firefox still has.
+    assert_eq!(all[5].kind, Kind::Desktop);
     assert_eq!(all[6].kind, Kind::Other);
 }
 
@@ -91,6 +93,29 @@ fn picks_the_persons_language_and_falls_back_to_untranslated() {
     assert_eq!(components("pt_BR")[0].name, "Pintar");
     assert_eq!(components("pt_PT")[0].name, "Paint");
     assert_eq!(components("fr")[0].name, "Paint");
+}
+
+#[test]
+fn reads_what_a_page_shows_of_an_app() {
+    let paint = &components("C")[0];
+    // The size the store shows, or as its maker sent it when that is all.
+    assert_eq!(
+        paint.screenshots,
+        [
+            "https://dl.flathub.org/1_752.png",
+            "https://dl.flathub.org/2_orig.png",
+        ]
+    );
+    assert_eq!(
+        components("de")[0].screenshots[0],
+        "https://dl.flathub.org/1_de.png"
+    );
+    assert_eq!(paint.verified_by, "painter on GitHub");
+    // The highest age of all it has.
+    assert_eq!(paint.age, Some(13));
+    let blaster = &components("C")[1];
+    assert_eq!(blaster.age, None);
+    assert_eq!(blaster.verified_by, "");
 }
 
 #[test]

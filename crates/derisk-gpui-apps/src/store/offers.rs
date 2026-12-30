@@ -40,6 +40,7 @@ impl Store {
                 .on_click(cx.listener(move |this, _, _, cx| {
                     // In place of this one, rather than stacking up Back.
                     this.model.page = Page::App(other.clone());
+                    this.screen = 0;
                     cx.notify();
                 }))
         });

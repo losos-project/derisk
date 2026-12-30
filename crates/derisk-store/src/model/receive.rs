@@ -72,7 +72,14 @@ impl StoreModel {
                     let name = self.name(&id);
                     self.status = Some(Err(format!("{name} did not open: {error}")));
                 }
-                Event::Icon { file, image } => icons.push((file, image)),
+                Event::Icon { file, image } => {
+                    self.wanted.remove(&file);
+                    icons.push((file, image));
+                }
+                Event::Facts { whole, facts } => {
+                    self.wanted.remove(&whole);
+                    self.facts.insert(whole, facts);
+                }
                 Event::Reviews { id, reviews } => {
                     let said = match reviews {
                         Ok(reviews) => Said::Ready(reviews),
@@ -154,26 +161,13 @@ impl StoreModel {
         true
     }
 
-    /// Asks for app `id`'s ratings and reviews the first time, and again
-    /// once a failure was forgotten; they are in `said` when they arrive.
-    pub fn ask_reviews(&mut self, id: &str) {
-        if !self.said.contains_key(id) && self.worker.reviews(id) {
-            self.said.insert(id.to_owned(), Said::Asked);
-        }
-    }
-
-    /// Forgets the reviews that could not be had, so that a page opened
-    /// again, or a refresh, asks for them once more.
-    pub(super) fn forget_failed(&mut self) {
-        self.said.retain(|_, said| !matches!(said, Said::Failed(_)));
-    }
-
     /// Whether the threads still owe an answer, so the window should look
     /// again soon.
     #[must_use]
     pub fn waiting(&self) -> bool {
         self.doing.is_some()
             || self.asking()
+            || !self.wanted.is_empty()
             || self.said.values().any(|said| matches!(said, Said::Asked))
     }
 }
