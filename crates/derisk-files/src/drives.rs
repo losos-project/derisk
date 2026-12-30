@@ -10,6 +10,8 @@ use std::{
     path::{Path, PathBuf},
 };
 
+use crate::tool::Tool;
+
 /// Who mounted a drive, and so who lets go of it.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum Keeper {
@@ -111,26 +113,7 @@ impl Drive {
     /// When it cannot be ejected, with why.
     pub fn eject(&self) -> Result<(), String> {
         let [tool, args @ ..] = self.eject_argv().ok_or("this computer cannot eject it")?;
-        let done = std::process::Command::new(&tool)
-            .args(args)
-            .stdin(std::process::Stdio::null())
-            .output()
-            .map_err(|e| format!("cannot run {}: {e}", tool.display()))?;
-        if done.status.success() {
-            return Ok(());
-        }
-        Err(Self::reason(&String::from_utf8_lossy(&done.stderr))
-            .map_or_else(|| format!("{} failed", tool.display()), str::to_owned))
-    }
-
-    /// The first line of `stderr` that says something, such as "STICK is in
-    /// use", without the marks of an error report ("Error:   × ...").
-    fn reason(stderr: &str) -> Option<&str> {
-        stderr
-            .lines()
-            .map(|line| line.trim_start_matches("Error:").trim_start())
-            .map(|line| line.strip_prefix("× ").unwrap_or(line).trim())
-            .find(|line| !line.is_empty())
+        Tool(&tool).run(&args).map(drop)
     }
 
     /// What to tell the person once it is ejected.
@@ -140,23 +123,5 @@ impl Drive {
         } else {
             format!("You can unplug {} now", self.name)
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_reason_is_read_from_an_error_report() {
-        assert_eq!(
-            Drive::reason("Error:   × STICK is in use\n"),
-            Some("STICK is in use")
-        );
-        assert_eq!(
-            Drive::reason("\nNot allowed\nhelp: ask\n"),
-            Some("Not allowed")
-        );
-        assert_eq!(Drive::reason("\n"), None);
     }
 }
