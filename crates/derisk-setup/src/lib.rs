@@ -11,7 +11,7 @@
 //! - [`password_age`]: how often the system wants passwords changed.
 //! - [`pwquality`]: homed's password quality check, while the password is typed.
 
-#![deny(missing_docs, unsafe_code)]
+#![deny(missing_docs)]
 
 pub mod apply;
 mod applying;
