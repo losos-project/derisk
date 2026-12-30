@@ -146,6 +146,8 @@ in
   derisk-tvos = system "tvos" [ machines ];
   derisk-homeview = system "homeview" [ machines ];
   derisk-macos-arm64 = system "macos-arm64" [ machines ];
+  derisk-ubuntu = system "ubuntu" [ machines ];
+  derisk-fedora = system "fedora" [ machines ];
 
   derisk-terminal = mkApp {
     appId = "org.derisk.terminal";

@@ -825,6 +825,7 @@ theme restyles them together.
 | Windows | `derisk-guests` | A person's own Windows 11 and its apps, laid out as Android's are (`org.derisk.windows`). LosOS's `windows-app-support` downloads Windows and installs it in a container's virtual machine; `windows-app-support status` says which step that is at and how far, and Show screen opens Windows' own screen. |
 | macOS | `derisk-guests` | The same for a person's own macOS, or PureDarwin in its place (`org.derisk.macos`), through LosOS's `macos-app-support`. |
 | iOS, iPadOS, watchOS, tvOS, HomeView, macOS 27 | `derisk-guests` | A person's own iPhone, iPad, Apple Watch, Apple TV, HomeView and Apple silicon Mac system (`org.derisk.ios`, `org.derisk.ipados`, `org.derisk.watchos`, `org.derisk.tvos`, `org.derisk.homeview`, `org.derisk.macos-arm64`), without a virtual machine, through LosOS's `ios-app-support` and the others like it. Their apps open on the system's own screen. |
+| Ubuntu, Fedora | `derisk-guests` | A person's own Ubuntu and Fedora and their apps, laid out as Windows' are (`org.derisk.ubuntu`, `org.derisk.fedora`), each a virtual machine through LosOS's `ubuntu-app-support` and `fedora-app-support`. Neither has a screen of its own, so the button for it opens its terminal. |
 
 `derisk-apps` lists them with their names, icons and `.desktop` files, which
 is what the palette and `derisk launch` read.
