@@ -1,12 +1,28 @@
 //! The list of core apps, and what a launcher shows of each.
 
-use crate::{
-    ANDROID, AppInfo, CALCULATOR, EDITOR, FILES, HOMEVIEW, IOS, IPADOS, MACHINES, MACOS,
-    MACOS_ARM64, MONITOR, SETTINGS, STORE, TVOS, VIEWER, WATCHOS, WINDOWS,
+mod systems;
+
+use crate::{AppInfo, CALCULATOR, EDITOR, FILES, MACHINES, MONITOR, SETTINGS, STORE, VIEWER};
+
+use self::systems::SYSTEMS;
+
+/// Every core app, in launcher order: derisk's own, then the systems.
+pub const APPS: [AppInfo; OWN.len() + SYSTEMS.len()] = {
+    let mut apps = [OWN[0]; OWN.len() + SYSTEMS.len()];
+    let mut at = 1;
+    while at < apps.len() {
+        apps[at] = if at < OWN.len() {
+            OWN[at]
+        } else {
+            SYSTEMS[at - OWN.len()]
+        };
+        at += 1;
+    }
+    apps
 };
 
-/// Every core app, in launcher order.
-pub const APPS: [AppInfo; 17] = [
+/// derisk's own apps.
+const OWN: [AppInfo; 8] = [
     AppInfo {
         id: FILES,
         name: "Files",
@@ -106,93 +122,5 @@ pub const APPS: [AppInfo; 17] = [
             "bazaar",
         ],
         desktop_file: include_str!("../data/org.derisk.store.desktop"),
-    },
-    AppInfo {
-        id: ANDROID,
-        name: "Android",
-        summary: "Your own Pixel, and its apps in windows of their own",
-        icon: "📱",
-        keywords: &[
-            "android",
-            "apps",
-            "pixel",
-            "phone",
-            "google play",
-            "apk",
-            "emulator",
-        ],
-        desktop_file: include_str!("../data/org.derisk.android.desktop"),
-    },
-    AppInfo {
-        id: WINDOWS,
-        name: "Windows",
-        summary: "Your own Windows, and its apps in windows of their own",
-        icon: "🪟",
-        keywords: &["windows", "app support", "microsoft", "exe", "winapps"],
-        desktop_file: include_str!("../data/org.derisk.windows.desktop"),
-    },
-    AppInfo {
-        id: MACOS,
-        name: "macOS",
-        summary: "Your own macOS, and its apps in windows of their own",
-        icon: "💻",
-        keywords: &["macos", "app support", "mac", "apple", "dmg"],
-        desktop_file: include_str!("../data/org.derisk.macos.desktop"),
-    },
-    AppInfo {
-        id: IOS,
-        name: "iOS",
-        summary: "Your own iOS, without a virtual machine",
-        icon: "📱",
-        keywords: &["ios", "app support", "iphone", "apple", "ipa"],
-        desktop_file: include_str!("../data/org.derisk.ios.desktop"),
-    },
-    AppInfo {
-        id: IPADOS,
-        name: "iPadOS",
-        summary: "Your own iPadOS, without a virtual machine",
-        icon: "📲",
-        keywords: &["ipados", "app support", "ipad", "apple", "ipa"],
-        desktop_file: include_str!("../data/org.derisk.ipados.desktop"),
-    },
-    AppInfo {
-        id: WATCHOS,
-        name: "watchOS",
-        summary: "Your own watchOS, without a virtual machine",
-        icon: "⌚",
-        keywords: &["watchos", "app support", "apple watch", "apple"],
-        desktop_file: include_str!("../data/org.derisk.watchos.desktop"),
-    },
-    AppInfo {
-        id: TVOS,
-        name: "tvOS",
-        summary: "Your own tvOS, without a virtual machine",
-        icon: "📺",
-        keywords: &["tvos", "app support", "apple tv", "apple", "ipa"],
-        desktop_file: include_str!("../data/org.derisk.tvos.desktop"),
-    },
-    AppInfo {
-        id: HOMEVIEW,
-        name: "HomeView",
-        summary: "Your own HomeView, without a virtual machine",
-        icon: "🏠",
-        keywords: &["homeview", "app support", "smart home", "apple"],
-        desktop_file: include_str!("../data/org.derisk.homeview.desktop"),
-    },
-    AppInfo {
-        id: MACOS_ARM64,
-        name: "macOS 27",
-        summary: "Your own macOS for Apple silicon, without a virtual machine",
-        icon: "💻",
-        keywords: &[
-            "macos",
-            "app support",
-            "mac",
-            "apple silicon",
-            "arm64",
-            "apple",
-            "dmg",
-        ],
-        desktop_file: include_str!("../data/org.derisk.macos-arm64.desktop"),
     },
 ];

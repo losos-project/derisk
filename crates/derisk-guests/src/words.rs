@@ -56,6 +56,16 @@ impl Guest {
                  unpacked. It needs 65 GB of free space, carries on while this window is closed, \
                  and a notification says when it is ready."
             }
+            Self::Ubuntu => {
+                "Ubuntu is downloaded from its makers the first time, about 1 GB, and then \
+                 installs what its apps need. It carries on while this window is closed, and a \
+                 notification says when it is ready."
+            }
+            Self::Fedora => {
+                "Fedora is downloaded from its makers the first time, about 1 GB, and then \
+                 installs what its apps need. It carries on while this window is closed, and a \
+                 notification says when it is ready."
+            }
         }
     }
 
@@ -76,6 +86,14 @@ impl Guest {
             | Self::TvOs
             | Self::HomeView
             | Self::MacOsArm64 => "Its apps open on its own screen, not in windows of their own.",
+            Self::Ubuntu => {
+                "Apps you install with apt in its terminal, or by opening a .deb in Files, show \
+                 up here and in the app grid."
+            }
+            Self::Fedora => {
+                "Apps you install with dnf in its terminal, or by opening an .rpm in Files, show \
+                 up here and in the app grid."
+            }
         }
     }
 
@@ -110,6 +128,10 @@ impl Guest {
             Self::Ios | Self::IpadOs | Self::WatchOs | Self::HomeView => {
                 "It runs without a virtual machine. Its apps see its files, not this computer's. \
                  Closing its screen leaves it running."
+            }
+            Self::Ubuntu | Self::Fedora => {
+                "Each app opens in a window of its own. The system runs in a virtual PC of yours: \
+                 its apps see its files, not this computer's."
             }
         }
     }

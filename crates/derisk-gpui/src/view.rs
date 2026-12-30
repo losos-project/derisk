@@ -73,6 +73,10 @@ impl Program {
             #[cfg(not(target_family = "wasm"))]
             Self::MacOsArm64 => Self::guest(Guest::MacOsArm64, path.as_deref(), window, cx),
             #[cfg(not(target_family = "wasm"))]
+            Self::Ubuntu => Self::guest(Guest::Ubuntu, path.as_deref(), window, cx),
+            #[cfg(not(target_family = "wasm"))]
+            Self::Fedora => Self::guest(Guest::Fedora, path.as_deref(), window, cx),
+            #[cfg(not(target_family = "wasm"))]
             Self::Machines => cx.new(|cx| Machines::new(window, cx)).into(),
             #[cfg(not(target_family = "wasm"))]
             Self::Viewer => cx.new(|cx| Viewer::new(path, window, cx)).into(),
@@ -87,6 +91,8 @@ impl Program {
             | Self::TvOs
             | Self::HomeView
             | Self::MacOsArm64
+            | Self::Ubuntu
+            | Self::Fedora
             | Self::Machines
             | Self::Viewer => cx.new(|_| Unavailable).into(),
             Self::Settings => {
