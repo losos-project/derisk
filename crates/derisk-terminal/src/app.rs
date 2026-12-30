@@ -59,7 +59,6 @@ enum Renderer {
 
 /// What the event loop holds.
 pub struct App<'a> {
-    // Dropped before the window it draws into.
     renderer: Option<Renderer>,
     clipboard: Option<Clipboard>,
     window: Option<Rc<Window>>,

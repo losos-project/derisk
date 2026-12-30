@@ -31,7 +31,7 @@ impl App<'_> {
             choice => {
                 match gpu::Renderer::new(event_loop, attributes.clone(), choice == Choice::Gpu) {
                     Ok((window, gpu)) => {
-                        tracing::info!("drawing on the GPU with {}", gpu.name);
+                        tracing::info!("drawing on the GPU with {}", gpu.name());
                         (window, Some(Renderer::Gpu(Box::new(gpu))))
                     }
                     Err((window, error)) => {

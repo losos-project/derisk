@@ -2832,13 +2832,10 @@ dependencies = [
  "crossbeam-channel",
  "derisk-nearest",
  "derisk-terminal-clipboard",
+ "derisk-terminal-gl",
  "fontdb 0.24.0",
- "glow 0.18.0",
- "glutin",
- "glutin-winit",
  "mcsapi-theme",
  "miette",
- "raw-window-handle",
  "rustix 1.1.6",
  "serde_json",
  "softbuffer",
@@ -2855,6 +2852,19 @@ version = "0.1.0"
 dependencies = [
  "raw-window-handle",
  "smithay-clipboard",
+ "winit",
+]
+
+[[package]]
+name = "derisk-terminal-gl"
+version = "0.1.0"
+dependencies = [
+ "derisk-nearest",
+ "glow 0.18.0",
+ "glutin",
+ "glutin-winit",
+ "raw-window-handle",
+ "thiserror 2.0.21",
  "winit",
 ]
 
