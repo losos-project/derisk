@@ -75,6 +75,8 @@ impl AppList {
             }
             Guest::Windows => self.entries("windows."),
             Guest::PureDarwin => self.entries("puredarwin."),
+            Guest::Ubuntu => self.entries("ubuntu."),
+            Guest::Fedora => self.entries("fedora."),
             _ => self.entries("macos."),
         };
         apps.sort_by_key(|a| (a.system, a.name.to_lowercase()));
@@ -177,6 +179,35 @@ mod tests {
         let ids: Vec<&str> = apps.iter().map(|a| a.id.as_str()).collect();
         assert_eq!(ids, ["calc", "notepad"]);
         assert!(apps[1].icon.ends_with("128x128/apps/windows.notepad.png"));
+        fs::remove_dir_all(&list.data).unwrap();
+    }
+
+    #[test]
+    fn reads_each_linux_system_by_itself() {
+        let list = list(Guest::Ubuntu, "derisk-guests-linux");
+        let folder = list.data.join("applications");
+        fs::create_dir_all(&folder).unwrap();
+        for (file, name) in [
+            ("ubuntu.foot", "Ubuntu Terminal"),
+            ("fedora.foot", "Fedora Terminal"),
+        ] {
+            let entry = format!("[Desktop Entry]\nType=Application\nName={name}\n");
+            fs::write(folder.join(format!("{file}.desktop")), entry).unwrap();
+        }
+        let ubuntu = list.apps();
+        let fedora = AppList {
+            guest: Guest::Fedora,
+            ..list.clone()
+        }
+        .apps();
+        assert_eq!(
+            (ubuntu.len(), ubuntu[0].name.as_str()),
+            (1, "Ubuntu Terminal")
+        );
+        assert_eq!(
+            (fedora.len(), fedora[0].name.as_str()),
+            (1, "Fedora Terminal")
+        );
         fs::remove_dir_all(&list.data).unwrap();
     }
 

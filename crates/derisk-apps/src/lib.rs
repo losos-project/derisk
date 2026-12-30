@@ -50,6 +50,10 @@ pub const TVOS: &str = Guest::TvOs.app_id();
 pub const HOMEVIEW: &str = Guest::HomeView.app_id();
 /// App ID of macOS for Apple silicon.
 pub const MACOS_ARM64: &str = Guest::MacOsArm64.app_id();
+/// App ID of Ubuntu.
+pub const UBUNTU: &str = Guest::Ubuntu.app_id();
+/// App ID of Fedora.
+pub const FEDORA: &str = Guest::Fedora.app_id();
 
 /// A catalog entry for one core app.
 #[derive(Clone, Copy, Debug)]

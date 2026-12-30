@@ -30,7 +30,9 @@ impl Program {
                 | Self::WatchOs
                 | Self::TvOs
                 | Self::HomeView
-                | Self::MacOsArm64,
+                | Self::MacOsArm64
+                | Self::Ubuntu
+                | Self::Fedora,
                 "apps",
             ) => Some(page()),
             // Without a file the viewer opens on the newest screenshot.

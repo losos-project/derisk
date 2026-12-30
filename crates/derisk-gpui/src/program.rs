@@ -33,6 +33,10 @@ pub enum Program {
     HomeView,
     /// The app of macOS for Apple silicon.
     MacOsArm64,
+    /// The Ubuntu app.
+    Ubuntu,
+    /// The Fedora app.
+    Fedora,
     /// The Store.
     Store,
     /// The Image Viewer.
@@ -42,7 +46,7 @@ pub enum Program {
 impl Program {
     /// Every program, in the order they are listed.
     #[must_use]
-    pub const fn all() -> [Self; 17] {
+    pub const fn all() -> [Self; 19] {
         [
             Self::Calculator,
             Self::Editor,
@@ -59,6 +63,8 @@ impl Program {
             Self::TvOs,
             Self::HomeView,
             Self::MacOsArm64,
+            Self::Ubuntu,
+            Self::Fedora,
             Self::Store,
             Self::Viewer,
         ]
@@ -89,6 +95,8 @@ impl Program {
             Self::TvOs => "org.derisk.tvos",
             Self::HomeView => "org.derisk.homeview",
             Self::MacOsArm64 => "org.derisk.macos-arm64",
+            Self::Ubuntu => "org.derisk.ubuntu",
+            Self::Fedora => "org.derisk.fedora",
             Self::Store => "org.derisk.store",
             Self::Viewer => derisk_viewer::APP_ID,
         }
@@ -113,6 +121,8 @@ impl Program {
             Self::TvOs => "tvOS",
             Self::HomeView => "HomeView",
             Self::MacOsArm64 => "macOS 27",
+            Self::Ubuntu => "Ubuntu",
+            Self::Fedora => "Fedora",
             Self::Store => "Store",
             Self::Viewer => "Image Viewer",
         }
@@ -136,7 +146,9 @@ impl Program {
             | Self::WatchOs
             | Self::TvOs
             | Self::HomeView
-            | Self::MacOsArm64 => (960.0, 640.0),
+            | Self::MacOsArm64
+            | Self::Ubuntu
+            | Self::Fedora => (960.0, 640.0),
             Self::Store | Self::Viewer => (1000.0, 680.0),
         }
     }
@@ -160,6 +172,8 @@ impl Program {
                 | Self::TvOs
                 | Self::HomeView
                 | Self::MacOsArm64
+                | Self::Ubuntu
+                | Self::Fedora
                 | Self::Viewer
         )
     }
