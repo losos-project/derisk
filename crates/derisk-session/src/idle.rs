@@ -10,6 +10,7 @@ use derisk_actions::{
     idle::{self, Event as IdleEvent},
     systemd::{self, SessionOp},
 };
+use derisk_desktop::host::Host;
 use tracing::{info, warn};
 
 use super::{idle_watch, session::Session};
@@ -20,6 +21,16 @@ impl Session {
         // Another locker already hides the session, and unlocking it
         // should not uncover a second lock screen.
         if self.covered() {
+            return;
+        }
+        // A Flatpak has no PAM to ask, so nothing could unlock it again: the
+        // desktop around this one locks, and hides it too.
+        let host = Host::current();
+        if host.is_outside() {
+            let lock = ["loginctl", "lock-session"].map(str::to_owned).to_vec();
+            if let Err(e) = systemd::run(&host.command(lock)) {
+                warn!("asking the computer to lock its screen: {e}");
+            }
             return;
         }
         // PAM would be asked about user "" and refuse every password, so the
