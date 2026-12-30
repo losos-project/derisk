@@ -1,11 +1,11 @@
-//! The Android, Windows and macOS apps: systems of a person's own that run
-//! in a virtual machine here, whose apps each open as a window of their own
-//! on the desktop. Each app shows its system's state with Start and Stop
-//! beside it, its setup's progress the first time, and every app it has, as
-//! icons that open them.
+//! The Android, Windows, macOS, iOS, iPadOS and watchOS apps: systems of a
+//! person's own that run here. The first three's apps each open as a window
+//! of their own on the desktop. Each app shows its system's state with Start
+//! and Stop beside it, its setup's progress the first time, and every app it
+//! has, as icons that open them.
 //!
 //! The systems themselves are the OS's: LosOS's `android-app-support`,
-//! `windows-app-support` and `macos-app-support` (losos-desktop,
+//! `windows-app-support` and the others like them (losos-desktop,
 //! `nixos/pkgs/`) download them, run them and open their apps. This crate
 //! only asks them:
 //!
@@ -27,6 +27,7 @@ mod guest;
 mod listing;
 pub mod model;
 mod status;
+mod words;
 #[cfg(not(target_arch = "wasm32"))]
 mod worker;
 

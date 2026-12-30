@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=watchOS
+GenericName=watchOS App Support
+Comment=Your own watchOS, without a virtual machine
+Keywords=watchos;app support;apple watch;apple;
+Icon=preferences-system-time
+Exec=derisk launch org.derisk.watchos
+TryExec=watchos-app-support
+Categories=System;Emulator;

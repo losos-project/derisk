@@ -14,6 +14,12 @@ pub enum Guest {
     /// PureDarwin, which macOS's app runs instead on a PC that is not a Mac
     /// when the person chose so.
     PureDarwin,
+    /// iOS, without a virtual machine.
+    Ios,
+    /// iPadOS, as iOS.
+    IpadOs,
+    /// watchOS, as iOS.
+    WatchOs,
 }
 
 impl Guest {
@@ -34,6 +40,9 @@ impl Guest {
             Self::Android => "org.derisk.android",
             Self::Windows => "org.derisk.windows",
             Self::MacOs | Self::PureDarwin => "org.derisk.macos",
+            Self::Ios => "org.derisk.ios",
+            Self::IpadOs => "org.derisk.ipados",
+            Self::WatchOs => "org.derisk.watchos",
         }
     }
 
@@ -45,6 +54,9 @@ impl Guest {
             Self::Windows => "Windows",
             Self::MacOs => "macOS",
             Self::PureDarwin => "PureDarwin",
+            Self::Ios => "iOS",
+            Self::IpadOs => "iPadOS",
+            Self::WatchOs => "watchOS",
         }
     }
 
@@ -55,6 +67,9 @@ impl Guest {
             Self::Android => "android-app-support",
             Self::Windows => "windows-app-support",
             Self::MacOs | Self::PureDarwin => "macos-app-support",
+            Self::Ios => "ios-app-support",
+            Self::IpadOs => "ipados-app-support",
+            Self::WatchOs => "watchos-app-support",
         }
     }
 
@@ -66,6 +81,9 @@ impl Guest {
             Self::Windows => "Windows 11",
             Self::MacOs => "macOS 15",
             Self::PureDarwin => "PureDarwin",
+            Self::Ios => "iPhone 14",
+            Self::IpadOs => "iPad mini (6th generation)",
+            Self::WatchOs => "Apple Watch Series 9",
         }
     }
 
@@ -77,6 +95,9 @@ impl Guest {
             Self::Windows => "Windows 11 Pro, not activated",
             Self::MacOs => "macOS 15 Sequoia",
             Self::PureDarwin => "PureDarwin, built from Apple's open-source Darwin",
+            Self::Ios => "iOS 27.2.1",
+            Self::IpadOs => "iPadOS 27.2.1",
+            Self::WatchOs => "watchOS 27.2",
         }
     }
 
@@ -88,6 +109,9 @@ impl Guest {
             Self::Windows => "Windows",
             Self::MacOs => "macOS",
             Self::PureDarwin => "PureDarwin",
+            Self::Ios => "iOS",
+            Self::IpadOs => "iPadOS",
+            Self::WatchOs => "watchOS",
         }
     }
 
@@ -96,70 +120,20 @@ impl Guest {
     pub const fn screen_label(self) -> &'static str {
         match self {
             Self::Android => "Show phone",
-            Self::Windows | Self::MacOs | Self::PureDarwin => "Show screen",
+            _ => "Show screen",
         }
     }
 
-    /// What the first setup does, under its progress.
+    /// Whether its own installer shows on its screen, and its screen before
+    /// it has started.
     #[must_use]
-    pub const fn setup_note(self) -> &'static str {
-        match self {
-            Self::Android => {
-                "Android is downloaded from Google the first time, about 3 GB, and the Pixel \
-                 then starts for the first time. It carries on while this window is closed, and \
-                 a notification says when it is ready."
-            }
-            Self::Windows => {
-                "Windows is downloaded from Microsoft the first time, about 8.5 GB, and then \
-                 installs itself, which takes most of an hour. It carries on while this window \
-                 is closed, and a notification says when it is ready."
-            }
-            Self::MacOs => {
-                "macOS is downloaded from Apple the first time. Its own screen then asks you to \
-                 install it and set it up. The download carries on while this window is closed."
-            }
-            Self::PureDarwin => {
-                "PureDarwin is downloaded from its makers the first time, about 660 MB. It \
-                 carries on while this window is closed, and its screen opens when it is ready."
-            }
-        }
+    pub const fn shows_while_starting(self) -> bool {
+        matches!(self, Self::Windows | Self::MacOs | Self::PureDarwin)
     }
 
-    /// Where its apps come from once it is set up, while it has none.
+    /// Whether each of its apps opens in a window of its own.
     #[must_use]
-    pub const fn no_apps_note(self) -> &'static str {
-        match self {
-            Self::Android => {
-                "Apps you install from Google Play, or by opening an APK in Files, show up here \
-                 and in the app grid."
-            }
-            Self::Windows | Self::MacOs => {
-                "Its apps show up here and in the app grid once it has started."
-            }
-            Self::PureDarwin => "Its apps open on its own screen, not in windows of their own.",
-        }
-    }
-
-    /// The last words on the page: what the machine is to this computer.
-    #[must_use]
-    pub const fn about(self) -> &'static str {
-        match self {
-            Self::Android => {
-                "Each app opens in a window of its own. Android runs in a virtual Pixel of \
-                 yours: its apps see its files, not this computer's."
-            }
-            Self::Windows => {
-                "Each app opens in a window of its own. Windows runs in a virtual PC of yours, \
-                 which sees your home folder as a network drive."
-            }
-            Self::MacOs => {
-                "Each app opens in a window of its own. macOS runs in a virtual Mac of yours: \
-                 its apps see its files, not this computer's."
-            }
-            Self::PureDarwin => {
-                "PureDarwin is a free system that opens some Mac apps. Its makers call it \
-                 experimental. Closing its screen leaves it running."
-            }
-        }
+    pub const fn has_windows(self) -> bool {
+        matches!(self, Self::Android | Self::Windows | Self::MacOs)
     }
 }
