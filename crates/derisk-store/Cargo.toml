@@ -14,7 +14,7 @@ derisk-sys.workspace = true
 # store shows is ever held, and never a document tree of all of it.
 quick-xml = "0.42.0"
 flate2 = "1.1.10"
-image = { version = "0.25.10", default-features = false, features = ["png"] }
+image = { version = "0.25.10", default-features = false, features = ["ico", "jpeg", "png", "webp"] }
 serde.workspace = true
 serde_json.workspace = true
 tracing.workspace = true

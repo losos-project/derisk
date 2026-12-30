@@ -28,14 +28,7 @@ impl Frame {
         let list = ScrollArea::down("navigation-list")
             .gap(px(2.0))
             .p(px(12.0))
-            .child(
-                div()
-                    .px(px(10.0))
-                    .pb(px(6.0))
-                    .text_size(px(12.0))
-                    .text_color(t.muted_foreground)
-                    .child(title.to_owned()),
-            )
+            .child(Self::heading_of_pages(cx, title))
             .children(entries);
         div()
             .flex_none()
@@ -46,6 +39,24 @@ impl Frame {
             .border_color(t.border)
             .child(list)
             .into_any_element()
+    }
+
+    /// What the pages after it have in common, among the entries of
+    /// [`Frame::navigation`].
+    #[must_use]
+    pub fn nav_heading(cx: &App, title: &str) -> AnyElement {
+        let heading = Self::heading_of_pages(cx, title).pt(px(12.0));
+        heading.into_any_element()
+    }
+
+    fn heading_of_pages(cx: &App, title: &str) -> Div {
+        div()
+            .flex_none()
+            .px(px(10.0))
+            .pb(px(6.0))
+            .text_size(px(12.0))
+            .text_color(Tokens::get(cx).muted_foreground)
+            .child(title.to_owned())
     }
 
     /// One page in the navigation, filled with the accent's tint while

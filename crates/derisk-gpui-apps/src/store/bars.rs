@@ -90,6 +90,7 @@ impl Store {
         }
         let mut buttons = Vec::new();
         if model.status.is_some() && model.doing.is_none() {
+            buttons.extend(self.next(cx));
             buttons.push(
                 Button::new("Dismiss")
                     .variant(ButtonVariant::Ghost)
@@ -134,41 +135,37 @@ impl Store {
     /// What a page shows until the catalogue is here: a card saying it is
     /// being read, or why it could not be.
     pub(super) fn pending(&self, cx: &mut Context<Self>) -> AnyElement {
-        let card = Frame::card(cx);
-        let card = match &self.model.catalog_error {
-            Some(error) => card
-                .flex()
-                .flex_col()
-                .items_center()
-                .child(Frame::empty(
-                    cx,
-                    "Flathub's catalogue could not be read",
-                    error.clone(),
-                ))
-                .child(
-                    div().pb(px(24.0)).child(
-                        Button::new("Try again")
-                            .enabled(self.model.doing.is_none())
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.model.refresh();
-                                cx.notify();
-                            })),
-                    ),
-                ),
-            None => card
-                .flex()
-                .items_center()
-                .justify_center()
-                .gap(px(10.0))
-                .p(px(24.0))
-                .child(Spinner::new())
-                .child(
-                    self.model
-                        .doing
-                        .clone()
-                        .unwrap_or_else(|| "Reading Flathub's catalogue".to_owned()),
-                ),
+        let Some(error) = self.model.catalog_error.clone() else {
+            let doing = self.model.doing.clone();
+            let doing = doing.unwrap_or_else(|| "Reading Flathub's catalogue".to_owned());
+            return Self::busy(cx, doing);
         };
+        let title = "Flathub's catalogue could not be read";
+        let again = Button::new("Try again")
+            .enabled(self.model.doing.is_none())
+            .on_click(cx.listener(|this, _, _, cx| {
+                this.model.refresh();
+                cx.notify();
+            }));
+        let card = Frame::card(cx)
+            .flex()
+            .flex_col()
+            .items_center()
+            .child(Frame::empty(cx, title, error))
+            .child(div().pb(px(24.0)).child(again));
+        Self::scroller("pending").child(card).into_any_element()
+    }
+
+    /// A card that says what is being done.
+    pub(super) fn busy(cx: &mut Context<Self>, doing: String) -> AnyElement {
+        let card = Frame::card(cx)
+            .flex()
+            .items_center()
+            .justify_center()
+            .gap(px(10.0))
+            .p(px(24.0))
+            .child(Spinner::new())
+            .child(doing);
         Self::scroller("pending").child(card).into_any_element()
     }
 }

@@ -2,7 +2,9 @@
 //! AppStream data says of them, with the release notes they ship on the
 //! front page, installed, updated, opened and removed through flatpak.
 //!
-//! flatpak runs on the computer itself ([`flatpak`]).
+//! flatpak runs on the computer itself ([`flatpak`]). The apps of other
+//! systems come from their own stores, through LosOS's `losos-catalogues`
+//! ([`stores`]), and run in those systems' machines.
 
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
@@ -13,7 +15,13 @@ pub mod category;
 pub mod flatpak;
 mod link;
 pub mod model;
+mod offer;
+mod platform;
 pub mod reviews;
+pub mod shelves;
+mod source;
+pub mod stores;
+mod trial;
 mod unfetched;
 mod when;
 mod worker;
@@ -21,7 +29,12 @@ mod worker;
 pub use catalog::{App, Catalog, News};
 pub use category::Category;
 pub use link::Link;
-pub use model::{Page, Said, StoreModel};
+pub use model::{Answer, Apps, Next, Page, Said, StoreModel};
+pub use offer::Offer;
+pub use platform::Platform;
+pub use shelves::{Entry, Shelves};
+pub use source::{Source, Way};
+pub use trial::{Trial, Trials};
 pub use unfetched::Unfetched;
 pub use when::When;
 

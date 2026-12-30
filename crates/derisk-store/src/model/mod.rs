@@ -3,19 +3,24 @@
 //! doing, and the orders it gives them. A window draws it and calls its
 //! methods; it never waits, since the threads answer between frames.
 
+mod apps;
+mod get;
 mod orders;
 mod page;
 mod receive;
 mod search;
+mod stores;
 
 use std::{
     collections::{HashMap, HashSet},
     sync::Arc,
 };
 
+pub use apps::Apps;
 pub use page::{Page, Said};
+pub use stores::{Answer, Next, Stores};
 
-use crate::{catalog::Catalog, category::Category, flatpak::Installed, worker::Worker};
+use crate::{catalog::Catalog, flatpak::Installed, worker::Worker};
 
 /// The store's state.
 pub struct StoreModel {
@@ -59,6 +64,10 @@ pub struct StoreModel {
     pub said: HashMap<String, Said>,
     /// An app waiting for the person to confirm its removal.
     pub confirm: Option<String>,
+    /// What is known of other systems' apps.
+    pub stores: Stores,
+    /// What the person can do about the last order, when it failed.
+    pub next: Option<Next>,
     pub(crate) icons_asked: HashSet<String>,
 }
 
@@ -99,7 +108,18 @@ impl StoreModel {
     #[cfg(not(target_arch = "wasm32"))]
     #[must_use]
     pub fn on(flatpak: Arc<dyn crate::flatpak::Flatpak>, fetch: crate::reviews::Fetch) -> Self {
-        Self::with_worker(Worker::start_with(flatpak, fetch))
+        Self::with(flatpak, fetch, Arc::new(crate::stores::Without))
+    }
+
+    /// The same, with other systems' apps from `programs`.
+    #[cfg(not(target_arch = "wasm32"))]
+    #[must_use]
+    pub fn with(
+        flatpak: Arc<dyn crate::flatpak::Flatpak>,
+        fetch: crate::reviews::Fetch,
+        programs: Arc<dyn crate::stores::Programs>,
+    ) -> Self {
+        Self::with_worker(Worker::start_with(flatpak, fetch, programs))
     }
 
     fn with_worker(worker: Worker) -> Self {
@@ -124,6 +144,8 @@ impl StoreModel {
             results: None,
             said: HashMap::new(),
             confirm: None,
+            stores: Stores::default(),
+            next: None,
             icons_asked: HashSet::new(),
         }
     }
@@ -138,43 +160,8 @@ impl StoreModel {
     /// The name of app `id`, or its ID when the catalogue lacks it.
     #[must_use]
     pub fn name(&self, id: &str) -> String {
-        self.catalog
-            .as_ref()
-            .and_then(|catalog| catalog.get(id))
-            .map_or_else(|| id.to_owned(), |app| app.component.name.clone())
-    }
-
-    /// Opens `page`, with Back to return to the one left.
-    pub fn go(&mut self, page: Page) {
-        if self.page != page {
-            let previous = std::mem::replace(&mut self.page, page);
-            self.history.push(previous);
-        }
-        self.forget_failed();
-        self.query.clear();
-        self.confirm = None;
-    }
-
-    /// Goes back to the page before, if there is one.
-    pub fn back(&mut self) {
-        if let Some(page) = self.history.pop() {
-            self.page = page;
-            self.forget_failed();
-            self.query.clear();
-            self.confirm = None;
-        }
-    }
-
-    /// Switches among a category's sections, which replace each other
-    /// rather than stacking up Back.
-    pub fn section(&mut self, category: Category, section: Option<String>) {
-        self.page = Page::Category(category, section);
-    }
-
-    /// Whether the search field holds something, which then replaces the
-    /// page.
-    #[must_use]
-    pub fn searching(&self) -> bool {
-        !self.query.trim().is_empty()
+        let apps = self.apps();
+        let app = apps.get(id);
+        app.map_or_else(|| id.to_owned(), |app| app.component.name.clone())
     }
 }
