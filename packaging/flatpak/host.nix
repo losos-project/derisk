@@ -45,6 +45,7 @@ let
     "losos-system"
     "losos-update-channel"
     "macos-app-support"
+    "macos-arm64-app-support"
     "nix"
     "nmcli"
     "powerprofilesctl"

@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=macOS 27
+GenericName=macOS 27 App Support
+Comment=Your own macOS for Apple silicon, without a virtual machine
+Keywords=macos;app support;mac;apple silicon;arm64;apple;dmg;
+Icon=computer-laptop
+Exec=derisk launch org.derisk.macos-arm64
+TryExec=macos-arm64-app-support
+Categories=System;Emulator;
+Actions=apps;
+
+[Desktop Action apps]
+Name=macOS 27 Apps
+Exec=derisk launch org.derisk.macos-arm64 --action apps
