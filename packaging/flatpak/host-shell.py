@@ -14,6 +14,8 @@ import sys
 import termios
 
 SHELL = """
+# LosOS opens its terminal's shells in a container.
+command -v losos-terminal >/dev/null && exec losos-terminal
 shell=$(getent passwd "$(id -u)" | cut -d: -f7)
 # In a terminal of the computer's own: programs look theirs up by its name.
 command -v script >/dev/null && SHELL=$shell exec script -qec "exec $shell -l" /dev/null
