@@ -6,7 +6,6 @@
 //! systems come from their own stores, through LosOS's `losos-catalogues`
 //! ([`stores`]), and run in those systems' machines.
 
-#![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
 pub mod appstream;

@@ -12,7 +12,6 @@
 //! - [`wifi`]: [`network`] watched from a thread of its own, for a page to
 //!   draw.
 
-#![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
 pub mod account;

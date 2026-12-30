@@ -12,7 +12,6 @@
 //! recovery key. Restart waits until the person has said they kept it: it
 //! is the only way in without the PIN, and nothing else has a copy.
 
-#![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
 mod backend;

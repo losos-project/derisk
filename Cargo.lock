@@ -2196,7 +2196,9 @@ version = "0.1.0"
 dependencies = [
  "derisk-actions",
  "derisk-install",
+ "derisk-linux",
  "derisk-login",
+ "derisk-pam",
  "derisk-setup",
  "libc",
  "mcsapi",
@@ -2475,6 +2477,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "derisk-linux"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "nix",
+]
+
+[[package]]
 name = "derisk-login"
 version = "0.1.0"
 dependencies = [
@@ -2543,6 +2553,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "derisk-pam"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "thiserror 2.0.21",
+ "zeroize",
+]
+
+[[package]]
 name = "derisk-plugin"
 version = "0.1.0"
 dependencies = [
@@ -2579,6 +2598,13 @@ dependencies = [
  "tokio",
  "tracing",
  "tracing-subscriber",
+]
+
+[[package]]
+name = "derisk-pwquality"
+version = "0.1.0"
+dependencies = [
+ "libc",
 ]
 
 [[package]]
@@ -2717,6 +2743,7 @@ name = "derisk-setup"
 version = "0.1.0"
 dependencies = [
  "derisk-install",
+ "derisk-pwquality",
  "libc",
  "serde_json",
  "tracing",
@@ -2827,21 +2854,40 @@ dependencies = [
  "alacritty_terminal",
  "crossbeam-channel",
  "derisk-nearest",
+ "derisk-terminal-clipboard",
+ "derisk-terminal-gl",
  "fontdb 0.24.0",
- "glow 0.18.0",
- "glutin",
- "glutin-winit",
  "mcsapi-theme",
  "miette",
- "raw-window-handle",
  "rustix 1.1.6",
  "serde_json",
- "smithay-clipboard",
  "softbuffer",
  "swash",
  "thiserror 2.0.21",
  "tracing",
  "tracing-subscriber",
+ "winit",
+]
+
+[[package]]
+name = "derisk-terminal-clipboard"
+version = "0.1.0"
+dependencies = [
+ "raw-window-handle",
+ "smithay-clipboard",
+ "winit",
+]
+
+[[package]]
+name = "derisk-terminal-gl"
+version = "0.1.0"
+dependencies = [
+ "derisk-nearest",
+ "glow 0.18.0",
+ "glutin",
+ "glutin-winit",
+ "raw-window-handle",
+ "thiserror 2.0.21",
  "winit",
 ]
 
@@ -5085,6 +5131,7 @@ version = "0.1.0"
 dependencies = [
  "bindgen 0.73.2",
  "cc",
+ "thiserror 2.0.21",
 ]
 
 [[package]]

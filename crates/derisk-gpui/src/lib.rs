@@ -19,7 +19,6 @@
 //! $ cargo run -p derisk-gpui --features gpui -- ask --title "Take a screenshot?"
 //! ```
 
-#![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
 mod actions;

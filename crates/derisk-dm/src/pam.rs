@@ -1,10 +1,9 @@
 //! PAM, for the display manager and the lock screen.
 //!
-//! This is where derisk calls C directly, which is why it lives in the
-//! binary and not in the library (`#![forbid(unsafe_code)]`). Both callers
-//! hold the same conversation: [`authenticate`] runs `pam_authenticate` and
-//! `pam_acct_mgmt` for a user and relays every PAM message over greetd's
-//! protocol to whoever draws the screen, so whatever the system's stack asks
+//! `derisk-pam` makes the calls to libpam; this decides what they mean. Both
+//! callers hold the same conversation: [`authenticate`] authenticates a user,
+//! checks their account and relays every PAM message over greetd's protocol
+//! to whoever draws the screen, so whatever the system's stack asks
 //! for -- a password, a security key's PIN and touch through
 //! `pam_systemd_home`, a verification code through `pam_google_authenticator`,
 //! a finger through `pam_fprintd` -- reaches the person, and an expired
@@ -16,17 +15,19 @@
 
 mod check;
 mod conversation;
-mod ffi;
-mod handle;
 
 use derisk_login::greetd::Response;
+use derisk_pam::Transaction;
 use nix::unistd::{Uid, User, getuid};
 use zeroize::Zeroize;
 
 pub(crate) use check::authenticate;
+pub(crate) use conversation::Conversation;
 pub use derisk_login::conversation::SERVICE;
-pub(crate) use ffi::pam_acct_mgmt;
-pub(crate) use handle::Pam;
+
+/// A PAM transaction whose modules ask over greetd's protocol. It is ended
+/// once: when it is dropped, or by the session worker it was handed to.
+pub(crate) type Pam = Transaction<Conversation>;
 
 /// How an authentication ended.
 pub(crate) enum Auth {

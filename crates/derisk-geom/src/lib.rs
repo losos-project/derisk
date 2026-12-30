@@ -5,7 +5,6 @@
 //! - [`snap`]: edge and corner drop zones and Super+arrow nudging.
 //! - [`decorations`]: the window buttons the top bar shows.
 
-#![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
 pub mod decorations;
