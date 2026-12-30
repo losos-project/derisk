@@ -7,7 +7,7 @@ use std::{
 
 /// How many are kept, more than ever wait: some may be uninstalled.
 enum Kept {
-    Apps = 8,
+    Apps = 24,
 }
 
 /// Desktop file IDs, the one opened last first, in

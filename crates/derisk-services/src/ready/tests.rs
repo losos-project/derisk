@@ -109,3 +109,20 @@ fn an_app_that_ended_is_forgotten() {
     assert_eq!(desk.ready.beyond(0).len(), 1);
     assert_eq!(desk.ready.len(), 0);
 }
+
+#[test]
+fn the_most_wanted_stay_whole_and_the_least_wanted_go_first() {
+    let mut desk = Desk::new();
+    for (app, process) in [("old", 5), (Desk::PAINT, 6), (Desk::MAIL, 7)] {
+        desk.drawn(app, process);
+    }
+    let wanted = [Desk::MAIL, Desk::PAINT].map(str::to_owned);
+    assert_eq!(desk.ready.sort(&wanted), 2);
+    assert_eq!(desk.ready.beyond(2)[0].app, "old");
+    // None is frozen yet, and what still draws needs its memory.
+    assert_eq!(desk.ready.squeeze(1), None);
+    desk.after(2);
+    assert_eq!(desk.ready.finished(desk.now).len(), 2);
+    assert_eq!(desk.ready.squeeze(1), Some(6));
+    assert_eq!(desk.ready.squeeze(1), None);
+}
