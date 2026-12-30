@@ -23,7 +23,8 @@ impl Guest {
             }
             Self::PureDarwin => {
                 "PureDarwin is downloaded from its makers the first time, about 660 MB. It \
-                 carries on while this window is closed, and its screen opens when it is ready."
+                 carries on while this window is closed, and its apps are in the app grid when \
+                 it is ready."
             }
             Self::Ios => {
                 "iOS is downloaded from Apple the first time, about 11 GB, and then unpacked. It \
@@ -51,10 +52,10 @@ impl Guest {
                 "Apps you install from Google Play, or by opening an APK in Files, show up here \
                  and in the app grid."
             }
-            Self::Windows | Self::MacOs => {
+            Self::Windows | Self::MacOs | Self::PureDarwin => {
                 "Its apps show up here and in the app grid once it has started."
             }
-            Self::PureDarwin | Self::Ios | Self::IpadOs | Self::WatchOs => {
+            Self::Ios | Self::IpadOs | Self::WatchOs => {
                 "Its apps open on its own screen, not in windows of their own."
             }
         }
@@ -77,8 +78,8 @@ impl Guest {
                  its apps see its files, not this computer's."
             }
             Self::PureDarwin => {
-                "PureDarwin is a free system that opens some Mac apps. Its makers call it \
-                 experimental. Closing its screen leaves it running."
+                "Each app opens in a window of its own. PureDarwin is a free system that opens \
+                 some Mac apps, and its makers call it experimental."
             }
             Self::Ios | Self::IpadOs | Self::WatchOs => {
                 "It runs without a virtual machine. Its apps see its files, not this computer's. \

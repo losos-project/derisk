@@ -1,8 +1,8 @@
 //! The apps a system has, from the lists its program keeps.
 //!
-//! Android's is `apps.tsv`, beside the icons the Pixel drew. Windows' and
-//! macOS's are the desktop entries `app-windows` writes for the app grid,
-//! `windows.<id>.desktop`, whose icon is a file of the same name.
+//! Android's is `apps.tsv`, beside the icons the Pixel drew. The others' are
+//! the desktop entries LosOS writes for the app grid, `windows.<id>.desktop`,
+//! whose icon is a file of the same name.
 
 use std::{
     fs,
@@ -53,6 +53,7 @@ impl AppList {
                 Self::pixel(&text, &folder.join("icons"))
             }
             Guest::Windows => self.entries("windows."),
+            Guest::PureDarwin => self.entries("puredarwin."),
             _ => self.entries("macos."),
         };
         apps.sort_by_key(|a| (a.system, a.name.to_lowercase()));
@@ -141,6 +142,7 @@ mod tests {
             ("windows.notepad", "Notepad"),
             ("windows.calc", "Calculator"),
             ("macos.com.apple.TextEdit", "TextEdit"),
+            ("puredarwin.org.puredarwin.Calculator", "Calculator"),
             ("org.derisk.windows", "Windows"),
         ] {
             let entry = format!("[Desktop Entry]\nType=Application\nName={name}\n");
@@ -150,6 +152,12 @@ mod tests {
         let ids: Vec<&str> = apps.iter().map(|a| a.id.as_str()).collect();
         assert_eq!(ids, ["calc", "notepad"]);
         assert!(apps[1].icon.ends_with("128x128/apps/windows.notepad.png"));
+        let puredarwin = AppList {
+            guest: Guest::PureDarwin,
+            ..list.clone()
+        };
+        let ids: Vec<String> = puredarwin.read().into_iter().map(|a| a.id).collect();
+        assert_eq!(ids, ["org.puredarwin.Calculator"]);
         fs::remove_dir_all(&list.data).unwrap();
     }
 }
