@@ -19,6 +19,9 @@ impl Store {
             Page::Category(category, section) => {
                 self.category(category, section.as_deref(), phone, window, cx)
             }
+            Page::Platform(platform, category) => {
+                self.platform(platform, category, phone, window, cx)
+            }
             Page::App(id) => self.app_page(&id, phone, cx),
             Page::Installed => self.installed(phone, cx),
         }

@@ -6,6 +6,7 @@
 
 mod actions;
 mod app_page;
+mod asking;
 mod bars;
 mod category;
 mod details;
@@ -15,6 +16,9 @@ mod icons;
 mod installed;
 mod layout;
 mod notes;
+mod offers;
+mod platform;
+mod releases;
 mod render;
 mod reviews;
 mod sidebar;
@@ -56,7 +60,7 @@ impl Store {
         if installed {
             model.go(Page::Installed);
         }
-        let search = cx.new(|cx| TextInput::new(cx).placeholder("Search Flathub"));
+        let search = cx.new(|cx| TextInput::new(cx).placeholder("Search"));
         let subscription = cx.observe(&search, |this: &mut Self, input, cx| {
             input.read(cx).text().clone_into(&mut this.model.query);
             cx.notify();

@@ -19,6 +19,8 @@ pub use date::parse_date;
 pub use language::{Language, session_locale};
 use xml::parse_xml;
 
+use crate::Offer;
+
 /// What a component is, as its `type` attribute says.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Kind {
@@ -97,6 +99,8 @@ pub struct Component {
     pub bundle: Option<String>,
     /// The desktop file it is opened through.
     pub launchable: Option<String>,
+    /// Where it comes from instead, for an app of another system.
+    pub offer: Option<Box<Offer>>,
 }
 
 /// How many releases of each component are kept: the front page shows the

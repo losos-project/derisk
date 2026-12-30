@@ -145,11 +145,7 @@ impl Catalog {
         if query.is_empty() {
             return Vec::new();
         }
-        let mut hits: Vec<(u32, &App)> = self
-            .apps
-            .iter()
-            .filter_map(|app| app.score(&query).map(|score| (score, app)))
-            .collect();
+        let mut hits = self.hits(&query);
         hits.sort_by(|a, b| {
             b.0.cmp(&a.0).then_with(|| {
                 a.1.component
@@ -159,6 +155,14 @@ impl Catalog {
             })
         });
         hits.into_iter().map(|(_, app)| app).collect()
+    }
+
+    /// The apps that match `query` (lower case), each with how well.
+    #[must_use]
+    pub fn hits(&self, query: &str) -> Vec<(u32, &App)> {
+        let apps = self.apps.iter().filter(|_| !query.is_empty());
+        apps.filter_map(|app| app.score(query).map(|score| (score, app)))
+            .collect()
     }
 
     /// The release feed: the newest release of each app `pick` keeps that

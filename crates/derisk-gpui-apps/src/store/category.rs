@@ -1,6 +1,6 @@
 //! A category with its sections, and what a search found.
 
-use derisk_store::{Category, category};
+use derisk_store::{Category, Platform, category};
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, Window, div, px};
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant};
 
@@ -93,17 +93,21 @@ impl Store {
         let words = self.model.query.trim().to_owned();
         let ids = self.model.found();
         let shown = format!("{} match “{words}”", Self::apps(ids.len()));
-        let body = if self.model.catalog.is_none() {
+        let title = self.model.platform().map_or("Search", Platform::name);
+        let body = if ids.is_empty() && self.model.catalog.is_none() {
             self.pending(cx)
+        } else if ids.is_empty() && self.model.waits() {
+            Self::busy(cx, "Searching".to_owned())
+        } else if ids.is_empty() && self.model.refused() {
+            // The row above says who refused, and why.
+            Self::scroller("refused").into_any_element()
         } else if ids.is_empty() {
-            Self::message(
-                cx,
-                "No apps found",
-                format!("Nothing on Flathub matches “{words}”."),
-            )
+            Self::message(cx, "No apps found", format!("Nothing matches “{words}”."))
         } else {
-            Self::grid("results".into(), ids, phone, window, cx)
+            // By its words, so that a new search starts at the top.
+            Self::grid(Self::key(&["results", &words]), ids, phone, window, cx)
         };
-        self.shell(phone, "Search", &shown, None, body, cx)
+        let above = self.asking(cx);
+        self.shell(phone, title, &shown, above, body, cx)
     }
 }
