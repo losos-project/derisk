@@ -2,7 +2,7 @@
 
 use std::ops::Range;
 
-use derisk_store::{App, Category, Page};
+use derisk_store::{App, Category, Page, Trial};
 use gpui::{
     AnyElement, Context, Div, FontWeight, InteractiveElement as _, IntoElement, ParentElement,
     SharedString, Stateful, StatefulInteractiveElement as _, Styled, UniformListScrollHandle,
@@ -46,6 +46,10 @@ impl Store {
         if app.component.verified {
             marks.push("✔ Verified");
         }
+        let trial = self.model.apps().trial(app);
+        marks.extend(trial.as_ref().and_then(Trial::mark));
+        let from = self.from(app);
+        marks.extend(from.as_deref());
         let icon = self.icon(app, 48.0, cx);
         let text = div()
             .flex_1()
@@ -136,16 +140,14 @@ impl Store {
             list,
             rows,
             cx.processor(move |this: &mut Self, range: Range<usize>, _, cx| {
-                let Some(catalog) = this.model.catalog.clone() else {
-                    return Vec::new();
-                };
+                let apps = this.model.apps();
                 range
                     .map(|row| {
                         let tiles: Vec<AnyElement> = ids
                             .iter()
                             .skip(row * columns)
                             .take(columns)
-                            .filter_map(|id| catalog.get(id))
+                            .filter_map(|id| apps.get(id))
                             .map(|app| this.tile(&name, app, width, cx))
                             .collect();
                         div()

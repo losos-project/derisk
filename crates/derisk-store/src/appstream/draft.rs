@@ -1,6 +1,7 @@
 //! The component being read, before all of it is known.
 
 use super::{Block, Component, Kind, Release};
+use crate::{Offer, offer::Told};
 
 /// A translated string: the best-fitting text seen so far.
 #[derive(Default)]
@@ -57,6 +58,10 @@ pub(super) enum Field {
     Launchable,
     Bundle,
     Verified,
+    /// The bundle of an app of another system, `SOURCE/ID`.
+    Offered,
+    /// Something more that is said of such an app.
+    Told(Told),
     /// A `<p>` or `<li>` of the component's description.
     Block(u8),
     /// A `<p>` or `<li>` of the newest release's notes.
@@ -88,6 +93,7 @@ pub(super) struct Draft {
     pub(super) verified: bool,
     pub(super) bundle: Option<String>,
     pub(super) launchable: Option<String>,
+    pub(super) offer: Option<Box<Offer>>,
     /// The text of the element being read, whitespace not yet collapsed.
     pub(super) text: String,
     pub(super) field: Option<Field>,
@@ -134,6 +140,8 @@ impl Draft {
             verified: self.verified,
             bundle: self.bundle,
             launchable: self.launchable,
+            // One of a store this version does not know has no bundle.
+            offer: self.offer.filter(|offer| !offer.id.is_empty()),
         })
     }
 }

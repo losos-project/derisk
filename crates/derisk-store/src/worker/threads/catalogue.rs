@@ -7,6 +7,7 @@ use crate::{
     appstream,
     catalog::Catalog,
     flatpak::{self, REMOTE},
+    trial::Trials,
     unfetched::Unfetched,
 };
 
@@ -109,6 +110,16 @@ impl Orders<'_> {
         if catalog.apps().is_empty() {
             return Err("there is no app in it".into());
         }
-        Ok(catalog)
+        Ok(catalog.with_trials(self.trials()))
+    }
+
+    /// What came of testing the apps, where flatpak has it.
+    fn trials(&self) -> Option<Trials> {
+        let installations = self.flatpak.installations();
+        let mut paths = installations.iter().map(|at| Trials::path(at, "linux"));
+        let bytes = paths.find_map(|path| self.flatpak.read(&path).ok())?;
+        Trials::parse(&bytes)
+            .inspect_err(|error| tracing::warn!(%error, "cannot read the apps' test results"))
+            .ok()
     }
 }

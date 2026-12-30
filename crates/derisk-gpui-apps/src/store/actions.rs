@@ -69,14 +69,24 @@ impl Store {
                         cx.notify();
                     })),
             );
-        } else {
+        } else if self.model.on_phone(&id) {
+            let open = id.clone();
+            row = row.child(
+                button("Open".into(), "open")
+                    .enabled(idle)
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.model.open(&open);
+                        cx.notify();
+                    })),
+            );
+        } else if let Some(label) = self.get_label(&id) {
             let install = id.clone();
-            row = row.child(button("Install".into(), "install").enabled(idle).on_click(
-                cx.listener(move |this, _, _, cx| {
+            row = row.child(button(label, "install").enabled(idle).on_click(cx.listener(
+                move |this, _, _, cx| {
                     this.model.install(&install);
                     cx.notify();
-                }),
-            ));
+                },
+            )));
         }
         row.into_any_element()
     }

@@ -7,6 +7,7 @@ use super::{
     Found,
     checks::Checks,
     listing::Listing,
+    stores::Asker,
 };
 use crate::{
     appstream::Language,
@@ -21,6 +22,8 @@ pub(super) struct Orders<'a> {
     pub(super) found: &'a Found,
     pub(super) checks: Checks,
     pub(super) listing: Listing,
+    /// Other systems' stores.
+    pub(super) stores: Asker,
     pub(super) language: Language,
     /// Whether the order being carried out is called off.
     pub(super) stop: Stop,
@@ -37,9 +40,7 @@ impl Orders<'_> {
         self.checks.ask();
         while let Ok((order, stop)) = orders.recv() {
             self.stop = stop;
-            // An open changes nothing; anything else may have changed what
-            // is installed.
-            let open = matches!(order, Order::Open(_));
+            let changes = order.changes_flatpaks();
             let done = self.order(order);
             let cancelled = done.is_err() && self.stop.asked();
             let done = if cancelled {
@@ -49,7 +50,7 @@ impl Orders<'_> {
             };
             // Read again before saying it is done, so the page never shows
             // the old state with the buttons back on.
-            let listed = (!open).then(|| self.listing.send());
+            let listed = changes.then(|| self.listing.send());
             if self.events.send(Event::Done(done)).is_err() {
                 return;
             }
@@ -88,6 +89,12 @@ impl Orders<'_> {
                 }
                 done
             }
+            // Their stores say themselves what went wrong.
+            Order::Get { source, id, name } => return self.get(source, &id, &name),
+            Order::Page(source, id) => return self.page(source, &id),
+            Order::Tor(on) => return self.tor(on),
+            Order::Phone(package) => self.start("android-app-support", &["run", &package]),
+            Order::SetUp(app) => self.start("derisk", &["launch", app]),
         };
         done.map_err(|error| Unfetched::from(error).told())
     }
@@ -135,11 +142,14 @@ impl Orders<'_> {
     }
 
     fn run(&self, args: &[&str], stop: &Stop) -> Result<String, String> {
-        self.flatpak.run(args, stop, &mut |line| {
-            let _ = self.events.try_send(Event::Line {
-                line: flatpak::words(line),
-                progress: flatpak::progress(line),
-            });
-        })
+        self.flatpak.run(args, stop, &mut |line| self.printed(line))
+    }
+
+    /// Passes on a line that a program printed.
+    pub(super) fn printed(&self, line: &str) {
+        let _ = self.events.try_send(Event::Line {
+            line: flatpak::words(line),
+            progress: flatpak::progress(line),
+        });
     }
 }

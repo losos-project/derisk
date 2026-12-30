@@ -6,6 +6,7 @@ mod icons;
 mod install;
 mod listing;
 mod orders;
+mod stores;
 mod update;
 
 use std::{
@@ -15,16 +16,18 @@ use std::{
 
 use crossbeam_channel::{Receiver, Sender, bounded};
 
-use super::{Event, Order};
+use super::{Event, Order, Question};
 use crate::{
     appstream::{self, Language},
     flatpak::{self, Flatpak, Stop, Stops},
     reviews,
+    stores::Programs,
 };
 use checks::Checks;
 use icons::icon_loop;
 use listing::Listing;
 use orders::Orders;
+use stores::Asker;
 
 /// The app's end of the threads. Dropping it ends the flatpaks they run,
 /// and them at their next look at the channels.
@@ -34,17 +37,26 @@ pub(crate) struct Worker {
     checks: Stops,
     icons: Sender<(String, u32)>,
     reviews: Sender<String>,
+    asked: Stops,
+    questions: Sender<Question>,
+    pictures: Sender<String>,
     events: Receiver<Event>,
 }
 
 impl Worker {
     /// Starts the threads on this computer's flatpak.
     pub fn start() -> Worker {
-        Self::start_with(Arc::new(flatpak::Local::default()), reviews::fetch)
+        let flatpak = Arc::new(flatpak::Local::default());
+        Self::start_with(flatpak, reviews::fetch, Arc::new(crate::stores::Local))
     }
 
-    /// Starts the threads on `flatpak`, with reviews from `fetch`.
-    pub fn start_with(flatpak: Arc<dyn Flatpak>, fetch: reviews::Fetch) -> Worker {
+    /// Starts the threads on `flatpak`, with reviews from `fetch` and other
+    /// systems' apps from `programs`.
+    pub fn start_with(
+        flatpak: Arc<dyn Flatpak>,
+        fetch: reviews::Fetch,
+        programs: Arc<dyn Programs>,
+    ) -> Worker {
         let (orders, orders_rx) = bounded(16);
         let (icons, icons_rx) = bounded::<(String, u32)>(256);
         let (reviews, reviews_rx) = bounded::<String>(16);
@@ -52,6 +64,15 @@ impl Worker {
         let (ordered, checks) = (Stops::default(), Stops::default());
         let (stop, last, never) = (ordered.next(), ordered.last(), ordered.never());
         let checked = checks.clone();
+        let (questions, questions_rx) = bounded(16);
+        let (pictures, pictures_rx) = bounded(64);
+        let stores = Asker {
+            programs,
+            events: events_tx.clone(),
+            language: Language::from_env(),
+            stops: Stops::default(),
+        };
+        let asked = stores.stops.clone();
         let spawned = std::thread::Builder::new()
             .name("derisk-store".into())
             .spawn(move || {
@@ -64,12 +85,19 @@ impl Worker {
                         icon_loop(flatpak.as_ref(), &icons_rx, events, installation);
                     });
                     scope.spawn(move || reviews_loop(&reviews_rx, events, fetch));
+                    let stores = &stores;
+                    scope.spawn(move || stores.load());
+                    for _ in 0..Asker::THREADS {
+                        scope.spawn(|| stores.answer(&questions_rx));
+                        scope.spawn(|| stores.icons(&pictures_rx));
+                    }
                     Orders {
                         flatpak: flatpak.as_ref(),
                         events,
                         found: installation,
                         checks,
                         listing,
+                        stores: stores.clone(),
                         language: Language::from_env(),
                         stop,
                         never,
@@ -86,6 +114,9 @@ impl Worker {
             checks,
             icons,
             reviews,
+            asked,
+            questions,
+            pictures,
             events,
         }
     }
@@ -100,9 +131,13 @@ impl Worker {
         self.ordered.stop();
     }
 
-    /// Asks for the icon `file`, cached at `size`; false when the queue is
-    /// full, and the app should ask again on a later frame.
+    /// Asks for the icon `file`, cached at `size`, or for that of the app
+    /// with this ID, `SOURCE/ID`; false when the queue is full, and the app
+    /// should ask again on a later frame.
     pub fn icon(&self, file: &str, size: u32) -> bool {
+        if file.contains('/') {
+            return self.pictures.try_send(file.to_owned()).is_ok();
+        }
         self.icons.try_send((file.to_owned(), size)).is_ok()
     }
 
@@ -110,6 +145,11 @@ impl Worker {
     /// full, and the app should ask again on a later frame.
     pub fn reviews(&self, id: &str) -> bool {
         self.reviews.try_send(id.to_owned()).is_ok()
+    }
+
+    /// Asks another system's store; false when the queue is full.
+    pub fn ask(&self, question: Question) -> bool {
+        self.questions.try_send(question).is_ok()
     }
 
     /// Whatever the threads have said since the last call.
@@ -125,7 +165,8 @@ impl Drop for Worker {
     fn drop(&mut self) {
         self.ordered.close();
         self.checks.close();
-        for stops in [&self.ordered, &self.checks] {
+        self.asked.close();
+        for stops in [&self.ordered, &self.checks, &self.asked] {
             stops.ended(PATIENCE);
         }
     }

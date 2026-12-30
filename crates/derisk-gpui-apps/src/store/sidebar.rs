@@ -1,6 +1,7 @@
-//! The pages: the front page and your apps, then every category.
+//! The pages: the front page and your apps, every category, then the other
+//! systems.
 
-use derisk_store::{Category, Page};
+use derisk_store::{Category, Page, Platform};
 use gpui::{AnyElement, Context, IntoElement, StatefulInteractiveElement as _};
 
 use super::Store;
@@ -30,19 +31,38 @@ impl Store {
                 })
                 .map(|c| (c.name().to_owned(), Page::Category(c, None))),
         );
-        let entries = pages
+        let mut entries: Vec<AnyElement> = pages
             .into_iter()
-            .map(|(label, page)| {
-                let on = !searching
-                    && match (&self.model.page, &page) {
-                        (Page::Category(a, _), Page::Category(b, _)) => a == b,
-                        (shown, page) => shown == page,
-                    };
-                Frame::nav_entry(cx, label.clone(), &label, on)
-                    .on_click(cx.listener(move |this, _, _, cx| this.go(page.clone(), cx)))
-                    .into_any_element()
-            })
+            .map(|(label, page)| self.page_entry(&label, page, searching, cx))
             .collect();
+        if self.model.stores.shelves.is_some() {
+            // The tabs along the top of a phone have no room for a heading.
+            if !phone {
+                entries.push(Frame::nav_heading(cx, "Other systems"));
+            }
+            for platform in Platform::ALL {
+                let page = Page::Platform(platform, None);
+                entries.push(self.page_entry(platform.name(), page, searching, cx));
+            }
+        }
         Frame::navigation(cx, phone, "Flathub", entries)
+    }
+
+    fn page_entry(
+        &self,
+        label: &str,
+        page: Page,
+        searching: bool,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        // A search on a system's page stays on it.
+        let on = match (&self.model.page, &page) {
+            (Page::Platform(a, _), Page::Platform(b, _)) => a == b,
+            (Page::Category(a, _), Page::Category(b, _)) => a == b && !searching,
+            (shown, page) => shown == page && !searching,
+        };
+        Frame::nav_entry(cx, label.to_owned(), label, on)
+            .on_click(cx.listener(move |this, _, _, cx| this.go(page.clone(), cx)))
+            .into_any_element()
     }
 }
