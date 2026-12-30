@@ -20,8 +20,11 @@ pub(crate) struct AppList {
 }
 
 impl AppList {
-    /// `guest`'s list under `$XDG_DATA_HOME`.
+    /// `guest`'s list under `$XDG_DATA_HOME`, where it keeps one.
     pub fn of(guest: Guest) -> Option<Self> {
+        if matches!(guest, Guest::Ios | Guest::IpadOs | Guest::WatchOs) {
+            return None;
+        }
         let data = derisk_sys::env::var_os("XDG_DATA_HOME")
             .filter(|v| !v.is_empty())
             .map(PathBuf::from)
@@ -36,7 +39,7 @@ impl AppList {
     pub fn changed(&self) -> Option<SystemTime> {
         let written = match self.guest {
             Guest::Android => self.data.join("android-app-support/apps.tsv"),
-            Guest::Windows | Guest::MacOs | Guest::PureDarwin => self.data.join("applications"),
+            _ => self.data.join("applications"),
         };
         fs::metadata(written).and_then(|m| m.modified()).ok()
     }
@@ -50,7 +53,7 @@ impl AppList {
                 Self::pixel(&text, &folder.join("icons"))
             }
             Guest::Windows => self.entries("windows."),
-            Guest::MacOs | Guest::PureDarwin => self.entries("macos."),
+            _ => self.entries("macos."),
         };
         apps.sort_by_key(|a| (a.system, a.name.to_lowercase()));
         apps

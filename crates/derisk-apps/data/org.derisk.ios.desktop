@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=iOS
+GenericName=iOS App Support
+Comment=Your own iOS, without a virtual machine
+Keywords=ios;app support;iphone;apple;ipa;
+Icon=phone
+Exec=derisk launch org.derisk.ios
+TryExec=ios-app-support
+Categories=System;Emulator;
