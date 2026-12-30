@@ -23,9 +23,9 @@ impl Session {
 
     /// The command that opens derisk's app `id` with `arguments`: its
     /// Flatpak, which opens the image's `program` if it is broken, or that
-    /// program.
+    /// program when there is no Flatpak that can do the same.
     pub(super) fn packed_argv(id: &str, program: &[String], arguments: &[String]) -> Vec<String> {
-        if let (Some(packed), Ok(derisk)) = (Packed::find(id), env::current_exe()) {
+        if let (Some(packed), Ok(derisk)) = (Packed::find(id, arguments), env::current_exe()) {
             return packed.command(&derisk, program, arguments);
         }
         [program, arguments].concat()
