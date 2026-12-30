@@ -8,6 +8,7 @@ use std::collections::{BTreeMap, HashMap};
 use crate::{
     appstream::{Component, Kind, Release},
     category::{self, Category},
+    trial::{Trial, Trials},
 };
 
 pub use app::App;
@@ -27,6 +28,7 @@ pub struct Catalog {
     apps: Vec<App>,
     by_id: HashMap<String, usize>,
     by_category: BTreeMap<Category, Vec<usize>>,
+    trials: Option<Trials>,
 }
 
 impl Catalog {
@@ -67,6 +69,19 @@ impl Catalog {
             }
         }
         catalog
+    }
+
+    /// The same, with what came of testing the apps.
+    #[must_use]
+    pub fn with_trials(self, trials: Option<Trials>) -> Self {
+        Self { trials, ..self }
+    }
+
+    /// What came of testing `app`, on a computer that has the results.
+    #[must_use]
+    pub fn trial(&self, app: &App) -> Option<Trial> {
+        let trials = self.trials.as_ref()?;
+        Some(trials.of(app.id(), &app.component))
     }
 
     /// Every app, in catalogue order.
