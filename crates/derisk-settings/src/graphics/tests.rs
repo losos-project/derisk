@@ -7,9 +7,13 @@ fn entry(id: &str, name: &str, exec: &str) -> DesktopEntry {
 }
 
 fn maps() -> App {
+    packed("org.example.Maps", "Maps")
+}
+
+fn packed(id: &str, name: &str) -> App {
     App {
-        id: "org.example.Maps".into(),
-        name: "Maps".into(),
+        id: id.into(),
+        name: name.into(),
         user: true,
         requested: Context::default(),
         overrides: Context::default(),
@@ -48,12 +52,13 @@ fn every_app_is_listed_once_and_a_systems_apps_as_that_system() {
         ),
         entry("org.example.MapsPro.desktop", "Maps Pro", "maps-pro"),
     ];
-    let all = GraphicsApp::all(installed, &[maps()]);
+    let desktop = packed("org.derisk.Shell", "Desktop");
+    let all = GraphicsApp::all(installed, &[maps(), desktop]);
     let count = |name: &str| all.iter().filter(|app| app.name == name).count();
     for name in ["Steam", "Files", "Maps", "Maps Pro"] {
         assert_eq!(count(name), 1, "{name}");
     }
-    for name in ["Phone app", "Notepad", "Trips"] {
+    for name in ["Phone app", "Notepad", "Trips", "Desktop"] {
         assert_eq!(count(name), 0, "{name}");
     }
 }
@@ -70,4 +75,23 @@ fn a_flatpak_apps_choice_is_flatpaks_and_any_others_a_setting() {
     assert_eq!(settings.settings.graphics.off, ["steam"]);
     settings.draw_with_card("org.example.Maps", true);
     assert!(settings.privacy.apps().unwrap()[0].overrides.is_empty());
+}
+
+#[test]
+fn a_flatpak_of_derisks_own_has_the_setting_too() {
+    let mut settings = SettingsApp::open(None);
+    // Kept off before its Flatpak was there.
+    settings.settings.graphics.allow("org.derisk.files", false);
+    settings.privacy.apps = Some(vec![
+        packed("org.derisk.files", "Files"),
+        packed("org.derisk.windows", "Windows"),
+    ]);
+    assert!(!settings.draws_with_card("org.derisk.files"));
+    settings.draw_with_card("org.derisk.files", true);
+    assert!(settings.draws_with_card("org.derisk.files"));
+    assert!(settings.settings.graphics.allows("org.derisk.files"));
+
+    settings.draw_with_card("org.derisk.windows", false);
+    assert_eq!(settings.settings.graphics.off, ["org.derisk.windows"]);
+    assert!(!settings.privacy.apps().unwrap()[1].overrides.is_empty());
 }

@@ -382,7 +382,8 @@ same theme.
   there too, and nothing moves them to the card. Apps use it, each until it is
   switched off for it in Settings › Graphics card (`graphics.off`): the app
   then starts with the variables that have OpenGL and Vulkan draw on the
-  processor. A Flatpak app's switch is Flatpak's own override. Android's,
+  processor. A Flatpak app's switch is Flatpak's own override; derisk's own
+  Flatpaks have both, as the image's copy opens in place of some. Android's,
   Windows' and macOS's stand for their whole machine, which the OS starts.
 - **Idle.** With `--execute` the session dims the screen, locks it and
   suspends after the minutes Settings › Power sets, and locks before the

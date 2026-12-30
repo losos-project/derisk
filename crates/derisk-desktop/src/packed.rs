@@ -102,6 +102,9 @@ impl Packed {
         let status = Command::new("flatpak")
             .args(["run", "--system", id])
             .args(arguments)
+            // Names a file of the image, for an app that is kept off the
+            // graphics card. The sandbox has no such file, thus no EGL.
+            .env_remove("__EGL_VENDOR_LIBRARY_FILENAMES")
             .status();
         match status {
             Ok(status) if !Self::is_broken(status, started.elapsed()) => Ok(status),
