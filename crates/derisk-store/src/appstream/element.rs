@@ -4,8 +4,10 @@ use quick_xml::events::BytesStart;
 
 use super::{
     Block, RELEASES, Release,
+    age::Ages,
     date::parse_date,
     draft::{Description, Draft, Field},
+    proof::Proof,
 };
 use crate::offer::Told;
 
@@ -54,7 +56,7 @@ pub(super) fn start(
         [b"project_license"] => Some(Field::License),
         [b"categories", b"category"] => Some(Field::Category),
         [b"keywords", b"keyword"] => Some(Field::Keyword(fit)),
-        [b"icon"] => icon(component, element),
+        [b"icon"] => component.cached_icon(element),
         [b"url"] => {
             component.url_kind = attribute(element, b"type").unwrap_or_default();
             Some(Field::Url)
@@ -67,10 +69,27 @@ pub(super) fn start(
             _ => None,
         },
         [b"custom", b"value"] => match attribute(element, b"key").as_deref() {
-            Some("flathub::verification::verified") => Some(Field::Verified),
-            Some(key) => Told::named(key).map(Field::Told),
+            Some(key) => Proof::named(key)
+                .map(Field::Proof)
+                .or_else(|| Told::named(key).map(Field::Told)),
             None => None,
         },
+        [b"screenshots", b"screenshot"] => {
+            component.shots.next();
+            None
+        }
+        [b"screenshots", b"screenshot", b"image"] => {
+            component.shots.wants(element, fit).then_some(Field::Shot)
+        }
+        [b"content_rating"] => {
+            let kind = attribute(element, b"type").unwrap_or_default();
+            component.age = kind.starts_with("oars-1.").then_some(0);
+            None
+        }
+        [b"content_rating", b"content_attribute"] => {
+            component.has = attribute(element, b"id").unwrap_or_default();
+            component.age.map(|_| Field::Has)
+        }
         [b"description", .., b"p" | b"li"] => Some(Field::Block(fit)),
         [b"releases", b"release"] => {
             release(component, element);
@@ -83,26 +102,6 @@ pub(super) fn start(
     };
     component.text.clear();
     component.field = field;
-}
-
-/// A cached `<icon>` at the size the store draws best, 64 or 128 pixels.
-fn icon(component: &mut Draft, element: &BytesStart<'_>) -> Option<Field> {
-    if attribute(element, b"type").as_deref() != Some("cached") {
-        return None;
-    }
-    // A HiDPI copy lives in `<size>x<size>@2`; the plain one is enough.
-    if attribute(element, b"scale").is_some_and(|s| s != "1") {
-        return None;
-    }
-    let size: u32 = attribute(element, b"width")
-        .and_then(|w| w.parse().ok())
-        .unwrap_or(64);
-    let better = |kept: u32| (size == 64) || (kept != 64 && size > kept);
-    if component.icon.is_some() && !better(component.icon_size) {
-        return None;
-    }
-    component.icon_size = size;
-    Some(Field::Icon)
 }
 
 /// A `<release>` opened: the previous one's notes are done, and this one
@@ -170,7 +169,9 @@ pub(super) fn end(component: &mut Draft, path: &[(Vec<u8>, Option<u8>)]) {
         }
         Field::Launchable => component.launchable = Some(text),
         Field::Bundle => component.bundle = Some(text),
-        Field::Verified => component.verified = text == "true",
+        Field::Proof(proof) => component.verification.tell(proof, text),
+        Field::Shot if !text.is_empty() => component.shots.keep(text),
+        Field::Has => component.age = component.age.max(Some(Ages::of(&component.has, &text))),
         Field::Offered => component.offer.get_or_insert_default().bundle(&text),
         Field::Told(told) => component.offer.get_or_insert_default().tell(told, text),
         Field::Block(fit) if !text.is_empty() => {

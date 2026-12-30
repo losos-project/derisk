@@ -1,6 +1,10 @@
 //! The component being read, before all of it is known.
 
-use super::{Block, Component, Kind, Release};
+use super::{
+    Block, Component, Kind, Release,
+    pictures::Shots,
+    proof::{Proof, Verification},
+};
 use crate::{Offer, offer::Told};
 
 /// A translated string: the best-fitting text seen so far.
@@ -57,7 +61,12 @@ pub(super) enum Field {
     Url,
     Launchable,
     Bundle,
-    Verified,
+    /// Something Flathub says of who it is from.
+    Proof(Proof),
+    /// The address of a screenshot.
+    Shot,
+    /// How much it has of what [`Draft::has`] names.
+    Has,
     /// The bundle of an app of another system, `SOURCE/ID`.
     Offered,
     /// Something more that is said of such an app.
@@ -90,7 +99,10 @@ pub(super) struct Draft {
     pub(super) notes: Description,
     pub(super) urls: Vec<(String, String)>,
     pub(super) url_kind: String,
-    pub(super) verified: bool,
+    pub(super) verification: Verification,
+    pub(super) shots: Shots,
+    pub(super) age: Option<u8>,
+    pub(super) has: String,
     pub(super) bundle: Option<String>,
     pub(super) launchable: Option<String>,
     pub(super) offer: Option<Box<Offer>>,
@@ -137,7 +149,10 @@ impl Draft {
             icon: self.icon,
             releases: self.releases,
             urls: self.urls,
-            verified: self.verified,
+            verified: self.verification.verified,
+            verified_by: self.verification.by(),
+            screenshots: self.shots.all(),
+            age: self.age,
             bundle: self.bundle,
             launchable: self.launchable,
             // One of a store this version does not know has no bundle.

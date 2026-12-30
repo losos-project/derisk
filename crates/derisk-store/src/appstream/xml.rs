@@ -83,7 +83,7 @@ impl Catalogue<'_> {
     /// Starts on a component.
     fn begin(&mut self, element: &BytesStart<'_>) {
         let kind = match attribute(element, b"type").as_deref() {
-            Some("desktop-application") => Kind::Desktop,
+            Some("desktop-application" | "desktop") => Kind::Desktop,
             Some("console-application") => Kind::Console,
             _ => Kind::Other,
         };

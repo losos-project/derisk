@@ -2,10 +2,12 @@
 
 mod catalogue;
 mod checks;
+mod guests;
 mod icons;
 mod install;
 mod listing;
 mod orders;
+mod pages;
 mod stores;
 mod update;
 
@@ -16,9 +18,9 @@ use std::{
 
 use crossbeam_channel::{Receiver, Sender, bounded};
 
-use super::{Event, Order, Question};
+use super::{Event, Order, Question, Wanted};
 use crate::{
-    appstream::{self, Language},
+    appstream::Language,
     flatpak::{self, Flatpak, Stop, Stops},
     reviews,
     stores::Programs,
@@ -27,6 +29,7 @@ use checks::Checks;
 use icons::icon_loop;
 use listing::Listing;
 use orders::Orders;
+use pages::Pages;
 use stores::Asker;
 
 /// The app's end of the threads. Dropping it ends the flatpaks they run,
@@ -36,7 +39,7 @@ pub(crate) struct Worker {
     ordered: Stops,
     checks: Stops,
     icons: Sender<(String, u32)>,
-    reviews: Sender<String>,
+    wanted: Sender<Wanted>,
     asked: Stops,
     questions: Sender<Question>,
     pictures: Sender<String>,
@@ -59,7 +62,7 @@ impl Worker {
     ) -> Worker {
         let (orders, orders_rx) = bounded(16);
         let (icons, icons_rx) = bounded::<(String, u32)>(256);
-        let (reviews, reviews_rx) = bounded::<String>(16);
+        let (wanted, wanted_rx) = bounded(32);
         let (events_tx, events) = bounded(512);
         let (ordered, checks) = (Stops::default(), Stops::default());
         let (stop, last, never) = (ordered.next(), ordered.last(), ordered.never());
@@ -73,6 +76,13 @@ impl Worker {
             stops: Stops::default(),
         };
         let asked = stores.stops.clone();
+        let pages = Pages {
+            flatpak: flatpak.clone(),
+            stores: stores.clone(),
+            fetch,
+            events: events_tx.clone(),
+            stop: asked.last(),
+        };
         let spawned = std::thread::Builder::new()
             .name("derisk-store".into())
             .spawn(move || {
@@ -81,15 +91,17 @@ impl Worker {
                 let listing = Listing::new(flatpak.clone(), events_tx.clone(), last);
                 std::thread::scope(|scope| {
                     let (flatpak, events, installation) = (&flatpak, &events_tx, &installation);
+                    let themed = &stores.programs;
                     scope.spawn(move || {
-                        icon_loop(flatpak.as_ref(), &icons_rx, events, installation);
+                        let themed = themed.themed();
+                        icon_loop(flatpak.as_ref(), &icons_rx, events, installation, themed);
                     });
-                    scope.spawn(move || reviews_loop(&reviews_rx, events, fetch));
-                    let stores = &stores;
+                    let (stores, pages) = (&stores, &pages);
                     scope.spawn(move || stores.load());
                     for _ in 0..Asker::THREADS {
                         scope.spawn(|| stores.answer(&questions_rx));
                         scope.spawn(|| stores.icons(&pictures_rx));
+                        scope.spawn(|| pages.answer(&wanted_rx));
                     }
                     Orders {
                         flatpak: flatpak.as_ref(),
@@ -113,7 +125,7 @@ impl Worker {
             ordered,
             checks,
             icons,
-            reviews,
+            wanted,
             asked,
             questions,
             pictures,
@@ -141,10 +153,10 @@ impl Worker {
         self.icons.try_send((file.to_owned(), size)).is_ok()
     }
 
-    /// Asks for app `id`'s ratings and reviews; false when the queue is
+    /// Asks for more of what an app's page shows; false when the queue is
     /// full, and the app should ask again on a later frame.
-    pub fn reviews(&self, id: &str) -> bool {
-        self.reviews.try_send(id.to_owned()).is_ok()
+    pub fn want(&self, wanted: Wanted) -> bool {
+        self.wanted.try_send(wanted).is_ok()
     }
 
     /// Asks another system's store; false when the queue is full.
@@ -175,20 +187,6 @@ impl Drop for Worker {
 /// How long the app may stay for flatpak to end, longer than one that has
 /// to be killed takes.
 const PATIENCE: Duration = Duration::from_secs(6);
-
-/// Fetches the ratings and reviews asked for, one app at a time.
-fn reviews_loop(ids: &Receiver<String>, events: &Sender<Event>, fetch: reviews::Fetch) {
-    let locale = reviews::locale(&appstream::session_locale());
-    while let Ok(id) = ids.recv() {
-        let reviews = fetch(&id, &locale);
-        if let Err(error) = &reviews {
-            tracing::warn!(%id, %error, "cannot read the app's reviews");
-        }
-        if events.send(Event::Reviews { id, reviews }).is_err() {
-            return;
-        }
-    }
-}
 
 /// The installation the catalogue was found in, which its icons sit beside.
 type Found = Mutex<Option<String>>;

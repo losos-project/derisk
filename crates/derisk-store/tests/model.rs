@@ -45,6 +45,10 @@ impl Flatpak for Fake {
         }
     }
 
+    fn fetch(&self, address: &str) -> Result<Vec<u8>, String> {
+        Err(format!("{address}: not here"))
+    }
+
     fn open(&self, _: &str, _: Failed) -> Result<(), String> {
         Ok(())
     }
@@ -82,7 +86,7 @@ fn loads_pages_and_orders_without_a_window() {
     let mut model = StoreModel::on(fake.clone(), |_, _| Ok(canned()));
     assert!(model.doing.is_some() && !model.idle());
     settle(&mut model);
-    assert_eq!(model.catalog.as_ref().unwrap().apps().len(), 5);
+    assert_eq!(model.catalog.as_ref().unwrap().apps().len(), 4);
     assert_eq!(model.name("org.example.Chess"), "Chess");
     assert_eq!(model.name("org.example.Nothing"), "org.example.Nothing");
 

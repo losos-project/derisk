@@ -50,6 +50,7 @@ impl Store {
         let flathub = app.offer().is_none();
         if flathub {
             self.model.ask_reviews(&id);
+            self.model.ask_facts(app);
         } else {
             self.model.ask_more(&id);
         }
@@ -73,7 +74,9 @@ impl Store {
                     .children(self.trial(app))
                     .children(flathub.then(|| Self::kinds(app, cx))),
             );
-        let mut page = Self::scroller(Self::key(&["app", &id])).child(top);
+        let mut page = Self::scroller(Self::key(&["app", &id]))
+            .child(top)
+            .children(self.screens(app, phone, cx));
         // Its release notes come later: they are for those who know it.
         if !app.component.description.is_empty() {
             page = page.child(Frame::subheading(cx, "About")).child(
@@ -91,6 +94,7 @@ impl Store {
         }
         page = page
             .children(self.whats_new(app, cx))
+            .children(self.permissions(app, cx))
             .child(Frame::subheading(cx, "Details"))
             .child(self.details(&id, Some(app), cx));
         page.into_any_element()

@@ -7,10 +7,13 @@
 //! so it is read element by element and only what the store shows, in the
 //! person's language or else untranslated, is kept.
 
+mod age;
 mod date;
 mod draft;
 mod element;
 mod language;
+mod pictures;
+mod proof;
 mod xml;
 
 use std::io::{BufRead, BufReader, Read};
@@ -24,7 +27,7 @@ use crate::Offer;
 /// What a component is, as its `type` attribute says.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Kind {
-    /// `desktop-application`: an app with a window.
+    /// `desktop-application`, once `desktop`: an app with a window.
     Desktop,
     /// `console-application`: a program for a terminal.
     Console,
@@ -95,6 +98,12 @@ pub struct Component {
     pub urls: Vec<(String, String)>,
     /// Whether Flathub has verified that its developer publishes it.
     pub verified: bool,
+    /// The website or account that proved it, which it may not say.
+    pub verified_by: String,
+    /// The addresses of its screenshots.
+    pub screenshots: Vec<String>,
+    /// From which age it suits people, 0 for all; `None` when it does not say.
+    pub age: Option<u8>,
     /// Its Flatpak ref, `app/<id>/<arch>/<branch>`.
     pub bundle: Option<String>,
     /// The desktop file it is opened through.

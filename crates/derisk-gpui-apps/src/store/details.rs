@@ -1,7 +1,7 @@
 //! The facts about an app: its ID, licence, where it is installed, and the
 //! links its developers give.
 
-use derisk_store::{App, Link};
+use derisk_store::{App, Link, When};
 use gpui::{
     AnyElement, Context, IntoElement, ParentElement, StatefulInteractiveElement as _, Styled, div,
     px,
@@ -24,14 +24,15 @@ impl Store {
             ("App ID", offer.map_or(id, |offer| &offer.id).to_owned()),
             ("Licence", license.unwrap_or_default()),
         ];
+        let latest = app.and_then(App::latest);
+        let version = latest.map(|release| release.version.clone());
+        rows.push(("Version", version.unwrap_or_default()));
+        rows.extend(app.map(|app| self.facts(app)).unwrap_or_default());
         if let Some(offer) = offer {
-            let latest = app.and_then(App::latest);
-            let version = latest.map(|release| release.version.clone());
             let checksum = if offer.unchecked { "None given" } else { "" };
             rows.extend([
                 ("System", offer.source.platform().name().to_owned()),
                 ("From", offer.source.name().to_owned()),
-                ("Version", version.unwrap_or_default()),
                 ("Price", offer.price.clone()),
                 ("Checksum", checksum.to_owned()),
             ]);
@@ -89,5 +90,25 @@ impl Store {
                     .children(links)
             }))
             .into_any_element()
+    }
+
+    /// What Flathub and flatpak know of `app`: each with its name.
+    fn facts(&self, app: &App) -> Vec<(&'static str, String)> {
+        let mut rows = Vec::new();
+        if let Some(facts) = self.model.facts_of(app) {
+            rows.extend([
+                ("Updated", facts.updated.map(When::date).unwrap_or_default()),
+                ("Download size", facts.download.clone()),
+                ("Installed size", facts.installed.clone()),
+                ("Runtime", facts.runtime.clone()),
+            ]);
+        }
+        let age = app.component.age.map(|age| match age {
+            0 => "All ages".to_owned(),
+            age => format!("{age} and over"),
+        });
+        rows.push(("Age", age.unwrap_or_default()));
+        rows.push(("Verified as", app.component.verified_by.clone()));
+        rows
     }
 }

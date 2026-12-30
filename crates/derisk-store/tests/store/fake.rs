@@ -174,6 +174,10 @@ impl Flatpak for Fake {
             .ok_or_else(|| format!("{path}: not here"))
     }
 
+    fn fetch(&self, address: &str) -> Result<Vec<u8>, String> {
+        self.read(address)
+    }
+
     fn open(&self, id: &str, failed: Failed) -> Result<(), String> {
         self.opened.lock().unwrap().push(id.to_owned());
         if let Some(Err(why)) = self.answered(&format!("run {id}"), &Stops::default().next()) {

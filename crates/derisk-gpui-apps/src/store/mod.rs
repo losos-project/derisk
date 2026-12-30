@@ -17,10 +17,12 @@ mod installed;
 mod layout;
 mod notes;
 mod offers;
+mod permissions;
 mod platform;
 mod releases;
 mod render;
 mod reviews;
+mod screens;
 mod sidebar;
 mod tiles;
 mod trial;
@@ -42,6 +44,8 @@ pub struct Store {
     glyphs: Glyphs,
     /// Apps whose earlier releases are unfolded.
     earlier: HashSet<String>,
+    /// Which screenshot the open page shows.
+    screen: usize,
     _search: Subscription,
 }
 
@@ -82,6 +86,7 @@ impl Store {
             icons: IconCache::default(),
             glyphs: Glyphs::default(),
             earlier: HashSet::new(),
+            screen: 0,
             _search: subscription,
         }
     }
@@ -102,13 +107,19 @@ impl Store {
     /// Opens `page`, closing the search that was over it.
     fn go(&mut self, page: Page, cx: &mut Context<Self>) {
         self.model.go(page);
-        self.search.update(cx, |input, cx| input.set_text("", cx));
-        cx.notify();
+        self.turned(cx);
     }
 
     /// Goes back to the page before.
     fn back(&mut self, cx: &mut Context<Self>) {
         self.model.back();
+        self.turned(cx);
+    }
+
+    /// What goes with the page that was left.
+    fn turned(&mut self, cx: &mut Context<Self>) {
+        self.screen = 0;
+        self.icons.forget_screenshots(cx);
         self.search.update(cx, |input, cx| input.set_text("", cx));
         cx.notify();
     }

@@ -6,7 +6,10 @@ use std::{
 };
 
 use super::{Ended, Programs};
-use crate::flatpak::{Stop, program::Program};
+use crate::{
+    Themed,
+    flatpak::{Stop, program::Program},
+};
 
 /// The programs of this computer.
 #[derive(Clone, Copy, Debug)]
@@ -44,6 +47,10 @@ impl Programs for Local {
 
     fn read(&self, path: &str) -> Result<Vec<u8>, String> {
         std::fs::read(path).map_err(|e| format!("{path}: {e}"))
+    }
+
+    fn themed(&self) -> Themed {
+        Themed::new(derisk_icons::app_icons())
     }
 
     fn data(&self) -> String {
