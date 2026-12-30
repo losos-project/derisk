@@ -83,7 +83,7 @@ impl Session {
         shown: f32,
     ) {
         // Nothing under the sheet takes a click while it shows.
-        canvas.sense(Id::new("derisk-privacy-sheet"), Order::Top, screen);
+        let _ = canvas.sense(Id::new("derisk-privacy-sheet"), Order::Top, screen);
         let sheet = self.ui.theme.background.to_opaque();
         let top = canvas.painter(Order::Top);
         top.rect_filled(screen, 0, sheet.gamma_multiply(shown));

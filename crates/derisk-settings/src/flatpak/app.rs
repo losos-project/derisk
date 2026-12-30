@@ -56,6 +56,15 @@ impl App {
         }
     }
 
+    /// What the app gets when nobody has a say: what it asks for, and the
+    /// graphics card, which LosOS gives every app.
+    fn given(&self, key: Key, value: &str) -> Option<Grant> {
+        if (key, value) == (Key::Devices, "dri") {
+            return Some(Grant::Yes);
+        }
+        self.requested.get(key, value)
+    }
+
     /// Whether `perm` is in effect, after the global and the app's own
     /// overrides.
     #[must_use]
@@ -63,7 +72,7 @@ impl App {
         self.overrides
             .get(key, value)
             .or_else(|| global.get(key, value))
-            .or_else(|| self.requested.get(key, value))
+            .or_else(|| self.given(key, value))
             .filter(|g| *g != Grant::No)
     }
 
@@ -72,7 +81,7 @@ impl App {
     pub fn switch(&mut self, global: &Context, key: Key, value: &str, on: bool) {
         let without = global
             .get(key, value)
-            .or_else(|| self.requested.get(key, value))
+            .or_else(|| self.given(key, value))
             .is_some_and(|g| g != Grant::No);
         let grant = (on != without).then_some(if on { Grant::Yes } else { Grant::No });
         self.overrides.set(key, value, grant);

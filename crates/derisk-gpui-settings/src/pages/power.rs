@@ -58,16 +58,6 @@ impl SettingsWindow {
                 cx,
                 "Turns off blur, shadows and animations. Frames stay at 60 per second or more.",
             ),
-            self.row(
-                "Graphics card",
-                Self::check(cx, "gpu", "Draw the desktop with it", p.gpu_rendering, |s, on| {
-                    s.power.gpu_rendering = on;
-                }),
-            ),
-            self.note_row(
-                cx,
-                "The processor draws by default, which leaves the graphics card free for virtual machines and games. Takes effect at your next sign-in.",
-            ),
         ];
         // Without power-profiles-daemon there is nothing to choose, and the
         // row is left out rather than shown dead.

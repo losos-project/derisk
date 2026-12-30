@@ -53,7 +53,7 @@ impl Session {
         });
         // It takes the pointer from everything under it.
         let id = Id::new("derisk-sheet");
-        canvas.sense(id, Order::Foreground, screen);
+        let _ = canvas.sense(id, Order::Foreground, screen);
         let shown = motion::appear(canvas, id, 0.0, f(5), ease::OUT);
         let front = canvas.painter(Order::Foreground).faded(shown);
         front.rect_filled(screen, 0, dim);

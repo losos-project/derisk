@@ -41,6 +41,7 @@ mod chrome_bar;
 mod compositor_shell;
 mod cover;
 mod dialogs;
+mod drawing;
 mod effects;
 mod gpui;
 mod guide;
@@ -93,7 +94,7 @@ use derisk_shell::{palette, widgets};
 use hung::force_quit;
 use lock_watch::LockWatch;
 use mcsapi_compositor::{Compositor, Renderer};
-use options::{choice_needed, gpu_rendering};
+use options::choice_needed;
 use tracing::info;
 
 use derisk_dm::pam;
@@ -125,16 +126,14 @@ pub fn run(options: Options) -> Result {
     let overlays = session.overlays();
     let bar = session.bar.app(overlays);
     let skydive_app = session.skydive.app();
+    // The graphics card is the apps': the processor draws the desktop,
+    // whatever the environment's `MCSAPI_RENDERER` says.
     let mut compositor = Compositor::new(session)
+        .renderer(Renderer::Software)
         .title("derisk")
         .size(w, h)
         .gpui(bar)
         .skydive_overlay(skydive_app);
-    // The processor draws unless the person asked for the graphics card in
-    // Settings (Power), or the environment's `MCSAPI_RENDERER` says so.
-    if gpu_rendering() {
-        compositor = compositor.renderer(Renderer::Gpu);
-    }
     // One remote for everything: each call to `remote()` replaces the
     // compositor's job channel, which would disconnect the earlier handles.
     let remote = compositor.remote();
