@@ -8,7 +8,7 @@ use super::{Event, Order, Unlisted, tool::machine_tool};
 use crate::{Hypervisor, Machine, Manager, orders::AppList};
 
 /// How often the list is read again when nothing has been asked of the
-/// thread, so a machine started from virsh or the command line shows up.
+/// thread, so a machine started from the command line shows up.
 const REFRESH: Duration = Duration::from_secs(2);
 
 pub(super) fn run(orders: &Receiver<Order>, events: &Sender<Event>) {
@@ -124,7 +124,7 @@ mod tests {
         let shown = list_apps(&mut polkit_asks, "work", false);
         assert_eq!(shown, Err(Unlisted::Password));
 
-        let mut unopened = Manager::with(|| Err(Error::Libvirt("opened".into())), || false);
+        let mut unopened = Manager::with(|| Err(Error::Hypervisor("opened".into())), || false);
         assert!(list_apps(&mut unopened, "work", true).is_err());
     }
 }

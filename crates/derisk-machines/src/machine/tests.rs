@@ -1,6 +1,6 @@
 use super::*;
 
-/// What `virsh dumpxml` gives for a running machine pm made, trimmed to
+/// What is kept of a running machine `losos-machine` made, trimmed to
 /// what this crate reads plus enough around it to be realistic.
 const RUNNING: &str = r#"<domain type='kvm' id='4'>
   <name>work</name>
@@ -90,7 +90,7 @@ fn a_service_machine_says_so() {
 
 #[test]
 fn a_stopped_machine_has_no_address() {
-    // libvirt can leave the last address in the XML; it is not the
+    // The last address can still be in the XML; it is not the
     // machine's while it is off, and another machine may have it now.
     let machine = Machine::from_xml(RUNNING, State::Off).unwrap();
     assert_eq!(machine.cid, None);
@@ -154,8 +154,8 @@ fn broken_definitions_are_errors() {
 
 #[test]
 fn states() {
-    assert_eq!(State::from_libvirt(1), State::Running);
-    assert_eq!(State::from_libvirt(5), State::Off);
-    assert!(State::from_libvirt(3).is_active());
-    assert!(!State::from_libvirt(6).is_active());
+    assert_eq!(State::of_running("running"), State::Running);
+    assert_eq!(State::of_running("paused"), State::Paused);
+    assert!(State::of_running("suspended").is_active());
+    assert!(!State::Off.is_active());
 }

@@ -24,9 +24,9 @@ pub(super) enum Heard {
     },
     /// Something else the person asked of a machine failed.
     Refused(Failure),
-    /// A machine's screen may be shown: polkit would not ask for a password
-    /// first, or the person started the machine.
-    Show(String),
+    /// A machine's screen may be shown, and the command that does: polkit
+    /// asks for no password first, or the person asked for the screen.
+    Show(String, Vec<String>),
 }
 
 /// Something the person asked for that did not happen.

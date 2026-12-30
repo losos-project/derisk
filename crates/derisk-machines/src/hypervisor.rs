@@ -1,95 +1,83 @@
+//! The machines on this computer: which there are, and starting and stopping
+//! them.
+
 mod program;
 mod watch;
 
-use losos_libvirt::{Connection, Domain, ErrorCode};
-use losos_machines::Record;
+use losos_machines::{Error as Failure, Machines};
 pub use program::{Exit, Program};
 pub use watch::watch;
 
-use crate::{Error, Machine, Result, State};
+use crate::{Agent, Error, Machine, Result, State};
 
-/// A connection to libvirt's system daemon, over its socket
-/// ([`losos_libvirt`]: nothing here links libvirt's C library), and the
-/// records of the machines that LosOS runs without libvirt.
+/// Every machine on this computer, over the bus to `LosOS`'s keeper of them
+/// ([`losos_machines`]).
 ///
 /// [`Hypervisor::open_read_only`] needs no permission at all, which is
 /// enough to list machines and find one by its vsock address.
 /// [`Hypervisor::open`] can also start and stop them and run programs in
-/// them; polkit lets administrators open it (LosOS's rule) and asks
-/// everyone else for an administrator's password.
+/// them; polkit lets administrators do it (LosOS's rule) and asks everyone
+/// else for an administrator's password.
 pub struct Hypervisor {
-    connection: Connection,
-    record: Record,
+    machines: Machines,
 }
 
 impl Hypervisor {
-    /// A connection that can only look.
+    /// To look at the machines only.
     ///
     /// # Errors
-    /// When libvirt's daemon does not run.
+    /// When what runs them does not answer.
     pub fn open_read_only() -> Result<Hypervisor> {
-        Hypervisor::connect(true)
+        let machines = Machines::look()?;
+        Ok(Hypervisor { machines })
     }
 
-    /// A connection that can also change things.
+    /// To change things too.
     ///
     /// # Errors
-    /// When libvirt's daemon does not run, or polkit does not allow it.
+    /// When what runs them does not answer, or polkit does not allow it.
     pub fn open() -> Result<Hypervisor> {
-        Hypervisor::connect(false)
+        let machines = Machines::manage()?;
+        Ok(Hypervisor { machines })
     }
 
-    fn connect(read_only: bool) -> Result<Hypervisor> {
-        Ok(Hypervisor {
-            connection: Connection::open(read_only)?,
-            record: Record::default(),
-        })
-    }
-
-    /// Every machine libvirt keeps or runs, in its order, then the running
-    /// ones that have a systemd unit of their own. One that cannot be read is
-    /// left out and logged.
+    /// Every machine, by name. One that cannot be read is left out and logged.
     ///
     /// # Errors
-    /// When libvirt does not answer.
+    /// When what runs them does not answer.
     pub fn machines(&self) -> Result<impl Iterator<Item = Machine>> {
-        // One odd domain made by hand should not empty the desktop's list.
-        let domains = self.connection.list_all_domains()?;
-        let recorded = self
-            .record
-            .definitions()
-            .inspect_err(|error| tracing::warn!(%error, "only libvirt's machines are known"))
-            .unwrap_or_default();
-        Ok(domains
+        // One odd machine made by hand should not empty the desktop's list.
+        let mut machines: Vec<Machine> = self
+            .machines
+            .listed()?
             .iter()
-            .map(|domain| self.describe(domain))
-            .chain(
-                recorded
-                    .iter()
-                    .map(|definition| Machine::from_xml(definition, State::Running)),
-            )
-            .filter_map(|machine| {
-                machine
+            .filter_map(|(definition, running)| {
+                let state = if *running { State::Running } else { State::Off };
+                Machine::from_xml(definition, state)
                     .inspect_err(|error| tracing::warn!(%error, "skipping a machine"))
                     .ok()
             })
-            .collect::<Vec<_>>()
-            .into_iter())
+            .map(|machine| self.look_closer(machine))
+            .collect();
+        machines.sort_by(|a, b| a.name.cmp(&b.name));
+        Ok(machines.into_iter())
     }
 
     /// The machine called `name`.
     ///
     /// # Errors
-    /// When there is no such machine, libvirt does not answer, or its definition cannot be read.
+    /// When there is no such machine, or the machines cannot be listed.
     pub fn machine(&self, name: &str) -> Result<Machine> {
-        self.describe(&self.domain(name)?)
+        self.machines()?
+            .find(|machine| machine.name == name)
+            .ok_or_else(|| Error::NoMachine(name.into()))
     }
 
     /// The running machine at vsock address `cid`, if any, and none if two
     /// claim to have it.
     ///
     /// # Errors
-    /// When libvirt does not answer.
+    /// When what runs the machines does not answer.
     pub fn machine_at(&self, cid: u32) -> Result<Option<Machine>> {
         // The address comes from the kernel's vhost-vsock, which stamps every
         // connection with the one the sending machine was given; the guest has
@@ -103,65 +91,81 @@ impl Hypervisor {
     /// Starts the machine. Starting one that runs already does nothing.
     ///
     /// # Errors
-    /// When there is no such machine or libvirt cannot start it.
+    /// When there is no such machine or it cannot be started.
     pub fn start(&self, name: &str) -> Result<()> {
-        let domain = self.domain(name)?;
-        if self.connection.domain_is_active(&domain)? {
-            return Ok(());
-        }
-        self.connection.domain_create(&domain).map_err(Error::from)
+        Ok(self.machines.start(name)?)
     }
 
     /// Asks the machine to shut down, as a power button does, without waiting. The
     /// guest may take its time or refuse; [`Hypervisor::force_off`] does not ask.
     ///
     /// # Errors
-    /// When there is no such machine or libvirt cannot ask it.
+    /// When there is no such machine or it cannot be asked.
     pub fn shut_down(&self, name: &str) -> Result<()> {
-        let domain = self.domain(name)?;
-        if !self.connection.domain_is_active(&domain)? {
+        if !self.machine(name)?.state.is_active() {
             return Ok(());
         }
-        self.connection
-            .domain_shutdown(&domain)
-            .map_err(Error::from)
+        Ok(self.machines.shut_down(name)?)
     }
 
     /// Stops the machine at once, as pulling its plug would. What it had
     /// not written to its disk is lost.
     ///
     /// # Errors
-    /// When there is no such machine or libvirt cannot stop it.
+    /// When there is no such machine or it cannot be stopped.
     pub fn force_off(&self, name: &str) -> Result<()> {
-        let domain = self.domain(name)?;
-        if !self.connection.domain_is_active(&domain)? {
+        if !self.machine(name)?.state.is_active() {
             return Ok(());
         }
-        self.connection.domain_destroy(&domain).map_err(Error::from)
+        Ok(self.machines.stop_now(name)?)
     }
 
-    fn describe(&self, domain: &Domain) -> Result<Machine> {
-        let (state, _reason) = self.connection.domain_state(domain)?;
-        let xml = self.connection.domain_xml(domain)?;
-        Machine::from_xml(&xml, State::from_libvirt(state))
+    /// The program that shows the machine's screen, and its arguments. The
+    /// screen is this account's to open until the machine is off.
+    ///
+    /// # Errors
+    /// When it does not run, has no screen, or polkit does not allow it.
+    pub fn viewer(&self, name: &str) -> Result<Vec<String>> {
+        let command = match self.machines.screen(name)? {
+            Some(socket) => vec![
+                "remote-viewer".into(),
+                format!("--title={name}"),
+                "--".into(),
+                format!("spice+unix://{socket}"),
+            ],
+            // libvirt's own, until none of a person's machines is left there.
+            None => ["virt-viewer", "--connect", "qemu:///system", "--attach"]
+                .into_iter()
+                .chain(["--reconnect", "--", name])
+                .map(str::to_owned)
+                .collect(),
+        };
+        Ok(command)
     }
 
-    fn domain(&self, name: &str) -> Result<Domain> {
-        self.connection
-            .lookup_domain_by_name(name)
-            .map_err(|error| {
-                if error.is(ErrorCode::NoDomain) {
-                    Error::NoMachine(name.into())
-                } else {
-                    error.into()
-                }
-            })
+    /// What a running machine's definition does not say of it: whether it is
+    /// paused, and whether its guest agent is there.
+    fn look_closer(&self, mut machine: Machine) -> Machine {
+        if !machine.state.is_active() {
+            return machine;
+        }
+        // One that has ended meanwhile is gone from the next look.
+        if let Ok(Some((state, agent))) = self.machines.status(&machine.name) {
+            machine.state = State::of_running(&state);
+            if agent && machine.agent == Agent::Silent {
+                machine.agent = Agent::Connected;
+            }
+        }
+        machine
     }
 }
 
-impl From<losos_libvirt::Error> for Error {
-    fn from(error: losos_libvirt::Error) -> Self {
-        Error::Libvirt(error.message())
+impl From<Failure> for Error {
+    fn from(error: Failure) -> Self {
+        match error {
+            Failure::NoMachine(name) => Error::NoMachine(name),
+            error => Error::Hypervisor(error.to_string()),
+        }
     }
 }
 
@@ -169,10 +173,10 @@ impl From<losos_libvirt::Error> for Error {
 mod tests {
     use super::*;
 
-    /// Against the libvirt daemon of the machine running the tests, which
-    /// CI does not have. `cargo test -p derisk-machines -- --ignored`.
+    /// Against the machines of the computer running the tests, which CI does
+    /// not have. `cargo test -p derisk-machines -- --ignored`.
     #[test]
-    #[ignore = "needs libvirtd"]
+    #[ignore = "needs LosOS"]
     fn lists_machines() {
         let hypervisor = Hypervisor::open_read_only().unwrap();
         for machine in hypervisor.machines().unwrap() {

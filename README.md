@@ -145,7 +145,7 @@ System, "Show virtual machines") the palette offers "Start web", "Shut down
 work" and each running machine's apps ("Foot in work",
 `plugins/palette/machines`), and the overview gets a Machines card.
 A running machine with a screen of its own (one installing from a CD, or
-Windows) has that screen shown in a virt-viewer window on the machine's own
+Windows) has that screen shown in a remote-viewer window on the machine's own
 socket, so it is framed in the machine's colour like its apps; closing it
 hides it until the machine next starts or the palette's "Show work's
 screen" brings it back. A Windows machine is not asked for its apps, which
@@ -763,7 +763,7 @@ nothing but the workspace at the root:
 | `derisk-pwquality` | libpwquality, which first-boot setup and Settings check a new password with. |
 | `derisk-login` | The greetd login protocol, the lock screen's state and the polkit dialog's. |
 | `derisk-portal` | `xdg-desktop-portal-derisk`. |
-| `derisk-machines` | The libvirt machines apps run in (labels, states, starting and stopping them, running programs in them) and the Machines app. |
+| `derisk-machines` | The virtual machines apps run in (labels, states, starting and stopping them, running programs in them) and the Machines app. |
 | `derisk-apps`, `derisk-gpui`, `derisk-icons` and one crate per app | The core apps, below. |
 | `derisk-gpui-kit` | What every GPUI window is made of: the theme, the frame, icons and labels for screen readers. |
 | `derisk-gpui-apps`, `derisk-gpui-settings` | The core apps' windows; Settings, the largest, on its own. |
@@ -818,7 +818,7 @@ theme restyles them together.
 | Image Viewer | `derisk-viewer` | Screenshots, photos and other pictures (PNG, JPEG, WebP, GIF, SVG, BMP, TIFF, ICO, Netpbm, QOI), and the rest of their folder with Previous, Next or the arrow keys. Zoom with the buttons, `+` and `-` or Ctrl and the wheel, `1` for the actual size and `0` to fit; drag to move around. Without a file it opens the newest screenshot, and so does the button on a screenshot's notification. |
 | System Monitor | `derisk-monitor` | CPU graph, memory, swap, load, uptime, and a sortable, filterable process table with End process for your own processes, from `/proc`. |
 | Calculator | `derisk-calculator` | Expressions with precedence, `^`, `%`, functions, `pi`, `e`, `ans`, and history. |
-| Machines | `derisk-machines` | Hidden unless `machines.show` is on (Settings, System). The libvirt machines apps run in, each in its label's colour: make one from a template the OS ships (through `losos-machine create`), start, shut down, force off and remove them, see whether each is starting, running, off or failed, open the apps a machine has, choose the machine apps you launch open in (`machines.open_apps_in` in `settings.conf`; derisk's own apps stay on the host). |
+| Machines | `derisk-machines` | Hidden unless `machines.show` is on (Settings, System). The virtual machines apps run in, each in its label's colour: make one from a template the OS ships (through `losos-machine create`), start, shut down, force off and remove them, see whether each is starting, running, off or failed, open the apps a machine has, choose the machine apps you launch open in (`machines.open_apps_in` in `settings.conf`; derisk's own apps stay on the host). |
 | Store | `derisk-store` | Flathub's apps, sorted into categories and their sections from everything their AppStream data says (categories, additional categories, keywords, name and summary), searched, and installed, updated, opened and removed through flatpak. The front page leads with the updates waiting, your apps' release notes and then the newest release notes on Flathub. |
 | Android | `derisk-guests` | A person's own virtual Pixel, and its apps each opened as a window of their own (`org.derisk.android`). The Pixel itself is the OS's: LosOS's `android-app-support` downloads Google's Android Emulator and Android with Google Play, makes a Pixel 10 Pro of them, runs it as the person's user unit and opens each app on a display of the Pixel's own through scrcpy. This crate asks it for status (`android-app-support status`: the state, and during the setup what is under way and its percentage) and the app list. |
 | Windows | `derisk-guests` | A person's own Windows 11 and its apps, laid out as Android's are (`org.derisk.windows`). LosOS's `windows-app-support` downloads Windows and installs it in a container's virtual machine; `windows-app-support status` says which step that is at and how far, and Show screen opens Windows' own screen. |

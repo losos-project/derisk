@@ -75,16 +75,17 @@ pub struct MachineDisplays {
     /// until they stop: waypipe is missing, and saying so every second
     /// helps nobody.
     failed: HashSet<String>,
-    /// The virt-viewer showing the screen of each running machine that has
+    /// The viewer showing the screen of each running machine that has
     /// one (an installer's, or Windows' whole desktop).
     viewers: HashMap<String, Child>,
     /// Running machines whose screen is not shown: its window was closed,
-    /// virt-viewer could not start, or polkit would ask for a password
+    /// the viewer could not start, or polkit would ask for a password
     /// first. Shown again when the palette asks, or the next time the
     /// machine starts.
     hidden: HashSet<String>,
-    /// Running machines whose screen may be shown ([`Heard::Show`]).
-    shown: HashSet<String>,
+    /// Running machines whose screen may be shown ([`Heard::Show`]), and the
+    /// command that does.
+    shown: HashMap<String, Vec<String>>,
 }
 
 impl MachineDisplays {
@@ -112,13 +113,14 @@ impl MachineDisplays {
             return false;
         };
         if op == "screen" {
-            // The next poll opens it, as it does for a machine that just
-            // started.
-            let shown = found.screen && found.state.is_active();
-            if shown {
-                self.show(machine.to_owned());
+            // The next poll opens it, once it is known what shows it.
+            let has_one = found.screen && found.state.is_active();
+            if has_one && self.shown.contains_key(machine) {
+                self.hidden.remove(machine);
+            } else if has_one {
+                self.send(Order::Show(machine.to_owned()));
             }
-            return shown;
+            return has_one;
         }
         let order = match (op, app) {
             ("open", Some(app)) => {
@@ -153,13 +155,13 @@ impl MachineDisplays {
         self.openings.take_failures()
     }
 
-    /// Whether libvirt has told of any machine at all.
+    /// Whether the keeper has told of any machine at all.
     #[must_use]
     pub fn any(&self) -> bool {
         !self.machines.is_empty()
     }
 
-    /// Machines that run, in libvirt's order, other than the OS's own.
+    /// Machines that run, in the keeper's order, other than the OS's own.
     pub fn running(&self) -> impl Iterator<Item = &Machine> {
         self.machines
             .iter()

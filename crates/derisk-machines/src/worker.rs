@@ -1,8 +1,8 @@
-//! The Machines app's thread: everything that talks to libvirt or runs `losos-machine`.
+//! The Machines app's thread: everything that talks to the keeper or runs `losos-machine`.
 //!
 //! The app is drawn on the compositor's thread, between every other
-//! window's frames, so nothing it does there may wait. libvirt answers on a
-//! local socket but can take seconds (a polkit prompt, a machine slow to
+//! window's frames, so nothing it does there may wait. The keeper answers on the
+//! system bus but can take seconds (a polkit prompt, a machine slow to
 //! shut down), and `losos-machine create` uploads a template of gigabytes. So
 //! the app hands orders to this thread and reads its events each frame.
 
@@ -41,7 +41,7 @@ pub(crate) enum Order {
 pub(crate) enum Event {
     /// The machines, whenever they change.
     Machines(Vec<Machine>),
-    /// libvirt cannot be reached, and why.
+    /// The keeper cannot be reached, and why.
     Unavailable(String),
     /// A line of what losos-machine is printing.
     Line(String),

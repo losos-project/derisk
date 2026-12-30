@@ -1,4 +1,4 @@
-//! What the shell shows of virtual machines, read from libvirt each second.
+//! What the shell shows of virtual machines, read each second.
 
 use std::time::Instant;
 
