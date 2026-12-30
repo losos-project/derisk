@@ -104,6 +104,18 @@ publish() {
   return 1
 }
 
+# Moves the branch `nightly` to SHA. GitHub refuses Actions a release at a
+# commit whose workflow files no branch holds, so once the default branch
+# changed them, the slower cadences could not release the nightly again. It
+# only ever moves forward: an older nightly that ends later leaves it.
+keep_workflows() {
+  local ref=heads/nightly
+  gh api -X PATCH "repos/$GH_REPO/git/refs/$ref" -f "sha=$1" > /dev/null 2>&1 && return
+  gh api "repos/$GH_REPO/git/refs" -f "ref=refs/$ref" -f "sha=$1" > /dev/null 2>&1 && return
+  gh api "repos/$GH_REPO/git/ref/$ref" > /dev/null 2>&1 ||
+    echo "::warning::Could not make the branch nightly; a slower release of this nightly may be refused."
+}
+
 case $1 in
   nightly)
     [ $# = 3 ] || { sed -n 's/^#   //p' "$0" >&2; exit 2; }
@@ -144,6 +156,7 @@ case $1 in
 
 \`SHA256SUMS\` lists every file here: \`sha256sum --check SHA256SUMS\`."
     publish "nightly-$stamp" "$sha" "$project nightly $version$(release_name)" "$notes" "$dir"
+    keep_workflows "$sha"
     ;;
 
   cadences)
