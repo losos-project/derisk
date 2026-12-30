@@ -750,8 +750,8 @@ nothing but the workspace at the root:
 | `derisk-session` | `derisk session`: the shell on mcsapi's compositor. |
 | `derisk-services` | What the session asks of the programs around it: machines, searches, GameMode, power profiles, screenshots. |
 | `derisk-notifications`, `derisk-screensaver`, `derisk-polkit` | The session's notification server, the screen saver apps ask to keep the screen on, and its polkit agent. |
-| `derisk-dm` | The display manager, the login screen's compositor, the installer and first-boot setup, and PAM, which no other crate talks to. |
-| `derisk-linux` | The kernel calls std, nix and rustix have no safe function for: `fork` and the virtual terminals. |
+| `derisk-dm` | The display manager, the login screen's compositor, the installer and first-boot setup, and what derisk asks PAM. |
+| `derisk-pam`, `derisk-linux` | The only crates `derisk-dm` calls C through: a safe client of Linux-PAM, and the kernel calls std, nix and rustix have no safe function for (`fork`, the virtual terminals). |
 | `derisk-geom` | Geometry, snapping and server-side decorations. |
 | `derisk-desktop` | `.desktop` entries and app names and icons by app ID. |
 | `derisk-install` | The installer's backend protocol, locales and time zones, and the network. |

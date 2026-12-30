@@ -2198,6 +2198,7 @@ dependencies = [
  "derisk-install",
  "derisk-linux",
  "derisk-login",
+ "derisk-pam",
  "derisk-setup",
  "libc",
  "mcsapi",
@@ -2549,6 +2550,15 @@ version = "0.1.0"
 dependencies = [
  "serde_json",
  "wit-bindgen 0.64.1",
+]
+
+[[package]]
+name = "derisk-pam"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "thiserror 2.0.21",
+ "zeroize",
 ]
 
 [[package]]
