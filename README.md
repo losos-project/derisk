@@ -772,6 +772,7 @@ nothing but the workspace at the root:
 | `derisk-index` | The file index the palette searches files' text in: the `derisk-index` user service and the session's client. |
 | `derisk-redact` | Finds passwords, keys, card numbers and other secrets in a screenshot and blacks them out: OCR, patterns and the desktop's own hints. |
 | `derisk-faces` | Counts the faces in front of the camera for the privacy display: libfacedetection over low-resolution V4L2 frames, kept in memory. The `derisk-faces` binary is the camera side. |
+| `libfacedetection-sys` | libfacedetection, the face detector `derisk-faces` runs, built from its vendored C++. |
 | `derisk-sys` | What the derisk apps ask of the system: std on Linux, an in-memory demo system in a browser. |
 | `derisk-web` | The derisk core apps in a browser, on derisk-sys's demo system, for showing them off. |
 | `derisk-guests` | The Android, Windows and macOS apps: a system that runs in a virtual machine of the person's own, its setup and state, and its apps, each opened as a window of its own. |

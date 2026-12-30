@@ -34,6 +34,9 @@ fn main() {
         .clang_arg(format!("-I{}", vendor.display()))
         .allowlist_function("facedetect_cnn")
         .allowlist_var("FACEDETECTION_RESULT_.*")
+        // Its std::vectors throw when there is no memory: "C-unwind" lets
+        // that end the process, where passing through "C" is undefined.
+        .override_abi(bindgen::Abi::CUnwind, "facedetect_cnn")
         .generate()
         .expect("libfacedetection's header did not parse");
     let out = PathBuf::from(env::var("OUT_DIR").expect("cargo sets OUT_DIR"));
