@@ -1,14 +1,14 @@
 //! Apps opened before they are asked for.
 //!
-//! A Flatpak app runs in a machine of its own, and a machine, its kernel and
-//! the app take about two seconds to their first window. So the session
-//! opens the apps ahead of time, the ones used last first, out of sight, and
-//! freezes each once it has drawn: it takes memory then, and no processor
-//! time. Opening one is letting it go and showing its window. All but the
-//! first few have their memory compressed.
+//! An app takes from half a second to some seconds to its first window, and
+//! longer in a machine of its own. So the session opens the apps ahead of
+//! time, the ones used last first, out of sight, and freezes each once it
+//! has drawn: it takes memory then, and no processor time. Opening one is
+//! letting it go and showing its window. All but the first few have their
+//! memory compressed.
 //!
 //! What an app would do on the network waits too: `flatpak run --ready` is
-//! LosOS's (its `docs/app-machines.md`), and holds the network until the app
+//! LosOS's (its `docs/flatpak-apps.md`), and holds the network until the app
 //! is shown. Any other Flatpak refuses the option, and nothing is readied.
 
 use std::time::Instant;
