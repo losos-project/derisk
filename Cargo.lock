@@ -2582,6 +2582,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "derisk-pwquality"
+version = "0.1.0"
+dependencies = [
+ "libc",
+]
+
+[[package]]
 name = "derisk-redact"
 version = "0.1.0"
 dependencies = [
@@ -2713,6 +2720,7 @@ name = "derisk-setup"
 version = "0.1.0"
 dependencies = [
  "derisk-install",
+ "derisk-pwquality",
  "libc",
  "serde_json",
  "tracing",
