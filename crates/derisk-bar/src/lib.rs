@@ -7,7 +7,6 @@
 //! renderer: the session works out what the bar holds, and a theme or a
 //! different panel can draw it any way it likes.
 
-#![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
 mod chip;

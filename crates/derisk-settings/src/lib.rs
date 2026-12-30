@@ -4,7 +4,6 @@
 //! The pages about accounts are in `derisk-accounts`, and those about the
 //! machine in `derisk-system-settings`.
 
-#![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
 mod access;

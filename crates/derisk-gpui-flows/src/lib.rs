@@ -3,7 +3,6 @@
 //! first-boot [`setup`]. They talk to the system (a Unix socket, PAM, the
 //! disks), so they are not part of the browser demo.
 
-#![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
 pub mod greeter;

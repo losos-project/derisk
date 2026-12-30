@@ -1,19 +1,12 @@
 //! The virtual terminals sessions run on: which is on the screen, which are
 //! free, and bringing one to the front.
 
-use std::{
-    fs::{File, OpenOptions},
-    os::{fd::AsRawFd, unix::fs::OpenOptionsExt},
-    thread,
-    time::Duration,
-};
+use std::{thread, time::Duration};
 
+use derisk_linux::{State, VirtualTerminals};
 use tracing::error;
 
-const VT_GETSTATE: libc::c_ulong = 0x5603;
-const VT_ACTIVATE: libc::c_ulong = 0x5606;
-
-/// The highest VT whose state `VT_GETSTATE` reports (its mask is 16 bits,
+/// The highest VT whose state [`State::open`] reports (its mask is 16 bits,
 /// bit 0 unused).
 const LAST: u32 = 15;
 
@@ -24,38 +17,14 @@ const LOOK: Duration = Duration::from_millis(100);
 pub struct Console;
 
 impl Console {
-    /// The console, whichever VT is on the screen. `O_NOCTTY`: it must not
-    /// become the daemon's controlling terminal.
-    fn console() -> Option<File> {
-        OpenOptions::new()
-            .read(true)
-            .write(true)
-            .custom_flags(libc::O_NOCTTY)
-            .open("/dev/tty0")
-            .ok()
-    }
-
-    /// Which VT is on the screen, and a mask of those something has open (bit
-    /// N for VT N). The one on the screen always counts as open: asking opens it.
-    fn state() -> Option<(u32, u16)> {
-        /// The kernel's `struct vt_stat`, whose names start with `v_`.
-        #[repr(C)]
-        #[derive(Default)]
-        struct VtStat {
-            active: u16,
-            signal: u16,
-            state: u16,
-        }
-        let console = Self::console()?;
-        let mut state = VtStat::default();
-        // SAFETY: VT_GETSTATE fills a `struct vt_stat`, which VtStat lays out.
-        let r = unsafe { libc::ioctl(console.as_raw_fd(), VT_GETSTATE, &mut state) };
-        (r == 0).then_some((u32::from(state.active), state.state))
+    /// What the virtual terminals are doing, if there are any here.
+    fn state() -> Option<State> {
+        VirtualTerminals::open().ok()?.state().ok()
     }
 
     /// The VT on the screen.
     pub fn active() -> Option<u32> {
-        Self::state().map(|(active, _)| active)
+        Self::state().map(|state| u32::from(state.active))
     }
 
     /// Whether `vt` is on the screen, giving a VT switch that logind was asked
@@ -76,8 +45,7 @@ impl Console {
     /// The first VT from `from` that nothing has open: not a session, not a
     /// getty (logind keeps one on its reserved VT).
     pub fn free(from: u32) -> Option<u32> {
-        let (_, open) = Self::state().unwrap_or((0, 0));
-        Self::first_free(from, open)
+        Self::first_free(from, Self::state().map_or(0, |state| state.open))
     }
 
     fn first_free(from: u32, open: u16) -> Option<u32> {
@@ -87,10 +55,8 @@ impl Console {
     /// Brings `vt` to the front, so the session on it is the seat's active one.
     pub fn activate(vt: u32) {
         let ask = || {
-            if let Some(console) = Self::console() {
-                // SAFETY: a VT ioctl on an open console, with an int argument.
-                unsafe { libc::ioctl(console.as_raw_fd(), VT_ACTIVATE, vt.cast_signed()) };
-            }
+            // One that fails is asked for again.
+            let _ = VirtualTerminals::open().and_then(|terminals| terminals.activate(vt));
         };
         if !Self::switch(ask, || Self::active().is_none_or(|front| front == vt), LOOK) {
             error!(vt, "the screen stays on another VT");

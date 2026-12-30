@@ -77,7 +77,7 @@ impl Session {
 
 /// Ends a window's process that stopped responding, with SIGKILL: it is
 /// not running its event loop, so it would not act on a gentler signal
-/// either. Through kill(1), which keeps unsafe code to `pam`.
+/// either. Through kill(1), so this crate has no unsafe code.
 pub(super) fn force_quit(pid: u32) {
     let pid = pid.to_string();
     match ProcessCommand::new("kill")
