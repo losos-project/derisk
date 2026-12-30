@@ -12,10 +12,12 @@ use super::Session;
 
 mod units;
 
-/// How many apps wait at most: about what a person has in turns. Each holds
-/// some hundred megabytes.
+/// How many apps wait at most.
 enum Most {
-    Apps = 4,
+    /// About what a person has in turns. Each holds some hundred megabytes.
+    Whole = 4,
+    /// With the memory of the others compressed.
+    Squeezed = 16,
 }
 
 /// The apps that wait, and the ones opened last, which are to.
@@ -133,19 +135,21 @@ impl Session {
             self.ready.used.forget();
         }
         let memory = Memory::now();
-        let most = if !self.keeps_ready() {
-            0
-        } else if memory.is_short() {
-            self.ready.list.len().saturating_sub(1)
-        } else {
-            Most::Apps as usize
-        };
+        let wanted = self.ready_wanted();
+        let mut most = self.ready.list.sort(&wanted);
+        if memory.is_short() {
+            most = most.min(self.ready.list.len().saturating_sub(1));
+        }
         for waiting in self.ready.list.beyond(most) {
             info!(app = waiting.app, "no longer kept ready");
             Self::end(waiting);
         }
-        if self.ready.list.len() < most && memory.has_room() && !self.lock.is_locked() {
-            self.ready_next(now);
+        let squeezed = self.ready.list.squeeze(Most::Whole as usize);
+        if let Some(freezer) = squeezed.and_then(Freezer::of) {
+            freezer.squeeze();
+        }
+        if memory.has_room() && !self.lock.is_locked() {
+            self.ready_next(&wanted, now);
         }
     }
 

@@ -6,11 +6,33 @@ use derisk_actions::systemd;
 use derisk_services::ready::Waiting;
 use tracing::{debug, warn};
 
-use super::{Most, Session};
+use super::{Freezer, Launcher, Most, Session};
 
 impl Session {
-    /// Opens the next app ahead of time, if one is to be.
-    pub(super) fn ready_next(&mut self, now: Instant) {
+    /// The apps to open ahead of time, most wanted first: the ones used last,
+    /// then the other Flatpak apps.
+    pub(super) fn ready_wanted(&self) -> Vec<String> {
+        if !self.keeps_ready() {
+            return Vec::new();
+        }
+        let most = if Freezer::squeezes() {
+            Most::Squeezed
+        } else {
+            Most::Whole
+        };
+        let mut wanted: Vec<String> = self.ready.used.apps().map(str::to_owned).collect();
+        let flatpaks = self
+            .installed
+            .iter()
+            .filter(|e| !wanted.contains(&e.id) && Launcher::parse(&e.argv()).is_some());
+        let flatpaks: Vec<String> = flatpaks.map(|e| e.id.clone()).collect();
+        wanted.extend(flatpaks);
+        wanted.truncate(most as usize);
+        wanted
+    }
+
+    /// Opens the next app of `wanted` ahead of time, if one is to be.
+    pub(super) fn ready_next(&mut self, wanted: &[String], now: Instant) {
         let open = |app: &str| {
             let mut windows = self.shell.window_ids();
             windows.any(|w| {
@@ -19,8 +41,7 @@ impl Session {
                     .is_some_and(|(id, _)| app.strip_suffix(".desktop") == Some(id))
             })
         };
-        let apps = self.ready.used.apps().take(Most::Apps as usize);
-        let apps = apps.filter(|app| !open(app));
+        let apps = wanted.iter().map(String::as_str).filter(|app| !open(app));
         let Some(app) = self.ready.list.next(apps, now).map(str::to_owned) else {
             return;
         };
