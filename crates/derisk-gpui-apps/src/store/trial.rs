@@ -9,7 +9,7 @@ use super::Store;
 impl Store {
     /// Whether the app works, where the computer has the results.
     pub(super) fn trial(&self, app: &App) -> Option<AnyElement> {
-        let trial = self.model.catalog.as_ref()?.trial(app)?;
+        let trial = self.model.apps().trial(app)?;
         let variant = match trial {
             Trial::Works => BadgeVariant::Secondary,
             Trial::Problem(_) => BadgeVariant::Destructive,

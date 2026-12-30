@@ -2,7 +2,7 @@
 //! and the facts about it.
 
 use derisk_store::{App, Page, category};
-use gpui::{AnyElement, Context, IntoElement, ParentElement, SharedString, Styled, div, px};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant};
 
 use super::Store;
@@ -10,15 +10,16 @@ use derisk_gpui_kit::frame::Frame;
 
 impl Store {
     pub(super) fn app_page(&mut self, id: &str, phone: bool, cx: &mut Context<Self>) -> AnyElement {
-        let known = self
-            .model
-            .catalog
-            .as_ref()
-            .and_then(|catalog| catalog.get(id))
-            .cloned();
+        let known = self.model.apps().get(id).cloned();
         let (title, by) = match &known {
             Some(app) => {
                 let mut by = app.component.developer.clone();
+                if let Some(source) = app.source() {
+                    if !by.is_empty() {
+                        by.push_str(" · ");
+                    }
+                    by.push_str(source.name());
+                }
                 if app.component.verified {
                     by.push_str(if by.is_empty() {
                         "✔ Verified"
@@ -32,20 +33,26 @@ impl Store {
         };
         let body = match (&self.model.catalog, known) {
             (_, None) if self.model.installed.contains_key(id) => self.unlisted(id, cx),
-            (None, _) => self.pending(cx),
+            (_, Some(app)) => self.app_sections(&app, phone, cx),
+            (None, None) => self.pending(cx),
             (Some(_), None) => Self::message(
                 cx,
                 "No such app",
                 format!("{id} is not in Flathub's catalogue."),
             ),
-            (Some(_), Some(app)) => self.app_sections(&app, phone, cx),
         };
         self.shell(phone, &title, &by, None, body, cx)
     }
 
     fn app_sections(&mut self, app: &App, phone: bool, cx: &mut Context<Self>) -> AnyElement {
         let id = app.id().to_owned();
-        self.model.ask_reviews(&id);
+        // Reviews are GNOME's, of Flathub's apps.
+        let flathub = app.offer().is_none();
+        if flathub {
+            self.model.ask_reviews(&id);
+        } else {
+            self.model.ask_more(&id);
+        }
         let icon = self.icon(app, if phone { 64.0 } else { 96.0 }, cx);
         let actions = self.actions(&id, cx);
         let top = Frame::card(cx)
@@ -61,9 +68,10 @@ impl Store {
                     .flex_col()
                     .gap(px(10.0))
                     .child(app.component.summary.clone())
+                    .children(self.choices(&id, cx))
                     .child(actions)
                     .children(self.trial(app))
-                    .child(Self::kinds(app, cx)),
+                    .children(flathub.then(|| Self::kinds(app, cx))),
             );
         let mut page = Self::scroller(Self::key(&["app", &id])).child(top);
         // Its release notes come later: they are for those who know it.
@@ -76,9 +84,12 @@ impl Store {
                 )),
             );
         }
+        if flathub {
+            page = page
+                .child(Frame::subheading(cx, "Ratings and reviews"))
+                .child(self.reviews_card(&id, cx));
+        }
         page = page
-            .child(Frame::subheading(cx, "Ratings and reviews"))
-            .child(self.reviews_card(&id, cx))
             .children(self.whats_new(app, cx))
             .child(Frame::subheading(cx, "Details"))
             .child(self.details(&id, Some(app), cx));
@@ -141,60 +152,5 @@ impl Store {
             .gap(px(6.0))
             .children(chips)
             .into_any_element()
-    }
-
-    /// The latest release, with the earlier ones to unfold under it.
-    fn whats_new(&mut self, app: &App, cx: &mut Context<Self>) -> Option<AnyElement> {
-        let releases: Vec<_> = app
-            .component
-            .releases
-            .iter()
-            .filter(|release| !release.development)
-            .collect();
-        let (latest, earlier) = releases.split_first()?;
-        let id = app.id().to_owned();
-        let mut card = Frame::card(cx)
-            .flex()
-            .flex_col()
-            .gap(px(8.0))
-            .p(px(14.0))
-            .child(Self::release(cx, latest));
-        if !earlier.is_empty() {
-            let open = self.earlier.contains(&id);
-            let label = if open {
-                "Hide earlier releases".to_owned()
-            } else {
-                format!("Earlier releases ({})", earlier.len())
-            };
-            let toggle = id.clone();
-            card = card.child(
-                div().flex().child(
-                    Button::new(label)
-                        .id(SharedString::from(format!("earlier-{id}")))
-                        .variant(ButtonVariant::Ghost)
-                        .size(ButtonSize::Sm)
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            if !this.earlier.remove(&toggle) {
-                                this.earlier.insert(toggle.clone());
-                            }
-                            cx.notify();
-                        })),
-                ),
-            );
-            if open {
-                for release in earlier {
-                    card = card.child(Self::release(cx, release));
-                }
-            }
-        }
-        Some(
-            div()
-                .flex()
-                .flex_col()
-                .gap(px(8.0))
-                .child(Frame::subheading(cx, "What's new"))
-                .child(card)
-                .into_any_element(),
-        )
     }
 }
