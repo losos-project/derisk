@@ -53,7 +53,7 @@ jobs:
       matrix:
         include:
           - name: apps
-            slugs: calculator editor viewer monitor files settings store machines android windows macos ios ipados watchos tvos homeview
+            slugs: calculator editor viewer monitor files settings store machines android windows macos ios ipados watchos tvos homeview macos-arm64
           - { name: terminal, slugs: terminal }
           - { name: agent, slugs: agent }
           - { name: desktop, slugs: shell }

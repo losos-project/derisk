@@ -48,6 +48,8 @@ pub const WATCHOS: &str = Guest::WatchOs.app_id();
 pub const TVOS: &str = Guest::TvOs.app_id();
 /// App ID of `HomeView`.
 pub const HOMEVIEW: &str = Guest::HomeView.app_id();
+/// App ID of macOS for Apple silicon.
+pub const MACOS_ARM64: &str = Guest::MacOsArm64.app_id();
 
 /// A catalog entry for one core app.
 #[derive(Clone, Copy, Debug)]

@@ -29,7 +29,8 @@ impl Program {
                 | Self::IpadOs
                 | Self::WatchOs
                 | Self::TvOs
-                | Self::HomeView,
+                | Self::HomeView
+                | Self::MacOsArm64,
                 "apps",
             ) => Some(page()),
             // Without a file the viewer opens on the newest screenshot.
