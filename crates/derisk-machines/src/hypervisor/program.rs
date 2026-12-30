@@ -1,38 +1,30 @@
 //! Running a program in a machine, through its guest agent.
 
+use std::time::Duration;
+
 use base64::{Engine, engine::general_purpose::STANDARD};
-use losos_libvirt::ErrorCode;
+use losos_machines::Error as Failure;
 use serde_json::{Value, json};
 
 use super::Hypervisor;
 use crate::{Error, Result};
 
-/// How long a guest-agent call may take before libvirt gives up on it. An
-/// agent that is up answers in milliseconds; one that is not (the machine is
-/// still booting) would otherwise hold the caller for libvirt's default of
-/// several minutes.
-const AGENT_TIMEOUT_SECONDS: i32 = 5;
+/// How long a guest-agent call may take. An agent that is up answers in
+/// milliseconds; one that is not (the machine is still booting) must not
+/// hold the caller.
+const AGENT_TIMEOUT: Duration = Duration::from_secs(5);
 
 impl Hypervisor {
     /// Whether the machine's guest agent answers yet. A machine that has
     /// just started cannot run programs until it does.
     ///
     /// # Errors
-    /// When there is no such machine, or libvirt fails for another reason.
+    /// When there is no such machine, or it fails for another reason.
     pub fn agent_ready(&self, name: &str) -> Result<bool> {
-        let domain = self.domain(name)?;
-        match self.connection.qemu_agent_command(
-            &domain,
-            r#"{"execute":"guest-ping"}"#,
-            AGENT_TIMEOUT_SECONDS,
-        ) {
+        let ping = r#"{"execute":"guest-ping"}"#;
+        match self.machines.agent(name, ping, AGENT_TIMEOUT) {
             Ok(_) => Ok(true),
-            Err(error)
-                if error.is(ErrorCode::AgentUnresponsive)
-                    || error.is(ErrorCode::OperationInvalid) =>
-            {
-                Ok(false)
-            }
+            Err(Failure::Silent(_)) => Ok(false),
             Err(error) => Err(error.into()),
         }
     }
@@ -84,11 +76,9 @@ impl Hypervisor {
     }
 
     pub(crate) fn agent(&self, name: &str, command: &Value) -> Result<Value> {
-        let domain = self.domain(name)?;
         let reply = self
-            .connection
-            .qemu_agent_command(&domain, &command.to_string(), AGENT_TIMEOUT_SECONDS)?
-            .unwrap_or_default();
+            .machines
+            .agent(name, &command.to_string(), AGENT_TIMEOUT)?;
         let mut reply: Value = serde_json::from_str(&reply).map_err(|_| Error::Agent {
             name: name.into(),
             reply: reply.clone(),

@@ -1,6 +1,6 @@
 //! The Machines app as a GPUI view.
 //!
-//! The machines, the new-machine form and the orders to libvirt and pm come
+//! The machines, the new-machine form and the orders to the keeper and `losos-machine` come
 //! from `derisk-machines`; this draws them in the shared frame.
 
 mod apps;
@@ -25,7 +25,7 @@ pub struct Machines {
 }
 
 impl Machines {
-    /// The Machines app, watching libvirt's machines.
+    /// The Machines app, watching the machines.
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let field = |cx: &mut Context<Self>| cx.new(TextInput::new);
         let (name, memory, cpus, disk) = (field(cx), field(cx), field(cx), field(cx));

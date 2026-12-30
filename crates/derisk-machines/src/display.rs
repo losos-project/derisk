@@ -6,8 +6,8 @@
 //! host, three things meet it:
 //!
 //! 1. [`gate`] accepts on vsock port [`DISPLAY_PORT`]. The kernel stamps each
-//!    connection with the address libvirt gave the sending machine, and the
-//!    gate asks libvirt which machine has that address now.
+//!    connection with the sending machine's address, and the
+//!    gate asks the keeper which machine has that address now.
 //! 2. It hands the connection to that machine's waypipe client, listening on
 //!    [`Sockets::waypipe`], which turns waypipe's stream back into Wayland.
 //! 3. The waypipe client connects to [`Sockets::wayland`], a socket the
@@ -158,7 +158,7 @@ mod tests {
             ..Machine::default()
         };
         assert!(has_display(&machine));
-        assert_eq!(sandbox(&machine), ["org.libvirt", "work", "u"]);
+        assert_eq!(sandbox(&machine), [SANDBOX_ENGINE, "work", "u"]);
         for bad in ["", ".", "..", "a/b"] {
             machine.name = bad.into();
             assert!(!has_display(&machine), "{bad:?}");

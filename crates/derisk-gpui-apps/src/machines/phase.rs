@@ -15,7 +15,7 @@ impl Machines {
         let phase = self.model.phase_of(machine);
         let colour = match phase {
             Phase::Failed => t.destructive,
-            Phase::Starting | Phase::ShuttingDown => t.primary,
+            Phase::Starting => t.primary,
             _ => t.muted_foreground,
         };
         div()

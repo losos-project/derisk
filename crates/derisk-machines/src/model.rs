@@ -37,13 +37,13 @@ pub enum Act {
     Remove,
 }
 
-/// The Machines app's state and the thread that talks to libvirt.
+/// The Machines app's state and the thread that talks to the machines' keeper.
 pub struct MachinesModel {
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) worker: Worker,
     /// The machines as last read.
     pub machines: Vec<Machine>,
-    /// Why libvirt cannot be reached, while it cannot.
+    /// Why the keeper cannot be reached, while it cannot.
     pub unavailable: Option<String>,
     /// The OS's own machines, which are not the person's to manage: only
     /// how far along each is.
@@ -88,7 +88,7 @@ impl Default for MachinesModel {
 }
 
 impl MachinesModel {
-    /// Starts watching libvirt's machines.
+    /// Starts watching the machines.
     #[must_use]
     pub fn new() -> Self {
         let mut model = Self {
@@ -101,7 +101,7 @@ impl MachinesModel {
             unavailable: None,
             #[cfg(target_arch = "wasm32")]
             unavailable: Some(
-                "Machines run under libvirt on the computer itself, which this demo in a \
+                "Machines run on the computer itself, which this demo in a \
                  browser does not have."
                     .into(),
             ),

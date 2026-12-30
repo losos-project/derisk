@@ -4,7 +4,7 @@ use crate::{Machine, MachinesModel, Phase};
 
 impl MachinesModel {
     /// How far `machine` is. One the person had started a moment ago is
-    /// starting before libvirt says so, and has failed when it never did.
+    /// starting before the keeper says so, and has failed when it never did.
     #[must_use]
     pub fn phase_of(&self, machine: &Machine) -> Phase {
         match (&self.started, machine.phase()) {

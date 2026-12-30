@@ -1,6 +1,6 @@
-//! Amounts of memory, as libvirt writes them.
+//! Amounts of memory, as definitions have them.
 
-/// libvirt's memory units (`formatdomain.html#memory-allocation`), in MiB.
+/// The units, which are libvirt's (`formatdomain.html#memory-allocation`), in MiB.
 pub(super) fn to_mib(amount: u64, unit: &str) -> Option<u64> {
     let bytes: u128 = match unit {
         "b" | "bytes" => 1,

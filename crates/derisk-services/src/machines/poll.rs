@@ -1,5 +1,5 @@
 //! Keeping each machine's sockets and waypipe client in step with what
-//! libvirt and the ordering thread say.
+//! the machines' keeper and the ordering thread say.
 
 use std::{process::Stdio, time::Instant};
 
@@ -10,7 +10,7 @@ use tracing::{info, warn};
 use super::{MachineDisplays, opening::Heard};
 
 impl MachineDisplays {
-    /// Takes the latest list from libvirt and opens or closes each
+    /// Takes the latest list of machines and opens or closes each
     /// machine's sockets to match, queueing what the compositor has to do.
     pub fn poll(&mut self, commands: &mut Vec<Command>) {
         if let Some(latest) = self.changes.try_iter().last() {
@@ -56,9 +56,8 @@ impl MachineDisplays {
             }
             let _ = std::fs::remove_file(self.sockets.waypipe(&name));
             commands.push(Command::CloseSandbox(self.sockets.wayland(&name)));
-            // Its viewer waits for it to start again (`--reconnect`), but
-            // shows nothing meanwhile; and a screen hidden while it ran is
-            // shown when it starts again.
+            // Its viewer has nothing to show any more; and a screen hidden
+            // while it ran is shown when it starts again.
             if let Some(mut child) = self.viewers.remove(&name) {
                 let _ = child.kill();
                 let _ = child.wait();
@@ -125,7 +124,7 @@ impl MachineDisplays {
                     .over(&machine, &app, Some(why), Instant::now());
             }
             Heard::Refused(failure) => self.openings.refused(failure),
-            Heard::Show(machine) => self.show(machine),
+            Heard::Show(machine, viewer) => self.show(machine, viewer),
         }
     }
 }

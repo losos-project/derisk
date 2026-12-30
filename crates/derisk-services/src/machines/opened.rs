@@ -51,7 +51,7 @@ impl Opened {
         }
     }
 
-    /// What to do with the machine now: `running` is whether libvirt says
+    /// What to do with the machine now: `running` is whether the keeper says
     /// it runs, `windows` whether one of its windows is open.
     pub(super) fn verdict(&mut self, now: Instant, running: bool, windows: bool) -> Verdict {
         if !running {

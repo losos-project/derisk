@@ -4,8 +4,8 @@ use std::process::{Command, Stdio};
 
 use crate::{Hypervisor, Result};
 
-/// A read-write connection to libvirt, opened when it is first needed and
-/// kept.
+/// A connection that can change machines, opened when it is first needed
+/// and kept.
 ///
 /// polkit gives an administrator one outright and asks anyone else for an
 /// administrator's password. Only something a person pressed may put that
@@ -14,6 +14,9 @@ pub struct Manager {
     open: Option<Hypervisor>,
     connect: fn() -> Result<Hypervisor>,
     granted: fn() -> bool,
+    /// Whether polkit has said yes, which it does not take back while the
+    /// person is signed in.
+    trusted: bool,
 }
 
 impl Default for Manager {
@@ -31,6 +34,7 @@ impl Manager {
             open: None,
             connect,
             granted,
+            trusted: false,
         }
     }
 
@@ -38,7 +42,7 @@ impl Manager {
     /// password first.
     ///
     /// # Errors
-    /// When libvirt's daemon does not run or polkit does not allow it.
+    /// When what runs them does not answer or polkit does not allow it.
     pub fn for_person(&mut self) -> Result<&Hypervisor> {
         let open = match self.open.take() {
             Some(open) => open,
@@ -47,21 +51,17 @@ impl Manager {
         Ok(self.open.insert(open))
     }
 
-    /// The connection for what the desktop does by itself: the one already
-    /// open, or a new one if polkit asks nobody for it.
+    /// The connection for what the desktop does by itself, if polkit asks
+    /// nobody for it. It is asked about each thing that is done over one, so
+    /// one that a person opened does not serve here.
     pub fn for_desktop(&mut self) -> Option<&Hypervisor> {
-        if self.open.is_none() && !self.granted() {
+        self.trusted = self.trusted || (self.granted)();
+        if !self.trusted {
             return None;
         }
         self.for_person()
-            .inspect_err(|error| tracing::debug!(%error, "cannot reach libvirt"))
+            .inspect_err(|error| tracing::debug!(%error, "cannot manage the machines"))
             .ok()
-    }
-
-    /// Whether this person's programs may manage machines without polkit
-    /// asking for a password.
-    pub fn granted(&self) -> bool {
-        (self.granted)()
     }
 
     /// Closes the connection, for one that stopped answering.
@@ -71,13 +71,14 @@ impl Manager {
 
     /// Asks polkit, which shows no dialog for this. The question is about
     /// the process asking, not derisk: a password typed for derisk counts
-    /// for derisk alone, and virt-viewer would ask for it again. No answer
-    /// is a no.
+    /// for derisk alone. No answer is a no. libvirt's own action is of an
+    /// older LosOS, which keeps the machines there.
     fn polkit_grants() -> bool {
         Command::new("sh")
             .args([
                 "-c",
-                "exec pkcheck --action-id org.libvirt.unix.manage --process $$",
+                "pkcheck --action-id org.losos.machines.manage --process $$ \
+                 || exec pkcheck --action-id org.libvirt.unix.manage --process $$",
             ])
             .stdin(Stdio::null())
             .stdout(Stdio::null())
@@ -92,9 +93,9 @@ mod tests {
     use super::*;
     use crate::Error;
 
-    /// Stands in for libvirt: its refusal shows that it was asked.
+    /// Stands in for the keeper: its refusal shows that it was asked.
     fn reached() -> Result<Hypervisor> {
-        Err(Error::Libvirt("reached".into()))
+        Err(Error::Hypervisor("reached".into()))
     }
 
     fn not_to_be_reached() -> Result<Hypervisor> {
@@ -111,6 +112,6 @@ mod tests {
     fn a_person_is_not_stopped_from_being_asked() {
         let mut manager = Manager::with(reached, || false);
         let refused = manager.for_person().err().map(|e| e.to_string());
-        assert_eq!(refused.as_deref(), Some("libvirt: reached"));
+        assert_eq!(refused.as_deref(), Some("reached"));
     }
 }

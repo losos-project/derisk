@@ -49,7 +49,7 @@ pub fn gate(sockets: &Sockets, hypervisor: &Hypervisor) -> io::Result<()> {
                     continue;
                 }
                 Err(error) => {
-                    tracing::warn!(%error, cid, "cannot ask libvirt whose address this is");
+                    tracing::warn!(%error, cid, "cannot ask whose address this is");
                     continue;
                 }
             };

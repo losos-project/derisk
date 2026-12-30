@@ -121,8 +121,8 @@ mod tests {
             Some("there is no machine called work")
         );
         assert_eq!(
-            complaint(&["Error: virsh failed".to_owned()]).as_deref(),
-            Some("virsh failed")
+            complaint(&["Error: it failed".to_owned()]).as_deref(),
+            Some("it failed")
         );
         assert_eq!(complaint(&["odd".to_owned()]).as_deref(), Some("odd"));
         assert_eq!(complaint(&[]), None);

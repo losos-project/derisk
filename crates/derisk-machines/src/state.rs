@@ -1,51 +1,39 @@
-//! How far a machine is: what libvirt says of it, whether its guest agent
+//! How far a machine is: what its QEMU says of it, whether its guest agent
 //! has answered, and the two put into a word for a person.
 
-/// Whether a machine runs, as libvirt reports it.
+/// Whether a machine runs, as its QEMU reports it.
 #[derive(Clone, Copy, Debug, Default, Eq, Hash, PartialEq)]
 pub enum State {
-    /// Running, or blocked waiting on the host, which to a person is running.
+    /// Running.
     Running,
-    /// Paused by libvirt or a person; it holds its memory but runs nothing.
+    /// Paused by a program or a person; it holds its memory but runs nothing.
     Paused,
-    /// Asked to shut down and on its way.
-    ShuttingDown,
     /// Not running.
     #[default]
     Off,
-    /// Stopped because the guest crashed.
-    Crashed,
     /// Suspended by the guest itself (suspend to RAM).
     Suspended,
 }
 
 impl State {
-    /// From libvirt's `virDomainState`, as `virDomainGetState` returns it.
+    /// Of a machine that runs, from the word its keeper has for how.
     #[must_use]
-    pub fn from_libvirt(state: u32) -> State {
-        // VIR_DOMAIN_NOSTATE (0) is a domain libvirt has not looked at yet,
-        // which only happens to one that is starting.
-        match state {
-            0..=2 => State::Running,
-            3 => State::Paused,
-            4 => State::ShuttingDown,
-            6 => State::Crashed,
-            7 => State::Suspended,
-            _ => State::Off,
+    pub fn of_running(word: &str) -> State {
+        match word {
+            "paused" => State::Paused,
+            "suspended" => State::Suspended,
+            _ => State::Running,
         }
     }
 
     /// Whether the machine has a QEMU process, and so can have windows.
     #[must_use]
     pub fn is_active(self) -> bool {
-        matches!(
-            self,
-            State::Running | State::Paused | State::ShuttingDown | State::Suspended
-        )
+        matches!(self, State::Running | State::Paused | State::Suspended)
     }
 }
 
-/// A machine's guest agent, as libvirt sees its channel. The guest opens the
+/// A machine's guest agent, as QEMU sees its channel. The guest opens the
 /// channel once its agent runs, which is some way into its boot.
 #[derive(Clone, Copy, Debug, Default, Eq, Hash, PartialEq)]
 pub enum Agent {
@@ -59,8 +47,9 @@ pub enum Agent {
 }
 
 impl Agent {
-    /// From a domain's `<devices>`: libvirt notes in a running machine's
-    /// XML whether the guest has its end of each channel open.
+    /// From a definition's `<devices>`. libvirt, on an older LosOS,
+    /// notes in it whether the guest has its end of each channel open. The
+    /// keeper says so when it is asked.
     pub(crate) fn from_devices(devices: roxmltree::Node<'_, '_>) -> Self {
         devices
             .children()
@@ -84,13 +73,11 @@ pub enum Phase {
     Starting,
     /// Up, and ready for apps.
     Running,
-    /// Paused by libvirt or a person.
+    /// Paused by a program or a person.
     Paused,
     /// Suspended by the guest itself.
     Suspended,
-    /// On its way down.
-    ShuttingDown,
-    /// It crashed, or could not start.
+    /// It could not start.
     Failed,
 }
 
@@ -103,9 +90,7 @@ impl Phase {
             State::Running => Self::Running,
             State::Paused => Self::Paused,
             State::Suspended => Self::Suspended,
-            State::ShuttingDown => Self::ShuttingDown,
             State::Off => Self::Off,
-            State::Crashed => Self::Failed,
         }
     }
 
@@ -118,7 +103,6 @@ impl Phase {
             Self::Running => "Running",
             Self::Paused => "Paused",
             Self::Suspended => "Suspended",
-            Self::ShuttingDown => "Shutting down",
             Self::Failed => "Failed",
         }
     }

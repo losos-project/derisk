@@ -1,6 +1,6 @@
 [package]
 name = "derisk-machines"
-description = "The libvirt machines losos-machine creates, as derisk shows and drives them, and the Machines app"
+description = "The virtual machines losos-machine creates, as derisk shows and drives them, and the Machines app"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -19,13 +19,11 @@ derisk-sys.workspace = true
 # Machines app sets and the session reads.
 derisk-settings-model.workspace = true
 
-# libvirt itself exists only on Linux hosts; the browser demo of the core
-# apps builds this crate for wasm32 with the parsing and the labels alone.
+# Machines exist only on Linux hosts; the browser demo of the core apps
+# builds this crate for wasm32 with the parsing and the labels alone.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-# libvirt's RPC protocol over its unix socket, in plain Rust: no libvirt C
-# library to link, to find with pkg-config or to carry in an image.
-losos-libvirt.workspace = true
-# Where a machine with a systemd unit of its own says that it runs.
+# Which machines there are, and the bus calls that change them, shared with
+# LosOS's own programs.
 losos-machines.workspace = true
 crossbeam-channel.workspace = true
 serde_json.workspace = true
