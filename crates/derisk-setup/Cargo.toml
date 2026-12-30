@@ -16,5 +16,12 @@ libc = "0.2"
 serde_json.workspace = true
 tracing.workspace = true
 
-[lints]
-workspace = true
+[lints.rust]
+unsafe_code = "forbid"
+
+# The workspace's lints, repeated: a crate that adds its own cannot inherit.
+[lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+perf = { level = "deny", priority = -1 }
+too_many_lines = "deny"
