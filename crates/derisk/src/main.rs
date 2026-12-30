@@ -41,6 +41,7 @@ fn main() -> miette::Result<()> {
         Some("do") => client::send(
             &serde_json::json!({"method": "ask", "text": args[1..].join(" ")}).to_string(),
         ),
+        Some("app") => client::app(&args[1..]),
         Some("launch") => client::launch(&args[1..]),
         Some("send") => client::send(&args[1..].join(" ")),
         Some("choose") => client::choose(&args[1..]),

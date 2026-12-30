@@ -32,6 +32,10 @@ USAGE:
                                   Launch an app, one of its desktop actions,
                                   or the app on each file, in the running
                                   session
+    derisk app <ID> <PROGRAM...> -- <ARGUMENTS...>
+                                  Open one of derisk's apps from its Flatpak,
+                                  or PROGRAM if that does not start (the
+                                  session runs this)
     derisk send <json>            Send one agent-protocol request to the session
     derisk choose [--title <TEXT>]
                                   Ask the person to pick one of the lines on
