@@ -42,7 +42,9 @@ impl GraphicsApp {
                 rest.is_some_and(|rest| rest.is_empty() || rest.starts_with('.'))
             })
         });
-        let flatpaks = flatpaks.iter().map(|app| Self {
+        // The desktop itself draws on the processor.
+        let flatpaks = flatpaks.iter().filter(|app| app.id != "org.derisk.Shell");
+        let flatpaks = flatpaks.map(|app| Self {
             id: app.id.clone(),
             name: app.name.clone(),
         });
@@ -67,25 +69,26 @@ impl SettingsApp {
     /// Whether the app `id` may use the graphics card.
     #[must_use]
     pub fn draws_with_card(&self, id: &str) -> bool {
-        self.flatpak(id).map_or_else(
-            || self.settings.graphics.allows(id),
-            |(_, app)| {
+        self.settings.graphics.allows(id)
+            && self.flatpak(id).is_none_or(|(_, app)| {
                 let global = self.privacy.global();
                 app.effective(global, Key::Devices, "dri").is_some()
-            },
-        )
+            })
     }
 
     /// Lets the app `id` use the graphics card, or not. For a Flatpak app
-    /// that is an override of Flatpak's, kept at once.
+    /// that is an override of Flatpak's, kept at once. derisk's own have the
+    /// setting too: the image's copy opens for some files, and Android,
+    /// Windows and Apple's systems run outside their Flatpaks.
     pub fn draw_with_card(&mut self, id: &str, on: bool) {
-        let Some((index, mut app)) = self.flatpak(id).map(|(index, app)| (index, app.clone()))
-        else {
+        let packed = self.flatpak(id).map(|(index, app)| (index, app.clone()));
+        if on || packed.is_none() || id.starts_with("org.derisk.") {
             self.settings.graphics.allow(id, on);
-            return;
-        };
-        app.switch(self.privacy.global(), Key::Devices, "dri", on);
-        self.privacy.save_app(index, app);
+        }
+        if let Some((index, mut app)) = packed {
+            app.switch(self.privacy.global(), Key::Devices, "dri", on);
+            self.privacy.save_app(index, app);
+        }
     }
 
     fn flatpak(&self, id: &str) -> Option<(usize, &App)> {
