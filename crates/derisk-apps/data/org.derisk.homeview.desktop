@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=HomeView
+GenericName=HomeView App Support
+Comment=Your own HomeView, without a virtual machine
+Keywords=homeview;app support;smart home;apple;
+Icon=go-home
+Exec=derisk launch org.derisk.homeview
+TryExec=homeview-app-support
+Categories=System;Emulator;
+Actions=apps;
+
+[Desktop Action apps]
+Name=HomeView Apps
+Exec=derisk launch org.derisk.homeview --action apps

@@ -141,6 +141,8 @@ in
   derisk-ios = system "ios" [ machines ];
   derisk-ipados = system "ipados" [ machines ];
   derisk-watchos = system "watchos" [ machines ];
+  derisk-tvos = system "tvos" [ machines ];
+  derisk-homeview = system "homeview" [ machines ];
 
   derisk-terminal = mkApp {
     appId = "org.derisk.terminal";

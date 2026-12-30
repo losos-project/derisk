@@ -24,7 +24,7 @@ pub(crate) struct AppList {
 impl AppList {
     /// `guest`'s list under `$XDG_DATA_HOME`, where it keeps one.
     pub fn of(guest: Guest) -> Option<Self> {
-        if matches!(guest, Guest::Ios | Guest::IpadOs | Guest::WatchOs) {
+        if !guest.has_windows() {
             return None;
         }
         let data = derisk_sys::env::var_os("XDG_DATA_HOME")
