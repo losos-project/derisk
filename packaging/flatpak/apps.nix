@@ -1,161 +1,174 @@
-# derisk and its core apps as Flatpaks on the Platform runtime
-# (export.nix says how a Nix tree becomes an app commit;
-# scripts/flatpak-build.sh builds these and uploads them to the LosOS
-# remote, ghcr.io/losos-project/derisk/flatpak, beside the desktop's).
+# derisk's apps as Flatpaks (app.nix), one attribute for each. The whole
+# desktop is one more, shell.nix.
 #
-# The core apps are one binary, derisk-gpui, which opens the app it is
-# named for, so each app here is that binary behind a launcher named for
-# the app, with derisk's own .desktop file (crates/derisk-apps/data)
-# rewritten from `derisk launch` to the launcher. The portal backend
-# (xdg-desktop-portal-derisk) is not an app and has no Flatpak: a portal
-# backend is the session's, installed with the session.
+# The core apps are one binary, derisk-gpui, which opens the app it is named
+# for, with derisk's own .desktop files (crates/derisk-apps/data). The portal
+# backend is not an app: a computer's portal looks for it among the
+# computer's own files, where no Flatpak can put it.
 {
   pkgs,
   src,
   derisk,
-  deriskGpui,
-  deriskTerminal,
-  deriskAgent,
+  derisk-gpui,
+  derisk-terminal,
+  derisk-agent,
 }:
 
 let
-  inherit (import ./export.nix { inherit pkgs; }) mkApp;
+  inherit (pkgs) lib;
+  inherit
+    (import ./app.nix {
+      inherit pkgs;
+      time = src.lastModified;
+    })
+    mkApp
+    ;
+  host = import ./host.nix { inherit pkgs; };
 
-  wayland = [
-    "--socket=wayland"
-    "--socket=fallback-x11"
-    "--share=ipc"
-    "--device=dri"
-  ];
-
-  gpuiApp =
-    id: slug: name: summary: extra:
-    mkApp {
-      appId = id;
-      inherit slug name summary;
-      payload = deriskGpui;
-      command = slug;
-      launchers.${slug} = ''exec /app/bin/derisk-gpui ${id} "$@"'';
-      desktopSource = "${src}/crates/derisk-apps/data/${id}.desktop";
-      finishArgs = wayland ++ extra;
-      license = "GPL-3.0-only";
-      homepage = "https://github.com/losos-project/derisk";
-    };
-
-  keeper = import ./keeper.nix;
-
-  # The core apps that run machines and other systems.
-  machineApp =
-    name: title: summary:
-    gpuiApp "org.derisk.${name}" "derisk-${name}" title summary machines;
-
-  machines = keeper ++ [
-    "--device=kvm"
-    "--share=network"
-    "--filesystem=home"
-    "--talk-name=org.freedesktop.Notifications"
-  ];
-in
-{
-  # derisk itself: the compositor session, nested. What --execute drives
-  # through the host's systemd user manager stays the host session's.
-  derisk-shell = mkApp {
-    appId = "org.derisk.Shell";
-    slug = "derisk-shell";
-    payload = derisk;
-    command = "derisk-shell";
-    launchers.derisk-shell = ''exec /app/bin/derisk session "$@"'';
-    name = "derisk";
-    summary = "The derisk desktop session, nested in your compositor";
-    license = "GPL-3.0-only";
-    homepage = "https://github.com/losos-project/derisk";
-    finishArgs = wayland ++ keeper ++ [
-      "--device=kvm"
-      "--share=network"
-      "--filesystem=home"
-      "--filesystem=xdg-run/derisk"
-      "--own-name=org.freedesktop.Notifications"
-      "--own-name=org.freedesktop.ScreenSaver"
-      "--system-talk-name=org.freedesktop.login1"
-      "--system-talk-name=org.freedesktop.home1"
-      "--system-talk-name=org.freedesktop.timedate1"
-      "--system-talk-name=org.freedesktop.hostname1"
-    ];
-    desktop.categories = "System;";
+  # The interface font, and the terminal's with its icons.
+  fonts = {
+    "share/fonts/inter" = "${pkgs.inter}/share/fonts/truetype";
+  };
+  monospace = {
+    "share/fonts/hack" = "${pkgs.nerd-fonts.hack}/share/fonts/truetype";
   };
 
-  derisk-files = gpuiApp "org.derisk.files" "derisk-files" "Files" "Browse, copy, rename, and trash files" [
-    "--filesystem=home"
-    "--talk-name=org.freedesktop.FileManager1"
-    "--talk-name=org.freedesktop.Trash"
-    "--talk-name=org.freedesktop.Notifications"
+  # Every file, also on drives and memory cards, or those of the person. In
+  # xdg-run/derisk the session answers.
+  files.Context.filesystems = "host;xdg-run/derisk;";
+  home.Context.filesystems = "home;xdg-run/derisk;";
+  # For what shows or runs machines: org.losos.Machines, which keeps them and
+  # asks polkit about each caller, and what every account may read of them.
+  keeper = "/var/lib/losos-machine-definitions:ro;/run/losos-machines:ro;/run/losos-machine-screens;";
+  machines = bus [ "org.losos.Machines" ] // {
+    Context.filesystems = home.Context.filesystems + keeper;
+  };
+  network.Context.shared = "ipc;network;";
+  bus = names: { "System Bus Policy" = lib.genAttrs names (_: "talk"); };
+  merge = lib.foldl' lib.recursiveUpdate { };
+
+  # A core app that stays in its sandbox.
+  core =
+    name: permissions:
+    mkApp {
+      appId = "org.derisk.${name}";
+      slug = "derisk-${name}";
+      script = ''exec ${derisk-gpui}/bin/derisk-gpui org.derisk.${name} "$@"'';
+      roots = [ derisk-gpui ];
+      desktopFile = "${src}/crates/derisk-apps/data/org.derisk.${name}.desktop";
+      files = fonts;
+      permissions = merge permissions;
+    };
+
+  # The icons the Store draws for the apps of other systems.
+  icons."share/icons/Papirus/64x64/apps" = pkgs.runCommand "papirus-apps" { } ''
+    cp -rL ${pkgs.papirus-icon-theme}/share/icons/Papirus/64x64/apps $out
+  '';
+
+  # A core app that works with the computer's own tools (host.nix).
+  system = systemWith { };
+  systemWith =
+    files: name: permissions:
+    mkApp {
+      appId = "org.derisk.${name}";
+      slug = "derisk-${name}";
+      script = ''
+        ${host.path}
+        exec ${derisk-gpui}/bin/derisk-gpui org.derisk.${name} "$@"
+      '';
+      roots = [ derisk-gpui ];
+      desktopFile = "${src}/crates/derisk-apps/data/org.derisk.${name}.desktop";
+      files = fonts // host.files // files;
+      permissions = merge ([ host.permissions ] ++ permissions);
+    };
+in
+{
+  derisk-shell = import ./shell.nix {
+    inherit
+      pkgs
+      mkApp
+      host
+      derisk
+      derisk-terminal
+      derisk-agent
+      src
+      keeper
+      ;
+    fonts = fonts // monospace;
+    permissions = merge [
+      host.permissions
+      machines
+      network
+    ];
+  };
+
+  derisk-calculator = core "calculator" [ ];
+  derisk-editor = core "editor" [ files ];
+  derisk-viewer = core "viewer" [ files ];
+  # A sandbox has its own processes, and only those are listed.
+  derisk-monitor = core "monitor" [ ];
+
+  derisk-files = system "files" [ files ];
+  derisk-settings = system "settings" [
+    home
+    network
+    (bus [
+      "org.freedesktop.home1"
+      "org.freedesktop.hostname1"
+      "org.freedesktop.login1"
+      "org.freedesktop.NetworkManager"
+      "org.freedesktop.timedate1"
+    ])
   ];
-  derisk-settings =
-    gpuiApp "org.derisk.settings" "derisk-settings" "Settings"
-      "Appearance, wallpaper, network, users, privacy, power and updates" [
-        "--filesystem=home"
-        "--share=network"
-        "--system-talk-name=org.freedesktop.home1"
-        "--system-talk-name=org.freedesktop.timedate1"
-        "--system-talk-name=org.freedesktop.hostname1"
-        "--system-talk-name=org.freedesktop.login1"
-        "--system-talk-name=org.freedesktop.NetworkManager"
-        "--talk-name=org.freedesktop.Notifications"
+  derisk-store = systemWith icons "store" [
+    network
+    {
+      Context.filesystems = lib.concatStrings [
+        "/var/lib/flatpak:ro;"
+        "xdg-data/flatpak:ro;"
+        "xdg-config/derisk:ro;"
+        # The lists and icons of other systems' apps, and what the phone has.
+        "/var/lib/losos-catalogues:ro;"
+        "xdg-cache/losos-catalogues:ro;"
+        "xdg-data/android-app-support:ro;"
       ];
-  derisk-editor =
-    gpuiApp "org.derisk.editor" "derisk-editor" "Text Editor" "Edit plain-text files" [
-      "--filesystem=home"
-    ];
-  derisk-viewer =
-    gpuiApp "org.derisk.viewer" "derisk-viewer" "Image Viewer" "Look at screenshots, photos and other pictures" [
-      "--filesystem=home"
-    ];
-  derisk-calculator =
-    gpuiApp "org.derisk.calculator" "derisk-calculator" "Calculator" "Arithmetic and scientific functions" [ ];
-  derisk-monitor =
-    gpuiApp "org.derisk.monitor" "derisk-monitor" "System Monitor" "CPU, memory, and running processes" [
-      "--filesystem=/proc:ro"
-    ];
-  derisk-store = gpuiApp "org.derisk.store" "derisk-store" "Store" "Find, install and update apps from Flathub" [
-    "--share=network"
-    "--system-talk-name=org.freedesktop.Flatpak.SystemHelper"
-    "--talk-name=org.freedesktop.Flatpak"
+    }
   ];
-  derisk-machines = machineApp "machines" "Machines" "Make, start and stop the machines apps run in";
-  derisk-android = machineApp "android" "Android" "Your own Pixel, and its apps in windows of their own";
-  derisk-windows = machineApp "windows" "Windows" "Your own Windows, and its apps in windows of their own";
-  derisk-macos = machineApp "macos" "macOS" "Your own macOS, and its apps in windows of their own";
-  derisk-ios = machineApp "ios" "iOS" "Your own iOS, without a virtual machine";
-  derisk-ipados = machineApp "ipados" "iPadOS" "Your own iPadOS, without a virtual machine";
-  derisk-watchos = machineApp "watchos" "watchOS" "Your own watchOS, without a virtual machine";
+  derisk-machines = system "machines" [ machines ];
+  derisk-android = system "android" [ machines ];
+  derisk-windows = system "windows" [ machines ];
+  derisk-macos = system "macos" [ machines ];
+  derisk-ios = system "ios" [ machines ];
+  derisk-ipados = system "ipados" [ machines ];
+  derisk-watchos = system "watchos" [ machines ];
 
   derisk-terminal = mkApp {
     appId = "org.derisk.terminal";
     slug = "derisk-terminal";
-    payload = deriskTerminal;
-    command = "derisk-terminal";
-    name = "Terminal";
-    summary = "Use the command line";
-    license = "GPL-3.0-only";
-    homepage = "https://github.com/losos-project/derisk";
-    finishArgs = wayland ++ [ "--filesystem=home" ];
-    desktop.categories = "System;TerminalEmulator;";
+    script = host.terminal derisk-terminal;
+    roots = [ derisk-terminal ];
+    desktopFile = ./org.derisk.terminal.desktop;
+    files = fonts // monospace // host.files;
+    permissions = merge [
+      host.permissions
+      files
+    ];
   };
 
   derisk-agent = mkApp {
     appId = "org.derisk.agent";
     slug = "derisk-agent";
-    payload = deriskAgent;
-    command = "derisk-agent";
-    name = "Agent";
-    summary = "Build apps, change the desktop and run routines with an agent";
-    license = "GPL-3.0-only";
-    homepage = "https://github.com/losos-project/derisk";
-    finishArgs = wayland ++ [
-      "--share=network"
-      "--filesystem=home"
-      "--filesystem=xdg-run/derisk"
+    script = ''
+      ${host.path}
+      exec ${derisk-agent}/bin/derisk-agent "$@"
+    '';
+    roots = [ derisk-agent ];
+    desktopFile = "${src}/crates/derisk-agent/data/org.derisk.agent.desktop";
+    files = fonts // host.files;
+    permissions = merge [
+      host.permissions
+      files
+      network
     ];
-    desktop.categories = "Development;Utility;";
   };
 }

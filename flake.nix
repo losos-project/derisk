@@ -96,30 +96,23 @@
               inherit pkgs craneLib commonArgs;
               postFixup = withRuntimeRpath;
             };
-            # derisk and its core apps as Flatpaks (packaging/flatpak/):
-            # the LosOS part of the runtime. The apps are in legacyPackages
-            # below. Not checks: the build script is the publish entry.
-            flatpakRuntimeOverlay = import ./packaging/flatpak/runtime.nix { inherit pkgs; };
-            flatpakRuntimeScript = import ./packaging/flatpak/runtime-script.nix {
-              inherit pkgs;
-              overlay = packages.flatpakRuntimeOverlay;
-            };
-            flatpakBuildScript = import ./packaging/flatpak/build-script.nix {
-              inherit pkgs;
-              runtimeScript = packages.flatpakRuntimeScript;
-            };
+            # Uploads what is in legacyPackages.flatpakApps, below.
+            losos-flatpak-publish = import ./packaging/flatpak/publish-script.nix { inherit pkgs; };
             default = derisk;
           };
 
-          # A set of apps and not a package, which `nix flake check` refuses
-          # under `packages`. `nix build .#flatpakApps.<slug>` finds it here.
+          # derisk and its apps as Flatpaks. A set of them and not a package,
+          # which `nix flake check` refuses under `packages`.
+          # `nix build .#flatpakApps.<slug>` finds it here.
           legacyPackages.flatpakApps = import ./packaging/flatpak/apps.nix {
             inherit pkgs;
             src = self;
-            inherit (packages) derisk;
-            deriskGpui = packages.derisk-gpui;
-            deriskTerminal = packages.derisk-terminal;
-            deriskAgent = packages.derisk-agent;
+            inherit (packages)
+              derisk
+              derisk-gpui
+              derisk-terminal
+              derisk-agent
+              ;
           };
 
           devShell = craneLib.devShell {
@@ -152,8 +145,7 @@
                 cargoExtraArgs = "--all";
               };
             }
-            // lib.mapAttrs' (name: lib.nameValuePair "package-${name}")
-              (removeAttrs packages [ "default" "flatpakRuntimeOverlay" ]);
+            // lib.mapAttrs' (name: lib.nameValuePair "package-${name}") (removeAttrs packages [ "default" ]);
 
           devShells = {
             default = devShell;

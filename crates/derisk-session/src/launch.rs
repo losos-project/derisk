@@ -3,6 +3,7 @@
 use std::path::{Path, PathBuf};
 
 use derisk_actions::systemd;
+use derisk_desktop::host::Host;
 use mcsapi_compositor::Command;
 use tracing::{info, warn};
 
@@ -68,7 +69,7 @@ impl Session {
             info!("{app} has no action {id:?}");
             return;
         };
-        self.spawn_command(app, &argv);
+        self.spawn_command(app, &Host::current().command(argv));
     }
 
     /// Opens `path` in a core app, as `xdg-open` asks through the app's
@@ -174,6 +175,6 @@ impl Session {
             );
             return argv;
         }
-        command
+        Host::current().command(command)
     }
 }
