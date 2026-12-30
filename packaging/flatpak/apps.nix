@@ -36,6 +36,8 @@ let
   # Every file, also on drives and memory cards, or those of the person. In
   # xdg-run/derisk the session answers.
   files.Context.filesystems = "host;xdg-run/derisk;";
+  # And which of the computer's own drives LosOS has open.
+  drives.Context.filesystems = files.Context.filesystems + "/run/losos-files-drives:ro;";
   home.Context.filesystems = "home;xdg-run/derisk;";
   # For what shows or runs machines: org.losos.Machines, which keeps them and
   # asks polkit about each caller, and what every account may read of them.
@@ -108,7 +110,7 @@ in
   # A sandbox has its own processes, and only those are listed.
   derisk-monitor = core "monitor" [ ];
 
-  derisk-files = system "files" [ files ];
+  derisk-files = system "files" [ drives ];
   derisk-settings = system "settings" [
     home
     network
