@@ -25,6 +25,7 @@ mod apps;
 mod guest;
 mod listing;
 pub mod model;
+mod page;
 mod status;
 mod words;
 #[cfg(not(target_arch = "wasm32"))]

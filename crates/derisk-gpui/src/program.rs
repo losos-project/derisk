@@ -1,5 +1,7 @@
 //! The core apps this crate draws, as an enum instead of ID strings.
 
+mod window;
+
 /// A derisk core app drawn by `derisk-gpui`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Program {
@@ -128,31 +130,6 @@ impl Program {
         }
     }
 
-    /// The window's size when it opens, in pixels.
-    #[must_use]
-    pub const fn size(self) -> (f32, f32) {
-        match self {
-            Self::Calculator => (640.0, 480.0),
-            Self::Editor => (900.0, 640.0),
-            Self::Monitor
-            | Self::Files
-            | Self::Settings
-            | Self::Machines
-            | Self::Android
-            | Self::Windows
-            | Self::MacOs
-            | Self::Ios
-            | Self::IpadOs
-            | Self::WatchOs
-            | Self::TvOs
-            | Self::HomeView
-            | Self::MacOsArm64
-            | Self::Ubuntu
-            | Self::Fedora => (960.0, 640.0),
-            Self::Store | Self::Viewer => (1000.0, 680.0),
-        }
-    }
-
     /// Whether the browser demo shows this program: the Store installs
     /// Flatpaks, and Machines and the other systems' apps drive the
     /// machine's own tools, which a page has none of, and its home holds no
@@ -195,16 +172,4 @@ impl Program {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::Program;
-
-    #[test]
-    fn ids_round_trip() {
-        for program in Program::all() {
-            assert_eq!(Program::from_id(program.id()), Some(program));
-        }
-        assert_eq!(Program::from_id("org.derisk.nothing"), None);
-        assert!(Program::Editor.opens_files() && !Program::Monitor.opens_files());
-        assert!(Program::Store.opens_files() && Program::Viewer.opens_files());
-    }
-}
+mod tests;
