@@ -14,8 +14,6 @@
 //! Sonne is not coming back with them; the code view and the Text Editor are
 //! what open files.
 
-#![forbid(unsafe_code)]
-
 pub mod code;
 pub mod control;
 mod portal;

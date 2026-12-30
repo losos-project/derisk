@@ -5,7 +5,6 @@
 //! - [`model`]: requests the assistant's rules don't follow, carried out by a
 //!   language model with the same tools.
 
-#![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
 pub mod ipc;

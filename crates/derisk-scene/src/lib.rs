@@ -6,7 +6,6 @@
 //! written as SVG, and what moves between them. It knows no toolkit, so
 //! `derisk-gpui` only has to paint what it is told.
 
-#![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
 mod apart;

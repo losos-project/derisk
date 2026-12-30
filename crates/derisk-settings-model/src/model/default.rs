@@ -2,9 +2,9 @@
 
 use super::{
     Accent, Appearance, BarClock, BarItems, BarPosition, ColorScheme, Defaults, DesktopPrefs,
-    DeviceAccess, FileSearch, Input, Layout, LowPower, MachinePrefs, Notifications, PanelOpacity,
-    Power, Privacy, PrivacyDisplay, Profile, Settings, ThemeId, TopBar, Vrr, Wallpaper,
-    WindowStyle,
+    DeviceAccess, FileSearch, Graphics, Input, Layout, LowPower, MachinePrefs, Notifications,
+    PanelOpacity, Power, Privacy, PrivacyDisplay, Profile, Settings, ThemeId, TopBar, Vrr,
+    Wallpaper, WindowStyle,
 };
 
 use crate::{assistant::AssistantPrefs, shortcuts::Shortcuts, skydive::SkydivePrefs};
@@ -83,8 +83,8 @@ impl Default for Settings {
                 lock_after_min: 10,
                 suspend_after_min: 30,
                 low_power: LowPower::OnBattery,
-                gpu_rendering: false,
             },
+            graphics: Graphics::default(),
             machines: MachinePrefs::default(),
             assistant: AssistantPrefs::default(),
             skydive: SkydivePrefs::default(),

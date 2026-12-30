@@ -24,7 +24,7 @@ use super::{
     session::{exited, spawn_session, wait},
     switch::answer_switches,
 };
-use crate::pam::{self, Auth, Pam};
+use crate::pam::{self, Auth, Conversation, Pam};
 
 /// One greeter, and who it authenticated and the session it asked for, if
 /// it got that far. Switch user from one of `sessions` while it is up
@@ -46,7 +46,11 @@ pub(super) fn greet(
     fs::set_permissions(&socket, fs::Permissions::from_mode(0o600))?;
 
     let greeter_name = greeter.name.to_string_lossy().into_owned();
-    let pam = Pam::start(&options.greeter_service, &greeter_name, None)?;
+    let pam = Pam::start(
+        &options.greeter_service,
+        &greeter_name,
+        Conversation::new(None),
+    )?;
     let env = vec![format!("GREETD_SOCK={}", socket.display())];
     let worker = spawn_session(pam, greeter, vt, "greeter", &options.greeter, &env, false)?;
 

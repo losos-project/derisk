@@ -37,7 +37,8 @@ impl Flatpak for Local {
         let Some(_running) = stop.running() else {
             return Err("Cancelled".into());
         };
-        Program::start(&self.program, args)?.finish(stop, line)
+        let ran = Program::start(&self.program, args)?.finish(stop, line);
+        ran.map_err(|ended| ended.why)
     }
 
     fn read(&self, path: &str) -> Result<Vec<u8>, String> {

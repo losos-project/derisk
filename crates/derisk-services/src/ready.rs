@@ -1,13 +1,14 @@
 //! Apps opened before they are asked for.
 //!
-//! A Flatpak app runs in a machine of its own, and a machine, its kernel and
-//! the app take about two seconds to their first window. So the session
-//! opens the apps used last ahead of time, out of sight, and freezes each
-//! once it has drawn: it takes memory then, and no processor time. Opening
-//! one is letting it go and showing its window.
+//! An app takes from half a second to some seconds to its first window, and
+//! longer in a machine of its own. So the session opens the apps ahead of
+//! time, the ones used last first, out of sight, and freezes each once it
+//! has drawn: it takes memory then, and no processor time. Opening one is
+//! letting it go and showing its window. All but the first few have their
+//! memory compressed.
 //!
 //! What an app would do on the network waits too: `flatpak run --ready` is
-//! LosOS's (its `docs/app-machines.md`), and holds the network until the app
+//! LosOS's (its `docs/flatpak-apps.md`), and holds the network until the app
 //! is shown. Any other Flatpak refuses the option, and nothing is readied.
 
 use std::time::Instant;
@@ -59,12 +60,7 @@ impl Ready {
         apps: impl IntoIterator<Item = &'a str>,
         now: Instant,
     ) -> Option<&'a str> {
-        if now < self.quiet_until
-            || self
-                .waiting
-                .iter()
-                .any(|w| !matches!(w.stage, Stage::Frozen))
-        {
+        if now < self.quiet_until || self.waiting.iter().any(|w| !w.is_frozen()) {
             return None;
         }
         let rests = |app: &str| {
@@ -139,8 +135,25 @@ impl Ready {
         Some(self.waiting.remove(at))
     }
 
-    /// Takes out the ones past the first `most`, longest waiting first to
-    /// stay: memory is short, or fewer are wanted.
+    /// Puts them in the order of `apps`, most wanted first, and says how many
+    /// of them are among those.
+    pub fn sort(&mut self, apps: &[String]) -> usize {
+        let place = |w: &Waiting| apps.iter().position(|app| *app == w.app);
+        self.waiting.sort_by_key(|w| place(w).unwrap_or(apps.len()));
+        self.waiting.partition_point(|w| place(w).is_some())
+    }
+
+    /// The process of an app past the first `whole`, whose memory is to be
+    /// compressed. One at a time, as they are readied.
+    pub fn squeeze(&mut self, whole: usize) -> Option<u32> {
+        let mut past = self.waiting.iter_mut().skip(whole);
+        let waiting = past.find(|w| matches!(w.stage, Stage::Frozen))?;
+        waiting.stage = Stage::Squeezed;
+        waiting.process
+    }
+
+    /// Takes out the ones past the first `most`, the least wanted: memory is
+    /// short, or fewer are to wait.
     pub fn beyond(&mut self, most: usize) -> Vec<Waiting> {
         self.waiting.split_off(most.min(self.waiting.len()))
     }

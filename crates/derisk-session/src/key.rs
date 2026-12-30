@@ -4,7 +4,7 @@ use derisk_actions::{
     action::Action,
     keys::{Modifier, Modifiers, Step},
 };
-use mcsapi_compositor::{KeyInput, KeyRoute, Keysym};
+use mcsapi_compositor::{self as compositor, KeyInput, KeyRoute, Keysym};
 
 use super::{layout_key::layout_key, session::Session};
 
@@ -60,7 +60,8 @@ impl Session {
         }
         // Super+B moves keyboard focus into the top bar; Tab and Shift+Tab
         // walk it, Escape hands the keyboard back to the window.
-        if key.mods.logo && !key.mods.ctrl && !key.mods.alt && key.sym == Keysym::b {
+        let logo = compositor::Modifier::Logo;
+        if key.mods.holds(logo) && !Self::is_command(key) && key.sym == Keysym::b {
             if key.pressed {
                 self.bar_focus();
             }
@@ -93,8 +94,7 @@ impl Session {
         // overview is the same, since the assistant lives in the palette.
         if (overview || self.shell.focused().is_none())
             && key.pressed
-            && !key.mods.ctrl
-            && !key.mods.alt
+            && !Self::is_command(key)
             && key
                 .text
                 .is_some_and(|c| !(c.is_control() || overview && c.is_whitespace()))
@@ -116,6 +116,13 @@ impl Session {
         KeyRoute::Client
     }
 
+    /// Whether Ctrl or Alt is held, so that the key types nothing.
+    fn is_command(key: &KeyInput) -> bool {
+        [compositor::Modifier::Control, compositor::Modifier::Alt]
+            .into_iter()
+            .any(|modifier| key.mods.holds(modifier))
+    }
+
     /// Carries out the shortcut a press ends, or keeps what is typed of one so
     /// far. Returns whether the key was for that.
     fn shortcut_key(&mut self, key: &KeyInput) -> bool {
@@ -123,13 +130,13 @@ impl Session {
             return false;
         }
         let mods: Modifiers = [
-            (Modifier::Super, key.mods.logo),
-            (Modifier::Shift, key.mods.shift),
-            (Modifier::Ctrl, key.mods.ctrl),
-            (Modifier::Alt, key.mods.alt),
+            (Modifier::Super, compositor::Modifier::Logo),
+            (Modifier::Shift, compositor::Modifier::Shift),
+            (Modifier::Ctrl, compositor::Modifier::Control),
+            (Modifier::Alt, compositor::Modifier::Alt),
         ]
         .into_iter()
-        .filter_map(|(modifier, held)| held.then_some(modifier))
+        .filter_map(|(modifier, held)| key.mods.holds(held).then_some(modifier))
         .collect();
         let step = match layout_key(key.sym) {
             Some(k) => self.sequence.press(&self.shortcuts, mods, k),

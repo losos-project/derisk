@@ -1,9 +1,16 @@
 //! What the threads tell the store, taken in between frames.
 
+use std::sync::Arc;
+
 use image::RgbaImage;
 
 use super::{Said, StoreModel};
-use crate::{flatpak::Installed, when::When, worker::Event};
+use crate::{
+    appstream::Component,
+    flatpak::Installed,
+    when::When,
+    worker::{Event, Told},
+};
 
 /// An icon the thread decoded, by its file: its picture, or `None`.
 pub type IconEvent = (String, Option<RgbaImage>);
@@ -16,6 +23,7 @@ impl StoreModel {
         let events: Vec<Event> = self.worker.events().collect();
         let any = !events.is_empty();
         let mut icons = Vec::new();
+        self.ask_stores();
         for event in events {
             match event {
                 Event::Doing { what, stoppable } => {
@@ -72,6 +80,8 @@ impl StoreModel {
                     };
                     self.said.insert(id, said);
                 }
+                Event::Next(next) => self.next = Some(next),
+                Event::Stores(told) => self.told(told),
             }
         }
         (any, icons)
@@ -98,6 +108,40 @@ impl StoreModel {
         }
         self.updates_asked = asked;
         self.updates_error = updates.map(|updates| self.updates = updates).err();
+    }
+
+    /// Takes in what is known of other systems' apps.
+    fn told(&mut self, told: Told) {
+        match told {
+            Told::Shelves(shelves) => {
+                self.stores.shelves = Some(Arc::new(*shelves));
+                // What they were asked for is not on the new shelves.
+                self.stores.asked.clear();
+            }
+            Told::Tor(tor) => self.stores.tor = tor,
+            Told::Phone(packages) => self.stores.phone = packages,
+            Told::More(components) => self.shelve(components),
+            Told::Found {
+                source,
+                words,
+                found,
+            } => {
+                let asked = self.stores.asked.get_mut(&source);
+                let Some(asked) = asked.filter(|asked| asked.words == words) else {
+                    return;
+                };
+                let ids = |found: &Vec<Component>| found.iter().map(|c| c.id.clone()).collect();
+                asked.answer = Some(found.as_ref().map(ids).map_err(Clone::clone));
+                self.shelve(found.unwrap_or_default());
+            }
+        }
+        self.results = None;
+    }
+
+    fn shelve(&mut self, components: Vec<Component>) {
+        if let Some(shelves) = &mut self.stores.shelves {
+            Arc::make_mut(shelves).add(components);
+        }
     }
 
     /// Asks the icon thread for `file` at `size` the first time, and says
@@ -128,6 +172,8 @@ impl StoreModel {
     /// again soon.
     #[must_use]
     pub fn waiting(&self) -> bool {
-        self.doing.is_some() || self.said.values().any(|said| matches!(said, Said::Asked))
+        self.doing.is_some()
+            || self.asking()
+            || self.said.values().any(|said| matches!(said, Said::Asked))
     }
 }

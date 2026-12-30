@@ -33,6 +33,7 @@
 
           # The models derisk-redact reads screenshots with.
           ocrModels = import ./nix/ocr-models.nix { inherit pkgs; };
+          testEnvironment = import ./nix/test-environment.nix { inherit pkgs ocrModels; };
 
           # The CI matrix (default and host).
           variants = {
@@ -58,7 +59,7 @@
               craneLib
               commonArgs
               runtimeLibs
-              ocrModels
+              testEnvironment
               variants
               depsFor
               ;
@@ -96,17 +97,9 @@
               postFixup = withRuntimeRpath;
             };
             # derisk and its core apps as Flatpaks (packaging/flatpak/):
-            # the LosOS part of the runtime, and one derivation per app.
-            # Not checks (below): the build script is the publish entry.
+            # the LosOS part of the runtime. The apps are in legacyPackages
+            # below. Not checks: the build script is the publish entry.
             flatpakRuntimeOverlay = import ./packaging/flatpak/runtime.nix { inherit pkgs; };
-            flatpakApps = import ./packaging/flatpak/apps.nix {
-              inherit pkgs;
-              src = self;
-              inherit derisk;
-              deriskGpui = derisk-gpui;
-              deriskTerminal = derisk-terminal;
-              deriskAgent = derisk-agent;
-            };
             flatpakRuntimeScript = import ./packaging/flatpak/runtime-script.nix {
               inherit pkgs;
               overlay = packages.flatpakRuntimeOverlay;
@@ -117,24 +110,19 @@
             };
             default = derisk;
           };
-        in
-        {
-          inherit packages;
 
-          checks =
-            variantChecks
-            // {
-              # No source file passes 200 lines (tools/check-lines).
-              line-limit = import ./tools/check-lines { inherit pkgs self; };
-              fmt = craneLib.cargoFmt {
-                inherit (commonArgs) src pname version;
-                cargoExtraArgs = "--all";
-              };
-            }
-            // lib.mapAttrs' (name: lib.nameValuePair "package-${name}")
-              (removeAttrs packages [ "default" "flatpakRuntimeOverlay" "flatpakApps" ]);
+          # A set of apps and not a package, which `nix flake check` refuses
+          # under `packages`. `nix build .#flatpakApps.<slug>` finds it here.
+          legacyPackages.flatpakApps = import ./packaging/flatpak/apps.nix {
+            inherit pkgs;
+            src = self;
+            inherit (packages) derisk;
+            deriskGpui = packages.derisk-gpui;
+            deriskTerminal = packages.derisk-terminal;
+            deriskAgent = packages.derisk-agent;
+          };
 
-          devShells.default = craneLib.devShell {
+          devShell = craneLib.devShell {
             inherit (commonArgs) LD_LIBRARY_PATH;
             inputsFrom = [ releaseDeps ];
             packages = with pkgs; [
@@ -150,12 +138,36 @@
               seatd
             ];
           };
+        in
+        {
+          inherit packages legacyPackages;
+
+          checks =
+            variantChecks
+            // {
+              # No source file passes 200 lines (tools/check-lines).
+              line-limit = import ./tools/check-lines { inherit pkgs self; };
+              fmt = craneLib.cargoFmt {
+                inherit (commonArgs) src pname version;
+                cargoExtraArgs = "--all";
+              };
+            }
+            // lib.mapAttrs' (name: lib.nameValuePair "package-${name}")
+              (removeAttrs packages [ "default" "flatpakRuntimeOverlay" ]);
+
+          devShells = {
+            default = devShell;
+            # What CI runs cargo in: the tests also need what a machine with
+            # a screen has.
+            test = devShell.overrideAttrs (_: testEnvironment);
+          };
         };
 
       all = forAllSystems perSystem;
     in
     {
       packages = lib.mapAttrs (_: s: s.packages) all;
+      legacyPackages = lib.mapAttrs (_: s: s.legacyPackages) all;
       checks = lib.mapAttrs (_: s: s.checks) all;
       devShells = lib.mapAttrs (_: s: s.devShells) all;
     };

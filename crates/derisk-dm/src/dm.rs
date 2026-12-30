@@ -37,7 +37,8 @@
 //! Readiness (`READY=1`) comes before the first login screen and does not
 //! wait for one: a PC with no monitor never gets one.
 //!
-//! The daemon is single-threaded, so forking is safe; each session runs in a
+//! The daemon starts no thread that outlives a call, and `derisk_linux::fork`
+//! checks that none is left, so forking is safe; each session runs in a
 //! worker process that holds its PAM handle open while the session lives,
 //! the way login(1) and every other display manager do. Between rounds it
 //! looks for ended sessions and switch requests a few times a second.
@@ -47,7 +48,6 @@
 
 mod account;
 mod greet;
-mod pam_session;
 mod round;
 mod runtime_dir;
 mod session;

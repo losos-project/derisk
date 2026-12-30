@@ -14,7 +14,6 @@
 //! assert_eq!(Settings::parse(&settings.to_text()).0, settings);
 //! ```
 
-#![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
 mod assistant;

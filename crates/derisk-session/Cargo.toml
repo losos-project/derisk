@@ -20,6 +20,7 @@ derisk-geom.workspace = true
 # Only its list of ported apps; the apps' windows are the derisk-gpui binary.
 derisk-gpui.workspace = true
 derisk-gpui-shell.workspace = true
+derisk-guests.workspace = true
 derisk-icons.workspace = true
 derisk-ipc.workspace = true
 derisk-keyboard.workspace = true

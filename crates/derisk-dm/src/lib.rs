@@ -1,5 +1,5 @@
-//! What runs on the bare seat, before and between sessions, and PAM, which
-//! only this crate talks to.
+//! What runs on the bare seat, before and between sessions, and what derisk
+//! asks PAM.
 //!
 //! - [`dm`]: `derisk display-manager`, which logs people in.
 //! - [`greeter`]: the login screen it shows, and the empty compositor the

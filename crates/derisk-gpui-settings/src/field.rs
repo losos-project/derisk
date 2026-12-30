@@ -28,7 +28,7 @@ pub(super) enum Field {
     NewApp,
     /// What is typed to be added to the indexed folders.
     NewFolder,
-    /// What is typed to narrow the Flatpak app list.
+    /// What is typed to narrow a list of apps.
     Filter,
     /// The password being changed, the new one and its repeat.
     Current,

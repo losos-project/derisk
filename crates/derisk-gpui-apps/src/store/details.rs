@@ -19,10 +19,23 @@ impl Store {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let license = app.map(|app| app.component.license.clone());
+        let offer = app.and_then(App::offer);
         let mut rows = vec![
-            ("App ID", id.to_owned()),
+            ("App ID", offer.map_or(id, |offer| &offer.id).to_owned()),
             ("Licence", license.unwrap_or_default()),
         ];
+        if let Some(offer) = offer {
+            let latest = app.and_then(App::latest);
+            let version = latest.map(|release| release.version.clone());
+            let checksum = if offer.unchecked { "None given" } else { "" };
+            rows.extend([
+                ("System", offer.source.platform().name().to_owned()),
+                ("From", offer.source.name().to_owned()),
+                ("Version", version.unwrap_or_default()),
+                ("Price", offer.price.clone()),
+                ("Checksum", checksum.to_owned()),
+            ]);
+        }
         if let Some(installed) = self.model.installed.get(id) {
             rows.push(("Installed", installed.version.clone()));
             rows.push((

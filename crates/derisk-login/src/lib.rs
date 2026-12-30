@@ -6,7 +6,6 @@
 //! - [`lock`]: what the lock screen shows and when it may unlock.
 //! - [`polkit`]: the polkit authentication dialog and the helper it relays.
 
-#![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
 pub mod backlight;

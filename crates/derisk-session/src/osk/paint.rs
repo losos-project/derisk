@@ -52,7 +52,7 @@ impl Session {
         // the palette and dialogs included, for drawing and for taps alike.
         // Taps between keys stop here instead of reaching what is drawn
         // under the keyboard.
-        canvas.sense(Id::new("derisk-osk"), Order::Tooltip, rect);
+        let _ = canvas.sense(Id::new("derisk-osk"), Order::Tooltip, rect);
         let painter = canvas.painter(Order::Tooltip);
         let theme = self.ui.theme;
         painter.rect_filled(rect, 0, theme.surface);

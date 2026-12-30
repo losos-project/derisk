@@ -10,7 +10,6 @@
 //!   keys on a laptop's F-row.
 //! - [`ready`]: the Flatpak apps kept started, for the next click.
 
-#![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
 pub mod box_search;

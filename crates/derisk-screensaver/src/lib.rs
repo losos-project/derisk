@@ -14,7 +14,6 @@
 //! name to a server already running, and reaches any session that is
 //! [`KeptAwake`].
 
-#![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
 mod holds;

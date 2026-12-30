@@ -2,7 +2,7 @@
 
 use derisk_keyboard::Output;
 use mcsapi_compositor::{
-    KeyInput, Keysym, Modifiers,
+    KeyInput, Keysym, Modifier as Held,
     canvas::{Canvas, Event},
     smithay_gpui::{Input, Modifier, Mods},
 };
@@ -32,27 +32,28 @@ impl Key<'_> {
 
     /// The text it types, when that is a character and no chord.
     fn text(&self) -> Option<String> {
-        let Modifiers { ctrl, alt, .. } = self.0.mods;
-        let typed = self.0.text.filter(|c| !(c.is_control() || ctrl || alt));
+        let mods = self.0.mods;
+        let chord = mods.holds(Held::Control) || mods.holds(Held::Alt);
+        let typed = self.0.text.filter(|c| !(c.is_control() || chord));
         typed.map(String::from)
     }
 
     fn mods(&self) -> Mods {
         let held = self.0.mods;
         [
-            (held.ctrl, Modifier::Control),
-            (held.alt, Modifier::Alt),
-            (held.shift, Modifier::Shift),
-            (held.logo, Modifier::Logo),
+            (Held::Control, Modifier::Control),
+            (Held::Alt, Modifier::Alt),
+            (Held::Shift, Modifier::Shift),
+            (Held::Logo, Modifier::Logo),
         ]
         .into_iter()
-        .filter(|(held, _)| *held)
+        .filter(|(key, _)| held.holds(*key))
         .fold(Mods::default(), |mods, (_, modifier)| mods.with(modifier))
     }
 
     /// Whether it pastes, which takes the compositor to ask for the text.
     pub(crate) fn pastes(&self) -> bool {
-        self.0.mods.ctrl && self.0.sym == Keysym::v
+        self.0.mods.holds(Held::Control) && self.0.sym == Keysym::v
     }
 
     /// What it is to a window.

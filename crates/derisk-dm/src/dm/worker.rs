@@ -1,21 +1,23 @@
-//! The worker process that holds a session's PAM handle while it lives.
+//! The worker process that holds a session's PAM transaction while it lives.
 
 use std::{
-    ffi::{CString, c_char, c_int},
-    ptr,
+    ffi::CString,
+    os::fd::{AsRawFd, IntoRawFd},
 };
 
+use derisk_linux::{fork, take_controlling_terminal};
+use nix::{
+    fcntl::{OFlag, open},
+    sys::stat::Mode,
+    unistd::{Gid, Uid, chdir, dup2_stdin, execve, initgroups, setgid, setsid, setuid},
+};
 use tracing::error;
 
-use super::{
-    account::Account,
-    pam_session::{
-        PAM_DELETE_CRED, PAM_ESTABLISH_CRED, pam_close_session, pam_open_session, pam_setcred,
-    },
-    session::wait,
-};
-use crate::pam::{self, Pam};
+use super::{account::Account, session::wait};
+use crate::pam::Pam;
 
+/// Opens `pam`'s session for `user` on `vt`, runs `argv` in it as them, and
+/// closes it when that exits. Returns the worker's exit status.
 pub(super) fn session_worker(
     mut pam: Pam,
     user: &Account,
@@ -23,51 +25,64 @@ pub(super) fn session_worker(
     argv: &[CString],
     env: &[String],
     authenticated: bool,
-) -> c_int {
-    // A new session with the VT as its controlling terminal, so logind sees
-    // the session on that VT and the kernel delivers its signals.
-    // SAFETY: plain syscalls on descriptors this process owns.
-    unsafe {
-        libc::setsid();
-        let tty = CString::new(format!("/dev/tty{vt}")).unwrap_or_default();
-        let fd = libc::open(tty.as_ptr(), libc::O_RDWR | libc::O_NOCTTY);
-        if fd >= 0 {
-            libc::ioctl(fd, libc::TIOCSCTTY, 1);
-            libc::dup2(fd, 0);
-            if fd > 2 {
-                libc::close(fd);
-            }
-        }
-    }
-    if !authenticated {
-        // SAFETY: valid handle.
-        let status = unsafe { pam::pam_acct_mgmt(pam.handle, 0) };
-        if let Err(e) = pam.check("pam_acct_mgmt", status) {
-            error!("{e}");
-            return 1;
-        }
+) -> i32 {
+    take_terminal(vt);
+    if !authenticated && let Err(e) = pam.check_account() {
+        error!("{e}");
+        return 1;
     }
     // Credentials come from authenticating, which the greeter never does:
     // its service's auth stack is free to refuse everything.
-    if authenticated {
-        // SAFETY: valid handle.
-        let status = unsafe { pam_setcred(pam.handle, PAM_ESTABLISH_CRED) };
-        if let Err(e) = pam.check("pam_setcred", status) {
-            error!("{e}");
-            return 1;
-        }
+    if authenticated && let Err(e) = pam.establish_credentials() {
+        error!("{e}");
+        return 1;
     }
-    // SAFETY: valid handle.
-    let status = unsafe { pam_open_session(pam.handle, 0) };
-    if let Err(e) = pam.check("pam_open_session", status) {
+    if let Err(e) = pam.open_session() {
         error!("{e}");
         if authenticated {
-            // SAFETY: valid handle.
-            unsafe { pam_setcred(pam.handle, PAM_DELETE_CRED) };
+            let _ = pam.delete_credentials();
         }
         return 1;
     }
-    let mut envp = pam.env();
+    let program = Program {
+        user,
+        argv,
+        envp: environment(&pam, user, env),
+    };
+    match fork((), |()| program.run()) {
+        Ok((child, ())) => wait(child.as_raw()),
+        Err(e) => error!("fork for the session failed: {e}"),
+    }
+    // Close what was opened above.
+    let _ = pam.close_session();
+    if authenticated {
+        let _ = pam.delete_credentials();
+    }
+    0
+}
+
+/// Makes this process lead a new session with the VT as its controlling
+/// terminal and its stdin, so logind sees the session on that VT and the
+/// kernel delivers its signals.
+fn take_terminal(vt: u32) {
+    let _ = setsid();
+    let path = format!("/dev/tty{vt}");
+    let flags = OFlag::O_RDWR | OFlag::O_NOCTTY;
+    let Ok(tty) = open(path.as_str(), flags, Mode::empty()) else {
+        return;
+    };
+    let _ = take_controlling_terminal(&tty);
+    let _ = dup2_stdin(&tty);
+    if tty.as_raw_fd() <= 2 {
+        // It took the place of a standard stream that was closed: it stays.
+        let _ = tty.into_raw_fd();
+    }
+}
+
+/// The session's environment: what PAM's modules built, then `env`, then who
+/// the user is.
+fn environment(pam: &Pam, user: &Account, env: &[String]) -> Vec<CString> {
+    let mut envp = pam.environment();
     let set = |envp: &mut Vec<CString>, pair: String| {
         let key = pair.split('=').next().unwrap_or_default().to_owned() + "=";
         envp.retain(|e| !e.to_bytes().starts_with(key.as_bytes()));
@@ -75,8 +90,8 @@ pub(super) fn session_worker(
             envp.push(pair);
         }
     };
-    let name = user.name.to_string_lossy().into_owned();
-    let home = user.home.to_string_lossy().into_owned();
+    let name = user.name.to_string_lossy();
+    let home = user.home.to_string_lossy();
     for pair in env {
         set(&mut envp, pair.clone());
     }
@@ -89,43 +104,35 @@ pub(super) fn session_worker(
             "PATH=/run/current-system/sw/bin:/usr/bin:/bin".into(),
         );
     }
+    envp
+}
 
-    // SAFETY: still single-threaded after the first fork.
-    let child = unsafe { libc::fork() };
-    if child == 0 {
-        // SAFETY: dropping privileges for good, then exec; only _exit on
-        // failure, never return into the worker's code.
-        unsafe {
-            if libc::initgroups(user.name.as_ptr(), user.gid) != 0
-                || libc::setgid(user.gid) != 0
-                || libc::setuid(user.uid) != 0
-                || libc::setuid(0) == 0
-            {
-                libc::_exit(126);
-            }
-            if libc::chdir(user.home.as_ptr()) != 0 {
-                libc::chdir(c"/".as_ptr());
-            }
-            let mut arguments: Vec<*const c_char> = argv.iter().map(|a| a.as_ptr()).collect();
-            arguments.push(ptr::null());
-            let mut environment: Vec<*const c_char> = envp.iter().map(|e| e.as_ptr()).collect();
-            environment.push(ptr::null());
-            libc::execve(arguments[0], arguments.as_ptr(), environment.as_ptr());
-            libc::_exit(127);
+/// The session's program, and who runs it.
+struct Program<'a> {
+    user: &'a Account,
+    argv: &'a [CString],
+    envp: Vec<CString>,
+}
+
+impl Program<'_> {
+    /// Becomes the user for good, and then the program. Returns only when
+    /// that failed, with the exit status: 126 when this is not the user, 127
+    /// when the program did not start.
+    fn run(&self) -> i32 {
+        let (uid, gid) = (Uid::from_raw(self.user.uid), Gid::from_raw(self.user.gid));
+        if initgroups(&self.user.name, gid).is_err()
+            || setgid(gid).is_err()
+            || setuid(uid).is_err()
+            || setuid(Uid::from_raw(0)).is_ok()
+        {
+            return 126;
         }
-    }
-    if child > 0 {
-        wait(child);
-    } else {
-        error!("fork for the session failed");
-    }
-    // SAFETY: valid handle; close what was opened above.
-    unsafe {
-        let status = pam_close_session(pam.handle, 0);
-        if authenticated {
-            pam_setcred(pam.handle, PAM_DELETE_CRED);
+        if chdir(self.user.home.as_c_str()).is_err() {
+            let _ = chdir(c"/");
         }
-        pam.status = status;
+        if let Some(path) = self.argv.first() {
+            let _ = execve(path, self.argv, &self.envp);
+        }
+        127
     }
-    0
 }

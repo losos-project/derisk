@@ -1,4 +1,4 @@
-//! One run of the flatpak program, read while it runs and ended when it is
+//! One run of flatpak or another program, read while it runs and ended when it is
 //! called off.
 
 use std::{
@@ -12,6 +12,7 @@ use std::{
 use rustix::process::{Pid, Signal, kill_process};
 
 use super::{Stop, failure};
+use crate::stores::Ended;
 
 /// How often a run that says nothing is looked at.
 const LOOK: Duration = Duration::from_millis(50);
@@ -23,14 +24,14 @@ const REST: Duration = Duration::from_secs(1);
 /// How long flatpak may take to end when it is asked to.
 const GRACE: Duration = Duration::from_secs(5);
 
-pub(super) struct Program {
+pub(crate) struct Program {
     child: Child,
     output: Receiver<Vec<u8>>,
     errors: Receiver<Vec<u8>>,
 }
 
 impl Program {
-    pub(super) fn start(program: &OsStr, args: &[&str]) -> Result<Self, String> {
+    pub(crate) fn start(program: &OsStr, args: &[&str]) -> Result<Self, String> {
         let mut child = Command::new(program)
             .args(args)
             // Its own words, which the store looks for some of, and which
@@ -40,7 +41,7 @@ impl Program {
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn()
-            .map_err(|e| format!("Could not run flatpak: {e}"))?;
+            .map_err(|e| format!("Could not run {}: {e}", program.to_string_lossy()))?;
         Ok(Self {
             output: Self::read(child.stdout.take()),
             errors: Self::read(child.stderr.take()),
@@ -51,7 +52,7 @@ impl Program {
     /// Reads `pipe` on a thread of its own, so a full pipe on either side
     /// never stops flatpak, and waiting for one never keeps it from being
     /// ended. The thread ends with the pipe.
-    pub(super) fn read(pipe: Option<impl Read + Send + 'static>) -> Receiver<Vec<u8>> {
+    pub(crate) fn read(pipe: Option<impl Read + Send + 'static>) -> Receiver<Vec<u8>> {
         let (send, chunks) = channel();
         std::thread::spawn(move || {
             let mut pipe = pipe?;
@@ -69,11 +70,11 @@ impl Program {
 
     /// Hands each line to `line` until flatpak ends, or ends it once `stop`
     /// is asked. Returns what it printed, or its failure in its own words.
-    pub(super) fn finish(
+    pub(crate) fn finish(
         mut self,
         stop: &Stop,
         line: &mut dyn FnMut(&str),
-    ) -> Result<String, String> {
+    ) -> Result<String, Ended> {
         let mut lines = Lines::default();
         let status = loop {
             match self.output.recv_timeout(LOOK) {
@@ -81,12 +82,16 @@ impl Program {
                 Err(RecvTimeoutError::Timeout) => {}
                 Err(RecvTimeoutError::Disconnected) => std::thread::sleep(LOOK / 10),
             }
-            if let Some(status) = self.child.try_wait().map_err(|e| e.to_string())? {
+            if let Some(status) = self
+                .child
+                .try_wait()
+                .map_err(|e| Ended::from(e.to_string()))?
+            {
                 break status;
             }
             if stop.asked() {
                 self.end();
-                return Err("Cancelled".into());
+                return Err(Ended::from("Cancelled".to_owned()));
             }
         };
         while let Ok(chunk) = self.output.recv_timeout(REST) {
@@ -95,7 +100,7 @@ impl Program {
         self.told(status, &lines)
     }
 
-    fn told(&self, status: ExitStatus, lines: &Lines) -> Result<String, String> {
+    fn told(&self, status: ExitStatus, lines: &Lines) -> Result<String, Ended> {
         let output = String::from_utf8_lossy(&lines.all).into_owned();
         if status.success() {
             return Ok(output);
@@ -104,7 +109,10 @@ impl Program {
         while let Ok(chunk) = self.errors.recv_timeout(REST) {
             errors.extend(chunk);
         }
-        Err(failure(&String::from_utf8_lossy(&errors), &output))
+        Err(Ended {
+            code: status.code(),
+            why: failure(&String::from_utf8_lossy(&errors), &output),
+        })
     }
 
     /// Asks flatpak to end, which it does at once, tidying its terminal;

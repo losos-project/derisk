@@ -1,12 +1,12 @@
 //! The list of core apps, and what a launcher shows of each.
 
 use crate::{
-    ANDROID, AppInfo, CALCULATOR, EDITOR, FILES, MACHINES, MACOS, MONITOR, SETTINGS, STORE, VIEWER,
-    WINDOWS,
+    ANDROID, AppInfo, CALCULATOR, EDITOR, FILES, IOS, IPADOS, MACHINES, MACOS, MONITOR, SETTINGS,
+    STORE, VIEWER, WATCHOS, WINDOWS,
 };
 
 /// Every core app, in launcher order.
-pub const APPS: [AppInfo; 11] = [
+pub const APPS: [AppInfo; 14] = [
     AppInfo {
         id: FILES,
         name: "Files",
@@ -138,5 +138,29 @@ pub const APPS: [AppInfo; 11] = [
         icon: "💻",
         keywords: &["macos", "app support", "mac", "apple", "dmg"],
         desktop_file: include_str!("../data/org.derisk.macos.desktop"),
+    },
+    AppInfo {
+        id: IOS,
+        name: "iOS",
+        summary: "Your own iOS, without a virtual machine",
+        icon: "📱",
+        keywords: &["ios", "app support", "iphone", "apple", "ipa"],
+        desktop_file: include_str!("../data/org.derisk.ios.desktop"),
+    },
+    AppInfo {
+        id: IPADOS,
+        name: "iPadOS",
+        summary: "Your own iPadOS, without a virtual machine",
+        icon: "📲",
+        keywords: &["ipados", "app support", "ipad", "apple", "ipa"],
+        desktop_file: include_str!("../data/org.derisk.ipados.desktop"),
+    },
+    AppInfo {
+        id: WATCHOS,
+        name: "watchOS",
+        summary: "Your own watchOS, without a virtual machine",
+        icon: "⌚",
+        keywords: &["watchos", "app support", "apple watch", "apple"],
+        desktop_file: include_str!("../data/org.derisk.watchos.desktop"),
     },
 ];

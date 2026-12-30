@@ -8,7 +8,6 @@
 //!   desktop.
 //! - [`tutorial`]: the tour of the desktop the first login starts with.
 
-#![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
 pub mod familiarity;

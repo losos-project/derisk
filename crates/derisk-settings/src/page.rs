@@ -32,6 +32,8 @@ pub enum Page {
     Notifications,
     /// Dimming, locking, suspend, low power mode, and the power mode.
     Power,
+    /// Which apps draw with the graphics card.
+    Graphics,
     /// Backups of the home to a LosOS box ([`derisk_system_settings::backup`]).
     Backups,
     /// The browser and search engine choice screens; listed only while the
@@ -46,7 +48,7 @@ pub enum Page {
 
 impl Page {
     /// Every page, in sidebar order.
-    pub const ALL: [Self; 18] = [
+    pub const ALL: [Self; 19] = [
         Self::Appearance,
         Self::Wallpaper,
         Self::TopBar,
@@ -61,6 +63,7 @@ impl Page {
         Self::Users,
         Self::Notifications,
         Self::Power,
+        Self::Graphics,
         Self::Backups,
         Self::DefaultApps,
         Self::System,
@@ -85,6 +88,7 @@ impl Page {
             Self::Input => "Keyboard & pointer",
             Self::Notifications => "Notifications",
             Self::Power => "Power",
+            Self::Graphics => "Graphics card",
             Self::Backups => "Backups",
             Self::DefaultApps => "Default apps",
             Self::System => "System",
@@ -110,6 +114,7 @@ impl Page {
             Self::Users => "Everyone who can log in to this computer, and who administers it.",
             Self::Notifications => "Banners, sounds and what the lock screen shows.",
             Self::Power => "When the screen dims and locks, and when the computer sleeps.",
+            Self::Graphics => "The apps that draw with it.",
             Self::Backups => "Copies of your files and repositories on a LosOS box.",
             Self::DefaultApps => "The browser and search engine the desktop opens.",
             Self::System => {

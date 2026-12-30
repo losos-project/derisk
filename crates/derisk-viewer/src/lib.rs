@@ -8,7 +8,6 @@
 //! assert_eq!(Zoom::Fit.scale([200.0, 100.0], [100.0, 100.0]), 0.5);
 //! ```
 
-#![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
 mod axis;
