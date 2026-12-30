@@ -983,13 +983,9 @@ $ cargo fmt                  # rustfmt
 mcsapi comes from Cargo.lock, not a flake input: `cargo update -p mcsapi`
 moves it for Cargo and Nix alike.
 
-CI pushes these packages from main to LosOS Desktop's Nix cache, so Nix can
-download them instead of building them:
-
-```
-extra-substituters = https://losos-desktop-ghcr-cache.onrender.com
-extra-trusted-public-keys = losos-desktop-1:dyW7JUBM96cVu8Ai3qEe0iubFqvI00IcOqyocI2Row0=
-```
+CI pushes these packages from main to LosOS Desktop's Nix cache, and
+`flake.nix` names that cache and its keys, so Nix can download them instead of
+building them. Nix asks whether to use it; `--accept-flake-config` says yes.
 
 ### Flatpaks
 
