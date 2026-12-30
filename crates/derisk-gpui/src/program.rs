@@ -31,6 +31,8 @@ pub enum Program {
     TvOs,
     /// The `HomeView` app.
     HomeView,
+    /// The app of macOS for Apple silicon.
+    MacOsArm64,
     /// The Store.
     Store,
     /// The Image Viewer.
@@ -40,7 +42,7 @@ pub enum Program {
 impl Program {
     /// Every program, in the order they are listed.
     #[must_use]
-    pub const fn all() -> [Self; 16] {
+    pub const fn all() -> [Self; 17] {
         [
             Self::Calculator,
             Self::Editor,
@@ -56,6 +58,7 @@ impl Program {
             Self::WatchOs,
             Self::TvOs,
             Self::HomeView,
+            Self::MacOsArm64,
             Self::Store,
             Self::Viewer,
         ]
@@ -85,6 +88,7 @@ impl Program {
             Self::WatchOs => "org.derisk.watchos",
             Self::TvOs => "org.derisk.tvos",
             Self::HomeView => "org.derisk.homeview",
+            Self::MacOsArm64 => "org.derisk.macos-arm64",
             Self::Store => "org.derisk.store",
             Self::Viewer => derisk_viewer::APP_ID,
         }
@@ -108,6 +112,7 @@ impl Program {
             Self::WatchOs => "watchOS",
             Self::TvOs => "tvOS",
             Self::HomeView => "HomeView",
+            Self::MacOsArm64 => "macOS 27",
             Self::Store => "Store",
             Self::Viewer => "Image Viewer",
         }
@@ -130,7 +135,8 @@ impl Program {
             | Self::IpadOs
             | Self::WatchOs
             | Self::TvOs
-            | Self::HomeView => (960.0, 640.0),
+            | Self::HomeView
+            | Self::MacOsArm64 => (960.0, 640.0),
             Self::Store | Self::Viewer => (1000.0, 680.0),
         }
     }
@@ -153,6 +159,7 @@ impl Program {
                 | Self::WatchOs
                 | Self::TvOs
                 | Self::HomeView
+                | Self::MacOsArm64
                 | Self::Viewer
         )
     }
