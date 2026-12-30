@@ -20,6 +20,10 @@ pub enum Guest {
     IpadOs,
     /// watchOS, as iOS.
     WatchOs,
+    /// tvOS, as iOS.
+    TvOs,
+    /// `HomeView`'s system, as iOS.
+    HomeView,
 }
 
 impl Guest {
@@ -43,6 +47,8 @@ impl Guest {
             Self::Ios => "org.derisk.ios",
             Self::IpadOs => "org.derisk.ipados",
             Self::WatchOs => "org.derisk.watchos",
+            Self::TvOs => "org.derisk.tvos",
+            Self::HomeView => "org.derisk.homeview",
         }
     }
 
@@ -57,6 +63,8 @@ impl Guest {
             Self::Ios => "iOS",
             Self::IpadOs => "iPadOS",
             Self::WatchOs => "watchOS",
+            Self::TvOs => "tvOS",
+            Self::HomeView => "HomeView",
         }
     }
 
@@ -70,6 +78,8 @@ impl Guest {
             Self::Ios => "ios-app-support",
             Self::IpadOs => "ipados-app-support",
             Self::WatchOs => "watchos-app-support",
+            Self::TvOs => "tvos-app-support",
+            Self::HomeView => "homeview-app-support",
         }
     }
 
@@ -94,6 +104,8 @@ impl Guest {
             Self::Ios => "iPhone 14",
             Self::IpadOs => "iPad mini (6th generation)",
             Self::WatchOs => "Apple Watch Series 9",
+            Self::TvOs => "Apple TV 4K (3rd generation)",
+            Self::HomeView => "Apple HomeView",
         }
     }
 
@@ -108,6 +120,8 @@ impl Guest {
             Self::Ios => "iOS 27.2.1",
             Self::IpadOs => "iPadOS 27.2.1",
             Self::WatchOs => "watchOS 27.2",
+            Self::TvOs => "tvOS 27.3",
+            Self::HomeView => "HomeView Software 27.3",
         }
     }
 
@@ -122,6 +136,8 @@ impl Guest {
             Self::Ios => "iOS",
             Self::IpadOs => "iPadOS",
             Self::WatchOs => "watchOS",
+            Self::TvOs => "tvOS",
+            Self::HomeView => "HomeView",
         }
     }
 
@@ -144,6 +160,9 @@ impl Guest {
     /// Whether each of its apps opens in a window of its own.
     #[must_use]
     pub const fn has_windows(self) -> bool {
-        !matches!(self, Self::Ios | Self::IpadOs | Self::WatchOs)
+        !matches!(
+            self,
+            Self::Ios | Self::IpadOs | Self::WatchOs | Self::TvOs | Self::HomeView
+        )
     }
 }

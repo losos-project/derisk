@@ -67,6 +67,10 @@ impl Program {
             #[cfg(not(target_family = "wasm"))]
             Self::WatchOs => Self::guest(Guest::WatchOs, path.as_deref(), window, cx),
             #[cfg(not(target_family = "wasm"))]
+            Self::TvOs => Self::guest(Guest::TvOs, path.as_deref(), window, cx),
+            #[cfg(not(target_family = "wasm"))]
+            Self::HomeView => Self::guest(Guest::HomeView, path.as_deref(), window, cx),
+            #[cfg(not(target_family = "wasm"))]
             Self::Machines => cx.new(|cx| Machines::new(window, cx)).into(),
             #[cfg(not(target_family = "wasm"))]
             Self::Viewer => cx.new(|cx| Viewer::new(path, window, cx)).into(),
@@ -78,6 +82,8 @@ impl Program {
             | Self::Ios
             | Self::IpadOs
             | Self::WatchOs
+            | Self::TvOs
+            | Self::HomeView
             | Self::Machines
             | Self::Viewer => cx.new(|_| Unavailable).into(),
             Self::Settings => {
