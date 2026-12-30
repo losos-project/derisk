@@ -1009,6 +1009,9 @@ listed and how to install them. The terminal, the Agent, Settings and the
 desktop work with the computer's own programs, through `flatpak-spawn --host`,
 so they have as much access as a program without a sandbox.
 
+A session opens an app from its Flatpak when that is installed for the whole
+system, and its own copy when it is not or does not start.
+
 ## Releases
 
 Every push to `main` that passes CI is published as a GitHub prerelease,
