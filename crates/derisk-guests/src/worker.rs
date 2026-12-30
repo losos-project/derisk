@@ -7,7 +7,7 @@
 
 use std::{
     process::{Command, Stdio},
-    time::{Duration, SystemTime},
+    time::Duration,
 };
 
 use crossbeam_channel::{Receiver, Sender, bounded, select};
@@ -70,8 +70,7 @@ struct Asker {
 impl Asker {
     /// Serves until the app is gone, which closes both channels.
     fn run(mut self, orders: &Receiver<Order>, events: &Sender<Event>) {
-        let list = AppList::of(self.guest);
-        let mut listed: Option<SystemTime> = None;
+        let mut list = AppList::of(self.guest);
         loop {
             let (status, pause) = match self.status() {
                 Ok(status) => {
@@ -86,14 +85,10 @@ impl Asker {
             }
             // The list is read again only when it was written again, after
             // the system's apps changed.
-            if let Some(list) = &list {
-                let changed = list.changed();
-                if changed != listed {
-                    listed = changed;
-                    if events.send(Event::Apps(list.read())).is_err() {
-                        return;
-                    }
-                }
+            if let Some(apps) = list.as_mut().and_then(|list| list.news(self.guest))
+                && events.send(Event::Apps(apps)).is_err()
+            {
+                return;
             }
             select! {
                 recv(orders) -> order => {
