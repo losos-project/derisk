@@ -1006,7 +1006,9 @@ desktop work with the computer's own programs, through `flatpak-spawn --host`,
 so they have as much access as a program without a sandbox.
 
 A session opens an app from its Flatpak when that is installed for the whole
-system, and its own copy when it is not or does not start.
+system, and its own copy when it is not or does not start. Its own copy also
+opens the System Monitor, which lists only its sandbox's processes as a
+Flatpak, and files in folders no Flatpak sees, such as `/tmp` and `/etc`.
 
 ## Releases
 

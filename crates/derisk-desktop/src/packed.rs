@@ -1,6 +1,7 @@
 //! derisk's own apps as Flatpaks, which are updated without the image.
 
 use std::{
+    ffi::OsStr,
     io,
     os::unix::process::CommandExt,
     path::Path,
@@ -18,14 +19,47 @@ pub struct Packed {
 }
 
 impl Packed {
-    /// The Flatpak of `id`, unless derisk is in one itself: its apps come
+    /// The Flatpak of `id`, if it can do all that the image's copy can with
+    /// `arguments`. None when derisk is in a Flatpak itself: its apps come
     /// with it then.
     #[must_use]
-    pub fn find(id: &str) -> Option<Self> {
-        if Host::current().is_outside() {
+    pub fn find(id: &str, arguments: &[String]) -> Option<Self> {
+        // The System Monitor would list its own sandbox's processes only.
+        let less = id == "org.derisk.monitor" || arguments.iter().any(|a| Self::is_hidden(a));
+        if less || Host::current().is_outside() {
             return None;
         }
         Self::find_in(Path::new("/var/lib/flatpak"), id)
+    }
+
+    /// Whether `argument` is a path in a folder that every Flatpak has of its
+    /// own, whatever it may read: the list in flatpak-context.c.
+    fn is_hidden(argument: &str) -> bool {
+        let path = Path::new(argument);
+        let folder = path.strip_prefix("/").ok().and_then(|p| p.iter().next());
+        let own = folder.and_then(OsStr::to_str).is_some_and(|folder| {
+            matches!(
+                folder,
+                "app"
+                    | "bin"
+                    | "boot"
+                    | "dev"
+                    | "efi"
+                    | "etc"
+                    | "lib"
+                    | "lib32"
+                    | "lib64"
+                    | "proc"
+                    | "root"
+                    | "run"
+                    | "sbin"
+                    | "sys"
+                    | "tmp"
+                    | "usr"
+                    | "var"
+            )
+        });
+        own && !path.starts_with("/run/media")
     }
 
     fn find_in(installation: &Path, id: &str) -> Option<Self> {
@@ -104,6 +138,24 @@ mod tests {
         assert_eq!(Packed::find_in(&dir, "org.derisk."), None);
         assert_eq!(Packed::find_in(&dir, "org.derisk.../files"), None);
         fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn the_image_opens_what_a_flatpak_cannot_see() {
+        for hidden in ["/tmp/shot.png", "/etc/hosts", "/usr", "/run/user/1000/a"] {
+            assert!(Packed::is_hidden(hidden), "{hidden}");
+        }
+        for seen in [
+            "/",
+            "/home/me/tmp",
+            "/run/media/me/STICK",
+            "/mnt/a",
+            "etc",
+            "-e",
+        ] {
+            assert!(!Packed::is_hidden(seen), "{seen}");
+        }
+        assert_eq!(Packed::find("org.derisk.monitor", &[]), None);
     }
 
     #[test]
