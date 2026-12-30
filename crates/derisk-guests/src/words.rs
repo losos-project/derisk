@@ -41,6 +41,16 @@ impl Guest {
                  It carries on while this window is closed, and a notification says when it is \
                  ready."
             }
+            Self::TvOs => {
+                "tvOS is downloaded from Apple the first time, about 5 GB, and then unpacked. It \
+                 carries on while this window is closed, and a notification says when it is \
+                 ready."
+            }
+            Self::HomeView => {
+                "HomeView is downloaded from Apple the first time, about 7 GB, and then \
+                 unpacked. It carries on while this window is closed, and a notification says \
+                 when it is ready."
+            }
         }
     }
 
@@ -55,7 +65,7 @@ impl Guest {
             Self::Windows | Self::MacOs | Self::PureDarwin => {
                 "Its apps show up here and in the app grid once it has started."
             }
-            Self::Ios | Self::IpadOs | Self::WatchOs => {
+            Self::Ios | Self::IpadOs | Self::WatchOs | Self::TvOs | Self::HomeView => {
                 "Its apps open on its own screen, not in windows of their own."
             }
         }
@@ -81,7 +91,11 @@ impl Guest {
                 "Each app opens in a window of its own. PureDarwin is a free system that opens \
                  some Mac apps, and its makers call it experimental."
             }
-            Self::Ios | Self::IpadOs | Self::WatchOs => {
+            Self::TvOs => {
+                "Your keyboard is its remote: the arrows, Enter to select, Escape to go back and \
+                 Home for the TV button. Closing its screen leaves it running."
+            }
+            Self::Ios | Self::IpadOs | Self::WatchOs | Self::HomeView => {
                 "It runs without a virtual machine. Its apps see its files, not this computer's. \
                  Closing its screen leaves it running."
             }

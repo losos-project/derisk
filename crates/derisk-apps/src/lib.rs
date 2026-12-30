@@ -44,6 +44,10 @@ pub const IOS: &str = Guest::Ios.app_id();
 pub const IPADOS: &str = Guest::IpadOs.app_id();
 /// App ID of watchOS.
 pub const WATCHOS: &str = Guest::WatchOs.app_id();
+/// App ID of tvOS.
+pub const TVOS: &str = Guest::TvOs.app_id();
+/// App ID of `HomeView`.
+pub const HOMEVIEW: &str = Guest::HomeView.app_id();
 
 /// A catalog entry for one core app.
 #[derive(Clone, Copy, Debug)]
