@@ -6,6 +6,7 @@ use std::{
     path::PathBuf,
 };
 
+use derisk_desktop::packed::Packed;
 use derisk_ipc::ipc;
 
 use super::{Result, usage::usage};
@@ -133,4 +134,13 @@ pub fn mcp() -> Result {
         }
     }
     Ok(())
+}
+
+/// Opens one of derisk's apps from its Flatpak. The session runs this.
+pub fn app(args: &[String]) -> Result {
+    let status = Packed::open(args)?;
+    if status.success() {
+        return Ok(());
+    }
+    Err(format!("the app ended with {status}").into())
 }

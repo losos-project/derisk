@@ -69,6 +69,7 @@ impl Session {
             info!("{app} has no action {id:?}");
             return;
         };
+        let argv = Self::entry_argv(app, argv);
         self.spawn_command(app, &Host::current().command(argv));
     }
 
@@ -154,7 +155,7 @@ impl Session {
         // An installed app's desktop file ID runs its `Exec`; any other name
         // runs as a plain command.
         let command = match self.installed_entry(app) {
-            Some(entry) => entry.argv(),
+            Some(entry) => Self::entry_argv(app, entry.argv()),
             None => vec![app.strip_suffix(".desktop").unwrap_or(app).to_owned()],
         };
         if command.is_empty() {
