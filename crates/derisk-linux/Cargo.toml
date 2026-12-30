@@ -10,7 +10,7 @@ repository.workspace = true
 [dependencies]
 libc = "0.2"
 # fork(2) and the process ID it returns.
-nix = { version = "0.31", default-features = false, features = ["process"] }
+nix = { version = "0.32", default-features = false, features = ["process"] }
 
 # Cargo's test harness runs each test on a thread of its own, and fork
 # refuses a process that has more than one.
