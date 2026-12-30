@@ -58,6 +58,16 @@ impl Guest {
         }
     }
 
+    /// The system whose app `program` opens.
+    #[must_use]
+    pub fn opened_by(program: &str) -> Option<Self> {
+        let name = program.rsplit('/').next();
+        let guests = [Self::Android, Self::Windows, Self::MacOs];
+        guests
+            .into_iter()
+            .find(|guest| name == Some(guest.command()))
+    }
+
     /// What the page's header calls it.
     #[must_use]
     pub const fn device(self) -> &'static str {

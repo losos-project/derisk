@@ -30,7 +30,7 @@ fn text_round_trips_every_field() {
     settings.appearance.panels.overview = 35;
     settings.appearance.panels.snap_assist = 20;
     settings.power.low_power = LowPower::On;
-    settings.power.gpu_rendering = true;
+    settings.graphics.allow("org.derisk.files.desktop", false);
     settings.privacy.usage_ping = false;
     settings.privacy.redact_screenshots = false;
     settings.privacy_display.enabled = true;

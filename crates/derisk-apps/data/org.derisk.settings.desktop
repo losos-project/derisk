@@ -2,12 +2,12 @@
 Type=Application
 Name=Settings
 GenericName=System Settings
-Comment=Appearance, wallpaper, top bar, desktop, assistant, input, shortcuts, network, Bluetooth, privacy, sign-in, users, notifications, power, backups, and updates
-Keywords=preferences;theme;accent;keyboard;power;wallpaper;background;shortcuts;panel;privacy;flatpak;permissions;camera;location;backup;losos;users;accounts;administrator;assistant;ollama;model;network;wifi;bluetooth;password;fingerprint;security key;update;updates;release;channel;nightly;weekly;monthly;yearly;security report;reset;
+Comment=Appearance, wallpaper, top bar, desktop, assistant, input, shortcuts, network, Bluetooth, privacy, sign-in, users, notifications, power, graphics card, backups, and updates
+Keywords=preferences;theme;accent;keyboard;power;graphics card;gpu;wallpaper;background;shortcuts;panel;privacy;flatpak;permissions;camera;location;backup;losos;users;accounts;administrator;assistant;ollama;model;network;wifi;bluetooth;password;fingerprint;security key;update;updates;release;channel;nightly;weekly;monthly;yearly;security report;reset;
 Icon=preferences-system
 Exec=derisk launch org.derisk.settings
 Categories=Settings;
-Actions=appearance;wallpaper;top-bar;desktop;assistant;input;shortcuts;network;bluetooth;privacy;sign-in;users;notifications;power;backups;system;about;
+Actions=appearance;wallpaper;top-bar;desktop;assistant;input;shortcuts;network;bluetooth;privacy;sign-in;users;notifications;power;graphics;backups;system;about;
 
 [Desktop Action appearance]
 Name=Appearance
@@ -64,6 +64,10 @@ Exec=derisk launch org.derisk.settings --action notifications
 [Desktop Action power]
 Name=Power
 Exec=derisk launch org.derisk.settings --action power
+
+[Desktop Action graphics]
+Name=Graphics Card
+Exec=derisk launch org.derisk.settings --action graphics
 
 [Desktop Action backups]
 Name=Backups

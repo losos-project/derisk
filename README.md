@@ -375,11 +375,13 @@ same theme.
 - **Rendering.** On the bare seat the compositor draws with Mesa's llvmpipe on
   the processor, and the graphics card only scans the frame out, so its 3D
   engine stays free for virtual machines and games (mcsapi's compositor
-  README says how the frames are kept cheap there). Settings › Power › "Draw
-  the desktop with it" (`power.gpu_rendering`) draws with the card instead, at
-  the next sign-in; `MCSAPI_RENDERER=gpu` does the same for one run, and the
-  login screen follows the environment only. Apps still choose their own
-  drivers.
+  README says how the frames are kept cheap there). The login screen, the
+  setup, the bar and everything else the desktop draws of its own are drawn
+  there too, and nothing moves them to the card. Apps use it, each until it is
+  switched off for it in Settings › Graphics card (`graphics.off`): the app
+  then starts with the variables that have OpenGL and Vulkan draw on the
+  processor. A Flatpak app's switch is Flatpak's own override. Android's,
+  Windows' and macOS's stand for their whole machine, which the OS starts.
 - **Idle.** With `--execute` the session dims the screen, locks it and
   suspends after the minutes Settings › Power sets, and locks before the
   machine sleeps. It learns when nobody is using it from swayidle, which it

@@ -35,10 +35,6 @@ pub struct Power {
     pub suspend_after_min: u16,
     /// When low power mode turns on.
     pub low_power: LowPower,
-    /// Draw the desktop with the graphics card instead of the processor.
-    /// The processor draws by default, which leaves the card to virtual
-    /// machines and games. Read when the session starts.
-    pub gpu_rendering: bool,
 }
 
 /// When the shell saves power by dropping blur, animations and frame rate.

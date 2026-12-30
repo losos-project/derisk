@@ -16,7 +16,7 @@ use derisk_gpui_shell::sketch::{Sketch, SketchView};
 use derisk_motion::{f, stagger};
 use derisk_shell::overview::{Act, Grip, Target, Tile};
 use mcsapi::WindowId;
-use mcsapi_compositor::{KeyInput, Keysym, WindowPictures, canvas::Rect};
+use mcsapi_compositor::{KeyInput, Keysym, Modifier, WindowPictures, canvas::Rect};
 
 use super::{Session, overlay::Link};
 
@@ -73,7 +73,7 @@ impl Session {
     pub(super) fn stage_key(&mut self, key: &KeyInput) -> bool {
         let focus = self.stage.grip.focus();
         let back = match key.sym {
-            Keysym::Tab => Some(key.mods.shift),
+            Keysym::Tab => Some(key.mods.holds(Modifier::Shift)),
             Keysym::ISO_Left_Tab => Some(true),
             Keysym::Right | Keysym::Down if focus.is_some() => Some(false),
             Keysym::Left | Keysym::Up if focus.is_some() => Some(true),
