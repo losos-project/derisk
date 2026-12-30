@@ -8,3 +8,8 @@ Icon=phone
 Exec=derisk launch org.derisk.ios
 TryExec=ios-app-support
 Categories=System;Emulator;
+Actions=apps;
+
+[Desktop Action apps]
+Name=iOS Apps
+Exec=derisk launch org.derisk.ios --action apps
