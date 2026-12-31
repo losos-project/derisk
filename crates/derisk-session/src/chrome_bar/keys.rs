@@ -30,11 +30,12 @@ impl Session {
     /// Gives a key to the bar, or to the menu that is open on top of it.
     /// Returns whether it has the keys.
     pub(crate) fn bar_key(&mut self, key: &KeyInput) -> bool {
-        if !self.bar.keys {
-            return false;
-        }
         let menu = self.bar.placed.iter().rfind(|placed| placed.grab);
         let menu = menu.map(|placed| placed.window);
+        // An open menu has them too when the mouse opened it.
+        if !self.bar.keys && menu.is_none() {
+            return false;
+        }
         if key.sym == Keysym::Escape {
             match (menu, &self.bar.handle) {
                 _ if !key.pressed => {}
