@@ -25,8 +25,8 @@ use std::{sync::Arc, time::Duration};
 
 use derisk_bar::Press;
 use gpui::{
-    App, AppContext as _, Bounds, Context, Window, WindowBackgroundAppearance, WindowBounds,
-    WindowDecorations, WindowOptions, point, px, size,
+    AnyWindowHandle, App, AppContext as _, Bounds, Context, Window, WindowBackgroundAppearance,
+    WindowBounds, WindowDecorations, WindowOptions, point, px, size,
 };
 pub use mcsapi_components_gpui::Assets;
 
@@ -51,6 +51,10 @@ pub struct Bar {
     /// The tray and what wants a look, which scroll too.
     status: Stops,
     dragging: bool,
+    /// The button whose menu is open, by its place in [`Self::spots`].
+    open: Option<(usize, AnyWindowHandle)>,
+    /// Tells when that menu closes.
+    _closed: gpui::Subscription,
     /// The keys that walk it.
     _walk: gpui::Subscription,
     /// Where the title was pressed, to tell a click from a drag.
@@ -90,6 +94,8 @@ impl Bar {
             menus: Stops::default(),
             status: Stops::default(),
             dragging: false,
+            open: None,
+            _closed: Self::follow_menus(cx),
             pressed: None,
             _walk: Walk::follow(window, cx),
         }

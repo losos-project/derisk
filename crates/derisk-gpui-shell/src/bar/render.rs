@@ -104,7 +104,7 @@ impl Bar {
                 gpui::point(title.left(), title.top() + px(2.0)),
                 gpui::size(title.size.width, title.size.height - px(4.0)),
             );
-            self.open_own(focused.window, &menu, anchor, window, cx);
+            self.open_own(focused.window, (TITLE, &menu), anchor, window, cx);
         }
     }
 }
