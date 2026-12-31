@@ -2,7 +2,7 @@
 
 use derisk_files::ClipboardOp;
 use gpui::{Context, IntoElement, ParentElement, Render, Styled, Window, div, px};
-use mcsapi_components_gpui::{Checkbox, Input};
+use mcsapi_components_gpui::Checkbox;
 
 use super::Files;
 use derisk_gpui_kit::frame::{Frame, Page};
@@ -33,17 +33,7 @@ impl Render for Files {
             .flex_wrap()
             .items_center()
             .gap(px(8.0))
-            .child(
-                div()
-                    .flex_1()
-                    .min_w(px(160.0))
-                    .child(Input::new(&self.location)),
-            )
-            .child(
-                div()
-                    .w(px(if phone { 120.0 } else { 200.0 }))
-                    .child(Input::new(&self.filter)),
-            );
+            .child(self.location_box(cx));
         if let Some(hidden) = hidden {
             controls = controls.child(
                 Checkbox::new("hidden", hidden)
@@ -67,14 +57,7 @@ impl Render for Files {
             ))
             .child(controls)
             .children(error)
-            .child(Frame::list(
-                Frame::card(cx)
-                    .flex_1()
-                    .min_h_0()
-                    .flex()
-                    .flex_col()
-                    .child(self.listing(phone, cx)),
-            ));
+            .child(Frame::list(self.listing(phone, cx)));
         let page = Page::new().wide().show(phone, content);
         let sidebar = self.sidebar(phone, cx);
         let body = if phone {

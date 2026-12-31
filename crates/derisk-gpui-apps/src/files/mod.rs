@@ -6,6 +6,7 @@
 mod bars;
 mod drives;
 mod listing;
+mod location;
 mod open_with;
 mod prompt;
 mod render;
@@ -22,8 +23,10 @@ use mcsapi_components_gpui::TextInput;
 /// The Files window's root view.
 pub struct Files {
     app: FilesApp,
+    /// The box over the listing, for a path or a filter.
     location: Entity<TextInput>,
-    filter: Entity<TextInput>,
+    /// Whether the click that is going on gives the box the keyboard.
+    location_entered: bool,
     prompt: Entity<TextInput>,
     glyphs: Glyphs,
     /// Whether a drive or a system is being opened, or a drive ejected.
@@ -54,17 +57,17 @@ impl Files {
             derisk_sys::env::var_os("HOME").map_or_else(|| PathBuf::from("/"), PathBuf::from)
         });
         let app = FilesApp::new(Browser::new(dir), opener);
-        let location = cx.new(|cx| TextInput::new(cx).with_text(app.location.as_str()));
-        let filter = cx.new(|cx| TextInput::new(cx).placeholder("Filter"));
+        let location = cx.new(|cx| {
+            TextInput::new(cx)
+                .placeholder("Path or filter")
+                .with_text(app.location.as_str())
+        });
         let prompt = cx.new(TextInput::new);
         let subscriptions = vec![
             cx.observe(&location, |this: &mut Self, input, cx| {
-                input.read(cx).text().clone_into(&mut this.app.location);
-                cx.notify();
-            }),
-            cx.observe(&filter, |this: &mut Self, input, cx| {
-                if let Some(browser) = &mut this.app.browser {
-                    input.read(cx).text().clone_into(&mut browser.filter);
+                let text = input.read(cx).text();
+                if text != this.app.location {
+                    this.app.typed(text);
                 }
                 cx.notify();
             }),
@@ -98,7 +101,7 @@ impl Files {
         Self {
             app,
             location,
-            filter,
+            location_entered: false,
             prompt,
             glyphs: Glyphs::default(),
             busy: false,
@@ -125,9 +128,12 @@ impl Files {
             }
             return typing;
         }
-        if enter && self.location.focus_handle(cx).is_focused(window) {
-            let target = PathBuf::from(&self.app.location);
-            self.app.go(|b| b.navigate(target));
+        if self.location.focus_handle(cx).is_focused(window) {
+            if enter {
+                self.app.go_to_typed();
+            } else {
+                self.app.stop_filtering();
+            }
             self.sync(cx);
             return true;
         }
