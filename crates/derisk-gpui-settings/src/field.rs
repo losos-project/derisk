@@ -4,7 +4,7 @@
 use std::path::PathBuf;
 
 use derisk_settings_model::{
-    AssistantPrefs, Keys, Rgb, Settings as Model, Shortcut, SkydivePrefs, model_name,
+    AssistantPrefs, EnhancedAssistancePrefs, Keys, Rgb, Settings as Model, Shortcut, model_name,
     model_server_url, web_background_url,
 };
 
@@ -19,8 +19,8 @@ pub(super) enum Field {
     Color,
     Color2,
     Chord(Shortcut),
-    SkydiveChord,
-    SkydiveWishes,
+    EnhancedAssistanceChord,
+    EnhancedAssistanceWishes,
     /// The Wi-Fi passphrase, which is never a setting.
     #[cfg(not(target_family = "wasm"))]
     Passphrase,
@@ -69,8 +69,8 @@ impl Field {
                 .shortcuts
                 .get(shortcut)
                 .map_or_else(|| "none".to_owned(), |keys| keys.to_string()),
-            Self::SkydiveChord => s.skydive.shortcut_text(),
-            Self::SkydiveWishes => s.skydive.instructions.clone(),
+            Self::EnhancedAssistanceChord => s.enhanced_assistance.shortcut_text(),
+            Self::EnhancedAssistanceWishes => s.enhanced_assistance.instructions.clone(),
             _ => String::new(),
         }
     }
@@ -84,8 +84,8 @@ impl Field {
             Self::Path => "/home/you/Pictures/wallpaper.jpg",
             Self::LockPath => "Empty for derisk's gradient",
             Self::Color | Self::Color2 => "#1f2937",
-            Self::Chord(_) | Self::SkydiveChord => "none",
-            Self::SkydiveWishes => "Such as: use Danube for the web",
+            Self::Chord(_) | Self::EnhancedAssistanceChord => "none",
+            Self::EnhancedAssistanceWishes => "Such as: use Danube for the web",
             #[cfg(not(target_family = "wasm"))]
             Self::Passphrase => "Passphrase",
             Self::NewApp => "App ID, such as org.mozilla.firefox",
@@ -113,8 +113,12 @@ impl Field {
             Self::Path | Self::LockPath => text.is_empty() || PathBuf::from(text).is_absolute(),
             Self::Color | Self::Color2 => Rgb::parse(text).is_some(),
             Self::Chord(_) => text.eq_ignore_ascii_case("none") || Keys::parse(text).is_some(),
-            Self::SkydiveChord => SkydivePrefs::parse_shortcut(text).is_some(),
-            Self::SkydiveWishes => text.chars().count() <= SkydivePrefs::LONGEST,
+            Self::EnhancedAssistanceChord => {
+                EnhancedAssistancePrefs::parse_shortcut(text).is_some()
+            }
+            Self::EnhancedAssistanceWishes => {
+                text.chars().count() <= EnhancedAssistancePrefs::LONGEST
+            }
             _ => true,
         }
     }
@@ -144,12 +148,14 @@ impl Field {
             Self::Color2 => s.wallpaper.color2 = Rgb::parse(text).unwrap_or(s.wallpaper.color2),
             // The one valid text that is no keys is "none".
             Self::Chord(shortcut) => s.shortcuts.set(shortcut, Keys::parse(text)),
-            Self::SkydiveChord => {
-                if let Some(chord) = SkydivePrefs::parse_shortcut(text) {
-                    s.skydive.shortcut = chord;
+            Self::EnhancedAssistanceChord => {
+                if let Some(chord) = EnhancedAssistancePrefs::parse_shortcut(text) {
+                    s.enhanced_assistance.shortcut = chord;
                 }
             }
-            Self::SkydiveWishes => text.clone_into(&mut s.skydive.instructions),
+            Self::EnhancedAssistanceWishes => {
+                text.clone_into(&mut s.enhanced_assistance.instructions);
+            }
             _ => {}
         }
     }

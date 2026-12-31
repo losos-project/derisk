@@ -12,7 +12,7 @@ pub enum Page {
     TopBar,
     /// Layout, gaps, workspaces, profile, and variable refresh rate.
     Desktop,
-    /// The palette's assistant, its language model, and Skydive.
+    /// The palette's assistant, its language model, and Enhanced Assistance.
     Assistant,
     /// Keyboard and pointer.
     Input,
@@ -104,7 +104,7 @@ impl Page {
             Self::Wallpaper => "What the desktop and the lock screen show behind windows.",
             Self::TopBar => "Where the top bar sits and what it shows.",
             Self::Desktop => "How windows are laid out, and on which workspaces.",
-            Self::Assistant => "The language model behind Ask derisk, and Skydive.",
+            Self::Assistant => "The language model behind Ask derisk, and Enhanced Assistance.",
             Self::Input => "Scrolling, the touchpad and key repeat.",
             Self::Shortcuts => "Keys for the desktop's actions, single or in sequence.",
             Self::Network => "Wired ports and Wi-Fi networks.",

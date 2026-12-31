@@ -19,7 +19,9 @@ use std::{
 
 use derisk_sys::fs;
 
-use crate::{assistant::AssistantPrefs, shortcuts::Shortcuts, skydive::SkydivePrefs};
+use crate::{
+    assistant::AssistantPrefs, enhanced_assistance::EnhancedAssistancePrefs, shortcuts::Shortcuts,
+};
 
 pub use appearance::{Accent, Appearance, ColorScheme, PanelOpacity};
 pub use fit::Fit;
@@ -69,8 +71,8 @@ pub struct Settings {
     pub machines: MachinePrefs,
     /// The palette's assistant.
     pub assistant: AssistantPrefs,
-    /// Skydive, the agent that works on the screen.
-    pub skydive: SkydivePrefs,
+    /// Enhanced Assistance, the agent that works on the screen.
+    pub enhanced_assistance: EnhancedAssistancePrefs,
 }
 
 impl Settings {

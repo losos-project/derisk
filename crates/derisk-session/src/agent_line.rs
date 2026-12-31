@@ -7,7 +7,7 @@ use mcsapi::WindowId;
 use mcsapi_compositor::Command;
 use serde_json::{Value, json};
 
-use super::{access::TreeQuery, dialogs::Choice, session::Session, skydive};
+use super::{access::TreeQuery, dialogs::Choice, enhanced_assistance, session::Session};
 use derisk_services::computer;
 
 /// What a request comes to: a result, or why it was refused.
@@ -104,8 +104,8 @@ impl Session {
                 fit,
                 exclude_overlay,
             } => {
-                let shot = skydive::Shot { reply, inline, fit };
-                return self.skydive_shot(shot, exclude_overlay);
+                let shot = enhanced_assistance::Shot { reply, inline, fit };
+                return self.enhanced_assistance_shot(shot, exclude_overlay);
             }
             LiveRequest::Choose { title, options } => {
                 if !options.is_empty() {
@@ -123,7 +123,7 @@ impl Session {
                 element,
                 action,
                 value,
-            } => self.skydive_allows_input(conn).map(|()| {
+            } => self.enhanced_assistance_allows_input(conn).map(|()| {
                 self.commands.push(Command::Act {
                     element,
                     action: computer::element_action(action),
@@ -140,13 +140,15 @@ impl Session {
             LiveRequest::RegisterTree { window, nodes } => {
                 self.register_tree(conn, window, &nodes, events)
             }
-            skydive @ (LiveRequest::SkydiveStart { .. }
-            | LiveRequest::SkydiveSubscribe
-            | LiveRequest::SkydiveStatus { .. }
-            | LiveRequest::SkydiveReview { .. }
-            | LiveRequest::SkydiveStop
+            enhanced_assistance @ (LiveRequest::EnhancedAssistanceStart { .. }
+            | LiveRequest::EnhancedAssistanceSubscribe
+            | LiveRequest::EnhancedAssistanceStatus { .. }
+            | LiveRequest::EnhancedAssistanceReview { .. }
+            | LiveRequest::EnhancedAssistanceStop
             | LiveRequest::OverlaySet { .. }
-            | LiveRequest::OverlayClear) => self.handle_skydive_live(conn, events, skydive),
+            | LiveRequest::OverlayClear) => {
+                self.handle_enhanced_assistance_live(conn, events, enhanced_assistance)
+            }
         };
         respond(&reply, answer);
     }
@@ -159,7 +161,7 @@ impl Session {
     }
 
     fn agent_input(&mut self, conn: u64, events: &[InputEvent]) -> Answer {
-        self.skydive_allows_input(conn)?;
+        self.enhanced_assistance_allows_input(conn)?;
         let inputs = computer::inputs(events)?;
         let queued = inputs.len();
         self.commands.extend(inputs.into_iter().map(Command::Input));

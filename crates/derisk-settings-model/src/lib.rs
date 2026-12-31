@@ -19,14 +19,15 @@
 mod assistant;
 mod candidates;
 pub mod choice;
+mod enhanced_assistance;
 pub mod familiarity;
 mod model;
 mod shortcuts;
-mod skydive;
 mod thumbs;
 
 pub use assistant::{AssistantPrefs, model_name, model_server_url};
 pub use candidates::{IMAGE_EXTENSIONS, candidates, wallpaper_dirs};
+pub use enhanced_assistance::{ActionSpeed, EnhancedAssistancePrefs, PillPlace};
 pub use model::{
     Accent, Appearance, BarClock, BarItems, BarPosition, ColorScheme, CoverWhen, Defaults,
     DesktopPrefs, DeviceAccess, FileSearch, Fit, Input, Layout, LowPower, MachinePrefs,
@@ -37,5 +38,4 @@ pub use model::{
 pub use shortcuts::{
     Chord, Group, KeyName, Keys, Modifier, Modifiers, Resolved, Shortcut, Shortcuts,
 };
-pub use skydive::{ActionSpeed, PillPlace, SkydivePrefs};
 pub use thumbs::{Thumbnail, thumbnail_rgba};

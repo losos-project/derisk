@@ -62,9 +62,9 @@
 //! must be carried out by the host that owns the shell; see
 //! [`derisk_actions::systemd::effect_argv`].
 
+pub mod enhanced_assistance;
 mod handle;
 mod live;
-pub mod skydive;
 mod socket;
 mod state;
 mod tools;
@@ -75,9 +75,9 @@ use serde_json::Value;
 use derisk_actions::{action::Action, menu::Menu};
 use derisk_shell::widgets::CustomWidget;
 
+pub use enhanced_assistance::{LiveRequest, live_request};
 pub use handle::{handle_line, menu_event, register_menu};
 pub use live::{ElementAction, InputEvent, MouseButton, TreeNode};
-pub use skydive::{LiveRequest, live_request};
 pub use socket::{MAX_REQUEST, check_socket_dir, read_request};
 pub use state::{State, WindowState, state};
 pub use tools::{UNTRUSTED_TEXT, tools};

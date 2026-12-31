@@ -7,7 +7,9 @@ use super::{
     Wallpaper, WindowStyle,
 };
 
-use crate::{assistant::AssistantPrefs, shortcuts::Shortcuts, skydive::SkydivePrefs};
+use crate::{
+    assistant::AssistantPrefs, enhanced_assistance::EnhancedAssistancePrefs, shortcuts::Shortcuts,
+};
 
 impl Default for Settings {
     fn default() -> Self {
@@ -86,7 +88,7 @@ impl Default for Settings {
             graphics: Graphics::default(),
             machines: MachinePrefs::default(),
             assistant: AssistantPrefs::default(),
-            skydive: SkydivePrefs::default(),
+            enhanced_assistance: EnhancedAssistancePrefs::default(),
         }
     }
 }
