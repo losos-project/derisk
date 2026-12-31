@@ -446,16 +446,18 @@ same theme.
   ones that would expire by themselves. A sandboxed app can replace or
   close only its own. Notifications play no sound yet.
 - **Tray.** With `--execute` the session owns
-  `org.kde.StatusNotifierWatcher` on the session bus (unless another
-  watcher already does) and shows the icons apps register there in the top
-  bar: Qt's, Electron's, and those of `libayatana-appindicator`, which GTK
-  and Tauri apps use. A click activates the app, or opens its menu if it has
+  `org.kde.StatusNotifierWatcher` on the session bus (unless another watcher
+  already does) and shows the icons apps register there in the top bar:
+  Qt's, Electron's, and those of `libayatana-appindicator`, which GTK and
+  Tauri apps use. A click activates the app, or opens its menu if it has
   only that; a right click opens the menu, which comes over
-  `com.canonical.dbusmenu`. Every icon is reduced to its shape and drawn in
-  the bar's text colour, which is moved towards black or white until it has
-  a contrast of 4.5 to 1 with the bar, and with the wallpaper where that
-  shows through. A sandboxed app's icon file is read in the app's own file
-  system. A Flatpak needs `--talk-name=org.kde.StatusNotifierWatcher`.
+  `com.canonical.dbusmenu`. For 5 seconds after a click the app may bring a
+  window forward, which otherwise only the app with the keyboard may. Every
+  icon is reduced to its shape and drawn in the bar's text colour, which is
+  moved towards black or white until it has a contrast of 4.5 to 1 with the
+  bar, and with the wallpaper where that shows through. A sandboxed app's
+  icon file is read in the app's own file system. A Flatpak needs
+  `--talk-name=org.kde.StatusNotifierWatcher`.
 - **Display manager.** `derisk display-manager` replaces gdm: run as root
   from a system service, it starts `derisk greeter` (the lock screen as a
   login screen) on a VT as an unprivileged user, checks the password it is
