@@ -1,13 +1,18 @@
 //! The browsers the screen lists: the installed ones, from their `.desktop`
-//! files, then those Flathub has.
+//! files, then those flatpak can install.
 
-use std::path::{Path, PathBuf};
+use std::{
+    collections::HashSet,
+    path::{Path, PathBuf},
+    sync::Arc,
+};
 
+use derisk_flatpak::Remote;
 use derisk_sys::fs;
 
-/// Browsers on Flathub that the screen offers to install, by Flatpak ID and
-/// name. The installed ones come from `.desktop` files instead.
-pub const FLATHUB_BROWSERS: &[(&str, &str)] = &[
+/// Browsers that the screen offers to install if a remote has them, by
+/// Flatpak ID and name. The installed ones come from `.desktop` files.
+pub const OFFERED_BROWSERS: &[(&str, &str)] = &[
     ("org.mozilla.firefox", "Firefox"),
     ("org.chromium.Chromium", "Chromium"),
     ("com.brave.Browser", "Brave"),
@@ -29,15 +34,36 @@ pub struct Browser {
     pub name: String,
     /// Icon name or path, empty if none.
     pub icon: String,
-    /// The Flathub ID to install it from, when it is not installed.
-    pub flathub: Option<&'static str>,
+    /// Where flatpak would install it from, when it is not installed.
+    pub remote: Option<Arc<Remote>>,
 }
 
 impl Browser {
     /// Whether it can be chosen right away.
     #[must_use]
     pub fn installed(&self) -> bool {
-        self.flathub.is_none()
+        self.remote.is_none()
+    }
+
+    /// Those of the [`OFFERED_BROWSERS`] that `remotes` have. `listed` is
+    /// what `flatpak remote-ls --columns=application,origin` prints: when
+    /// two remotes have one, it is the first's.
+    #[must_use]
+    pub fn offered(remotes: &[Arc<Remote>], listed: &str) -> Vec<Self> {
+        let listed: HashSet<_> = listed.lines().filter_map(|l| l.split_once('\t')).collect();
+        let has = |remote: &Remote, id| listed.contains(&(id, remote.name.as_str()));
+        OFFERED_BROWSERS
+            .iter()
+            .filter_map(|&(id, name)| {
+                let remote = remotes.iter().find(|remote| has(remote, id))?;
+                Some(Self {
+                    id: format!("{id}.desktop"),
+                    name: name.to_owned(),
+                    icon: id.to_owned(),
+                    remote: Some(remote.clone()),
+                })
+            })
+            .collect()
     }
 }
 
@@ -95,12 +121,12 @@ pub fn parse_browser(text: &str) -> Option<(String, String)> {
         .map(|n| (n.to_owned(), icon.to_owned()))
 }
 
-/// The installed browsers in `dirs`, then the [`FLATHUB_BROWSERS`] that are
-/// not, without duplicates. Earlier directories win, as for any lookup.
+/// The installed browsers in `dirs`, without duplicates. Earlier directories
+/// win, as for any lookup.
 #[must_use]
 pub fn browsers(dirs: &[PathBuf]) -> Vec<Browser> {
     let mut found: Vec<Browser> = Vec::new();
-    let mut seen = std::collections::HashSet::new();
+    let mut seen = HashSet::new();
     for dir in dirs {
         let Ok(entries) = fs::read_dir(dir) else {
             continue;
@@ -122,20 +148,9 @@ pub fn browsers(dirs: &[PathBuf]) -> Vec<Browser> {
                     id: id.to_owned(),
                     name,
                     icon,
-                    flathub: None,
+                    remote: None,
                 });
             }
-        }
-    }
-    for (flatpak, name) in FLATHUB_BROWSERS {
-        let id = format!("{flatpak}.desktop");
-        if !seen.contains(&id) {
-            found.push(Browser {
-                icon: (*flatpak).to_owned(),
-                id,
-                name: (*name).to_owned(),
-                flathub: Some(flatpak),
-            });
         }
     }
     found

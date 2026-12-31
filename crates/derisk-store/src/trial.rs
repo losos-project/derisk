@@ -69,7 +69,7 @@ impl Trials {
     /// `read` finds at a path.
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn find(
-        setup: &crate::setup::Setup,
+        setup: &derisk_flatpak::Setup,
         platform: &str,
         read: impl Fn(&str) -> std::result::Result<Vec<u8>, String>,
     ) -> Option<Self> {

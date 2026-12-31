@@ -56,7 +56,8 @@ impl Remote {
     }
 
     /// The server in `address`.
-    pub(crate) fn host(address: &str) -> Option<&str> {
+    #[must_use]
+    pub fn host(address: &str) -> Option<&str> {
         let (_, rest) = address.split_once("://")?;
         rest.split(['/', ':'])
             .next()

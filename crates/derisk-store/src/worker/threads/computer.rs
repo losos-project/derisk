@@ -2,9 +2,10 @@
 
 use std::sync::{Arc, Mutex, PoisonError};
 
+use derisk_flatpak::Setup;
+
 use crate::{
     flatpak::{Flatpak, Stop},
-    setup::Setup,
     unfetched::Unfetched,
 };
 
@@ -33,7 +34,8 @@ impl Computer {
         if let Some(setup) = known.as_ref() {
             return Ok(setup.clone());
         }
-        let setup = Arc::new(Setup::read(self.flatpak.as_ref(), &self.stop)?);
+        let ask = |args: &[&str]| self.flatpak.run(args, &self.stop, &mut |_| {});
+        let setup = Arc::new(Setup::read(ask)?);
         *known = Some(setup.clone());
         Ok(setup)
     }

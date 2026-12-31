@@ -34,17 +34,11 @@ impl Orders<'_> {
     /// the same key. `None` when they have another one with its name.
     fn own(&self, remote: &Remote) -> Option<Result<(), String>> {
         let setup = self.computer.setup().unwrap_or_default();
-        let mut remotes = setup.remotes().iter();
-        if let Some(own) = remotes.find(|own| own.own && own.name == remote.name) {
-            return (own.url == remote.url).then_some(Ok(()));
+        let add = setup.own(remote, |key| self.flatpak.read(key).is_ok())?;
+        if add.is_empty() {
+            return Some(Ok(()));
         }
-        let title = format!("--title={}", remote.title);
-        let mut add = vec!["remote-add", "--user", &title];
-        let mut keys = setup.keys(remote);
-        let key = keys.find(|key| self.flatpak.read(key).is_ok());
-        let key = key.map(|key| format!("--gpg-import={key}"));
-        add.extend(key.as_deref());
-        add.extend([remote.name.as_str(), &remote.url]);
+        let add: Vec<&str> = add.iter().map(String::as_str).collect();
         let added = self.flatpak(&add).map(drop);
         Some(added.and_then(|()| self.computer.look_again().map(drop)))
     }
