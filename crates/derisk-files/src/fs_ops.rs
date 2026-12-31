@@ -5,11 +5,13 @@ mod copy;
 mod format;
 mod links;
 mod trash;
+mod uri;
 
 pub use copy::{copy_recursive, move_path};
 pub use format::{human_size, timestamp};
 pub use links::Root;
 pub use trash::Trash;
+pub use uri::Percent;
 
 use std::{
     ffi::OsStr,

@@ -8,11 +8,13 @@ mod drives;
 mod listing;
 mod open_with;
 mod render;
+mod sidebar;
 mod systems;
 
 use std::path::PathBuf;
 
 use derisk_files::{Browser, FilesApp, Opener};
+use derisk_gpui_kit::glyph::Glyphs;
 use gpui::{AppContext as _, Context, Entity, Focusable as _, Subscription, Window};
 use mcsapi_components_gpui::TextInput;
 
@@ -22,6 +24,7 @@ pub struct Files {
     location: Entity<TextInput>,
     filter: Entity<TextInput>,
     prompt: Entity<TextInput>,
+    glyphs: Glyphs,
     /// Whether a drive or a system is being opened, or a drive ejected.
     busy: bool,
     _subscriptions: Vec<Subscription>,
@@ -96,6 +99,7 @@ impl Files {
             location,
             filter,
             prompt,
+            glyphs: Glyphs::default(),
             busy: false,
             _subscriptions: subscriptions,
         }

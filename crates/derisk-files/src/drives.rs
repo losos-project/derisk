@@ -31,6 +31,7 @@ pub struct Drive {
     /// The folder it is mounted at.
     pub path: PathBuf,
     keeper: Keeper,
+    share: bool,
 }
 
 impl Drive {
@@ -55,7 +56,8 @@ impl Drive {
                 let mut fields = line.split(|byte| *byte == b' ');
                 let source = fields.next()?;
                 let path = Self::path(fields.next()?);
-                let keeper = match (source, fields.next()?) {
+                let filesystem = fields.next()?;
+                let keeper = match (source, filesystem) {
                     (b"sys-files", b"fuse.losos-files") => Keeper::Files,
                     (b"sys-shares", b"fuse.losos-files") => Keeper::Shares,
                     _ => Keeper::Other,
@@ -68,11 +70,36 @@ impl Drive {
                         .into_owned(),
                     path,
                     keeper,
+                    share: keeper == Keeper::Shares || Self::is_remote(filesystem),
                 })
             })
             .collect();
         drives.sort_by(|a, b| a.path.cmp(&b.path));
         drives
+    }
+
+    /// Whether what is mounted as `filesystem` is on another computer.
+    fn is_remote(filesystem: &[u8]) -> bool {
+        matches!(
+            filesystem,
+            b"cifs" | b"smb3" | b"nfs" | b"nfs4" | b"davfs" | b"fuse.sshfs"
+        )
+    }
+
+    /// Whether it is another computer's folder, and no drive of this one.
+    #[must_use]
+    pub const fn is_share(&self) -> bool {
+        self.share
+    }
+
+    /// The symbolic icon for it.
+    #[must_use]
+    pub const fn icon(&self) -> &'static str {
+        if self.share {
+            "folder-remote"
+        } else {
+            "drive-removable-media"
+        }
     }
 
     /// A path from the mount table, where a space, a tab, a newline, a
@@ -118,7 +145,7 @@ impl Drive {
 
     /// What to tell the person once it is ejected.
     pub(crate) fn farewell(&self) -> String {
-        if self.keeper == Keeper::Shares {
+        if self.share {
             format!("Disconnected {}", self.name)
         } else {
             format!("You can unplug {} now", self.name)

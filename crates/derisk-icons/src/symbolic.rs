@@ -5,7 +5,7 @@
 #[must_use]
 pub fn glyph(name: &str) -> &'static str {
     match name {
-        "view-app-grid" => "◆",
+        "view-app-grid" | "applications-all" => "◆",
         "system-search" => "🔍",
         "go-previous" | "edit-clear" => "⬅",
         "go-next" => "➡",
@@ -46,6 +46,9 @@ pub fn glyph(name: &str) -> &'static str {
         "folder-pictures" => "🖼",
         "folder-videos" => "🎞",
         "user-trash" => "🗑",
+        "drive-harddisk" | "drive-removable-media" => "🖴",
+        "media-optical" => "💿",
+        "utilities-terminal" => "▷",
         "computer" => "💻",
         "power-profile-performance" => "⚡",
         "power-profile-balanced" => "◑",

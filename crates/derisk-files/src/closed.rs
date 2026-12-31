@@ -14,6 +14,7 @@ use crate::{Drive, tool::Tool};
 pub struct ClosedDrive {
     device: String,
     name: String,
+    filesystem: String,
 }
 
 impl ClosedDrive {
@@ -28,7 +29,7 @@ impl ClosedDrive {
     }
 
     /// The drives in what `losos-files drives` prints: one a line, with its
-    /// device and its name first, separated by tabs.
+    /// device, its name and its filesystem first, separated by tabs.
     #[must_use]
     pub fn listed(listing: &str) -> Vec<Self> {
         listing
@@ -38,6 +39,7 @@ impl ClosedDrive {
                 Some(Self {
                     device: fields.next()?.to_owned(),
                     name: fields.next().filter(|name| !name.is_empty())?.to_owned(),
+                    filesystem: fields.next().unwrap_or_default().to_owned(),
                 })
             })
             .collect()
@@ -47,6 +49,15 @@ impl ClosedDrive {
     #[must_use]
     pub fn name(&self) -> &str {
         &self.name
+    }
+
+    /// The symbolic icon for it.
+    #[must_use]
+    pub fn icon(&self) -> &'static str {
+        match self.filesystem.as_str() {
+            "iso9660" | "udf" => "media-optical",
+            _ => "drive-harddisk",
+        }
     }
 
     /// Opens it, and gives the folder it is at. It waits for the password
