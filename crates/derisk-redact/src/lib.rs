@@ -88,7 +88,7 @@ pub fn find(image: &Image<'_>, hints: &[Hint], ocr: Result<&Ocr, &str>) -> Repor
             for line in lines {
                 for found in patterns::find(&line.text) {
                     if let Some(rect) = line_box(line, &found.range) {
-                        report.boxes.push((rect, found.kind));
+                        report.add(rect, found.kind);
                     }
                 }
             }

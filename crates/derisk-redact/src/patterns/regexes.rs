@@ -8,18 +8,55 @@ fn regex(pattern: &str) -> Regex {
     Regex::new(pattern).expect("the patterns are valid")
 }
 
-/// A word that says the value after it is secret, then `:` or `=`.
-/// `GITHUB_TOKEN=`, `api key:` and `SECRET_KEY=` count, and so does OCR's
-/// `GITHUB TOKEN=`, but not `Passed:` or `Pinned:`; the value runs to the
-/// end of the line, which on a screen is where a value ends.
+/// The words that say a value is secret, with what may stand between two of
+/// them and after them. OCR loses a letter of `password` now and then.
+const LABEL: &str = r"(?:p?[a?][s5?]{2}[ ]?w[o0?](?:rd?|d)|pass(?:wd|phrase|code)?|pwd|pin|secret|token|api[ _\-]?key|access[ _\-]?key|private[ _\-]?key|client[ _\-]?secret|authori[sz?]ation|auth|credentials?|cvv|cvc|ssn|iban|card(?:[ _\-]?(?:number|no))?|seed(?:[ _\-]?(?:phrase|words))?|mnemonic|recovery[ _\-]?(?:codes?|phrase|key)|backup[ _\-]?codes?|otp|totp|2fa[ _\-]?code)(?:[ _\-]?(?:id|value|hash|key|secret|token|code|number|no|string|phrase))?";
+
+/// A label and its value: `api key:`, `"password":`, `SECRET_KEY=` and OCR's
+/// `GITHUB TOKEN=`, but not `Passed:`. The value runs to the
+/// end of the line, which on a screen is where a value ends. In small text OCR
+/// drops the `=`, which leaves the value's quote, or a gap of two spaces.
 pub(super) static LABELLED: LazyLock<Regex> = LazyLock::new(|| {
+    regex(&format!(
+        r#"(?i)(?:^|[^a-z]){LABEL}(?:["']?\s*-?[:=]\s*|\s*["“](?-u:\b)|\s{{2,}})(\S.*)"#
+    ))
+});
+
+/// A password in quotes of which OCR read only the last, and no `=`.
+pub(super) static QUOTED: LazyLock<Regex> = LazyLock::new(|| {
     regex(
-        r"(?i)(?:^|[^a-z])(?:pass(?:word|wd|phrase|code)?|pwd|pin|secret|token|api[ _\-]?key|access[ _\-]?key|private[ _\-]?key|client[ _\-]?secret|authori[sz]ation|auth|credentials?|cvv|cvc|ssn|iban|card(?:[ _\-]?(?:number|no))?|seed(?:[ _\-]?(?:phrase|words))?|mnemonic|recovery[ _\-]?(?:codes?|phrase|key)|backup[ _\-]?codes?|otp|totp|2fa[ _\-]?code)(?:[ _\-]?(?:id|value|hash|key|secret|token|code|number|no|string|phrase))?\s*[:=]\s*(\S.*)",
+        r#"(?i)(?:^|[^a-z])(?:p?[a?][s5?]{2}[ ]?w[o0?](?:rd?|d)|passphrase)\s*([^\s"'”]{3,}["'”])\S?\s*$"#,
     )
 });
 
+/// A shell variable's label, then a `-`, as OCR reads a small `=`.
+pub(super) static VARIABLE: LazyLock<Regex> = LazyLock::new(|| {
+    regex(r"\b(?:[A-Z0-9]+[ _])*(?:PASSWORD|PASSWD|PASSPHRASE|PASS|SECRET|TOKEN|KEY)[\-~](\S.*)")
+});
+
+/// The ends of names that OCR may split from the rest: `example. com`.
+const ENDING: &str = r"(?:com|org|net|edu|gov|info|email|cloud|app|dev|io|me|co|ai|eu|us|uk|ie|de|at|ch|fr|be|nl|lu|it|es|pt|pl|cz|sk|hu|ro|bg|si|hr|gr|dk|se|no|fi|ee|lv|lt|ua|ca|au|nz|jp|kr|cn|in|br|mx|ar|za|tr|il)\b";
+
+/// The part before the `@`; OCR puts a space after a dot in it.
+const LOCAL: &str = r"(?:[A-Za-z0-9_%+\-]+\. ?)*[A-Za-z0-9._%+\-]+";
+
 pub(super) static EMAIL: LazyLock<Regex> = LazyLock::new(|| {
-    regex(r"[A-Za-z0-9._%+\-]+@[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)*\.[A-Za-z]{2,}")
+    regex(&format!(
+        r"{LOCAL} ?@ ?(?:[A-Za-z0-9\-]+(?:\. ?[A-Za-z0-9\-]+)*\. ?(?i:{ENDING})|[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)*\.[A-Za-z]{{2,}})"
+    ))
+});
+
+/// An address whose `@` OCR read as something else, which it often does:
+///
+/// - as a character that no name has between two small letters;
+/// - as any letter or as nothing, before the name of a mail provider;
+/// - the same behind a word that says an address follows.
+pub(super) static EMAIL_MISREAD: LazyLock<Regex> = LazyLock::new(|| {
+    let domain = format!(r"[a-z0-9\-]*(?:\. ?[a-z0-9\-]+)*\. ?{ENDING}");
+    let providers = "(?:gmail|googlemail|outlook|hotmail|icloud|yahoo|protonmail|proton|fastmail|tutanota|gmx|zoho|seznam|azet|centrum|zoznam)";
+    regex(&format!(
+        r"{LOCAL}[a-z][?0GQ&©][a-z]{domain}|[A-Za-z0-9._%+\-]+[A-Za-z0-9?]{providers}\. ?{ENDING}|(?i:\b(?:(?:e-?)?mail|author|b?cc|contact|account|reply to|signed in as)):?\s+[<]?((?:[A-Za-z0-9_%+\-]+\. ?)+{ENDING})"
+    ))
 });
 
 /// 13 to 19 digits, optionally in groups split by spaces or dashes.
@@ -57,6 +94,11 @@ pub(super) static KNOWN: LazyLock<Regex> = LazyLock::new(|| {
     )
 });
 
+/// GitHub's tokens again, where OCR put spaces into one or misread its
+/// prefix. What it matches is a token only if it looks random.
+pub(super) static BROKEN: LazyLock<Regex> =
+    LazyLock::new(|| regex(r"\bgh[a-z?][ _\-]{1,3}(?:[A-Za-z0-9?$_\-] ?){30,40}"));
+
 /// A run of characters a random token is made of. `?` is in it because OCR
 /// writes it for a character it could not read, which in a random token is
 /// most of them.
@@ -72,9 +114,13 @@ pub(super) static PHONE: LazyLock<Regex> =
     LazyLock::new(|| regex(r"\+\d{1,3}[ \-.]?\(?\d{1,4}\)?(?:[ \-.]?\d{2,4}){2,5}"));
 
 /// Four numbers with dots. No `\b` in front: OCR reads `root@203.0.113.42`
-/// as `roote203.0.113.42`.
-pub(super) static IPV4: LazyLock<Regex> =
-    LazyLock::new(|| regex(r"(?:^|[^\d.])((?:\d{1,3}\.){3}\d{1,3})(?:$|[^\d.])"));
+/// as `roote203.0.113.42` or `root0203.0.113.42`. In small text it reads `1`
+/// as `l` or `I`, a dot as a comma, and a space after a dot.
+pub(super) static IPV4: LazyLock<Regex> = LazyLock::new(|| {
+    regex(
+        r"(?:^|[^\d.]|[A-Za-z]0)((?:[\dlIO]{1,3}(?:\. ?|,)){3}[\dlIO]{1,3})(?:$|[^\d.]|\.(?:$|\D))",
+    )
+});
 
 /// A global unicast IPv6 address (`2000::/3`) with at least three colons, so
 /// a time such as 12:30:45 never matches.
