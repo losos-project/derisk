@@ -2,14 +2,11 @@
 
 use std::sync::Arc;
 
-use crate::{
-    Remote,
-    flatpak::{Flatpak, Stop},
-};
+use crate::Remote;
 
 /// The remotes flatpak has, and where it keeps its files.
 #[derive(Clone, Debug, Default)]
-pub(crate) struct Setup {
+pub struct Setup {
     arch: String,
     /// The folders of the installations that everyone has.
     shared: Vec<String>,
@@ -23,12 +20,11 @@ impl Setup {
     /// What an installation has for the desktop is here in its folder.
     const EXPORTS: &str = "/exports/share";
 
-    /// Asks `flatpak`, unless `stop` is asked.
+    /// Reads what flatpak prints when `ask` runs it.
     ///
     /// # Errors
     /// When flatpak cannot say, in its own words.
-    pub(crate) fn read(flatpak: &dyn Flatpak, stop: &Stop) -> Result<Self, String> {
-        let ask = |args: &[&str]| flatpak.run(args, stop, &mut |_| {});
+    pub fn read(ask: impl Fn(&[&str]) -> Result<String, String>) -> Result<Self, String> {
         let remotes = ask(&["remotes", Remote::COLUMNS])?;
         let shared: Vec<String> = ask(&["--installations"])?
             .lines()
@@ -54,12 +50,13 @@ impl Setup {
     }
 
     /// Every remote.
-    pub(crate) fn remotes(&self) -> &[Arc<Remote>] {
+    #[must_use]
+    pub fn remotes(&self) -> &[Arc<Remote>] {
         &self.remotes
     }
 
     /// The remotes that list their apps.
-    pub(crate) fn listed(&self) -> impl Iterator<Item = &Arc<Remote>> {
+    pub fn listed(&self) -> impl Iterator<Item = &Arc<Remote>> {
         self.remotes.iter().filter(|remote| remote.listed)
     }
 
@@ -75,7 +72,7 @@ impl Setup {
 
     /// Where `remote`'s catalogue can be, its icons beside it. An OCI
     /// remote's has no `active` in its path.
-    pub(crate) fn catalogues(&self, remote: &Remote) -> impl Iterator<Item = String> {
+    pub fn catalogues(&self, remote: &Remote) -> impl Iterator<Item = String> {
         let (name, arch) = (&remote.name, &self.arch);
         self.folders(remote.own).iter().flat_map(move |folder| {
             let folder = format!("{folder}/appstream/{name}/{arch}");
@@ -84,20 +81,39 @@ impl Setup {
     }
 
     /// Where `remote`'s keys can be.
-    pub(crate) fn keys(&self, remote: &Remote) -> impl Iterator<Item = String> {
+    fn keys(&self, remote: &Remote) -> impl Iterator<Item = String> {
         let folders = self.folders(remote.own).iter();
         folders.map(|folder| format!("{folder}/repo/{}.trustedkeys.gpg", remote.name))
     }
 
+    /// What to run flatpak with to give this person `remote`, which everyone
+    /// has, for themselves, with the same key if it is `readable`. Nothing
+    /// when they have it, and `None` when another has its name.
+    pub fn own(&self, remote: &Remote, readable: impl Fn(&str) -> bool) -> Option<Vec<String>> {
+        let mut remotes = self.remotes.iter();
+        if let Some(own) = remotes.find(|own| own.own && own.name == remote.name) {
+            return (own.url == remote.url).then(Vec::new);
+        }
+        let key = self.keys(remote).find(|key| readable(key));
+        Some(
+            ["remote-add".to_owned(), "--user".to_owned()]
+                .into_iter()
+                .chain([format!("--title={}", remote.title)])
+                .chain(key.map(|key| format!("--gpg-import={key}")))
+                .chain([remote.name.clone(), remote.url.clone()])
+                .collect(),
+        )
+    }
+
     /// Where the apps of `installation`, as `flatpak list` calls it, put
     /// their names and icons.
-    pub(crate) fn exports(&self, installation: &str) -> impl Iterator<Item = String> {
+    pub fn exports(&self, installation: &str) -> impl Iterator<Item = String> {
         let folders = self.folders(installation == "user").iter();
         folders.map(|folder| format!("{folder}{}", Self::EXPORTS))
     }
 
     /// Where the runtime `id` of `branch` keeps its files.
-    pub(crate) fn runtimes(&self, id: &str, branch: &str) -> impl Iterator<Item = String> {
+    pub fn runtimes(&self, id: &str, branch: &str) -> impl Iterator<Item = String> {
         let folders = self.shared.iter().chain(&self.own);
         folders.map(move |folder| {
             let arch = &self.arch;

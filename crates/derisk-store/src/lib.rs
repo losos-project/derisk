@@ -18,10 +18,7 @@ mod link;
 pub mod model;
 mod offer;
 mod platform;
-mod remote;
 pub mod reviews;
-#[cfg(not(target_arch = "wasm32"))]
-mod setup;
 pub mod shelves;
 mod source;
 pub mod stores;
@@ -33,12 +30,12 @@ mod worker;
 
 pub use catalog::{App, Catalog, News};
 pub use category::Category;
+pub use derisk_flatpak::Remote;
 pub use facts::{Facts, Permission};
 pub use link::Link;
 pub use model::{Answer, Apps, Next, Page, Said, StoreModel};
 pub use offer::Offer;
 pub use platform::Platform;
-pub use remote::Remote;
 pub use shelves::{Entry, Shelves};
 pub use source::{Source, Way};
 pub use themed::{Known, Themed};

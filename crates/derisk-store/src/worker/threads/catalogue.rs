@@ -2,10 +2,10 @@
 
 use std::sync::Arc;
 
+use derisk_flatpak::Setup;
+
 use super::{super::Event, orders::Orders};
-use crate::{
-    App, Remote, appstream, catalog::Catalog, setup::Setup, trial::Trials, unfetched::Unfetched,
-};
+use crate::{App, Remote, appstream, catalog::Catalog, trial::Trials, unfetched::Unfetched};
 
 /// Why there is no app to show: one that cannot be read comes before one
 /// that is not there.
