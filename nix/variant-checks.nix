@@ -40,6 +40,11 @@ lib.concatMapAttrs (
       // testEnvironment
       // {
         LD_LIBRARY_PATH = lib.makeLibraryPath (runtimeLibs ++ [ pkgs.vulkan-loader ]);
+        # A home that is there, as a person's is: the builder's
+        # /homeless-shelter is not, and Files' `~` opens it.
+        preCheck = ''
+          export HOME=$(mktemp -d)
+        '';
       }
     );
   }
