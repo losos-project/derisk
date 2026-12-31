@@ -150,6 +150,7 @@ pub fn run(options: Options) -> Result<(), Error> {
             atlas::Glyphs::new(fonts),
             (look, watch),
         );
+        app.reach_menus(event_loop.create_proxy());
         let result = event_loop.run_app(&mut app);
         // Hanging up both channels and signalling the eventfd ends the two
         // threads however the event loop ended, so the scope can close.

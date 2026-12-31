@@ -49,6 +49,7 @@ mcsapi-theme = { git = "https://github.com/losos-project/mcsapi" }
 mcsapi-canvas = { git = "https://github.com/losos-project/mcsapi" }
 mcsapi-components-gpui = { git = "https://github.com/losos-project/mcsapi" }
 mcsapi-compositor = { git = "https://github.com/losos-project/mcsapi" }
+mcsapi-global-menu = { git = "https://github.com/losos-project/mcsapi" }
 mcsapi-hardened-malloc = { git = "https://github.com/losos-project/mcsapi" }
 smithay-gpui = { git = "https://github.com/losos-project/mcsapi" }
 derisk-accounts = { path = "crates/derisk-accounts", version = "0.1.0" }
