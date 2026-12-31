@@ -23,6 +23,8 @@ image = { version = "0.25.10", default-features = false, features = ["png", "jpe
 mcsapi-canvas.workspace = true
 mcsapi-theme.workspace = true
 mcsapi.workspace = true
+# The GTK and Kvantum themes other apps are drawn with.
+x2mcsapi.workspace = true
 tracing.workspace = true
 
 [dev-dependencies]

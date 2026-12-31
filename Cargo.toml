@@ -43,15 +43,16 @@ too_many_lines = "deny"
 async-channel = "2.5"
 # Every mcsapi crate comes from the same mcsapi revision so the apps and the
 # compositor share one mcsapi-ui; `cargo update -p mcsapi` moves them together.
-mcsapi = { git = "https://github.com/losos-project/mcsapi" }
-mcsapi-ui = { git = "https://github.com/losos-project/mcsapi" }
-mcsapi-theme = { git = "https://github.com/losos-project/mcsapi" }
-mcsapi-canvas = { git = "https://github.com/losos-project/mcsapi" }
-mcsapi-components-gpui = { git = "https://github.com/losos-project/mcsapi" }
-mcsapi-compositor = { git = "https://github.com/losos-project/mcsapi" }
-mcsapi-global-menu = { git = "https://github.com/losos-project/mcsapi" }
-mcsapi-hardened-malloc = { git = "https://github.com/losos-project/mcsapi" }
-smithay-gpui = { git = "https://github.com/losos-project/mcsapi" }
+mcsapi = { git = "https://github.com/losos-project/mcsapi", rev = "d2e3c0b6f83f8460bebb532231c2882b06e7a4b4" }
+mcsapi-ui = { git = "https://github.com/losos-project/mcsapi", rev = "d2e3c0b6f83f8460bebb532231c2882b06e7a4b4" }
+mcsapi-theme = { git = "https://github.com/losos-project/mcsapi", rev = "d2e3c0b6f83f8460bebb532231c2882b06e7a4b4" }
+x2mcsapi = { git = "https://github.com/losos-project/mcsapi", rev = "d2e3c0b6f83f8460bebb532231c2882b06e7a4b4", default-features = false }
+mcsapi-canvas = { git = "https://github.com/losos-project/mcsapi", rev = "d2e3c0b6f83f8460bebb532231c2882b06e7a4b4" }
+mcsapi-components-gpui = { git = "https://github.com/losos-project/mcsapi", rev = "d2e3c0b6f83f8460bebb532231c2882b06e7a4b4" }
+mcsapi-compositor = { git = "https://github.com/losos-project/mcsapi", rev = "d2e3c0b6f83f8460bebb532231c2882b06e7a4b4" }
+mcsapi-global-menu = { git = "https://github.com/losos-project/mcsapi", rev = "d2e3c0b6f83f8460bebb532231c2882b06e7a4b4" }
+mcsapi-hardened-malloc = { git = "https://github.com/losos-project/mcsapi", rev = "d2e3c0b6f83f8460bebb532231c2882b06e7a4b4" }
+smithay-gpui = { git = "https://github.com/losos-project/mcsapi", rev = "d2e3c0b6f83f8460bebb532231c2882b06e7a4b4" }
 derisk-accounts = { path = "crates/derisk-accounts", version = "0.1.0" }
 derisk-settings-model = { path = "crates/derisk-settings-model", version = "0.1.0" }
 derisk-enhanced-assistance = { path = "crates/derisk-enhanced-assistance", version = "0.1.0" }

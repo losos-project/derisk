@@ -103,7 +103,7 @@ impl Session {
             registered: HashMap::new(),
             listeners: HashMap::new(),
             theme_env: Vec::new(),
-            synced_icons: None,
+            synced_theme: Vec::new(),
             bar: chrome_bar::Layer::default(),
             sheet: sheet::Layer::default(),
             cards: cards::Layer::default(),

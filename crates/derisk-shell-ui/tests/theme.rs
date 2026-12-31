@@ -10,12 +10,13 @@ use mcsapi_theme::Theme;
 #[test]
 fn publish_replaces_every_file() {
     let dir = std::env::temp_dir().join(format!("derisk-theme-{}", std::process::id()));
-    publish(&dir, "derisk-dark", &Theme::dark()).unwrap();
-    publish(&dir, "derisk-light", &Theme::light()).unwrap();
+    publish(&dir, "derisk-dark", &Theme::dark(), None).unwrap();
+    publish(&dir, "derisk-light", &Theme::light(), Some("derisk-1")).unwrap();
     let json = fs::read_to_string(dir.join("theme.json")).unwrap();
     assert!(json.contains("\"id\":\"derisk-light\""));
     let ini = fs::read_to_string(dir.join("config/gtk-4.0/settings.ini")).unwrap();
     assert!(ini.contains("gtk-application-prefer-dark-theme=0"));
+    assert!(ini.ends_with("\ngtk-theme-name=derisk-1\n"));
     let xml = fs::read_to_string(dir.join("android/values/colors.xml")).unwrap();
     assert!(xml.contains("mcsapi_primary"));
     // No temporary files are left behind.
