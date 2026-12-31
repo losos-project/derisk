@@ -56,24 +56,6 @@ impl SettingsWindow {
                     |s, v| s.privacy.empty_trash_days = Dial::whole(v),
                 ),
             ),
-            self.row(
-                "Usage count",
-                Self::stack(vec![
-                    Self::check(
-                        cx,
-                        "ping",
-                        "Count me as an active user",
-                        p.usage_ping,
-                        |s, v| s.privacy.usage_ping = v,
-                    )
-                    .into_any_element(),
-                    Self::small(
-                        cx,
-                        "Once a day the system sends an anonymous id that changes every month, \
-                         and nothing else about you, so the project knows how many people use it.",
-                    ),
-                ]),
-            ),
         ];
         let apps = self.flatpak_apps(cx);
         div()
