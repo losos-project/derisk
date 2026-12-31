@@ -98,7 +98,7 @@ impl Session {
     }
 
     pub(super) fn set_output(&mut self, size: (i32, i32)) {
-        self.skydive_output(size);
+        self.enhanced_assistance_output(size);
         self.apply_output();
     }
 

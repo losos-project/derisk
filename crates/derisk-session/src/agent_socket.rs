@@ -132,6 +132,6 @@ impl Session {
         self.shell.menus.disown(conn);
         self.shell.widgets.disown(conn);
         self.shell.palette_sources.disown(conn);
-        self.skydive_disconnected(conn);
+        self.enhanced_assistance_disconnected(conn);
     }
 }

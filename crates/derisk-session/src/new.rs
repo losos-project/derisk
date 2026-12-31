@@ -25,12 +25,12 @@ use mcsapi_compositor::Reserved;
 use super::{
     apps::{app_index, core_desktop_entries, installed_apps, palette_apps, palette_groups},
     awake::Awake,
-    board, caption, cards, chrome_bar, cover, guide, icons, lock,
+    board, caption, cards, chrome_bar, cover, enhanced_assistance, guide, icons, lock,
     options::Options,
     osk, prompt,
     ready::ReadyApps,
     session::Session,
-    sheet, skydive, stage,
+    sheet, stage,
     tour::Tour,
     tray::Tray,
 };
@@ -115,7 +115,7 @@ impl Session {
             board: board::Layer::default(),
             icons: icons::Icons::default(),
             stage: stage::Layer::default(),
-            skydive: skydive::Layer::default(),
+            enhanced_assistance: enhanced_assistance::Layer::default(),
             output: (w, h),
             reserved: Reserved::default(),
             lock: lock::Lock::default(),

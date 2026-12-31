@@ -136,14 +136,14 @@ impl compositor::Shell for Session {
     fn described(&mut self, request: u64, tree: Snapshot) {
         self.described(request, tree);
     }
-    fn skydive_started(&mut self) {
-        self.on_skydive_started();
+    fn enhanced_assistance_started(&mut self) {
+        self.on_enhanced_assistance_started();
     }
-    fn skydive_stopped(&mut self, reason: mcsapi_compositor::StopReason) {
-        self.on_skydive_stopped(reason);
+    fn enhanced_assistance_stopped(&mut self, reason: mcsapi_compositor::StopReason) {
+        self.on_enhanced_assistance_stopped(reason);
     }
-    fn skydive_taken_over(&mut self, taken: bool) {
-        self.on_skydive_taken_over(taken);
+    fn enhanced_assistance_taken_over(&mut self, taken: bool) {
+        self.on_enhanced_assistance_taken_over(taken);
     }
     fn captured(&mut self, request: u64, frame: std::result::Result<Capture, String>) {
         self.captured(request, frame);

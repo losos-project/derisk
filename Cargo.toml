@@ -54,7 +54,7 @@ mcsapi-hardened-malloc = { git = "https://github.com/losos-project/mcsapi" }
 smithay-gpui = { git = "https://github.com/losos-project/mcsapi" }
 derisk-accounts = { path = "crates/derisk-accounts", version = "0.1.0" }
 derisk-settings-model = { path = "crates/derisk-settings-model", version = "0.1.0" }
-derisk-skydive = { path = "crates/derisk-skydive", version = "0.1.0" }
+derisk-enhanced-assistance = { path = "crates/derisk-enhanced-assistance", version = "0.1.0" }
 derisk-actions = { path = "crates/derisk-actions", version = "0.1.0" }
 derisk-polkit = { path = "crates/derisk-polkit", version = "0.1.0" }
 derisk-dm = { path = "crates/derisk-dm", version = "0.1.0" }
@@ -97,7 +97,7 @@ derisk-apps = { path = "crates/derisk-apps", version = "0.1.0" }
 derisk-icons = { path = "crates/derisk-icons", version = "0.1.0" }
 derisk-sys = { path = "crates/derisk-sys", version = "0.1.0" }
 derisk-agent-core = { path = "crates/derisk-agent-core", version = "0.1.0" }
-derisk-agent-skydive = { path = "crates/derisk-agent-skydive", version = "0.1.0" }
+derisk-agent-enhanced-assistance = { path = "crates/derisk-agent-enhanced-assistance", version = "0.1.0" }
 derisk-agent-preview = { path = "crates/derisk-agent-preview", version = "0.1.0" }
 derisk-gpui = { path = "crates/derisk-gpui", version = "0.1.0" }
 derisk-gpui-kit = { path = "crates/derisk-gpui-kit", version = "0.1.0" }
