@@ -1,6 +1,7 @@
 //! What Files' menus hold: the ones of the top bar and those of a right
 //! click.
 
+use derisk_files::Browser;
 use gpui::{Action, MenuItem, actions};
 
 use super::Files;
@@ -30,29 +31,13 @@ actions!(
 );
 
 /// The items as they are now. While a dialog is open, none can be picked.
-#[derive(Default)]
-pub(super) struct Items {
-    idle: bool,
-    selected: usize,
-    has_file: bool,
-    has_trash: bool,
-    has_copied: bool,
-    shows_hidden: bool,
+pub(super) struct Items<'a> {
+    files: &'a Files,
 }
 
-impl Items {
-    pub(super) fn of(files: &Files) -> Self {
-        let Some(browser) = &files.app.browser else {
-            return Self::default();
-        };
-        Self {
-            idle: !files.is_asking(),
-            selected: browser.selection().len(),
-            has_file: files.app.chosen_file().is_some(),
-            has_trash: browser.trash().is_some(),
-            has_copied: browser.clipboard().is_some(),
-            shows_hidden: browser.show_hidden,
-        }
+impl<'a> Items<'a> {
+    pub(super) const fn of(files: &'a Files) -> Self {
+        Self { files }
     }
 
     pub(super) fn create(&self) -> [MenuItem; 2] {
@@ -63,33 +48,46 @@ impl Items {
     }
 
     pub(super) fn change(&self) -> [MenuItem; 2] {
+        let has_file = self.files.app.chosen_file().is_some();
         [
-            self.item("Open with", OpenWith, self.has_file),
-            self.item("Rename", Rename, self.selected == 1),
+            self.item("Open with", OpenWith, has_file),
+            self.item("Rename", Rename, self.selected() == 1),
         ]
     }
 
     pub(super) fn take(&self) -> [MenuItem; 2] {
         [
-            self.item("Cut", Cut, self.selected > 0),
-            self.item("Copy", Copy, self.selected > 0),
+            self.item("Cut", Cut, self.selected() > 0),
+            self.item("Copy", Copy, self.selected() > 0),
         ]
     }
 
     pub(super) fn paste(&self) -> MenuItem {
-        self.item("Paste", Paste, self.has_copied)
+        let copied = self.browser().and_then(Browser::clipboard);
+        self.item("Paste", Paste, copied.is_some())
     }
 
     pub(super) fn trash(&self) -> MenuItem {
-        self.item("Move to trash", Trash, self.selected > 0 && self.has_trash)
+        let has_trash = self.browser().and_then(Browser::trash).is_some();
+        self.item("Move to trash", Trash, self.selected() > 0 && has_trash)
     }
 
     pub(super) fn hidden(&self) -> MenuItem {
         self.item("Hidden files", HiddenFiles, true)
-            .checked(self.shows_hidden)
+            .checked(self.browser().is_some_and(|browser| browser.show_hidden))
+    }
+
+    const fn browser(&self) -> Option<&Browser> {
+        self.files.app.browser.as_ref()
+    }
+
+    fn selected(&self) -> usize {
+        self.browser()
+            .map_or(0, |browser| browser.selection().len())
     }
 
     fn item(&self, name: &'static str, action: impl Action, enabled: bool) -> MenuItem {
-        MenuItem::action(name, action).disabled(!(self.idle && enabled))
+        let idle = self.browser().is_some() && !self.files.is_asking();
+        MenuItem::action(name, action).disabled(!(idle && enabled))
     }
 }

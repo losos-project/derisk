@@ -37,6 +37,7 @@ pub fn launch(
         .with_assets(mcsapi_components_gpui::Assets::new())
         .run(move |cx: &mut App| {
             mcsapi_components_gpui::bind_text_input_keys(cx);
+            mcsapi_components_gpui::bind_menu_keys(cx);
             let mut watch = ThemeWatch::default();
             install(watch.poll().unwrap_or_default(), cx);
             // Settings are a file; re-read it about once a second, like the
