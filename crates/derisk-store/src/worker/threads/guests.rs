@@ -1,9 +1,12 @@
 //! Carrying out the orders for other systems' apps.
 
+use std::path::Path;
+
 use super::{super::Event, orders::Orders};
 use crate::{
-    Next, Source,
+    Next, Package, Source,
     flatpak::Stop,
+    package::PACKAGES,
     stores::{CATALOGUES, Ended},
 };
 
@@ -22,6 +25,22 @@ impl Orders<'_> {
         self.stoppable(&format!("Opening the {}", source.name()));
         let ran = self.program(CATALOGUES, &["page", source.key(), id], &self.stop);
         self.next(ran, source, id).map(|()| String::new())
+    }
+
+    /// Hands the package at `path` to the system it is for. A setup takes up
+    /// to an hour, so nothing waits for that: notifications tell the rest.
+    /// Closing the store stops neither.
+    pub(super) fn package(&self, path: &Path, package: &Package) -> Result<String, String> {
+        let file = path.to_string_lossy();
+        let args = ["install", &file];
+        if package.setup.is_some() {
+            self.start(PACKAGES, &args)?;
+        } else {
+            self.doing(&format!("Handing {} to {}", package.name, package.system));
+            let ran = self.program(PACKAGES, &args, &self.stop);
+            ran.map_err(|ended| ended.why)?;
+        }
+        Ok(package.done())
     }
 
     /// Says what can be done about `ran` when that is known.

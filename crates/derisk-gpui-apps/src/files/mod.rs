@@ -6,7 +6,9 @@
 mod bars;
 mod drives;
 mod listing;
+mod open_with;
 mod render;
+mod systems;
 
 use std::path::PathBuf;
 
@@ -20,8 +22,8 @@ pub struct Files {
     location: Entity<TextInput>,
     filter: Entity<TextInput>,
     prompt: Entity<TextInput>,
-    /// Whether a drive is being opened or ejected.
-    drive_busy: bool,
+    /// Whether a drive or a system is being opened, or a drive ejected.
+    busy: bool,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -88,12 +90,13 @@ impl Files {
         ];
         window.set_window_title("Files");
         Self::watch_drives(cx);
+        Self::watch_systems(cx);
         Self {
             app,
             location,
             filter,
             prompt,
-            drive_busy: false,
+            busy: false,
             _subscriptions: subscriptions,
         }
     }
@@ -101,6 +104,10 @@ impl Files {
     /// Handles Enter (`enter`) or Escape in the field that has the focus.
     /// Whether the view used the key.
     fn key(&mut self, enter: bool, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        if !enter && self.app.open_with.take().is_some() {
+            cx.notify();
+            return true;
+        }
         if self.app.prompt.is_some() {
             if enter {
                 self.app.submit_prompt();

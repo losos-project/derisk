@@ -4,16 +4,20 @@
 use std::path::Path;
 
 use super::{Page, StoreModel};
-use crate::worker::Order;
+use crate::{Package, worker::Order};
 
 impl StoreModel {
     /// The store opened on a `.flatpakref` (an app to install) or a
     /// `.flatpakrepo` (a remote to add): it does that once the catalogue is
-    /// read, then shows the installed apps.
+    /// read, then shows the installed apps. Any other package gets a page.
     #[must_use]
     pub fn open_file(path: &Path) -> Self {
         let mut model = Self::new();
-        model.install_file(path);
+        if Package::is_own(path) {
+            model.install_file(path);
+        } else {
+            model.open_package(path);
+        }
         model
     }
 

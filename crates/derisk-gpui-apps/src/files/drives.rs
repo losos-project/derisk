@@ -5,7 +5,8 @@ use std::time::Duration;
 
 use derisk_files::{ClosedDrive, Devices, Drive};
 use gpui::{
-    AnyElement, Context, IntoElement, ParentElement, StatefulInteractiveElement as _, Styled, div,
+    AnyElement, Context, Div, IntoElement, ParentElement, StatefulInteractiveElement as _, Styled,
+    div,
 };
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant};
 
@@ -45,17 +46,19 @@ impl Files {
         .detach();
     }
 
+    /// The name in an entry, cut off where the sidebar ends.
+    pub(super) fn named(name: &str, phone: bool) -> Div {
+        let name = div().whitespace_nowrap().child(name.to_owned());
+        if phone {
+            return name;
+        }
+        name.flex_1().min_w_0().overflow_hidden().text_ellipsis()
+    }
+
     /// One entry of the sidebar for each drive. On a phone the entries are
     /// tabs, as wide as their names.
     pub(super) fn drives(&self, phone: bool, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let cwd = self.app.browser.as_ref().map(|b| b.cwd().to_owned());
-        let named = |name: &str| {
-            let name = div().whitespace_nowrap().child(name.to_owned());
-            if phone {
-                return name;
-            }
-            name.flex_1().min_w_0().overflow_hidden().text_ellipsis()
-        };
         let mut entries = Vec::new();
         for (index, drive) in self.app.drives.iter().enumerate() {
             let open = cwd.as_ref() == Some(&drive.path);
@@ -65,7 +68,7 @@ impl Files {
                     this.app.open_place(&target);
                     this.sync(cx);
                 }))
-                .child(named(&drive.name));
+                .child(Self::named(&drive.name, phone));
             if drive.eject_argv().is_some() {
                 entry = entry.child(self.eject_button(drive.clone(), cx));
             }
@@ -75,7 +78,7 @@ impl Files {
             let target = drive.clone();
             let entry = Frame::nav_item(cx, ("closed-drive", index), false)
                 .on_click(cx.listener(move |this, _, _, cx| this.open_drive(target.clone(), cx)))
-                .child(named(drive.name()));
+                .child(Self::named(drive.name(), phone));
             entries.push(entry.into_any_element());
         }
         entries
@@ -84,12 +87,12 @@ impl Files {
     /// Opens `drive` off the window's thread, which the password dialog and
     /// the drive's machine take a while for, and then goes to it.
     fn open_drive(&mut self, drive: ClosedDrive, cx: &mut Context<Self>) {
-        if self.drive_busy {
+        if self.busy {
             return;
         }
         self.app.error = None;
         self.app.status = Some(format!("Opening {}…", drive.name()));
-        self.drive_busy = true;
+        self.busy = true;
         cx.spawn(async move |this, cx| {
             let asked = drive.clone();
             let done = cx
@@ -97,7 +100,7 @@ impl Files {
                 .spawn(async move { asked.open() })
                 .await;
             this.update(cx, |this, cx| {
-                this.drive_busy = false;
+                this.busy = false;
                 this.app.opened(&drive, done);
                 this.sync(cx);
             })
@@ -112,7 +115,7 @@ impl Files {
             .id(format!("eject-{}", drive.path.display()))
             .variant(ButtonVariant::Ghost)
             .size(ButtonSize::Sm)
-            .enabled(!self.drive_busy)
+            .enabled(!self.busy)
             .on_click(cx.listener(move |this, _, _, cx| {
                 // The entry under it opens the drive.
                 cx.stop_propagation();
@@ -125,7 +128,7 @@ impl Files {
     fn eject(&mut self, drive: Drive, cx: &mut Context<Self>) {
         self.app.error = None;
         self.app.status = Some(format!("Ejecting {}…", drive.name));
-        self.drive_busy = true;
+        self.busy = true;
         cx.spawn(async move |this, cx| {
             let ejected = drive.clone();
             let done = cx
@@ -133,7 +136,7 @@ impl Files {
                 .spawn(async move { ejected.eject() })
                 .await;
             this.update(cx, |this, cx| {
-                this.drive_busy = false;
+                this.busy = false;
                 this.app.ejected(&drive, done);
                 this.sync(cx);
             })

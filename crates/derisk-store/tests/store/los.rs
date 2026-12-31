@@ -52,6 +52,12 @@ const IPHONE: &str = r#"<components>
 <custom><value key="losos::problem">Encrypted.</value></custom></component>
 </components>"#;
 
+const OFFICE: &str = r#"{"name":"office.iso","what":"a disc with a Windows installer",
+"system":"Windows","reach":"It sees your home folder.","setup":null,"installs":false}"#;
+
+const DEB: &str = r#"{"name":"tool.deb","what":"a package for Debian or Ubuntu","system":"Ubuntu",
+"reach":"It stays in Ubuntu.","setup":"Ubuntu is not set up yet.","installs":true}"#;
+
 impl Programs for Los {
     fn run(
         &self,
@@ -74,6 +80,10 @@ impl Programs for Los {
             ["route"] => "direct\n",
             ["search", "play", _] => PLAY,
             ["search", "iphone-app-store", _] => IPHONE,
+            ["about", file] if program == "losos-packages" => match *file {
+                "/home/ann/tool.deb" => DEB,
+                _ => OFFICE,
+            },
             _ => "<components/>",
         }
         .to_owned())

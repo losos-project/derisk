@@ -29,8 +29,10 @@ mod browser;
 mod closed;
 mod drives;
 pub mod fs_ops;
+mod openers;
 mod places;
 mod prompt;
+mod systems;
 mod tool;
 
 use std::{
@@ -43,6 +45,8 @@ pub use closed::{ClosedDrive, Devices};
 pub use drives::Drive;
 pub use fs_ops::{Entry, Kind, Trash};
 use mcsapi_ui::{Context as _, DocLink, Error};
+pub use openers::{OpenWith, OpeningApp};
+pub use systems::SystemFiles;
 
 /// The documentation section that explains why Files could not open or
 /// change something.
@@ -75,6 +79,10 @@ pub struct FilesApp {
     pub drives: Vec<Drive>,
     /// The computer's own drives that can be opened.
     pub closed: Vec<ClosedDrive>,
+    /// The other systems whose files can be opened.
+    pub systems: Vec<SystemFiles>,
+    /// The file whose app is being chosen, if any.
+    pub open_with: Option<OpenWith>,
     opener: Opener,
     /// What the location field holds.
     pub location: String,
@@ -128,6 +136,8 @@ impl FilesApp {
             browser,
             drives: Drive::mounted(),
             closed: Vec::new(),
+            systems: Vec::new(),
+            open_with: None,
             opener,
             location,
             prompt: None,
@@ -157,9 +167,10 @@ impl FilesApp {
 
     /// Opens a folder, or a file with the default application.
     pub fn activate(&mut self, path: &Path) {
-        if derisk_sys::fs::is_dir(path) {
-            self.go(|b| b.navigate(path));
-        } else if let Err(error) = (self.opener)(path)
+        let real = fs_ops::Root::real(path);
+        if derisk_sys::fs::is_dir(&real) {
+            self.go(|b| b.navigate(real));
+        } else if let Err(error) = (self.opener)(&real)
             .context(format!("Could not open {}", path.display()))
             .doc(doc())
         {

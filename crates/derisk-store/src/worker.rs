@@ -15,12 +15,12 @@ mod stub;
 #[cfg(not(target_arch = "wasm32"))]
 mod threads;
 
-use std::{collections::HashSet, sync::Arc};
+use std::{collections::HashSet, path::PathBuf, sync::Arc};
 
 use image::RgbaImage;
 
 use crate::{
-    Facts, Next, Remote, Shelves, Source, Themed, appstream::Component, catalog::Catalog,
+    Facts, Next, Package, Remote, Shelves, Source, Themed, appstream::Component, catalog::Catalog,
     flatpak::Installed, reviews::Reviews, stores::Tor,
 };
 
@@ -54,7 +54,9 @@ pub(crate) enum Order {
     Open(String),
     /// Install the app a `.flatpakref` names, or add the remote a
     /// `.flatpakrepo` describes: a file opened in the store.
-    File(std::path::PathBuf),
+    File(PathBuf),
+    /// Hand a package file to the system it is for.
+    Package(PathBuf, Package),
     /// Install an app from another system's store: its ID there, and its
     /// name.
     Get {
@@ -94,6 +96,8 @@ pub(crate) enum Question {
     Search(Source, String),
     /// All it says of an app.
     About(Source, String),
+    /// What a package file is, which is asked of no store.
+    Package(PathBuf),
 }
 
 /// What an app's page wants beyond the catalogue.
@@ -124,6 +128,8 @@ pub(crate) enum Told {
     },
     /// All that a store says of an app.
     More(Vec<Component>),
+    /// What a package file is, or why nothing here opens it.
+    Package(PathBuf, Result<Package, String>),
 }
 
 /// What the threads tell the app. A browser's build has no threads, and

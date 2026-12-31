@@ -17,6 +17,7 @@ mod installed;
 mod layout;
 mod notes;
 mod offers;
+mod package;
 mod permissions;
 mod platform;
 mod releases;
@@ -50,9 +51,8 @@ pub struct Store {
 }
 
 impl Store {
-    /// The store, opened on the `.flatpakref` or `.flatpakrepo` at `file`
-    /// when there is one, or on the installed apps when `file` is the
-    /// desktop action `installed`.
+    /// The store, opened on the package at `file` when there is one, or on
+    /// the installed apps when `file` is the desktop action `installed`.
     pub fn new(file: Option<PathBuf>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let installed = file
             .as_deref()
