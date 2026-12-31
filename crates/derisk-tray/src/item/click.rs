@@ -27,6 +27,7 @@ impl Item {
 
     /// Tells the app of a click on `entry` of its menu, or on the icon.
     pub(super) async fn click(&self, seen: &mut Seen, entry: Option<String>) {
+        (self.report)(Change::Clicked(self.files.origin().clone()));
         let told = match (entry, &seen.menu) {
             (None, _) => self.activate().await,
             (Some(entry), Some(menu)) => match entry.parse() {
