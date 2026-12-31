@@ -110,3 +110,13 @@ fn summaries() {
     );
     assert_eq!(Report::default().summary(), None);
 }
+
+#[test]
+fn a_secret_read_twice_counts_once() {
+    let mut report = Report::default();
+    report.add(rect(10, 10, 100, 14), Kind::Password);
+    report.add(rect(12, 11, 102, 14), Kind::Password);
+    report.add(rect(10, 30, 100, 14), Kind::Password);
+    assert_eq!(report.summary().as_deref(), Some("2 passwords"));
+    assert_eq!(report.boxes[0].0, rect(10, 10, 104, 15));
+}

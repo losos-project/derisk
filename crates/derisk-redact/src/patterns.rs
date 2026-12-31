@@ -14,8 +14,8 @@ use std::ops::Range;
 
 use checks::{iban, luhn, public_ipv4, random};
 use regexes::{
-    CARD, CARD_GROUPS, EMAIL, IBAN, IPV4, IPV6, KNOWN, LABELLED, ONION, PHONE, PREFIXED, RUN,
-    WALLET,
+    BROKEN, CARD, CARD_GROUPS, EMAIL, EMAIL_MISREAD, IBAN, IPV4, IPV6, KNOWN, LABELLED, ONION,
+    PHONE, PREFIXED, QUOTED, RUN, VARIABLE, WALLET,
 };
 
 pub use kind::Kind;
@@ -41,7 +41,8 @@ pub fn find(text: &str) -> Vec<Found> {
             found.push(Found { range, kind });
         }
     };
-    for c in LABELLED.captures_iter(text) {
+    let labelled = [&LABELLED, &VARIABLE, &QUOTED];
+    for c in labelled.iter().flat_map(|label| label.captures_iter(text)) {
         let Some(value) = c.get(1) else { continue };
         let end = floor_char_boundary(text, (value.start() + MAX_VALUE).min(value.end()));
         push(value.start()..end, labelled_kind(&c[0]));
@@ -49,8 +50,19 @@ pub fn find(text: &str) -> Vec<Found> {
     for m in KNOWN.find_iter(text).chain(PREFIXED.find_iter(text)) {
         push(m.range(), Kind::Key);
     }
+    for m in BROKEN.find_iter(text) {
+        if random(&m.as_str().replace(' ', "")) {
+            push(m.range(), Kind::Key);
+        }
+    }
     for m in EMAIL.find_iter(text) {
         push(m.range(), Kind::Email);
+    }
+    for c in EMAIL_MISREAD.captures_iter(text) {
+        push(
+            c.get(1).map_or(c.get_match().range(), |m| m.range()),
+            Kind::Email,
+        );
     }
     for m in ONION.find_iter(text) {
         push(m.range(), Kind::Onion);

@@ -1,8 +1,8 @@
 //! Reading the screen's text with ocrs.
 //!
-//! ocrs finds the words with one model and reads each line with another;
-//! both are ONNX files the OS installs, about 12 MB together. They are
-//! loaded once, the first time a screenshot needs them, and kept: loading
+//! ocrs finds the words with one model ([`words`]) and reads each line with
+//! another; both are ONNX files the OS installs, about 12 MB together. They
+//! are loaded once, the first time a screenshot needs them, and kept: loading
 //! takes a few milliseconds, but a screenshot can come at any time.
 
 use std::{
@@ -11,9 +11,13 @@ use std::{
 };
 
 use derisk_nearest::Nearest;
-use ocrs::{ImageSource, OcrEngine, OcrEngineParams, TextItem as _};
+use ocrs::{OcrEngine, OcrEngineParams, TextItem as _};
+
+mod picture;
+mod words;
 
 use crate::{Image, Rect};
+use picture::Picture;
 
 /// The model files, in the directory [`models_dir`] finds.
 pub const DETECTION_MODEL: &str = "text-detection.onnx";
@@ -82,34 +86,29 @@ impl Ocr {
             .map_err(String::as_str)
     }
 
-    /// Every line of text in `image`.
+    /// Every line of text in `image`, each one twice: read as it is, and
+    /// with its light and dark exchanged. In small text ocrs misreads some
+    /// characters of nearly every line, but seldom the same ones in both.
     ///
     /// # Errors
     ///
     /// When the picture's size does not match its bytes, or a model fails.
     pub fn lines(&self, image: &Image<'_>) -> Result<Vec<Line>, String> {
-        let rgb: Vec<u8> = image
-            .rgba
-            .as_chunks::<4>()
-            .0
-            .iter()
-            .flat_map(|p| [p[0], p[1], p[2]])
-            .collect();
-        let source = ImageSource::from_bytes(&rgb, (image.width, image.height))
-            .map_err(|e| e.to_string())?;
-        let input = self
-            .engine
-            .prepare_input(source)
-            .map_err(|e| e.to_string())?;
-        let words = self
-            .engine
-            .detect_words(&input)
-            .map_err(|e| e.to_string())?;
-        let lines = self.engine.find_text_lines(&input, &words);
-        let read = self
-            .engine
-            .recognize_text(&input, &lines)
-            .map_err(|e| e.to_string())?;
+        let picture = Picture::new(image);
+        let words = self.words(&picture)?;
+        let mut read = Vec::new();
+        for picture in [picture.inverted(), picture] {
+            let input = self
+                .engine
+                .prepare_input(picture.source()?)
+                .map_err(|e| e.to_string())?;
+            let lines = self.engine.find_text_lines(&input, &words);
+            let text = self
+                .engine
+                .recognize_text(&input, &lines)
+                .map_err(|e| e.to_string())?;
+            read.extend(text);
+        }
         Ok(read
             .into_iter()
             .flatten()
