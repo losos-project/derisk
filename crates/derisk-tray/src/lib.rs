@@ -16,6 +16,7 @@
 mod icon;
 mod item;
 mod menu;
+mod origin;
 mod props;
 mod sandbox;
 mod serve;
@@ -32,6 +33,7 @@ use std::sync::Arc;
 use derisk_actions::tray::{Tray, TrayIcon};
 use tokio::sync::mpsc;
 
+pub use origin::Origin;
 pub use serve::Host;
 
 /// The person clicked an item.
@@ -52,6 +54,8 @@ pub enum Change {
     Shown(TrayIcon),
     /// The item with this ID went.
     Gone(String),
+    /// A click is on its way to this program, which may open a window now.
+    Clicked(Origin),
 }
 
 impl Change {
@@ -61,6 +65,7 @@ impl Change {
             Self::Ready(picks) => return Some(picks),
             Self::Shown(item) => tray.insert(item),
             Self::Gone(id) => tray.remove(&id),
+            Self::Clicked(_) => {}
         }
         None
     }

@@ -29,14 +29,12 @@ use super::{
     access::TreeQuery, apps::Index, ask, awake::Awake, board, caption, captures::Saving, cards,
     chrome_bar, cover, dialogs::Choice, guide, hung::Hung, icons, idle_watch, lock, osk,
     painting::Polled, privacy::FacesWatch, prompt, ready::ReadyApps, sheet, skydive, stage,
-    tour::Tour,
+    tour::Tour, tray::Tray,
 };
 use derisk_notifications::notifications;
 use derisk_services::{
     box_search::BoxSearch, file_search::FileSearch, focus::Focus, machines::MachineDisplays, power,
 };
-use derisk_tray::Pick;
-use tokio::sync::mpsc::UnboundedSender;
 
 /// The derisk shell as seen by the compositor.
 pub struct Session {
@@ -179,8 +177,7 @@ pub struct Session {
     pub(super) box_search: Option<BoxSearch>,
     /// Apps' notifications, which `derisk_notifications::notifications` fills.
     pub(super) notifications: notifications::Center,
-    /// Where clicks in the tray go, once apps can put icons there.
-    pub(super) tray: Option<UnboundedSender<Pick>>,
+    pub(super) tray: Tray,
     /// The process behind each Wayland window, from its connection.
     pub(super) pids: HashMap<WindowId, u32>,
     /// GameMode, asked for focus mode by windows that want it.
