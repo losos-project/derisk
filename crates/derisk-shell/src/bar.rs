@@ -5,7 +5,7 @@
 
 mod press;
 
-use derisk_bar::{Bar, Charge, Chip, Focused, Keyboard, Machine, Menu, Pixels, TrayIcon};
+use derisk_bar::{Bar, Charge, Chip, Focused, Keyboard, Machine, Menu};
 
 use crate::shell::{Shell, WindowMachine};
 use derisk_actions::menu;
@@ -63,8 +63,10 @@ impl Shell {
                 showing: self.keyboard_visible(),
             },
             tray_generation: generation,
-            tray: (tray != Some(generation)).then(|| self.bar_tray()),
+            tray: (tray != Some(generation)).then(|| self.tray.items().cloned().collect()),
             room: (self.output().size.h - self.profile().top_bar).nearest(),
+            // The host, which paints the wallpaper, knows.
+            seen: None,
         }
     }
 
@@ -129,22 +131,6 @@ impl Shell {
                 count: self.failed_units.len(),
             }))
             .chain(working.then_some(Chip::Agent { working, unseen: 0 }))
-            .collect()
-    }
-
-    fn bar_tray(&self) -> Vec<TrayIcon> {
-        self.tray
-            .items()
-            .map(|item| TrayIcon {
-                id: item.id.clone(),
-                title: item.title.clone(),
-                icon: Pixels {
-                    width: item.icon.width,
-                    height: item.icon.height,
-                    rgba: item.icon.rgba.clone(),
-                },
-                menu: item.menu.clone(),
-            })
             .collect()
     }
 }

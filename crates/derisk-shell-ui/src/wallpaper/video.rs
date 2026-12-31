@@ -9,9 +9,9 @@ use std::{
 };
 
 use derisk_settings_model::{Fit, Rgb};
-use mcsapi_canvas::{Painter, TextureHandle};
+use mcsapi_canvas::Painter;
 
-use super::show_frame;
+use super::moving::Frame;
 
 /// Frames per second a video wallpaper is decoded at. Motion behind
 /// windows doesn't need more, and it halves the uploads on a 60 Hz screen.
@@ -65,7 +65,7 @@ pub(super) struct Video {
     frames: Receiver<Vec<u8>>,
     errors: Receiver<String>,
     size: [usize; 2],
-    pub(super) texture: Option<TextureHandle>,
+    pub(super) frame: Frame,
     pub(super) next_at: Option<Instant>,
 }
 
@@ -104,7 +104,7 @@ impl Video {
             frames,
             errors,
             size: [size[0] as usize, size[1] as usize],
-            texture: None,
+            frame: Frame::default(),
             next_at: None,
         })
     }
@@ -115,7 +115,7 @@ impl Video {
     pub(super) fn advance(&mut self, painter: &Painter, paused: bool) -> Option<String> {
         let now = Instant::now();
         let interval = Duration::from_secs(1) / VIDEO_FPS;
-        if paused && self.texture.is_some() {
+        if paused && self.frame.texture.is_some() {
             self.next_at = None;
             return None;
         }
@@ -126,7 +126,7 @@ impl Video {
         match self.frames.try_recv() {
             Ok(rgba) => {
                 // Decoded opaque, so premultiplying is a no-op.
-                show_frame(&mut self.texture, painter.canvas(), self.size, rgba);
+                self.frame.show(painter.canvas(), self.size, rgba);
                 // Keep a steady cadence; after a stall, restart it from now
                 // instead of rushing through the backlog.
                 let next = self.next_at.map_or(now, |at| at + interval);

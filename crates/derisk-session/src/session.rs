@@ -35,6 +35,8 @@ use derisk_notifications::notifications;
 use derisk_services::{
     box_search::BoxSearch, file_search::FileSearch, focus::Focus, machines::MachineDisplays, power,
 };
+use derisk_tray::Pick;
+use tokio::sync::mpsc::UnboundedSender;
 
 /// The derisk shell as seen by the compositor.
 pub struct Session {
@@ -177,6 +179,8 @@ pub struct Session {
     pub(super) box_search: Option<BoxSearch>,
     /// Apps' notifications, which `derisk_notifications::notifications` fills.
     pub(super) notifications: notifications::Center,
+    /// Where clicks in the tray go, once apps can put icons there.
+    pub(super) tray: Option<UnboundedSender<Pick>>,
     /// The process behind each Wayland window, from its connection.
     pub(super) pids: HashMap<WindowId, u32>,
     /// GameMode, asked for focus mode by windows that want it.

@@ -14,7 +14,7 @@ use mcsapi_components_gpui::ScrollArea;
 use super::{
     Owner,
     look::MenuLook,
-    measure::{BAR, GAP, MARGIN, PAD, ROW, SEPARATOR},
+    measure::{BAR, GAP, MARGIN, MARK, PAD, ROW, SEPARATOR, marked},
 };
 use crate::bar::{look::Look, spots::Spots, wire::Wire};
 use derisk_gpui_kit::{say::Named, walk::Stops};
@@ -57,6 +57,15 @@ impl MenuView {
             .gap(px(10.0))
             .text_color(colours.ink)
             .child(self.spots.track(index));
+        // Every label starts at the same place, after its mark.
+        let marked = marked(&self.entries);
+        let named = |label: &str, on: bool| {
+            let mark = div().flex_none().w(px(MARK)).children(on.then_some("✓"));
+            div()
+                .flex()
+                .children(marked.then_some(mark))
+                .child(label.to_owned())
+        };
         let picked =
             move |style: StyleRefinement| style.bg(colours.hover).text_color(colours.hover_ink);
         match entry {
@@ -78,7 +87,7 @@ impl MenuView {
                         this.open_child(index, keyed.clone(), window, cx);
                     }))
                     .hover(picked)
-                    .child(label.clone())
+                    .child(named(label, false))
                     .child(div().text_color(colours.weak).child("▸"))
                     .on_hover(cx.listener(move |this, hovered: &bool, window, cx| {
                         if *hovered {
@@ -92,10 +101,14 @@ impl MenuView {
                 label,
                 shortcut,
                 enabled,
+                checked,
             } => {
                 let (id, enabled) = (id.clone(), *enabled);
                 let row = base.named(Role::MenuItem, label.clone());
-                let row = row.child(label.clone()).children(
+                let row = row
+                    .when_some(*checked, |row, on| row.aria_toggled(on.into()))
+                    .child(named(label, *checked == Some(true)));
+                let row = row.children(
                     shortcut
                         .clone()
                         .map(|keys| div().text_color(colours.weak).child(keys)),

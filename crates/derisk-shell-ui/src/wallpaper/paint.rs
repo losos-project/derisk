@@ -69,7 +69,7 @@ impl WallpaperPainter {
                 let hidden = (seen.covered && c.pause_when_covered)
                     || (seen.low_power && c.pause_in_low_power);
                 let error = page.advance(painter, hidden);
-                match &page.texture {
+                match &page.frame.texture {
                     // The page was laid out for this screen; a frame of a
                     // lowered scale stretches over it.
                     Some(texture) => {
@@ -85,7 +85,7 @@ impl WallpaperPainter {
                 let paused = (seen.covered && c.pause_when_covered)
                     || (seen.low_power && c.pause_in_low_power);
                 let error = video.advance(painter, paused);
-                match &video.texture {
+                match &video.frame.texture {
                     Some(texture) => {
                         let full = Rect::WHOLE;
                         painter.image(texture.id(), screen, full, Color32::WHITE);

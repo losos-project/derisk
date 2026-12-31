@@ -20,7 +20,9 @@
 //! session's notification server (`derisk_notifications::notifications`): apps'
 //! notifications show as cards in the top-right corner, which take the
 //! pointer over them but never the keyboard or the focus. And it is the
-//! screen saver (`derisk_screensaver`) apps ask to keep the screen on.
+//! screen saver (`derisk_screensaver`) apps ask to keep the screen on,
+//! and shows the icons of apps that go on in the background
+//! (`derisk_tray`).
 //!
 //! [`Shell`]: derisk_shell::shell::Shell
 //! [`ShellUi`]: derisk_shell_ui::ui::ShellUi
@@ -83,6 +85,7 @@ mod tests;
 mod theme;
 mod tick;
 mod tour;
+mod tray;
 mod windows;
 
 use std::sync::atomic::Ordering;
@@ -166,6 +169,7 @@ pub fn run(options: Options) -> Result {
     if options.execute {
         notifications::start(remote.clone());
         ScreenSaver::start(remote.clone());
+        derisk_tray::Host::start(remote.clone());
     }
     let lock_watch = lock_path.map(|path| LockWatch::start(path, remote.clone()));
     for app in options.launch {
