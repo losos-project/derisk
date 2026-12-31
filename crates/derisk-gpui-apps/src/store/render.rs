@@ -23,6 +23,7 @@ impl Store {
                 self.platform(platform, category, phone, window, cx)
             }
             Page::App(id) => self.app_page(&id, phone, cx),
+            Page::Package(path) => self.package_page(&path, phone, cx),
             Page::Installed => self.installed(phone, cx),
         }
     }

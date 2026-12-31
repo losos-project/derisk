@@ -28,11 +28,21 @@ impl Files {
                 }))
                 .into_any_element()
         };
+        let pinned = self.app.pins.hold(browser.cwd());
+        let pin = Button::new(if pinned { "Unpin" } else { "Pin" })
+            .variant(ButtonVariant::Ghost)
+            .size(ButtonSize::Sm)
+            .enabled(pinned || self.app.pinnable().is_some())
+            .on_click(cx.listener(|this, _, _, cx| {
+                this.app.toggle_pin();
+                this.sync(cx);
+            }));
         vec![
             tool(cx, "Back", back, Browser::go_back),
             tool(cx, "Forward", forward, Browser::go_forward),
             tool(cx, "Up", true, Browser::go_up),
             tool(cx, "Refresh", true, Browser::refresh),
+            pin.into_any_element(),
         ]
     }
 
@@ -94,6 +104,10 @@ impl Files {
                 .into_any_element(),
             outline("New file")
                 .on_click(cx.listener(|this, _, window, cx| this.action("file", window, cx)))
+                .into_any_element(),
+            outline("Open with")
+                .enabled(self.app.chosen_file().is_some())
+                .on_click(cx.listener(|this, _, _, cx| this.ask_for_app(cx)))
                 .into_any_element(),
             outline("Rename")
                 .enabled(selected == 1)

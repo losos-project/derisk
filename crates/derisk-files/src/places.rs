@@ -8,7 +8,7 @@ use std::{
 
 use mcsapi_ui::Error;
 
-use crate::{Browser, ClosedDrive, Drive, FilesApp, doc, xdg_open};
+use crate::{Browser, ClosedDrive, Drive, FilesApp, SystemFiles, doc, xdg_open};
 
 impl FilesApp {
     /// The places above the drives: symbolic icon, label and folder.
@@ -77,12 +77,30 @@ impl FilesApp {
                 self.look_for_drives();
                 self.open_place(&folder);
             }
-            Err(why) => {
-                let error = Error::plain(io::Error::other(why))
-                    .context(format!("Could not open {}", drive.name()));
-                self.fail(error.with_doc(doc()));
-            }
+            Err(why) => self.not_opened(drive.name(), why),
         }
+    }
+
+    /// Goes to the files of `system`, which are at the folder in `result`, or
+    /// says why they did not open.
+    pub fn system_opened(&mut self, system: &SystemFiles, result: Result<PathBuf, String>) {
+        match result {
+            Ok(folder) => {
+                for one in &mut self.systems {
+                    if one == system {
+                        *one = system.at(&folder);
+                    }
+                }
+                self.open_place(&folder);
+            }
+            Err(why) => self.not_opened(system.name(), why),
+        }
+    }
+
+    /// Says that `name` did not open.
+    pub fn not_opened(&mut self, name: &str, why: String) {
+        let error = Error::plain(io::Error::other(why)).context(format!("Could not open {name}"));
+        self.fail(error.with_doc(doc()));
     }
 
     /// Says how ejecting `drive` went, and leaves it for home if it was

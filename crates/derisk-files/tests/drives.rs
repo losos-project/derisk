@@ -32,6 +32,21 @@ fn lists_what_is_mounted_for_the_person() {
 }
 
 #[test]
+fn network_shares_are_told_from_drives() {
+    let shares = |drives: Vec<Drive>| -> Vec<String> {
+        let shares = drives.into_iter().filter(Drive::is_share);
+        shares.map(|share| share.name).collect()
+    };
+    assert_eq!(shares(drives()), ["Photos"]);
+    let others = b"//nas/films /run/media/alice/Films cifs rw 0 0
+nas:/music /run/media/alice/Music nfs4 rw 0 0
+/dev/sdb1 /run/media/alice/Card vfat rw 0 0
+";
+    let others = Drive::listed(others, Path::new("/run/media/alice"));
+    assert_eq!(shares(others), ["Films", "Music"]);
+}
+
+#[test]
 fn each_is_ejected_by_the_machine_that_holds_it() {
     let drives = drives();
     assert_eq!(

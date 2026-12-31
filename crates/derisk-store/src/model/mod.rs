@@ -7,6 +7,7 @@ mod apps;
 mod extras;
 mod get;
 mod orders;
+mod packages;
 mod page;
 mod pictures;
 mod receive;
@@ -19,6 +20,7 @@ use std::{
 };
 
 pub use apps::Apps;
+pub use packages::Opened;
 pub use page::{Page, Said};
 use pictures::Pictures;
 pub use stores::{Answer, Next, Stores};
@@ -76,6 +78,8 @@ pub struct StoreModel {
     pub stores: Stores,
     /// What the person can do about the last order, when it failed.
     pub next: Option<Next>,
+    /// The package file it was opened on.
+    pub(crate) package: Option<Opened>,
     pub(crate) pictures: Pictures,
     pub(crate) icons_asked: HashSet<String>,
     /// The facts and screenshots that were asked for and are not here.
@@ -160,6 +164,7 @@ impl StoreModel {
             confirm: None,
             stores: Stores::default(),
             next: None,
+            package: None,
             pictures: Pictures::default(),
             icons_asked: HashSet::new(),
         }

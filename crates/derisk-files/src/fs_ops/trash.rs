@@ -1,14 +1,13 @@
 //! The freedesktop.org trash.
 
 use std::{
-    fmt::Write as _,
     io,
     path::{Path, PathBuf},
 };
 
 use derisk_sys::{fs, unix::PermissionsExt};
 
-use super::{move_path, timestamp};
+use super::{Percent, move_path, timestamp};
 
 /// The user's trash, following the freedesktop.org Trash specification
 /// (home trash only).
@@ -102,7 +101,7 @@ impl Trash {
         };
         let record = format!(
             "[Trash Info]\nPath={}\nDeletionDate={}\n",
-            percent_encode(&original),
+            Percent::encode(&original),
             timestamp(derisk_sys::time::now()),
         );
         let result = fs::write(&info_path, record).and_then(|()| move_path(&original, &target));
@@ -111,16 +110,4 @@ impl Trash {
         }
         result.map(|()| target)
     }
-}
-
-fn percent_encode(path: &Path) -> String {
-    let mut out = String::new();
-    for &byte in path.as_os_str().as_encoded_bytes() {
-        if byte.is_ascii_alphanumeric() || b"/-_.~".contains(&byte) {
-            out.push(byte as char);
-        } else {
-            let _ = write!(out, "%{byte:02X}");
-        }
-    }
-    out
 }
