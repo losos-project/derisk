@@ -11,10 +11,6 @@ pub struct Privacy {
     pub remember_recent: bool,
     /// Days after which trashed files are deleted for good; 0 keeps them.
     pub empty_trash_days: u16,
-    /// Let the OS count this user as active, once a day. derisk only keeps
-    /// the switch; the OS's ping reads `privacy.usage_ping` from this file
-    /// (see [`crate::choice`]).
-    pub usage_ping: bool,
     /// Black out passwords, keys, card numbers, email addresses and other
     /// secrets in every screenshot: the person's own, an app's through the
     /// portal and an agent's (derisk-redact).

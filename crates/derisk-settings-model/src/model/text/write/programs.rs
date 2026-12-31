@@ -16,7 +16,9 @@ impl Privacy {
                 ("microphone", &self.devices.microphone),
                 ("remember_recent", &self.remember_recent),
                 ("empty_trash_days", &self.empty_trash_days),
-                ("usage_ping", &self.usage_ping),
+                // Nothing counts anybody. A LosOS Desktop from before 31
+                // December 2026 still does, unless the file says this.
+                ("usage_ping", &false),
                 ("redact_screenshots", &self.redact_screenshots),
             ],
         )

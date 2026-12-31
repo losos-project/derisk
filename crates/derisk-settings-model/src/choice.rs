@@ -4,9 +4,7 @@
 //! These are the screens the EU's Digital Markets Act requires of an
 //! operating system with 45 million monthly active users in the EU, for its
 //! users in the EEA (Art. 6(3)). Both stay hidden until a policy file says
-//! otherwise. The OS writes it: on LosOS a daily ping counts active users,
-//! and the answer turns the screens on once the EU count is past the line
-//! and the person is in the EEA. derisk only reads
+//! otherwise, which is the OS's to write. derisk only reads
 //! `$XDG_STATE_HOME/derisk/policy.conf`:
 //!
 //! ```text
