@@ -1,7 +1,7 @@
 //! The pieces around the listing: back/forward tools, the name prompt and
 //! the action bar.
 
-use derisk_files::{Browser, ClipboardOp, PromptKind};
+use derisk_files::{Browser, ClipboardOp};
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Input, Tokens};
 
@@ -48,22 +48,18 @@ impl Files {
 
     pub(super) fn prompt_row(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let prompt = self.app.prompt.as_ref()?;
-        let label = match prompt.kind {
-            PromptKind::NewFolder => "Folder name",
-            PromptKind::NewFile => "File name",
-            PromptKind::Rename(_) => "New name",
-        };
         Some(
             div()
                 .flex()
                 .items_center()
                 .gap(px(8.0))
-                .child(div().child(label))
+                .child(div().child(prompt.kind.label()))
                 .child(div().flex_1().child(Input::new(&self.prompt)))
-                .child(Button::new("OK").on_click(cx.listener(|this, _, _, cx| {
-                    this.app.submit_prompt();
-                    this.sync(cx);
-                })))
+                .child(
+                    Button::new("OK").on_click(cx.listener(|this, _, window, cx| {
+                        this.submit(window, cx);
+                    })),
+                )
                 .child(
                     Button::new("Cancel")
                         .variant(ButtonVariant::Outline)
