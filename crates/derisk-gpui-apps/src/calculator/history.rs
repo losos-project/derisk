@@ -16,6 +16,11 @@ impl Calculator {
             .rounded(t.card_radius())
     }
 
+    pub(super) fn clear_history(&mut self, cx: &mut Context<Self>) {
+        self.app.history.clear();
+        cx.notify();
+    }
+
     /// The results so far, each a way back to its expression.
     pub(super) fn history(&self, t: &Tokens, cx: &mut Context<Self>) -> Div {
         let mut entries = ScrollArea::down("history").gap(px(2.0));
@@ -86,10 +91,7 @@ impl Calculator {
                         Button::new("Clear")
                             .variant(ButtonVariant::Ghost)
                             .size(ButtonSize::Sm)
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.app.history.clear();
-                                cx.notify();
-                            })),
+                            .on_click(cx.listener(|this, _, _, cx| this.clear_history(cx))),
                     ),
             )
             .child(entries)
