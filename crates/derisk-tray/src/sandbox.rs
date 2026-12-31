@@ -13,55 +13,61 @@ use std::{
 use rustix::fs::{CWD, Mode, OFlags, ResolveFlags};
 use zbus::{fdo::DBusProxy, names::UniqueName};
 
+use crate::Origin;
+
 /// An app's files.
 pub(super) struct Sandbox {
     /// Its root directory, as the computer sees it.
     root: PathBuf,
     /// The Flatpak app's ID, if it is one.
     app: Option<String>,
+    origin: Origin,
 }
 
 impl Sandbox {
     /// Icons bigger than this are not read.
     const MOST: u64 = 4 << 20;
-    /// What Flatpak puts in the root directory of an app and of its line to
-    /// the bus, which neither can change.
-    const INFO: &str = ".flatpak-info";
 
     /// The files of the app that has `name` on the bus.
     pub(super) async fn of(bus: &DBusProxy<'_>, name: &UniqueName<'_>) -> Self {
         let process = bus.get_connection_unix_process_id(name.clone().into());
-        let root = match process.await {
-            Ok(process) => PathBuf::from(format!("/proc/{process}/root")),
-            // Nobody's: only what the app sends itself is shown.
-            Err(_) => PathBuf::new(),
-        };
+        let process = process.await.ok();
+        // Nobody's: only what the app sends itself is shown.
+        let root = process.map_or_else(PathBuf::new, |process| {
+            PathBuf::from(format!("/proc/{process}/root"))
+        });
         let run = std::env::var_os("XDG_RUNTIME_DIR").unwrap_or_default();
-        Self::at(root, Path::new(&run))
+        Self {
+            origin: Origin::of(process),
+            ..Self::at(root, Path::new(&run))
+        }
     }
 
     /// The files of the app whose process, or whose line to the bus, has the
     /// root directory `root`. Flatpak notes its apps in `run`.
     fn at(root: PathBuf, run: &Path) -> Self {
-        let Ok(info) = fs::read_to_string(root.join(Self::INFO)) else {
-            return Self { root, app: None };
-        };
-        let value = |key: &str| {
-            let mut lines = info.lines();
-            lines.find_map(|line| line.strip_prefix(key)?.strip_prefix('='))
+        let Ok(info) = fs::read_to_string(root.join(Origin::INFO)) else {
+            let (app, origin) = (None, Origin::default());
+            return Self { root, app, origin };
         };
         // The process on the bus may be the filter in front of it.
-        let instance = value("instance-id").and_then(|instance| {
+        let instance = Origin::value(&info, "instance-id").and_then(|instance| {
             let notes = run.join(".flatpak").join(instance).join("bwrapinfo.json");
             let notes = fs::read_to_string(notes).ok()?;
             let notes: serde_json::Value = serde_json::from_str(&notes).ok()?;
             let own = PathBuf::from(format!("/proc/{}/root", notes["child-pid"].as_u64()?));
-            fs::exists(own.join(Self::INFO)).ok()?.then_some(own)
+            fs::exists(own.join(Origin::INFO)).ok()?.then_some(own)
         });
         Self {
-            app: value("name").map(str::to_owned),
+            app: Origin::value(&info, "name"),
             root: instance.unwrap_or(root),
+            origin: Origin::default(),
         }
+    }
+
+    /// The app itself.
+    pub(super) fn origin(&self) -> &Origin {
+        &self.origin
     }
 
     /// The Flatpak app's ID.
@@ -108,7 +114,7 @@ mod tests {
         symlink(dir.join("secret.png"), root.join("absolute.png")).unwrap();
         symlink("../secret.png", root.join("up.png")).unwrap();
         symlink("/icon.png", root.join("own.png")).unwrap();
-        fs::write(root.join(Sandbox::INFO), "[Application]\nname=org.app\n").unwrap();
+        fs::write(root.join(Origin::INFO), "[Application]\nname=org.app\n").unwrap();
 
         let app = Sandbox::at(root, &dir);
         assert_eq!(app.app(), Some("org.app"));

@@ -157,6 +157,9 @@ impl compositor::Shell for Session {
     fn bell(&mut self, window: Option<WindowId>) {
         self.bell(window);
     }
+    fn may_come_forward(&self, process: u32) -> bool {
+        self.tray.just_clicked(process)
+    }
     fn activate(&mut self, window: WindowId) {
         self.activate(window);
     }
