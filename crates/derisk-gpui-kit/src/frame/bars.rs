@@ -7,7 +7,7 @@ use super::Frame;
 
 impl Frame {
     /// How far under a bar's contents its scrollbar is: inside its padding.
-    const UNDER: f32 = 9.0;
+    const BELOW: f32 = 9.0;
 
     /// The page's title and the line under it, with what acts on the whole
     /// page at its right (below it on a phone).
@@ -84,7 +84,7 @@ impl Frame {
             .child(
                 div().flex_1().min_w_0().child(
                     ScrollArea::across("action-bar-status")
-                        .bar_outside(Self::UNDER)
+                        .bar_outside(Self::BELOW)
                         .items_center()
                         .gap(px(12.0))
                         .children(status),
@@ -92,7 +92,7 @@ impl Frame {
             )
             .child(
                 ScrollArea::across("action-bar-buttons")
-                    .bar_outside(Self::UNDER)
+                    .bar_outside(Self::BELOW)
                     .items_center()
                     .gap(px(8.0))
                     .children(buttons),
