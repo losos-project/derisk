@@ -5,6 +5,7 @@ use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, ButtonVariant, Checkbox, Dialog};
 
 use super::Files;
+use derisk_gpui_kit::Question;
 
 impl Files {
     /// Finds the apps for the selected file off the window's thread, and
@@ -64,7 +65,7 @@ impl Files {
                 .ok();
             })
             .child(
-                Self::dialog_column()
+                Question::column()
                     .child(row().children(apps))
                     .child(row().justify_between().child(always).child(cancel)),
             );

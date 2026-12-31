@@ -1,7 +1,7 @@
 //! The System page's factory reset.
 
 use derisk_system_settings::system::Reset;
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div};
 use mcsapi_components_gpui::{Button, ButtonVariant};
 
 use crate::SettingsWindow;
@@ -40,43 +40,13 @@ impl SettingsWindow {
             .into_any_element(),
         );
         let ui = self.app.system_ui();
-        let (resetting, confirming) = (ui.resetting(), ui.confirming());
+        let resetting = ui.resetting();
         if let Some(error) = ui.reset_error().map(str::to_owned) {
             parts.push(Self::failure(cx, error).into_any_element());
         }
         if resetting {
             parts.push(
                 self.working("Asking for a factory reset…", cx)
-                    .into_any_element(),
-            );
-        } else if confirming {
-            parts.push(
-                Self::failure(
-                    cx,
-                    "Everything on this machine will be erased. This cannot be undone.",
-                )
-                .into_any_element(),
-            );
-            parts.push(
-                div()
-                    .flex()
-                    .gap(px(8.0))
-                    .child(
-                        Button::new("Erase everything and restart")
-                            .variant(ButtonVariant::Destructive)
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.app.system_ui().reset_now();
-                                cx.notify();
-                            })),
-                    )
-                    .child(
-                        Button::new("Cancel")
-                            .variant(ButtonVariant::Outline)
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.app.system_ui().confirm_reset(false);
-                                cx.notify();
-                            })),
-                    )
                     .into_any_element(),
             );
         } else {

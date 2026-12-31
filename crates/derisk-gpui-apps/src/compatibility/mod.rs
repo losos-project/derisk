@@ -11,7 +11,7 @@ mod page;
 mod render;
 mod setup;
 
-use derisk_gpui_kit::menus::Menus;
+use derisk_gpui_kit::{RightClick, menus::Menus};
 use derisk_guests::{Guest, Systems};
 use derisk_machines::MachinesModel;
 use gpui::{AppContext as _, Context, Entity, FocusHandle, Subscription, Window};
@@ -25,6 +25,7 @@ pub struct Compatibility {
     search: Entity<TextInput>,
     /// The keyboard, while it is not in the search.
     focus: FocusHandle,
+    right_click: RightClick,
     _subscriptions: [Subscription; 2],
 }
 
@@ -63,6 +64,7 @@ impl Compatibility {
             machines: MachinesModel::new(),
             search,
             focus,
+            right_click: RightClick::default(),
             _subscriptions: [searched, kept],
         }
     }

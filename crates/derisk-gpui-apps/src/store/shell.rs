@@ -2,14 +2,14 @@
 //! here.
 
 use gpui::{AnyElement, App, Context, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Button, ButtonVariant, Input, ScrollArea, Spinner};
+use mcsapi_components_gpui::{Button, Input, ScrollArea, Spinner, Tokens};
 
 use super::Store;
 use derisk_gpui_kit::frame::{Frame, Page};
 
 impl Store {
-    /// A page: its title and what it holds, with the search field and Back
-    /// at the right as every page has them, over what is `above` the list and
+    /// A page: its title and what it holds with Back at the right, and the
+    /// search as every page has them, over what is `above` the list and
     /// `body`, which scrolls by itself.
     pub(super) fn shell(
         &self,
@@ -20,21 +20,17 @@ impl Store {
         body: AnyElement,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let search = div()
-            .w(px(if phone { 180.0 } else { 220.0 }))
-            .child(Input::new(&self.search))
-            .into_any_element();
-        let back = Button::new("Back")
-            .variant(ButtonVariant::Outline)
-            .enabled(!self.model.history.is_empty())
-            .on_click(cx.listener(|this, _, _, cx| this.back(cx)))
-            .into_any_element();
+        let ink = Tokens::get(cx).foreground;
+        let icon = self.glyphs.show("go-previous", 16.0, ink);
+        let can = !self.model.history.is_empty();
+        let go = cx.listener(|this, _, _, cx| this.back(cx));
+        let back = Frame::tool(cx, "Back", icon, can, go).into_any_element();
         let header = Frame::header(
             cx,
             phone,
             title.to_owned(),
             Frame::facts([description.to_owned(), self.done()]),
-            vec![search, back],
+            vec![back],
         );
         // The list's own bar is beside the page, so the page reaches there.
         let list = div()
@@ -48,6 +44,7 @@ impl Store {
             .gap(px(12.0))
             .pr(px(Frame::BESIDE))
             .child(header)
+            .child(Input::new(&self.search))
             .children(self.under_way(cx))
             .child(list);
         let content = div()
@@ -61,19 +58,19 @@ impl Store {
 
     /// What a page shows in place of its apps when there are none.
     pub(super) fn message(cx: &App, title: &'static str, why: String) -> AnyElement {
-        let card = Frame::card(cx).child(Frame::empty(cx, title, why));
-        Self::scroller("message").child(card).into_any_element()
+        let words = Frame::empty(cx, title, why);
+        Self::scroller("message").child(words).into_any_element()
     }
 
-    /// What a page shows until the catalogue is here: a card saying it is
-    /// being read, or why it could not be.
+    /// What a page shows until the catalogue is here: that it is being
+    /// read, or why it could not be.
     pub(super) fn pending(&self, cx: &mut Context<Self>) -> AnyElement {
         let Some(error) = self.model.catalog_error.clone() else {
-            // The card under the header says what is being done.
+            // The line under the header says what is being done.
             if self.model.doing.is_some() {
                 return div().into_any_element();
             }
-            return Self::busy(cx, "Reading the catalogue".to_owned());
+            return Self::busy("Reading the catalogue".to_owned());
         };
         let title = "The catalogue could not be read";
         let again = Button::new("Try again")
@@ -82,18 +79,16 @@ impl Store {
                 this.model.refresh();
                 cx.notify();
             }));
-        let card = Frame::card(cx)
-            .flex()
-            .flex_col()
+        let words = Frame::group()
             .items_center()
             .child(Frame::empty(cx, title, error))
-            .child(div().pb(px(24.0)).child(again));
-        Self::scroller("pending").child(card).into_any_element()
+            .child(again);
+        Self::scroller("pending").child(words).into_any_element()
     }
 
-    /// A card that says what is being done.
-    pub(super) fn busy(cx: &mut Context<Self>, doing: String) -> AnyElement {
-        let card = Frame::card(cx)
+    /// What is being done, in place of the list.
+    pub(super) fn busy(doing: String) -> AnyElement {
+        let words = div()
             .flex()
             .items_center()
             .justify_center()
@@ -101,6 +96,6 @@ impl Store {
             .p(px(24.0))
             .child(Spinner::new())
             .child(doing);
-        Self::scroller("pending").child(card).into_any_element()
+        Self::scroller("pending").child(words).into_any_element()
     }
 }

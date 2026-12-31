@@ -7,14 +7,13 @@ use mcsapi_components_gpui::{ScrollArea, Spinner, Tokens};
 use super::Frame;
 
 impl Frame {
-    /// How far under a card's contents its scrollbar is: inside its padding.
+    /// How far under a line its scrollbar is.
     const UNDER: f32 = 9.0;
 
     /// What is `doing`, with how far it is or what it says in `more`, and at
     /// the right the `buttons` that act on it.
     #[must_use]
     pub fn working(
-        cx: &App,
         doing: impl Into<SharedString>,
         more: Vec<AnyElement>,
         buttons: Vec<AnyElement>,
@@ -23,7 +22,7 @@ impl Frame {
             .child(Spinner::new())
             .child(div().flex_none().child(doing.into()))
             .children(more);
-        Self::card(cx).child(Self::beside(line, buttons))
+        Self::beside(line, buttons)
     }
 
     /// Why what was asked could not be done, with what is left to do about
@@ -34,7 +33,7 @@ impl Frame {
         // One line, which scrolls: a reason is read nowhere else.
         let why = div().flex_none().whitespace_nowrap().child(why.into());
         let line = Self::line("failed").child(why.text_color(t.destructive));
-        Self::striped_card(cx, t.destructive, Self::beside(line, buttons))
+        Self::alert(cx, Self::beside(line, buttons).px(px(16.0)).py(px(8.0)))
     }
 
     /// What is worth saying under a title, in one line. A sentence keeps its
@@ -57,9 +56,8 @@ impl Frame {
             .flex()
             .items_center()
             .gap(px(12.0))
-            .min_h(px(48.0))
-            .px(px(16.0))
-            .py(px(8.0))
+            .flex_none()
+            .min_h(px(32.0))
             .child(div().flex_1().min_w_0().child(line))
             .children((!buttons.is_empty()).then(|| div().flex().gap(px(8.0)).children(buttons)))
     }

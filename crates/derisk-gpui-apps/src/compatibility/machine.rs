@@ -1,7 +1,10 @@
 //! The page of a virtual machine the person made.
 
 use derisk_machines::{Machine, MachinesModel};
-use gpui::{AnyElement, Context, IntoElement, ParentElement, StatefulInteractiveElement as _};
+use gpui::{
+    AnyElement, Context, InteractiveElement as _, IntoElement, MouseButton, ParentElement,
+    StatefulInteractiveElement as _,
+};
 
 use super::Compatibility;
 use crate::machines::MachineView;
@@ -26,6 +29,12 @@ impl Compatibility {
         shown.filter(|_| self.machines.show && picked)
     }
 
+    fn choose_machine(&mut self, name: &str, cx: &mut Context<Self>) {
+        self.machines.selected = Some(name.to_owned());
+        self.machines.status = None;
+        cx.notify();
+    }
+
     /// The machines in the list, once the person asked to see them.
     pub(super) fn machine_entries(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         if !self.machines.show {
@@ -35,12 +44,13 @@ impl Compatibility {
         let entries = self.machines.machines.iter().map(|machine| {
             let name = machine.name.clone();
             let open = shown.as_ref() == Some(&name);
+            let clicked = name.clone();
             self.machine_entry(machine, open, cx)
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    this.machines.selected = Some(name.clone());
-                    this.machines.status = None;
-                    cx.notify();
-                }))
+                .on_mouse_down(
+                    MouseButton::Right,
+                    cx.listener(move |this, _, _, cx| this.choose_machine(&clicked, cx)),
+                )
+                .on_click(cx.listener(move |this, _, _, cx| this.choose_machine(&name, cx)))
                 .into_any_element()
         });
         entries.collect()
@@ -65,9 +75,7 @@ impl Compatibility {
             .child(Self::facts(machine, cx));
         if machine.from_pm() {
             let tiles = self.app_tiles(machine, apps, cx);
-            column = column
-                .child(Frame::subheading(cx, "Apps"))
-                .child(Frame::card(cx).child(Frame::body().child(tiles)));
+            column = column.child(Frame::subheading(cx, "Apps")).child(tiles);
         }
         column.into_any_element()
     }

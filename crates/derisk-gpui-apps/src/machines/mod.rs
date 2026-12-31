@@ -3,7 +3,6 @@
 //! The machines, the new-machine form and the orders to the keeper and `losos-machine` come
 //! from `derisk-machines`; this draws them in the shared frame.
 
-mod apps;
 mod confirm;
 mod form;
 mod menus;
@@ -12,7 +11,7 @@ mod render;
 mod services;
 mod view;
 
-use derisk_gpui_kit::menus::Menus;
+use derisk_gpui_kit::{RightClick, menus::Menus};
 use derisk_machines::MachinesModel;
 use gpui::{AppContext as _, Context, Entity, FocusHandle, Subscription, Window};
 use mcsapi_components_gpui::TextInput;
@@ -29,6 +28,7 @@ pub struct Machines {
     disk: Entity<TextInput>,
     /// The keyboard, while it is in no field.
     focus: FocusHandle,
+    right_click: RightClick,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -83,6 +83,7 @@ impl Machines {
             cpus,
             disk,
             focus,
+            right_click: RightClick::default(),
             _subscriptions: subscriptions,
         }
     }

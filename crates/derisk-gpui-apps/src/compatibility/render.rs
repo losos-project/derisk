@@ -2,13 +2,16 @@
 
 use derisk_guests::{Guest, GuestModel, State};
 use gpui::{
-    AnyElement, Context, IntoElement, ParentElement, Render, StatefulInteractiveElement as _,
-    Styled, Window, div, px,
+    AnyElement, Context, InteractiveElement as _, IntoElement, MouseButton, ParentElement, Render,
+    StatefulInteractiveElement as _, Styled, Window, div, px,
 };
 use mcsapi_components_gpui::Tokens;
 
 use super::Compatibility;
-use derisk_gpui_kit::frame::{Frame, Page as FramePage};
+use derisk_gpui_kit::{
+    RightClick,
+    frame::{Frame, Page as FramePage},
+};
 
 impl Render for Compatibility {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -36,9 +39,11 @@ impl Render for Compatibility {
             div().size_full().flex()
         };
         let body = body.child(navigation).child(page);
+        let body = div().flex_1().min_h_0().child(body);
         self.root(cx)
             .child(self.menus())
-            .child(div().flex_1().min_h_0().child(body))
+            .child(RightClick::on(body, &self.focus, cx))
+            .children(self.right_click.menu())
     }
 }
 
@@ -71,6 +76,10 @@ impl Compatibility {
         Frame::nav_item(cx, system.key(), open && self.systems.is_shown(page))
             .child(div().flex_1().min_w_0().child(system.name()))
             .children(mark)
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(move |this, _, _, cx| this.choose(system, cx)),
+            )
             .on_click(cx.listener(move |this, _, _, cx| this.choose(system, cx)))
             .into_any_element()
     }

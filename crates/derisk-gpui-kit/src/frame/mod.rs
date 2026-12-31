@@ -1,5 +1,5 @@
 //! The frame every derisk app is drawn in, as GPUI elements: the page, its
-//! header, cards holding what it shows, and what is being done or went wrong.
+//! header, what it shows, and what is being done or went wrong.
 //! What acts on a page is in the app's menus. Every colour, radius and size
 //! comes from the component tokens, so a theme restyles every app along with
 //! the desktop.
@@ -91,10 +91,12 @@ impl Frame {
             .child(text.into())
     }
 
-    /// A heading inside a page, over the cards of one part of it.
+    /// A heading inside a page, over one part of it.
     #[must_use]
     pub fn subheading(cx: &App, text: impl Into<SharedString>) -> Div {
         div()
+            .flex_none()
+            .pt(px(12.0))
             .text_size(px(13.0))
             .font_weight(FontWeight::MEDIUM)
             .text_color(Tokens::get(cx).muted_foreground)

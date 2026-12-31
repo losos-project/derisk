@@ -7,7 +7,7 @@ use super::Store;
 use derisk_gpui_kit::frame::Frame;
 
 impl Store {
-    /// The card under a page's header, while there is something to say.
+    /// The line under a page's header, while there is something to say.
     pub(super) fn under_way(&self, cx: &mut Context<Self>) -> Option<Div> {
         let model = &self.model;
         let Some(doing) = &model.doing else {
@@ -35,7 +35,7 @@ impl Store {
                 .into_any_element()
         });
         let cancel = cancel.into_iter().collect();
-        Some(Frame::working(cx, doing.clone(), more, cancel))
+        Some(Frame::working(doing.clone(), more, cancel))
     }
 
     /// What the last order did, once it is done.

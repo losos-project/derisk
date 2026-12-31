@@ -1,0 +1,79 @@
+//! What Settings asks before something is lost.
+
+use derisk_accounts::users::Person;
+use derisk_gpui_kit::Question;
+use derisk_settings::Page;
+use gpui::{Context, Window};
+use mcsapi_components_gpui::Dialog;
+
+use super::SettingsWindow;
+
+impl SettingsWindow {
+    /// The question that is open on the page, if any.
+    pub(super) fn question(
+        &mut self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<Dialog> {
+        match self.app.page {
+            Page::Users => self.leaving(window, cx),
+            Page::System => self.erasing(window, cx),
+            _ => None,
+        }
+    }
+
+    /// Whether to sign the open person out, or to remove them.
+    fn leaving(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Option<Dialog> {
+        let ui = self.app.users_ui();
+        let confirming = ui.confirming() && ui.busy().is_none();
+        let mut people = ui.people().iter().filter(|_| confirming);
+        let person = people.find(|person| ui.is_open(person))?.clone();
+        let question = Self::leave(&person);
+        let yes = move |this: &mut Self, _: &mut Context<Self>| {
+            let ui = this.app.users_ui();
+            if person.in_use {
+                ui.sign_out(&person);
+            } else {
+                ui.remove(&person);
+            }
+            ui.keep();
+        };
+        let no = |this: &mut Self, _: &mut Context<Self>| this.app.users_ui().keep();
+        Some(question.dialog(window, cx, yes, no))
+    }
+
+    fn leave(person: &Person) -> Question {
+        let name = person.display_name();
+        if person.in_use {
+            return Question::new(
+                format!("Sign {name} out?"),
+                "This closes their apps and their virtual machines. Anything they have not saved \
+                 is lost.",
+                "Sign out",
+            );
+        }
+        Question::new(
+            format!("Remove {name}?"),
+            "Their account and everything in their home folder will be deleted, their virtual \
+             machines too. This cannot be undone.",
+            "Remove",
+        )
+    }
+
+    /// Whether to put the computer back as it was when it was new.
+    fn erasing(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Option<Dialog> {
+        let ui = self.app.system_ui();
+        if !ui.confirming() || ui.resetting() {
+            return None;
+        }
+        let question = Question::new(
+            "Erase this machine?",
+            "Everything on it will be erased: every account, every file and every setting. This \
+             cannot be undone.",
+            "Erase everything and restart",
+        );
+        let yes = |this: &mut Self, _: &mut Context<Self>| this.app.system_ui().reset_now();
+        let no = |this: &mut Self, _: &mut Context<Self>| this.app.system_ui().confirm_reset(false);
+        Some(question.dialog(window, cx, yes, no))
+    }
+}

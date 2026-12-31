@@ -2,8 +2,11 @@
 //!
 //! - [`ThemeWatch`] and [`theme`]: the desktop's theme, followed while the
 //!   window is open.
-//! - [`frame`]: pages, headers and cards, the same in every app.
+//! - [`frame`]: pages, headers and groups, the same in every app.
 //! - [`menus`]: the keys of an app's menus, and the keyboard for them.
+//! - [`AddressBox`]: the one box over a page, for paths and searches.
+//! - [`RightClick`]: the menu of a right click; [`Question`]: the dialog
+//!   that asks before something is lost.
 //! - [`login`]: the look the login screen shares with the session's overlays.
 //! - [`glyph`]: icons by name; [`say`]: what screen readers are told; and
 //!   [`walk`]: going through a window with the arrow keys.
@@ -11,10 +14,13 @@
 
 #![deny(missing_docs)]
 
+mod address;
 pub mod frame;
 pub mod glyph;
 pub mod login;
 pub mod menus;
+mod question;
+mod right_click;
 #[cfg(not(target_family = "wasm"))]
 mod run;
 pub mod say;
@@ -22,6 +28,9 @@ pub mod theme;
 pub mod walk;
 mod watch;
 
+pub use address::AddressBox;
+pub use question::Question;
+pub use right_click::{RightClick, RightClicked};
 #[cfg(not(target_family = "wasm"))]
 pub use run::{launch, run_view};
 pub use watch::ThemeWatch;

@@ -4,7 +4,10 @@ use derisk_files::ClipboardOp;
 use gpui::{Context, IntoElement, ParentElement, Render, Styled, Window, div};
 
 use super::Files;
-use derisk_gpui_kit::frame::{Frame, Page};
+use derisk_gpui_kit::{
+    AddressBox,
+    frame::{Frame, Page},
+};
 
 impl Render for Files {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -40,7 +43,7 @@ impl Render for Files {
                 summary.unwrap_or_default(),
                 moves,
             ))
-            .child(self.location_box(cx))
+            .child(AddressBox::show(&self.location, window, cx))
             .children(error)
             .child(Frame::list(self.listing(phone, cx)));
         let page = Page::new().wide().show(phone, content);
@@ -60,6 +63,6 @@ impl Render for Files {
             .child(div().flex_1().min_h_0().child(body))
             .children(self.prompt_dialog(cx))
             .children(self.open_with_dialog(cx))
-            .children(self.right_click_menu())
+            .children(self.right_click.menu())
     }
 }

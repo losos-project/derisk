@@ -1,8 +1,9 @@
 //! The box a message is typed in.
 
+use derisk_gpui_kit::frame::Frame;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
 use mcsapi_components_gpui::{
-    Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Card, Spinner, Textarea,
+    Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Spinner, Textarea,
 };
 
 use super::{Agent, nav::Nav};
@@ -29,7 +30,7 @@ impl Agent {
                     .on_click(cx.listener(|this, _, _, cx| this.send(cx))),
             )
         };
-        Card::new()
+        Frame::group()
             .child(Textarea::new(&self.forms.composer).rows(3))
             .child(
                 div()

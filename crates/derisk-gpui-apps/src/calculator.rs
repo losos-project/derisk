@@ -10,7 +10,7 @@ use gpui::{
 };
 use mcsapi_components_gpui::{Input, ScrollArea, TextInput, Tokens};
 
-use derisk_gpui_kit::{menus::Menus, theme::DesktopTheme};
+use derisk_gpui_kit::{RightClick, menus::Menus, theme::DesktopTheme};
 
 mod history;
 mod keypad;
@@ -20,6 +20,7 @@ mod menus;
 pub struct Calculator {
     app: CalculatorApp,
     input: Entity<TextInput>,
+    right_click: RightClick,
     _subscriptions: [Subscription; 3],
 }
 
@@ -55,6 +56,7 @@ impl Calculator {
         Self {
             app: CalculatorApp::default(),
             input,
+            right_click: RightClick::default(),
             _subscriptions: [edits, enter, keyboard],
         }
     }
@@ -98,12 +100,10 @@ impl Render for Calculator {
             .unwrap_or_default();
         let (preview, is_error) = self.preview();
         let narrow = window.viewport_size().width < px(NARROW);
-        let display = Self::card(&t)
+        let display = div()
             .flex()
             .flex_col()
             .gap(px(4.0))
-            .px(px(20.0))
-            .py(px(16.0))
             .child(Input::new(&self.input))
             .child(
                 // An error is longer than the field in a small window.
@@ -164,8 +164,11 @@ impl Render for Calculator {
             .text_color(t.foreground)
             .font_family(fonts.sans.clone())
             .text_size(px(fonts.size));
+        let page = div().flex_1().min_h_0().flex().child(page);
+        let home = self.input.focus_handle(cx);
         Self::with_actions(root, cx)
             .child(self.menus(cx))
-            .child(div().flex_1().min_h_0().flex().child(page))
+            .child(RightClick::on(page, &home, cx))
+            .children(self.right_click.menu())
     }
 }

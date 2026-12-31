@@ -1,43 +1,36 @@
 //! Drawing the editor: the page under its menus.
 
-use gpui::{Context, IntoElement, ParentElement, Render, Styled, Window, div};
-use mcsapi_components_gpui::{ErrorAlert, ScrollArea, Textarea};
+use derisk_gpui_kit::{
+    AddressBox,
+    frame::{Frame, Page},
+};
+use gpui::{Context, IntoElement, ParentElement, Render, Window};
+use mcsapi_components_gpui::ErrorAlert;
 
 use super::Editor;
-use derisk_gpui_kit::frame::{Frame, Page};
 
 impl Render for Editor {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let phone = Frame::is_phone(window);
-        let error = self.app.error().map(|error| {
+        // An open dialog says it instead.
+        let error = self.app.error().filter(|_| self.app.asking.is_none());
+        let error = error.map(|error| {
             ErrorAlert::new(error).on_dismiss(cx.listener(|this, (): &(), _, cx| {
                 this.app.error = None;
                 this.app.status = None;
                 cx.notify();
             }))
         });
-        let (monospace, monospace_size) = Frame::monospace(cx);
-        let editor = Frame::card(cx).flex_1().min_h_0().flex().flex_col().child(
-            div()
-                .flex_1()
-                .min_h_0()
-                .flex()
-                // Set around the area, where the field measures its lines.
-                .font_family(monospace)
-                .text_size(gpui::px(monospace_size))
-                .child(
-                    ScrollArea::both("editor-text")
-                        .child(Textarea::new(&self.text).rows(24).wide()),
-                ),
-        );
         let content = Frame::column("editor-page")
             .child(self.header(phone, cx))
-            .child(self.location(cx))
-            .children(self.confirmation(cx))
-            .children(self.find_bar(phone, cx))
+            .child(AddressBox::show(&self.location, window, cx))
             .children(error)
-            .child(Frame::list(editor));
+            .child(Frame::list(self.area(window, cx)));
         let page = Page::new().wide().show(phone, content);
-        Self::root(cx).child(self.menus(cx)).child(page)
+        self.root(cx)
+            .child(self.menus(cx))
+            .child(page)
+            .children(self.dialog(window, cx))
+            .children(self.right_click.menu())
     }
 }

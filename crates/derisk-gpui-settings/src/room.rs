@@ -18,8 +18,6 @@ impl Room {
     const CONTROL: f32 = 230.0;
     /// What a control keeps while its label and the gap can give way.
     const EASY: f32 = 250.0;
-    /// The card's padding and border at both sides of a row.
-    const CARD: f32 = 34.0;
 
     /// The room in a window `window` pixels wide. What is wider than it
     /// needs changes nothing, so rows only give way once they must.
@@ -30,7 +28,7 @@ impl Room {
         } else {
             (200.0, 40.0, 220.0 + 64.0)
         };
-        let row = (window - beside).min(Width::Column.pixels()) - Self::CARD;
+        let row = (window - beside).min(Width::Column.pixels());
         let label = (row - wide - Self::EASY).clamp(Self::LABEL, wanted);
         let gap = (row - label - Self::EASY).clamp(Self::GAP, wide);
         let control = (row - label - gap).max(Self::CONTROL);
@@ -46,9 +44,9 @@ impl Room {
         width.min(self.control)
     }
 
-    /// The card around rows with these widths.
-    pub(super) fn card(self) -> f32 {
-        self.label + self.gap + self.control + Self::CARD
+    /// The page that holds rows with these widths.
+    pub(super) fn page(self) -> f32 {
+        self.label + self.gap + self.control
     }
 }
 
@@ -66,21 +64,21 @@ mod tests {
         let room = Room::new(false, 960.0);
         assert_eq!((room.label, room.gap), (200.0, 40.0));
         assert_near(room.fit(360.0), 360.0);
-        assert_near(room.card(), 676.0);
+        assert_near(room.page(), 676.0);
     }
 
     #[test]
     fn labels_give_way_before_controls_and_controls_before_scrolling() {
         let narrow = Room::new(false, 760.0);
-        assert_eq!((narrow.label, narrow.control), (152.0, 250.0));
+        assert_eq!((narrow.label, narrow.control), (186.0, 250.0));
         // Still as wide as the page.
-        assert_near(narrow.card(), 476.0);
+        assert_near(narrow.page(), 476.0);
         let half = Room::new(false, 683.0);
-        assert_eq!((half.label, half.gap, half.control), (110.0, 16.0, 239.0));
+        assert_eq!((half.label, half.gap, half.control), (110.0, 39.0, 250.0));
         // Half a laptop's screen fits.
-        assert_near(half.card(), 683.0 - 284.0);
+        assert_near(half.page(), 683.0 - 284.0);
         let least = Room::new(false, 600.0);
         assert_eq!((least.label, least.control), (110.0, 230.0));
-        assert!(least.card() > 600.0 - 284.0, "the page scrolls sideways");
+        assert!(least.page() > 600.0 - 284.0, "the page scrolls sideways");
     }
 }

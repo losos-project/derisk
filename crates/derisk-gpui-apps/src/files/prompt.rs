@@ -1,21 +1,19 @@
 //! The dialog that asks for a name or a drive's password.
 
 use gpui::{
-    AnyElement, Context, Div, Focusable as _, IntoElement, ParentElement, Styled, Window, div, px,
+    AnyElement, Context, Div, Focusable as _, IntoElement, ParentElement, Styled, Window, div,
 };
 use mcsapi_components_gpui::{Button, ButtonVariant, Dialog, ErrorAlert, Input, Tokens};
 
 use super::Files;
+use derisk_gpui_kit::Question;
 
 impl Files {
     /// The open prompt's dialog, with why the last try failed.
     pub(super) fn prompt_dialog(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let prompt = self.app.prompt.as_ref()?;
         let this = cx.weak_entity();
-        let buttons = div()
-            .flex()
-            .justify_end()
-            .gap(px(8.0))
+        let buttons = Question::buttons()
             .child(
                 Button::new("Cancel")
                     .variant(ButtonVariant::Outline)
@@ -31,17 +29,12 @@ impl Files {
                 this.update(cx, Self::cancel_prompt).ok();
             })
             .child(
-                Self::dialog_column()
+                Question::column()
                     .child(Input::new(&self.prompt))
                     .children(self.reason(cx))
                     .child(buttons),
             );
         Some(dialog.into_any_element())
-    }
-
-    /// What a dialog holds, as wide as the dialog is inside its padding.
-    pub(super) fn dialog_column() -> Div {
-        div().w(px(370.0)).flex().flex_col().gap(px(12.0))
     }
 
     /// Why the last try failed, in one line.

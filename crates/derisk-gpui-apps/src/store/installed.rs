@@ -1,10 +1,7 @@
 //! The installed apps, and the updates waiting for them.
 
 use derisk_store::Page;
-use gpui::{
-    AnyElement, App, Context, IntoElement, ParentElement, StatefulInteractiveElement as _, Styled,
-    div, px,
-};
+use gpui::{AnyElement, App, Context, FontWeight, IntoElement, ParentElement, Styled, div, px};
 
 use super::Store;
 use derisk_gpui_kit::frame::Frame;
@@ -26,9 +23,9 @@ impl Store {
                 .child(self.updates_section(cx))
                 .child(Frame::subheading(cx, "Your apps"));
         }
-        let mut card = Frame::card(cx).flex().flex_col().gap(px(10.0)).p(px(14.0));
+        let mut list = Frame::group().gap(px(2.0));
         if apps.is_empty() {
-            card = card.child(match &self.model.installed_error {
+            list = list.child(match &self.model.installed_error {
                 _ if self.model.doing.is_some() => Frame::empty(cx, "Looking…", ""),
                 Some(why) => Frame::empty(cx, Self::UNLISTED, why.clone()),
                 None => Frame::empty(cx, "No apps yet", "Explore finds some."),
@@ -42,29 +39,24 @@ impl Store {
             } else {
                 item.version.clone()
             };
-            let id = item.id.clone();
-            card = card.child(
-                div()
+            let name = div()
+                .truncate()
+                .font_weight(FontWeight::SEMIBOLD)
+                .child(name);
+            let words = div().flex_1().min_w_0().child(name);
+            let id = Self::key(&["installed", &item.id]);
+            list = list.child(
+                Self::tappable(cx, id, Page::App(item.id.clone()))
                     .flex()
                     .items_center()
                     .gap(px(12.0))
+                    .px(px(10.0))
+                    .py(px(6.0))
                     .children(icon)
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .child(
-                                Self::link(cx, Self::key(&["installed", &item.id]), name).on_click(
-                                    cx.listener(move |this, _, _, cx| {
-                                        this.go(Page::App(id.clone()), cx);
-                                    }),
-                                ),
-                            )
-                            .child(Frame::note(cx, version)),
-                    ),
+                    .child(words.child(Frame::note(cx, version))),
             );
         }
-        let body = page.child(card).into_any_element();
+        let body = page.child(list).into_any_element();
         self.shell(phone, "Installed", &count, None, body, cx)
     }
 
@@ -83,7 +75,6 @@ impl Store {
         .into_iter()
         .filter_map(|(what, why)| Some(Frame::note(cx, format!("{what}. {}", why?))))
         .collect();
-        let card = Frame::card(cx).flex().flex_col().gap(px(8.0)).p(px(14.0));
-        (!lines.is_empty()).then(|| card.children(lines).into_any_element())
+        (!lines.is_empty()).then(|| Frame::group().children(lines).into_any_element())
     }
 }

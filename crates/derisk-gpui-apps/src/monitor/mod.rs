@@ -11,7 +11,7 @@ mod render;
 mod resources;
 mod table;
 
-use derisk_gpui_kit::menus::Menus;
+use derisk_gpui_kit::{RightClick, menus::Menus};
 use derisk_monitor::MonitorApp;
 use gpui::{AppContext as _, Context, Entity, FocusHandle, Subscription, Window};
 use mcsapi_components_gpui::TextInput;
@@ -22,6 +22,7 @@ pub struct Monitor {
     filter: Entity<TextInput>,
     /// The keyboard, while it is not in the filter.
     focus: FocusHandle,
+    right_click: RightClick,
     _subscriptions: [Subscription; 2],
 }
 
@@ -30,7 +31,7 @@ impl Monitor {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let mut app = MonitorApp::default();
         app.refresh();
-        let filter = cx.new(|cx| TextInput::new(cx).placeholder("Name or PID"));
+        let filter = cx.new(|cx| TextInput::new(cx).placeholder("Name or PID to filter by"));
         let filtered = cx.observe(&filter, |this: &mut Self, input, cx| {
             input.read(cx).text().clone_into(&mut this.app.filter);
             cx.notify();
@@ -59,6 +60,7 @@ impl Monitor {
             app,
             filter,
             focus,
+            right_click: RightClick::default(),
             _subscriptions: [filtered, kept],
         }
     }

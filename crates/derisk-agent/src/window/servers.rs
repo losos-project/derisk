@@ -2,10 +2,10 @@
 
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
 use mcsapi_components_gpui::{
-    Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Card, Input, Switch, Tokens,
+    Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Input, Switch, Tokens,
 };
 
-use super::{Agent, fields::Field};
+use super::{Agent, fields::Field, nav::Nav};
 use derisk_agent_core::{
     mcp::ToolInfo,
     store::{McpServer, McpTransport},
@@ -30,34 +30,36 @@ impl Agent {
                 });
                 cx.notify();
             }));
-        Card::new()
-            .title(server.name.clone())
-            .description(Agent::transport_label(&server.transport))
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(px(8.0))
-                    .child(switch)
-                    .child(div().flex_1())
-                    .child(Self::tools_button(index, server, cx))
-                    .child(
-                        Button::new("Remove")
-                            .id(("server-remove", index))
-                            .variant(ButtonVariant::Ghost)
-                            .size(ButtonSize::Sm)
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.update_project(|project| {
-                                    if index < project.mcp_servers.len() {
-                                        project.mcp_servers.remove(index);
-                                    }
-                                });
-                                cx.notify();
-                            })),
-                    ),
-            )
-            .child(listing)
-            .into_any_element()
+        Nav::entry(
+            cx,
+            server.name.clone(),
+            Agent::transport_label(&server.transport),
+        )
+        .child(
+            div()
+                .flex()
+                .items_center()
+                .gap(px(8.0))
+                .child(switch)
+                .child(div().flex_1())
+                .child(Self::tools_button(index, server, cx))
+                .child(
+                    Button::new("Remove")
+                        .id(("server-remove", index))
+                        .variant(ButtonVariant::Ghost)
+                        .size(ButtonSize::Sm)
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            this.update_project(|project| {
+                                if index < project.mcp_servers.len() {
+                                    project.mcp_servers.remove(index);
+                                }
+                            });
+                            cx.notify();
+                        })),
+                ),
+        )
+        .child(listing)
+        .into_any_element()
     }
 
     pub(super) fn tools_button(

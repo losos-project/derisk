@@ -63,6 +63,19 @@ impl Nav {
             .child(text.into())
     }
 
+    /// The start of an entry with a name and a line on what it is, straight on
+    /// the page.
+    pub(super) fn entry(
+        cx: &App,
+        name: impl Into<SharedString>,
+        what: impl Into<SharedString>,
+    ) -> Div {
+        Frame::group()
+            .pt(px(8.0))
+            .child(Self::label(cx, name))
+            .child(Self::small_note(cx, what))
+    }
+
     /// Monospace text.
     pub(super) fn code(cx: &App, text: impl Into<SharedString>) -> Div {
         let (family, size) = Frame::monospace(cx);

@@ -33,9 +33,9 @@ impl Viewer {
         Frame::header(cx, phone, name.into_owned(), facts, ways.into())
     }
 
-    /// The card with the picture, or with why there is none.
+    /// The picture, or why there is none.
     pub(super) fn stage(&self, window: &Window, cx: &mut Context<Self>) -> Div {
-        let card = Frame::card(cx).flex_1().min_h_0().flex().flex_col();
+        let stage = div().flex_1().min_h_0().flex().flex_col();
         let empty = match (&self.gallery, &self.shown) {
             (Err(error), _) => ("Cannot open this", error.to_string()),
             (Ok(None), _) => (
@@ -45,10 +45,10 @@ impl Viewer {
             (Ok(Some(_)), Shown::Failed(error)) => ("Cannot show this picture", error.clone()),
             (Ok(Some(_)), Shown::Loading) => ("Opening…", String::new()),
             (Ok(Some(_)), Shown::Picture(picture)) => {
-                return card.child(self.picture(picture, window, cx));
+                return stage.child(self.picture(picture, window, cx));
             }
         };
-        card.child(Frame::empty(cx, empty.0, empty.1))
+        stage.child(Frame::empty(cx, empty.0, empty.1))
     }
 
     /// The picture, which scrolls and drags once it is larger than the window.

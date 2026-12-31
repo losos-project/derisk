@@ -57,13 +57,3 @@ pub fn remove_note(machine: &Machine) -> &'static str {
 pub fn removable(machine: &Machine) -> bool {
     machine.from_pm() && !machine.state.is_active()
 }
-
-/// A machine's apps from the desktop, in a sentence under its checkbox.
-#[must_use]
-pub fn open_apps_note(machine: &Machine) -> String {
-    format!(
-        "Apps you open from the desktop or the palette open in {} instead of on this \
-         computer, starting it if it is off. derisk's own apps stay here.",
-        machine.name
-    )
-}

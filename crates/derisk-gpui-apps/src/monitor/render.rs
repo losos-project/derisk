@@ -7,7 +7,7 @@ use gpui::{
 };
 
 use super::Monitor;
-use derisk_gpui_kit::frame::Frame;
+use derisk_gpui_kit::{RightClick, frame::Frame};
 
 impl Render for Monitor {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -41,8 +41,11 @@ impl Render for Monitor {
         } else {
             div().size_full().flex().child(navigation).child(page)
         };
+        let body = div().flex_1().min_h_0().child(body);
         self.root(cx)
             .child(self.menus())
-            .child(div().flex_1().min_h_0().child(body))
+            .child(RightClick::on(body, &self.focus, cx))
+            .children(self.confirmation(window, cx))
+            .children(self.right_click.menu())
     }
 }

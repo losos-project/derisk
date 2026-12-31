@@ -32,7 +32,12 @@ impl Menus {
         cx: &mut Context<V>,
     ) -> Subscription {
         window.focus(&home, cx);
-        cx.on_focus_lost(window, move |_, window, cx| window.focus(&home, cx))
+        cx.on_focus_lost(window, move |_, window, cx| {
+            window.focus(&home, cx);
+            // This runs while the window is drawn, which draws nothing again
+            // by itself, and typing only reaches a field that was drawn.
+            cx.defer_in(window, |_, window, _| window.refresh());
+        })
     }
 
     /// What a text field does with its text, for the menu of an app whose

@@ -1,7 +1,7 @@
 //! What is new in an app, on its page.
 
 use derisk_store::App;
-use gpui::{AnyElement, Context, IntoElement, ParentElement, SharedString, Styled, div, px};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, SharedString, Styled, div};
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant};
 
 use super::Store;
@@ -18,11 +18,8 @@ impl Store {
             .collect();
         let (latest, earlier) = releases.split_first()?;
         let id = app.id().to_owned();
-        let mut card = Frame::card(cx)
-            .flex()
-            .flex_col()
-            .gap(px(8.0))
-            .p(px(14.0))
+        let mut part = Frame::group()
+            .child(Frame::subheading(cx, "What's new"))
             .child(Self::release(cx, latest));
         if !earlier.is_empty() {
             let open = self.earlier.contains(&id);
@@ -32,7 +29,7 @@ impl Store {
                 format!("Earlier releases ({})", earlier.len())
             };
             let toggle = id.clone();
-            card = card.child(
+            part = part.child(
                 div().flex().child(
                     Button::new(label)
                         .id(SharedString::from(format!("earlier-{id}")))
@@ -48,18 +45,10 @@ impl Store {
             );
             if open {
                 for release in earlier {
-                    card = card.child(Self::release(cx, release));
+                    part = part.child(Self::release(cx, release));
                 }
             }
         }
-        Some(
-            div()
-                .flex()
-                .flex_col()
-                .gap(px(8.0))
-                .child(Frame::subheading(cx, "What's new"))
-                .child(card)
-                .into_any_element(),
-        )
+        Some(part.into_any_element())
     }
 }

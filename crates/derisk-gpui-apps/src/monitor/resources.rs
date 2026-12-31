@@ -42,11 +42,7 @@ impl Monitor {
             ))
             .child(Frame::subheading(cx, "Processor"))
             .child(
-                Frame::card(cx)
-                    .p(px(16.0))
-                    .flex()
-                    .flex_col()
-                    .gap(px(8.0))
+                Frame::group()
                     .child(
                         div()
                             .flex()
@@ -70,27 +66,12 @@ impl Monitor {
                     .child(graph),
             )
             .child(Frame::subheading(cx, "Memory"))
-            .child(
-                Frame::card(cx)
-                    .p(px(16.0))
-                    .flex()
-                    .flex_col()
-                    .gap(px(14.0))
-                    .children(meters),
-            )
+            .child(Frame::group().gap(px(14.0)).children(meters))
             .child(Frame::subheading(cx, "Load"))
-            .child(
-                Frame::card(cx)
-                    .p(px(16.0))
-                    .flex()
-                    .flex_col()
-                    .gap(px(8.0))
-                    .children(load_rows)
-                    .child(Frame::note(
-                        cx,
-                        "How many processes, on average, were running or waiting for a core.",
-                    )),
-            );
+            .child(Frame::group().children(load_rows).child(Frame::note(
+                cx,
+                "How many processes, on average, were running or waiting for a core.",
+            )));
         Page::new().show(phone, content).into_any_element()
     }
 }

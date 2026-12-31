@@ -69,7 +69,7 @@ impl Compatibility {
     /// What the system was asked for and is doing, or why it could not.
     fn progress(page: &GuestModel, cx: &mut Context<Self>) -> Option<gpui::Div> {
         if let Some(busy) = &page.busy {
-            return Some(Frame::working(cx, busy.clone(), Vec::new(), Vec::new()));
+            return Some(Frame::working(busy.clone(), Vec::new(), Vec::new()));
         }
         let why = page.said.as_ref()?.as_ref().err()?.clone();
         let dismiss = Button::new("Dismiss")
@@ -110,11 +110,11 @@ impl Compatibility {
             .children(Self::progress(page, cx));
         if state == State::Unsupported {
             return column
-                .child(Frame::card(cx).child(Frame::empty(
+                .child(Frame::empty(
                     cx,
                     format!("{} is not available on this computer", guest.name()),
                     page.status.detail.clone(),
-                )))
+                ))
                 .into_any_element();
         }
         let facts = Frame::rows(
@@ -126,15 +126,14 @@ impl Compatibility {
         );
         let column = column
             .children(Self::setup_card(page, cx))
-            .child(Frame::card(cx).child(facts))
+            .child(facts)
             .child(Frame::subheading(cx, "Apps"));
         let column = if page.apps.is_empty() {
-            let note = Frame::body().child(Frame::note(cx, Self::no_apps(page)));
-            column.child(Frame::card(cx).child(note))
+            column.child(Frame::note(cx, Self::no_apps(page)))
         } else {
             column
                 .child(Input::new(&self.search))
-                .child(Frame::card(cx).child(Self::tiles(page, cx)))
+                .child(Self::tiles(page, cx))
         };
         column
             .child(Frame::note(cx, guest.about()))
@@ -157,7 +156,7 @@ impl Compatibility {
     fn tiles(page: &GuestModel, cx: &mut Context<Self>) -> gpui::Div {
         let shown = page.matching();
         if shown.is_empty() {
-            return Frame::body().child(Frame::note(cx, "No app matches."));
+            return Frame::note(cx, "No app matches.");
         }
         let idle = page.busy.is_none();
         let tiles = shown.into_iter().enumerate().map(|(index, app)| {
@@ -172,7 +171,7 @@ impl Compatibility {
                 },
             ))
         });
-        Frame::body()
+        Frame::group()
             .flex_row()
             .flex_wrap()
             .children(tiles.map(IntoElement::into_any_element))

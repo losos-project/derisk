@@ -2,20 +2,11 @@
 
 use derisk_calculator::format_number;
 use gpui::{Context, Div, FontWeight, ParentElement, Styled, div, prelude::*, px};
-use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, ScrollArea, Tokens};
+use mcsapi_components_gpui::{ScrollArea, Tokens};
 
 use super::Calculator;
 
 impl Calculator {
-    /// The card around the field, and around the history.
-    pub(super) fn card(t: &Tokens) -> Div {
-        div()
-            .bg(t.card)
-            .border_1()
-            .border_color(t.border)
-            .rounded(t.card_radius())
-    }
-
     pub(super) fn clear_history(&mut self, cx: &mut Context<Self>) {
         self.app.history.clear();
         cx.notify();
@@ -70,30 +61,16 @@ impl Calculator {
                     ),
             );
         }
-        Self::card(t)
+        let title = div()
+            .pl(px(10.0))
+            .text_size(px(16.0))
+            .font_weight(FontWeight::SEMIBOLD)
+            .child("History");
+        div()
             .flex()
             .flex_col()
             .gap(px(4.0))
-            .p(px(6.0))
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .pl(px(8.0))
-                    .child(
-                        div()
-                            .flex_1()
-                            .text_size(px(16.0))
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .child("History"),
-                    )
-                    .child(
-                        Button::new("Clear")
-                            .variant(ButtonVariant::Ghost)
-                            .size(ButtonSize::Sm)
-                            .on_click(cx.listener(|this, _, _, cx| this.clear_history(cx))),
-                    ),
-            )
+            .child(title)
             .child(entries)
     }
 }

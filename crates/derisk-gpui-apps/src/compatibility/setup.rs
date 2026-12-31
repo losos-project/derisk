@@ -1,4 +1,4 @@
-//! The setup's card: what it will do, its steps, how far the one under way
+//! The setup: what it will do, its steps, how far the one under way
 //! is, and why it stopped when it did.
 
 use derisk_guests::{GuestModel, State};
@@ -18,15 +18,13 @@ impl Compatibility {
         match page.status.state {
             State::SettingUp => Some(Self::progress_card(page, cx)),
             State::New if page.busy.is_some() => Some(Self::progress_card(page, cx)),
-            State::New => {
-                let body = Frame::body().child(page.guest.setup_note());
-                Some(Frame::card(cx).child(body).into_any_element())
-            }
+            State::New => Some(div().child(page.guest.setup_note()).into_any_element()),
             State::Failed => {
-                let body = Frame::body()
+                let body = Frame::group()
+                    .p(px(16.0))
                     .child(Self::bold("Setup did not finish".to_owned()))
                     .child(page.status.detail.clone());
-                Some(Frame::striped_card(cx, Tokens::get(cx).destructive, body).into_any_element())
+                Some(Frame::alert(cx, body).into_any_element())
             }
             _ => None,
         }
@@ -36,7 +34,7 @@ impl Compatibility {
         let status = &page.status;
         let guest = page.guest;
         let title = Self::bold(format!("Setting {} up", guest.name()));
-        let mut body = Frame::body();
+        let mut body = Frame::group();
         if status.steps.is_empty() {
             let spinner = div().flex().items_center().gap(px(8.0));
             body = body.child(spinner.child(Spinner::new()).child(title));
@@ -62,7 +60,7 @@ impl Compatibility {
             body = body.child(Frame::meter(cx, percent / 100.0));
         }
         let note = Frame::note(cx, guest.setup_note());
-        Frame::card(cx).child(body.child(note)).into_any_element()
+        body.child(note).into_any_element()
     }
 
     fn bold(text: String) -> gpui::Div {

@@ -9,6 +9,7 @@
 mod artifact;
 mod center;
 mod chat;
+mod chats;
 mod composer;
 mod control;
 mod fields;
@@ -150,5 +151,6 @@ pub struct Agent {
     errors: Vec<String>,
     /// The keyboard, while it is in no field.
     focus: gpui::FocusHandle,
+    right_click: derisk_gpui_kit::RightClick,
     subscriptions: Vec<gpui::Subscription>,
 }

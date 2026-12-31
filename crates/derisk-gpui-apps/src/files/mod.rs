@@ -5,7 +5,6 @@
 
 mod drives;
 mod listing;
-mod location;
 mod menu_items;
 mod menus;
 mod open_with;
@@ -19,22 +18,18 @@ mod tools;
 use std::path::PathBuf;
 
 use derisk_files::{Browser, FilesApp, Opener};
-use derisk_gpui_kit::glyph::Glyphs;
+use derisk_gpui_kit::{RightClick, glyph::Glyphs};
 use derisk_icons::FileTypes;
 use gpui::{AppContext as _, Context, Entity, FocusHandle, Focusable as _, Subscription, Window};
 use mcsapi_components_gpui::TextInput;
-
-use right_click::RightClick;
 
 /// The Files window's root view.
 pub struct Files {
     app: FilesApp,
     /// The box over the listing, for a path or a filter.
     location: Entity<TextInput>,
-    /// Whether the click that is going on gives the box the keyboard.
-    location_entered: bool,
     prompt: Entity<TextInput>,
-    right_click: Option<RightClick>,
+    right_click: RightClick,
     /// The keyboard, while it is in no text field.
     focus: FocusHandle,
     glyphs: Glyphs,
@@ -114,9 +109,8 @@ impl Files {
         Self {
             app,
             location,
-            location_entered: false,
             prompt,
-            right_click: None,
+            right_click: RightClick::default(),
             focus,
             glyphs: Glyphs::default(),
             types: FileTypes::installed(),

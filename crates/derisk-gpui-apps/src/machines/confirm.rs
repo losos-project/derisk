@@ -1,64 +1,43 @@
 //! The question before an order that loses something.
 
+use derisk_gpui_kit::Question;
 use derisk_machines::{Act, Confirm};
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Button, ButtonVariant, Tokens};
+use gpui::{Context, Window};
+use mcsapi_components_gpui::Dialog;
 
 use super::Machines;
-use derisk_gpui_kit::frame::Frame;
 
 impl Machines {
-    /// Force off and Remove lose something, so they ask first, in a card at
-    /// the top of the page.
-    pub(super) fn confirmation(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
-        let t = Tokens::get(cx);
-        let (question, button, act, name) = match self.model.confirm.as_ref()? {
-            Confirm::ForceOff(name) => (
-                format!("Force {name} off? Whatever it has not saved is lost."),
-                "Force off",
-                Act::ForceOff,
-                name.clone(),
-            ),
-            Confirm::Remove(name) => (
-                format!("Remove {name} and its disk? Its files cannot be brought back."),
-                "Remove",
-                Act::Remove,
-                name.clone(),
-            ),
+    /// Force off and Remove lose something, so they ask first.
+    pub(super) fn confirmation(
+        &self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<Dialog> {
+        let (question, act, name) = match self.model.confirm.as_ref()? {
+            Confirm::ForceOff(name) => {
+                let loss = "Whatever it has not saved is lost.";
+                let question = Question::new(format!("Force {name} off?"), loss, "Force off");
+                (question, Act::ForceOff, name.clone())
+            }
+            Confirm::Remove(name) => {
+                let title = format!("Remove {name} and its disk?");
+                let loss = "Its files cannot be brought back.";
+                (
+                    Question::new(title, loss, "Remove"),
+                    Act::Remove,
+                    name.clone(),
+                )
+            }
         };
-        let confirm = Button::new(button)
-            .variant(ButtonVariant::Destructive)
-            .on_click(cx.listener(move |this, _, _, cx| {
-                this.model.confirm = None;
-                let machine = this.model.machines.iter().find(|m| m.name == name).cloned();
-                if let Some(machine) = machine {
-                    this.model.act(act, &machine);
-                }
-                cx.notify();
-            }));
-        let cancel = Button::new("Cancel")
-            .variant(ButtonVariant::Outline)
-            .on_click(cx.listener(|this, _, _, cx| {
-                this.model.confirm = None;
-                cx.notify();
-            }));
-        let body = Frame::body().child(
-            div()
-                .flex()
-                .flex_wrap()
-                .items_center()
-                .gap(px(8.0))
-                // As wide as its words, up to the card: the buttons go under it.
-                .child(div().flex_auto().max_w_full().child(question))
-                .child(
-                    div()
-                        .flex_none()
-                        .flex()
-                        .gap(px(8.0))
-                        .child(cancel)
-                        .child(confirm),
-                ),
-        );
-        Some(Frame::striped_card(cx, t.destructive, body).into_any_element())
+        let yes = move |this: &mut Self, _: &mut Context<Self>| {
+            this.model.confirm = None;
+            let mut machines = this.model.machines.iter();
+            if let Some(machine) = machines.find(|machine| machine.name == name).cloned() {
+                this.model.act(act, &machine);
+            }
+        };
+        let no = |this: &mut Self, _: &mut Context<Self>| this.model.confirm = None;
+        Some(question.dialog(window, cx, yes, no))
     }
 }
