@@ -108,3 +108,32 @@ fn the_computers_own_drives_are_listed_and_opened() {
     assert!(app.error().is_none());
     std::fs::remove_dir_all(&folder).unwrap();
 }
+
+#[test]
+fn an_encrypted_drive_asks_for_its_password_until_it_is_right() {
+    let closed = ClosedDrive::listed(
+        "sda1\tData\tntfs\t9\nsdb1\t1 TB drive\tBitLocker\t9\nstick-sda1\t16 GB drive\tcrypto_LUKS\t9\n",
+    );
+    let encrypted: Vec<bool> = closed.iter().map(ClosedDrive::is_encrypted).collect();
+    assert_eq!(encrypted, [false, true, true]);
+
+    let mut app = FilesApp::new(Browser::new("/"), Box::new(|_| Ok(())));
+    app.ask_password(&closed[1]);
+    assert_eq!(app.take_password(), None, "nothing was typed");
+    let prompt = app.prompt.as_mut().unwrap();
+    assert!(prompt.kind.is_secret());
+    prompt.text = "secret".to_owned();
+    assert!(!format!("{prompt:?}").contains("secret"));
+    let given = app.take_password();
+    assert_eq!(given, Some((closed[1].clone(), "secret".to_owned())));
+    assert!(app.prompt.is_none());
+
+    app.opened(&closed[1], Err("The password is wrong".into()));
+    assert!(app.error().unwrap().details().contains("password is wrong"));
+    assert_eq!(app.prompt.as_ref().unwrap().text, "");
+    app.opened(&closed[0], Err("Not allowed".into()));
+    app.prompt = None;
+    app.run_action(Some("folder"));
+    assert_eq!(app.take_password(), None, "a name is no password");
+    assert!(app.prompt.is_some());
+}
