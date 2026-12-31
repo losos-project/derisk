@@ -1,4 +1,4 @@
-//! Drawing the monitor: pages beside the sidebar, over the action bar.
+//! Drawing the monitor: pages beside the sidebar, under its menus.
 
 use derisk_monitor::View;
 use gpui::{
@@ -41,8 +41,8 @@ impl Render for Monitor {
         } else {
             div().size_full().flex().child(navigation).child(page)
         };
-        Frame::root(cx)
+        self.root(cx)
+            .child(self.menus())
             .child(div().flex_1().min_h_0().child(body))
-            .child(self.action_bar(cx))
     }
 }
