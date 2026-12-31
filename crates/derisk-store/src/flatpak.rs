@@ -17,9 +17,6 @@ pub use local::Local;
 pub use ref_file::RefFile;
 pub use stop::{Running, Stop, Stops};
 
-/// The remote the store offers apps from.
-pub const REMOTE: &str = "flathub";
-
 /// An installed app, as `flatpak list` lists it.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Installed {
@@ -33,15 +30,33 @@ pub struct Installed {
     pub origin: String,
     /// `system` or `user`.
     pub installation: String,
+    /// What the desktop calls it, or flatpak where it has no menu entry.
+    pub name: String,
+    /// What it does, in a line.
+    pub summary: String,
+    /// The file of its icon.
+    pub icon: Option<String>,
 }
 
 impl Installed {
-    /// Whether it is part of LosOS Desktop: derisk's own apps, which the
-    /// system installs from its remote and lets nobody remove.
+    /// Whether it is part of the desktop: one of this store's sisters, by
+    /// its ID, installed for everyone. The system lets nobody remove those.
     #[must_use]
     pub fn comes_with_the_system(&self) -> bool {
-        self.origin == "losos" && self.installation == "system"
+        let family = |id: &str| id.rsplit_once('.').map(|(family, _)| family.to_owned());
+        self.installation != "user" && family(&self.id) == family(crate::APP_ID)
     }
+}
+
+/// What an installed app puts in the desktop's menu.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub struct Exported {
+    /// Its name.
+    pub name: String,
+    /// What it does, in a line.
+    pub summary: String,
+    /// The file of its icon.
+    pub icon: Option<String>,
 }
 
 /// What is told why an app did not open after all.
@@ -57,7 +72,7 @@ pub trait Flatpak: Send + Sync {
     fn run(&self, args: &[&str], stop: &Stop, line: &mut dyn FnMut(&str))
     -> Result<String, String>;
 
-    /// The bytes of `path`, a file of the system installation.
+    /// The bytes of `path`, a file in one of its installations.
     ///
     /// # Errors
     /// When the file cannot be read.
@@ -77,48 +92,20 @@ pub trait Flatpak: Send + Sync {
     /// When the file cannot be written.
     fn put(&self, name: &str, contents: &[u8]) -> Result<String, String>;
 
-    /// The bytes at `address`, a screenshot on Flathub's own server.
+    /// The bytes at `address`, a screenshot on a remote's own server.
     ///
     /// # Errors
     /// When it is not there, or cannot be reached.
     fn fetch(&self, address: &str) -> Result<Vec<u8>, String>;
 
-    /// The installations a catalogue is looked for in, in order.
-    fn installations(&self) -> Vec<String> {
-        vec!["/var/lib/flatpak".into()]
+    /// What app `id` puts in the desktop's menu, by the files in `exports`.
+    fn exported(&self, _exports: &str, _id: &str) -> Option<Exported> {
+        None
     }
 }
 
-/// The architecture as flatpak names it, which for the two the OS runs on
-/// is Rust's own name.
-#[must_use]
-pub fn arch() -> &'static str {
-    std::env::consts::ARCH
-}
-
-/// Where `remote`'s catalogue is in an installation: flatpak 1.x writes the
-/// compressed one, and the uncompressed one older trees still have.
-#[must_use]
-pub fn catalogue_paths(installation: &str, remote: &str) -> [String; 2] {
-    let dir = format!("{installation}/appstream/{remote}/{}/active", arch());
-    [
-        format!("{dir}/appstream.xml.gz"),
-        format!("{dir}/appstream.xml"),
-    ]
-}
-
-/// Where a cached icon is: `icons/<size>x<size>/<file>` beside the
-/// catalogue.
-#[must_use]
-pub fn icon_path(installation: &str, remote: &str, file: &str, size: u32) -> String {
-    format!(
-        "{installation}/appstream/{remote}/{}/active/icons/{size}x{size}/{file}",
-        arch()
-    )
-}
-
-/// `flatpak list --app --columns=application,version,branch,origin,installation`'s
-/// output, tab-separated as flatpak prints it to a pipe.
+/// What `flatpak` prints when run with [`LIST`], tab-separated as it is to
+/// a pipe.
 pub fn parse_installed(output: &str) -> impl Iterator<Item = Installed> + '_ {
     output.lines().filter_map(|line| {
         let mut columns = line.split('\t').map(str::trim);
@@ -129,6 +116,9 @@ pub fn parse_installed(output: &str) -> impl Iterator<Item = Installed> + '_ {
             branch: columns.next().unwrap_or_default().to_owned(),
             origin: columns.next().unwrap_or_default().to_owned(),
             installation: columns.next().unwrap_or("system").to_owned(),
+            name: columns.next().unwrap_or_default().to_owned(),
+            summary: columns.next().unwrap_or_default().to_owned(),
+            icon: None,
         })
     })
 }
@@ -137,7 +127,7 @@ pub fn parse_installed(output: &str) -> impl Iterator<Item = Installed> + '_ {
 pub const LIST: [&str; 3] = [
     "list",
     "--app",
-    "--columns=application,version,branch,origin,installation",
+    "--columns=application,version,branch,origin,installation,name,description",
 ];
 
 /// The arguments that list the apps with an update waiting.

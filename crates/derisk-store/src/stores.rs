@@ -3,7 +3,7 @@
 //! others, and hands what it downloads to the system the app is for.
 //!
 //! [`Programs`] is how it is run, and [`Local`] runs it on this computer. On
-//! a computer without it the store has Flathub's apps alone.
+//! a computer without it the store has the apps of flatpak's remotes alone.
 
 #[cfg(not(target_arch = "wasm32"))]
 mod local;

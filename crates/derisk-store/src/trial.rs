@@ -8,7 +8,7 @@ use std::collections::HashMap;
 
 use serde::Deserialize;
 
-use crate::{appstream::Component, flatpak};
+use crate::appstream::Component;
 
 /// What the store says of an app.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -61,12 +61,23 @@ pub struct Trials {
 }
 
 impl Trials {
-    /// Where flatpak has the file for `platform`'s apps in an installation.
-    #[must_use]
-    pub fn path(installation: &str, platform: &str) -> String {
-        let runtime = "runtime/org.losos.AppResults";
-        let arch = flatpak::arch();
-        format!("{installation}/{runtime}/{arch}/{platform}/active/files/apps.json")
+    /// The runtime the results come as, a branch for each platform.
+    #[cfg(not(target_arch = "wasm32"))]
+    const RUNTIME: &str = "org.losos.AppResults";
+
+    /// The results for `platform`'s apps, where flatpak has them, by what
+    /// `read` finds at a path.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn find(
+        setup: &crate::setup::Setup,
+        platform: &str,
+        read: impl Fn(&str) -> std::result::Result<Vec<u8>, String>,
+    ) -> Option<Self> {
+        let mut folders = setup.runtimes(Self::RUNTIME, platform);
+        let bytes = folders.find_map(|folder| read(&format!("{folder}/apps.json")).ok())?;
+        Self::parse(&bytes)
+            .inspect_err(|error| tracing::warn!(%platform, %error, "cannot read the test results"))
+            .ok()
     }
 
     /// The results in the file's `bytes`.

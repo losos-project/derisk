@@ -1,8 +1,9 @@
-//! The Store: Flathub's apps, sorted into categories from what their
-//! AppStream data says of them, with the release notes they ship on the
-//! front page, installed, updated, opened and removed through flatpak.
+//! The Store: the apps of flatpak's remotes, sorted into categories from
+//! what their AppStream data says of them, with the release notes they ship
+//! on the front page, installed, updated, opened and removed through flatpak.
 //!
-//! flatpak runs on the computer itself ([`flatpak`]). The apps of other
+//! flatpak runs on the computer itself ([`flatpak`]), and says which remotes
+//! there are and where their files are ([`Remote`]). The apps of other
 //! systems come from their own stores, through LosOS's `losos-catalogues`
 //! ([`stores`]), and run in those systems' machines.
 
@@ -17,7 +18,10 @@ mod link;
 pub mod model;
 mod offer;
 mod platform;
+mod remote;
 pub mod reviews;
+#[cfg(not(target_arch = "wasm32"))]
+mod setup;
 pub mod shelves;
 mod source;
 pub mod stores;
@@ -34,6 +38,7 @@ pub use link::Link;
 pub use model::{Answer, Apps, Next, Page, Said, StoreModel};
 pub use offer::Offer;
 pub use platform::Platform;
+pub use remote::Remote;
 pub use shelves::{Entry, Shelves};
 pub use source::{Source, Way};
 pub use themed::{Known, Themed};

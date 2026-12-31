@@ -45,7 +45,7 @@ impl Store {
                 entries.push(self.page_entry(platform.name(), page, searching, cx));
             }
         }
-        Frame::navigation(cx, phone, "Flathub", entries)
+        Frame::navigation(cx, phone, "Linux", entries)
     }
 
     fn page_entry(

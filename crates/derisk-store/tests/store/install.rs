@@ -22,7 +22,7 @@ fn install(error: &str) -> (Arc<Fake>, Result<String, String>) {
 fn refresh(error: &str, list: Result<&str, &str>) -> String {
     let (fake, mut store): (Arc<Fake>, StoreModel) = Arc::new(Fake::default()).loaded();
     fake.answer("update --appstream", Err(error));
-    fake.answer("remote-ls flathub", list);
+    fake.answer("remote-ls --system flathub", list);
     store.refresh();
     Fake::settle(&mut store);
     store.status.unwrap().unwrap_err()
@@ -34,19 +34,15 @@ fn a_person_who_may_not_install_for_everyone_gets_it_alone() {
         "Failed to install org.example.Chess: Flatpak system operation Deploy not allowed for user",
         "Flatpak system operation GetRevokefsFd not allowed for user",
         "Failed to install org.example.Chess: Authorization error: Timeout was reached",
-        // No system remote of that name.
-        "No remote refs found for ‘flathub’",
     ] {
         let (fake, done) = install(refusal);
         assert_eq!(done, Ok("Installed Chess for you".into()), "{refusal}");
-        assert!(
-            fake.has_run(
-                "install --user -y \
-                 https://dl.flathub.org/repo/appstream/org.example.Chess.flatpakref"
-            ),
-            "{:?}",
-            fake.ran
-        );
+        for ran in [
+            "remote-add --user --title=Flathub flathub https://dl.flathub.org/repo/",
+            "install --user -y flathub app/org.example.Chess/x86_64/stable",
+        ] {
+            assert!(fake.has_run(ran), "{ran}: {:?}", fake.ran);
+        }
     }
 }
 

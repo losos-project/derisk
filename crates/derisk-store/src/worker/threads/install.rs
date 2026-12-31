@@ -1,44 +1,60 @@
-//! Installing apps, from Flathub or from a file.
+//! Installing apps, from a remote or from a file.
 
 use std::path::Path;
 
 use super::orders::Orders;
-use crate::flatpak::{self, REMOTE};
+use crate::{Remote, flatpak};
 
 impl Orders<'_> {
-    /// Installs `id` for the whole system, which the OS lets its
-    /// administrators do without a password. A person flatpak does not let
-    /// do that gets it for themselves alone, from the app's own
-    /// flatpakref, which needs no remote set up. The whole ref says which
-    /// branch: of an app with several, flatpak would ask.
+    /// Installs the app whose ref is `whole` from `remote`, for everyone
+    /// when everyone has the remote, which the OS lets its administrators do
+    /// without a password. A person flatpak does not let do that gets it for
+    /// themselves alone. The whole ref says which branch: of an app with
+    /// several, flatpak would ask.
     pub(super) fn install(
         &self,
-        id: &str,
-        whole: Option<&str>,
+        remote: &Remote,
+        whole: &str,
         name: &str,
     ) -> Result<String, String> {
         self.stoppable(&format!("Installing {name}"));
-        let args = ["install", "--system", "-y", REMOTE, whole.unwrap_or(id)];
+        let args = ["install", remote.flag(), "-y", &remote.name, whole];
         match self.flatpak(&args) {
             Ok(_) => Ok(format!("Installed {name}")),
-            Err(error) if Self::refused(&error) => {
-                let flatpakref = format!("https://dl.flathub.org/repo/appstream/{id}.flatpakref");
-                self.flatpak(&["install", "--user", "-y", &flatpakref])
+            Err(error) if !remote.own && Self::refused(&error) => {
+                self.own(remote).ok_or(error)??;
+                self.flatpak(&["install", "--user", "-y", &remote.name, whole])
                     .map(|_| format!("Installed {name} for you"))
             }
             Err(error) => Err(error),
         }
     }
 
+    /// Gives this person `remote`, which everyone has, for themselves, with
+    /// the same key. `None` when they have another one with its name.
+    fn own(&self, remote: &Remote) -> Option<Result<(), String>> {
+        let setup = self.computer.setup().unwrap_or_default();
+        let mut remotes = setup.remotes().iter();
+        if let Some(own) = remotes.find(|own| own.own && own.name == remote.name) {
+            return (own.url == remote.url).then_some(Ok(()));
+        }
+        let title = format!("--title={}", remote.title);
+        let mut add = vec!["remote-add", "--user", &title];
+        let mut keys = setup.keys(remote);
+        let key = keys.find(|key| self.flatpak.read(key).is_ok());
+        let key = key.map(|key| format!("--gpg-import={key}"));
+        add.extend(key.as_deref());
+        add.extend([remote.name.as_str(), &remote.url]);
+        let added = self.flatpak(&add).map(drop);
+        Some(added.and_then(|()| self.computer.look_again().map(drop)))
+    }
+
     /// Whether `error` says the system installation is not for this person.
     /// flatpak's helper asks polkit, and answers `Flatpak system operation
     /// Deploy not allowed for user`, or `Authorization error: …` when polkit
-    /// did not answer. Without a system remote named flathub it takes the
-    /// name for an app's: `No remote refs found for ‘flathub’`.
+    /// did not answer.
     fn refused(error: &str) -> bool {
-        error.ends_with(" not allowed for user")
-            || error.contains("Authorization error: ")
-            || error == format!("No remote refs found for ‘{REMOTE}’")
+        error.ends_with(" not allowed for user") || error.contains("Authorization error: ")
     }
 
     /// Installs from a `.flatpakref` or adds a `.flatpakrepo`'s remote,

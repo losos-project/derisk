@@ -6,6 +6,7 @@ use image::RgbaImage;
 
 use super::{Said, StoreModel};
 use crate::{
+    App,
     appstream::Component,
     flatpak::Installed,
     when::When,
@@ -104,6 +105,9 @@ impl StoreModel {
     fn list(&mut self, installed: Result<Vec<Installed>, String>) {
         match installed {
             Ok(installed) => {
+                let own = installed.iter().map(|i| (i.id.clone(), App::installed(i)));
+                self.own = Arc::new(own.collect());
+                self.pictures.forget_those(self.own.keys());
                 self.installed = installed.into_iter().map(|i| (i.id.clone(), i)).collect();
                 self.updates.retain(|id| self.installed.contains_key(id));
                 self.installed_error = None;
@@ -113,7 +117,7 @@ impl StoreModel {
     }
 
     /// Takes in the `asked`th check's answer, unless a later one is here.
-    /// The updates already known stay when it could not reach Flathub.
+    /// The updates already known stay when it could not reach the remotes.
     fn checked(&mut self, asked: u64, updates: Result<Vec<String>, String>) {
         if asked < self.updates_asked {
             return;
@@ -157,10 +161,10 @@ impl StoreModel {
         }
     }
 
-    /// Asks the icon thread for `file` at `size` the first time, and says
-    /// whether it did.
-    pub fn ask_icon(&mut self, file: &str, size: u32) -> bool {
-        if self.icons_asked.contains(file) || !self.worker.icon(file, size) {
+    /// Asks the icon thread for `file` the first time, and says whether it
+    /// did.
+    pub fn ask_icon(&mut self, file: &str) -> bool {
+        if self.icons_asked.contains(file) || !self.worker.icon(file) {
             return false;
         }
         self.icons_asked.insert(file.to_owned());

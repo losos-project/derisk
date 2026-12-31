@@ -25,13 +25,14 @@ use xml::parse_xml;
 use crate::Offer;
 
 /// What a component is, as its `type` attribute says.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum Kind {
     /// `desktop-application`, once `desktop`: an app with a window.
     Desktop,
     /// `console-application`: a program for a terminal.
     Console,
     /// Runtimes, extensions, fonts, codecs: nothing a person opens.
+    #[default]
     Other,
 }
 
@@ -68,7 +69,7 @@ pub struct Release {
 }
 
 /// One component of the catalogue, with what the store shows of it.
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Component {
     /// Its AppStream ID, which for a Flatpak is mostly its application ID:
     /// [`crate::App::id`] says which that is.
@@ -110,6 +111,15 @@ pub struct Component {
     pub launchable: Option<String>,
     /// Where it comes from instead, for an app of another system.
     pub offer: Option<Box<Offer>>,
+}
+
+impl Component {
+    /// Whether it is an app with a window that flatpak can install.
+    #[must_use]
+    pub fn is_app(&self) -> bool {
+        let bundle = self.bundle.as_deref();
+        self.kind == Kind::Desktop && bundle.is_some_and(|bundle| bundle.starts_with("app/"))
+    }
 }
 
 /// How many releases of each component are kept: the front page shows the

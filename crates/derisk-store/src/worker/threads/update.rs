@@ -21,7 +21,7 @@ impl Orders<'_> {
             });
         }
         // Without a network flatpak says "Nothing to update" too, and that
-        // it went well. Only a check that reached Flathub knows better.
+        // it went well. Only a check that reached the remotes knows better.
         self.stoppable("Checking for updates");
         let left = self.checks.wait(&self.stop)?;
         match app {

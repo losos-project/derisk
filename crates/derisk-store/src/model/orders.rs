@@ -24,23 +24,27 @@ impl StoreModel {
         self.go(Page::Installed);
     }
 
-    /// Fetches Flathub's catalogue again and looks for updates, and for the
+    /// Fetches the remotes' catalogues again and looks for updates, and for the
     /// reviews that could not be had.
     pub fn refresh(&mut self) {
         self.forget_failed();
         self.order(Order::Refresh);
     }
 
-    /// Installs app `id`: from Flathub, or in the system it is for.
+    /// Installs app `id`: from its remote, or in the system it is for.
     pub fn install(&mut self, id: &str) {
         if self.get(id) {
             return;
         }
         let name = self.name(id);
         let app = self.catalog.as_ref().and_then(|catalog| catalog.get(id));
-        let whole = app.and_then(|app| app.component.bundle.clone());
+        let found = app.and_then(|app| app.remote().cloned().zip(app.component.bundle.clone()));
+        let Some((remote, whole)) = found else {
+            self.status = Some(Err(format!("No remote has {name}")));
+            return;
+        };
         self.order(Order::Install {
-            id: id.to_owned(),
+            remote,
             whole,
             name,
         });

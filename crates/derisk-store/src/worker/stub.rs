@@ -21,7 +21,7 @@ impl Worker {
         debug_assert!(!self.available, "nothing runs, so nothing is cancelled");
     }
 
-    pub fn icon(&self, _: &str, _: u32) -> bool {
+    pub fn icon(&self, _: &str) -> bool {
         self.available
     }
 

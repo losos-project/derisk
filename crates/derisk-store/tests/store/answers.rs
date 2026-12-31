@@ -46,13 +46,6 @@ fn reads_flatpaks_answers() {
         ),
         "Remote \"flathub\" not found"
     );
-    let [gz, xml] = flatpak::catalogue_paths("/var/lib/flatpak", "flathub");
-    assert!(
-        gz.starts_with("/var/lib/flatpak/appstream/flathub/"),
-        "{gz}"
-    );
-    assert!(gz.ends_with("/active/appstream.xml.gz"), "{gz}");
-    assert!(xml.ends_with("/active/appstream.xml"), "{xml}");
 }
 
 #[test]

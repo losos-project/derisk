@@ -12,22 +12,17 @@ use super::Store;
 use derisk_gpui_kit::frame::Frame;
 
 impl Store {
-    pub(super) fn details(
-        &self,
-        id: &str,
-        app: Option<&App>,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let license = app.map(|app| app.component.license.clone());
-        let offer = app.and_then(App::offer);
+    pub(super) fn details(&self, id: &str, app: &App, cx: &mut Context<Self>) -> AnyElement {
+        let offer = app.offer();
         let mut rows = vec![
             ("App ID", offer.map_or(id, |offer| &offer.id).to_owned()),
-            ("Licence", license.unwrap_or_default()),
+            ("Licence", app.component.license.clone()),
         ];
-        let latest = app.and_then(App::latest);
-        let version = latest.map(|release| release.version.clone());
+        let version = app.latest().map(|release| release.version.clone());
         rows.push(("Version", version.unwrap_or_default()));
-        rows.extend(app.map(|app| self.facts(app)).unwrap_or_default());
+        rows.extend(self.facts(app));
+        let remote = app.remote().map(|remote| remote.title.clone());
+        rows.push(("From", remote.unwrap_or_default()));
         if let Some(offer) = offer {
             let checksum = if offer.unchecked { "None given" } else { "" };
             rows.extend([
@@ -66,8 +61,8 @@ impl Store {
                     )
             });
         let links: Vec<_> = app
-            .map(|app| app.component.urls.as_slice())
-            .unwrap_or_default()
+            .component
+            .urls
             .iter()
             .filter_map(|(kind, url)| Some((Link::name(kind)?, url.clone())))
             .map(|(name, url)| {
@@ -92,7 +87,7 @@ impl Store {
             .into_any_element()
     }
 
-    /// What Flathub and flatpak know of `app`: each with its name.
+    /// What its remote and flatpak know of `app`: each with its name.
     fn facts(&self, app: &App) -> Vec<(&'static str, String)> {
         let mut rows = Vec::new();
         if let Some(facts) = self.model.facts_of(app) {

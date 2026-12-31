@@ -23,12 +23,12 @@ pub use page::{Page, Said};
 use pictures::Pictures;
 pub use stores::{Answer, Next, Stores};
 
-use crate::{Facts, catalog::Catalog, flatpak::Installed, worker::Worker};
+use crate::{App, Facts, catalog::Catalog, flatpak::Installed, worker::Worker};
 
 /// The store's state.
 pub struct StoreModel {
     pub(crate) worker: Worker,
-    /// Flathub's catalogue, once read.
+    /// The remotes' catalogue, once read.
     pub catalog: Option<Arc<Catalog>>,
     /// Why the catalogue could not be read.
     pub catalog_error: Option<String>,
@@ -36,12 +36,14 @@ pub struct StoreModel {
     pub feed: Vec<String>,
     /// The installed apps, by ID.
     pub installed: HashMap<String, Installed>,
+    /// The same, as they describe themselves.
+    pub(crate) own: Arc<HashMap<String, App>>,
     /// Why the installed apps could not be listed, the last time: what is
     /// in `installed` is then from before.
     pub installed_error: Option<String>,
     /// IDs of the apps with an update waiting, as far as is known.
     pub updates: Vec<String>,
-    /// Why Flathub could not be asked for updates, the last time.
+    /// Why no remote could be asked for updates, the last time.
     pub updates_error: Option<String>,
     /// Which check for updates answered last.
     pub(crate) updates_asked: u64,
@@ -97,7 +99,7 @@ impl Default for StoreModel {
 }
 
 impl StoreModel {
-    /// Starts reading Flathub's catalogue from flatpak wherever it runs.
+    /// Starts reading the remotes' catalogues from flatpak wherever it runs.
     #[must_use]
     pub fn new() -> Self {
         let mut model = Self::with_worker(Worker::start());
@@ -138,11 +140,12 @@ impl StoreModel {
             catalog_error: None,
             feed: Vec::new(),
             installed: HashMap::new(),
+            own: Arc::default(),
             installed_error: None,
             updates: Vec::new(),
             updates_error: None,
             updates_asked: 0,
-            doing: Some("Reading Flathub's catalogue".into()),
+            doing: Some("Reading the catalogue".into()),
             stoppable: false,
             progress: None,
             line: String::new(),
@@ -169,7 +172,7 @@ impl StoreModel {
         self.doing.is_none() && !cfg!(target_arch = "wasm32")
     }
 
-    /// The name of app `id`, or its ID when the catalogue lacks it.
+    /// The name of app `id`, or its ID when nothing tells it.
     #[must_use]
     pub fn name(&self, id: &str) -> String {
         let apps = self.apps();

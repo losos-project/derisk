@@ -93,7 +93,7 @@ pub const APPS: [AppInfo; 9] = [
     AppInfo {
         id: STORE,
         name: "Store",
-        summary: "Find, install and update apps from Flathub",
+        summary: "Find, install and update apps",
         icon: "📦",
         keywords: &[
             "app store",
