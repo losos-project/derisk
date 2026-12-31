@@ -2,7 +2,7 @@
 Type=Application
 Name=Store
 GenericName=App Store
-Comment=Find, install and update apps from Flathub
+Comment=Find, install and update apps
 Keywords=flathub;flatpak;software;install;apps;updates;
 Icon=system-software-install
 Exec=derisk launch org.derisk.store %F

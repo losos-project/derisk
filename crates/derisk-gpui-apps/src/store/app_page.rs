@@ -32,26 +32,23 @@ impl Store {
             None => (id.to_owned(), String::new()),
         };
         let body = match (&self.model.catalog, known) {
-            (_, None) if self.model.installed.contains_key(id) => self.unlisted(id, cx),
             (_, Some(app)) => self.app_sections(&app, phone, cx),
             (None, None) => self.pending(cx),
-            (Some(_), None) => Self::message(
-                cx,
-                "No such app",
-                format!("{id} is not in Flathub's catalogue."),
-            ),
+            (Some(_), None) => {
+                Self::message(cx, "No such app", format!("{id} is not in the catalogue."))
+            }
         };
         self.shell(phone, &title, &by, None, body, cx)
     }
 
     fn app_sections(&mut self, app: &App, phone: bool, cx: &mut Context<Self>) -> AnyElement {
         let id = app.id().to_owned();
-        // Reviews are GNOME's, of Flathub's apps.
-        let flathub = app.offer().is_none();
-        if flathub {
+        // Reviews are GNOME's, of the apps in remotes' catalogues.
+        let listed = app.remote().is_some();
+        if listed {
             self.model.ask_reviews(&id);
             self.model.ask_facts(app);
-        } else {
+        } else if app.offer().is_some() {
             self.model.ask_more(&id);
         }
         let icon = self.icon(app, if phone { 64.0 } else { 96.0 }, cx);
@@ -72,7 +69,7 @@ impl Store {
                     .children(self.choices(&id, cx))
                     .child(actions)
                     .children(self.trial(app))
-                    .children(flathub.then(|| Self::kinds(app, cx))),
+                    .children(listed.then(|| Self::kinds(app, cx))),
             );
         let mut page = Self::scroller(Self::key(&["app", &id]))
             .child(top)
@@ -87,7 +84,7 @@ impl Store {
                 )),
             );
         }
-        if flathub {
+        if listed {
             page = page
                 .child(Frame::subheading(cx, "Ratings and reviews"))
                 .child(self.reviews_card(&id, cx));
@@ -96,30 +93,8 @@ impl Store {
             .children(self.whats_new(app, cx))
             .children(self.permissions(app, cx))
             .child(Frame::subheading(cx, "Details"))
-            .child(self.details(&id, Some(app), cx));
+            .child(self.details(&id, app, cx));
         page.into_any_element()
-    }
-
-    /// An installed app the catalogue does not list, or there is no
-    /// catalogue to: what flatpak knows of it, and what can be done to it.
-    fn unlisted(&mut self, id: &str, cx: &mut Context<Self>) -> AnyElement {
-        let why = match (&self.model.catalog, &self.model.catalog_error) {
-            (Some(_), _) => "It is not on Flathub, or no longer.".to_owned(),
-            (None, Some(error)) => format!("Flathub's catalogue could not be read. {error}"),
-            (None, None) => "Flathub's catalogue is not here yet.".to_owned(),
-        };
-        let top = Frame::card(cx)
-            .flex()
-            .flex_col()
-            .gap(px(10.0))
-            .p(px(16.0))
-            .child(Frame::note(cx, why))
-            .child(self.actions(id, cx));
-        Self::scroller(Self::key(&["app", id]))
-            .child(top)
-            .child(Frame::subheading(cx, "Details"))
-            .child(self.details(id, None, cx))
-            .into_any_element()
     }
 
     /// The categories the app is in, and their sections, to open.

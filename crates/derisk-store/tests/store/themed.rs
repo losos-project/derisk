@@ -1,9 +1,9 @@
 //! Which apps are shown with a picture of the icon theme.
 
-use std::path::PathBuf;
+use std::{path::PathBuf, sync::Arc};
 
 use derisk_store::{
-    Catalog, Known, Shelves, Themed,
+    App, Catalog, Known, Remote, Shelves, Themed,
     appstream::{self, Component, Language},
 };
 
@@ -97,7 +97,7 @@ fn an_app_has_the_themes_picture_when_its_maker_fits() {
 }
 
 #[test]
-fn a_mac_app_has_its_flathub_icon() {
+fn a_mac_app_has_the_linux_apps_icon() {
     let icon = "<icon type=\"cached\" width=\"64\" height=\"64\">org.example.Draw.png</icon>";
     let flathub = Shop::app("org.example.Draw", "Draw", "https://draw.example.org");
     let flathub = flathub.replace("<bundle", &format!("{icon}<bundle"));
@@ -107,11 +107,14 @@ fn a_mac_app_has_its_flathub_icon() {
         ("homebrew/draw", "Draw", "https://example.org/mac"),
         ("homebrew/draw-2", "Draw", "https://elsewhere.net"),
     ]));
-    let known = Known::new(Some(&Catalog::new(catalog)), Some(&shelves));
+    let remote = Arc::new(Remote::default());
+    let listed = |app| App::listed(app, &remote, "/apps");
+    let catalog = Catalog::new(catalog.into_iter().map(listed));
+    let known = Known::new(Some(&catalog), Some(&shelves));
     let icon = |id| known.icon(shelves.get(id).unwrap());
     assert_eq!(
         icon("homebrew/draw"),
-        Some(("org.example.Draw.png".into(), 64))
+        Some("/apps/icons/64x64/org.example.Draw.png".into())
     );
     assert_eq!(icon("homebrew/draw-2"), None);
 }

@@ -2,7 +2,7 @@
 
 use crate::Platform;
 
-/// A store other than Flathub, as `losos-catalogues` knows it.
+/// Another system's store, as `losos-catalogues` knows it.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub enum Source {
     /// F-Droid.

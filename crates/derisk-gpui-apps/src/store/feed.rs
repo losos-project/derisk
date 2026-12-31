@@ -1,6 +1,6 @@
 //! The feed's cards: a release, and the updates waiting.
 
-use derisk_store::{App, Catalog, Page, When};
+use derisk_store::{App, Page, When};
 use gpui::{
     AnyElement, Context, FontWeight, IntoElement, ParentElement, StatefulInteractiveElement as _,
     Styled, div, px,
@@ -68,11 +68,8 @@ impl Store {
     }
 
     /// The updates waiting, in a card with Update all over it.
-    pub(super) fn updates_section(
-        &mut self,
-        catalog: &Catalog,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
+    pub(super) fn updates_section(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let known = self.model.apps();
         let ids = self.model.updates.clone();
         let idle = self.model.doing.is_none();
         let waiting = match ids.len() {
@@ -99,9 +96,8 @@ impl Store {
                     ),
             );
         for id in ids {
-            let app = catalog.get(&id);
-            let name = app.map_or_else(|| id.clone(), |app| app.component.name.clone());
-            let icon = app.map(|app| self.icon(app, 32.0, cx));
+            let name = self.model.name(&id);
+            let icon = known.get(&id).map(|app| self.icon(app, 32.0, cx));
             let (open, update) = (id.clone(), id.clone());
             card = card.child(
                 div()

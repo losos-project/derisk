@@ -20,7 +20,7 @@ impl StoreModel {
     }
 
     /// The apps in the catalogues that match `query`, best first and
-    /// Flathub's before the others that match as well, then what the stores
+    /// Linux's before the others that match as well, then what the stores
     /// that were asked found in their own way.
     fn search(&self, query: &str) -> Vec<String> {
         let platform = self.platform();

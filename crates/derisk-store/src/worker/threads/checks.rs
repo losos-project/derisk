@@ -1,6 +1,6 @@
 //! Asking which apps have an update waiting, apart from the orders.
 //!
-//! flatpak asks Flathub for it, and with a network that stalls it waits
+//! flatpak asks every remote for it, and with a network that stalls it waits
 //! for minutes. Each check has a thread of its own, so neither an order nor
 //! the next check waits for it. The next one ends it, and has a higher
 //! number, so an answer already on its way is dropped.
@@ -10,23 +10,28 @@ use std::sync::Arc;
 use crossbeam_channel::Sender;
 
 use super::super::Event;
-use crate::{
-    flatpak::{Flatpak, Stop, Stops, UPDATES},
-    unfetched::Unfetched,
-};
+use super::computer::Computer;
+use crate::flatpak::{Flatpak, Stop, Stops, UPDATES};
 
 /// The checks for updates.
 pub(super) struct Checks {
     flatpak: Arc<dyn Flatpak>,
     events: Sender<Event>,
+    computer: Computer,
     stops: Stops,
 }
 
 impl Checks {
-    pub(super) fn new(flatpak: Arc<dyn Flatpak>, events: Sender<Event>, stops: Stops) -> Self {
+    pub(super) fn new(
+        flatpak: Arc<dyn Flatpak>,
+        events: Sender<Event>,
+        computer: Computer,
+        stops: Stops,
+    ) -> Self {
         Self {
             flatpak,
             events,
+            computer,
             stops,
         }
     }
@@ -60,6 +65,7 @@ impl Checks {
         let check = Check {
             flatpak: self.flatpak.clone(),
             events: self.events.clone(),
+            computer: self.computer.clone(),
             asked: stop.number(),
         };
         (check, stop)
@@ -70,6 +76,7 @@ impl Checks {
 struct Check {
     flatpak: Arc<dyn Flatpak>,
     events: Sender<Event>,
+    computer: Computer,
     asked: u64,
 }
 
@@ -79,7 +86,7 @@ impl Check {
             .flatpak
             .run(&UPDATES, stop, &mut |_| {})
             .map(|out| Self::ids(&out))
-            .map_err(|error| Unfetched::from(error).told());
+            .map_err(|error| self.computer.told(error));
         // One that was called off knows nothing.
         if !stop.asked() {
             let _ = self.events.send(Event::Updates {
