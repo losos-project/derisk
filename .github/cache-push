@@ -1,12 +1,17 @@
 #!/usr/bin/env bash
-# Sign derisk's packages and put them in LosOS Desktop's Nix cache in GHCR,
-# which https://losos-desktop-ghcr-cache.onrender.com serves (LosOS's
+# Sign what this machine built and put it in LosOS Desktop's Nix cache in
+# GHCR, which https://losos-desktop-ghcr-cache.onrender.com serves (LosOS's
 # tools/ghcr-cache; docs/binary-cache.md in losos-project/desktop).
 #
-#   .github/cache-push INSTALLABLE...
+#   .github/cache-push PREBUILT INSTALLABLE...
 #
-# Only what this machine built is pushed: the rest of the closure is signed by
-# and downloaded from the cache it came from, such as cache.nixos.org.
+# That is every path a build made, and not only the packages: the next run
+# asks the cache for each unpacked crate and each compiled set of dependencies
+# too, about 1,450 paths, and builds what is not there. The rest of the store is
+# left out. It came from a cache that signs it, such as cache.nixos.org, or was
+# there before the build: PREBUILT is a file that lists those paths.
+#
+# Each INSTALLABLE is a package that has to be in the cache afterwards.
 #
 # NIX_CACHE_SIGNING_KEY is the key `losos-derisk-1`, from the `rust-binaries`
 # environment; its public half is in flake.nix. GHCR_TOKEN is the job's own
@@ -21,7 +26,9 @@ cache=ghcr.io/losos-project/desktop/nix-cache
 rev=a2c8937bd794e0deea5cd23e3506870a417274dc
 sha256=9ca87029d7cbb193ab5c8a657446fef83ccdc579d36663226216c7db8c312970
 
-[ $# -gt 0 ] || { sed -n 's/^#   //p' "$0" >&2; exit 2; }
+[ $# -gt 1 ] || { sed -n 's/^#   //p' "$0" >&2; exit 2; }
+prebuilt=$1
+shift
 if [ -z "${NIX_CACHE_SIGNING_KEY:-}" ]; then
   echo "::warning::NIX_CACHE_SIGNING_KEY is not set, so nothing goes to the Nix cache."
   exit 0
@@ -40,15 +47,20 @@ echo "$sha256  $work/nix-cache-push" | sha256sum --check --quiet
 printf '%s' "${GHCR_TOKEN:?}" \
   | oras login ghcr.io --username "${GITHUB_ACTOR:?}" --password-stdin
 
-nix build --no-link --print-out-paths "$@" > "$work/outputs"
-# `ultimate` marks what this machine built itself.
-xargs nix path-info --recursive --json --json-format 1 < "$work/outputs" \
-  | jq -r 'to_entries[] | select(.value.ultimate | not) | .key' > "$work/downloaded"
-xargs bash "$work/nix-cache-push" --repository "$cache" \
-  --secret-key-file "$work/cache.sec" --exclude-from "$work/downloaded" \
-  < "$work/outputs"
+# `ultimate` marks what this machine built itself. A .drv is not a build's
+# result, and evaluation writes it anew.
+{
+  cat "$prebuilt"
+  nix path-info --all --json --json-format 1 \
+    | jq -r 'to_entries[] | select((.value.ultimate | not) or (.key | endswith(".drv"))) | .key'
+} > "$work/not-built"
+bash "$work/nix-cache-push" --all --exclude-from "$work/not-built" \
+  --repository "$cache" --secret-key-file "$work/cache.sec"
 
 # The publisher skips what it cannot push and ends well, so ask.
+for package in "$@"; do
+  nix path-info "$package" || echo "::warning::$package was not built." >&2
+done > "$work/outputs"
 while read -r path; do
   name=${path#/nix/store/}
   if oras manifest fetch --descriptor "$cache:${name:0:32}" > /dev/null 2>&1; then

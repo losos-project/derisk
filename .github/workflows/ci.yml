@@ -103,6 +103,7 @@ jobs:
         id: flake-check
         run: |
           set -o pipefail
+          nix path-info --all > "$RUNNER_TEMP/prebuilt"
           nix flake check -L --option sandbox true 2>&1 | tee "$RUNNER_TEMP/nix-build.log"
       - name: file an issue for the failed nix build
         if: failure() && steps.flake-check.outcome == 'failure'
@@ -111,12 +112,15 @@ jobs:
           target: checks (nix flake check)
       - name: Dev shell
         run: nix develop -i -k TERM -k HOME -c cargo --version
-      # The packages the checks above built, for LosOS Desktop's cache.
-      - name: Push the packages to the Nix cache
-        if: github.ref == 'refs/heads/main'
+      # What the checks above built, for LosOS Desktop's cache, which the next
+      # run and derisk's users get it from. When a check failed, whatever
+      # finished before it is kept.
+      - name: Push what was built to the Nix cache
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
         env:
           GHCR_TOKEN: ${{ github.token }}
           NIX_CACHE_SIGNING_KEY: ${{ secrets.NIX_CACHE_SIGNING_KEY }}
         run: |
           nix shell nixpkgs#oras nixpkgs#jq -c .github/cache-push \
+            "$RUNNER_TEMP/prebuilt" \
             .#derisk .#derisk-gpui .#derisk-terminal .#derisk-agent
