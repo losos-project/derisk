@@ -56,7 +56,7 @@ impl Program {
             Self::Compatibility => {
                 let system = path.as_deref().and_then(Path::to_str);
                 let system = system.and_then(Guest::called);
-                cx.new(|cx| Compatibility::new(system, cx)).into()
+                cx.new(|cx| Compatibility::new(system, window, cx)).into()
             }
             #[cfg(not(target_family = "wasm"))]
             Self::Machines => cx.new(|cx| Machines::new(window, cx)).into(),

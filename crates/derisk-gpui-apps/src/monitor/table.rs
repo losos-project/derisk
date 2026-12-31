@@ -77,6 +77,8 @@ impl Monitor {
                 .px(px(8.0))
                 .on_click(cx.listener(move |this, _, _, cx| {
                     this.app.selected = Some(pid);
+                    // What was asked of the one before is no news of it.
+                    this.app.status = None;
                     cx.notify();
                 }));
             for (column, text) in Column::all().into_iter().zip(texts) {

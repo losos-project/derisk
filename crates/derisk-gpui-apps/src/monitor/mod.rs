@@ -5,20 +5,24 @@
 
 mod columns;
 mod graph;
+mod menus;
 mod pages;
 mod render;
 mod resources;
 mod table;
 
+use derisk_gpui_kit::menus::Menus;
 use derisk_monitor::MonitorApp;
-use gpui::{AppContext as _, Context, Entity, Subscription, Window};
+use gpui::{AppContext as _, Context, Entity, FocusHandle, Subscription, Window};
 use mcsapi_components_gpui::TextInput;
 
 /// The System Monitor window's root view.
 pub struct Monitor {
     app: MonitorApp,
     filter: Entity<TextInput>,
-    _filter: Subscription,
+    /// The keyboard, while it is not in the filter.
+    focus: FocusHandle,
+    _subscriptions: [Subscription; 2],
 }
 
 impl Monitor {
@@ -27,10 +31,13 @@ impl Monitor {
         let mut app = MonitorApp::default();
         app.refresh();
         let filter = cx.new(|cx| TextInput::new(cx).placeholder("Name or PID"));
-        let subscription = cx.observe(&filter, |this: &mut Self, input, cx| {
+        let filtered = cx.observe(&filter, |this: &mut Self, input, cx| {
             input.read(cx).text().clone_into(&mut this.app.filter);
             cx.notify();
         });
+        Self::bind_keys(cx);
+        let focus = cx.focus_handle();
+        let kept = Menus::keep_keyboard(focus.clone(), window, cx);
         window.set_window_title("System Monitor");
         let interval = app.interval;
         cx.spawn(async move |this, cx| {
@@ -51,7 +58,8 @@ impl Monitor {
         Self {
             app,
             filter,
-            _filter: subscription,
+            focus,
+            _subscriptions: [filtered, kept],
         }
     }
 }

@@ -7,7 +7,6 @@
 mod actions;
 mod app_page;
 mod asking;
-mod bars;
 mod category;
 mod details;
 mod explore;
@@ -15,6 +14,7 @@ mod feed;
 mod icons;
 mod installed;
 mod layout;
+mod menus;
 mod notes;
 mod offers;
 mod package;
@@ -24,17 +24,19 @@ mod releases;
 mod render;
 mod reviews;
 mod screens;
+mod shell;
 mod sidebar;
 mod tiles;
 mod trial;
+mod under_way;
 
 use std::{collections::HashSet, path::PathBuf, time::Duration};
 
 use derisk_store::{Page, StoreModel};
-use gpui::{AppContext as _, Context, Entity, Subscription, Window};
+use gpui::{AppContext as _, Context, Entity, FocusHandle, Subscription, Window};
 use mcsapi_components_gpui::TextInput;
 
-use derisk_gpui_kit::glyph::Glyphs;
+use derisk_gpui_kit::{glyph::Glyphs, menus::Menus};
 use icons::IconCache;
 
 /// The Store window's root view.
@@ -47,7 +49,9 @@ pub struct Store {
     earlier: HashSet<String>,
     /// Which screenshot the open page shows.
     screen: usize,
-    _search: Subscription,
+    /// The keyboard, while it is not in the search.
+    focus: FocusHandle,
+    _subscriptions: [Subscription; 2],
 }
 
 impl Store {
@@ -65,10 +69,13 @@ impl Store {
             model.go(Page::Installed);
         }
         let search = cx.new(|cx| TextInput::new(cx).placeholder("Search"));
-        let subscription = cx.observe(&search, |this: &mut Self, input, cx| {
+        let searched = cx.observe(&search, |this: &mut Self, input, cx| {
             input.read(cx).text().clone_into(&mut this.model.query);
             cx.notify();
         });
+        Self::bind_keys(cx);
+        let focus = cx.focus_handle();
+        let kept = Menus::keep_keyboard(focus.clone(), window, cx);
         window.set_window_title("Store");
         cx.spawn(async move |this, cx| {
             loop {
@@ -87,7 +94,8 @@ impl Store {
             glyphs: Glyphs::default(),
             earlier: HashSet::new(),
             screen: 0,
-            _search: subscription,
+            focus,
+            _subscriptions: [searched, kept],
         }
     }
 
@@ -119,6 +127,10 @@ impl Store {
     /// What goes with the page that was left.
     fn turned(&mut self, cx: &mut Context<Self>) {
         self.screen = 0;
+        // What was done on the page before is no news of this one.
+        if matches!(self.model.status, Some(Ok(_))) {
+            self.model.status = None;
+        }
         self.icons.forget_screenshots(cx);
         self.search.update(cx, |input, cx| input.set_text("", cx));
         cx.notify();

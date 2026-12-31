@@ -31,6 +31,7 @@
 mod access;
 mod agent_line;
 mod agent_socket;
+mod app_menus;
 mod apps;
 mod ask;
 mod asking;
@@ -42,6 +43,7 @@ mod cards;
 mod chrome_bar;
 mod compositor_shell;
 mod cover;
+mod desktop_bus;
 mod dialogs;
 mod drawing;
 mod effects;
@@ -100,9 +102,7 @@ use mcsapi_compositor::{Compositor, Renderer};
 use options::choice_needed;
 use tracing::info;
 
-use derisk_dm::pam;
 use derisk_notifications::notifications::{self, Notified};
-use derisk_screensaver::ScreenSaver;
 
 pub use options::{Options, parse_role};
 pub use session::Session;
@@ -135,6 +135,7 @@ pub fn run(options: Options) -> Result {
         .renderer(Renderer::Software)
         .title("derisk")
         .size(w, h)
+        .bus_menus(options.execute)
         .gpui(bar)
         .skydive_overlay(skydive_app);
     // One remote for everything: each call to `remote()` replaces the
@@ -155,21 +156,8 @@ pub fn run(options: Options) -> Result {
             session.asking = ask::Asking::start(for_model, conn);
         });
     }
-    // Only the real session: a nested one would take its parent's place
-    // as the logind session's agent.
-    if options.execute
-        && let Some(session_id) = systemd::session_id()
-    {
-        let user = pam::current_user().unwrap_or_default();
-        derisk_polkit::start(session_id, user, remote.clone());
-    }
-    // Only the real session as well: a nested one shares its parent's
-    // session bus, where the parent (or the person's own server) already
-    // owns the name.
     if options.execute {
-        notifications::start(remote.clone());
-        ScreenSaver::start(remote.clone());
-        derisk_tray::Host::start(remote.clone());
+        Session::serve_desktop(&remote);
     }
     let lock_watch = lock_path.map(|path| LockWatch::start(path, remote.clone()));
     for app in options.launch {

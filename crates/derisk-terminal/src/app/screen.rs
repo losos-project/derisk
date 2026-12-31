@@ -69,6 +69,7 @@ impl App<'_> {
         let Some(window) = self.window.clone() else {
             return;
         };
+        self.show_menus();
         let look = frame::Look {
             palette: &self.palette,
             selection: self.look.selection,

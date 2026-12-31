@@ -1,6 +1,6 @@
 //! The box over the listing, for a path to go to or a filter.
 
-use gpui::{Context, Focusable as _, IntoElement, div, prelude::*, px};
+use gpui::{Context, Focusable as _, IntoElement, div, prelude::*};
 use mcsapi_components_gpui::Input;
 
 use super::Files;
@@ -11,8 +11,7 @@ impl Files {
     pub(super) fn location_box(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         div()
             .id("location")
-            .flex_1()
-            .min_w(px(160.0))
+            .flex_none()
             .child(Input::new(&self.location))
             .capture_any_mouse_down(cx.listener(|this, _, window, cx| {
                 this.location_entered = !this.location.focus_handle(cx).is_focused(window);

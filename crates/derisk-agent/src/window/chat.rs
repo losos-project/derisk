@@ -117,11 +117,7 @@ impl Agent {
                     .variant(ButtonVariant::Ghost)
                     .size(ButtonSize::Sm)
                     .on_click(cx.listener(move |this, _, _, cx| {
-                        let result = this.store.delete_chat(&doomed);
-                        this.report(result);
-                        this.reload();
-                        this.page = Page::NewChat;
-                        cx.notify();
+                        this.delete_chat(&doomed, cx);
                     }))
             }));
         let entries = chat

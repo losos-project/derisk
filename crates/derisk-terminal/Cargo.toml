@@ -28,6 +28,8 @@ swash = { version = "0.2.10", default-features = false, features = ["std", "scal
 derisk-terminal-gl.workspace = true
 # The software path: a shared-memory buffer the CPU fills.
 softbuffer = { version = "0.4.8", default-features = false, features = ["wayland", "wayland-dlopen", "x11", "x11-dlopen"] }
+# The menus, which the desktop shows in its top bar.
+mcsapi-global-menu = { workspace = true, features = ["client"] }
 mcsapi-theme.workspace = true
 miette = { workspace = true, features = ["fancy"] }
 # The pty's stop signal, polling it beside the pty itself, and telling

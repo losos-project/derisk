@@ -5,11 +5,13 @@
 
 use std::path::PathBuf;
 
+mod menus;
 mod parts;
 mod render;
 
 use derisk_editor::{EditorApp, Pending};
-use gpui::{AppContext as _, Context, Entity, Subscription, Window};
+use derisk_gpui_kit::menus::Menus;
+use gpui::{AppContext as _, Context, Entity, Focusable as _, Subscription, Window};
 use mcsapi_components_gpui::TextInput;
 
 /// The Text Editor window's root view.
@@ -38,7 +40,7 @@ impl Editor {
         });
         let find = cx.new(|cx| TextInput::new(cx).placeholder("Find"));
         let replace = cx.new(|cx| TextInput::new(cx).placeholder("Replace with"));
-        let subscriptions = vec![
+        let mut subscriptions = vec![
             // Typing goes to the field; the document follows it, with the
             // cursor the status line reports.
             cx.observe(&text, |this: &mut Self, text, cx| {
@@ -63,6 +65,9 @@ impl Editor {
                 cx.notify();
             }),
         ];
+        Self::bind_keys(cx);
+        subscriptions.push(Menus::keep_keyboard(text.focus_handle(cx), window, cx));
+        // Tells the header where the cursor is.
         text.update(cx, |input, cx| input.focus(window, cx));
         window.set_window_title("Text Editor");
         Self {
@@ -99,6 +104,26 @@ impl Editor {
 
     pub(super) fn save(&mut self, cx: &mut Context<Self>) {
         self.app.save();
+        self.sync(cx);
+    }
+
+    /// Opens the fields to find and replace text, with the keyboard in the
+    /// first, or closes them.
+    fn toggle_find(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        self.app.show_find = !self.app.show_find;
+        let to = if self.app.show_find {
+            &self.find
+        } else {
+            &self.text
+        };
+        window.focus(&to.focus_handle(cx), cx);
+        cx.notify();
+    }
+
+    fn replace_all(&mut self, cx: &mut Context<Self>) {
+        let (find, replace) = (self.app.find.clone(), self.app.replace.clone());
+        let count = self.app.document.replace_all(&find, &replace);
+        self.app.status = Some(format!("Replaced {count} match(es)"));
         self.sync(cx);
     }
 }

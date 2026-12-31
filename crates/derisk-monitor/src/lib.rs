@@ -107,6 +107,24 @@ impl MonitorApp {
         self.last = Some(Instant::now());
     }
 
+    /// The process picked in the table, while it runs.
+    #[must_use]
+    pub fn selected_process(&self) -> Option<&Process> {
+        self.process(self.selected?)
+    }
+
+    /// The name of the process `pid`, or its number once it is gone.
+    #[must_use]
+    pub fn name_of(&self, pid: u32) -> String {
+        let process = self.process(pid);
+        process.map_or_else(|| format!("process {pid}"), |process| process.name.clone())
+    }
+
+    fn process(&self, pid: u32) -> Option<&Process> {
+        let mut processes = self.snapshot.processes.iter();
+        processes.find(|process| process.pid == pid)
+    }
+
     /// Visible processes, filtered and sorted.
     #[must_use]
     pub fn rows(&self) -> Vec<&Process> {

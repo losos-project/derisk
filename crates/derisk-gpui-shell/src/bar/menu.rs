@@ -6,9 +6,9 @@
 
 use std::sync::Arc;
 
-use derisk_bar::{MenuEntry, Press};
+use derisk_bar::{Filled, Menu, MenuEntry, Press};
 use gpui::{
-    App, Bounds, Pixels, Window,
+    App, Bounds, Context, Pixels, Window,
     popup::{PopupAnchor, PopupGravity},
 };
 
@@ -49,6 +49,36 @@ use open::Hang;
 use view::MenuView;
 
 impl Bar {
+    /// Opens the menu `menu` of the window `of`, once its app has filled it
+    /// in if it does that only now.
+    pub(super) fn open_own(
+        &self,
+        of: u64,
+        menu: &Menu,
+        anchor: Bounds<Pixels>,
+        window: &Window,
+        cx: &mut Context<Self>,
+    ) {
+        let owner = Owner::Window(of);
+        let entries = menu.entries.clone();
+        if self.content.filled == Filled::Ahead {
+            self.open_menu(owner, entries, anchor, window, cx);
+            return;
+        }
+        let link = Arc::clone(&self.link);
+        let title = menu.title.clone();
+        let filled = cx
+            .background_executor()
+            .spawn(async move { link.fill(of, &title) });
+        cx.spawn_in(window, async move |this, cx| {
+            let entries = filled.await.unwrap_or(entries);
+            let _ = this.update_in(cx, |this, window, cx| {
+                this.open_menu(owner, entries, anchor, window, cx);
+            });
+        })
+        .detach();
+    }
+
     /// Opens `entries` as a menu hanging from `anchor`, the rectangle of the
     /// bar's window the button that asked for it fills.
     pub(super) fn open_menu(

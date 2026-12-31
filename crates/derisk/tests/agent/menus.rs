@@ -68,7 +68,7 @@ fn an_apps_window_menu_takes_the_shells_entries() {
     assert!(!derisk::menu::named_after(&bar, &["TextEdit", "Untitled"]));
 }
 
-fn tabs(titles: &[&str]) -> Vec<Menu> {
+pub(crate) fn tabs(titles: &[&str]) -> Vec<Menu> {
     vec![Menu {
         title: "Tabs".into(),
         entries: titles

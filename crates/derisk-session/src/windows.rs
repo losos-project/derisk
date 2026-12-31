@@ -1,5 +1,6 @@
 //! Windows as they come and go: their app, process and sandbox.
 
+use derisk_app_menus::Order;
 use derisk_shell::shell::WindowMachine;
 use mcsapi::WindowId;
 use mcsapi_compositor as compositor;
@@ -25,6 +26,7 @@ impl Session {
             focus.unregister(pid);
         }
         self.pids.remove(&window);
+        self.tell_app_menus(Order::Closed(window.get()));
         self.hung.retain(|h| h.window != window);
     }
 
@@ -35,6 +37,12 @@ impl Session {
         let effects = self.shell.window_identified(window);
         self.perform(effects);
         self.pids.insert(window, pid);
+        let (app, _) = self.shell.window_label(window).unwrap_or_default();
+        self.tell_app_menus(Order::Opened {
+            window: window.get(),
+            process: pid,
+            app: app.to_owned(),
+        });
         self.ask_focus(window);
     }
 

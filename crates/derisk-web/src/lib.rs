@@ -26,7 +26,7 @@ mod render;
 pub use desktop::Desktop;
 
 use gpui::{App, AppContext as _, Application, WindowOptions};
-use mcsapi_components_gpui::{Assets, bind_text_input_keys};
+use mcsapi_components_gpui::{Assets, bind_menu_keys, bind_text_input_keys};
 use wasm_bindgen::prelude::wasm_bindgen;
 
 /// Starts the desktop on a canvas GPUI adds to the page, and takes away the
@@ -40,6 +40,7 @@ pub fn start() {
         .run(|cx: &mut App| {
             fonts::Fonts::install(cx);
             bind_text_input_keys(cx);
+            bind_menu_keys(cx);
             let watch = Desktop::install_theme(cx);
             let opened = cx.open_window(WindowOptions::default(), |window, cx| {
                 cx.new(|cx| Desktop::new(watch, window, cx))

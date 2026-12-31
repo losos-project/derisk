@@ -30,6 +30,7 @@
 
 #![deny(missing_docs)]
 
+mod asked;
 mod form;
 mod label;
 mod machine;

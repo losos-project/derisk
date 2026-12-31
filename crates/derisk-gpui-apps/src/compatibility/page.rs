@@ -9,50 +9,78 @@ use mcsapi_components_gpui::{Button, ButtonVariant, Input};
 use super::Compatibility;
 use derisk_gpui_kit::frame::Frame;
 
+/// Something the system shown can be asked for, by its button or the menu.
+#[derive(Clone, Copy)]
+pub(super) struct Offer {
+    pub(super) label: &'static str,
+    pub(super) act: Act,
+    pub(super) enabled: bool,
+}
+
 impl Compatibility {
-    /// The buttons beside the system's name, from the right.
-    fn buttons(page: &GuestModel, cx: &mut Context<Self>) -> Vec<AnyElement> {
+    /// What `page`'s system can be asked for, the main thing first.
+    pub(super) fn offers(page: &GuestModel) -> Vec<Offer> {
         let idle = page.busy.is_none();
         let state = page.status.state;
-        let act = |label: &'static str, act: Act, enabled: bool, variant| {
-            Button::new(label)
-                .variant(variant)
-                .enabled(enabled)
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    if let Some(page) = this.systems.shown_mut() {
-                        page.act(act);
-                        cx.notify();
-                    }
-                }))
-                .into_any_element()
+        let offer = |label, act| Offer {
+            label,
+            act,
+            enabled: idle,
         };
-        let solid = ButtonVariant::Default;
-        let label = page.guest.screen_label();
-        let screen = |enabled| act(label, Act::Screen, enabled, ButtonVariant::Outline);
-        let mut buttons = match state {
+        let screen = offer(page.guest.screen_label(), Act::Screen);
+        let mut offers = match state {
             State::Running | State::Starting => vec![
-                act("Stop", Act::Stop, idle, solid),
-                screen(idle && (state == State::Running || page.guest.shows_while_starting())),
+                offer("Stop", Act::Stop),
+                Offer {
+                    enabled: idle && (state == State::Running || page.guest.shows_while_starting()),
+                    ..screen
+                },
             ],
-            State::Off => vec![act("Start", Act::Start, idle, solid)],
-            State::New | State::Failed => {
-                let label = if state == State::Failed {
-                    "Try again"
-                } else {
-                    "Set up"
-                };
-                vec![act(label, Act::SetUp, idle, solid)]
-            }
+            State::Off => vec![offer("Start", Act::Start)],
+            State::Failed => vec![offer("Try again", Act::SetUp)],
+            State::New => vec![offer("Set up", Act::SetUp)],
             State::SettingUp if page.guest.shows_while_starting() && Self::last_step(page) => {
-                vec![screen(idle)]
+                vec![screen]
             }
             State::SettingUp | State::Unsupported | State::Unknown => Vec::new(),
         };
         if page.status.choice {
-            let label = "Choose another system";
-            buttons.push(act(label, Act::Choose, idle, ButtonVariant::Outline));
+            offers.push(offer("Choose another system", Act::Choose));
         }
-        buttons
+        offers
+    }
+
+    /// The buttons beside the system's name, from the right.
+    fn buttons(page: &GuestModel, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let offers = Self::offers(page).into_iter().map(|offer| {
+            let variant = match offer.act {
+                Act::Screen | Act::Choose => ButtonVariant::Outline,
+                Act::SetUp | Act::Start | Act::Stop => ButtonVariant::Default,
+            };
+            Button::new(offer.label)
+                .variant(variant)
+                .enabled(offer.enabled)
+                .on_click(cx.listener(move |this, _, _, cx| this.tell(offer.act, cx)))
+                .into_any_element()
+        });
+        offers.collect()
+    }
+
+    /// What the system was asked for and is doing, or why it could not.
+    fn progress(page: &GuestModel, cx: &mut Context<Self>) -> Option<gpui::Div> {
+        if let Some(busy) = &page.busy {
+            return Some(Frame::working(cx, busy.clone(), Vec::new(), Vec::new()));
+        }
+        let why = page.said.as_ref()?.as_ref().err()?.clone();
+        let dismiss = Button::new("Dismiss")
+            .variant(ButtonVariant::Ghost)
+            .on_click(cx.listener(|this, _, _, cx| {
+                if let Some(page) = this.systems.shown_mut() {
+                    page.said = None;
+                }
+                cx.notify();
+            }));
+        Some(Frame::failed(cx, why, vec![dismiss.into_any_element()]))
     }
 
     /// Whether the setup is at its last step, the system's own installer.
@@ -72,8 +100,14 @@ impl Compatibility {
         let guest = page.guest;
         let state = page.status.state;
         let buttons = Self::buttons(page, cx);
-        let header = Frame::header(cx, phone, guest.name(), state.describe(), buttons);
-        let column = Frame::column(guest.key()).child(header);
+        let done = page.said.clone().and_then(Result::ok).unwrap_or_default();
+        let apps = (!page.apps.is_empty()).then(|| page.count_text());
+        let state_words = state.describe().to_owned();
+        let facts = Frame::facts([state_words, apps.unwrap_or_default(), done]);
+        let header = Frame::header(cx, phone, guest.name(), facts, buttons);
+        let column = Frame::column(guest.key())
+            .child(header)
+            .children(Self::progress(page, cx));
         if state == State::Unsupported {
             return column
                 .child(Frame::card(cx).child(Frame::empty(

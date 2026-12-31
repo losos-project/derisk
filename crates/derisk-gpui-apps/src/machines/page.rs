@@ -1,6 +1,6 @@
 //! One machine's page: its state, what it is, its apps and removing it.
 
-use derisk_machines::{Confirm, Machine, removable, remove_note};
+use derisk_machines::{Act, Machine, remove_note};
 use gpui::{AnyElement, Context, FontWeight, IntoElement, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, ButtonVariant};
 
@@ -21,16 +21,16 @@ impl Machines {
         };
         // Asking a running machine for its apps is an order to the thread.
         let apps = self.model.apps_of(&machine);
-        let idle = self.model.busy.is_none();
-        let buttons = self.machine_buttons(&machine, idle, cx);
+        let buttons = self.machine_buttons(&machine, cx);
         let mut column = column
             .child(Frame::header(
                 cx,
                 phone,
                 machine.name.clone(),
-                self.model.phase_of(&machine).describe(),
+                self.state(&machine),
                 buttons,
             ))
+            .children(self.under_way(cx))
             .child(Self::facts(&machine, cx));
         if machine.from_pm() {
             column = column
@@ -39,7 +39,7 @@ impl Machines {
         }
         column
             .child(Frame::subheading(cx, "Remove"))
-            .child(Frame::card(cx).child(Self::remove_card(&machine, idle, cx)))
+            .child(Frame::card(cx).child(self.remove_card(&machine, cx)))
             .children(self.services(cx))
             .into_any_element()
     }
@@ -60,6 +60,7 @@ impl Machines {
                 "Computers of their own inside this one.",
                 Vec::new(),
             ))
+            .children(self.under_way(cx))
             .child(
                 Frame::card(cx)
                     .child(Frame::empty(
@@ -73,36 +74,18 @@ impl Machines {
     }
 
     /// Start, or Shut down and Force off, beside the machine's name.
-    fn machine_buttons(
-        &self,
-        machine: &Machine,
-        idle: bool,
-        cx: &mut Context<Self>,
-    ) -> Vec<AnyElement> {
+    fn machine_buttons(&self, machine: &Machine, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let mut buttons = vec![self.power(machine, cx)];
         if machine.state.is_active() {
-            let name = machine.name.clone();
-            let force = Button::new("Force off")
-                .variant(ButtonVariant::Outline)
-                .enabled(idle)
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    this.model.confirm = Some(Confirm::ForceOff(name.clone()));
-                    cx.notify();
-                }));
-            buttons.push(force.into_any_element());
+            let outline = ButtonVariant::Outline;
+            buttons.push(self.order(machine, "Force off", Act::ForceOff, outline, cx));
         }
         buttons
     }
 
-    fn remove_card(machine: &Machine, idle: bool, cx: &mut Context<Self>) -> gpui::Div {
-        let name = machine.name.clone();
-        let remove = Button::new("Remove")
-            .variant(ButtonVariant::Destructive)
-            .enabled(idle && removable(machine))
-            .on_click(cx.listener(move |this, _, _, cx| {
-                this.model.confirm = Some(Confirm::Remove(name.clone()));
-                cx.notify();
-            }));
+    fn remove_card(&self, machine: &Machine, cx: &mut Context<Self>) -> gpui::Div {
+        let destructive = ButtonVariant::Destructive;
+        let remove = self.order(machine, "Remove", Act::Remove, destructive, cx);
         Frame::body().child(
             div()
                 .flex()

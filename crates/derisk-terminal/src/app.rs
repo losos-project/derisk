@@ -1,9 +1,11 @@
 //! The window: winit's event loop, feeding the emulator and asking for
 //! frames.
 
+mod act;
 mod buttons;
 mod events;
 mod keys;
+mod menus;
 mod pointer;
 mod screen;
 mod shell;
@@ -39,6 +41,8 @@ pub enum Wake {
     Output,
     /// The shell is gone.
     Exited,
+    /// The person picked this item of the menus.
+    Picked(String),
 }
 
 /// The emulator's events, queued while it parses and handled after.
@@ -88,6 +92,8 @@ pub struct App<'a> {
     last_click: Option<(Instant, Point, u8)>,
     /// Wheel movement smaller than a line, kept for the next event.
     scrolled: f64,
+    /// `None` where the desktop shows no menus.
+    menus: Option<menus::Menus>,
 }
 
 impl<'a> App<'a> {
@@ -137,6 +143,7 @@ impl<'a> App<'a> {
             held: None,
             last_click: None,
             scrolled: 0.0,
+            menus: None,
         }
     }
 

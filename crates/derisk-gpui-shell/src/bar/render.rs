@@ -98,14 +98,13 @@ impl Bar {
             return;
         };
         if moved < CLICK {
-            let owner = super::menu::Owner::Window(focused.window);
             // Under the title, with the bar's padding above and below.
             let title = self.spots.bounds(TITLE);
             let anchor = gpui::Bounds::new(
                 gpui::point(title.left(), title.top() + px(2.0)),
                 gpui::size(title.size.width, title.size.height - px(4.0)),
             );
-            self.open_menu(owner, menu.entries, anchor, window, cx);
+            self.open_own(focused.window, &menu, anchor, window, cx);
         }
     }
 }
