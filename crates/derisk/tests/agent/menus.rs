@@ -144,6 +144,23 @@ fn unowned_menus_have_nobody_to_tell() {
 }
 
 #[test]
+fn an_apps_own_menus_are_told_apart_and_go_with_it() {
+    let mut shell = Shell::new(rect(0, 0, 1920, 1080), false);
+    let (w, _) = shell.map_window("org.derisk.files", "Files");
+    let w = w.get();
+    ipc::register_menu(&mut shell, 7, w, tabs(&["a"])).unwrap();
+    shell.menus.register_app(w, tabs(&["b"]));
+    assert!(shell.menus.is_apps(w, "switch-0"));
+    assert!(!shell.menus.is_apps(w, "switch-9"));
+    assert!(!shell.menus.is_apps(w, "derisk.close"));
+    assert_eq!(shell.menus.recipient(w, "switch-0"), None);
+    assert_eq!(shell.menus.disown(7), [], "they are the app's now");
+    shell.menus.register_app(w, Vec::new());
+    assert!(!shell.menus.is_apps(w, "switch-0"));
+    assert_eq!(shell.menus.app_menus(w), &[]);
+}
+
+#[test]
 fn menu_picks_become_one_event_line() {
     let mut shell = Shell::new(rect(0, 0, 1920, 1080), false);
     let (w, _) = shell.map_window("uranium", "Uranium");

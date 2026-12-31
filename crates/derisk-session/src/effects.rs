@@ -61,10 +61,7 @@ impl Session {
                 }
                 Effect::Open { path } => self.open_path(&effect, path),
                 Effect::MenuActivated { window, item } => {
-                    // A pick from menus a connection registered goes back to
-                    // it; unowned menus have nobody to tell yet.
-                    let owner = self.shell.menus.recipient(*window, item);
-                    self.tell_owner(owner, &effect, &ipc::menu_event(*window, item));
+                    self.menu_pick(&effect, *window, item);
                 }
                 Effect::WidgetActivated { id, item } => {
                     let owner = self.shell.widgets.recipient(id, item);
@@ -85,6 +82,22 @@ impl Session {
                 Effect::TrayActivated { id, item } => self.tray_pick(&effect, id, item.as_ref()),
             }
         }
+    }
+
+    /// A pick goes back to the app or the agent connection that sent the
+    /// menus. Menus of neither have nobody to tell.
+    fn menu_pick(&mut self, effect: &Effect, window: u64, item: &str) {
+        if self.shell.menus.is_apps(window, item)
+            && let Some(window) = WindowId::new(window)
+        {
+            self.commands.push(Command::PickMenuItem {
+                window,
+                item: item.to_owned(),
+            });
+            return;
+        }
+        let owner = self.shell.menus.recipient(window, item);
+        self.tell_owner(owner, effect, &ipc::menu_event(window, item));
     }
 
     /// Sends `event` to the agent connection `owner`, which registered what the

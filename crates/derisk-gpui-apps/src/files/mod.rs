@@ -3,22 +3,27 @@
 //! Browsing, selection, the clipboard and the trash come from
 //! `derisk-files`; this draws them in the shared frame.
 
-mod bars;
 mod drives;
 mod listing;
 mod location;
+mod menu_items;
+mod menus;
 mod open_with;
 mod prompt;
 mod render;
+mod right_click;
 mod sidebar;
 mod systems;
+mod tools;
 
 use std::path::PathBuf;
 
 use derisk_files::{Browser, FilesApp, Opener};
 use derisk_gpui_kit::glyph::Glyphs;
-use gpui::{AppContext as _, Context, Entity, Focusable as _, Subscription, Window};
+use gpui::{AppContext as _, Context, Entity, FocusHandle, Focusable as _, Subscription, Window};
 use mcsapi_components_gpui::TextInput;
+
+use right_click::RightClick;
 
 /// The Files window's root view.
 pub struct Files {
@@ -28,6 +33,9 @@ pub struct Files {
     /// Whether the click that is going on gives the box the keyboard.
     location_entered: bool,
     prompt: Entity<TextInput>,
+    right_click: Option<RightClick>,
+    /// The keyboard, while it is in no text field.
+    focus: FocusHandle,
     glyphs: Glyphs,
     /// Whether a drive or a system is being opened, or a drive ejected.
     busy: bool,
@@ -95,6 +103,9 @@ impl Files {
                 })
             },
         ];
+        Self::bind_keys(cx);
+        let focus = cx.focus_handle();
+        window.focus(&focus, cx);
         window.set_window_title("Files");
         Self::watch_drives(cx);
         Self::watch_systems(cx);
@@ -103,6 +114,8 @@ impl Files {
             location,
             location_entered: false,
             prompt,
+            right_click: None,
+            focus,
             glyphs: Glyphs::default(),
             busy: false,
             _subscriptions: subscriptions,

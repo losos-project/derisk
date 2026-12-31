@@ -2,8 +2,8 @@
 
 use derisk_files::{Entry, Kind, SortKey, fs_ops};
 use gpui::{
-    AnyElement, ClickEvent, Context, InteractiveElement as _, IntoElement, ParentElement,
-    StatefulInteractiveElement as _, Styled, div, px,
+    AnyElement, ClickEvent, Context, InteractiveElement as _, IntoElement, MouseButton,
+    MouseDownEvent, ParentElement, StatefulInteractiveElement as _, Styled, div, px,
 };
 use mcsapi_components_gpui::{ScrollArea, Tokens};
 
@@ -28,6 +28,12 @@ impl Files {
             .min_h_0()
             .flex()
             .flex_col()
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(|this, click: &MouseDownEvent, window, cx| {
+                    this.right_click(None, click.position, window, cx);
+                }),
+            )
             .child(Self::sort_header(browser.sort(), phone, cx))
             .child(list)
             .into_any_element()
@@ -107,6 +113,7 @@ impl Files {
             |t| fs_ops::timestamp(t)[..16].replace('T', " "),
         );
         let path = entry.path.clone();
+        let clicked = path.clone();
         let cell = |text: String| {
             div()
                 .px(px(4.0))
@@ -117,6 +124,13 @@ impl Files {
         };
         let mut row = Frame::nav_item(cx, ("entry", index), selected)
             .text_color(ink)
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(move |this, click: &MouseDownEvent, window, cx| {
+                    cx.stop_propagation();
+                    this.right_click(Some(&clicked), click.position, window, cx);
+                }),
+            )
             .on_click(cx.listener(move |this, event: &ClickEvent, _, cx| {
                 if event.click_count() >= 2 {
                     this.app.activate(&path);
