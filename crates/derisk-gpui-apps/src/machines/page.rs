@@ -1,10 +1,10 @@
 //! One machine's page: its state, what it is, its apps and removing it.
 
-use derisk_machines::{Act, Confirm, Machine, made_from, removable, remove_note};
+use derisk_machines::{Confirm, Machine, removable, remove_note};
 use gpui::{AnyElement, Context, FontWeight, IntoElement, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, ButtonVariant};
 
-use super::Machines;
+use super::{MachineView as _, Machines};
 use derisk_gpui_kit::frame::Frame;
 
 impl Machines {
@@ -22,7 +22,7 @@ impl Machines {
         // Asking a running machine for its apps is an order to the thread.
         let apps = self.model.apps_of(&machine);
         let idle = self.model.busy.is_none();
-        let buttons = Self::machine_buttons(&machine, idle, cx);
+        let buttons = self.machine_buttons(&machine, idle, cx);
         let mut column = column
             .child(Frame::header(
                 cx,
@@ -73,55 +73,25 @@ impl Machines {
     }
 
     /// Start, or Shut down and Force off, beside the machine's name.
-    fn machine_buttons(machine: &Machine, idle: bool, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        let target = machine.clone();
-        let act = |label: &'static str, act: Act| {
-            let target = target.clone();
-            Button::new(label)
-                .enabled(idle)
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    this.model.act(act, &target);
-                    cx.notify();
-                }))
-                .into_any_element()
-        };
-        if !machine.state.is_active() {
-            return vec![act("Start", Act::Start)];
-        }
-        let name = machine.name.clone();
-        vec![
-            act("Shut down", Act::ShutDown),
-            Button::new("Force off")
+    fn machine_buttons(
+        &self,
+        machine: &Machine,
+        idle: bool,
+        cx: &mut Context<Self>,
+    ) -> Vec<AnyElement> {
+        let mut buttons = vec![self.power(machine, cx)];
+        if machine.state.is_active() {
+            let name = machine.name.clone();
+            let force = Button::new("Force off")
                 .variant(ButtonVariant::Outline)
                 .enabled(idle)
                 .on_click(cx.listener(move |this, _, _, cx| {
                     this.model.confirm = Some(Confirm::ForceOff(name.clone()));
                     cx.notify();
-                }))
-                .into_any_element(),
-        ]
-    }
-
-    /// What a machine is, with its label down the edge.
-    fn facts(machine: &Machine, cx: &Context<Self>) -> gpui::Div {
-        let label = div()
-            .flex()
-            .items_center()
-            .gap(px(8.0))
-            .child(Frame::dot(Frame::colour(machine.label.rgb()), 12.0))
-            .child(machine.label.title())
-            .into_any_element();
-        let text = |text: String| div().child(text).into_any_element();
-        let rows = Frame::rows(
-            cx,
-            vec![
-                ("Label", label),
-                ("Made from", text(made_from(machine))),
-                ("Memory", text(format!("{} MiB", machine.memory_mib))),
-                ("Processors", text(machine.cpus.to_string())),
-            ],
-        );
-        Frame::striped_card(cx, Frame::colour(machine.label.rgb()), rows)
+                }));
+            buttons.push(force.into_any_element());
+        }
+        buttons
     }
 
     fn remove_card(machine: &Machine, idle: bool, cx: &mut Context<Self>) -> gpui::Div {

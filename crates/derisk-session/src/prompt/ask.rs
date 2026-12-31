@@ -58,12 +58,13 @@ impl Session {
         });
         let own = matches!(entry.category, Category::App | Category::AppAction);
         let app = app.filter(|_| own);
-        let icon = match (entry.group.as_ref().map(|group| &group.of), app) {
-            (Some(Owner::System { icon, .. }), _) => self.icons.named(icon, &entry.icon),
-            (Some(Owner::App(app)), _) | (None, Some(app)) => {
+        let group = entry.group.as_ref().map(|group| &group.of);
+        let icon = match (group, group.and_then(Owner::icon), app) {
+            (_, Some(icon), _) => self.icons.named(icon, &entry.icon),
+            (Some(Owner::App(app)), ..) | (None, _, Some(app)) => {
                 self.icons.app(&self.shell, app, &entry.icon)
             }
-            (None, None) => Icon::Action(entry.icon.clone()),
+            _ => Icon::Action(entry.icon.clone()),
         };
         Row {
             key: entry.key(),

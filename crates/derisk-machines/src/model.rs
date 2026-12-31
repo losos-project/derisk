@@ -68,6 +68,9 @@ pub struct MachinesModel {
     /// The machine apps open in by default, as the settings file says;
     /// empty for this computer.
     pub open_apps_in: String,
+    /// Whether the person asked to see the machines outside the Machines
+    /// app, as the settings file says.
+    pub show: bool,
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) asked: std::collections::HashMap<String, (Instant, Option<crate::orders::AppList>)>,
 }
@@ -114,6 +117,7 @@ impl MachinesModel {
             templates: Vec::new(),
             looked: None,
             open_apps_in: String::new(),
+            show: false,
             #[cfg(not(target_arch = "wasm32"))]
             asked: std::collections::HashMap::new(),
         };
@@ -126,10 +130,12 @@ impl MachinesModel {
     pub fn look(&mut self) {
         let dirs = setup::data_dirs();
         self.templates = setup::templates(&dirs);
-        self.open_apps_in = derisk_settings_model::default_path()
+        let machines = derisk_settings_model::default_path()
             .and_then(|path| derisk_settings_model::Settings::load(&path).ok())
-            .map(|(settings, _)| settings.machines.open_apps_in)
+            .map(|(settings, _)| settings.machines)
             .unwrap_or_default();
+        self.open_apps_in = machines.open_apps_in;
+        self.show = machines.show;
         self.looked = Some(Instant::now());
     }
 

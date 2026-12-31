@@ -34,11 +34,17 @@ everything. Type to search, in a single ranked list:
   Settings on that page and "Downloads" opens Files there. From a terminal:
   `derisk launch org.derisk.settings --action power`.
 - **Groups** that open like a submenu, so that no kind of row fills the
-  list. The apps of another system are one row (`Windows ›`, 43 apps), and
-  so are an app's actions (`Settings ›`, 18 actions). Enter, a click or →
-  opens a group and searches in it alone; Backspace on an empty field, ← or
-  the group's name goes back. An entry called exactly what you typed, one
-  you picked before and the only match of a group are listed directly.
+  list. Each of these is one row: the core apps (`System apps ›`), the apps
+  of another system (`Windows ›`, 43 apps), a virtual machine with its apps
+  while Settings shows the machines (`work ›`), an app's actions
+  (`Settings ›`, 18 actions), what the focused window does (`Window ›`) and
+  what the desktop does, such as Lock Screen and Restart
+  (`System actions ›`). Enter, a click or → opens a group and searches in it
+  alone; Backspace on an empty field, ← or the group's name goes back. An
+  entry called exactly what you typed, the only one of its group that begins
+  with it and one you picked before are listed directly, and so are up to
+  three of the desktop's own. After `>` the desktop's commands are listed
+  one by one.
 - **Windows** on every workspace; choosing one switches there and focuses it.
 - **App commands**: every item in the focused app's global menus
   (`register_menu`), so apps get palette commands for free.
@@ -840,7 +846,7 @@ theme restyles them together.
 | Calculator | `derisk-calculator` | Expressions with precedence, `^`, `%`, functions, `pi`, `e`, `ans`, and history. |
 | Machines | `derisk-machines` | Hidden unless `machines.show` is on (Settings, System). The virtual machines apps run in, each in its label's colour: make one from a template the OS ships (through `losos-machine create`), start, shut down, force off and remove them, see whether each is starting, running, off or failed, open the apps a machine has, choose the machine apps you launch open in (`machines.open_apps_in` in `settings.conf`; derisk's own apps stay on the host). |
 | Store | `derisk-store` | The apps of every remote flatpak has (it asks flatpak which there are and where their catalogues are), sorted into categories and their sections from everything their AppStream data says (categories, additional categories, keywords, name and summary), searched, and installed, updated, opened and removed through flatpak. The front page leads with the updates waiting, your apps' release notes and then the newest release notes of all. An installed app that no catalogue lists is shown with the name and icon it brings itself. |
-| Compatibility | `derisk-guests` | The apps of other systems, each opened as a window of its own (`org.derisk.compatibility`). It lists the systems whose app support this computer has, and gives each a page: its state with Start and Stop, its setup, and its apps. Android, Windows, macOS (or PureDarwin in its place), Ubuntu and Fedora run in virtual machines of the person's own; iOS, iPadOS, watchOS, tvOS, HomeView and macOS 27 run without one, and their apps open on the system's own screen. The systems themselves are the OS's: LosOS's `android-app-support`, `windows-app-support` and the others like them download, set up and run each, and this crate asks them for the status (`windows-app-support status`: the state, and during the setup what is under way and its percentage) and the app list. Nothing is downloaded before the person presses Set up. `derisk launch org.derisk.compatibility --action windows` opens a system's page, and so does the name the system's own app had before (`org.derisk.windows`), which Settings still keeps its graphics card switch under. |
+| Compatibility | `derisk-guests` | The apps of other systems, each opened as a window of its own (`org.derisk.compatibility`). It lists the systems whose app support this computer has, and gives each a page: its state with Start and Stop, its setup, and its apps. Android, Windows, macOS (or PureDarwin in its place), Ubuntu and Fedora run in virtual machines of the person's own; iOS, iPadOS, watchOS, tvOS, HomeView and macOS 27 run without one, and their apps open on the system's own screen. The systems themselves are the OS's: LosOS's `android-app-support`, `windows-app-support` and the others like them download, set up and run each, and this crate asks them for the status (`windows-app-support status`: the state, and during the setup what is under way and its percentage) and the app list. Nothing is downloaded before the person presses Set up. The machines the person made in Machines are listed below the systems while Settings shows the machines, each with its state, Start or Shut down, what it is and its apps; making, changing and removing them stays in Machines. `derisk launch org.derisk.compatibility --action windows` opens a system's page, and so does the name the system's own app had before (`org.derisk.windows`), which Settings still keeps its graphics card switch under. |
 
 `derisk-apps` lists them with their names, icons and `.desktop` files, which
 is what the palette and `derisk launch` read.

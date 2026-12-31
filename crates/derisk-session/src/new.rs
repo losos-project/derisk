@@ -51,7 +51,7 @@ impl Session {
         let words = Predictor::default_path();
         let osk = osk::Layer::new(core_apps.iter().chain(&installed));
         ui.palette.apps = palette_apps(&core_apps, &installed, false);
-        ui.palette.groups = palette_groups(&installed);
+        ui.palette.groups = palette_groups(&core_apps, &installed);
         let (logind_id, logind_path) = Self::logind_session(options.execute);
         shell.apps = app_index(&core_apps, &installed);
         Self {

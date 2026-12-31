@@ -2,12 +2,12 @@
 
 use derisk_machines::Machine;
 use gpui::{
-    AnyElement, Context, IntoElement, ParentElement, Render, SharedString,
-    StatefulInteractiveElement as _, Styled, Window, div,
+    AnyElement, Context, IntoElement, ParentElement, Render, StatefulInteractiveElement as _,
+    Styled, Window, div,
 };
 use mcsapi_components_gpui::{Button, ButtonVariant, Spinner, Tokens};
 
-use super::Machines;
+use super::{MachineView as _, Machines};
 use derisk_gpui_kit::frame::{Frame, Page};
 
 impl Render for Machines {
@@ -58,20 +58,13 @@ impl Machines {
             .map(|machine: &Machine| {
                 let name = machine.name.clone();
                 let open = !creating && shown.as_ref() == Some(&name);
-                Frame::nav_item(
-                    cx,
-                    SharedString::from(format!("machine-{}", machine.name)),
-                    open,
-                )
-                .child(Frame::dot(Frame::colour(machine.label.rgb()), 10.0))
-                .child(div().flex_1().min_w_0().child(machine.name.clone()))
-                .child(self.phase(machine, cx))
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    this.model.selected = Some(name.clone());
-                    this.model.form = None;
-                    cx.notify();
-                }))
-                .into_any_element()
+                self.machine_entry(machine, open, cx)
+                    .on_click(cx.listener(move |this, _, _, cx| {
+                        this.model.selected = Some(name.clone());
+                        this.model.form = None;
+                        cx.notify();
+                    }))
+                    .into_any_element()
             })
             .collect();
         if self.model.can_create() || creating {

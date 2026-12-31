@@ -1,0 +1,149 @@
+//! What the Machines app and Compatibility both draw of a machine: its place
+//! in the list, its state, what it is and its apps.
+
+use derisk_machines::{Act, Apps, Machine, MachinesModel, Phase, made_from};
+use gpui::{
+    AnyElement, Context, IntoElement, ParentElement, SharedString, Stateful,
+    StatefulInteractiveElement as _, Styled, div, px,
+};
+use mcsapi_components_gpui::{Button, ButtonVariant, Spinner, Tokens};
+
+use derisk_gpui_kit::frame::Frame;
+
+/// A window that shows machines.
+pub(crate) trait MachineView: Sized + 'static {
+    /// The machines and the orders to them.
+    fn model(&self) -> &MachinesModel;
+
+    /// [`MachineView::model`], to act on.
+    fn model_mut(&mut self) -> &mut MachinesModel;
+
+    /// `machine` in the list, in its label's colour, with how far it is.
+    fn machine_entry(
+        &self,
+        machine: &Machine,
+        open: bool,
+        cx: &Context<Self>,
+    ) -> Stateful<gpui::Div> {
+        let id = SharedString::from(format!("machine-{}", machine.name));
+        Frame::nav_item(cx, id, open)
+            .child(Frame::dot(Frame::colour(machine.label.rgb()), 10.0))
+            .child(div().flex_1().min_w_0().child(machine.name.clone()))
+            .child(self.phase(machine, cx))
+    }
+
+    /// The word for how far `machine` is, quiet unless it is on its way or
+    /// something is wrong.
+    fn phase(&self, machine: &Machine, cx: &Context<Self>) -> gpui::Div {
+        let t = Tokens::get(cx);
+        let phase = self.model().phase_of(machine);
+        let colour = match phase {
+            Phase::Failed => t.destructive,
+            Phase::Starting => t.primary,
+            _ => t.muted_foreground,
+        };
+        div()
+            .flex_none()
+            .text_size(px(12.0))
+            .text_color(colour)
+            .child(phase.describe())
+    }
+
+    /// Start or Shut down, beside the machine's name.
+    fn power(&self, machine: &Machine, cx: &mut Context<Self>) -> AnyElement {
+        let (label, act) = if machine.state.is_active() {
+            ("Shut down", Act::ShutDown)
+        } else {
+            ("Start", Act::Start)
+        };
+        let target = machine.clone();
+        Button::new(label)
+            .enabled(self.model().busy.is_none())
+            .on_click(cx.listener(move |this, _, _, cx| {
+                this.model_mut().act(act, &target);
+                cx.notify();
+            }))
+            .into_any_element()
+    }
+
+    /// What a machine is, with its label down the edge.
+    fn facts(machine: &Machine, cx: &Context<Self>) -> gpui::Div {
+        let label = div()
+            .flex()
+            .items_center()
+            .gap(px(8.0))
+            .child(Frame::dot(Frame::colour(machine.label.rgb()), 12.0))
+            .child(machine.label.title())
+            .into_any_element();
+        let text = |text: String| div().child(text).into_any_element();
+        let rows = Frame::rows(
+            cx,
+            vec![
+                ("Label", label),
+                ("Made from", text(made_from(machine))),
+                ("Memory", text(format!("{} MiB", machine.memory_mib))),
+                ("Processors", text(machine.cpus.to_string())),
+            ],
+        );
+        Frame::striped_card(cx, Frame::colour(machine.label.rgb()), rows)
+    }
+
+    /// The apps `machine` can open, as icons that open them on the desktop.
+    fn app_tiles(&self, machine: &Machine, apps: Apps, cx: &mut Context<Self>) -> gpui::Div {
+        let idle = self.model().busy.is_none();
+        match apps {
+            Apps::NotRunning => {
+                let note = format!("Start {} to open its apps from here.", machine.name);
+                Frame::note(cx, note)
+            }
+            Apps::Asking => {
+                let what = match self.model().phase_of(machine) {
+                    Phase::Starting => format!("{} is starting", machine.name),
+                    _ => format!("Asking {} which apps it has", machine.name),
+                };
+                div()
+                    .flex()
+                    .items_center()
+                    .gap(px(8.0))
+                    .child(Spinner::new())
+                    .child(Frame::note(cx, what))
+            }
+            Apps::Password => Self::password(machine, cx),
+            Apps::Empty => Frame::note(cx, "It has no apps to show here."),
+            Apps::Some(apps) => {
+                let tiles = apps.into_iter().enumerate().map(|(index, app)| {
+                    let icon = derisk_icons::find(&app.id, 48);
+                    let machine = machine.name.clone();
+                    Frame::tile(cx, ("guest-app", index), &app.name, icon)
+                        .on_click(cx.listener(move |this, _, _, cx| {
+                            if idle {
+                                this.model_mut().open_app(&machine, app.clone());
+                                cx.notify();
+                            }
+                        }))
+                        .into_any_element()
+                });
+                div().flex().flex_wrap().gap(px(8.0)).children(tiles)
+            }
+        }
+    }
+
+    /// The button that asks for a password and then for the apps.
+    fn password(machine: &Machine, cx: &mut Context<Self>) -> gpui::Div {
+        let name = machine.name.clone();
+        let show = Button::new("Show its apps")
+            .variant(ButtonVariant::Outline)
+            .on_click(cx.listener(move |this, _, _, cx| {
+                this.model_mut().list_apps(&name);
+                cx.notify();
+            }));
+        let why = "Seeing its apps takes an administrator's password.";
+        div()
+            .flex()
+            .flex_col()
+            .items_start()
+            .gap(px(8.0))
+            .child(Frame::note(cx, why))
+            .child(show)
+    }
+}
