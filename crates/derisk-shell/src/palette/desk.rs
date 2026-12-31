@@ -99,6 +99,8 @@ pub fn view(shell: &Shell, apps: &[App]) -> View {
         tray: shell
             .tray
             .items()
+            // One that only has a menu does nothing when it is chosen.
+            .filter(|item| !item.opens_menu)
             .map(|item| TrayItem {
                 id: item.id.clone(),
                 title: item.title.clone(),
@@ -128,6 +130,7 @@ fn flatten(entries: &[MenuEntry], path: &str, visit: &mut dyn FnMut(&str, &str, 
                 label,
                 shortcut,
                 enabled: true,
+                ..
             } => visit(id, &format!("{path} › {label}"), shortcut.as_deref()),
             MenuEntry::Submenu { label, entries } => {
                 flatten(entries, &format!("{path} › {label}"), visit);

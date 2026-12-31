@@ -8,7 +8,7 @@ use derisk_actions::{
     assistant,
     menu::{Menu, MenuEntry},
     systemd,
-    tray::Pixmap,
+    tray::{Pixels, TrayIcon},
 };
 use derisk_geom::{geom::rect, snap::SnapZone};
 use derisk_shell::{
@@ -56,15 +56,18 @@ pub fn demo() -> Result {
             ],
         }],
     );
-    let dot = Pixmap::from_rgba(
+    let dot = Pixels::from_rgba(
         2,
         2,
         vec![255, 0, 0, 255, 0, 0, 0, 0, 0, 0, 0, 0, 0, 255, 0, 255],
     )
     .ok_or("bad pixmap")?;
-    shell
-        .tray
-        .insert("network", "Wi-Fi", &dot, Vec::new(), [248, 250, 252]);
+    shell.tray.insert(TrayIcon {
+        id: "network".into(),
+        title: "Wi-Fi".into(),
+        icon: dot.shape(),
+        ..TrayIcon::default()
+    });
 
     println!("\nauto-tiled:");
     print_placements(&shell);

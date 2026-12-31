@@ -17,7 +17,7 @@
 //! - [`palette`] and [`prompt`]: the command palette (Super+Space), the center of the
 //!   workflow: apps, windows, commands, settings and files in one search,
 //!   with the assistant as the fallback.
-//! - [`tray`]: monochrome system tray icons.
+//! - [`tray`]: monochrome tray icons.
 //! - [`animation`]: the startup animation.
 //! - [`familiarity`]: animations that quicken as the person gets used to
 //!   the desktop.
@@ -57,8 +57,8 @@
 //! `derisk-keyboard`; `derisk-shell` (the desktop's state, headless);
 //! `derisk-shell-ui` (what the shell paints); and `derisk-ipc` (agents, MCP
 //! and the language model). The `host` feature adds `derisk-services`,
-//! `derisk-polkit`, `derisk-notifications`, `derisk-screensaver`, `derisk-dm`
-//! and, above them all, `derisk-session`.
+//! `derisk-polkit`, `derisk-notifications`, `derisk-screensaver`,
+//! `derisk-tray`, `derisk-dm` and, above them all, `derisk-session`.
 //!
 //! ```
 //! use derisk::{action::Action, geom::rect, shell::Shell, snap::SnapZone};

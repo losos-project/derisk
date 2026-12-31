@@ -26,11 +26,12 @@
 
 use derisk_settings_model::{Fit, Wallpaper, WallpaperKind};
 use mcsapi::Geometry;
-use mcsapi_canvas::{Canvas, Filter, Image, TextureHandle};
 
 mod fit;
+mod moving;
 mod paint;
 mod picture;
+mod shades;
 mod slideshow;
 mod source;
 mod video;
@@ -118,22 +119,5 @@ impl WallpaperPainter {
     #[must_use]
     pub fn is_playing(&self) -> bool {
         matches!(&self.source, Source::Video(v) if v.next_at.is_some())
-    }
-}
-
-/// Shows `frame`, of `size` and premultiplied, in `texture`.
-fn show_frame(
-    texture: &mut Option<TextureHandle>,
-    canvas: &Canvas,
-    size: [usize; 2],
-    frame: Vec<u8>,
-) {
-    // Both readers read as many bytes as the size takes.
-    let Some(image) = Image::new(size, frame) else {
-        return;
-    };
-    match texture {
-        Some(texture) => texture.set(image),
-        None => *texture = Some(canvas.load_texture(image, Filter::Smooth)),
     }
 }

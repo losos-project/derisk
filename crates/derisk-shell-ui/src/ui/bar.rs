@@ -5,7 +5,7 @@ use derisk_settings_model::BarPosition;
 use mcsapi_canvas::{Canvas, Color32, Order, Pos2, Rect, Vec2};
 
 use super::{ShellUi, to_rect};
-use crate::motion::step_toward;
+use crate::{motion::step_toward, wallpaper::WallpaperPainter};
 use derisk_actions::conversation::Source;
 use derisk_motion::StartupFrame;
 use derisk_nearest::Nearest;
@@ -17,6 +17,8 @@ pub(super) struct Bar {
     pub(super) rect: Option<Rect>,
     /// The picture's tint: how far the startup has faded the bar in.
     tint: Color32,
+    /// What is painted behind it, premultiplied, once it is all there.
+    fill: Color32,
     /// How far an auto-hidden bar is revealed, 0 (hidden) to 1.
     revealed: f32,
     /// Whether one of its menus is open, or the keys walk it.
@@ -28,6 +30,7 @@ impl Default for Bar {
         Self {
             rect: None,
             tint: Color32::WHITE,
+            fill: Color32::BLACK,
             revealed: 1.0,
             busy: false,
         }
@@ -74,6 +77,16 @@ impl ShellUi {
     #[must_use]
     pub fn bar_tint(&self) -> Color32 {
         self.bar.tint
+    }
+
+    /// The colour the bar has on a screen of `size` with this `wallpaper`;
+    /// `None` when nothing shows through.
+    #[must_use]
+    pub fn bar_seen(&self, wallpaper: &WallpaperPainter, size: Vec2) -> Option<[u8; 3]> {
+        let bar = self.bar.rect.filter(|_| self.bar.fill.a() < 255)?;
+        let screen = Rect::from_min_size(Pos2::new(0.0, 0.0), size);
+        let seen = WallpaperPainter::blend(self.bar.fill, wallpaper.under(bar, screen));
+        Some([seen.r(), seen.g(), seen.b()])
     }
 
     /// Says whether something of the bar is in use, which keeps it on
@@ -127,6 +140,7 @@ impl ShellUi {
             Some(_) => self.theme.surface,
             None => self.theme.background,
         };
+        self.bar.fill = fill.gamma_multiply(self.look.top_bar);
         canvas
             .painter(Order::Background)
             .rect_filled(bar, 0, fill.gamma_multiply(opacity));

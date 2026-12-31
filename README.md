@@ -12,7 +12,7 @@ derisk takes the good parts from many desktops:
 | No window headers: the top bar shows the focused window's buttons (close, minimize, maximize, on the **left**) and title, tinted in its virtual machine's colour | macOS, Qubes |
 | Global menu in the top bar (app menus + a Window menu) | macOS, KDE |
 | Overview with workspaces, an exposé grid and widgets (clock, suggestions, failed units, calendar, battery, notes) | GNOME, iPadOS |
-| Monochrome systray icons recolored to the theme | macOS, GNOME |
+| Tray icons in one colour, whatever the app sent, which stands out from the bar and what shows through it | macOS, GNOME |
 | Adaptive profiles: desktop, and tablet for touchscreens | iPadOS |
 | App suggestions learned from when you launch apps | Android, iOS |
 | Startup animation: logo pops in, ring sweeps, then blooms into the desktop (cross-fade with reduced motion) | — |
@@ -445,6 +445,17 @@ same theme.
   a download's progress. "Hide banners" (do not disturb) hides only the
   ones that would expire by themselves. A sandboxed app can replace or
   close only its own. Notifications play no sound yet.
+- **Tray.** With `--execute` the session owns
+  `org.kde.StatusNotifierWatcher` on the session bus (unless another
+  watcher already does) and shows the icons apps register there in the top
+  bar: Qt's, Electron's, and those of `libayatana-appindicator`, which GTK
+  and Tauri apps use. A click activates the app, or opens its menu if it has
+  only that; a right click opens the menu, which comes over
+  `com.canonical.dbusmenu`. Every icon is reduced to its shape and drawn in
+  the bar's text colour, which is moved towards black or white until it has
+  a contrast of 4.5 to 1 with the bar, and with the wallpaper where that
+  shows through. A sandboxed app's icon file is read in the app's own file
+  system. A Flatpak needs `--talk-name=org.kde.StatusNotifierWatcher`.
 - **Display manager.** `derisk display-manager` replaces gdm: run as root
   from a system service, it starts `derisk greeter` (the lock screen as a
   login screen) on a VT as an unprivileged user, checks the password it is
@@ -729,9 +740,9 @@ windows in the headless shell. With `--execute`, effects run through systemd
 
 Still to do: a DRM/KMS + libinput backend to run on a bare TTY (today the
 session runs nested), layer-shell, XWayland, popup grabs, and bridging D-Bus
-menus (`com.canonical.dbusmenu`) and StatusNotifierItem to the global menu
-and tray. Apps that insist on client-side decorations (GTK, weston clients)
-still draw their own header bar.
+menus (`com.canonical.dbusmenu`) to the global menu. Apps that insist on
+client-side decorations (GTK, weston clients) still draw their own header
+bar.
 
 ## Showcase video
 
@@ -760,7 +771,7 @@ nothing but the workspace at the root:
 | `derisk-ipc` | The agent protocol, its MCP server, and requests carried out by a language model. |
 | `derisk-session` | `derisk session`: the shell on mcsapi's compositor. |
 | `derisk-services` | What the session asks of the programs around it: machines, searches, GameMode, power profiles, screenshots. |
-| `derisk-notifications`, `derisk-screensaver`, `derisk-polkit` | The session's notification server, the screen saver apps ask to keep the screen on, and its polkit agent. |
+| `derisk-notifications`, `derisk-screensaver`, `derisk-tray`, `derisk-polkit` | The session's notification server, the screen saver apps ask to keep the screen on, the icons apps put in the tray, and its polkit agent. |
 | `derisk-dm` | The display manager, the login screen's compositor, the installer and first-boot setup, and what derisk asks PAM. |
 | `derisk-pam`, `derisk-linux` | The only crates `derisk-dm` calls C through: a safe client of Linux-PAM, and the kernel calls std, nix and rustix have no safe function for (`fork`, the virtual terminals). |
 | `derisk-geom` | Geometry, snapping and server-side decorations. |

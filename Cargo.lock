@@ -2707,6 +2707,7 @@ dependencies = [
  "derisk-shell-ui",
  "derisk-skydive",
  "derisk-time",
+ "derisk-tray",
  "image",
  "mcsapi",
  "mcsapi-compositor",
@@ -2905,6 +2906,22 @@ name = "derisk-time"
 version = "0.1.0"
 dependencies = [
  "serde",
+]
+
+[[package]]
+name = "derisk-tray"
+version = "0.1.0"
+dependencies = [
+ "derisk-actions",
+ "derisk-bar",
+ "derisk-icons",
+ "mcsapi-compositor",
+ "rustix 1.1.7",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "zbus 6.9.0",
 ]
 
 [[package]]

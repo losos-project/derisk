@@ -29,8 +29,9 @@ use std::path::PathBuf;
 use derisk_sys::fs;
 
 pub use apps::{app_icons, app_icons_in};
-pub use decode::load;
+pub use decode::{decode, load, shrink};
 use files::{in_theme, roots};
+pub use image::RgbaImage;
 pub use symbolic::{battery, glyph};
 pub use theme::{current_theme, generation, set_theme, theme_chain};
 

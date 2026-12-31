@@ -1,10 +1,11 @@
 //! The bar's right side, laid out from the right edge: the clock,
 //! the battery, what wants a look, the keyboard button and the tray.
 
-use derisk_bar::{Chip, Press};
+use derisk_bar::{Chip, MenuEntry, Press};
 use gpui::{
-    AnyElement, Context, InteractiveElement as _, IntoElement, MouseButton, MouseDownEvent,
-    ParentElement, SharedString, StatefulInteractiveElement as _, Styled, div, img, px,
+    AnyElement, App, Bounds, Context, InteractiveElement as _, IntoElement, MouseButton,
+    MouseDownEvent, ParentElement, SharedString, Size, StatefulInteractiveElement as _, Styled,
+    Window, div, img, px,
 };
 use mcsapi_components_gpui::ScrollArea;
 
@@ -22,13 +23,8 @@ impl Bar {
 
     pub(super) fn right(&self, look: &Look, cx: &mut Context<Self>) -> AnyElement {
         let keyboard = self.content.keyboard.button.then(|| {
-            let color = if self.content.keyboard.showing {
-                look.accent
-            } else {
-                look.ink
-            };
             flat("keyboard", "On-screen keyboard", look)
-                .child(self.glyphs.show("input-keyboard", 16.0, color))
+                .child(self.glyphs.show("input-keyboard", 16.0, look.ink))
                 .on_click(cx.listener(|this, _, _, cx| this.press(Press::Keyboard, cx)))
                 .into_any_element()
         });
@@ -95,8 +91,8 @@ impl Bar {
             .iter()
             .map(|item| {
                 let id = item.id.clone();
-                let owner = item.id.clone();
-                let menu = item.menu.clone();
+                // What a click opens: the menu, for an app that has no more.
+                let clicked = item.opens_menu.then(|| item.menu.clone());
                 let slot = flat(
                     SharedString::from(format!("tray-{}", item.id)),
                     item.title.clone(),
@@ -106,26 +102,31 @@ impl Bar {
                     Some(picture) => slot.child(img(picture).size(px(side))),
                     None => slot.child(self.glyphs.show("dialog-information", side, look.ink)),
                 };
-                slot.on_click(cx.listener(move |this, _, _, cx| {
-                    this.press(
-                        Press::Tray {
-                            id: id.clone(),
-                            item: None,
-                        },
-                        cx,
-                    );
-                }))
-                .on_mouse_down(
-                    MouseButton::Right,
-                    cx.listener(move |this, event: &MouseDownEvent, window, cx| {
-                        let owner = Owner::Tray(owner.clone());
-                        let at = gpui::Bounds::new(event.position, gpui::size(px(0.0), px(0.0)));
-                        this.open_menu(owner, menu.clone(), at, window, cx);
-                    }),
-                )
-                .into_any_element()
+                let menu = Self::opens(item.id.clone(), item.menu.clone(), cx);
+                let slot = slot.on_mouse_down(MouseButton::Right, menu);
+                if let Some(menu) = clicked {
+                    let menu = Self::opens(id, menu, cx);
+                    let slot = slot.on_mouse_down(MouseButton::Left, menu);
+                    return slot.into_any_element();
+                }
+                let press = Press::Tray { id, item: None };
+                slot.on_click(cx.listener(move |this, _, _, cx| this.press(press.clone(), cx)))
+                    .into_any_element()
             })
             .collect()
+    }
+
+    /// What opens the `menu` of the tray icon `owner` where it is pressed.
+    fn opens(
+        owner: String,
+        menu: Vec<MenuEntry>,
+        cx: &Context<Self>,
+    ) -> impl Fn(&MouseDownEvent, &mut Window, &mut App) + 'static {
+        cx.listener(move |this, event: &MouseDownEvent, window, cx| {
+            let at = Bounds::new(event.position, Size::default());
+            let owner = Owner::Tray(owner.clone());
+            this.open_menu(owner, menu.clone(), at, window, cx);
+        })
     }
 
     /// One indicator: a 14 pixel icon, the count
@@ -133,24 +134,23 @@ impl Bar {
     fn chip(&self, look: &Look, index: usize, chip: &Chip, cx: &mut Context<Self>) -> AnyElement {
         let id = SharedString::from(format!("chip-{index}"));
         let name = chip.label();
-        let counted = |icon: &str, color, count: Option<usize>| {
+        let counted = |icon: &str, count: Option<usize>| {
             flat(id.clone(), name.clone(), look)
                 .gap(px(4.0))
-                .text_color(color)
-                .child(self.glyphs.show(icon, 14.0, color))
+                .text_color(look.ink)
+                .child(self.glyphs.show(icon, 14.0, look.ink))
                 .children(count.map(|count| count.to_string()))
         };
         match chip {
             Chip::Attention { window, icon, .. } => {
                 let window = *window;
                 let side = 18.0;
-                let picture = icon.as_ref().map_or_else(
+                let picture = icon.as_ref().and_then(|path| self.icons.get(path));
+                let picture = picture.map_or_else(
                     || self.glyphs.show("dialog-information", 16.0, look.ink),
-                    |path| {
-                        img(std::path::PathBuf::from(path))
-                            .flex_none()
-                            .size(px(16.0))
-                            .into_any_element()
+                    |picture| {
+                        let picture = img(picture).flex_none().size(px(16.0));
+                        picture.into_any_element()
                     },
                 );
                 flat(id, name, look)
@@ -184,15 +184,13 @@ impl Bar {
                 .text_color(look.ink)
                 .reads("opening", name)
                 .into_any_element(),
-            Chip::KeptAwake => counted("video-display", look.ink, None).into_any_element(),
-            Chip::Failed { count } => counted("dialog-warning", look.ink, Some(*count))
+            Chip::KeptAwake => counted("video-display", None).into_any_element(),
+            Chip::Failed { count } => counted("dialog-warning", Some(*count))
                 .on_click(cx.listener(|this, _, _, cx| this.press(Press::Failed, cx)))
                 .into_any_element(),
-            Chip::Agent { unseen, .. } => {
-                counted("tool-magic", look.accent, Some(*unseen).filter(|n| *n > 0))
-                    .on_click(cx.listener(|this, _, _, cx| this.press(Press::Agent, cx)))
-                    .into_any_element()
-            }
+            Chip::Agent { unseen, .. } => counted("tool-magic", Some(*unseen).filter(|n| *n > 0))
+                .on_click(cx.listener(|this, _, _, cx| this.press(Press::Agent, cx)))
+                .into_any_element(),
         }
     }
 }

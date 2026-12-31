@@ -3,7 +3,6 @@
 mod clock;
 mod snap;
 
-use derisk_actions::tray::{Pixmap, monochrome};
 use derisk_geom::geom::rect;
 use derisk_motion::{Reveal, StartupAnimation};
 use derisk_shell::{
@@ -77,20 +76,6 @@ fn startup_animation_runs_to_completion() {
     assert!(reduced.duration_ms() < anim.duration_ms());
     assert_eq!(reduced.frame(0).reveal, Reveal::Shown);
     assert_near(reduced.frame(0).cover, 1.0);
-}
-
-#[test]
-fn tray_icons_become_monochrome() {
-    let icon = Pixmap::from_rgba(2, 1, vec![255, 0, 0, 255, 0, 0, 255, 0]).unwrap();
-    let mono = monochrome(&icon, [10, 20, 30]);
-    assert_eq!(mono.rgba, vec![10, 20, 30, 255, 10, 20, 30, 0]);
-    assert!(Pixmap::from_rgba(2, 2, vec![0; 3]).is_none());
-
-    // Fully opaque icons are masked by luminance instead of alpha.
-    let opaque = Pixmap::from_rgba(2, 1, vec![255, 255, 255, 255, 0, 0, 0, 255]).unwrap();
-    let mono = monochrome(&opaque, [1, 2, 3]);
-    assert_ne!(mono.rgba[3], mono.rgba[7]);
-    assert!(mono.rgba.chunks(4).all(|p| p[..3] == [1, 2, 3]));
 }
 
 #[test]
