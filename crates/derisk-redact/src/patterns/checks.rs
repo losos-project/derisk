@@ -46,7 +46,18 @@ pub(super) fn iban(s: &str) -> bool {
 /// Whether `s` is an IPv4 address on the internet: not loopback, private,
 /// link-local or unspecified, whose numbers say nothing about anyone.
 pub(super) fn public_ipv4(s: &str) -> bool {
-    let parts: Vec<u32> = s.split('.').filter_map(|p| p.parse().ok()).collect();
+    let digits = s.chars().filter(char::is_ascii_digit).count();
+    let letters = s.chars().filter(char::is_ascii_alphabetic).count();
+    // `1,2,3,4` is a list, and `l.I.O.l` nothing at all.
+    if s.matches(',').count() > 1 || letters > digits {
+        return false;
+    }
+    let read = s
+        .replace(' ', "")
+        .replace(',', ".")
+        .replace(['l', 'I'], "1")
+        .replace('O', "0");
+    let parts: Vec<u32> = read.split('.').filter_map(|p| p.parse().ok()).collect();
     let [a, b, _, _] = parts[..] else {
         return false;
     };

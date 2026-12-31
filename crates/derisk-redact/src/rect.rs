@@ -38,6 +38,16 @@ impl Rect {
             && other.y < self.y + self.height
     }
 
+    /// Whether one of the two has more than half of the other in it.
+    pub(super) fn is_mostly(self, other: Self) -> bool {
+        let shared = |a: u32, a_len: u32, b: u32, b_len: u32| {
+            u64::from((a + a_len).min(b + b_len).saturating_sub(a.max(b)))
+        };
+        let shared = shared(self.x, self.width, other.x, other.width)
+            * shared(self.y, self.height, other.y, other.height);
+        shared * 2 > self.area().min(other.area())
+    }
+
     /// Grown by `dx` left and right and `dy` up and down, without going
     /// past zero.
     pub(super) fn grown(self, dx: u32, dy: u32) -> Self {
