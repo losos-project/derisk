@@ -1,6 +1,7 @@
 //! The command palette while it is open.
 
 mod chat;
+mod desktop;
 mod groups;
 
 use derisk_actions::{action::Action, conversation::Source, systemd::SessionOp};

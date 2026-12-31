@@ -62,8 +62,11 @@ pub(super) fn palette_apps(
     core.chain(installed).collect()
 }
 
-/// The groups the palette lists the apps of other systems in.
-pub(super) fn palette_groups(installed: &[DesktopEntry]) -> palette::Groups {
+/// The groups the palette lists the core apps and those of other systems in.
+pub(super) fn palette_groups(core: &[DesktopEntry], installed: &[DesktopEntry]) -> palette::Groups {
+    let core = core
+        .iter()
+        .map(|entry| (entry.id.clone(), palette::Part::Apps.group()));
     let grouped = installed.iter().filter_map(|entry| {
         let program = entry.argv().into_iter().next()?;
         let system = Guest::opened_by(&program)?;
@@ -76,7 +79,7 @@ pub(super) fn palette_groups(installed: &[DesktopEntry]) -> palette::Groups {
         };
         Some((entry.id.clone(), group))
     });
-    grouped.collect()
+    core.chain(grouped).collect()
 }
 
 /// Names and icons for app IDs: the core apps (with their emoji for a
@@ -133,7 +136,8 @@ impl Session {
     fn take_installed(&mut self, installed: Vec<DesktopEntry>) {
         let machines = self.settings.current().machines.show;
         self.ui.palette.apps = palette_apps(&self.core_apps, &installed, machines);
-        self.ui.palette.groups = palette_groups(&installed);
+        self.ui.palette.groups = palette_groups(&self.core_apps, &installed);
+        self.group_machines();
         self.shell.apps = app_index(&self.core_apps, &installed);
         self.installed = installed;
     }
