@@ -34,11 +34,17 @@ everything. Type to search, in a single ranked list:
   Settings on that page and "Downloads" opens Files there. From a terminal:
   `derisk launch org.derisk.settings --action power`.
 - **Groups** that open like a submenu, so that no kind of row fills the
-  list. The apps of another system are one row (`Windows ›`, 43 apps), and
-  so are an app's actions (`Settings ›`, 18 actions). Enter, a click or →
-  opens a group and searches in it alone; Backspace on an empty field, ← or
-  the group's name goes back. An entry called exactly what you typed, one
-  you picked before and the only match of a group are listed directly.
+  list. Each of these is one row: the core apps (`System apps ›`), the apps
+  of another system (`Windows ›`, 43 apps), a virtual machine with its apps
+  while Settings shows the machines (`work ›`), an app's actions
+  (`Settings ›`, 18 actions), what the focused window does (`Window ›`) and
+  what the desktop does, such as Lock Screen and Restart
+  (`System actions ›`). Enter, a click or → opens a group and searches in it
+  alone; Backspace on an empty field, ← or the group's name goes back. An
+  entry called exactly what you typed, the only one of its group that begins
+  with it and one you picked before are listed directly, and so are up to
+  three of the desktop's own. After `>` the desktop's commands are listed
+  one by one.
 - **Windows** on every workspace; choosing one switches there and focuses it.
 - **App commands**: every item in the focused app's global menus
   (`register_menu`), so apps get palette commands for free.
