@@ -1,17 +1,20 @@
 //! Publishing the theme.
 
 use derisk_actions::systemd;
+use derisk_settings_model::{ColorScheme, Settings};
+use derisk_shell_ui::theme::{self, AppThemes};
 use mcsapi_compositor::canvas::Theme;
+use mcsapi_theme::Library;
 use tracing::warn;
 
 use super::session::Session;
 
 impl Session {
     /// Takes the theme from the current settings for the chrome and core
-    /// apps, and publishes it for everything else ([`derisk_shell_ui::theme`]).
+    /// apps, and publishes it for everything else ([`theme`](mod@theme)).
     pub(super) fn apply_theme(&mut self) {
         let settings = self.settings.current();
-        let library = mcsapi_theme::Library::xdg("derisk");
+        let library = Library::xdg("derisk");
         let (theme, error) = settings.theme_spec(&library);
         if let Some(error) = error {
             warn!(
@@ -26,37 +29,76 @@ impl Session {
         derisk_shell_ui::icons::set_theme(&theme.icons.theme);
         let id = match settings.appearance.theme {
             id if id.is_automatic() => match settings.appearance.scheme {
-                derisk_settings_model::ColorScheme::Dark => "derisk-dark".to_owned(),
-                derisk_settings_model::ColorScheme::Light => "derisk-light".to_owned(),
+                ColorScheme::Dark => "derisk-dark".to_owned(),
+                ColorScheme::Light => "derisk-light".to_owned(),
             },
             id => id.as_str().to_owned(),
         };
-        let Some(dir) = derisk_shell_ui::theme::runtime_dir() else {
+        let Some(dir) = theme::runtime_dir() else {
             return;
         };
-        if let Err(error) = derisk_shell_ui::theme::publish(&dir, &id, &theme) {
+        // Only a real session (--execute) changes the person's home, their
+        // GSettings and the activation environment.
+        let apps = self
+            .execute
+            .then(AppThemes::of_session)
+            .flatten()
+            .and_then(|apps| {
+                apps.publish(&theme, Self::other_scheme(settings, &library).as_ref())
+                    .inspect_err(|error| warn!("the theme of other apps: {error}"))
+                    .ok()
+            });
+        if let Err(error) = theme::publish(&dir, &id, &theme, apps.as_deref()) {
             warn!("publishing the theme to {}: {error}", dir.display());
         }
-        self.theme_env =
-            derisk_shell_ui::theme::environment(&dir, &theme, std::env::var_os("XDG_CONFIG_DIRS"));
-        // Only a real session (--execute) changes the user's GSettings and
-        // activation environment, and only when the icon or cursor theme
-        // moved, since this runs on every settings change.
-        let synced = (theme.icons.theme.clone(), theme.icons.cursor.clone());
-        if self.execute && self.synced_icons.as_ref() != Some(&synced) {
-            for argv in derisk_shell_ui::theme::icon_theme_argv(&theme.icons.theme).chain(
-                derisk_shell_ui::theme::cursor_theme_argv(&theme.icons.cursor),
-            ) {
-                let failed = match systemd::run(&argv) {
-                    Ok(output) if output.status.success() => None,
-                    Ok(output) => Some(String::from_utf8_lossy(&output.stderr).trim().to_owned()),
-                    Err(error) => Some(error.to_string()),
-                };
-                if let Some(error) = failed {
-                    warn!("{}: {error}", argv[0]);
-                }
-            }
-            self.synced_icons = Some(synced);
+        self.theme_env = theme::environment(&dir, &theme, std::env::var_os("XDG_CONFIG_DIRS"));
+        let qt_style = AppThemes::qt_style(std::env::var_os(theme::QT_STYLE).as_deref());
+        if apps.is_some() {
+            let variable = |style: &str| (theme::QT_STYLE.to_owned(), style.to_owned());
+            self.theme_env.extend(qt_style.map(variable));
         }
+        if self.execute {
+            let apps = apps
+                .iter()
+                .flat_map(|name| theme::app_theme_argv(&theme, name, qt_style));
+            let commands = theme::icon_theme_argv(&theme.icons.theme)
+                .chain(theme::cursor_theme_argv(&theme.icons.cursor))
+                .chain(apps)
+                .collect();
+            self.sync_theme(commands);
+        }
+    }
+
+    /// The theme `settings` would select with the other of light and dark.
+    /// `None` for a theme file, which is one or the other.
+    fn other_scheme(settings: &Settings, library: &Library) -> Option<mcsapi_theme::Theme> {
+        if !settings.appearance.theme.is_automatic() {
+            return None;
+        }
+        let mut other = settings.clone();
+        other.appearance.scheme = match settings.appearance.scheme {
+            ColorScheme::Dark => ColorScheme::Light,
+            ColorScheme::Light => ColorScheme::Dark,
+        };
+        Some(other.theme_spec(library).0)
+    }
+
+    /// Runs those of `commands` that did not run the last time, since this
+    /// is called for every change of a setting.
+    fn sync_theme(&mut self, commands: Vec<Vec<String>>) {
+        for argv in &commands {
+            if self.synced_theme.contains(argv) {
+                continue;
+            }
+            let failed = match systemd::run(argv) {
+                Ok(output) if output.status.success() => None,
+                Ok(output) => Some(String::from_utf8_lossy(&output.stderr).trim().to_owned()),
+                Err(error) => Some(error.to_string()),
+            };
+            if let Some(error) = failed {
+                warn!("{}: {error}", argv[0]);
+            }
+        }
+        self.synced_theme = commands;
     }
 }
