@@ -30,8 +30,10 @@ mod closed;
 mod drives;
 pub mod fs_ops;
 mod openers;
+mod pins;
 mod places;
 mod prompt;
+mod report;
 mod systems;
 mod tool;
 
@@ -44,15 +46,11 @@ pub use browser::{Browser, ClipboardOp, SortKey};
 pub use closed::{ClosedDrive, Devices};
 pub use drives::Drive;
 pub use fs_ops::{Entry, Kind, Trash};
-use mcsapi_ui::{Context as _, DocLink, Error};
+use mcsapi_ui::{Context as _, Error};
 pub use openers::{OpenWith, OpeningApp};
+pub use pins::Pins;
+use report::doc;
 pub use systems::SystemFiles;
-
-/// The documentation section that explains why Files could not open or
-/// change something.
-fn doc() -> DocLink {
-    DocLink::new("troubleshooting").section("files-could-not-open-or-change-something")
-}
 
 /// Opens a file with the user's default application.
 pub type Opener = Box<dyn FnMut(&Path) -> io::Result<()>>;
@@ -81,6 +79,8 @@ pub struct FilesApp {
     pub closed: Vec<ClosedDrive>,
     /// The other systems whose files can be opened.
     pub systems: Vec<SystemFiles>,
+    /// The folders the person pinned.
+    pub pins: Pins,
     /// The file whose app is being chosen, if any.
     pub open_with: Option<OpenWith>,
     opener: Opener,
@@ -137,6 +137,7 @@ impl FilesApp {
             drives: Drive::mounted(),
             closed: Vec::new(),
             systems: Vec::new(),
+            pins: Pins::load(),
             open_with: None,
             opener,
             location,
@@ -144,25 +145,6 @@ impl FilesApp {
             status: error.as_ref().map(ToString::to_string),
             error,
         }
-    }
-
-    /// The latest status or error message.
-    #[must_use]
-    pub fn status(&self) -> Option<&str> {
-        self.status.as_deref()
-    }
-
-    /// The error the app is showing, with its causes and documentation.
-    #[must_use]
-    pub fn error(&self) -> Option<&Error> {
-        self.error.as_ref()
-    }
-
-    /// Shows `error` in a dialog until the next action or until "OK"; the
-    /// status line carries its message too.
-    fn fail(&mut self, error: Error) {
-        self.status = Some(error.to_string());
-        self.error = Some(error);
     }
 
     /// Opens a folder, or a file with the default application.
@@ -192,15 +174,6 @@ impl FilesApp {
     pub fn sync_location(&mut self) {
         if let Some(browser) = &self.browser {
             self.location = browser.cwd().display().to_string();
-        }
-    }
-
-    fn report(&mut self, result: io::Result<Option<String>>) {
-        self.error = None;
-        match result.context("Could not change the files").doc(doc()) {
-            Ok(Some(message)) => self.status = Some(message),
-            Ok(None) => self.status = None,
-            Err(error) => self.fail(error),
         }
     }
 }

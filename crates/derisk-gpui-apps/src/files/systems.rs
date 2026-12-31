@@ -1,9 +1,10 @@
-//! The other systems under the drives: a click opens one's files, and starts
+//! The other systems, below the drives: a click opens one's files, and starts
 //! it if it is off.
 
 use std::time::Duration;
 
 use derisk_files::SystemFiles;
+use derisk_guests::Guest;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, StatefulInteractiveElement as _};
 
 use super::Files;
@@ -40,10 +41,19 @@ impl Files {
             let target = system.clone();
             Frame::nav_item(cx, ("system", index), is_open)
                 .on_click(cx.listener(move |this, _, _, cx| this.open_system(target.clone(), cx)))
+                .child(self.system_icon(system, cx))
                 .child(Self::named(system.name(), phone))
                 .into_any_element()
         });
         entries.collect()
+    }
+
+    /// The system's logo, as Compatibility has it. The entries that are no
+    /// system have a symbolic icon.
+    fn system_icon(&self, system: &SystemFiles, cx: &Context<Self>) -> AnyElement {
+        Guest::called(system.key())
+            .and_then(|guest| self.glyphs.picture(guest.icon(), 16.0))
+            .unwrap_or_else(|| self.symbol(system.icon(), cx))
     }
 
     /// Opens the files of `system` off the window's thread, as it may have to

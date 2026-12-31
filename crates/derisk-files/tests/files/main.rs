@@ -3,6 +3,7 @@
 mod app;
 mod browser;
 mod fs_ops;
+mod pins;
 mod trash;
 
 use std::{fs, path::PathBuf};

@@ -58,6 +58,23 @@ impl SystemFiles {
         &self.name
     }
 
+    /// What the system is known by, such as `windows`.
+    #[must_use]
+    pub fn key(&self) -> &str {
+        &self.key
+    }
+
+    /// The symbolic icon for it, unless it is a system with a picture.
+    #[must_use]
+    pub fn icon(&self) -> &'static str {
+        match self.key.as_str() {
+            "flatpak" => "applications-all",
+            "downloads" => "folder-download",
+            "terminal" => "utilities-terminal",
+            _ => "computer",
+        }
+    }
+
     /// Whether `path` is in it.
     #[must_use]
     pub fn holds(&self, path: &Path) -> bool {
