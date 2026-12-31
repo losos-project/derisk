@@ -4,7 +4,9 @@
 use std::time::Duration;
 
 use derisk_files::{ClosedDrive, Devices, Drive};
-use gpui::{AnyElement, Context, IntoElement, ParentElement, StatefulInteractiveElement as _};
+use gpui::{
+    AnyElement, Context, IntoElement, ParentElement, StatefulInteractiveElement as _, Window,
+};
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant};
 
 use super::{Files, sidebar::Folder};
@@ -50,7 +52,14 @@ impl Files {
         for (index, drive) in self.app.closed.iter().enumerate() {
             let target = drive.clone();
             let entry = Frame::nav_item(cx, ("closed-drive", index), false)
-                .on_click(cx.listener(move |this, _, _, cx| this.open_drive(target.clone(), cx)))
+                .on_click(cx.listener(move |this, _, window, cx| {
+                    if target.is_encrypted() {
+                        this.app.ask_password(&target);
+                        this.show_prompt(window, cx);
+                    } else {
+                        this.open_drive(target.clone(), None, window, cx);
+                    }
+                }))
                 .child(self.symbol(drive.icon(), cx))
                 .child(Self::named(drive.name(), phone));
             entries.push(entry.into_any_element());
@@ -87,23 +96,29 @@ impl Files {
 
     /// Opens `drive` off the window's thread, which the password dialog and
     /// the drive's machine take a while for, and then goes to it.
-    fn open_drive(&mut self, drive: ClosedDrive, cx: &mut Context<Self>) {
+    pub(super) fn open_drive(
+        &mut self,
+        drive: ClosedDrive,
+        password: Option<String>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         if self.busy {
             return;
         }
         self.app.error = None;
         self.app.status = Some(format!("Opening {}…", drive.name()));
         self.busy = true;
-        cx.spawn(async move |this, cx| {
+        cx.spawn_in(window, async move |this, cx| {
             let asked = drive.clone();
             let done = cx
                 .background_executor()
-                .spawn(async move { asked.open() })
+                .spawn(async move { asked.open(password.as_deref()) })
                 .await;
-            this.update(cx, |this, cx| {
+            this.update_in(cx, |this, window, cx| {
                 this.busy = false;
                 this.app.opened(&drive, done);
-                this.sync(cx);
+                this.show_prompt(window, cx);
             })
             .ok();
         })

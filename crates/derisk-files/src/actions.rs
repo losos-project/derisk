@@ -1,7 +1,6 @@
-//! The actions that menus and keys name, and the name prompt some of them
-//! open.
+//! The actions that menus and keys name, and the prompt some of them open.
 
-use crate::{FilesApp, Prompt, PromptKind};
+use crate::{ClosedDrive, FilesApp, Prompt, PromptKind};
 
 impl FilesApp {
     /// Runs a named action (`folder`, `file`, `rename`, `paste`, `trash`).
@@ -50,6 +49,26 @@ impl FilesApp {
         }
     }
 
+    /// Asks for the password of `drive`.
+    pub fn ask_password(&mut self, drive: &ClosedDrive) {
+        self.prompt = Some(Prompt {
+            kind: PromptKind::Unlock(drive.clone()),
+            text: String::new(),
+        });
+    }
+
+    /// The drive whose password was asked for, and the password that was
+    /// typed, once there is one. It closes the prompt.
+    pub fn take_password(&mut self) -> Option<(ClosedDrive, String)> {
+        let given = self
+            .prompt
+            .take_if(|prompt| prompt.kind.is_secret() && !prompt.text.is_empty())?;
+        match given.kind {
+            PromptKind::Unlock(drive) => Some((drive, given.text)),
+            _ => None,
+        }
+    }
+
     /// Does what the open prompt asks, keeping it open when that fails.
     pub fn submit_prompt(&mut self) {
         let (Some(prompt), Some(browser)) = (self.prompt.take(), &mut self.browser) else {
@@ -59,6 +78,8 @@ impl FilesApp {
             PromptKind::NewFolder => browser.create_folder(&prompt.text),
             PromptKind::NewFile => browser.create_file(&prompt.text),
             PromptKind::Rename(path) => browser.rename(path, &prompt.text),
+            // The view opens it, as that takes a while.
+            PromptKind::Unlock(_) => return,
         };
         if result.is_err() {
             self.prompt = Some(prompt);

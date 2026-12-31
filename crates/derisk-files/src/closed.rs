@@ -51,6 +51,12 @@ impl ClosedDrive {
         &self.name
     }
 
+    /// Whether it is encrypted, so that it needs its password.
+    #[must_use]
+    pub fn is_encrypted(&self) -> bool {
+        matches!(self.filesystem.as_str(), "crypto_LUKS" | "BitLocker")
+    }
+
     /// The symbolic icon for it.
     #[must_use]
     pub fn icon(&self) -> &'static str {
@@ -60,13 +66,15 @@ impl ClosedDrive {
         }
     }
 
-    /// Opens it, and gives the folder it is at. It waits for the password
-    /// and for the drive, so call it off the UI thread.
+    /// Opens it, with its `password` if it is encrypted, and gives the folder
+    /// it is at. It waits for an administrator and for the drive, so call it
+    /// off the UI thread.
     ///
     /// # Errors
     /// When it was not opened, with why.
-    pub fn open(&self) -> Result<PathBuf, String> {
-        let folder = Tool(OsStr::new("losos-files")).run(&["open", &self.device])?;
+    pub fn open(&self, password: Option<&str>) -> Result<PathBuf, String> {
+        let tool = Tool(OsStr::new("losos-files"));
+        let folder = tool.run_with(&["open", &self.device], password)?;
         Ok(PathBuf::from(folder.trim_end_matches('\n')))
     }
 }

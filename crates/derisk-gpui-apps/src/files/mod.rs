@@ -114,11 +114,11 @@ impl Files {
         }
         if self.app.prompt.is_some() {
             if enter {
-                self.app.submit_prompt();
+                self.submit(window, cx);
             } else {
                 self.app.prompt = None;
+                self.sync(cx);
             }
-            self.sync(cx);
             return true;
         }
         if enter && self.location.focus_handle(cx).is_focused(window) {
@@ -128,6 +128,17 @@ impl Files {
             return true;
         }
         false
+    }
+
+    /// Does what the prompt asks.
+    pub(super) fn submit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        if let Some((drive, password)) = self.app.take_password() {
+            self.prompt.update(cx, |input, cx| input.set_text("", cx));
+            self.open_drive(drive, Some(password), window, cx);
+            return;
+        }
+        self.app.submit_prompt();
+        self.sync(cx);
     }
 
     /// Puts the app's location and prompt text in their fields after a
@@ -140,8 +151,9 @@ impl Files {
             }
         });
         if let Some(prompt) = &self.app.prompt {
-            let text = prompt.text.clone();
+            let (text, is_secret) = (prompt.text.clone(), prompt.kind.is_secret());
             self.prompt.update(cx, |input, cx| {
+                input.set_masked(is_secret, cx);
                 if input.text() != text {
                     input.set_text(text, cx);
                 }
@@ -152,6 +164,11 @@ impl Files {
 
     pub(super) fn action(&mut self, action: &str, window: &mut Window, cx: &mut Context<Self>) {
         self.app.run_action(Some(action));
+        self.show_prompt(window, cx);
+    }
+
+    /// Shows the prompt that the app has open, if any, ready to be typed in.
+    pub(super) fn show_prompt(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         self.sync(cx);
         if self.app.prompt.is_some() {
             self.prompt.update(cx, |input, cx| input.focus(window, cx));

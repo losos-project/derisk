@@ -77,7 +77,12 @@ impl FilesApp {
                 self.look_for_drives();
                 self.open_place(&folder);
             }
-            Err(why) => self.not_opened(drive.name(), why),
+            Err(why) => {
+                self.not_opened(drive.name(), why);
+                if drive.is_encrypted() {
+                    self.ask_password(drive);
+                }
+            }
         }
     }
 
