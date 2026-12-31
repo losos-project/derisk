@@ -150,7 +150,8 @@ impl Render for Agent {
                 .child(columns)
                 .into_any_element()
         };
-        Frame::root(cx)
+        self.root(cx)
+            .child(self.menus(cx))
             .child(div().flex_1().min_h_0().child(body))
             .child(Toaster)
     }

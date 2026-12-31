@@ -5,7 +5,7 @@ use mcsapi_components_gpui::{
     Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Card, Spinner, Textarea,
 };
 
-use super::{Agent, Page, nav::Nav};
+use super::{Agent, nav::Nav};
 
 impl Agent {
     pub(super) fn composer(&self, busy: bool, cx: &mut Context<Self>) -> AnyElement {
@@ -20,14 +20,7 @@ impl Agent {
                     Button::new("Stop")
                         .variant(ButtonVariant::Destructive)
                         .size(ButtonSize::Sm)
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            if let Page::Chat(id) = &this.page
-                                && let Some(turn) = this.turns.get_mut(id)
-                            {
-                                turn.stop();
-                            }
-                            cx.notify();
-                        })),
+                        .on_click(cx.listener(|this, _, _, cx| this.stop(cx))),
                 )
         } else {
             div().flex_none().child(

@@ -16,6 +16,7 @@ mod jobs;
 mod launch;
 mod left;
 mod mcp_tab;
+mod menus;
 mod nav;
 mod preview_tab;
 mod project;
@@ -147,5 +148,7 @@ pub struct Agent {
     stick: u8,
     /// What went wrong since the last poll, to show as toasts.
     errors: Vec<String>,
+    /// The keyboard, while it is in no field.
+    focus: gpui::FocusHandle,
     subscriptions: Vec<gpui::Subscription>,
 }
