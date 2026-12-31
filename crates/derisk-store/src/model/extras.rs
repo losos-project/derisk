@@ -15,10 +15,12 @@ impl StoreModel {
     /// Asks what flatpak knows of `app` the first time; it is in `facts`
     /// when it arrives.
     pub fn ask_facts(&mut self, app: &App) {
-        let Some(whole) = app.component.bundle.as_deref() else {
+        let whole = app.component.bundle.as_deref();
+        let Some((remote, whole)) = app.remote().zip(whole) else {
             return;
         };
-        if !self.facts.contains_key(whole) && self.worker.want(Wanted::Facts(whole.to_owned())) {
+        let wanted = || Wanted::Facts(remote.clone(), whole.to_owned());
+        if !self.facts.contains_key(whole) && self.worker.want(wanted()) {
             self.facts.insert(whole.to_owned(), None);
             self.wanted.insert(whole.to_owned());
         }

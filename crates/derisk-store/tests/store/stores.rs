@@ -19,7 +19,7 @@ fn a_systems_apps_come_from_the_lists() {
     assert_eq!(names(Platform::Windows), [""; 0]);
     assert_eq!(shelves.categories(Platform::Android)[0].1, 1);
     let vault = shelves.get("fdroid/org.example.vault").unwrap();
-    assert_eq!(vault.picture(), Some(("fdroid/org.example.vault", 0)));
+    assert_eq!(vault.picture(), Some("fdroid/org.example.vault"));
     assert_eq!(vault.source(), Some(Source::FDroid));
     let empty = Trial::Problem("shows an empty window".into());
     assert_eq!(shelves.trial(vault), Some(empty));

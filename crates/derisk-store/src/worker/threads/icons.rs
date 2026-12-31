@@ -1,24 +1,20 @@
 //! The icon thread: each cached icon, decoded once.
 
-use std::{collections::HashSet, io::Cursor, sync::Arc};
+use std::{collections::HashSet, io::Cursor, path::Path, sync::Arc};
 
 use crossbeam_channel::{Receiver, Sender};
 use image::RgbaImage;
 
-use super::{super::Event, Found};
-use crate::{
-    Themed,
-    flatpak::{self, Flatpak, REMOTE},
-};
+use super::super::Event;
+use crate::{Themed, flatpak::Flatpak};
 
 /// The biggest icon edge the store draws, in pixels.
 pub(super) const ICON: u32 = 128;
 
 pub(super) fn icon_loop(
     flatpak: &dyn Flatpak,
-    icons: &Receiver<(String, u32)>,
+    icons: &Receiver<String>,
     events: &Sender<Event>,
-    found: &Found,
     themed: Themed,
 ) {
     let themed = Arc::new(themed);
@@ -27,18 +23,17 @@ pub(super) fn icon_loop(
     }
     // Each file is decoded once; the app keeps the textures.
     let mut seen = HashSet::new();
-    while let Ok((file, size)) = icons.recv() {
+    while let Ok(file) = icons.recv() {
         if !seen.insert(file.clone()) {
             continue;
         }
-        let image = if let Some(path) = themed.file(&file) {
-            derisk_icons::load(path, ICON)
-        } else {
-            let installation = found.lock().ok().and_then(|f| f.clone());
-            installation.and_then(|installation| {
-                let path = flatpak::icon_path(&installation, REMOTE, &file, size);
-                decode(&flatpak.read(&path).ok()?, ICON)
-            })
+        // An installed app's own can be a drawing, as the theme's are.
+        let drawing = Some(Path::new(&file));
+        let drawing = drawing.filter(|path| path.extension().is_some_and(|end| end == "svg"));
+        let drawing = themed.file(&file).map(AsRef::as_ref).or(drawing);
+        let image = match drawing {
+            Some(path) => derisk_icons::load(path, ICON),
+            None => flatpak.read(&file).ok().and_then(|it| decode(&it, ICON)),
         };
         if events.send(Event::Icon { file, image }).is_err() {
             return;

@@ -1,7 +1,7 @@
 //! The store's threads: everything that runs flatpak or reads its files.
 //!
 //! The store is drawn on the compositor's thread, between every other
-//! window's frames, so nothing it does there may wait. Reading Flathub's
+//! window's frames, so nothing it does there may wait. Reading the
 //! catalogue takes a second or two, an install minutes. So the app hands
 //! orders to these threads and reads their events each frame: one thread
 //! carries out the orders, one at a time, another loads icons, so a long
@@ -20,7 +20,7 @@ use std::{collections::HashSet, sync::Arc};
 use image::RgbaImage;
 
 use crate::{
-    Facts, Next, Shelves, Source, Themed, appstream::Component, catalog::Catalog,
+    Facts, Next, Remote, Shelves, Source, Themed, appstream::Component, catalog::Catalog,
     flatpak::Installed, reviews::Reviews, stores::Tor,
 };
 
@@ -32,13 +32,13 @@ pub(crate) use threads::Worker;
 /// What the app asks for.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum Order {
-    /// Fetch Flathub's catalogue anew, then load.
+    /// Fetch the remotes' catalogues anew, then load.
     Refresh,
-    /// Install an app from Flathub: its ID, its whole ref when the
-    /// catalogue has it, and its name to tell the person.
+    /// Install an app: the remote that has it, its whole ref there, and its
+    /// name to tell the person.
     Install {
-        id: String,
-        whole: Option<String>,
+        remote: Arc<Remote>,
+        whole: String,
         name: String,
     },
     /// Remove an installed app from its installation.
@@ -101,10 +101,10 @@ pub(crate) enum Question {
 pub(crate) enum Wanted {
     /// An app's ratings and reviews, by its ID.
     Reviews(String),
-    /// What flatpak knows of an app, by its whole ref.
-    Facts(String),
-    /// A screenshot, by its address, which comes as an icon does: Flathub's,
-    /// or one of another system's store.
+    /// What a remote says of an app, by its whole ref.
+    Facts(Arc<Remote>, String),
+    /// A screenshot, by its address, which comes as an icon does: a
+    /// remote's, or one of another system's store.
     Screenshot(Option<Source>, String),
 }
 
@@ -139,7 +139,7 @@ pub(crate) enum Event {
     Catalog(Result<Arc<Catalog>, String>),
     /// The installed apps, or why flatpak could not list them.
     Installed(Result<Vec<Installed>, String>),
-    /// The apps with an update waiting, or why Flathub could not be asked,
+    /// The apps with an update waiting, or why no remote could be asked,
     /// from the `asked`th check: an earlier one may answer later.
     Updates {
         asked: u64,

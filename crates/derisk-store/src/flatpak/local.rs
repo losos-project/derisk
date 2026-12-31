@@ -1,8 +1,10 @@
 //! Running flatpak on this computer.
 
-use std::{ffi::OsString, time::Duration};
+use std::{ffi::OsString, path::Path, time::Duration};
 
-use super::{Failed, Flatpak, Stop, opened::Opened, program::Program};
+use derisk_desktop::desktop::DesktopEntry;
+
+use super::{Exported, Failed, Flatpak, Stop, opened::Opened, program::Program};
 
 /// flatpak on this computer.
 #[derive(Clone, Debug)]
@@ -26,9 +28,8 @@ impl Local {
         }
     }
 
-    /// Where Flathub keeps the pictures of its catalogue: nothing the
-    /// catalogue says makes the store ask another server.
-    const MEDIA: &str = "https://dl.flathub.org/";
+    /// The icon size that is looked for first, in pixels.
+    const ICON: u32 = 128;
     /// The most a picture may be, in bytes.
     const MOST: u64 = 16 << 20;
 }
@@ -69,9 +70,6 @@ impl Flatpak for Local {
     }
 
     fn fetch(&self, address: &str) -> Result<Vec<u8>, String> {
-        if !address.starts_with(Self::MEDIA) {
-            return Err("It is not on Flathub's server".into());
-        }
         let agent: ureq::Agent = ureq::Agent::config_builder()
             .timeout_global(Some(Duration::from_secs(30)))
             .https_only(true)
@@ -82,15 +80,19 @@ impl Flatpak for Local {
         body.read_to_vec().map_err(|e| e.to_string())
     }
 
-    fn installations(&self) -> Vec<String> {
-        // A person without the system remote (a computer set up by hand) may
-        // have Flathub for themselves only.
-        let mut all = vec!["/var/lib/flatpak".to_owned()];
-        if let Ok(home) = derisk_sys::env::var("HOME") {
-            let data = derisk_sys::env::var("XDG_DATA_HOME")
-                .unwrap_or_else(|_| format!("{home}/.local/share"));
-            all.push(format!("{data}/flatpak"));
-        }
-        all
+    fn exported(&self, exports: &str, id: &str) -> Option<Exported> {
+        let exports = Path::new(exports);
+        let file = format!("{id}.desktop");
+        let text = std::fs::read_to_string(exports.join("applications").join(&file)).ok()?;
+        let entry = DesktopEntry::parse(&file, &text)?;
+        // Flatpak keeps every app's icons in the theme that all others
+        // fall back to.
+        let (icons, themes) = ([exports.join("icons")], ["hicolor".to_owned()]);
+        let icon = derisk_icons::find_in(&entry.icon, Self::ICON, &icons, &[], &themes);
+        Some(Exported {
+            name: entry.name,
+            summary: entry.comment,
+            icon: icon.map(|path| path.to_string_lossy().into_owned()),
+        })
     }
 }

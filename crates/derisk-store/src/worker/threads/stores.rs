@@ -6,6 +6,7 @@ use crossbeam_channel::{Receiver, Sender};
 
 use super::{
     super::{Event, Question, Told},
+    computer::Computer,
     icons,
 };
 use crate::{
@@ -19,6 +20,7 @@ use crate::{
 #[derive(Clone)]
 pub(super) struct Asker {
     pub(super) programs: Arc<dyn Programs>,
+    pub(super) computer: Computer,
     pub(super) events: Sender<Event>,
     pub(super) language: Language,
     /// What ends the programs it runs.
@@ -48,15 +50,8 @@ impl Asker {
 
     /// What came of testing the Android apps, where flatpak has it.
     fn trials(&self) -> Option<Trials> {
-        let system = "/var/lib/flatpak".to_owned();
-        let own = format!("{}/flatpak", self.programs.data());
-        let mut paths = [system, own]
-            .map(|at| Trials::path(&at, "android"))
-            .into_iter();
-        let bytes = paths.find_map(|path| self.programs.read(&path).ok())?;
-        Trials::parse(&bytes)
-            .inspect_err(|error| tracing::warn!(%error, "cannot read the Android test results"))
-            .ok()
+        let setup = self.computer.setup().ok()?;
+        Trials::find(&setup, "android", |path| self.programs.read(path))
     }
 
     /// Answers `questions` until the app has gone.

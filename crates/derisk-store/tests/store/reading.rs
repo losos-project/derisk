@@ -72,5 +72,5 @@ fn a_refresh_that_leaves_nothing_to_read_says_so() {
     Fake::settle(&mut store);
     assert!(store.catalog.is_some() && store.catalog_error.is_none());
     let done = store.status.unwrap().unwrap();
-    assert_eq!(done, "Flathub's catalogue is up to date");
+    assert_eq!(done, "The catalogue is up to date");
 }

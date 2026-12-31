@@ -10,6 +10,7 @@ mod install;
 mod los;
 mod pages;
 mod reading;
+mod remotes;
 mod stores;
 mod themed;
 mod threads;

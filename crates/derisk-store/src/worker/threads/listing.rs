@@ -8,8 +8,8 @@ use std::{
 
 use crossbeam_channel::Sender;
 
-use super::super::Event;
-use crate::flatpak::{self, Flatpak, LIST, Stop};
+use super::{super::Event, computer::Computer};
+use crate::flatpak::{self, Flatpak, Installed, LIST, Stop};
 
 /// How long after a cancelled order the apps are listed again, each time
 /// after the one before.
@@ -20,6 +20,7 @@ const LATER: [u64; 6] = [1, 2, 4, 8, 16, 30];
 pub(super) struct Listing {
     flatpak: Arc<dyn Flatpak>,
     events: Sender<Event>,
+    computer: Computer,
     stop: Stop,
     /// Held from listing to sending, so the newest list is sent last.
     turn: Arc<Mutex<()>>,
@@ -27,10 +28,16 @@ pub(super) struct Listing {
 
 impl Listing {
     /// One that `stop` ends.
-    pub(super) fn new(flatpak: Arc<dyn Flatpak>, events: Sender<Event>, stop: Stop) -> Self {
+    pub(super) fn new(
+        flatpak: Arc<dyn Flatpak>,
+        events: Sender<Event>,
+        computer: Computer,
+        stop: Stop,
+    ) -> Self {
         Self {
             flatpak,
             events,
+            computer,
             stop,
             turn: Arc::default(),
         }
@@ -43,9 +50,28 @@ impl Listing {
         let printed = self.flatpak.run(&LIST, &self.stop, &mut |_| {});
         let installed = printed.clone();
         let _ = self.events.send(Event::Installed(
-            installed.map(|out| flatpak::parse_installed(&out).collect()),
+            installed.map(|out| self.named(flatpak::parse_installed(&out))),
         ));
         printed
+    }
+
+    /// `apps`, each with the name and icon it has in the desktop's menu.
+    fn named(&self, apps: impl Iterator<Item = Installed>) -> Vec<Installed> {
+        let setup = self.computer.setup().unwrap_or_default();
+        let named = |mut app: Installed| {
+            let menu = setup
+                .exports(&app.installation)
+                .find_map(|exports| self.flatpak.exported(&exports, &app.id));
+            if let Some(menu) = menu {
+                app.name = menu.name;
+                app.icon = menu.icon;
+                if !menu.summary.is_empty() {
+                    app.summary = menu.summary;
+                }
+            }
+            app
+        };
+        apps.map(named).collect()
     }
 
     /// Lists them again for a while, until something differs from `before`

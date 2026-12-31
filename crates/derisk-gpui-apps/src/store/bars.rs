@@ -137,10 +137,10 @@ impl Store {
     pub(super) fn pending(&self, cx: &mut Context<Self>) -> AnyElement {
         let Some(error) = self.model.catalog_error.clone() else {
             let doing = self.model.doing.clone();
-            let doing = doing.unwrap_or_else(|| "Reading Flathub's catalogue".to_owned());
+            let doing = doing.unwrap_or_else(|| "Reading the catalogue".to_owned());
             return Self::busy(cx, doing);
         };
-        let title = "Flathub's catalogue could not be read";
+        let title = "The catalogue could not be read";
         let again = Button::new("Try again")
             .enabled(self.model.doing.is_none())
             .on_click(cx.listener(|this, _, _, cx| {

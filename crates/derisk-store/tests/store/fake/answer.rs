@@ -7,7 +7,7 @@ use std::{
 
 use derisk_store::flatpak::Stop;
 
-use super::Fake;
+use super::{Fake, OWN, SHARED};
 
 /// What flatpak answers a run in place of what it does by itself.
 #[derive(Clone)]
@@ -64,6 +64,35 @@ impl Fake {
                 }
                 std::thread::sleep(Duration::from_millis(2));
             },
+        }
+    }
+
+    /// What it does by itself when asked to run `args`.
+    pub(super) fn act(&self, args: &[&str], line: &mut dyn FnMut(&str)) -> String {
+        match args {
+            ["remotes", ..] => self.remotes.lock().unwrap().clone(),
+            ["--installations"] => format!("{SHARED}\n"),
+            ["--print-updated-env"] => {
+                format!("XDG_DATA_DIRS={OWN}/exports/share:{SHARED}/exports/share:/usr/share\n")
+            }
+            ["--default-arch"] => "x86_64\n".into(),
+            ["list", ..] => self.installed.lock().unwrap().clone(),
+            ["remote-ls", ..] => "org.example.Paint\n".into(),
+            ["install", .., app] => {
+                // A whole ref has the ID second, between its slashes.
+                let id = app.split('/').nth(1).unwrap_or(app);
+                line("Installing 1/1… 50%");
+                let row = [id, "\t1\tstable\tflathub\tsystem\n"];
+                self.installed.lock().unwrap().extend(row);
+                String::new()
+            }
+            ["update", "--appstream", ..] => {
+                if let Some(fetched) = self.fetched.lock().unwrap().clone() {
+                    *self.files.lock().unwrap() = vec![("appstream.xml.gz", fetched)];
+                }
+                String::new()
+            }
+            _ => String::new(),
         }
     }
 }

@@ -37,7 +37,7 @@
 //! ```
 
 mod browsers;
-mod install;
+mod flatpak;
 mod mimeapps;
 mod screen;
 mod search_engine;
@@ -48,7 +48,7 @@ use derisk_sys::fs;
 
 use crate::model::Defaults;
 
-pub use browsers::{Browser, FLATHUB_BROWSERS, application_dirs, browsers, parse_browser};
+pub use browsers::{Browser, OFFERED_BROWSERS, application_dirs, browsers, parse_browser};
 pub use mimeapps::{apply_browser, mimeapps_path, with_default_browser};
 pub use screen::{ChoiceUi, shuffle};
 pub use search_engine::SearchEngine;

@@ -7,7 +7,7 @@ pub use permission::Permission;
 
 use crate::appstream::parse_date;
 
-/// The facts of one app, as Flathub has it now.
+/// The facts of one app, as its remote has it now.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Facts {
     /// How much there is to download, as `102.6 MB`.

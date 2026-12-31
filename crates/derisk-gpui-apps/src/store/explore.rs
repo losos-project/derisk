@@ -34,7 +34,7 @@ impl Store {
     ) -> AnyElement {
         let mut page = Self::scroller("explore");
         if !self.model.updates.is_empty() {
-            page = page.child(self.updates_section(catalog, cx));
+            page = page.child(self.updates_section(cx));
         }
         // Your apps' release notes come first: they are the news that is
         // about you.
@@ -57,7 +57,7 @@ impl Store {
         page = page
             .child(Frame::subheading(cx, "Categories"))
             .child(self.category_tiles(catalog, phone, window, cx))
-            .child(Frame::subheading(cx, "Just released on Flathub"));
+            .child(Frame::subheading(cx, "Just released"));
         let ids: Vec<String> = self.model.feed.iter().take(Self::FEED).cloned().collect();
         if ids.is_empty() {
             page = page.child("No app in the catalogue has release notes yet.");

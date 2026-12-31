@@ -1,7 +1,9 @@
 //! Which programs the browser choice screen lists.
 
-use derisk_settings_model::choice::{FLATHUB_BROWSERS, browsers, parse_browser};
+use std::sync::Arc;
 
+use derisk_flatpak::Remote;
+use derisk_settings_model::choice::{Browser, browsers, parse_browser};
 use derisk_sys::fs;
 
 #[test]
@@ -28,7 +30,7 @@ fn only_visible_https_handlers_are_browsers() {
 }
 
 #[test]
-fn installed_browsers_replace_their_flathub_entries() {
+fn installed_browsers_can_be_chosen_right_away() {
     let dir = std::env::temp_dir().join(format!("derisk-choice-{}", std::process::id()));
     fs::create_dir_all(&dir).unwrap();
     fs::write(
@@ -36,18 +38,24 @@ fn installed_browsers_replace_their_flathub_entries() {
         "[Desktop Entry]\nType=Application\nName=Firefox\nMimeType=x-scheme-handler/https;\n",
     )
     .unwrap();
-    let list = browsers(std::slice::from_ref(&dir));
+    let list = browsers(&[dir.clone(), dir.clone()]);
     fs::remove_dir_all(&dir).unwrap();
-    let firefox: Vec<_> = list
-        .iter()
-        .filter(|b| b.id == "org.mozilla.firefox.desktop")
+    assert_eq!(list.len(), 1);
+    assert_eq!(list[0].id, "org.mozilla.firefox.desktop");
+    assert!(list[0].installed());
+}
+
+#[test]
+fn a_browser_is_offered_from_the_first_remote_that_has_it() {
+    let remotes = "ours\tOurs\thttps://ours.example\tsystem\n\
+                   other\t-\thttps://other.example\tsystem\n";
+    let remotes: Vec<_> = Remote::parse(remotes).map(Arc::new).collect();
+    let listed = "org.mozilla.firefox\tother\norg.gnome.Epiphany\tother\n\
+                  org.gnome.Epiphany\tours\norg.example.App\tours\n";
+    let from: Vec<_> = Browser::offered(&remotes, listed)
+        .into_iter()
+        .map(|browser| (browser.name, browser.remote.unwrap().title.clone()))
         .collect();
-    assert_eq!(firefox.len(), 1);
-    assert!(firefox[0].installed());
-    assert_eq!(list.len(), FLATHUB_BROWSERS.len());
-    assert!(
-        list.iter()
-            .filter(|b| !b.installed())
-            .all(|b| b.flathub.is_some())
-    );
+    let expected = [("Firefox", "other"), ("Web", "Ours")];
+    assert_eq!(from, expected.map(|(a, b)| (a.to_owned(), b.to_owned())));
 }

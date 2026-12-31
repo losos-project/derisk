@@ -61,6 +61,9 @@ impl Themed {
         let id = app.id().to_lowercase();
         let name = if app.offer().is_none() && self.drawn.contains_key(&id) {
             id
+        } else if app.offer().is_none() && !app.component.is_app() {
+            // An installed app that no catalogue has brings its own.
+            return None;
         } else {
             let name = self.named(&app.component.name)?;
             self.is_of(app, &name, known).then_some(name)?
@@ -93,7 +96,7 @@ impl Themed {
         // is mostly the one. A word like "Notes" is no app's name.
         let desktop = matches!(offer.source.platform(), Platform::Windows | Platform::MacOs);
         let its_makers = Known::is_its_makers(app);
-        match known.is_flathubs(app) {
+        match known.is_on_linux(app) {
             Some(same) => same || desktop && its_makers,
             None => its_makers || desktop && known.is_only(app) && !self.is_generic(name),
         }

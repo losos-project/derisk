@@ -5,14 +5,14 @@ use std::collections::HashMap;
 use super::maker::Maker;
 use crate::{App, Catalog, Platform, Shelves};
 
-/// An icon's file in Flathub's catalogue, and the size it was kept at.
-type Icon = Option<(String, u32)>;
+/// The file of an icon.
+type Icon = Option<String>;
 
-/// The names of the apps in the store and who makes those on Flathub.
+/// The names of the apps in the store and who makes those for Linux.
 #[derive(Clone, Debug, Default)]
 pub struct Known {
-    /// Who makes Flathub's apps with a name, and their icons.
-    flathub: HashMap<String, Vec<(Maker, Icon)>>,
+    /// Who makes the apps for Linux with a name, and their icons.
+    linux: HashMap<String, Vec<(Maker, Icon)>>,
     /// How many apps of a system have a name.
     named: HashMap<(Option<Platform>, String), usize>,
 }
@@ -23,8 +23,8 @@ impl Known {
     pub fn new(catalog: Option<&Catalog>, shelves: Option<&Shelves>) -> Self {
         let mut known = Self::default();
         for app in catalog.into_iter().flat_map(Catalog::apps) {
-            let makers = known.flathub.entry(Self::name(app)).or_default();
-            makers.push((Maker::of(app), app.component.icon.clone()));
+            let makers = known.linux.entry(Self::name(app)).or_default();
+            makers.push((Maker::of(app), app.picture().map(str::to_owned)));
             known.count(None, app);
         }
         for platform in Platform::ALL {
@@ -62,21 +62,21 @@ impl Known {
         self.named.get(&(platform, Self::name(app))).copied() <= Some(1)
     }
 
-    /// Whether it is by the maker of the app on Flathub with its name. `None`
-    /// when Flathub has none.
-    pub(super) fn is_flathubs(&self, app: &App) -> Option<bool> {
+    /// Whether it is by the maker of the app for Linux with its name. `None`
+    /// when there is none.
+    pub(super) fn is_on_linux(&self, app: &App) -> Option<bool> {
         let name = Self::name(app);
         let maker = Maker::of(app);
-        let makers = self.flathub.get(&name)?;
+        let makers = self.linux.get(&name)?;
         Some(makers.iter().any(|(other, _)| other.is(&maker, &name)))
     }
 
-    /// The icon that `app`, of another system, has on Flathub.
+    /// The icon that `app`, of another system, has for Linux.
     #[must_use]
-    pub fn icon(&self, app: &App) -> Option<(String, u32)> {
+    pub fn icon(&self, app: &App) -> Option<String> {
         let name = Self::name(app);
         let maker = Maker::of(app);
-        let mut makers = self.flathub.get(&name)?.iter();
+        let mut makers = self.linux.get(&name)?.iter();
         makers.find(|(other, _)| other.is(&maker, &name))?.1.clone()
     }
 
