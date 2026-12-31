@@ -40,15 +40,15 @@ impl Glyphs {
         }
     }
 
-    /// The theme's picture `name`, such as a system's logo, `size` pixels
-    /// square and in its own colours.
+    /// The theme's picture `name`, such as a system's logo or the icon of a
+    /// type of file, `size` pixels square and in its own colours.
     pub fn picture(&self, name: &str, size: f32) -> Option<AnyElement> {
         self.forget_old();
         let mut pictures = self.pictures.borrow_mut();
         // As large as a screen with twice the pixels shows it.
         let file = pictures
             .entry(name.to_owned())
-            .or_insert_with(|| derisk_icons::find(name, 64));
+            .or_insert_with(|| derisk_icons::find(name, 32));
         let picture = img(file.clone()?).flex_none().size(px(size));
         Some(picture.into_any_element())
     }

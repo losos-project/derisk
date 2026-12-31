@@ -2411,6 +2411,7 @@ version = "0.1.0"
 dependencies = [
  "derisk-nearest",
  "derisk-sys",
+ "glob",
  "image",
  "resvg 0.51.0",
 ]

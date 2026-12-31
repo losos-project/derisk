@@ -34,6 +34,13 @@ fn icons_come_from_the_set_theme_then_hicolor_then_other_themes_then_pixmaps() {
     let themed = icons_dir.join("Themed/scalable/apps/foot.svg");
     fs::create_dir_all(themed.parent().unwrap()).unwrap();
     fs::copy(&svg, &themed).unwrap();
+    // Of drawings for several sizes, the one for the nearest.
+    let drawn = [16, 32, 64].map(|side| {
+        let path = icons_dir.join(format!("hicolor/{side}x{side}/mimetypes/text-plain.svg"));
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::copy(&svg, &path).unwrap();
+        path
+    });
     let roots = (vec![icons_dir.clone()], vec![pixmaps.clone()]);
     let unset = icons::theme_chain("", &roots.0);
     let find = |name, want| icons::find_in(name, want, &roots.0, &roots.1, &unset);
@@ -43,6 +50,7 @@ fn icons_come_from_the_set_theme_then_hicolor_then_other_themes_then_pixmaps() {
     assert_eq!(find("foot", 32), Some(small));
     assert_eq!(find("foot", 256), Some(svg.clone()));
     assert_eq!(find("system-file-manager", 64), Some(generic));
+    assert_eq!(find("text-plain", 32), Some(drawn[1].clone()));
     assert_eq!(find("legacy", 64), Some(pixmap));
     assert_eq!(find(big.to_str().unwrap(), 64), Some(big.clone()));
     assert_eq!(find("../foot", 64), None);
@@ -86,6 +94,11 @@ fn action_icons_come_from_papirus() {
     write("Papirus/16x16/categories/applications-science.svg");
     // A big plain icon is a picture, never used as a mask.
     write("Papirus/48x48/actions/list-add.svg");
+    // And an app's icon, or a category's, is one at any size, in Papirus's
+    // layout and Breeze's.
+    write("Papirus/16x16/apps/applications-all.svg");
+    write("Papirus/16x16/categories/applications-all.svg");
+    write("Papirus/apps/16/applications-all.svg");
     let roots = [root.clone()];
     let papirus = icons::theme_chain("", &roots);
     let find = |name| icons::find_action_in(name, &roots, &papirus);
@@ -97,6 +110,7 @@ fn action_icons_come_from_papirus() {
     assert_eq!(find("applications-science"), Some(science));
     assert_eq!(find("../folder"), None);
     assert_eq!(find("list-add"), None);
+    assert_eq!(find("applications-all"), None);
 
     // A set theme and the themes it inherits come first, Adwaita-style
     // `scalable/actions` included; Papirus fills in what they lack.

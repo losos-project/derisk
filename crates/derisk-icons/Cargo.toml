@@ -10,6 +10,8 @@ repository.workspace = true
 [dependencies]
 derisk-nearest.workspace = true
 derisk-sys.workspace = true
+# The patterns of the MIME database.
+glob = "0.3.4"
 # App icons from the icon theme are PNG; SVG goes through resvg.
 image = { version = "0.25.10", default-features = false, features = ["png"] }
 resvg = { version = "0.51.0", default-features = false }
