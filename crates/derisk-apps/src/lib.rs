@@ -12,9 +12,9 @@
 #![deny(missing_docs)]
 
 mod catalog;
+mod entry;
 
 pub use catalog::APPS;
-use derisk_guests::Guest;
 
 /// App ID of Settings.
 pub const SETTINGS: &str = "org.derisk.settings";
@@ -32,28 +32,8 @@ pub const MACHINES: &str = derisk_machines::APP_ID;
 pub const STORE: &str = derisk_store::APP_ID;
 /// App ID of the Image Viewer.
 pub const VIEWER: &str = derisk_viewer::APP_ID;
-/// App ID of Android.
-pub const ANDROID: &str = Guest::Android.app_id();
-/// App ID of Windows.
-pub const WINDOWS: &str = Guest::Windows.app_id();
-/// App ID of macOS.
-pub const MACOS: &str = Guest::MacOs.app_id();
-/// App ID of iOS.
-pub const IOS: &str = Guest::Ios.app_id();
-/// App ID of iPadOS.
-pub const IPADOS: &str = Guest::IpadOs.app_id();
-/// App ID of watchOS.
-pub const WATCHOS: &str = Guest::WatchOs.app_id();
-/// App ID of tvOS.
-pub const TVOS: &str = Guest::TvOs.app_id();
-/// App ID of `HomeView`.
-pub const HOMEVIEW: &str = Guest::HomeView.app_id();
-/// App ID of macOS for Apple silicon.
-pub const MACOS_ARM64: &str = Guest::MacOsArm64.app_id();
-/// App ID of Ubuntu.
-pub const UBUNTU: &str = Guest::Ubuntu.app_id();
-/// App ID of Fedora.
-pub const FEDORA: &str = Guest::Fedora.app_id();
+/// App ID of Compatibility, the apps of other systems.
+pub const COMPATIBILITY: &str = derisk_guests::APP_ID;
 
 /// A catalog entry for one core app.
 #[derive(Clone, Copy, Debug)]

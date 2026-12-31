@@ -56,10 +56,10 @@ impl StoreModel {
         }
     }
 
-    /// Opens the app that sets `platform` up.
+    /// Opens the page that sets `platform` up.
     fn set_up(&mut self, platform: Platform) {
-        if let Some(app) = platform.app() {
-            self.order(Order::SetUp(app));
+        if let Some(page) = platform.page() {
+            self.order(Order::SetUp(page));
         }
     }
 

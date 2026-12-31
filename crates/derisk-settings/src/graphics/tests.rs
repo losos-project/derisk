@@ -53,9 +53,11 @@ fn every_app_is_listed_once_and_a_systems_apps_as_that_system() {
         entry("org.example.MapsPro.desktop", "Maps Pro", "maps-pro"),
     ];
     let desktop = packed("org.derisk.Shell", "Desktop");
-    let all = GraphicsApp::all(installed, &[maps(), desktop]);
+    // The Flatpak Windows had before Compatibility.
+    let windows = packed("org.derisk.windows", "Windows");
+    let all = GraphicsApp::all(installed, &[maps(), desktop, windows], &[Guest::Windows]);
     let count = |name: &str| all.iter().filter(|app| app.name == name).count();
-    for name in ["Steam", "Files", "Maps", "Maps Pro"] {
+    for name in ["Steam", "Files", "Maps", "Maps Pro", "Windows"] {
         assert_eq!(count(name), 1, "{name}");
     }
     for name in ["Phone app", "Notepad", "Trips", "Desktop"] {

@@ -1,6 +1,6 @@
 [package]
 name = "derisk-guests"
-description = "The Android, Windows and macOS apps: each system's state, its setup's progress and its apps, opened as windows of their own"
+description = "The Compatibility app: Android, Windows, macOS and other systems, each one's state, its setup's progress and its apps, opened as windows of their own"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,6 +8,7 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+derisk-desktop.workspace = true
 derisk-sys.workspace = true
 # `android-app-support status` and the others answer in a line of JSON.
 serde.workspace = true

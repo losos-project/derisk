@@ -60,6 +60,24 @@ impl Guest {
         }
     }
 
+    /// The icon theme's name for its picture.
+    #[must_use]
+    pub const fn icon(self) -> &'static str {
+        match self {
+            Self::Android => "distributor-logo-android",
+            Self::Windows => "distributor-logo-windows",
+            Self::MacOs | Self::PureDarwin => "distributor-logo-mac",
+            Self::Ios => "phone",
+            Self::IpadOs => "tablet",
+            Self::MacOsArm64 => "computer-laptop",
+            Self::WatchOs => "preferences-system-time",
+            Self::TvOs => "video-television",
+            Self::HomeView => "user-home",
+            Self::Ubuntu => "distributor-logo-ubuntu",
+            Self::Fedora => "distributor-logo-fedora",
+        }
+    }
+
     /// The button that shows the machine's own screen.
     #[must_use]
     pub const fn screen_label(self) -> &'static str {

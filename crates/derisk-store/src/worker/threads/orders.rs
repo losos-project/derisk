@@ -94,7 +94,10 @@ impl Orders<'_> {
             Order::Page(source, id) => return self.page(source, &id),
             Order::Tor(on) => return self.tor(on),
             Order::Phone(package) => self.start("android-app-support", &["run", &package]),
-            Order::SetUp(app) => self.start("derisk", &["launch", app]),
+            Order::SetUp(page) => {
+                let app = "org.derisk.compatibility";
+                self.start("derisk", &["launch", app, "--action", page])
+            }
         };
         done.map_err(|error| Unfetched::from(error).told())
     }

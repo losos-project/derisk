@@ -4,10 +4,10 @@
 #![deny(missing_docs)]
 
 pub mod calculator;
+#[cfg(not(target_family = "wasm"))]
+pub mod compatibility;
 pub mod editor;
 pub mod files;
-#[cfg(not(target_family = "wasm"))]
-pub mod guest;
 #[cfg(not(target_family = "wasm"))]
 pub mod machines;
 pub mod monitor;

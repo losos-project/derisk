@@ -41,6 +41,19 @@ impl State {
         }
     }
 
+    /// The word beside its name in the list, while it is doing something or
+    /// something went wrong.
+    #[must_use]
+    pub const fn mark(self) -> Option<&'static str> {
+        match self {
+            Self::SettingUp => Some("Setting up"),
+            Self::Failed => Some("Failed"),
+            Self::Starting => Some("Starting"),
+            Self::Running => Some("Running"),
+            Self::Unknown | Self::Unsupported | Self::New | Self::Off => None,
+        }
+    }
+
     /// Whether the system exists, and can be started and stopped.
     #[must_use]
     pub const fn is_set_up(self) -> bool {

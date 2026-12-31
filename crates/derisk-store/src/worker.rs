@@ -66,7 +66,7 @@ pub(crate) enum Order {
     Page(Source, String),
     /// Open an app of the virtual Android phone, by its package.
     Phone(String),
-    /// Open a derisk app, by its ID, which sets a system up.
+    /// Open Compatibility's page of a system, by its name, to set it up.
     SetUp(&'static str),
     /// Reach the other systems' stores through Tor, or directly.
     Tor(bool),

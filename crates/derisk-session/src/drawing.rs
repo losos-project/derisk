@@ -13,7 +13,7 @@ impl Session {
             return command;
         };
         let app = match Guest::opened_by(program) {
-            Some(guest) => guest.app_id(),
+            Some(guest) => guest.id(),
             None => app,
         };
         if self.settings.current().graphics.allows(app) {

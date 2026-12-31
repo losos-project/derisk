@@ -1,28 +1,11 @@
 //! The list of core apps, and what a launcher shows of each.
 
-mod systems;
-
-use crate::{AppInfo, CALCULATOR, EDITOR, FILES, MACHINES, MONITOR, SETTINGS, STORE, VIEWER};
-
-use self::systems::SYSTEMS;
-
-/// Every core app, in launcher order: derisk's own, then the systems.
-pub const APPS: [AppInfo; OWN.len() + SYSTEMS.len()] = {
-    let mut apps = [OWN[0]; OWN.len() + SYSTEMS.len()];
-    let mut at = 1;
-    while at < apps.len() {
-        apps[at] = if at < OWN.len() {
-            OWN[at]
-        } else {
-            SYSTEMS[at - OWN.len()]
-        };
-        at += 1;
-    }
-    apps
+use crate::{
+    AppInfo, CALCULATOR, COMPATIBILITY, EDITOR, FILES, MACHINES, MONITOR, SETTINGS, STORE, VIEWER,
 };
 
-/// derisk's own apps.
-const OWN: [AppInfo; 8] = [
+/// Every core app, in launcher order.
+pub const APPS: [AppInfo; 9] = [
     AppInfo {
         id: FILES,
         name: "Files",
@@ -122,5 +105,47 @@ const OWN: [AppInfo; 8] = [
             "bazaar",
         ],
         desktop_file: include_str!("../data/org.derisk.store.desktop"),
+    },
+    AppInfo {
+        id: COMPATIBILITY,
+        name: "Compatibility",
+        summary: "Apps of Android, Windows, macOS and other systems",
+        icon: "🧩",
+        keywords: &[
+            "other systems",
+            "app support",
+            "android",
+            "google play",
+            "apk",
+            "pixel",
+            "windows",
+            "microsoft",
+            "exe",
+            "macos",
+            "mac",
+            "apple silicon",
+            "dmg",
+            "apple",
+            "ios",
+            "iphone",
+            "ipa",
+            "ipados",
+            "ipad",
+            "watchos",
+            "apple watch",
+            "tvos",
+            "apple tv",
+            "homeview",
+            "smart home",
+            "linux",
+            "ubuntu",
+            "debian",
+            "deb",
+            "fedora",
+            "red hat",
+            "rpm",
+            "emulator",
+        ],
+        desktop_file: include_str!("../data/org.derisk.compatibility.desktop"),
     },
 ];

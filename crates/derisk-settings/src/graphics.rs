@@ -4,7 +4,7 @@ use crate::{
     SettingsApp,
     flatpak::{App, Key},
 };
-use derisk_apps::APPS;
+use derisk_apps::AppInfo;
 use derisk_desktop::desktop::{self, DesktopEntry};
 use derisk_guests::Guest;
 
@@ -19,19 +19,16 @@ pub struct GraphicsApp {
 }
 
 impl GraphicsApp {
-    /// derisk's own apps, the Flatpak ones and the others of `installed`.
-    fn all(installed: Vec<DesktopEntry>, flatpaks: &[App]) -> Vec<Self> {
-        let own = APPS
-            .iter()
-            .filter_map(|app| DesktopEntry::parse(&app.desktop_id(), app.desktop_file))
-            .filter(DesktopEntry::installed);
+    /// derisk's own apps, the Flatpak ones, the others of `installed` and
+    /// `systems`.
+    fn all(installed: Vec<DesktopEntry>, flatpaks: &[App], systems: &[Guest]) -> Vec<Self> {
         let others = installed.into_iter().filter(|entry| {
             let opener = entry.argv().into_iter().next().unwrap_or_default();
             !entry.no_display
                 && derisk_apps::find(&entry.id).is_none()
                 && Guest::opened_by(&opener).is_none()
         });
-        let entries = own.chain(others).map(|entry| Self {
+        let entries = AppInfo::listed().chain(others).map(|entry| Self {
             id: entry.id.trim_end_matches(".desktop").to_owned(),
             name: entry.name,
         });
@@ -42,13 +39,20 @@ impl GraphicsApp {
                 rest.is_some_and(|rest| rest.is_empty() || rest.starts_with('.'))
             })
         });
-        // The desktop itself draws on the processor.
-        let flatpaks = flatpaks.iter().filter(|app| app.id != "org.derisk.Shell");
+        // The desktop itself draws on the processor, and the systems had
+        // Flatpaks of their own before Compatibility.
+        let flatpaks = flatpaks.iter().filter(|app| {
+            app.id != "org.derisk.Shell" && Guest::ALL.iter().all(|guest| guest.id() != app.id)
+        });
         let flatpaks = flatpaks.map(|app| Self {
             id: app.id.clone(),
             name: app.name.clone(),
         });
-        let mut all: Vec<_> = entries.chain(flatpaks).collect();
+        let systems = systems.iter().map(|guest| Self {
+            id: guest.id().to_owned(),
+            name: guest.name().to_owned(),
+        });
+        let mut all: Vec<_> = entries.chain(flatpaks).chain(systems).collect();
         all.sort_by_key(|app| app.name.to_lowercase());
         all
     }
@@ -62,7 +66,12 @@ impl SettingsApp {
         }
         let flatpaks = self.privacy.apps().unwrap_or_default();
         self.drawing.get_or_insert_with(|| {
-            GraphicsApp::all(desktop::scan(&desktop::application_dirs()), flatpaks)
+            let systems: Vec<_> = Guest::ALL.into_iter().filter(|g| g.is_here()).collect();
+            GraphicsApp::all(
+                desktop::scan(&desktop::application_dirs()),
+                flatpaks,
+                &systems,
+            )
         })
     }
 

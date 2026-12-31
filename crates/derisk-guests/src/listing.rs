@@ -3,11 +3,6 @@
 use crate::{GuestApp, GuestModel};
 
 impl GuestModel {
-    /// The apps the person installed, not the system's own.
-    pub fn installed(&self) -> impl Iterator<Item = &GuestApp> {
-        self.apps.iter().filter(|app| !app.system)
-    }
-
     /// The apps the search text matches: all of them while it is empty.
     #[must_use]
     pub fn matching(&self) -> Vec<&GuestApp> {
@@ -53,7 +48,6 @@ mod tests {
         assert_eq!(model.matching().len(), 1);
         "example.sett".clone_into(&mut model.search);
         assert_eq!(model.matching()[0].name, "Settings");
-        assert_eq!(model.installed().count(), 1);
         assert_eq!(model.count_text(), "2 apps");
     }
 }
