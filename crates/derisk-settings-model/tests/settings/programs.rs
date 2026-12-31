@@ -11,7 +11,13 @@ fn the_default_browser_is_a_desktop_file_id_and_nothing_else() {
     );
     assert_eq!(warnings.len(), 3);
     assert_eq!(settings.defaults, Defaults::default());
-    assert!(Settings::default().privacy.usage_ping);
+}
+
+#[test]
+fn a_saved_file_tells_older_systems_to_count_nobody() {
+    let (settings, warnings) = Settings::parse("privacy.usage_ping = true\n");
+    assert!(warnings.is_empty(), "{warnings:?}");
+    assert!(settings.to_text().contains("privacy.usage_ping = false\n"));
 }
 
 #[test]
