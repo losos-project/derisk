@@ -1,5 +1,4 @@
-//! The pieces of the viewer's window: the header, the picture and the action
-//! bar.
+//! The pieces of the viewer's window: the header and the picture.
 
 use derisk_viewer::{Step, Zoom};
 use gpui::{
@@ -12,7 +11,8 @@ use super::{Shown, Viewer, picture::Picture};
 use derisk_gpui_kit::{frame::Frame, say::Named as _};
 
 impl Viewer {
-    /// The open picture's name and folder, and the ways to the others.
+    /// The open picture's name, its folder, size and place, and the ways to
+    /// the others.
     pub(super) fn header(&self, phone: bool, cx: &mut Context<Self>) -> Div {
         let Some(gallery) = self.gallery() else {
             return Frame::header(cx, phone, "Image Viewer", "", Vec::new());
@@ -28,8 +28,9 @@ impl Viewer {
                 .on_click(cx.listener(move |this, _, window, cx| this.turn(step, window, cx)))
                 .into_any_element()
         });
-        let (name, folder) = (name.into_owned(), folder.unwrap_or_default());
-        Frame::header(cx, phone, name, folder, ways.into())
+        let [size, zoom, place] = self.facts();
+        let facts = Frame::facts([folder.unwrap_or_default(), size, zoom, place]);
+        Frame::header(cx, phone, name.into_owned(), facts, ways.into())
     }
 
     /// The card with the picture, or with why there is none.
@@ -97,53 +98,20 @@ impl Viewer {
     }
 
     /// The picture's size and place, and the zoom.
-    pub(super) fn action_bar(&self, phone: bool, window: &Window, cx: &mut Context<Self>) -> Div {
-        let mut status = Vec::new();
-        if let Shown::Picture(picture) = &self.shown {
-            let [width, height] = picture.size;
-            status.push(format!("{width:.0} × {height:.0}"));
-        }
-        if let Zoom::Scale(scale) = self.zoom {
-            status.push(Zoom::percent(scale));
-        }
-        if let Some((at, of)) = self.gallery().map(derisk_viewer::Gallery::place) {
-            status.push(format!("{at} of {of}"));
-        }
-        let status = Frame::note(cx, status.join(" · ")).into_any_element();
-        let scale = self.scale(window);
-        let outline = |label: &'static str| {
-            Button::new(label)
-                .variant(ButtonVariant::Outline)
-                .enabled(scale.is_some())
+    fn facts(&self) -> [String; 3] {
+        let size = match &self.shown {
+            Shown::Picture(picture) => {
+                let [width, height] = picture.size;
+                format!("{width:.0} × {height:.0}")
+            }
+            _ => String::new(),
         };
-        let fits = self.zoom == Zoom::Fit;
-        let actual = self.zoom == Zoom::ACTUAL;
-        let buttons = vec![
-            outline("Zoom out")
-                .on_click(cx.listener(|this, _, window, cx| this.closer(-1.0, window, cx)))
-                .into_any_element(),
-            outline("Zoom in")
-                .on_click(cx.listener(|this, _, window, cx| this.closer(1.0, window, cx)))
-                .into_any_element(),
-            outline("Actual size")
-                .enabled(scale.is_some() && !actual)
-                .on_click(cx.listener(|this, _, window, cx| {
-                    this.zoom_to(Zoom::ACTUAL, window, cx);
-                }))
-                .into_any_element(),
-            outline("Fit")
-                .enabled(scale.is_some() && !fits)
-                .on_click(cx.listener(|this, _, window, cx| this.zoom_to(Zoom::Fit, window, cx)))
-                .into_any_element(),
-        ];
-        if phone {
-            // A phone has no room for the line beside the buttons.
-            let buttons = div().flex().flex_wrap().gap(px(8.0)).children(buttons);
-            return div()
-                .flex_none()
-                .child(Frame::action_bar(cx, vec![status], Vec::new()))
-                .child(buttons.px(px(12.0)).py(px(8.0)));
-        }
-        Frame::action_bar(cx, vec![status], buttons)
+        let zoom = match self.zoom {
+            Zoom::Scale(scale) => Zoom::percent(scale),
+            Zoom::Fit => String::new(),
+        };
+        let place = self.gallery().map(derisk_viewer::Gallery::place);
+        let place = place.map(|(at, of)| format!("{at} of {of}"));
+        [size, zoom, place.unwrap_or_default()]
     }
 }
