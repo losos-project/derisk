@@ -3,12 +3,13 @@
 //! The settings model, saving, and the pages' state come from
 //! `derisk-settings`; this draws them in the shared frame.
 
-mod bars;
 mod controls;
 mod dial;
 mod field;
 mod field_kind;
 mod fields;
+mod header;
+mod menus;
 mod pages;
 mod render;
 mod room;
@@ -16,9 +17,10 @@ mod sections;
 mod sidebar;
 mod thumbs;
 
+use derisk_gpui_kit::menus::Menus;
 use derisk_settings::{Page, SettingsApp};
 use derisk_settings_model::WallpaperKind;
-use gpui::{Context, Window};
+use gpui::{Context, FocusHandle, Subscription, Window};
 
 use derisk_system_settings::bluetooth::state::BluetoothUi;
 use fields::Fields;
@@ -46,6 +48,9 @@ pub struct SettingsWindow {
     /// The files and folders offered for the wallpaper kind, listed when
     /// first shown.
     found: Option<(WallpaperKind, Vec<std::path::PathBuf>)>,
+    /// The keyboard, while it is in no field.
+    focus: FocusHandle,
+    _keyboard: Subscription,
 }
 
 impl SettingsWindow {
@@ -56,6 +61,9 @@ impl SettingsWindow {
         if let Some(page) = action.and_then(Page::from_action) {
             app.page = page;
         }
+        Self::bind_keys(cx);
+        let focus = cx.focus_handle();
+        let keyboard = Menus::keep_keyboard(focus.clone(), window, cx);
         window.set_window_title("Settings");
         // The file may have been unreadable: say so once the window is up.
         cx.spawn(async move |this, cx| {
@@ -99,6 +107,8 @@ impl SettingsWindow {
             bluetooth: BluetoothUi::default(),
             work: Work::default(),
             found: None,
+            focus,
+            _keyboard: keyboard,
         }
     }
 }

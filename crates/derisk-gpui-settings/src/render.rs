@@ -1,4 +1,4 @@
-//! Drawing Settings: pages beside the sidebar, over the action bar.
+//! Drawing Settings: pages beside the sidebar, under the menu.
 
 use gpui::{
     Context, IntoElement, ParentElement, Render, Styled, Window, div, prelude::FluentBuilder as _,
@@ -19,20 +19,21 @@ impl Render for SettingsWindow {
         // Each page keeps its own place.
         let content = ScrollArea::both(format!("settings-{}", open.action()))
             .bar_outside(Frame::BESIDE)
-            .gap(px(12.0))
-            .child(Frame::header(
-                cx,
-                phone,
-                open.label(),
-                open.description(),
-                Vec::new(),
-            ))
             .child(
                 Frame::card(cx)
                     .min_w(px(self.room.card()))
                     .p(px(16.0))
                     .child(self.page_body(cx)),
             );
+        // Over what scrolls, so that Save is never out of sight.
+        let content = div()
+            .flex_1()
+            .min_h_0()
+            .flex()
+            .flex_col()
+            .gap(px(12.0))
+            .child(self.header(cx).flex_none())
+            .child(content);
         let body = div()
             .size_full()
             .flex()
@@ -47,8 +48,8 @@ impl Render for SettingsWindow {
                     .flex_col()
                     .child(Page::new().show(phone, content)),
             );
-        Frame::root(cx)
+        self.root(cx)
+            .child(self.menus())
             .child(div().flex_1().min_h_0().child(body))
-            .child(self.action_bar(cx))
     }
 }
