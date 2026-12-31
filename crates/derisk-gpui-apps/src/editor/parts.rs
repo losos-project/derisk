@@ -1,49 +1,58 @@
-//! The pieces of the editor's page: header, discard question, find bar and
-//! action bar.
+//! The pieces of the editor's page: header, location, discard question and
+//! find bar.
 
 use std::path::PathBuf;
 
 use derisk_editor::Pending;
-use gpui::{AnyElement, Context, Entity, IntoElement, ParentElement, Styled, div, px};
+use gpui::{AnyElement, Context, Div, Entity, IntoElement, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, ButtonVariant, Input, TextInput, Tokens};
 
 use super::Editor;
 use derisk_gpui_kit::frame::Frame;
 
 impl Editor {
+    /// The document's name, and under it where it is, whether it is saved
+    /// and where the cursor is.
     pub(super) fn header(&self, phone: bool, cx: &mut Context<Self>) -> AnyElement {
-        let description = match self.app.document.path() {
+        let document = &self.app.document;
+        let folder = match document.path() {
             Some(path) => path
                 .parent()
                 .map_or_else(String::new, |p| p.display().to_string()),
             None => "Not saved yet".to_owned(),
         };
-        let find = if self.app.show_find {
-            ButtonVariant::Secondary
+        let said = if document.is_dirty() {
+            "Unsaved changes"
         } else {
-            ButtonVariant::Ghost
+            let status = self.app.status().filter(|_| self.app.error().is_none());
+            status.unwrap_or_default()
         };
-        let actions = vec![
-            Button::new("Open")
-                .variant(ButtonVariant::Outline)
-                .on_click(cx.listener(|this, _, _, cx| {
-                    let path = PathBuf::from(this.app.location.trim());
-                    this.request(Pending::Open(path), cx);
-                }))
-                .into_any_element(),
-            Button::new("New")
-                .variant(ButtonVariant::Outline)
-                .on_click(cx.listener(|this, _, _, cx| this.request(Pending::New, cx)))
-                .into_any_element(),
-            Button::new("Find")
-                .variant(find)
-                .on_click(cx.listener(|this, _, _, cx| {
-                    this.app.show_find = !this.app.show_find;
-                    cx.notify();
-                }))
-                .into_any_element(),
-        ];
-        Frame::header(cx, phone, self.app.document.name(), description, actions).into_any_element()
+        let (line, column) = document.line_column(self.app.cursor);
+        let lines = match document.text.lines().count() {
+            0 | 1 => "1 line".to_owned(),
+            count => format!("{count} lines"),
+        };
+        let place = format!("Line {line}, column {column} · {lines}");
+        let description = Frame::facts([folder, said.to_owned(), place]);
+        Frame::header(cx, phone, document.name(), description, Vec::new()).into_any_element()
+    }
+
+    /// Where Save writes, and Open for the file that is typed there.
+    pub(super) fn location(&self, cx: &mut Context<Self>) -> Div {
+        let open = Button::new("Open")
+            .variant(ButtonVariant::Outline)
+            .on_click(cx.listener(|this, _, _, cx| {
+                let path = PathBuf::from(this.app.location.trim());
+                this.request(Pending::Open(path), cx);
+            }));
+        div()
+            .flex_none()
+            .flex()
+            .items_center()
+            .gap(px(8.0))
+            .child("Location")
+            .child(div().flex_1().child(Input::new(&self.location)))
+            .child(open)
     }
 
     pub(super) fn confirmation(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
@@ -120,60 +129,10 @@ impl Editor {
                 .child(
                     Button::new("Replace all")
                         .variant(ButtonVariant::Outline)
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            let count = this
-                                .app
-                                .document
-                                .replace_all(&this.app.find.clone(), &this.app.replace.clone());
-                            this.app.status = Some(format!("Replaced {count} match(es)"));
-                            this.sync(cx);
-                        })),
+                        .on_click(cx.listener(|this, _, _, cx| this.replace_all(cx))),
                 )
                 .children(matches)
                 .into_any_element(),
         )
-    }
-
-    pub(super) fn action_bar(&self, cx: &mut Context<Self>) -> AnyElement {
-        let t = Tokens::get(cx);
-        let dirty = self.app.document.is_dirty();
-        let mut status: Vec<AnyElement> = Vec::new();
-        if dirty {
-            status.push(
-                div()
-                    .text_color(t.primary)
-                    .child("Unsaved changes")
-                    .into_any_element(),
-            );
-        } else if let Some(message) = self.app.status().filter(|_| self.app.error().is_none()) {
-            status.push(div().child(message.to_owned()).into_any_element());
-        }
-        let (line, column) = self.app.document.line_column(self.app.cursor);
-        status.push(
-            Frame::note(
-                cx,
-                format!(
-                    "Line {line}, column {column} · {} lines",
-                    self.app.document.text.lines().count().max(1)
-                ),
-            )
-            .into_any_element(),
-        );
-        let buttons = vec![
-            Button::new("Revert")
-                .variant(ButtonVariant::Outline)
-                .enabled(dirty && self.app.document.path().is_some())
-                .on_click(cx.listener(|this, _, _, cx| {
-                    this.app.document.revert();
-                    this.app.status = Some(format!("Reverted {}", this.app.document.name()));
-                    this.sync(cx);
-                }))
-                .into_any_element(),
-            Button::new("Save")
-                .enabled(self.app.can_save())
-                .on_click(cx.listener(|this, _, _, cx| this.save(cx)))
-                .into_any_element(),
-        ];
-        Frame::action_bar(cx, status, buttons).into_any_element()
     }
 }

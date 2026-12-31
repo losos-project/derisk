@@ -1,9 +1,7 @@
-//! Drawing the editor: the page over the action bar.
+//! Drawing the editor: the page under its menus.
 
-use gpui::{
-    Context, InteractiveElement as _, IntoElement, ParentElement, Render, Styled, Window, div, px,
-};
-use mcsapi_components_gpui::{ErrorAlert, Input, ScrollArea, Textarea};
+use gpui::{Context, IntoElement, ParentElement, Render, Styled, Window, div};
+use mcsapi_components_gpui::{ErrorAlert, ScrollArea, Textarea};
 
 use super::Editor;
 use derisk_gpui_kit::frame::{Frame, Page};
@@ -34,30 +32,12 @@ impl Render for Editor {
         );
         let content = Frame::column("editor-page")
             .child(self.header(phone, cx))
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(px(8.0))
-                    .child(div().child("Location"))
-                    .child(div().flex_1().child(Input::new(&self.location))),
-            )
+            .child(self.location(cx))
             .children(self.confirmation(cx))
             .children(self.find_bar(phone, cx))
             .children(error)
             .child(Frame::list(editor));
         let page = Page::new().wide().show(phone, content);
-        Frame::root(cx)
-            .on_key_down(cx.listener(|this, event: &gpui::KeyDownEvent, _, cx| {
-                let keys = &event.keystroke;
-                if keys.modifiers.control && keys.key == "s" {
-                    this.save(cx);
-                } else if keys.modifiers.control && keys.key == "f" {
-                    this.app.show_find = !this.app.show_find;
-                    cx.notify();
-                }
-            }))
-            .child(page)
-            .child(self.action_bar(cx))
+        Self::root(cx).child(self.menus(cx)).child(page)
     }
 }
