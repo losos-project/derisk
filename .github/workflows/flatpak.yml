@@ -59,6 +59,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false, ref: "${{ inputs.sha }}" }
+      # The project's Nix cache, inside this job. The address in flake.nix is
+      # for people's computers.
+      - run: losos-ci-cache ghcr.io/losos-project/desktop/nix-cache flake.nix
       - name: Install what packs them
         run: |
           nix profile add nixpkgs#ostree
