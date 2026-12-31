@@ -33,6 +33,12 @@ everything. Type to search, in a single ranked list:
   `.desktop` files (`crates/derisk-apps/data`), so "Appearance" opens
   Settings on that page and "Downloads" opens Files there. From a terminal:
   `derisk launch org.derisk.settings --action power`.
+- **Groups** that open like a submenu, so that no kind of row fills the
+  list. The apps of another system are one row (`Windows ›`, 43 apps), and
+  so are an app's actions (`Settings ›`, 18 actions). Enter, a click or →
+  opens a group and searches in it alone; Backspace on an empty field, ← or
+  the group's name goes back. An entry called exactly what you typed, one
+  you picked before and the only match of a group are listed directly.
 - **Windows** on every workspace; choosing one switches there and focuses it.
 - **App commands**: every item in the focused app's global menus
   (`register_menu`), so apps get palette commands for free.

@@ -23,7 +23,7 @@ use derisk_shell_ui::{familiarity::Familiarity, ui::ShellUi, wallpaper::Wallpape
 use mcsapi_compositor::Reserved;
 
 use super::{
-    apps::{app_index, core_desktop_entries, installed_apps, palette_apps},
+    apps::{app_index, core_desktop_entries, installed_apps, palette_apps, palette_groups},
     awake::Awake,
     board, caption, cards, chrome_bar, cover, guide, icons, lock,
     options::Options,
@@ -50,6 +50,7 @@ impl Session {
         let words = Predictor::default_path();
         let osk = osk::Layer::new(core_apps.iter().chain(&installed));
         ui.palette.apps = palette_apps(&core_apps, &installed, false);
+        ui.palette.groups = palette_groups(&installed);
         let (logind_id, logind_path) = Self::logind_session(options.execute);
         shell.apps = app_index(&core_apps, &installed);
         Self {

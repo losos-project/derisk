@@ -16,8 +16,11 @@ pub enum Press {
     Up,
     /// The picked row, or the request.
     Enter,
-    /// Backspace with nothing typed: back from the conversation.
+    /// Backspace with nothing typed: back from the conversation, or from
+    /// the group that is open.
     Back,
+    /// The arrow that opens the picked row's group.
+    Open,
     /// The row with this key ([`Entry::key`]).
     Row(String),
     /// "New" over the conversation.
@@ -38,9 +41,16 @@ impl Prompt {
     pub fn press(&mut self, press: Press, shell: &Shell) -> Vec<Action> {
         match press {
             Press::Down | Press::Up => self.step(press == Press::Down, shell),
-            Press::Back => {
+            Press::Back if self.chat => {
                 self.chat = false;
                 self.message = None;
+            }
+            Press::Back => self.leave(shell),
+            Press::Open => {
+                let picked = self.rows(shell).into_iter().nth(self.selected);
+                if let Some(group) = picked.and_then(|row| row.group) {
+                    self.enter(group, shell);
+                }
             }
             Press::Clear => self.clear(shell),
             Press::Stop => self.for_model.stop = true,
@@ -69,6 +79,10 @@ impl Prompt {
     }
 
     fn run(&mut self, entry: Entry, shell: &Shell) -> Vec<Action> {
+        if let Some(group) = entry.group {
+            self.enter(group, shell);
+            return Vec::new();
+        }
         let offers_model = shell.model.is_some();
         if entry.actions.is_empty() && !(entry.category == Category::Ask && offers_model) {
             // The assistant did not understand; say why and keep the text.
