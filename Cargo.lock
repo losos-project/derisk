@@ -2163,6 +2163,7 @@ dependencies = [
 name = "derisk-apps"
 version = "0.1.0"
 dependencies = [
+ "derisk-desktop",
  "derisk-guests",
  "derisk-machines",
  "derisk-store",
@@ -2393,6 +2394,7 @@ name = "derisk-guests"
 version = "0.1.0"
 dependencies = [
  "crossbeam-channel",
+ "derisk-desktop",
  "derisk-sys",
  "serde",
  "serde_json",

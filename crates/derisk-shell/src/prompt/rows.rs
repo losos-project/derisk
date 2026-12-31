@@ -2,12 +2,12 @@
 
 use super::Prompt;
 use crate::{
-    palette::{self, Category, Entry, Rows},
+    palette::{self, Category, Entry},
     shell::Shell,
 };
 
 impl Prompt {
-    /// Most of the catalog's rows listed at once.
+    /// Most of the catalog's rows listed at once, groups not opened.
     const LIMIT: usize = 60;
 
     /// The rows for the typed text, best first; none in the conversation.
@@ -24,16 +24,18 @@ impl Prompt {
         }
         let can = shell.can;
         let entries = self.catalog.entries(plugins, &view, &self.files, can);
-        let hits = palette::search(entries, &self.query, &self.history);
-        let hits = Self::limit(entries, &hits, Self::LIMIT);
-        let rows: Vec<Entry> = Self::listed(entries, &hits, &rows, &self.query);
+        let (query, history) = (&self.query, &self.history);
+        let rows: Vec<Entry> = if let Some(inside) = &self.inside {
+            let hits = self.groups.inside(&inside.group, entries, query, history);
+            hits.into_iter().map(|hit| entries[hit].clone()).collect()
+        } else {
+            let hits = palette::search(entries, query, history);
+            let folded = self.groups.fold(entries, &hits, query, history);
+            let hits = Self::limit(entries, &folded.hits, Self::LIMIT);
+            folded.show(entries, palette::list(entries, &hits, &rows, query))
+        };
         self.selected = self.selected.min(rows.len().saturating_sub(1));
         rows
-    }
-
-    fn listed(entries: &[Entry], hits: &[usize], rows: &Rows, query: &str) -> Vec<Entry> {
-        let listed = palette::list(entries, hits, rows, query);
-        listed.into_iter().cloned().collect()
     }
 
     /// Which of the rows Enter runs.
@@ -60,7 +62,8 @@ impl Prompt {
 
     fn search(&self, asked: impl Fn(&palette::Scope) -> bool) -> Option<&str> {
         let (scope, text) = palette::scope(&self.query);
-        (self.open && !self.chat && asked(&scope) && !text.is_empty()).then_some(text)
+        let everywhere = self.open && !self.chat && self.inside.is_none();
+        (everywhere && asked(&scope) && !text.is_empty()).then_some(text)
     }
 
     /// The first `limit` hits, with a share for every category that has any.

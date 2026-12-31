@@ -8,7 +8,7 @@ use derisk_gpui_shell::{
     icon::Icon,
     palette::{Body, Chat, Mark, Palette, Row, Step, Turn},
 };
-use derisk_shell::palette::{Category, Entry};
+use derisk_shell::palette::{Category, Entry, Owner};
 use derisk_shell_ui::ui::to_rect;
 
 use crate::Session;
@@ -46,6 +46,7 @@ impl Session {
             pace: self.pace(),
             body,
             message: prompt.message().map(str::to_owned),
+            inside: prompt.inside().map(|group| group.name.clone()),
         }
     }
 
@@ -56,9 +57,13 @@ impl Session {
             _ => None,
         });
         let own = matches!(entry.category, Category::App | Category::AppAction);
-        let icon = match app.filter(|_| own) {
-            Some(app) => self.icons.app(&self.shell, app, &entry.icon),
-            None => Icon::Action(entry.icon.clone()),
+        let app = app.filter(|_| own);
+        let icon = match (entry.group.as_ref().map(|group| &group.of), app) {
+            (Some(Owner::System { icon, .. }), _) => self.icons.named(icon, &entry.icon),
+            (Some(Owner::App(app)), _) | (None, Some(app)) => {
+                self.icons.app(&self.shell, app, &entry.icon)
+            }
+            (None, None) => Icon::Action(entry.icon.clone()),
         };
         Row {
             key: entry.key(),
@@ -67,6 +72,7 @@ impl Session {
             title: entry.title,
             detail: entry.detail,
             shortcut: entry.shortcut,
+            opens: entry.group.is_some(),
         }
     }
 

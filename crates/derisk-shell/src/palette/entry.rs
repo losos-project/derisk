@@ -3,6 +3,7 @@
 use derisk_plugin::palette::Category;
 use tracing::warn;
 
+use super::group::Group;
 use derisk_actions::{action::Action, systemd::SessionOp};
 
 /// One thing the palette can do.
@@ -25,6 +26,8 @@ pub struct Entry {
     pub actions: Vec<Action>,
     /// Ends the session or loses work: needs a second Enter.
     pub confirm: bool,
+    /// The rows it opens, for one that stands for several.
+    pub group: Option<Group>,
 }
 
 impl Entry {
@@ -44,6 +47,7 @@ impl Entry {
             shortcut: None,
             actions,
             confirm: false,
+            group: None,
         }
     }
 
@@ -104,6 +108,9 @@ impl Entry {
     /// The key [`History`](super::History) remembers this entry by.
     #[must_use]
     pub fn key(&self) -> String {
+        if let Some(group) = &self.group {
+            return group.key();
+        }
         format!("{:?}:{}:{}", self.category, self.title, self.detail)
     }
 
@@ -131,6 +138,7 @@ impl Entry {
             shortcut: row.shortcut,
             actions,
             confirm: row.confirm || destructive,
+            group: None,
         })
     }
 }

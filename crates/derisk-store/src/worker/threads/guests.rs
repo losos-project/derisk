@@ -30,7 +30,7 @@ impl Orders<'_> {
             return Ok(());
         };
         let next = match ended.code {
-            Some(Ended::NOT_SET_UP) if source.platform().app().is_some() => {
+            Some(Ended::NOT_SET_UP) if source.platform().page().is_some() => {
                 Some(Next::SetUp(source.platform()))
             }
             Some(Ended::OWN_STORE) => Some(Next::OwnStore(source, id.to_owned())),

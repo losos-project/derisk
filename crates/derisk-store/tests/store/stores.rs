@@ -108,7 +108,7 @@ fn installing_runs_the_program_and_offers_what_is_next() {
     assert_eq!(store.next, Some(Next::SetUp(Platform::Android)));
     store.go_on();
     Fake::settle(&mut store);
-    assert!(los.has_run("derisk launch org.derisk.android"));
+    assert!(los.has_run("derisk launch org.derisk.compatibility --action android"));
     assert_eq!((&store.next, &store.status), (&None, &None));
 
     store.query = "bank".into();

@@ -47,13 +47,13 @@ impl Platform {
         }
     }
 
-    /// The derisk app that sets it up, for those that have one.
+    /// Its page in Compatibility, which sets it up, for those that have one.
     #[must_use]
-    pub const fn app(self) -> Option<&'static str> {
+    pub const fn page(self) -> Option<&'static str> {
         match self {
-            Self::Android => Some("org.derisk.android"),
-            Self::Windows => Some("org.derisk.windows"),
-            Self::MacOs => Some("org.derisk.macos"),
+            Self::Android => Some("android"),
+            Self::Windows => Some("windows"),
+            Self::MacOs => Some("macos"),
             Self::Iphone | Self::Ipad | Self::Watch | Self::Tv => None,
         }
     }

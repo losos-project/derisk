@@ -22,10 +22,17 @@ impl PaletteView {
         let t = Tokens::get(cx);
         let width = palette.width - 2.0 * Self::PADDING;
         let (body, keys) = match &palette.body {
-            Body::Search(rows, selected) => (
-                self.rows(rows, *selected, width, look, cx),
-                "⬆⬇ select   Enter run   Esc close   > commands   @ windows   / files   ? ask",
-            ),
+            Body::Search(rows, selected) => {
+                let opens = rows.get(*selected).is_some_and(|row| row.opens);
+                let keys = match (&palette.inside, opens) {
+                    (Some(_), _) => "⬆⬇ select   Enter run   Backspace back   Esc close",
+                    (None, true) => "⬆⬇ select   Enter open   Esc close",
+                    (None, false) => {
+                        "⬆⬇ select   Enter run   Esc close   > commands   @ windows   / files   ? ask"
+                    }
+                };
+                (self.rows(rows, *selected, width, look, cx), keys)
+            }
             Body::Chat(chat) => (
                 self.chat(chat, look, cx).into_any_element(),
                 "Enter ask   Backspace back to search   Esc close",

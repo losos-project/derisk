@@ -98,6 +98,10 @@ impl PaletteView {
                     .text_color(look.dim())
                     .child(keys.clone())
             }))
+            .children(
+                row.opens
+                    .then(|| self.glyphs.show("go-next", 14.0, look.dim())),
+            )
             .on_click(cx.listener(move |this, _: &ClickEvent, _, _| {
                 this.reply(Did::Pressed(Press::Row(key.clone())));
             }))

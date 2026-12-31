@@ -1,5 +1,7 @@
 //! The systems, and what each is called.
 
+use derisk_desktop::host::Host;
+
 use crate::{Runs, Status};
 
 /// A system whose apps open here as windows of their own.
@@ -43,9 +45,26 @@ impl Guest {
         }
     }
 
-    /// The app's ID.
+    /// Every system with a page of its own, in the order they are listed.
+    /// `PureDarwin` is on macOS's.
+    pub const ALL: [Self; 11] = [
+        Self::Android,
+        Self::Windows,
+        Self::MacOs,
+        Self::MacOsArm64,
+        Self::Ios,
+        Self::IpadOs,
+        Self::WatchOs,
+        Self::TvOs,
+        Self::HomeView,
+        Self::Ubuntu,
+        Self::Fedora,
+    ];
+
+    /// Its ID, which Settings keeps its graphics card switch under and the
+    /// OS asks for that switch by.
     #[must_use]
-    pub const fn app_id(self) -> &'static str {
+    pub const fn id(self) -> &'static str {
         match self {
             Self::Android => "org.derisk.android",
             Self::Windows => "org.derisk.windows",
@@ -61,7 +80,7 @@ impl Guest {
         }
     }
 
-    /// Its name, which is also its app's.
+    /// Its name.
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
@@ -98,19 +117,57 @@ impl Guest {
         }
     }
 
+    /// Whether this computer has the program that runs it.
+    #[must_use]
+    pub fn is_here(self) -> bool {
+        Host::current().has(self.command())
+    }
+
+    /// The end of its ID, which names its page (`windows`).
+    #[must_use]
+    pub fn key(self) -> &'static str {
+        let id = self.id();
+        id.rsplit_once('.').map_or(id, |(_, key)| key)
+    }
+
+    /// The system a person or a script calls `name`: its ID, also as a
+    /// desktop file's, the ID's end or its name.
+    #[must_use]
+    pub fn called(name: &str) -> Option<Self> {
+        let name = name.trim().to_lowercase();
+        let name = name.strip_suffix(".desktop").unwrap_or(&name);
+        Self::ALL.into_iter().find(|guest| {
+            name == guest.id() || name == guest.key() || name == guest.name().to_lowercase()
+        })
+    }
+
     /// The system whose app `program` opens.
     #[must_use]
     pub fn opened_by(program: &str) -> Option<Self> {
         let name = program.rsplit('/').next();
-        let guests = [
-            Self::Android,
-            Self::Windows,
-            Self::MacOs,
-            Self::Ubuntu,
-            Self::Fedora,
-        ];
-        guests
+        Self::ALL
             .into_iter()
+            .filter(|guest| guest.has_windows())
             .find(|guest| name == Some(guest.command()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Guest;
+
+    #[test]
+    fn a_system_answers_to_its_names_and_its_program() {
+        for guest in Guest::ALL {
+            let file = format!("{}.desktop", guest.id());
+            for name in [guest.id(), guest.key(), guest.name(), &file] {
+                assert_eq!(Guest::called(name), Some(guest), "{name}");
+            }
+        }
+        assert_eq!(Guest::called("org.derisk.files"), None);
+        let program = |path| Guest::opened_by(path);
+        assert_eq!(program("/bin/ubuntu-app-support"), Some(Guest::Ubuntu));
+        // Its apps have no windows, so nothing opens one.
+        assert_eq!(program("ios-app-support"), None);
     }
 }

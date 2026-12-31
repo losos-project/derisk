@@ -3,6 +3,7 @@
 use std::{path::PathBuf, sync::mpsc};
 
 use derisk_desktop::desktop::{self, DesktopEntry};
+use derisk_guests::Guest;
 use derisk_shell::palette;
 
 use super::session::Session;
@@ -12,13 +13,9 @@ use super::session::Session;
 /// for the file walk.
 pub(super) type Index = Vec<palette::File>;
 
-/// The core apps' own `.desktop` files, parsed.
+/// The core apps' own `.desktop` files, of those this computer lists.
 pub(super) fn core_desktop_entries() -> Vec<DesktopEntry> {
-    derisk_apps::APPS
-        .iter()
-        .filter_map(|app| DesktopEntry::parse(&app.desktop_id(), app.desktop_file))
-        .filter(DesktopEntry::installed)
-        .collect()
+    derisk_apps::AppInfo::listed().collect()
 }
 
 /// Installed applications except hidden ones and copies of the core apps.
@@ -30,9 +27,15 @@ pub(super) fn installed_apps() -> Vec<DesktopEntry> {
 }
 
 /// Whether an installed app belongs in the palette and the app index: not
-/// hidden from menus, and not a copy of a core app.
+/// hidden from menus, and not a copy of a core app. The systems had an app
+/// each before Compatibility, whose Flatpaks may still be there.
 fn listed(entry: &DesktopEntry) -> bool {
-    !entry.no_display && derisk_apps::find(&entry.id).is_none()
+    let systems = || {
+        Guest::ALL
+            .iter()
+            .any(|guest| entry.id.strip_suffix(".desktop") == Some(guest.id()))
+    };
+    !entry.no_display && derisk_apps::find(&entry.id).is_none() && !systems()
 }
 
 /// The core apps and installed apps, with their desktop actions, for the
@@ -57,6 +60,23 @@ pub(super) fn palette_apps(
         });
     let installed = installed.iter().map(|e| palette::desktop_app(e, "🖥"));
     core.chain(installed).collect()
+}
+
+/// The groups the palette lists the apps of other systems in.
+pub(super) fn palette_groups(installed: &[DesktopEntry]) -> palette::Groups {
+    let grouped = installed.iter().filter_map(|entry| {
+        let program = entry.argv().into_iter().next()?;
+        let system = Guest::opened_by(&program)?;
+        let group = palette::Group {
+            of: palette::Owner::System {
+                key: system.key().to_owned(),
+                icon: system.icon().to_owned(),
+            },
+            name: system.name().to_owned(),
+        };
+        Some((entry.id.clone(), group))
+    });
+    grouped.collect()
 }
 
 /// Names and icons for app IDs: the core apps (with their emoji for a
@@ -104,15 +124,18 @@ impl Session {
         let found = all.iter().find(|e| e.id == app).cloned();
         let installed: Vec<DesktopEntry> = all.into_iter().filter(listed).collect();
         if installed != self.installed {
-            self.ui.palette.apps = palette_apps(
-                &self.core_apps,
-                &installed,
-                self.settings.current().machines.show,
-            );
-            self.shell.apps = app_index(&self.core_apps, &installed);
-            self.installed = installed;
+            self.take_installed(installed);
         }
         found
+    }
+
+    /// Lists the apps that are installed now.
+    fn take_installed(&mut self, installed: Vec<DesktopEntry>) {
+        let machines = self.settings.current().machines.show;
+        self.ui.palette.apps = palette_apps(&self.core_apps, &installed, machines);
+        self.ui.palette.groups = palette_groups(&installed);
+        self.shell.apps = app_index(&self.core_apps, &installed);
+        self.installed = installed;
     }
 
     /// Re-indexes home on a background thread each time the palette opens,
@@ -147,13 +170,7 @@ impl Session {
         }
         self.palette.open = open;
         if let Some(installed) = self.installed_rx.as_ref().and_then(|rx| rx.try_recv().ok()) {
-            self.ui.palette.apps = palette_apps(
-                &self.core_apps,
-                &installed,
-                self.settings.current().machines.show,
-            );
-            self.shell.apps = app_index(&self.core_apps, &installed);
-            self.installed = installed;
+            self.take_installed(installed);
             self.installed_rx = None;
         }
         if let Some(files) = self.index.as_ref().and_then(|rx| rx.try_recv().ok()) {

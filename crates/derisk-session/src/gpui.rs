@@ -5,8 +5,10 @@ use std::env;
 use tracing::warn;
 
 use super::Session;
+use derisk_apps::COMPATIBILITY;
 use derisk_desktop::packed::Packed;
 use derisk_dm::greeter::bare;
+use derisk_guests::Guest;
 
 impl Session {
     /// The command that opens the core app `id` with `arguments`: a file, a
@@ -41,6 +43,22 @@ impl Session {
             }
             _ => argv,
         }
+    }
+
+    /// The command that opens `system`'s page in Compatibility.
+    pub(super) fn system_argv(system: Guest) -> Vec<String> {
+        Self::core_argv(COMPATIBILITY, &[system.key().to_owned()])
+    }
+
+    /// Opens Compatibility on the page of the system called `name`, or says
+    /// that none is. Each had an app of its own once, which scripts and
+    /// shortcuts may still name.
+    pub(super) fn open_system(&mut self, name: &str) -> bool {
+        let system = Guest::called(name);
+        if let Some(system) = system {
+            self.open_core(COMPATIBILITY, &[system.key().to_owned()]);
+        }
+        system.is_some()
     }
 
     /// Opens the core app `id` with `arguments` (see [`Session::core_argv`]).

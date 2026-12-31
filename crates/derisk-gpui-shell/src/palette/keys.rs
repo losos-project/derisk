@@ -2,7 +2,7 @@
 
 use gpui::{Context, Keystroke, Subscription, Window};
 
-use super::{Did, PaletteView, Press};
+use super::{Body, Did, PaletteView, Press};
 use crate::overlay::Hand;
 
 impl PaletteView {
@@ -18,6 +18,17 @@ impl PaletteView {
         })
     }
 
+    /// Whether a group's rows are listed alone.
+    fn is_inside(&self) -> bool {
+        self.palette.as_ref().is_some_and(|p| p.inside.is_some())
+    }
+
+    /// Whether the picked row stands for more, which the arrow opens.
+    fn picked_opens(&self) -> bool {
+        let body = self.palette.as_ref().map(|palette| &palette.body);
+        matches!(body, Some(Body::Search(rows, at)) if rows.get(*at).is_some_and(|row| row.opens))
+    }
+
     /// Whether the palette took the key.
     fn key(&mut self, stroke: &Keystroke, window: &mut Window, cx: &mut Context<Self>) -> bool {
         if self.window != Some(window.window_handle()) || self.palette.is_none() {
@@ -28,7 +39,9 @@ impl PaletteView {
             return true;
         }
         let held = stroke.modifiers;
-        let empty = self.input.read(cx).text().is_empty();
+        let input = self.input.read(cx);
+        let empty = input.text().is_empty();
+        let at_end = input.cursor() == input.text().len();
         let press = match stroke.key.as_str() {
             "tab" if held.shift => Press::Up,
             "down" | "tab" => Press::Down,
@@ -37,6 +50,8 @@ impl PaletteView {
             "p" if held.control => Press::Up,
             "enter" => Press::Enter,
             "backspace" if empty => Press::Back,
+            "left" if empty && self.is_inside() => Press::Back,
+            "right" if at_end && self.picked_opens() => Press::Open,
             _ => return false,
         };
         self.stepped = matches!(press, Press::Down | Press::Up);
