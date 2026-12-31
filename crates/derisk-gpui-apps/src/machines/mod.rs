@@ -6,15 +6,18 @@
 mod apps;
 mod confirm;
 mod form;
+mod menus;
 mod page;
 mod render;
 mod services;
 mod view;
 
+use derisk_gpui_kit::menus::Menus;
 use derisk_machines::MachinesModel;
-use gpui::{AppContext as _, Context, Entity, Subscription, Window};
+use gpui::{AppContext as _, Context, Entity, FocusHandle, Subscription, Window};
 use mcsapi_components_gpui::TextInput;
 
+pub(crate) use menus::Ask;
 pub(crate) use view::MachineView;
 
 /// The Machines window's root view.
@@ -24,6 +27,8 @@ pub struct Machines {
     memory: Entity<TextInput>,
     cpus: Entity<TextInput>,
     disk: Entity<TextInput>,
+    /// The keyboard, while it is in no field.
+    focus: FocusHandle,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -32,7 +37,10 @@ impl Machines {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let field = |cx: &mut Context<Self>| cx.new(TextInput::new);
         let (name, memory, cpus, disk) = (field(cx), field(cx), field(cx), field(cx));
+        Self::bind_keys(cx);
+        let focus = cx.focus_handle();
         let subscriptions = vec![
+            Menus::keep_keyboard(focus.clone(), window, cx),
             cx.observe(&name, |this: &mut Self, input, cx| {
                 let text = input.read(cx).text().to_owned();
                 this.edit(|form| form.name = text);
@@ -74,6 +82,7 @@ impl Machines {
             memory,
             cpus,
             disk,
+            focus,
             _subscriptions: subscriptions,
         }
     }

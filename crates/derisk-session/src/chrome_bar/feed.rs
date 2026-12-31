@@ -1,11 +1,11 @@
 //! The bar's state, handed to the GPUI bar the compositor draws.
 
 use std::{
-    sync::{Condvar, Mutex},
+    sync::{Condvar, Mutex, mpsc},
     time::Duration,
 };
 
-use derisk_bar::{Bar, Press, TrayIcon};
+use derisk_bar::{Bar, MenuEntry, Press, TrayIcon};
 use derisk_gpui_shell::bar::Wire;
 use mcsapi_compositor::Remote;
 
@@ -29,6 +29,19 @@ struct Slot {
 }
 
 impl Feed {
+    /// How long a menu waits for its app to fill it in, and then shows what
+    /// it last had.
+    const PATIENCE: Duration = Duration::from_millis(400);
+
+    /// Runs `job` in the session, if that is there.
+    fn run(&self, job: impl FnOnce(&mut Session) + Send + 'static) {
+        if let Ok(remote) = self.remote.lock()
+            && let Some(remote) = remote.as_ref()
+        {
+            remote.run(job);
+        }
+    }
+
     /// Lets clicks reach the session.
     pub(crate) fn connect(&self, remote: Remote<Session>) {
         if let Ok(mut slot) = self.remote.lock() {
@@ -69,11 +82,21 @@ impl Wire for Feed {
 
     fn press(&self, press: &Press) {
         let press = press.clone();
-        if let Ok(remote) = self.remote.lock()
-            && let Some(remote) = remote.as_ref()
-        {
-            remote.run(move |session: &mut Session| session.bar_pressed(press));
-        }
+        self.run(move |session| session.bar_pressed(press));
+    }
+
+    fn fill(&self, window: u64, title: &str) -> Option<Vec<MenuEntry>> {
+        let (ready, filled) = mpsc::channel();
+        let opened = title.to_owned();
+        self.run(move |session| session.menu_opens(window, opened, ready));
+        let _ = filled.recv_timeout(Self::PATIENCE);
+        // The session heard of what is in it before this asks.
+        let (told, entries) = mpsc::channel();
+        let title = title.to_owned();
+        self.run(move |session| {
+            let _ = told.send(session.menu_entries(window, &title));
+        });
+        entries.recv_timeout(Self::PATIENCE).ok().flatten()
     }
 
     /// Wakes when the session stored something new, and every second anyway.

@@ -1,5 +1,6 @@
 //! The agent protocol: its lines, its binary and its socket.
 
+mod app_menus;
 mod menus;
 mod requests;
 mod steps;

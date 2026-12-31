@@ -1,5 +1,4 @@
-//! Drawing the Store: the pages beside the sidebar, over the bar along the
-//! bottom.
+//! Drawing the Store: the pages beside the sidebar, under the menus.
 
 use derisk_store::Page;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Render, Styled, Window, div};
@@ -44,8 +43,8 @@ impl Render for Store {
         } else {
             div().size_full().flex().child(sidebar).child(page)
         };
-        Frame::root(cx)
+        self.root(cx)
+            .child(self.menus())
             .child(div().flex_1().min_h_0().child(body))
-            .child(self.status_bar(cx))
     }
 }

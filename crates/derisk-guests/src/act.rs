@@ -18,7 +18,7 @@ pub enum Act {
 }
 
 impl Act {
-    /// What the action bar says while it runs.
+    /// What the page says while it runs.
     #[must_use]
     pub fn doing(self, guest: Guest) -> String {
         let machine = match guest {

@@ -10,6 +10,7 @@ use std::{
     time::{Duration, Instant},
 };
 
+use derisk_gpui_kit::menus::Menus;
 use gpui::{Context, Window};
 
 use super::{
@@ -26,7 +27,7 @@ impl Agent {
     pub(super) fn new(
         store: Store,
         ask: Option<String>,
-        _window: &mut Window,
+        window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Self {
         let forms = Forms::new(cx);
@@ -39,6 +40,9 @@ impl Agent {
             }
             cx.notify();
         });
+        Self::bind_keys(cx);
+        let focus = cx.focus_handle();
+        let kept = Menus::keep_keyboard(focus.clone(), window, cx);
         let mut agent = Self {
             store,
             projects: Vec::new(),
@@ -70,7 +74,8 @@ impl Agent {
             page_scroll: gpui::ScrollHandle::new(),
             stick: 0,
             errors: Vec::new(),
-            subscriptions: vec![code_text],
+            focus,
+            subscriptions: vec![code_text, kept],
         };
         agent.reload();
         agent.project_id = agent.projects.first().map(|project| project.id.clone());

@@ -1,12 +1,13 @@
 //! The frame every derisk app is drawn in, as GPUI elements: the page, its
-//! header, cards holding what it shows, and the bar along the bottom for what
-//! acts on it. Every
-//! colour, radius and size comes from the component tokens, so a theme
-//! restyles every app along with the desktop.
+//! header, cards holding what it shows, and what is being done or went wrong.
+//! What acts on a page is in the app's menus. Every colour, radius and size
+//! comes from the component tokens, so a theme restyles every app along with
+//! the desktop.
 
-mod bars;
 mod cards;
+mod header;
 mod navigation;
+mod orders;
 mod page;
 mod rows;
 mod tool;

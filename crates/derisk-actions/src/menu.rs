@@ -1,7 +1,7 @@
 //! A global (top bar) menu registry, macOS/Unity style.
 //!
-//! Apps (or a `com.canonical.AppMenu.Registrar` / dbusmenu bridge in the host)
-//! register menus per window. The top bar shows the focused window's menus,
+//! Apps register menus per window, or the host does for those that publish
+//! theirs on the session bus (`derisk-app-menus`). The top bar shows the focused window's menus,
 //! followed by a shell-provided "Window" menu, or with the shell's entries
 //! added to the app's own Window menu when it has one. An app's first menu
 //! named after it opens from the window's title instead of standing beside
@@ -9,7 +9,7 @@
 
 mod window;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub use derisk_bar::{Menu, MenuEntry};
 pub use window::{SHELL_PREFIX, shell_action, window_menu};
@@ -24,14 +24,50 @@ pub struct GlobalMenu {
     /// Picks from these windows' menus go back to the connection that
     /// registered them; the rest are only logged.
     owners: BTreeMap<u64, u64>,
+    /// The windows whose own app sent the menus over Wayland, and is told
+    /// of picks the same way.
+    apps: BTreeSet<u64>,
+    /// The windows whose own app has the menus on the session bus.
+    on_bus: BTreeSet<u64>,
 }
 
 impl GlobalMenu {
     /// Registers (or replaces) a window's menus with no owner to tell of
     /// picks, as a headless `derisk agent` or the demo does.
     pub fn register(&mut self, window: u64, menus: Vec<Menu>) {
+        self.unregister(window);
         self.menus.insert(window, menus);
-        self.owners.remove(&window);
+    }
+
+    /// Takes the menus a window's own app sent, in place of any others. An
+    /// app without menus takes them away.
+    pub fn register_app(&mut self, window: u64, menus: Vec<Menu>) {
+        let shown = !menus.is_empty();
+        self.unregister(window);
+        if shown {
+            self.menus.insert(window, menus);
+            self.apps.insert(window);
+        }
+    }
+
+    /// Takes the menus a window's own app has on the session bus, unless
+    /// others are there: those were sent to derisk, and say more.
+    pub fn register_bus(&mut self, window: u64, menus: Vec<Menu>) {
+        if self.menus.contains_key(&window) && !self.is_on_bus(window) {
+            return;
+        }
+        self.unregister(window);
+        if !menus.is_empty() {
+            self.menus.insert(window, menus);
+            self.on_bus.insert(window);
+        }
+    }
+
+    /// Whether `window`'s menus are those its app has on the session bus,
+    /// which the app is told of when one opens.
+    #[must_use]
+    pub fn is_on_bus(&self, window: u64) -> bool {
+        self.on_bus.contains(&window)
     }
 
     /// Registers (or replaces) a window's menus on behalf of agent
@@ -45,7 +81,7 @@ impl GlobalMenu {
         {
             return Err(other);
         }
-        self.menus.insert(window, menus);
+        self.register(window, menus);
         self.owners.insert(window, owner);
         Ok(())
     }
@@ -54,6 +90,8 @@ impl GlobalMenu {
     pub fn unregister(&mut self, window: u64) {
         self.menus.remove(&window);
         self.owners.remove(&window);
+        self.apps.remove(&window);
+        self.on_bus.remove(&window);
     }
 
     /// Forgets the menus agent connection `owner` registered, once it has
@@ -85,14 +123,22 @@ impl GlobalMenu {
     /// with an ID the owner never listed is not passed on as a pick.
     #[must_use]
     pub fn recipient(&self, window: u64, item: &str) -> Option<u64> {
-        if item.starts_with(SHELL_PREFIX) {
-            return None;
-        }
-        let owner = self.owner(window)?;
-        self.app_menus(window)
-            .iter()
-            .any(|m| has_item(&m.entries, item))
-            .then_some(owner)
+        self.owner(window).filter(|_| self.has(window, item))
+    }
+
+    /// Whether `item` is one that `window`'s own app sent, which is then to
+    /// be told of the pick.
+    #[must_use]
+    pub fn is_apps(&self, window: u64, item: &str) -> bool {
+        self.apps.contains(&window) && self.has(window, item)
+    }
+
+    /// Whether `window`'s menus have an enabled item `item`, other than the
+    /// shell's own.
+    #[must_use]
+    pub fn has(&self, window: u64, item: &str) -> bool {
+        let mut menus = self.app_menus(window).iter();
+        !item.starts_with(SHELL_PREFIX) && menus.any(|m| has_item(&m.entries, item))
     }
 
     /// A window's own menus, if it registered any.

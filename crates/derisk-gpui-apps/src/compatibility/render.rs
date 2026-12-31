@@ -1,5 +1,4 @@
-//! Drawing the app: the systems and machines beside a page, over the action
-//! bar.
+//! Drawing the app: the systems and machines beside a page, under the menu.
 
 use derisk_guests::{Guest, GuestModel, State};
 use gpui::{
@@ -36,14 +35,10 @@ impl Render for Compatibility {
         } else {
             div().size_full().flex()
         };
-        Frame::root(cx)
-            .child(
-                div()
-                    .flex_1()
-                    .min_h_0()
-                    .child(body.child(navigation).child(page)),
-            )
-            .child(self.action_bar(machine.is_some(), cx))
+        let body = body.child(navigation).child(page);
+        self.root(cx)
+            .child(self.menus())
+            .child(div().flex_1().min_h_0().child(body))
     }
 }
 

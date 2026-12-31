@@ -5,15 +5,16 @@
 //! `derisk-guests`, those of the machines from `derisk-machines`; this draws
 //! them in the shared frame.
 
-mod bar;
 mod machine;
+mod menus;
 mod page;
 mod render;
 mod setup;
 
+use derisk_gpui_kit::menus::Menus;
 use derisk_guests::{Guest, Systems};
 use derisk_machines::MachinesModel;
-use gpui::{AppContext as _, Context, Entity, Subscription};
+use gpui::{AppContext as _, Context, Entity, FocusHandle, Subscription, Window};
 use mcsapi_components_gpui::TextInput;
 
 /// The window's root view.
@@ -22,14 +23,18 @@ pub struct Compatibility {
     /// The machines. The one picked there has its page shown.
     machines: MachinesModel,
     search: Entity<TextInput>,
-    _search: Subscription,
+    /// The keyboard, while it is not in the search.
+    focus: FocusHandle,
+    _subscriptions: [Subscription; 2],
 }
 
 impl Compatibility {
     /// The app on `system`'s page, or on that of a system the person uses.
-    pub fn new(system: Option<Guest>, cx: &mut Context<Self>) -> Self {
+    pub fn new(system: Option<Guest>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let search = cx.new(|cx| TextInput::new(cx).placeholder("Search apps"));
-        let subscription = cx.observe(&search, |this: &mut Self, input, cx| {
+        let focus = cx.focus_handle();
+        let kept = Menus::keep_keyboard(focus.clone(), window, cx);
+        let searched = cx.observe(&search, |this: &mut Self, input, cx| {
             let text = input.read(cx).text();
             if this.systems.shown().is_some_and(|page| page.search != text)
                 && let Some(page) = this.systems.shown_mut()
@@ -57,7 +62,8 @@ impl Compatibility {
             systems: Systems::new(system),
             machines: MachinesModel::new(),
             search,
-            _search: subscription,
+            focus,
+            _subscriptions: [searched, kept],
         }
     }
 

@@ -1,8 +1,10 @@
 //! What windows ask of the shell.
 
 use derisk_actions::action::Action;
+use derisk_app_menus::Order;
+use derisk_bar::{Menu, MenuEntry};
 use mcsapi::WindowId;
-use mcsapi_compositor::{ClientRequest, TextField, WindowHint};
+use mcsapi_compositor::{ClientRequest, TextField, WindowHint, global_menu as sent};
 use tracing::warn;
 
 use super::session::Session;
@@ -31,11 +33,51 @@ impl Session {
         let result = match hint {
             WindowHint::Parent(parent) => self.shell.set_parent(window, *parent),
             WindowHint::Modal(modal) => self.shell.set_modal(window, *modal),
+            WindowHint::Menus(menus) => {
+                let menus = menus.iter().map(Self::sent_menu).collect();
+                self.shell.menus.register_app(window.get(), menus);
+                Ok(())
+            }
+            WindowHint::BusMenu(menu) => {
+                self.tell_app_menus(Order::Named {
+                    window: window.get(),
+                    menu: menu.clone(),
+                });
+                Ok(())
+            }
             WindowHint::Size(size) => self.shell.fit_floating(window, *size),
             _ => Ok(()),
         };
         if let Err(e) = result {
             warn!("window {window}: {e}");
+        }
+    }
+
+    /// A menu an app sent, as the top bar shows it.
+    fn sent_menu(menu: &sent::Menu) -> Menu {
+        Menu {
+            title: menu.label.clone(),
+            entries: menu.entries.iter().map(Self::sent_entry).collect(),
+        }
+    }
+
+    fn sent_entry(entry: &sent::Entry) -> MenuEntry {
+        match entry {
+            sent::Entry::Separator => MenuEntry::Separator,
+            sent::Entry::Menu(menu) => {
+                let Menu { title, entries } = Self::sent_menu(menu);
+                MenuEntry::Submenu {
+                    label: title,
+                    entries,
+                }
+            }
+            sent::Entry::Item(item) => MenuEntry::Item {
+                id: item.id.clone(),
+                label: item.label.clone(),
+                shortcut: item.shortcut.clone(),
+                enabled: !item.disabled,
+                checked: item.checked,
+            },
         }
     }
 

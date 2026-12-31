@@ -4,7 +4,7 @@ use gpui::{Div, IntoElement, ParentElement, Styled, div, px};
 
 use super::Width;
 
-/// The page above an app's action bar: a column no wider than
+/// An app's page: a column no wider than
 /// [`Width::Column`] ([`Width::Wide`] for tables and tiles), centred.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Page {

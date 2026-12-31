@@ -41,6 +41,7 @@ impl ApplicationHandler<Wake> for App<'_> {
                 self.take_output();
                 event_loop.exit();
             }
+            Wake::Picked(item) => self.picked(&item),
         }
     }
 

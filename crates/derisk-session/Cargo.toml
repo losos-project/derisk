@@ -44,6 +44,8 @@ derisk-shell-ui.workspace = true
 derisk-shell.workspace = true
 derisk-skydive = { workspace = true, features = ["gpui"] }
 derisk-time.workspace = true
+# The menus other people's apps have on the session bus.
+derisk-app-menus.workspace = true
 # Apps' icons in the tray.
 derisk-tray.workspace = true
 # Wallpapers in the formats the Settings app offers.

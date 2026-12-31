@@ -3,6 +3,7 @@
 //! The folder's pictures and the zoom come from `derisk-viewer`; this loads
 //! the open picture and draws it in the shared frame.
 
+mod menus;
 mod parts;
 mod picture;
 mod pointer;
@@ -10,8 +11,9 @@ mod render;
 
 use std::{io, path::PathBuf};
 
+use derisk_gpui_kit::menus::Menus;
 use derisk_viewer::{Gallery, Step, Zoom};
-use gpui::{AppContext as _, Context, FocusHandle, ScrollHandle, Task, Window};
+use gpui::{AppContext as _, Context, FocusHandle, ScrollHandle, Subscription, Task, Window};
 
 use picture::Picture;
 use pointer::Grab;
@@ -35,6 +37,7 @@ pub struct Viewer {
     grab: Option<Grab>,
     focus: FocusHandle,
     loading: Task<()>,
+    _keyboard: Subscription,
 }
 
 impl Viewer {
@@ -49,7 +52,8 @@ impl Viewer {
             |path| Gallery::open(&path),
         );
         let focus = cx.focus_handle();
-        focus.focus(window, cx);
+        Self::bind_keys(cx);
+        let keyboard = Menus::keep_keyboard(focus.clone(), window, cx);
         let mut viewer = Self {
             gallery,
             shown: Shown::Loading,
@@ -58,6 +62,7 @@ impl Viewer {
             grab: None,
             focus,
             loading: Task::ready(()),
+            _keyboard: keyboard,
         };
         viewer.load(window, cx);
         viewer

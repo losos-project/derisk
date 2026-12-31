@@ -178,6 +178,8 @@ pub struct Session {
     /// Apps' notifications, which `derisk_notifications::notifications` fills.
     pub(super) notifications: notifications::Center,
     pub(super) tray: Tray,
+    /// Follows the menus apps have on the session bus.
+    pub(super) app_menus: Option<derisk_app_menus::Host>,
     /// The process behind each Wayland window, from its connection.
     pub(super) pids: HashMap<WindowId, u32>,
     /// GameMode, asked for focus mode by windows that want it.

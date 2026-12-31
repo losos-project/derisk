@@ -5,22 +5,22 @@
 
 use derisk_calculator::{CalculatorApp, evaluate, format_number};
 use gpui::{
-    Context, Entity, IntoElement, ParentElement, Render, Styled, Subscription, Window, div,
-    prelude::*, px,
+    Context, Entity, Focusable as _, IntoElement, ParentElement, Render, Styled, Subscription,
+    Window, div, prelude::*, px,
 };
 use mcsapi_components_gpui::{Input, ScrollArea, TextInput, Tokens};
 
-use derisk_gpui_kit::theme::DesktopTheme;
+use derisk_gpui_kit::{menus::Menus, theme::DesktopTheme};
 
 mod history;
 mod keypad;
+mod menus;
 
 /// The Calculator window's root view.
 pub struct Calculator {
     app: CalculatorApp,
     input: Entity<TextInput>,
-    _edits: Subscription,
-    _enter: Subscription,
+    _subscriptions: [Subscription; 3],
 }
 
 impl Calculator {
@@ -49,14 +49,13 @@ impl Calculator {
                 cx.stop_propagation();
             }
         });
-        input.update(cx, |input, cx| input.focus(window, cx));
+        let keyboard = Menus::keep_keyboard(input.focus_handle(cx), window, cx);
         // Wayland's xdg_toplevel title, which the shell shows in its top bar.
         window.set_window_title("Calculator");
         Self {
             app: CalculatorApp::default(),
             input,
-            _edits: edits,
-            _enter: enter,
+            _subscriptions: [edits, enter, keyboard],
         }
     }
 
@@ -157,13 +156,16 @@ impl Render for Calculator {
                     ),
             )
         };
-        div()
+        let root = div()
             .size_full()
             .flex()
+            .flex_col()
             .bg(t.background)
             .text_color(t.foreground)
             .font_family(fonts.sans.clone())
-            .text_size(px(fonts.size))
-            .child(page)
+            .text_size(px(fonts.size));
+        Self::with_actions(root, cx)
+            .child(self.menus(cx))
+            .child(div().flex_1().min_h_0().flex().child(page))
     }
 }

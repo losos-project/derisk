@@ -7,6 +7,9 @@
 //! session is told of each [`Change`]. What the person clicks comes back as a
 //! [`Pick`].
 //!
+//! Apps publish the menus of their windows the same way, so [`Menu`] is there
+//! for `derisk-app-menus` too.
+//!
 //! Like `derisk-notifications`, it runs on a thread of its own, leaves the
 //! name to a watcher already running, and reaches any session that is
 //! [`Trayed`].
@@ -33,6 +36,7 @@ use std::sync::Arc;
 use derisk_actions::tray::{Tray, TrayIcon};
 use tokio::sync::mpsc;
 
+pub use menu::{Menu, Node};
 pub use origin::Origin;
 pub use serve::Host;
 

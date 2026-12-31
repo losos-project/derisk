@@ -31,7 +31,7 @@ impl Item {
         let told = match (entry, &seen.menu) {
             (None, _) => self.activate().await,
             (Some(entry), Some(menu)) => match entry.parse() {
-                Ok(entry) => menu.choose(entry).await,
+                Ok(entry) => menu.tell(entry, "clicked").await,
                 Err(_) => return,
             },
             (Some(_), None) => return,

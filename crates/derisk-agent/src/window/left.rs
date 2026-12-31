@@ -4,7 +4,7 @@
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
 use mcsapi_components_gpui::{Button, ScrollArea, Tokens};
 
-use super::{Agent, Page, nav::Nav};
+use super::{Agent, nav::Nav};
 use derisk_agent_core::questions::AppSetup;
 
 impl Agent {
@@ -22,11 +22,7 @@ impl Agent {
         list = list.child(Nav::section(
             cx,
             "Chats",
-            Some(cx.listener(|this, _, _, cx| {
-                this.page = Page::NewChat;
-                this.pane = super::Pane::Center;
-                cx.notify();
-            })),
+            Some(cx.listener(|this, _, _, cx| this.new_chat(cx))),
         ));
         list = list.children(self.chat_rows(cx));
         list = list.child(Nav::section(
@@ -49,17 +45,9 @@ impl Agent {
             .p(px(12.0))
             .bg(t.card)
             .child(Nav::title(cx, "Agent"))
-            .child(
-                div()
-                    .w_full()
-                    .child(
-                        Button::new("New chat").on_click(cx.listener(|this, _, _, cx| {
-                            this.page = Page::NewChat;
-                            this.pane = super::Pane::Center;
-                            cx.notify();
-                        })),
-                    ),
-            )
+            .child(div().w_full().child(
+                Button::new("New chat").on_click(cx.listener(|this, _, _, cx| this.new_chat(cx))),
+            ))
             .child(list)
             .into_any_element()
     }

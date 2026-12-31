@@ -8,6 +8,9 @@
 //! KDE draw symbolic icons. When no theme has one it falls back to a glyph
 //! ([`glyph`]), so every icon still shows something.
 //!
+//! What a file's type is, and so the names of its icons, [`FileTypes`] knows
+//! from the shared MIME database.
+//!
 //! Both follow the [icon theme spec]'s lookup without its size tables: the
 //! theme set with [`set_theme`] (the session passes the one its theme file
 //! names), then the themes it `Inherits`, then Papirus, which is the default
@@ -23,6 +26,7 @@ mod decode;
 mod files;
 mod symbolic;
 mod theme;
+mod types;
 
 use std::path::PathBuf;
 
@@ -34,6 +38,7 @@ use files::{in_theme, roots};
 pub use image::RgbaImage;
 pub use symbolic::{battery, glyph};
 pub use theme::{current_theme, generation, set_theme, theme_chain};
+pub use types::FileTypes;
 
 /// The file for icon `name` (a theme name or an absolute path) closest to
 /// `want` pixels square, from the XDG icon directories.
@@ -97,8 +102,8 @@ pub fn find_in(
 
 /// The file for symbolic icon `name`: its `-symbolic` variant, else the
 /// plain icon at a small size (at most 24 px, where themes draw actions as
-/// outlines rather than colored pictures), from the first theme in the
-/// [`theme_chain`] that has either.
+/// outlines rather than colored pictures, but not apps or categories), from the first theme
+/// in the [`theme_chain`] that has either.
 ///
 /// Every `<theme>/<a>/<b>/` directory is searched, which covers Papirus's
 /// `symbolic/actions/`, Adwaita's `scalable/actions/` and `16x16/actions/`,

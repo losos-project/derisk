@@ -17,7 +17,7 @@ impl GuestModel {
             .collect()
     }
 
-    /// How many apps there are, for the action bar.
+    /// How many apps there are, for the line under the system's name.
     #[must_use]
     pub fn count_text(&self) -> String {
         match self.apps.len() {

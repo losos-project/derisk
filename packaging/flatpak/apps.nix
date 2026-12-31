@@ -73,13 +73,22 @@ let
     mkdir $out
     cp -L ${papirus}/64x64/apps/distributor-logo-* $out
   '';
-  # What Files draws beside places, drives, network shares and folders of apps.
-  sidebar."share/icons/Papirus/16x16/symbolic" = pkgs.runCommand "papirus-sidebar" { } ''
+  # What Files draws beside places, drives, network shares and folders of apps,
+  # and on its tools.
+  symbols."share/icons/Papirus/16x16/symbolic" = pkgs.runCommand "papirus-symbols" { } ''
     mkdir -p $out/categories $out/apps
     cd ${papirus}/16x16/symbolic
-    cp -rL places devices $out
+    cp -rL places devices actions $out
     cp -L categories/applications-all-symbolic.svg $out/categories
     cp -L apps/utilities-terminal-symbolic.svg $out/apps
+  '';
+  # The icons of files, and which files have which.
+  types."share/icons/Papirus/16x16/mimetypes" = pkgs.runCommand "papirus-types" { } ''
+    cp -rL ${papirus}/16x16/mimetypes $out
+  '';
+  types."share/mime" = pkgs.runCommand "mime-types" { } ''
+    mkdir $out
+    cp ${pkgs.shared-mime-info}/share/mime/{globs2,icons,generic-icons} $out
   '';
 
   # A core app that works with the computer's own tools (host.nix).
@@ -125,7 +134,7 @@ in
   # A sandbox has its own processes, and only those are listed.
   derisk-monitor = core "monitor" [ ];
 
-  derisk-files = systemWith (logos // sidebar) "files" [ drives ];
+  derisk-files = systemWith (logos // symbols // types) "files" [ drives ];
   derisk-settings = system "settings" [
     home
     network

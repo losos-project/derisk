@@ -36,6 +36,17 @@ pub struct Charge {
     pub charging: bool,
 }
 
+/// When an app fills in its menus.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Filled {
+    /// Before anybody opens them: the bar has what they hold.
+    #[default]
+    Ahead,
+    /// Some only as they open, so each is asked for once more then.
+    Opening,
+}
+
 /// The bar's whole content, at one moment.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Bar {
@@ -53,6 +64,9 @@ pub struct Bar {
     /// The focused app's own menu, the one named after it: it opens when
     /// the title is clicked.
     pub app_menu: Option<Menu>,
+    /// When the app fills in its menus.
+    #[serde(default)]
+    pub filled: Filled,
     /// The time, in the format the person chose.
     pub time: String,
     /// The date beside it, when the person wants one.

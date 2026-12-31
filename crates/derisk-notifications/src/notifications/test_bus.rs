@@ -19,7 +19,11 @@ impl Bus {
     /// may be missing (Nix's daemon looks in an `/etc` it has none in).
     pub(super) fn start() -> Option<Self> {
         let dir = std::env::temp_dir();
-        let config = dir.join(format!("derisk-notifications-{}.conf", std::process::id()));
+        let config = dir.join(format!(
+            "derisk-notifications-{}-{:?}.conf",
+            std::process::id(),
+            std::thread::current().id(),
+        ));
         std::fs::write(
             &config,
             format!(
