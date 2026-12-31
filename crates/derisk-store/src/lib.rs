@@ -1,8 +1,9 @@
-//! The Store: Flathub's apps, sorted into categories from what their
-//! AppStream data says of them, with the release notes they ship on the
-//! front page, installed, updated, opened and removed through flatpak.
+//! The Store: the apps of flatpak's remotes, sorted into categories from
+//! what their AppStream data says of them, with the release notes they ship
+//! on the front page, installed, updated, opened and removed through flatpak.
 //!
-//! flatpak runs on the computer itself ([`flatpak`]). The apps of other
+//! flatpak runs on the computer itself ([`flatpak`]), and says which remotes
+//! there are and where their files are ([`Remote`]). The apps of other
 //! systems come from their own stores, through LosOS's `losos-catalogues`
 //! ([`stores`]), and run in those systems' machines.
 
@@ -29,6 +30,7 @@ mod worker;
 
 pub use catalog::{App, Catalog, News};
 pub use category::Category;
+pub use derisk_flatpak::Remote;
 pub use facts::{Facts, Permission};
 pub use link::Link;
 pub use model::{Answer, Apps, Next, Page, Said, StoreModel};

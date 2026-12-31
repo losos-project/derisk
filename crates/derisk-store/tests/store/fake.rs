@@ -13,22 +13,36 @@ use std::{
 
 use derisk_store::{
     StoreModel,
-    flatpak::{Failed, Flatpak, Stop, Stops},
+    flatpak::{Exported, Failed, Flatpak, Stop, Stops},
     reviews::{Ratings, Review, Reviews},
 };
 
 use super::FIXTURE;
 use answer::Answer;
 
+/// The folder of the installation that everyone has.
+pub const SHARED: &str = "/srv/flatpak";
+/// That of this person's.
+pub const OWN: &str = "/home/sam/apps";
+/// How `flatpak remotes` prints Flathub.
+pub const FLATHUB: &str = "flathub\tFlathub\thttps://dl.flathub.org/repo/\tsystem";
+
 /// flatpak as a test wants it: a catalogue, a list of what is installed,
 /// and a record of what it was asked.
 pub struct Fake {
     /// What it was asked to run.
     pub ran: Mutex<Vec<String>>,
+    /// What `flatpak remotes` prints.
+    pub remotes: Mutex<String>,
+    /// What installed apps put in the desktop's menu, by the folder with
+    /// the files and their ID.
+    pub exported: Mutex<HashMap<(String, String), Exported>>,
     /// What `flatpak list` prints.
     pub installed: Mutex<String>,
     /// The apps it was asked to open.
     pub opened: Mutex<Vec<String>>,
+    /// The addresses it was asked to fetch.
+    pub fetches: Mutex<Vec<String>>,
     /// The files it was given to keep, by name.
     pub put: Mutex<Vec<(String, Vec<u8>)>>,
     /// The catalogue's files, by the end of their paths.
@@ -45,8 +59,11 @@ impl Default for Fake {
     fn default() -> Self {
         Self {
             ran: Mutex::default(),
+            remotes: Mutex::new(format!("{FLATHUB}\n")),
+            exported: Mutex::default(),
             installed: Mutex::default(),
             opened: Mutex::default(),
+            fetches: Mutex::default(),
             put: Mutex::default(),
             files: Mutex::new(vec![("appstream.xml.gz", FIXTURE.into())]),
             fetched: Mutex::default(),
@@ -123,29 +140,6 @@ impl Fake {
     pub fn running(&self) -> usize {
         self.running.load(Ordering::SeqCst)
     }
-
-    /// What it does by itself when asked to run `args`.
-    fn act(&self, args: &[&str], line: &mut dyn FnMut(&str)) -> String {
-        match args {
-            ["list", ..] => self.installed.lock().unwrap().clone(),
-            ["remote-ls", ..] => "org.example.Paint\n".into(),
-            ["install", .., app] => {
-                // A whole ref has the ID second, between its slashes.
-                let id = app.split('/').nth(1).unwrap_or(app);
-                line("Installing 1/1… 50%");
-                let row = [id, "\t1\tstable\tflathub\tsystem\n"];
-                self.installed.lock().unwrap().extend(row);
-                String::new()
-            }
-            ["update", "--appstream", ..] => {
-                if let Some(fetched) = self.fetched.lock().unwrap().clone() {
-                    *self.files.lock().unwrap() = vec![("appstream.xml.gz", fetched)];
-                }
-                String::new()
-            }
-            _ => String::new(),
-        }
-    }
 }
 
 impl Flatpak for Fake {
@@ -174,7 +168,13 @@ impl Flatpak for Fake {
             .ok_or_else(|| format!("{path}: not here"))
     }
 
+    fn exported(&self, exports: &str, id: &str) -> Option<Exported> {
+        let of = (exports.to_owned(), id.to_owned());
+        self.exported.lock().unwrap().get(&of).cloned()
+    }
+
     fn fetch(&self, address: &str) -> Result<Vec<u8>, String> {
+        self.fetches.lock().unwrap().push(address.to_owned());
         self.read(address)
     }
 

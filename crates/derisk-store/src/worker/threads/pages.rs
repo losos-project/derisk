@@ -7,18 +7,20 @@ use crossbeam_channel::{Receiver, Sender};
 
 use super::{
     super::{Event, Wanted},
+    computer::Computer,
     icons,
     stores::Asker,
 };
 use crate::{
-    Facts, Source, appstream,
-    flatpak::{Flatpak, REMOTE, Stop},
+    Facts, Remote, Source, appstream,
+    flatpak::{Flatpak, Stop},
     reviews,
 };
 
 /// What gets them, on threads of its own.
 pub(super) struct Pages {
     pub(super) flatpak: Arc<dyn Flatpak>,
+    pub(super) computer: Computer,
     pub(super) stores: Asker,
     pub(super) fetch: reviews::Fetch,
     pub(super) events: Sender<Event>,
@@ -42,8 +44,8 @@ impl Pages {
                     }
                     Event::Reviews { id, reviews }
                 }
-                Wanted::Facts(whole) => {
-                    let facts = self.facts(&whole);
+                Wanted::Facts(remote, whole) => {
+                    let facts = self.facts(&remote, &whole);
                     if let Err(error) = &facts {
                         tracing::warn!(%whole, %error, "cannot read the app's size");
                     }
@@ -61,27 +63,36 @@ impl Pages {
         }
     }
 
-    /// What Flathub's repository says of the app whose whole ref is `whole`.
-    fn facts(&self, whole: &str) -> Result<Facts, String> {
+    /// What `remote` says of the app whose whole ref is `whole`.
+    fn facts(&self, remote: &Remote, whole: &str) -> Result<Facts, String> {
         let ask = |more: &[&str]| {
-            let mut args = vec!["remote-info", "--system"];
+            let mut args = vec!["remote-info", remote.flag()];
             args.extend(more);
-            args.extend([REMOTE, whole]);
+            args.extend([&remote.name, whole]);
             self.flatpak.run(&args, &self.stop, &mut |_| {})
         };
         let info = ask(&[])?;
         Ok(Facts::parse(&info, &ask(&["--show-metadata"])?))
     }
 
-    /// Another system's store is asked the way the person chose for it.
+    /// Another system's store is asked the way the person chose for it. A
+    /// remote's own server has those of its catalogue, and nothing that
+    /// one says makes the store ask any other.
     fn screenshot(&self, source: Option<Source>, address: &str) -> Option<image::RgbaImage> {
         let bytes = match source {
             Some(source) => self.stores.screenshot(source, address),
-            None => self.flatpak.fetch(address),
+            None if self.is_a_remotes(address) => self.flatpak.fetch(address),
+            None => Err("It is not on the remote's own server".into()),
         };
         let bytes = bytes
             .inspect_err(|error| tracing::warn!(%address, %error, "cannot get a screenshot"))
             .ok()?;
         icons::decode(&bytes, Self::EDGE)
+    }
+
+    /// Whether `address` is on the server of one of the remotes.
+    fn is_a_remotes(&self, address: &str) -> bool {
+        let setup = self.computer.setup().unwrap_or_default();
+        setup.remotes().iter().any(|remote| remote.serves(address))
     }
 }

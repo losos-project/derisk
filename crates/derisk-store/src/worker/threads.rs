@@ -2,6 +2,7 @@
 
 mod catalogue;
 mod checks;
+mod computer;
 mod guests;
 mod icons;
 mod install;
@@ -11,10 +12,7 @@ mod pages;
 mod stores;
 mod update;
 
-use std::{
-    sync::{Arc, Mutex},
-    time::Duration,
-};
+use std::{cell::Cell, sync::Arc, time::Duration};
 
 use crossbeam_channel::{Receiver, Sender, bounded};
 
@@ -26,6 +24,7 @@ use crate::{
     stores::Programs,
 };
 use checks::Checks;
+use computer::Computer;
 use icons::icon_loop;
 use listing::Listing;
 use orders::Orders;
@@ -38,7 +37,7 @@ pub(crate) struct Worker {
     orders: Sender<(Order, Stop)>,
     ordered: Stops,
     checks: Stops,
-    icons: Sender<(String, u32)>,
+    icons: Sender<String>,
     wanted: Sender<Wanted>,
     asked: Stops,
     questions: Sender<Question>,
@@ -61,7 +60,7 @@ impl Worker {
         programs: Arc<dyn Programs>,
     ) -> Worker {
         let (orders, orders_rx) = bounded(16);
-        let (icons, icons_rx) = bounded::<(String, u32)>(256);
+        let (icons, icons_rx) = bounded::<String>(256);
         let (wanted, wanted_rx) = bounded(32);
         let (events_tx, events) = bounded(512);
         let (ordered, checks) = (Stops::default(), Stops::default());
@@ -69,15 +68,18 @@ impl Worker {
         let checked = checks.clone();
         let (questions, questions_rx) = bounded(16);
         let (pictures, pictures_rx) = bounded(64);
+        let asked = Stops::default();
+        let computer = Computer::new(flatpak.clone(), asked.last());
         let stores = Asker {
             programs,
+            computer: computer.clone(),
             events: events_tx.clone(),
             language: Language::from_env(),
-            stops: Stops::default(),
+            stops: asked.clone(),
         };
-        let asked = stores.stops.clone();
         let pages = Pages {
             flatpak: flatpak.clone(),
+            computer: computer.clone(),
             stores: stores.clone(),
             fetch,
             events: events_tx.clone(),
@@ -86,15 +88,16 @@ impl Worker {
         let spawned = std::thread::Builder::new()
             .name("derisk-store".into())
             .spawn(move || {
-                let installation: Found = Mutex::new(None);
-                let checks = Checks::new(flatpak.clone(), events_tx.clone(), checked);
-                let listing = Listing::new(flatpak.clone(), events_tx.clone(), last);
+                let (asking, events) = (flatpak.clone(), events_tx.clone());
+                let checks = Checks::new(asking, events, computer.clone(), checked);
+                let (asking, events) = (flatpak.clone(), events_tx.clone());
+                let listing = Listing::new(asking, events, computer.clone(), last);
                 std::thread::scope(|scope| {
-                    let (flatpak, events, installation) = (&flatpak, &events_tx, &installation);
+                    let (flatpak, events) = (&flatpak, &events_tx);
                     let themed = &stores.programs;
                     scope.spawn(move || {
                         let themed = themed.themed();
-                        icon_loop(flatpak.as_ref(), &icons_rx, events, installation, themed);
+                        icon_loop(flatpak.as_ref(), &icons_rx, events, themed);
                     });
                     let (stores, pages) = (&stores, &pages);
                     scope.spawn(move || stores.load());
@@ -106,7 +109,8 @@ impl Worker {
                     Orders {
                         flatpak: flatpak.as_ref(),
                         events,
-                        found: installation,
+                        computer,
+                        has_catalogue: Cell::new(false),
                         checks,
                         listing,
                         stores: stores.clone(),
@@ -143,14 +147,17 @@ impl Worker {
         self.ordered.stop();
     }
 
-    /// Asks for the icon `file`, cached at `size`, or for that of the app
-    /// with this ID, `SOURCE/ID`; false when the queue is full, and the app
-    /// should ask again on a later frame.
-    pub fn icon(&self, file: &str, size: u32) -> bool {
-        if file.contains('/') {
-            return self.pictures.try_send(file.to_owned()).is_ok();
-        }
-        self.icons.try_send((file.to_owned(), size)).is_ok()
+    /// Asks for the icon in `file`, a path or a name of the icon theme's, or
+    /// for that of the app with this ID, `SOURCE/ID`; false when the queue is
+    /// full, and the app should ask again on a later frame.
+    pub fn icon(&self, file: &str) -> bool {
+        let of_a_store = file.contains('/') && !file.starts_with('/');
+        let icons = if of_a_store {
+            &self.pictures
+        } else {
+            &self.icons
+        };
+        icons.try_send(file.to_owned()).is_ok()
     }
 
     /// Asks for more of what an app's page shows; false when the queue is
@@ -187,6 +194,3 @@ impl Drop for Worker {
 /// How long the app may stay for flatpak to end, longer than one that has
 /// to be killed takes.
 const PATIENCE: Duration = Duration::from_secs(6);
-
-/// The installation the catalogue was found in, which its icons sit beside.
-type Found = Mutex<Option<String>>;

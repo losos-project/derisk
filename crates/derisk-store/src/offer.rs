@@ -1,4 +1,4 @@
-//! How a store other than Flathub has an app.
+//! How another system's store has an app.
 
 use crate::Source;
 

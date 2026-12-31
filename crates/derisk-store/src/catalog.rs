@@ -6,7 +6,7 @@ mod app;
 use std::collections::{BTreeMap, HashMap};
 
 use crate::{
-    appstream::{Component, Kind, Release},
+    appstream::{Component, Release},
     category::{self, Category},
     trial::{Trial, Trials},
 };
@@ -22,7 +22,7 @@ pub struct News<'a> {
     pub release: &'a Release,
 }
 
-/// Flathub's apps, by ID and by category.
+/// The apps of flatpak's remotes, by ID and by category.
 #[derive(Clone, Debug, Default)]
 pub struct Catalog {
     apps: Vec<App>,
@@ -32,26 +32,21 @@ pub struct Catalog {
 }
 
 impl Catalog {
-    /// The apps among `components`: everything with a window that has a
-    /// Flatpak to install. A component listed twice (once per branch) is
-    /// kept once, its stable branch if it has one.
-    pub fn new(components: impl IntoIterator<Item = Component>) -> Self {
+    /// The apps among `apps`: everything with a window that has a Flatpak
+    /// to install. One that several remotes have is the first one's, and one
+    /// that a remote lists once per branch is its stable one, if it has one.
+    pub fn new<A: Into<App>>(apps: impl IntoIterator<Item = A>) -> Self {
         let mut catalog = Self::default();
-        for component in components {
-            if component.kind != Kind::Desktop
-                || !component
-                    .bundle
-                    .as_deref()
-                    .is_some_and(|b| b.starts_with("app/"))
-            {
+        let stable = |c: &Component| c.bundle.as_deref().is_some_and(|b| b.ends_with("/stable"));
+        for app in apps.into_iter().map(Into::into) {
+            if !app.component.is_app() {
                 continue;
             }
-            let stable =
-                |c: &Component| c.bundle.as_deref().is_some_and(|b| b.ends_with("/stable"));
-            let app = App::new(component);
             if let Some(&at) = catalog.by_id.get(app.id()) {
-                if !stable(&catalog.apps[at].component) && stable(&app.component) {
-                    catalog.apps[at] = app;
+                let known = &mut catalog.apps[at];
+                let better = !stable(&known.component) && stable(&app.component);
+                if better && known.remote() == app.remote() {
+                    *known = app;
                 }
             } else {
                 catalog

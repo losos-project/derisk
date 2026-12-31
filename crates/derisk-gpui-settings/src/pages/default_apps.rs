@@ -32,33 +32,37 @@ impl SettingsWindow {
             self.app.settings.defaults.browser = id;
         }
         let ui = self.app.choice_ui();
-        let installing = ui.installing();
+        let installing = ui.installing().map(str::to_owned);
         let status = ui.status().map(str::to_owned);
-        let rows: Vec<(String, String, Option<&'static str>, bool)> = ui
-            .browsers()
-            .iter()
-            .map(|b| (b.id.clone(), b.name.clone(), b.flathub, b.installed()))
-            .collect();
+        let rows = ui.browsers().to_vec();
         let mut parts = vec![
             Self::heading("Browser").into_any_element(),
             div()
                 .child("Choose the browser that opens links. You can change it later in Settings.")
                 .into_any_element(),
         ];
-        for (id, name, flathub, installed) in rows {
+        for browser in rows {
+            let (id, installed) = (browser.id, browser.remote.is_none());
             let selected = self.app.settings.defaults.browser == id;
-            let detail = match flathub {
-                None => "Installed",
-                Some(f) if Some(f) == installing => "Installing…",
-                Some(_) => "From Flathub",
+            let detail = match browser.remote {
+                None => "Installed".to_owned(),
+                Some(_) if installing.as_ref() == Some(&id) => "Installing…".to_owned(),
+                Some(remote) => format!("From {}", remote.title),
             };
             let enabled = installed || installing.is_none();
-            let row = Self::option(cx, format!("browser-{id}"), selected, &name, detail);
+            let row = Self::option(
+                cx,
+                format!("browser-{id}"),
+                selected,
+                &browser.name,
+                &detail,
+            );
             parts.push(if enabled {
                 row.on_click(cx.listener(move |this, _, _, cx| {
-                    match flathub {
-                        None => this.app.settings.defaults.browser.clone_from(&id),
-                        Some(f) => this.app.choice_ui().install(f, false),
+                    if installed {
+                        this.app.settings.defaults.browser.clone_from(&id);
+                    } else {
+                        this.app.choice_ui().install(&id);
                     }
                     cx.notify();
                 }))

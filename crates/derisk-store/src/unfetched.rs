@@ -1,27 +1,29 @@
 //! Why flatpak could not fetch something, as the store tells it.
 
+use std::sync::Arc;
+
+use crate::Remote;
+
 /// A failed `flatpak update --appstream`, or anything else that fetches.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum Unfetched {
-    /// The server did not answer: Flathub, or the one a file names.
+    /// The server did not answer: a remote's, or the one a file names.
     Unreachable(String),
     /// Anything else, in flatpak's words.
     Failed(String),
 }
 
-impl From<String> for Unfetched {
-    fn from(error: String) -> Self {
-        if Self::hides_why(&error) {
-            Self::Unreachable("Flathub".into())
-        } else if Self::is_network(&error) {
-            Self::Unreachable(Self::server(&error))
+impl Unfetched {
+    /// What `error` means on a computer that has `remotes`.
+    #[must_use]
+    pub fn new(error: String, remotes: &[Arc<Remote>]) -> Self {
+        if Self::hides_why(&error) || Self::is_network(&error) {
+            Self::Unreachable(Self::server(&error, remotes))
         } else {
             Self::Failed(error)
         }
     }
-}
 
-impl Unfetched {
     /// Whether `error` is what `update --appstream` says of any failure to
     /// read the remote's summary. It goes on without one, then finds
     /// neither catalogue in the summary it lacks: `No such ref
@@ -54,15 +56,18 @@ impl Unfetched {
             .any(|text| error.contains(text))
     }
 
-    /// The server `error` is about: Flathub for each of its own, else the
-    /// host in the address.
-    fn server(error: &str) -> String {
-        error
-            .split_once("://")
-            .and_then(|(_, rest)| rest.split(['/', ':']).next())
-            .filter(|host| !host.is_empty() && !host.ends_with("flathub.org"))
-            .unwrap_or("Flathub")
-            .to_owned()
+    /// The server `error` is about: the title of the remote at the address
+    /// in it or that it names, else the host in the address.
+    fn server(error: &str, remotes: &[Arc<Remote>]) -> String {
+        let host = Remote::host(error);
+        let named = error.split_once("remote ").map(|(_, rest)| rest);
+        let named = named.and_then(|rest| rest.split([';', ':', ' ']).next());
+        let remote = remotes.iter().find(|remote| match host {
+            Some(host) => Remote::host(&remote.url) == Some(host),
+            None => named == Some(&remote.name),
+        });
+        let title = remote.map(|remote| remote.title.as_str());
+        title.or(host).unwrap_or("The server").to_owned()
     }
 
     /// What to tell the person.

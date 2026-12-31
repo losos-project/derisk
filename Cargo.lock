@@ -2241,6 +2241,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "derisk-flatpak"
+version = "0.1.0"
+
+[[package]]
 name = "derisk-geom"
 version = "0.1.0"
 dependencies = [
@@ -2732,6 +2736,7 @@ dependencies = [
 name = "derisk-settings-model"
 version = "0.1.0"
 dependencies = [
+ "derisk-flatpak",
  "derisk-nearest",
  "derisk-sys",
  "image",
@@ -2816,6 +2821,8 @@ name = "derisk-store"
 version = "0.1.0"
 dependencies = [
  "crossbeam-channel",
+ "derisk-desktop",
+ "derisk-flatpak",
  "derisk-icons",
  "derisk-nearest",
  "derisk-sys",

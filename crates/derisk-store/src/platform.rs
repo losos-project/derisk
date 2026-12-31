@@ -1,4 +1,4 @@
-//! The systems whose apps the store has beside Flathub's.
+//! The systems whose apps the store has beside Linux's.
 
 use crate::Source;
 

@@ -1,9 +1,12 @@
 //! One app of the store: where it is listed and how well it fits a search.
 
+use std::sync::Arc;
+
 use crate::{
-    Offer, Source,
+    Offer, Remote, Source,
     appstream::{Component, Release},
     category::{self, Category},
+    flatpak::Installed,
 };
 
 /// An app in the store: its AppStream data and where it is listed.
@@ -15,6 +18,10 @@ pub struct App {
     pub categories: Vec<Category>,
     /// Its application ID.
     id: String,
+    /// The remote whose catalogue has it.
+    remote: Option<Arc<Remote>>,
+    /// The file of its icon.
+    icon: Option<String>,
     /// Lower-case name, summary, keywords and ID, for search.
     haystack: String,
 }
@@ -39,7 +46,38 @@ impl App {
             component,
             categories,
             id,
+            remote: None,
+            icon: None,
             haystack,
+        }
+    }
+
+    /// From the catalogue that `remote` has in `folder`, its icons beside it.
+    #[must_use]
+    pub fn listed(component: Component, remote: &Arc<Remote>, folder: &str) -> Self {
+        let icon = component.icon.as_ref();
+        let icon = icon.filter(|(file, _)| !file.contains('/'));
+        Self {
+            icon: icon.map(|(file, size)| format!("{folder}/icons/{size}x{size}/{file}")),
+            remote: Some(remote.clone()),
+            ..Self::new(component)
+        }
+    }
+
+    /// From what an installed app says of itself, which is enough where no
+    /// catalogue has it.
+    #[must_use]
+    pub fn installed(app: &Installed) -> Self {
+        let name = Some(&app.name).filter(|name| !name.is_empty());
+        let component = Component {
+            id: app.id.clone(),
+            name: name.unwrap_or(&app.id).clone(),
+            summary: app.summary.clone(),
+            ..Component::default()
+        };
+        Self {
+            icon: app.icon.clone(),
+            ..Self::new(component)
         }
     }
 
@@ -73,14 +111,18 @@ impl App {
         self.offer().map(|offer| offer.source)
     }
 
-    /// The name its icon is asked for by, and the size it was kept at: a
-    /// file of the catalogue's, or the app's ID for one whose store is asked.
+    /// The remote whose catalogue has it, for an app that flatpak installs.
     #[must_use]
-    pub fn picture(&self) -> Option<(&str, u32)> {
-        match &self.component.icon {
-            Some((file, size)) => Some((file, *size)),
-            None => self.offer()?.icon.then_some((self.id(), 0)),
-        }
+    pub const fn remote(&self) -> Option<&Arc<Remote>> {
+        self.remote.as_ref()
+    }
+
+    /// The name its icon is asked for by: its file, or the app's ID for one
+    /// whose store is asked.
+    #[must_use]
+    pub fn picture(&self) -> Option<&str> {
+        let asked = || self.offer()?.icon.then_some(self.id());
+        self.icon.as_deref().or_else(asked)
     }
 
     /// Its newest release, the one AppStream lists first.
@@ -117,5 +159,11 @@ impl App {
         }
         // A verified developer breaks a tie between two clones.
         Some(score * 2 + u32::from(self.component.verified))
+    }
+}
+
+impl From<Component> for App {
+    fn from(component: Component) -> Self {
+        Self::new(component)
     }
 }

@@ -24,6 +24,10 @@ impl Flatpak for Fake {
     fn run(&self, args: &[&str], _: &Stop, _: &mut dyn FnMut(&str)) -> Result<String, String> {
         self.ran.lock().unwrap().push(args.join(" "));
         match args {
+            ["remotes", ..] => {
+                Ok("flathub\tFlathub\thttps://dl.flathub.org/repo/\tsystem\n".into())
+            }
+            ["--installations"] => Ok("/srv/flatpak\n".into()),
             ["list", ..] => Ok(self.installed.lock().unwrap().clone()),
             ["remote-ls", ..] => Ok("org.example.Paint\n".into()),
             ["install", .., app] => {
@@ -92,10 +96,9 @@ fn loads_pages_and_orders_without_a_window() {
 
     {
         let ran = fake.ran.lock().unwrap();
-        assert_eq!(
-            ran[0],
-            "list --app --columns=application,version,branch,origin,installation"
-        );
+        let list = "list --app --columns=application,version,branch,origin,installation,\
+                    name,description";
+        assert!(ran.iter().any(|run| run == list), "{ran:?}");
     }
 
     // Pages stack up Back; sections replace each other.

@@ -1,25 +1,28 @@
 //! The order thread: installs, updates and removals, one at a time.
 
+use std::cell::Cell;
+
 use crossbeam_channel::{Receiver, Sender};
 
 use super::{
     super::{Event, Order},
-    Found,
     checks::Checks,
+    computer::Computer,
     listing::Listing,
     stores::Asker,
 };
 use crate::{
     appstream::Language,
     flatpak::{self, Flatpak, Stop},
-    unfetched::Unfetched,
 };
 
 /// What the order thread carries out orders with.
 pub(super) struct Orders<'a> {
     pub(super) flatpak: &'a dyn Flatpak,
     pub(super) events: &'a Sender<Event>,
-    pub(super) found: &'a Found,
+    pub(super) computer: Computer,
+    /// Whether a catalogue has been read.
+    pub(super) has_catalogue: Cell<bool>,
     pub(super) checks: Checks,
     pub(super) listing: Listing,
     /// Other systems' stores.
@@ -68,7 +71,11 @@ impl Orders<'_> {
         let done = match order {
             // Which tells the reason itself.
             Order::Refresh => return self.refresh(),
-            Order::Install { id, whole, name } => self.install(&id, whole.as_deref(), &name),
+            Order::Install {
+                remote,
+                whole,
+                name,
+            } => self.install(&remote, &whole, &name),
             Order::Remove {
                 id,
                 name,
@@ -83,9 +90,8 @@ impl Orders<'_> {
             Order::Open(id) => self.open(&id),
             Order::File(path) => {
                 let done = self.file(&path);
-                // It may have brought Flathub to a computer without it.
-                if done.is_ok() && !self.has_catalogue() {
-                    self.first();
+                if done.is_ok() {
+                    self.added();
                 }
                 done
             }
@@ -99,7 +105,7 @@ impl Orders<'_> {
                 self.start("derisk", &["launch", app, "--action", page])
             }
         };
-        done.map_err(|error| Unfetched::from(error).told())
+        done.map_err(|error| self.computer.told(error))
     }
 
     /// Opens app `id`. That it did not open is told when it turns out,

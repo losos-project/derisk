@@ -9,7 +9,7 @@ use super::Store;
 
 impl Store {
     /// The row of stores to search, or nothing on a computer that has
-    /// Flathub alone.
+    /// flatpak's remotes alone.
     pub(super) fn asking(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let sources: Vec<Source> = self.model.askable().collect();
         if sources.is_empty() {

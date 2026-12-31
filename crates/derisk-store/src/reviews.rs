@@ -1,6 +1,6 @@
 //! What people say of an app: its star ratings and reviews, from the Open
 //! Desktop Ratings Service (ODRS), the one GNOME Software reads too.
-//! Flathub's catalogue carries no ratings of its own.
+//! AppStream catalogues carry no ratings of their own.
 //!
 //! The store asks only when an app's page opens, and says nothing of who
 //! is asking: the user hash ODRS wants (to mark a person's own reviews and

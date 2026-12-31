@@ -1,4 +1,4 @@
-//! What the store shows of an app of another system beyond what Flathub's
+//! What the store shows of an app of another system beyond what a remote's
 //! have: which stores it is in, and what is left to do when an order failed.
 
 use derisk_store::{App, Next, Page, Source, Way};
