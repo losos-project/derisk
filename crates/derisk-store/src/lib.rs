@@ -47,3 +47,6 @@ pub use when::When;
 
 /// The app's ID.
 pub const APP_ID: &str = "org.derisk.store";
+
+/// The app of a LosOS box, which LosOS Desktop comes with.
+pub(crate) const LOSOS_APP_ID: &str = "us.dasmat.losos.companion";
