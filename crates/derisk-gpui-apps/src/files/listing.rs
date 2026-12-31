@@ -5,10 +5,7 @@ use gpui::{
     AnyElement, ClickEvent, Context, InteractiveElement as _, IntoElement, ParentElement,
     StatefulInteractiveElement as _, Styled, div, px,
 };
-use mcsapi_components_gpui::{
-    ScrollArea, Tokens,
-    ui::{Icon, IconName, IconSize},
-};
+use mcsapi_components_gpui::{ScrollArea, Tokens};
 
 use super::Files;
 use derisk_gpui_kit::frame::Frame;
@@ -20,10 +17,11 @@ impl Files {
                 .into_any_element();
         };
         // Each folder keeps its own place.
-        let mut list = ScrollArea::down(format!("listing {}", browser.cwd().display()));
+        let mut list =
+            ScrollArea::down(format!("listing {}", browser.cwd().display())).gap(px(2.0));
         for (index, entry) in browser.visible().enumerate() {
             let selected = browser.is_selected(&entry.path);
-            list = list.child(Self::entry_row(entry, index, selected, phone, cx));
+            list = list.child(self.entry_row(entry, index, selected, phone, cx));
         }
         div()
             .flex_1()
@@ -46,12 +44,11 @@ impl Files {
         let mut header = div()
             .flex()
             .items_center()
-            .h(px(34.0))
-            .px(px(8.0))
-            .border_b_1()
-            .border_color(t.border)
-            .text_size(px(13.0))
-            .font_weight(gpui::FontWeight::MEDIUM);
+            .gap(px(8.0))
+            .px(px(10.0))
+            .pb(px(6.0))
+            .text_size(px(12.0))
+            .text_color(t.muted_foreground);
         for (label, column) in [
             ("Name", SortKey::Name),
             ("Size", SortKey::Size),
@@ -63,7 +60,6 @@ impl Files {
             let mark = if key == column { arrow } else { "" };
             let cell = div()
                 .id(label)
-                .px(px(4.0))
                 .cursor_pointer()
                 .on_click(cx.listener(move |this, _, _, cx| {
                     if let Some(browser) = &mut this.app.browser {
@@ -74,8 +70,8 @@ impl Files {
                 .child(format!("{mark}{label}"));
             header = header.child(match column {
                 SortKey::Name => cell.flex_1().min_w_0().into_any_element(),
-                SortKey::Size => cell.w(px(80.0)).flex_none().into_any_element(),
-                SortKey::Modified => cell.w(px(136.0)).flex_none().into_any_element(),
+                SortKey::Size => cell.px(px(4.0)).w(px(80.0)).flex_none().into_any_element(),
+                SortKey::Modified => cell.px(px(4.0)).w(px(136.0)).flex_none().into_any_element(),
             });
         }
         header
@@ -84,6 +80,7 @@ impl Files {
     /// One entry: icon and name, size and modified time; a click selects
     /// it and a double click opens it.
     fn entry_row(
+        &self,
         entry: &Entry,
         index: usize,
         selected: bool,
@@ -92,9 +89,9 @@ impl Files {
     ) -> impl IntoElement + use<> {
         let t = Tokens::get(cx);
         let icon = match (entry.kind, entry.symlink) {
-            (Kind::Directory, _) => IconName::Folder,
-            (_, true) => IconName::Link,
-            _ => IconName::File,
+            (Kind::Directory, _) => "folder",
+            (_, true) => "insert-link",
+            _ => "text-x-generic",
         };
         let ink = if entry.is_hidden() {
             t.muted_foreground
@@ -118,8 +115,7 @@ impl Files {
                 .text_ellipsis()
                 .child(text)
         };
-        let mut row = Frame::list_row(cx, ("entry", index), selected)
-            .px(px(8.0))
+        let mut row = Frame::nav_item(cx, ("entry", index), selected)
             .text_color(ink)
             .on_click(cx.listener(move |this, event: &ClickEvent, _, cx| {
                 if event.click_count() >= 2 {
@@ -136,8 +132,8 @@ impl Files {
                     .min_w_0()
                     .flex()
                     .items_center()
-                    .gap(px(6.0))
-                    .child(Icon::new(icon).size(IconSize::Small))
+                    .gap(px(4.0))
+                    .child(self.glyphs.show(icon, 16.0, ink))
                     .child(cell(entry.name.clone())),
             );
         if !phone {

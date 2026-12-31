@@ -22,6 +22,7 @@ pub fn glyph(name: &str) -> &'static str {
         "system-log-out" => "🚪",
         "system-shutdown" => "⏻",
         "starred" => "★",
+        "view-pin" => "📌",
         "dialog-warning" => "⚠",
         "dialog-error" => "✖",
         "dialog-question" => "❓",
