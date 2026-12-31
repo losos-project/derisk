@@ -4,8 +4,8 @@
 //! comes from the component tokens, so a theme restyles every app along with
 //! the desktop.
 
-mod bars;
 mod cards;
+mod header;
 mod navigation;
 mod orders;
 mod page;

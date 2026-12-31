@@ -1,14 +1,11 @@
-//! A page's header and the bar along the bottom of the app.
+//! A page's header.
 
 use gpui::{AnyElement, App, Div, FontWeight, ParentElement, SharedString, Styled, div, px};
-use mcsapi_components_gpui::{ScrollArea, Tokens};
+use mcsapi_components_gpui::Tokens;
 
 use super::Frame;
 
 impl Frame {
-    /// How far under a bar's contents its scrollbar is: inside its padding.
-    const BELOW: f32 = 9.0;
-
     /// The page's title and the line under it, with what acts on the whole
     /// page at its right (below it on a phone).
     #[must_use]
@@ -64,38 +61,5 @@ impl Frame {
                 .child(text)
                 .child(buttons)
         }
-    }
-
-    /// A bar along the bottom of the app for what acts on the page:
-    /// `status` on the left, `buttons` from the right.
-    #[must_use]
-    pub fn action_bar(cx: &App, status: Vec<AnyElement>, buttons: Vec<AnyElement>) -> Div {
-        let t = Tokens::get(cx);
-        div()
-            .flex_none()
-            .flex()
-            .items_center()
-            .gap(px(12.0))
-            .px(px(16.0))
-            .py(px(8.0))
-            .bg(t.card)
-            .border_t_1()
-            .border_color(t.border)
-            .child(
-                div().flex_1().min_w_0().child(
-                    ScrollArea::across("action-bar-status")
-                        .bar_outside(Self::BELOW)
-                        .items_center()
-                        .gap(px(12.0))
-                        .children(status),
-                ),
-            )
-            .child(
-                ScrollArea::across("action-bar-buttons")
-                    .bar_outside(Self::BELOW)
-                    .items_center()
-                    .gap(px(8.0))
-                    .children(buttons),
-            )
     }
 }
