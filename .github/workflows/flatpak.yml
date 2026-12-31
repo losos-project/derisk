@@ -49,8 +49,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: apps
-            slugs: calculator editor viewer monitor files settings store machines compatibility
+          # Every app that no other job builds.
+          - { name: apps, slugs: "" }
           - { name: terminal, slugs: terminal }
           - { name: agent, slugs: agent }
           - { name: desktop, slugs: shell }
@@ -63,10 +63,17 @@ jobs:
         run: |
           nix profile add nixpkgs#ostree
           nix profile add --print-build-logs .#losos-flatpak-publish
+      # The commit says which apps there are: a release builds an older commit
+      # with the newest version of this file.
       - name: Build
         env:
           SLUGS: ${{ matrix.slugs }}
         run: |
+          [ -n "$SLUGS" ] || SLUGS=$(nix eval --raw .#flatpakApps --apply 'apps:
+            let others = map (slug: "derisk-${slug}") [ "terminal" "agent" "shell" ];
+            in toString (map (builtins.substring 7 (-1))
+              (builtins.attrNames (removeAttrs apps others)))')
+          echo "building: $SLUGS"
           for slug in $SLUGS; do
             nix build --out-link "result-$slug" ".#flatpakApps.derisk-$slug"
           done
