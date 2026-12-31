@@ -7,6 +7,7 @@ mod bars;
 mod drives;
 mod listing;
 mod open_with;
+mod prompt;
 mod render;
 mod sidebar;
 mod systems;
@@ -113,13 +114,16 @@ impl Files {
             return true;
         }
         if self.app.prompt.is_some() {
-            if enter {
-                self.submit(window, cx);
-            } else {
-                self.app.prompt = None;
-                self.sync(cx);
+            if !enter {
+                self.cancel_prompt(cx);
+                return true;
             }
-            return true;
+            // On a button of the dialog, Enter presses that button.
+            let typing = self.is_prompt_focused(window, cx);
+            if typing {
+                self.submit(window, cx);
+            }
+            return typing;
         }
         if enter && self.location.focus_handle(cx).is_focused(window) {
             let target = PathBuf::from(&self.app.location);
@@ -128,17 +132,6 @@ impl Files {
             return true;
         }
         false
-    }
-
-    /// Does what the prompt asks.
-    pub(super) fn submit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some((drive, password)) = self.app.take_password() {
-            self.prompt.update(cx, |input, cx| input.set_text("", cx));
-            self.open_drive(drive, Some(password), window, cx);
-            return;
-        }
-        self.app.submit_prompt();
-        self.sync(cx);
     }
 
     /// Puts the app's location and prompt text in their fields after a
@@ -160,18 +153,5 @@ impl Files {
             });
         }
         cx.notify();
-    }
-
-    pub(super) fn action(&mut self, action: &str, window: &mut Window, cx: &mut Context<Self>) {
-        self.app.run_action(Some(action));
-        self.show_prompt(window, cx);
-    }
-
-    /// Shows the prompt that the app has open, if any, ready to be typed in.
-    pub(super) fn show_prompt(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.sync(cx);
-        if self.app.prompt.is_some() {
-            self.prompt.update(cx, |input, cx| input.focus(window, cx));
-        }
     }
 }

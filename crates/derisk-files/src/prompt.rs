@@ -1,4 +1,4 @@
-//! The prompt over the listing, for a name or a password.
+//! What the dialog of Files asks for: a name or a password.
 
 use std::{fmt, path::PathBuf};
 
@@ -36,7 +36,7 @@ impl PromptKind {
     }
 }
 
-/// A name or a password being asked for, over the listing.
+/// A name or a password being asked for.
 pub struct Prompt {
     /// What it is for.
     pub kind: PromptKind,

@@ -54,6 +54,7 @@ impl Files {
             let entry = Frame::nav_item(cx, ("closed-drive", index), false)
                 .on_click(cx.listener(move |this, _, window, cx| {
                     if target.is_encrypted() {
+                        this.app.error = None;
                         this.app.ask_password(&target);
                         this.show_prompt(window, cx);
                     } else {

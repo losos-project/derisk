@@ -5,10 +5,7 @@ use gpui::{
     AnyElement, ClickEvent, Context, InteractiveElement as _, IntoElement, ParentElement,
     StatefulInteractiveElement as _, Styled, div, px,
 };
-use mcsapi_components_gpui::{
-    ScrollArea, Tokens,
-    ui::{Icon, IconName, IconSize},
-};
+use mcsapi_components_gpui::{ScrollArea, Tokens};
 
 use super::Files;
 use derisk_gpui_kit::frame::Frame;
@@ -23,7 +20,7 @@ impl Files {
         let mut list = ScrollArea::down(format!("listing {}", browser.cwd().display()));
         for (index, entry) in browser.visible().enumerate() {
             let selected = browser.is_selected(&entry.path);
-            list = list.child(Self::entry_row(entry, index, selected, phone, cx));
+            list = list.child(self.entry_row(entry, index, selected, phone, cx));
         }
         div()
             .flex_1()
@@ -84,6 +81,7 @@ impl Files {
     /// One entry: icon and name, size and modified time; a click selects
     /// it and a double click opens it.
     fn entry_row(
+        &self,
         entry: &Entry,
         index: usize,
         selected: bool,
@@ -92,9 +90,9 @@ impl Files {
     ) -> impl IntoElement + use<> {
         let t = Tokens::get(cx);
         let icon = match (entry.kind, entry.symlink) {
-            (Kind::Directory, _) => IconName::Folder,
-            (_, true) => IconName::Link,
-            _ => IconName::File,
+            (Kind::Directory, _) => "folder",
+            (_, true) => "insert-link",
+            _ => "text-x-generic",
         };
         let ink = if entry.is_hidden() {
             t.muted_foreground
@@ -137,7 +135,7 @@ impl Files {
                     .flex()
                     .items_center()
                     .gap(px(6.0))
-                    .child(Icon::new(icon).size(IconSize::Small))
+                    .child(self.glyphs.show(icon, 16.0, ink))
                     .child(cell(entry.name.clone())),
             );
         if !phone {

@@ -2,7 +2,7 @@
 
 use derisk_files::ClipboardOp;
 use gpui::{Context, IntoElement, ParentElement, Render, Styled, Window, div, px};
-use mcsapi_components_gpui::{Checkbox, ErrorAlert, Input};
+use mcsapi_components_gpui::{Checkbox, Input};
 
 use super::Files;
 use derisk_gpui_kit::frame::{Frame, Page};
@@ -23,13 +23,11 @@ impl Render for Files {
             )
         });
         let hidden = self.app.browser.as_ref().map(|b| b.show_hidden);
-        let error = self.app.error().map(|error| {
-            ErrorAlert::new(error).on_dismiss(cx.listener(|this, (): &(), _, cx| {
-                this.app.error = None;
-                this.app.status = None;
-                cx.notify();
-            }))
-        });
+        // The dialog of an open prompt says it instead.
+        let error = match self.app.prompt {
+            None => self.error_alert(cx),
+            Some(_) => None,
+        };
         let mut controls = div()
             .flex()
             .flex_wrap()
@@ -68,8 +66,6 @@ impl Render for Files {
                 moves,
             ))
             .child(controls)
-            .children(self.prompt_row(cx))
-            .children(self.open_with_row(cx))
             .children(error)
             .child(Frame::list(
                 Frame::card(cx)
@@ -94,5 +90,7 @@ impl Render for Files {
         Frame::root(cx)
             .child(div().flex_1().min_h_0().child(body))
             .child(self.action_bar(phone, cx))
+            .children(self.prompt_dialog(cx))
+            .children(self.open_with_dialog(cx))
     }
 }
