@@ -55,7 +55,7 @@ pub(crate) enum Order {
     /// Install the app a `.flatpakref` names, or add the remote a
     /// `.flatpakrepo` describes: a file opened in the store.
     File(PathBuf),
-    /// Hand a package file to the system it is for.
+    /// Install the Flatpak in a package file.
     Package(PathBuf, Package),
     /// Install an app from another system's store: its ID there, and its
     /// name.
@@ -98,6 +98,8 @@ pub(crate) enum Question {
     About(Source, String),
     /// What a package file is, which is asked of no store.
     Package(PathBuf),
+    /// Hand a package file to the other system it is for.
+    HandOver(PathBuf, Package),
 }
 
 /// What an app's page wants beyond the catalogue.
@@ -130,6 +132,8 @@ pub(crate) enum Told {
     More(Vec<Component>),
     /// What a package file is, or why nothing here opens it.
     Package(PathBuf, Result<Package, String>),
+    /// What came of handing a package file over.
+    HandedOver(PathBuf, Result<String, String>),
 }
 
 /// What the threads tell the app. A browser's build has no threads, and

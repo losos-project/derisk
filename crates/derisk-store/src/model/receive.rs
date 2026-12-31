@@ -138,6 +138,7 @@ impl StoreModel {
             Told::Tor(tor) => self.stores.tor = tor,
             Told::Phone(packages) => self.stores.phone = packages,
             Told::Package(path, about) => self.looked_into(&path, about),
+            Told::HandedOver(path, done) => self.handed_over(&path, done),
             Told::More(components) => self.shelve(components),
             Told::Found {
                 source,

@@ -79,6 +79,10 @@ impl Asker {
                     let about = self.package(&path);
                     self.tell(Told::Package(path, about));
                 }
+                Question::HandOver(path, package) => {
+                    let done = self.hand_over(&path, &package);
+                    self.tell(Told::HandedOver(path, done));
+                }
             }
         }
     }
@@ -88,6 +92,21 @@ impl Asker {
         let file = path.to_string_lossy();
         let about = self.running(PACKAGES, &["about", &file]);
         Package::parse(&about.map_err(|ended| ended.why)?)
+    }
+
+    /// Hands the package at `path` to the system it is for. A setup takes up
+    /// to an hour, so nothing waits for that: notifications tell the rest.
+    /// Closing the store stops neither.
+    pub(super) fn hand_over(&self, path: &Path, package: &Package) -> Result<String, String> {
+        let file = path.to_string_lossy();
+        let args = ["install", &file];
+        if package.setup.is_some() {
+            self.programs.start(PACKAGES, &args)?;
+        } else {
+            let ran = self.running(PACKAGES, &args);
+            ran.map_err(|ended| ended.why)?;
+        }
+        Ok(package.done())
     }
 
     /// Gets the icons of the apps asked for, by ID.
