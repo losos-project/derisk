@@ -56,14 +56,55 @@ pub(crate) trait MachineView: Sized + 'static {
         } else {
             ("Start", Act::Start)
         };
-        let target = machine.clone();
+        self.order(machine, label, act, ButtonVariant::Default, cx)
+    }
+
+    /// The button `label` that asks for `act` of `machine`, the one shown.
+    fn order(
+        &self,
+        machine: &Machine,
+        label: &'static str,
+        act: Act,
+        variant: ButtonVariant,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         Button::new(label)
-            .enabled(self.model().busy.is_none())
+            .variant(variant)
+            .enabled(self.model().can(act, machine))
             .on_click(cx.listener(move |this, _, _, cx| {
-                this.model_mut().act(act, &target);
+                this.model_mut().ask(act);
                 cx.notify();
             }))
             .into_any_element()
+    }
+
+    /// What the machines are doing, in words with their program's latest
+    /// line, or why they could not do what was asked.
+    fn under_way(&self, cx: &mut Context<Self>) -> Option<gpui::Div> {
+        let model = self.model();
+        if let Some(busy) = &model.busy {
+            // The line shows that a slow step moves.
+            let line = model.log.last();
+            let line = line.map(|line| Frame::note(cx, line.clone()).into_any_element());
+            let line = line.into_iter().collect();
+            return Some(Frame::working(cx, busy.clone(), line, Vec::new()));
+        }
+        let why = model.status.as_ref()?.as_ref().err()?.clone();
+        let dismiss = Button::new("Dismiss")
+            .variant(ButtonVariant::Ghost)
+            .on_click(cx.listener(|this, _, _, cx| {
+                this.model_mut().status = None;
+                cx.notify();
+            }));
+        Some(Frame::failed(cx, why, vec![dismiss.into_any_element()]))
+    }
+
+    /// How far `machine` is, and what the last order did.
+    fn state(&self, machine: &Machine) -> String {
+        let model = self.model();
+        let done = model.status.clone().and_then(Result::ok);
+        let state = model.phase_of(machine).describe().to_owned();
+        Frame::facts([state, done.unwrap_or_default()])
     }
 
     /// What a machine is, with its label down the edge.

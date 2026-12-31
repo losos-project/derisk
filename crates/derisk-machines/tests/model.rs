@@ -1,6 +1,8 @@
 //! The Machines app's state, without machines to ask about.
 
-use derisk_machines::{Label, Machine, MachinesModel, NewMachine, TemplateRef, made_from};
+use derisk_machines::{
+    Act, Confirm, Label, Machine, MachinesModel, NewMachine, State, TemplateRef, made_from,
+};
 
 fn machine(name: &str, label: Label) -> Machine {
     Machine {
@@ -45,4 +47,22 @@ fn the_sidebar_shows_only_with_something_in_it() {
     assert!(!model.has_sidebar());
     model.machines = vec![machine("work", Label::Blue)];
     assert!(model.has_sidebar());
+}
+
+#[test]
+fn what_loses_something_is_a_question_first() {
+    let mut model = MachinesModel::new();
+    let off = machine("work", Label::Blue);
+    model.machines = vec![off.clone()];
+    assert!(model.can(Act::Start, &off) && !model.can(Act::ForceOff, &off));
+    model.ask(Act::ForceOff);
+    assert_eq!(model.confirm, None, "it is off already");
+    model.ask(Act::Remove);
+    assert_eq!(model.confirm, Some(Confirm::Remove("work".into())));
+
+    model.machines[0].state = State::Running;
+    model.ask(Act::ForceOff);
+    assert_eq!(model.confirm, Some(Confirm::ForceOff("work".into())));
+    model.busy = Some("Starting home".into());
+    assert!(!model.can(Act::ShutDown, &model.machines[0]));
 }

@@ -183,14 +183,4 @@ impl MachinesModel {
     pub fn open_form(&mut self) {
         self.form = Some(NewMachine::new(&self.machines));
     }
-
-    /// What the machines are doing, in words rather than its lines.
-    #[must_use]
-    pub fn count_text(&self) -> String {
-        match self.machines.len() {
-            0 => "No machines yet".to_owned(),
-            1 => "1 machine".to_owned(),
-            n => format!("{n} machines"),
-        }
-    }
 }

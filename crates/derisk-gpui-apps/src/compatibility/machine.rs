@@ -38,6 +38,7 @@ impl Compatibility {
             self.machine_entry(machine, open, cx)
                 .on_click(cx.listener(move |this, _, _, cx| {
                     this.machines.selected = Some(name.clone());
+                    this.machines.status = None;
                     cx.notify();
                 }))
                 .into_any_element()
@@ -55,11 +56,12 @@ impl Compatibility {
     ) -> AnyElement {
         // Asking a running machine for its apps is an order to the thread.
         let apps = self.machines.apps_of(machine);
-        let state = self.machines.phase_of(machine).describe();
+        let state = self.state(machine);
         let buttons = vec![self.power(machine, cx)];
         let name = machine.name.clone();
         let mut column = Frame::column("machine")
             .child(Frame::header(cx, phone, name, state, buttons))
+            .children(self.under_way(cx))
             .child(Self::facts(machine, cx));
         if machine.from_pm() {
             let tiles = self.app_tiles(machine, apps, cx);
