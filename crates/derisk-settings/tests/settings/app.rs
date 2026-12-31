@@ -1,6 +1,6 @@
 //! The app that edits the settings file.
 
-use derisk_settings::{Page, SettingsApp};
+use derisk_settings::{Notice, Page, SettingsApp};
 use derisk_settings_model::{Settings, choice::Policy};
 
 use super::temp_dir;
@@ -50,4 +50,27 @@ fn default_apps_is_listed_only_when_the_policy_says() {
         search: true,
     });
     assert!(shown.listed(Page::DefaultApps));
+}
+
+#[test]
+fn the_privacy_policy_is_the_one_the_system_names() {
+    let policy = |release| Notice::of(release).address().map(str::to_owned);
+    let address = Some("https://example.org/privacy".to_owned());
+    for release in [
+        "ID=losos\nPRIVACY_POLICY_URL=\"https://example.org/privacy\"\n",
+        "PRIVACY_POLICY_URL='https://example.org/privacy'",
+        "PRIVACY_POLICY_URL=https://example.org/privacy\n",
+    ] {
+        assert_eq!(policy(release), address);
+    }
+    for release in [
+        "",
+        "ID=other\n",
+        "PRIVACY_POLICY_URL=\n",
+        "PRIVACY_POLICY_URL=file:///etc\n",
+    ] {
+        assert_eq!(policy(release), None);
+    }
+    let app = SettingsApp::open(None).with_notice(Notice::default());
+    assert_eq!(app.notice().address(), None);
 }

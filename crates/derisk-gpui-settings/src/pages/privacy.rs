@@ -1,14 +1,15 @@
 //! The Privacy page: the privacy display, devices, history, screenshots,
-//! file search and trash. Flatpak apps are under them.
+//! file search, trash and the count. Flatpak apps are under them.
 
 use gpui::{AnyElement, Context, Div, IntoElement, ParentElement, Styled, div, px};
+use mcsapi_components_gpui::{Button, ButtonVariant};
 
 use crate::{SettingsWindow, dial::Dial};
 
 impl SettingsWindow {
     pub(super) fn privacy(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let p = self.app.settings.privacy;
-        let rows = vec![
+        let mut rows = vec![
             self.privacy_display(cx),
             self.sensors(cx),
             self.row(
@@ -56,25 +57,8 @@ impl SettingsWindow {
                     |s, v| s.privacy.empty_trash_days = Dial::whole(v),
                 ),
             ),
-            self.row(
-                "Usage count",
-                Self::stack(vec![
-                    Self::check(
-                        cx,
-                        "ping",
-                        "Count me as an active user",
-                        p.usage_ping,
-                        |s, v| s.privacy.usage_ping = v,
-                    )
-                    .into_any_element(),
-                    Self::small(
-                        cx,
-                        "Once a day the system sends an anonymous id that changes every month, \
-                         and nothing else about you, so the project knows how many people use it.",
-                    ),
-                ]),
-            ),
         ];
+        rows.extend(self.counting(cx));
         let apps = self.flatpak_apps(cx);
         div()
             .flex()
@@ -83,6 +67,29 @@ impl SettingsWindow {
             .child(Self::rows(rows))
             .child(apps)
             .into_any_element()
+    }
+
+    /// The switch for the system's pings, beside what the system says about
+    /// them. A system that says nothing has none to turn on.
+    fn counting(&self, cx: &mut Context<Self>) -> Option<Div> {
+        let address = self.app.notice().address()?.to_owned();
+        Some(self.row(
+            "Counting",
+            Self::stack(vec![
+                Self::check(
+                    cx,
+                    "ping",
+                    "Count this computer once a day",
+                    self.app.settings.privacy.ping,
+                    |s, v| s.privacy.ping = v,
+                )
+                .into_any_element(),
+                Button::new("Privacy policy")
+                    .variant(ButtonVariant::Outline)
+                    .on_click(move |_, _, cx| cx.open_url(&address))
+                    .into_any_element(),
+            ]),
+        ))
     }
 
     fn sensors(&self, cx: &mut Context<Self>) -> Div {

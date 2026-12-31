@@ -9,6 +9,7 @@
 mod access;
 pub mod flatpak;
 mod graphics;
+mod notice;
 mod page;
 pub mod privacy;
 mod saving;
@@ -21,6 +22,7 @@ use derisk_settings_model::{Settings, choice};
 use derisk_system_settings::{backup, system};
 pub use graphics::GraphicsApp;
 use mcsapi_ui::Error;
+pub use notice::Notice;
 pub use page::Page;
 
 /// The Settings app.
@@ -45,6 +47,8 @@ pub struct SettingsApp {
     themes: Vec<String>,
     /// Which choice screens are on, read once when opened.
     policy: choice::Policy,
+    /// Where the system's privacy policy is, read once when opened.
+    notice: Notice,
     /// The choice screens' lists, built when first shown.
     choice: Option<choice::ChoiceUi>,
     /// Time spent at the desktop, read when the Appearance page first shows.
@@ -77,6 +81,19 @@ impl SettingsApp {
     #[must_use]
     pub fn listed(&self, page: Page) -> bool {
         page != Page::DefaultApps || self.policy.any()
+    }
+
+    /// Takes the system's privacy policy from `notice`, not from the system.
+    #[must_use]
+    pub fn with_notice(mut self, notice: Notice) -> Self {
+        self.notice = notice;
+        self
+    }
+
+    /// Where the system's privacy policy is.
+    #[must_use]
+    pub fn notice(&self) -> &Notice {
+        &self.notice
     }
 
     /// The file being edited.

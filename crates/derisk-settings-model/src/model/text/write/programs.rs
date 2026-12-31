@@ -16,7 +16,7 @@ impl Privacy {
                 ("microphone", &self.devices.microphone),
                 ("remember_recent", &self.remember_recent),
                 ("empty_trash_days", &self.empty_trash_days),
-                ("usage_ping", &self.usage_ping),
+                ("ping", &self.ping),
                 ("redact_screenshots", &self.redact_screenshots),
             ],
         )

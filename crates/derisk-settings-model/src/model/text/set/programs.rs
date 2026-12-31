@@ -21,7 +21,10 @@ impl Privacy {
             "microphone" => put(&mut self.devices.microphone, parse_bool(value)),
             "remember_recent" => put(&mut self.remember_recent, parse_bool(value)),
             "empty_trash_days" => put(&mut self.empty_trash_days, parse_in(value, 0, 365)),
-            "usage_ping" => put(&mut self.usage_ping, parse_bool(value)),
+            "ping" => put(&mut self.ping, parse_bool(value)),
+            // The switch before that one. It was on for everyone, so it says
+            // nothing about what the person wants.
+            "usage_ping" => true,
             "redact_screenshots" => put(&mut self.redact_screenshots, parse_bool(value)),
             _ => false,
         }
