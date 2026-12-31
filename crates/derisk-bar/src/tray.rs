@@ -2,28 +2,24 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::MenuEntry;
-
-/// A picture as raw pixels, one `[r, g, b, a]` per pixel, row by row.
-#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
-pub struct Pixels {
-    /// Width in pixels.
-    pub width: u32,
-    /// Height in pixels.
-    pub height: u32,
-    /// `width * height * 4` bytes, straight (not premultiplied) alpha.
-    pub rgba: Vec<u8>,
-}
+use crate::{MenuEntry, Pixels};
 
 /// An app's icon in the tray.
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
 pub struct TrayIcon {
-    /// The item's ID, which a click names.
+    /// What names it, for a click: its app's name on the bus and its path
+    /// there.
     pub id: String,
     /// What it is called.
     pub title: String,
-    /// Its icon, drawn in the bar's text colour.
+    /// Its icon's shape: the bar draws it in a colour of its own, and takes
+    /// only the alpha from here. An empty one stands for an icon nobody
+    /// could find.
     pub icon: Pixels,
     /// Its context menu, which opens on a right click.
     pub menu: Vec<MenuEntry>,
+    /// Whether a left click opens the menu too, as the app does nothing on
+    /// one.
+    #[serde(default)]
+    pub opens_menu: bool,
 }

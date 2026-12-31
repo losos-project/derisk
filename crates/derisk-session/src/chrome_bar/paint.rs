@@ -78,6 +78,8 @@ impl Session {
         let held = self.bar.feed.tray_generation();
         let mut bar = self.shell.bar(Some(held));
         bar.agent_unseen(self.ui.agent_unseen(&self.shell));
+        let screen = Vec2::new(self.output.0.nearest(), self.output.1.nearest());
+        bar.seen = self.ui.bar_seen(&self.wallpaper, screen);
         self.bar.feed.store(bar);
         self.bar_resize(canvas.scale());
         // It slides, and the picture with it.

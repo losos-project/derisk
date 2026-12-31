@@ -6,6 +6,8 @@ use gpui::{
     ParentElement, Render, Role, Styled, Window, canvas, div, px,
 };
 
+use mcsapi_theme::Color;
+
 use super::{Bar, look::Look, spots::TITLE};
 use derisk_gpui_kit::say::Named;
 
@@ -15,7 +17,12 @@ const CLICK: f32 = 4.0;
 impl Render for Bar {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let size = window.viewport_size();
-        let look = Look::new(self.content.focused.is_some(), f32::from(size.height), cx);
+        let mut look = Look::new(self.content.focused.is_some(), f32::from(size.height), cx);
+        if let Some([r, g, b]) = self.content.seen {
+            look = look.over(Color::rgb(r, g, b));
+        }
+        self.icons.draw(Look::color(look.ink), &self.content.chips);
+        self.icons.forget(window, cx);
         self.menus.follow(self.content.menus.len(), window, cx);
         self.status.follow(
             self.icons.items().len() + 1 + self.content.chips.len(),

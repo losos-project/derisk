@@ -8,14 +8,17 @@ use gpui::{
 use mcsapi_theme::{Color, Scheme};
 
 use derisk_gpui_kit::{say::Named, theme::DesktopTheme};
+use derisk_nearest::Nearest as _;
 
 /// The bar's colours, font and height at one moment.
 #[derive(Clone)]
 pub struct Look {
     /// The bar's fill: the surface colour while a window has focus, since
-    /// windows draw no title bars, else the background.
+    /// windows draw no title bars, else the background; or what is seen of
+    /// it over the wallpaper.
     pub fill: Hsla,
-    /// Text and icons.
+    /// Text and icons: the theme's text colour, or as far towards black or
+    /// white as it takes to be read on the fill.
     pub ink: Hsla,
     /// The focused window's title.
     pub strong: Hsla,
@@ -43,6 +46,8 @@ impl Look {
     /// How far out the bar that scrolls a row is, for it to be at the very
     /// bottom, under the buttons.
     pub const BAR: f32 = 4.0;
+    /// How much what is read has to stand out: WCAG 2's ratio for text.
+    const CONTRAST: f32 = 4.5;
 
     /// The look for a bar `height` tall, with a window focused or not.
     pub fn new(focused: bool, height: f32, cx: &App) -> Self {
@@ -56,13 +61,14 @@ impl Look {
             Scheme::Light => (0, 60, 80, 230, 220, Color::rgb(144, 209, 255)),
         };
         let grey = |level: u8| Self::hsla(Color::rgb(level, level, level));
+        let fill = if focused {
+            palette.surface
+        } else {
+            palette.background
+        };
         Self {
-            fill: Self::hsla(if focused {
-                palette.surface
-            } else {
-                palette.background
-            }),
-            ink: Self::hsla(palette.foreground),
+            fill: Self::hsla(fill),
+            ink: Self::readable(Self::hsla(palette.foreground), fill),
             strong: grey(strong),
             quiet: grey(quiet),
             button: grey(button),
@@ -80,6 +86,31 @@ impl Look {
     pub fn hsla(color: Color) -> Hsla {
         let [r, g, b, a] = color.to_f32();
         Rgba { r, g, b, a }.into()
+    }
+
+    /// The look on a bar that is `seen` in this colour, as one is that the
+    /// wallpaper shows through. It is painted in that colour as well, which
+    /// the session leaves out, for the edges of letters to fade into it.
+    #[must_use]
+    pub fn over(mut self, seen: Color) -> Self {
+        self.fill = Self::hsla(seen);
+        for ink in [&mut self.ink, &mut self.strong] {
+            *ink = Self::readable(*ink, seen);
+        }
+        self
+    }
+
+    /// `ink`, or as far towards black or white as it takes to be read on
+    /// `ground`.
+    fn readable(ink: Hsla, ground: Color) -> Hsla {
+        Self::hsla(Self::color(ink).legible_on(ground, Self::CONTRAST))
+    }
+
+    /// A GPUI colour as the theme's.
+    pub fn color(color: Hsla) -> Color {
+        let Rgba { r, g, b, a } = color.into();
+        let [r, g, b, a] = [r, g, b, a].map(|part| (part * 255.0).round().nearest());
+        Color::rgba(r, g, b, a)
     }
 
     /// Secondary text: the ink, a fifth of the way to the fill.
@@ -127,5 +158,21 @@ impl Look {
     /// The side of a tray icon.
     pub fn tray(&self) -> f32 {
         (self.height * 0.6).round()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_ink_stands_out_whatever_shows_through() {
+        let white = Look::hsla(Color::WHITE);
+        for seen in [Color::BLACK, Color::WHITE, Color::rgb(120, 130, 140)] {
+            let ink = Look::color(Look::readable(white, seen));
+            assert!(ink.contrast(seen) >= 4.4, "{ink} on {seen}");
+        }
+        // It is the theme's as long as that will do.
+        assert_eq!(Look::readable(white, Color::rgb(30, 30, 40)), white);
     }
 }

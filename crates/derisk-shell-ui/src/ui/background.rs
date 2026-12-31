@@ -3,11 +3,12 @@
 use derisk_nearest::Nearest;
 use mcsapi_canvas::{Color32, Mesh, Painter, Rect, Stroke, Theme, Vec2};
 
+use crate::wallpaper::WallpaperPainter;
+
 /// Paints the desktop wallpaper: a vertical gradient with a soft accent glow
 /// and the derisk mark in the lower right corner.
 pub fn paint_wallpaper(painter: &Painter, screen: Rect, theme: &Theme) {
-    let top = Color32::from_rgb(17, 24, 39);
-    let bottom = Color32::from_rgb(30, 27, 75);
+    let [top, bottom] = WallpaperPainter::GRADIENT;
     let mut mesh = Mesh::default();
     mesh.colored_vertex(screen.min, top);
     mesh.colored_vertex(screen.right_top(), top);

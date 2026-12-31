@@ -13,6 +13,7 @@ mod chip;
 mod focused;
 mod keyboard;
 mod menu;
+mod pixels;
 mod press;
 mod tray;
 
@@ -20,8 +21,9 @@ pub use chip::Chip;
 pub use focused::{Focused, Machine};
 pub use keyboard::Keyboard;
 pub use menu::{Menu, MenuEntry};
+pub use pixels::Pixels;
 pub use press::{Drag, Press};
-pub use tray::{Pixels, TrayIcon};
+pub use tray::TrayIcon;
 
 use serde::{Deserialize, Serialize};
 
@@ -71,6 +73,10 @@ pub struct Bar {
     /// session that does not say.
     #[serde(default)]
     pub room: f32,
+    /// The colour the bar has on screen, when the wallpaper shows through
+    /// it, for what is on it to stand out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub seen: Option<[u8; 3]>,
 }
 
 impl Bar {

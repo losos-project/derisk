@@ -133,6 +133,7 @@ impl Session {
             file_search: FileSearch::start(),
             box_search: BoxSearch::start(),
             notifications: notifications::Center::default(),
+            tray: None,
             pids: HashMap::new(),
             focus: Focus::start(),
             focused: HashSet::new(),

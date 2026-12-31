@@ -8,9 +8,9 @@ use std::{
 };
 
 use derisk_nearest::Nearest;
-use mcsapi_canvas::{Canvas, Painter, TextureHandle};
+use mcsapi_canvas::{Canvas, Painter};
 
-use super::show_frame;
+use super::moving::Frame;
 
 /// The most pixels a web page frame has; a bigger screen renders the page
 /// at a lower scale and stretches it. 1440p RGBA at 60 fps is already about
@@ -57,7 +57,7 @@ pub(super) struct Page {
     stdin: ChildStdin,
     frames: Receiver<([usize; 2], Vec<u8>)>,
     errors: Receiver<String>,
-    pub(super) texture: Option<TextureHandle>,
+    pub(super) frame: Frame,
     hidden: bool,
 }
 
@@ -102,7 +102,7 @@ impl Page {
             stdin,
             frames,
             errors,
-            texture: None,
+            frame: Frame::default(),
             hidden: false,
         })
     }
@@ -118,7 +118,7 @@ impl Page {
         }
         match self.frames.try_recv() {
             Ok((size, rgba)) => {
-                show_frame(&mut self.texture, painter.canvas(), size, rgba);
+                self.frame.show(painter.canvas(), size, rgba);
                 None
             }
             Err(TryRecvError::Empty) => None,

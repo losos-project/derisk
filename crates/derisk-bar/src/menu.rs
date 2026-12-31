@@ -18,6 +18,10 @@ pub enum MenuEntry {
         /// Disabled items are shown but cannot be chosen.
         #[serde(default = "enabled")]
         enabled: bool,
+        /// Whether what it switches is on, for an item that switches
+        /// something.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        checked: Option<bool>,
     },
     /// A nested menu.
     Submenu {
@@ -42,6 +46,7 @@ impl MenuEntry {
             label: label.into(),
             shortcut: None,
             enabled: true,
+            checked: None,
         }
     }
 

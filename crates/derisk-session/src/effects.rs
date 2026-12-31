@@ -82,7 +82,7 @@ impl Session {
                         self.tell_owner(owner, &effect, &palette::event(source, command));
                     }
                 }
-                Effect::TrayActivated { .. } => Self::log_effect(&effect),
+                Effect::TrayActivated { id, item } => self.tray_pick(&effect, id, item.as_ref()),
             }
         }
     }
@@ -97,7 +97,7 @@ impl Session {
         }
     }
 
-    fn log_effect(effect: &Effect) {
+    pub(super) fn log_effect(effect: &Effect) {
         info!("{}", serde_json::to_string(effect).unwrap_or_default());
     }
 

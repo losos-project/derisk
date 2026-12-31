@@ -10,7 +10,10 @@ use std::{
 use derisk_settings_model::{Fit, Wallpaper};
 use mcsapi_canvas::{Color32, Filter, Image, Painter, Rect, TextureHandle};
 
-use super::fit::{decode_size, placement};
+use super::{
+    fit::{decode_size, placement},
+    shades::Shades,
+};
 
 /// The longest side of a picture, which every graphics card can take.
 const MAX_SIDE: u32 = 8192;
@@ -18,7 +21,7 @@ const MAX_SIDE: u32 = 8192;
 /// How long slideshow pictures cross-fade.
 const FADE: Duration = Duration::from_millis(800);
 
-type Decoded = Result<Image, String>;
+type Decoded = Result<(Image, Shades), String>;
 
 /// Decodes a picture on a worker thread.
 pub(super) fn load_picture(path: PathBuf, fit: Fit, screen: [u32; 2]) -> Receiver<Decoded> {
@@ -40,6 +43,10 @@ pub(super) fn load_picture(path: PathBuf, fit: Fit, screen: [u32; 2]) -> Receive
                     .into_rgba8()
             };
             Image::from_unmultiplied([w as usize, h as usize], image.into_raw())
+                .map(|image| {
+                    let shades = Shades::of(&image);
+                    (image, shades)
+                })
                 .ok_or_else(|| "not all of it is there".to_owned())
         })();
         let _ = tx.send(decoded.map_err(|e: String| format!("{}: {e}", path.display())));
@@ -61,6 +68,8 @@ fn filter(fit: Fit) -> Filter {
 pub(super) struct Picture {
     pub(super) pending: Option<Receiver<Decoded>>,
     pub(super) texture: Option<TextureHandle>,
+    /// The colours of the picture in `texture`.
+    pub(super) shades: Option<Shades>,
     /// The picture before, fading out under this one.
     pub(super) previous: Option<TextureHandle>,
     pub(super) shown_at: Option<Instant>,
@@ -80,7 +89,8 @@ impl Picture {
         };
         self.pending = None;
         match decoded {
-            Ok(image) => {
+            Ok((image, shades)) => {
+                self.shades = Some(shades);
                 let texture = painter.canvas().load_texture(image, filter(fit));
                 self.previous = self.texture.replace(texture);
                 self.shown_at = Some(Instant::now());
