@@ -1,0 +1,24 @@
+[package]
+name = "derisk-app-menus"
+description = "The menus other people's apps publish on D-Bus, for derisk's top bar"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+derisk-bar.workspace = true
+# Reads `com.canonical.dbusmenu` for the icons in the tray, and tells which
+# program is behind a name on the bus.
+derisk-tray.workspace = true
+mcsapi-compositor.workspace = true
+# On a thread of its own with a small runtime, as the tray is.
+tokio = { version = "1.43", features = ["rt", "net", "io-util", "sync", "macros", "time"] }
+tracing.workspace = true
+# Asks the X server that xwayland-satellite runs whose window one is.
+x11rb = { version = "0.13.2", default-features = false, features = ["res"] }
+zbus = { version = "6.1", default-features = false, features = ["tokio", "proxy", "service"] }
+
+[lints]
+workspace = true

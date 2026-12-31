@@ -5,7 +5,7 @@
 
 mod press;
 
-use derisk_bar::{Bar, Charge, Chip, Focused, Keyboard, Machine, Menu};
+use derisk_bar::{Bar, Charge, Chip, Filled, Focused, Keyboard, Machine, Menu};
 
 use crate::shell::{Shell, WindowMachine};
 use derisk_actions::menu;
@@ -48,6 +48,10 @@ impl Shell {
             focused: focused.map(|window| self.bar_window(window, prefs.shows.app_name)),
             menus: menus.0,
             app_menu: menus.1,
+            filled: match focused {
+                Some(window) if self.menus.is_on_bus(window.get()) => Filled::Opening,
+                _ => Filled::Ahead,
+            },
             time,
             date: prefs.clock.date.then(|| clock.date_label()),
             battery: self

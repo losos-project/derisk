@@ -9,7 +9,7 @@ use gpui::{
 };
 use mcsapi_components_gpui::ScrollArea;
 
-use super::{Bar, look::Look, menu::Owner, parts::flat};
+use super::{Bar, look::Look, parts::flat};
 use derisk_gpui_kit::say::Named;
 
 impl Bar {
@@ -95,8 +95,8 @@ impl Bar {
                 cx,
             ));
         let menus = self.content.menus.iter().enumerate().map(|(index, menu)| {
-            let entries = menu.entries.clone();
-            let keyed = entries.clone();
+            let pressed = menu.clone();
+            let keyed = menu.clone();
             let focused = look.hover;
             div()
                 .id(SharedString::from(format!("menu-{index}")))
@@ -123,14 +123,14 @@ impl Bar {
                     MouseButton::Left,
                     cx.listener(move |this, _: &MouseDownEvent, window_, cx| {
                         let at = this.spots.bounds(index);
-                        this.open_menu(Owner::Window(window), entries.clone(), at, window_, cx);
+                        this.open_own(window, &pressed, at, window_, cx);
                     }),
                 )
                 .on_click(cx.listener(move |this, event: &ClickEvent, window_, cx| {
                     // The mouse opened it as it went down.
                     if event.is_keyboard() {
                         let at = this.spots.bounds(index);
-                        this.open_menu(Owner::Window(window), keyed.clone(), at, window_, cx);
+                        this.open_own(window, &keyed, at, window_, cx);
                     }
                 }))
         });

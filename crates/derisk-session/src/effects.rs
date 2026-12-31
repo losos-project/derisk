@@ -4,6 +4,7 @@ use derisk_actions::{
     action::{Action, Effect},
     systemd::SessionOp,
 };
+use derisk_app_menus::Order;
 use derisk_ipc::ipc;
 use derisk_shell::{palette, widgets};
 use mcsapi::WindowId;
@@ -84,7 +85,7 @@ impl Session {
         }
     }
 
-    /// A pick goes back to the app or the agent connection that sent the
+    /// A pick goes back to the app or the agent connection that has the
     /// menus. Menus of neither have nobody to tell.
     fn menu_pick(&mut self, effect: &Effect, window: u64, item: &str) {
         if self.shell.menus.is_apps(window, item)
@@ -94,6 +95,11 @@ impl Session {
                 window,
                 item: item.to_owned(),
             });
+            return;
+        }
+        if self.shell.menus.is_on_bus(window) && self.shell.menus.has(window, item) {
+            let item = item.to_owned();
+            self.tell_app_menus(Order::Pick { window, item });
             return;
         }
         let owner = self.shell.menus.recipient(window, item);

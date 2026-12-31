@@ -135,6 +135,7 @@ impl Session {
             box_search: BoxSearch::start(),
             notifications: notifications::Center::default(),
             tray: Tray::default(),
+            app_menus: None,
             pids: HashMap::new(),
             focus: Focus::start(),
             focused: HashSet::new(),

@@ -127,8 +127,8 @@ impl Item {
         if (stale.menu || seen.item.menu.is_empty())
             && let Some(menu) = &seen.menu
         {
-            match menu.read().await {
-                Ok(entries) => seen.item.menu = entries,
+            match menu.layout().await {
+                Ok(root) => seen.item.menu = root.entries(),
                 Err(error) => debug!(item = self.id, "its menu: {error}"),
             }
         }
@@ -160,7 +160,7 @@ impl Item {
             seen.menu = None;
             if let Some(path) = menu {
                 let menu = Menu::at(&self.bus, &self.name, path).await?;
-                menu.prepare().await;
+                menu.prepare(Menu::ROOT).await;
                 seen.menu = Some(menu);
             }
         }

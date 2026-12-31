@@ -1,6 +1,7 @@
 //! What windows ask of the shell.
 
 use derisk_actions::action::Action;
+use derisk_app_menus::Order;
 use derisk_bar::{Menu, MenuEntry};
 use mcsapi::WindowId;
 use mcsapi_compositor::{ClientRequest, TextField, WindowHint, global_menu as sent};
@@ -35,6 +36,13 @@ impl Session {
             WindowHint::Menus(menus) => {
                 let menus = menus.iter().map(Self::sent_menu).collect();
                 self.shell.menus.register_app(window.get(), menus);
+                Ok(())
+            }
+            WindowHint::BusMenu(menu) => {
+                self.tell_app_menus(Order::Named {
+                    window: window.get(),
+                    menu: menu.clone(),
+                });
                 Ok(())
             }
             WindowHint::Size(size) => self.shell.fit_floating(window, *size),

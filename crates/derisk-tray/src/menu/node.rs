@@ -10,7 +10,7 @@ use crate::props::Props;
 
 /// An entry, with those under it: `(ia{sv}av)`.
 #[derive(Default, Deserialize, Type)]
-pub(super) struct Node {
+pub struct Node {
     id: i32,
     props: HashMap<String, OwnedVariant>,
     children: Vec<OwnedVariant>,
@@ -54,10 +54,29 @@ impl Node {
         })
     }
 
+    /// Its ID, which the app knows it by.
+    #[must_use]
+    pub fn id(&self) -> i32 {
+        self.id
+    }
+
+    /// The entries right under it.
+    pub fn children(&self) -> impl Iterator<Item = Self> + '_ {
+        self.children.iter().filter_map(Self::child)
+    }
+
+    /// Whether it opens a menu.
+    #[must_use]
+    pub fn opens(&self) -> bool {
+        let display = self.props.get("children-display").map(|value| &**value);
+        matches!(display, Some(Variant::Str(display)) if display.as_str() == "submenu")
+    }
+
     /// What is under it, with a line only between two entries.
-    pub(super) fn entries(&self) -> Vec<MenuEntry> {
+    #[must_use]
+    pub fn entries(&self) -> Vec<MenuEntry> {
         let mut entries = Vec::new();
-        for entry in self.children.iter().filter_map(Self::child) {
+        for entry in self.children() {
             let Some(entry) = entry.entry() else { continue };
             let line = |entry: &MenuEntry| matches!(entry, MenuEntry::Separator);
             if !line(&entry) || entries.last().is_some_and(|last| !line(last)) {
@@ -71,7 +90,9 @@ impl Node {
     }
 
     /// It as the bar shows it, or `None` when it is hidden.
-    fn entry(self) -> Option<MenuEntry> {
+    #[must_use]
+    pub fn entry(self) -> Option<MenuEntry> {
+        let opens = self.opens();
         let props = Props(self.props);
         if props.flag("visible") == Some(false) {
             return None;
@@ -85,7 +106,7 @@ impl Node {
             props: HashMap::new(),
             ..self
         };
-        if enabled && props.text("children-display") == Some("submenu") {
+        if enabled && opens {
             let entries = node.entries();
             return Some(MenuEntry::Submenu { label, entries });
         }
@@ -102,7 +123,8 @@ impl Node {
 
     /// `label` without the underscore before the letter that picks it; two
     /// of them stand for one.
-    fn plain(label: &str) -> String {
+    #[must_use]
+    pub fn plain(label: &str) -> String {
         let mut letters = label.chars();
         let mut plain = String::new();
         while let Some(letter) = letters.next() {
