@@ -6,7 +6,7 @@ Comment=Find, install and update apps
 Keywords=flathub;flatpak;software;install;apps;updates;
 Icon=system-software-install
 Exec=derisk launch org.derisk.store %F
-MimeType=application/vnd.flatpak.ref;application/vnd.flatpak.repo;
+MimeType=application/vnd.flatpak.ref;application/vnd.flatpak.repo;application/vnd.flatpak;application/vnd.microsoft.portable-executable;application/x-msdownload;application/x-msi;application/msix;application/msixbundle;application/appx;application/appxbundle;application/vnd.android.package-archive;application/vnd.losos.android-parts+zip;application/x-ios-app;application/vnd.losos.mac-app+zip;application/x-apple-diskimage;application/x-xar;application/vnd.debian.binary-package;application/x-rpm;application/vnd.appimage;application/vnd.snap;application/vnd.losos.package-disc;application/vnd.losos.package-archive;
 Categories=System;PackageManager;
 Actions=installed;
 

@@ -137,6 +137,7 @@ impl StoreModel {
             }
             Told::Tor(tor) => self.stores.tor = tor,
             Told::Phone(packages) => self.stores.phone = packages,
+            Told::Package(path, about) => self.looked_into(&path, about),
             Told::More(components) => self.shelve(components),
             Told::Found {
                 source,
@@ -177,6 +178,7 @@ impl StoreModel {
     pub fn waiting(&self) -> bool {
         self.doing.is_some()
             || self.asking()
+            || self.looking()
             || !self.wanted.is_empty()
             || self.said.values().any(|said| matches!(said, Said::Asked))
     }

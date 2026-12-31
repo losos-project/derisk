@@ -49,6 +49,29 @@ impl Frame {
         heading.into_any_element()
     }
 
+    /// `entries` apart from those before them in [`Frame::navigation`]: under
+    /// `title`, or behind a line on a phone, whose tabs have no room for one.
+    /// Nothing when there are none.
+    #[must_use]
+    pub fn nav_group(
+        cx: &App,
+        phone: bool,
+        title: &str,
+        mut entries: Vec<AnyElement>,
+    ) -> Vec<AnyElement> {
+        if entries.is_empty() {
+            return entries;
+        }
+        let start = if phone {
+            let line = div().flex_none().w(px(1.0)).my(px(4.0));
+            line.bg(Tokens::get(cx).border).into_any_element()
+        } else {
+            Self::nav_heading(cx, title)
+        };
+        entries.insert(0, start);
+        entries
+    }
+
     fn heading_of_pages(cx: &App, title: &str) -> Div {
         div()
             .flex_none()

@@ -69,6 +69,7 @@ impl Render for Files {
             ))
             .child(controls)
             .children(self.prompt_row(cx))
+            .children(self.open_with_row(cx))
             .children(error)
             .child(Frame::list(
                 Frame::card(cx)

@@ -1,4 +1,4 @@
-//! The sidebar of places and the sortable listing of the open folder.
+//! The sortable listing of the open folder.
 
 use derisk_files::{Entry, Kind, SortKey, fs_ops};
 use gpui::{
@@ -14,25 +14,6 @@ use super::Files;
 use derisk_gpui_kit::frame::Frame;
 
 impl Files {
-    pub(super) fn sidebar(&self, phone: bool, cx: &mut Context<Self>) -> AnyElement {
-        let cwd = self.app.browser.as_ref().map(|b| b.cwd().to_owned());
-        let mut entries = Vec::new();
-        for (index, (_, label, path)) in self.app.places().enumerate() {
-            let open = cwd.as_ref() == Some(&path);
-            let target = path.clone();
-            entries.push(
-                Frame::nav_entry(cx, ("place", index), label, open)
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.app.open_place(&target);
-                        this.sync(cx);
-                    }))
-                    .into_any_element(),
-            );
-        }
-        entries.extend(self.drives(phone, cx));
-        Frame::navigation(cx, phone, "Places", entries).into_any_element()
-    }
-
     pub(super) fn listing(&self, phone: bool, cx: &mut Context<Self>) -> AnyElement {
         let Some(browser) = &self.app.browser else {
             return Frame::empty(cx, "No folder open", "Choose a place on the left.")

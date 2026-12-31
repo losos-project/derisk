@@ -1,5 +1,7 @@
 //! Where the store is, and what it knows about the pages it opened.
 
+use std::path::PathBuf;
+
 use super::StoreModel;
 use crate::{Platform, category::Category, reviews::Reviews};
 
@@ -12,6 +14,8 @@ pub enum Page {
     Category(Category, Option<String>),
     /// An app, by its ID.
     App(String),
+    /// A package file, by its path.
+    Package(PathBuf),
     /// Another system's apps, or those of one category.
     Platform(Platform, Option<Category>),
     /// The installed apps and their updates.

@@ -34,8 +34,9 @@ let
   };
 
   # Every file, also on drives and memory cards, or those of the person. In
-  # xdg-run/derisk the session answers.
-  files.Context.filesystems = "host;xdg-run/derisk;";
+  # xdg-run/derisk the session answers, and xdg-run/losos-router has the files
+  # of the computer's other systems.
+  files.Context.filesystems = "host;xdg-run/derisk;xdg-run/losos-router;";
   # And which of the computer's own drives LosOS has open.
   drives.Context.filesystems = files.Context.filesystems + "/run/losos-files-drives:ro;";
   home.Context.filesystems = "home;xdg-run/derisk;";
@@ -62,9 +63,23 @@ let
       permissions = merge permissions;
     };
 
+  papirus = "${pkgs.papirus-icon-theme}/share/icons/Papirus";
   # The icons the Store draws for the apps of other systems.
   icons."share/icons/Papirus/64x64/apps" = pkgs.runCommand "papirus-apps" { } ''
-    cp -rL ${pkgs.papirus-icon-theme}/share/icons/Papirus/64x64/apps $out
+    cp -rL ${papirus}/64x64/apps $out
+  '';
+  # The other systems' logos.
+  logos."share/icons/Papirus/64x64/apps" = pkgs.runCommand "papirus-logos" { } ''
+    mkdir $out
+    cp -L ${papirus}/64x64/apps/distributor-logo-* $out
+  '';
+  # What Files draws beside places, drives, network shares and folders of apps.
+  sidebar."share/icons/Papirus/16x16/symbolic" = pkgs.runCommand "papirus-sidebar" { } ''
+    mkdir -p $out/categories $out/apps
+    cd ${papirus}/16x16/symbolic
+    cp -rL places devices $out
+    cp -L categories/applications-all-symbolic.svg $out/categories
+    cp -L apps/utilities-terminal-symbolic.svg $out/apps
   '';
 
   # A core app that works with the computer's own tools (host.nix).
@@ -110,7 +125,7 @@ in
   # A sandbox has its own processes, and only those are listed.
   derisk-monitor = core "monitor" [ ];
 
-  derisk-files = system "files" [ drives ];
+  derisk-files = systemWith (logos // sidebar) "files" [ drives ];
   derisk-settings = system "settings" [
     home
     network
@@ -126,6 +141,8 @@ in
     network
     {
       Context.filesystems = lib.concatStrings [
+        # A .flatpakref or .flatpakrepo can be anywhere.
+        "host:ro;"
         "/var/lib/flatpak:ro;"
         "xdg-data/flatpak:ro;"
         "xdg-config/derisk:ro;"

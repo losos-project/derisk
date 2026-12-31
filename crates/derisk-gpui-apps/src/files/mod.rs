@@ -6,11 +6,15 @@
 mod bars;
 mod drives;
 mod listing;
+mod open_with;
 mod render;
+mod sidebar;
+mod systems;
 
 use std::path::PathBuf;
 
 use derisk_files::{Browser, FilesApp, Opener};
+use derisk_gpui_kit::glyph::Glyphs;
 use gpui::{AppContext as _, Context, Entity, Focusable as _, Subscription, Window};
 use mcsapi_components_gpui::TextInput;
 
@@ -20,8 +24,9 @@ pub struct Files {
     location: Entity<TextInput>,
     filter: Entity<TextInput>,
     prompt: Entity<TextInput>,
-    /// Whether a drive is being opened or ejected.
-    drive_busy: bool,
+    glyphs: Glyphs,
+    /// Whether a drive or a system is being opened, or a drive ejected.
+    busy: bool,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -88,12 +93,14 @@ impl Files {
         ];
         window.set_window_title("Files");
         Self::watch_drives(cx);
+        Self::watch_systems(cx);
         Self {
             app,
             location,
             filter,
             prompt,
-            drive_busy: false,
+            glyphs: Glyphs::default(),
+            busy: false,
             _subscriptions: subscriptions,
         }
     }
@@ -101,6 +108,10 @@ impl Files {
     /// Handles Enter (`enter`) or Escape in the field that has the focus.
     /// Whether the view used the key.
     fn key(&mut self, enter: bool, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        if !enter && self.app.open_with.take().is_some() {
+            cx.notify();
+            return true;
+        }
         if self.app.prompt.is_some() {
             if enter {
                 self.app.submit_prompt();

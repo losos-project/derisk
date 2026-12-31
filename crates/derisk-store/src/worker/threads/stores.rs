@@ -1,6 +1,6 @@
 //! Other systems' stores: reading their lists, and asking them.
 
-use std::{collections::HashSet, sync::Arc};
+use std::{collections::HashSet, path::Path, sync::Arc};
 
 use crossbeam_channel::{Receiver, Sender};
 
@@ -10,9 +10,10 @@ use super::{
     icons,
 };
 use crate::{
-    Shelves, Source, Trials,
+    Package, Shelves, Source, Trials,
     appstream::{self, Component, Language},
     flatpak::Stops,
+    package::PACKAGES,
     stores::{self, CATALOGUES, Ended, Programs, Tor},
 };
 
@@ -74,8 +75,19 @@ impl Asker {
                     }
                     self.phone();
                 }
+                Question::Package(path) => {
+                    let about = self.package(&path);
+                    self.tell(Told::Package(path, about));
+                }
             }
         }
+    }
+
+    /// Has the file at `path` looked into, as it is never read here.
+    fn package(&self, path: &Path) -> Result<Package, String> {
+        let file = path.to_string_lossy();
+        let about = self.running(PACKAGES, &["about", &file]);
+        Package::parse(&about.map_err(|ended| ended.why)?)
     }
 
     /// Gets the icons of the apps asked for, by ID.
@@ -128,8 +140,12 @@ impl Asker {
     }
 
     fn run(&self, args: &[&str]) -> Result<String, Ended> {
+        self.running(CATALOGUES, args)
+    }
+
+    fn running(&self, program: &str, args: &[&str]) -> Result<String, Ended> {
         self.programs
-            .run(CATALOGUES, args, &self.stops.last(), &mut |_| {})
+            .run(program, args, &self.stops.last(), &mut |_| {})
     }
 
     fn parse(&self, xml: &[u8]) -> Vec<Component> {
