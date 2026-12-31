@@ -3,7 +3,7 @@
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use super::{Request, skydive::live_request, state::state, tools::tools};
+use super::{Request, enhanced_assistance::live_request, state::state, tools::tools};
 use derisk_actions::{
     action::{Action, Effect},
     assistant,

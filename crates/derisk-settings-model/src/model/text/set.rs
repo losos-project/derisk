@@ -55,7 +55,8 @@ impl Settings {
             "defaults" => self.defaults.set(name, value),
             "machines" => self.machines.set(name, value),
             "assistant" => self.assistant.set(name, value),
-            "skydive" => self.skydive.set(name, value),
+            // It was called Skydive, and settings saved then keep that name.
+            "enhanced_assistance" | "skydive" => self.enhanced_assistance.set(name, value),
             "shortcut" => self.shortcuts.set_text(name, value),
             _ => false,
         }

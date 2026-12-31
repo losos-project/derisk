@@ -4,12 +4,12 @@
 //! already open. The other subcommands are what the window and its agents
 //! start: `derisk-agent mcp` (the Agent's MCP server for one chat),
 //! `derisk-agent routine run <id>` (a routine's systemd service), and
-//! `derisk-agent skydive` is what derisk starts with its Skydive overlay.
+//! `derisk-agent enhanced-assistance` is what derisk starts with its Enhanced Assistance overlay.
 
 use std::io::IsTerminal;
 
 use derisk_agent_core::{routines, store::Store, tools::ToolContext};
-use derisk_agent_skydive::Service;
+use derisk_agent_enhanced_assistance::Service;
 use miette::{Result, miette};
 use serde_json::json;
 use tracing_subscriber::EnvFilter;
@@ -17,7 +17,7 @@ use tracing_subscriber::EnvFilter;
 const USAGE: &str = "usage: derisk-agent [--ask TEXT | derisk-agent:ask?prompt=TEXT]
        derisk-agent mcp --project <id> [--chat <id>]
        derisk-agent routine run <id>
-       derisk-agent skydive [--socket <path>]
+       derisk-agent enhanced-assistance [--socket <path>]
 ";
 
 fn main() -> Result<()> {
@@ -42,7 +42,7 @@ fn main() -> Result<()> {
                 .ok_or_else(|| miette!("derisk-agent mcp needs --project <id>"))?,
             chat_id: flag("--chat"),
         }),
-        Some("skydive") => {
+        Some("enhanced-assistance") => {
             Service::run(flag("--socket").map(Into::into)).map_err(|error| miette!("{error}"))
         }
         Some("routine") => match (args.get(1).map(String::as_str), args.get(2)) {

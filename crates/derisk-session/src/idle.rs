@@ -57,7 +57,7 @@ impl Session {
     pub(super) fn session_locked(&mut self, locked: bool) {
         self.locked_elsewhere = locked;
         if locked {
-            self.skydive_locked();
+            self.enhanced_assistance_locked();
         }
         self.shell.dimmed = false;
         if !self.lock.is_locked() {

@@ -111,7 +111,9 @@ impl SettingsApp {
         let Some(path) = &self.path else {
             return self.fail(no_config_dir());
         };
-        self.settings.skydive.keep_pill(&self.saved.skydive, path);
+        self.settings
+            .enhanced_assistance
+            .keep_pill(&self.saved.enhanced_assistance, path);
         let saved = self
             .settings
             .save(path)

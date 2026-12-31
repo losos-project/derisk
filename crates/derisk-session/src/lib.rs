@@ -47,6 +47,7 @@ mod desktop_bus;
 mod dialogs;
 mod drawing;
 mod effects;
+mod enhanced_assistance;
 mod gpui;
 mod guide;
 mod hardware;
@@ -79,7 +80,6 @@ mod searches;
 mod session;
 mod settings;
 mod sheet;
-mod skydive;
 mod stage;
 mod system;
 #[cfg(test)]
@@ -128,7 +128,7 @@ pub fn run(options: Options) -> Result {
     let (w, h) = options.size;
     let overlays = session.overlays();
     let bar = session.bar.app(overlays);
-    let skydive_app = session.skydive.app();
+    let enhanced_assistance_app = session.enhanced_assistance.app();
     // The graphics card is the apps': the processor draws the desktop,
     // whatever the environment's `MCSAPI_RENDERER` says.
     let mut compositor = Compositor::new(session)
@@ -137,7 +137,7 @@ pub fn run(options: Options) -> Result {
         .size(w, h)
         .bus_menus(options.execute)
         .gpui(bar)
-        .skydive_overlay(skydive_app);
+        .enhanced_assistance_overlay(enhanced_assistance_app);
     // One remote for everything: each call to `remote()` replaces the
     // compositor's job channel, which would disconnect the earlier handles.
     let remote = compositor.remote();
@@ -146,7 +146,7 @@ pub fn run(options: Options) -> Result {
     remote.run(move |session: &mut Session| session.attach_overlays(&answers));
     let socket = agent_socket(options.socket, remote.clone())?;
     info!("agent protocol on {socket:?}");
-    skydive::Layer::attach(&remote, socket);
+    enhanced_assistance::Layer::attach(&remote, socket);
     // Ask derisk's language model runs its tools as an agent connection of
     // its own.
     {

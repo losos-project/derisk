@@ -38,7 +38,7 @@ impl Settings {
             self.defaults.lines(),
             self.machines.lines(),
             self.assistant.lines(),
-            self.skydive.to_text(),
+            self.enhanced_assistance.to_text(),
             self.shortcuts.to_text(),
         ]
         .concat()

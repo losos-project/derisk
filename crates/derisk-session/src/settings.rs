@@ -17,7 +17,7 @@ impl Session {
                 palette_apps(&self.core_apps, &self.installed, settings.machines.show);
             self.power = settings.power;
             self.wallpaper.configure(&settings.wallpaper);
-            self.skydive_configure(&settings.skydive);
+            self.enhanced_assistance_configure(&settings.enhanced_assistance);
             let assistant = &settings.assistant;
             self.model = assistant.use_model.then(|| model::Config {
                 url: assistant.url.clone(),
