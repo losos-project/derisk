@@ -7,12 +7,15 @@ mod apps;
 mod confirm;
 mod form;
 mod page;
-mod phase;
 mod render;
+mod services;
+mod view;
 
 use derisk_machines::MachinesModel;
 use gpui::{AppContext as _, Context, Entity, Subscription, Window};
 use mcsapi_components_gpui::TextInput;
+
+pub(crate) use view::MachineView;
 
 /// The Machines window's root view.
 pub struct Machines {
@@ -80,5 +83,15 @@ impl Machines {
         if let Some(form) = &mut self.model.form {
             change(form);
         }
+    }
+}
+
+impl MachineView for Machines {
+    fn model(&self) -> &MachinesModel {
+        &self.model
+    }
+
+    fn model_mut(&mut self) -> &mut MachinesModel {
+        &mut self.model
     }
 }

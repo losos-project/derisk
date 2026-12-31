@@ -1,19 +1,26 @@
-//! The Compatibility app: a page for each other system whose apps run here.
+//! The Compatibility app: a page for each other system whose apps run here,
+//! and for each virtual machine the person made.
 //!
 //! The systems' states, their apps and the orders to them come from
-//! `derisk-guests`; this draws them in the shared frame.
+//! `derisk-guests`, those of the machines from `derisk-machines`; this draws
+//! them in the shared frame.
 
+mod bar;
+mod machine;
 mod page;
 mod render;
 mod setup;
 
 use derisk_guests::{Guest, Systems};
+use derisk_machines::MachinesModel;
 use gpui::{AppContext as _, Context, Entity, Subscription};
 use mcsapi_components_gpui::TextInput;
 
 /// The window's root view.
 pub struct Compatibility {
     systems: Systems,
+    /// The machines. The one picked there has its page shown.
+    machines: MachinesModel,
     search: Entity<TextInput>,
     _search: Subscription,
 }
@@ -35,8 +42,11 @@ impl Compatibility {
             loop {
                 let wait = this.update(cx, |this, cx| {
                     this.systems.receive();
+                    this.machines.receive();
+                    this.machines.look_if_stale();
                     cx.notify();
-                    this.systems.refresh_after()
+                    let machines = this.machines.refresh_after();
+                    this.systems.refresh_after().min(machines)
                 });
                 let Ok(wait) = wait else { break };
                 cx.background_executor().timer(wait).await;
@@ -45,6 +55,7 @@ impl Compatibility {
         .detach();
         Self {
             systems: Systems::new(system),
+            machines: MachinesModel::new(),
             search,
             _search: subscription,
         }
@@ -52,6 +63,7 @@ impl Compatibility {
 
     /// Shows `system`'s page, with what its apps were searched for.
     fn choose(&mut self, system: Guest, cx: &mut Context<Self>) {
+        self.machines.selected = None;
         self.systems.choose(system);
         let text = self.systems.shown().map(|page| page.search.clone());
         self.search.update(cx, |input, cx| {
