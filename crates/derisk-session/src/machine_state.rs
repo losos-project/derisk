@@ -74,6 +74,17 @@ impl Session {
             if let Err(e) = card.and(apps) {
                 debug!(error = e, "machines are not in the palette and overview");
             }
+            self.group_machines();
         }
+    }
+
+    /// Has the palette list the rows of each machine the person made as one,
+    /// while they are shown at all: else its apps go by their names alone,
+    /// and a group would give the machine away.
+    pub(super) fn group_machines(&mut self) {
+        let show = self.settings.current().machines.show;
+        let machines = self.machines.iter().filter(|_| show);
+        let names = machines.flat_map(|machines| machines.people().map(|m| m.name.as_str()));
+        self.ui.palette.groups.set_machines(names);
     }
 }

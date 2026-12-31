@@ -27,18 +27,14 @@ impl MachineDisplays {
     /// there are no machines, so the overview has no empty card.
     #[must_use]
     pub fn card(&self) -> Option<CustomWidget> {
-        card(&self.people())
+        card(&self.people().cloned().collect::<Vec<_>>())
     }
 
     /// The machines a person has, which the overview and the top bar show:
     /// not the OS's service machines, such as the Tor gateway, whose
     /// windows (if any) are still framed through [`Self::machine`].
-    fn people(&self) -> Vec<Machine> {
-        self.machines
-            .iter()
-            .filter(|m| !m.service)
-            .cloned()
-            .collect()
+    pub fn people(&self) -> impl Iterator<Item = &Machine> {
+        self.machines.iter().filter(|m| !m.service)
     }
 }
 

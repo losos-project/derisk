@@ -1,30 +1,11 @@
-//! How far each machine is, in the list and for the OS's own.
+//! The machines that are the OS's own.
 
-use derisk_machines::{Machine, Phase};
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::Tokens;
 
-use super::Machines;
+use super::{MachineView as _, Machines};
 use derisk_gpui_kit::frame::Frame;
 
 impl Machines {
-    /// The word for how far `machine` is, quiet unless it is on its way or
-    /// something is wrong.
-    pub(super) fn phase(&self, machine: &Machine, cx: &Context<Self>) -> gpui::Div {
-        let t = Tokens::get(cx);
-        let phase = self.model.phase_of(machine);
-        let colour = match phase {
-            Phase::Failed => t.destructive,
-            Phase::Starting => t.primary,
-            _ => t.muted_foreground,
-        };
-        div()
-            .flex_none()
-            .text_size(px(12.0))
-            .text_color(colour)
-            .child(phase.describe())
-    }
-
     /// The machines LosOS runs parts of itself in, and how far each is.
     /// Nothing here starts or stops them: the OS does.
     pub(super) fn services(&self, cx: &Context<Self>) -> Option<AnyElement> {
