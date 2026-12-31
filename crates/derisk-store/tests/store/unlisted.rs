@@ -70,10 +70,12 @@ fn an_app_that_is_not_installed_is_not_removed() {
 fn an_app_that_comes_with_the_system_is_not_removed() {
     let fake = Fake::default();
     let list = "org.derisk.files\t\tstable\tlosos\tsystem\n\
+                us.dasmat.losos.companion\t0.9.1\tstable\tlosos-app\tsystem\n\
                 org.derisk.editor\t\tstable\tlosos\tuser\n";
     list.clone_into(&mut fake.installed.lock().unwrap());
     let (fake, mut store) = Arc::new(fake).loaded();
     store.remove("org.derisk.files");
+    store.remove("us.dasmat.losos.companion");
     Fake::settle(&mut store);
     assert_eq!(fake.times("uninstall"), 0);
     // One that a person installed for themselves is theirs to remove.

@@ -39,12 +39,14 @@ pub struct Installed {
 }
 
 impl Installed {
-    /// Whether it is part of the desktop: one of this store's sisters, by
-    /// its ID, installed for everyone. The system lets nobody remove those.
+    /// Whether it is part of the desktop: one of this store's sisters or the
+    /// LosOS app, by its ID, installed for everyone. The system lets nobody
+    /// remove those.
     #[must_use]
     pub fn comes_with_the_system(&self) -> bool {
         let family = |id: &str| id.rsplit_once('.').map(|(family, _)| family.to_owned());
-        self.installation != "user" && family(&self.id) == family(crate::APP_ID)
+        self.installation != "user"
+            && (self.id == crate::LOSOS_APP_ID || family(&self.id) == family(crate::APP_ID))
     }
 }
 
