@@ -34,7 +34,7 @@ impl Icon<'_> {
     /// How large it is wanted: sharp in the bar of a scaled screen too.
     const SIDE: u32 = 48;
     /// The folders of an icon theme an app comes with, nearest size first.
-    const FOLDERS: [&str; 11] = [
+    const FOLDERS: [&'static str; 11] = [
         "symbolic", "scalable", "48x48", "64x64", "32x32", "128x128", "24x24", "22x22", "256x256",
         "512x512", "16x16",
     ];
