@@ -30,8 +30,6 @@ mod parse;
 mod scan;
 mod value;
 
-use std::path::Path;
-
 pub use scan::{application_dirs, scan};
 pub use value::exec_argv;
 
@@ -95,19 +93,6 @@ pub const FOCUS_CATEGORIES: &[&str] = &[
     "Midi",
 ];
 
-/// Whether `program`, a `TryExec` value, is an executable file on `host`.
-fn installed(program: &str, host: &Host) -> bool {
-    #[cfg(unix)]
-    let executable = |path: &Path| {
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::metadata(path).is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
-    };
-    // A browser has no programs.
-    #[cfg(not(unix))]
-    let executable = Path::is_file;
-    host.candidates(program).iter().any(|path| executable(path))
-}
-
 impl DesktopEntry {
     /// Whether the app is one of [`FOCUS_CATEGORIES`].
     #[must_use]
@@ -118,11 +103,10 @@ impl DesktopEntry {
     }
 
     /// Whether this system has the program the app needs. One that does
-    /// not, as a core app only some systems give a backend to (Android,
-    /// which needs the OS's android-app-support), is not listed at all.
+    /// not is not listed at all.
     #[must_use]
     pub fn installed(&self) -> bool {
-        self.try_exec.is_empty() || installed(&self.try_exec, &Host::current())
+        self.try_exec.is_empty() || Host::current().has(&self.try_exec)
     }
 
     /// The command line that starts the app.
@@ -161,9 +145,7 @@ mod tests {
     use super::*;
 
     fn with_try_exec(program: &str) -> String {
-        format!(
-            "[Desktop Entry]\nType=Application\nName=Android\nExec=derisk launch org.derisk.android\nTryExec={program}\n"
-        )
+        format!("[Desktop Entry]\nType=Application\nName=Phone\nExec=phone\nTryExec={program}\n")
     }
 
     fn installed(program: &str) -> bool {
@@ -176,7 +158,7 @@ mod tests {
     fn an_app_whose_program_is_missing_is_not_listed() {
         let here = std::env::current_exe().unwrap();
         assert!(installed(&here.display().to_string()));
-        assert!(!installed("/nonexistent/android-app-support"));
+        assert!(!installed("/nonexistent/phone"));
         assert!(!installed("no-such-program-anywhere"));
     }
 }

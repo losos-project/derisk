@@ -1,0 +1,54 @@
+[Desktop Entry]
+Type=Application
+Name=Compatibility
+GenericName=App Support
+Comment=Apps of Android, Windows, macOS and other systems
+Keywords=other systems;app support;android;google play;apk;pixel;windows;microsoft;exe;macos;mac;apple silicon;dmg;apple;ios;iphone;ipa;ipados;ipad;watchos;apple watch;tvos;apple tv;homeview;smart home;linux;ubuntu;debian;deb;fedora;red hat;rpm;emulator;
+Icon=preferences-plugin
+Exec=derisk launch org.derisk.compatibility
+Categories=System;Emulator;
+Actions=android;windows;macos;macos-arm64;ios;ipados;watchos;tvos;homeview;ubuntu;fedora;
+
+[Desktop Action android]
+Name=Android
+Exec=derisk launch org.derisk.compatibility --action android
+
+[Desktop Action windows]
+Name=Windows
+Exec=derisk launch org.derisk.compatibility --action windows
+
+[Desktop Action macos]
+Name=macOS
+Exec=derisk launch org.derisk.compatibility --action macos
+
+[Desktop Action macos-arm64]
+Name=macOS 27
+Exec=derisk launch org.derisk.compatibility --action macos-arm64
+
+[Desktop Action ios]
+Name=iOS
+Exec=derisk launch org.derisk.compatibility --action ios
+
+[Desktop Action ipados]
+Name=iPadOS
+Exec=derisk launch org.derisk.compatibility --action ipados
+
+[Desktop Action watchos]
+Name=watchOS
+Exec=derisk launch org.derisk.compatibility --action watchos
+
+[Desktop Action tvos]
+Name=tvOS
+Exec=derisk launch org.derisk.compatibility --action tvos
+
+[Desktop Action homeview]
+Name=HomeView
+Exec=derisk launch org.derisk.compatibility --action homeview
+
+[Desktop Action ubuntu]
+Name=Ubuntu
+Exec=derisk launch org.derisk.compatibility --action ubuntu
+
+[Desktop Action fedora]
+Name=Fedora
+Exec=derisk launch org.derisk.compatibility --action fedora

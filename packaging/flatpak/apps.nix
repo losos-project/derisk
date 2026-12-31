@@ -137,17 +137,7 @@ in
     }
   ];
   derisk-machines = system "machines" [ machines ];
-  derisk-android = system "android" [ machines ];
-  derisk-windows = system "windows" [ machines ];
-  derisk-macos = system "macos" [ machines ];
-  derisk-ios = system "ios" [ machines ];
-  derisk-ipados = system "ipados" [ machines ];
-  derisk-watchos = system "watchos" [ machines ];
-  derisk-tvos = system "tvos" [ machines ];
-  derisk-homeview = system "homeview" [ machines ];
-  derisk-macos-arm64 = system "macos-arm64" [ machines ];
-  derisk-ubuntu = system "ubuntu" [ machines ];
-  derisk-fedora = system "fedora" [ machines ];
+  derisk-compatibility = system "compatibility" [ machines ];
 
   derisk-terminal = mkApp {
     appId = "org.derisk.terminal";

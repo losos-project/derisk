@@ -3,6 +3,7 @@
 //! it ([`Prompt::rows`], [`Prompt::message`]) and passes on what was pressed.
 
 mod chat;
+mod inside;
 mod press;
 mod rows;
 
@@ -19,6 +20,8 @@ pub use press::Press;
 pub struct Prompt {
     /// Installed apps, for the apps plugin.
     pub apps: Vec<palette::App>,
+    /// Which of them are another system's, for the groups they are listed in.
+    pub groups: palette::Groups,
     /// Indexed files (see [`palette::index_files`]), for the files plugin.
     files: Vec<palette::File>,
     /// What the file index last found. Kept until the answer for newer text
@@ -34,6 +37,7 @@ pub struct Prompt {
     pub chat_next: bool,
     open: bool,
     chat: bool,
+    inside: Option<inside::Inside>,
     query: String,
     /// Counts the times the text was set from here rather than typed.
     revision: u64,
@@ -90,6 +94,7 @@ impl Prompt {
 
     fn start(&mut self, shell: &Shell) {
         self.chat = std::mem::take(&mut self.chat_next);
+        self.inside = None;
         self.message = None;
         self.asked_after = None;
         self.opened_turn = shell.conversation.last_id().unwrap_or(0);

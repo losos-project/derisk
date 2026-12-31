@@ -31,6 +31,9 @@
 //! `/` or `~` files, `?` ask the assistant. Picks are remembered, so things
 //! you use often rise to the top, and an empty query lists them first.
 //!
+//! Rows that belong together, such as the apps of Windows or the pages of
+//! Settings, are one row that opens them like a submenu ([`Groups`]).
+//!
 //! This module is UI-free; `derisk_shell_ui::ui` draws it.
 //!
 //! ```
@@ -49,6 +52,7 @@ mod catalog;
 mod desk;
 mod entry;
 mod files;
+mod group;
 mod history;
 mod listing;
 mod query;
@@ -65,6 +69,7 @@ pub use derisk_plugin::palette::{
 pub use desk::view;
 pub use entry::{Can, Entry};
 pub use files::{file, file_match, index_files};
+pub use group::{Group, Groups, Owner};
 pub use history::History;
 pub use listing::{Rows, list};
 pub use query::{Scope, prefer_assistant, scope, search};

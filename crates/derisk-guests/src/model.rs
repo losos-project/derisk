@@ -1,5 +1,5 @@
-//! What an app knows of its system and does with it, whichever toolkit draws
-//! it: the state, the apps, the page shown and the orders under way.
+//! What the app knows of one system and does with it, whichever toolkit draws
+//! it: the state, the apps and the orders under way.
 
 use std::time::Duration;
 
@@ -8,17 +8,7 @@ use crate::{Act, Guest, GuestApp, State, Status};
 #[cfg(not(target_arch = "wasm32"))]
 use crate::worker::{Event, Order, Worker};
 
-/// The page shown.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub enum Page {
-    /// The system, and the apps the person installed.
-    #[default]
-    Home,
-    /// Every app, with a search field.
-    Apps,
-}
-
-/// An app's state and the thread that asks its system's program.
+/// A system's page and the thread that asks its program.
 pub struct GuestModel {
     /// The system.
     pub guest: Guest,
@@ -30,18 +20,12 @@ pub struct GuestModel {
     pub unavailable: Option<String>,
     /// Every app it has, the person's first.
     pub apps: Vec<GuestApp>,
-    /// The page shown.
-    pub page: Page,
-    /// The Apps page's search text.
+    /// What its apps are searched for.
     pub search: String,
     /// What the thread is doing for the person, while it is.
     pub busy: Option<String>,
     /// How the last order ended.
     pub said: Option<Result<String, String>>,
-    /// Whether the setup was started from here already: the first time the
-    /// app sees a system that was never set up it sets it up, and only once.
-    #[cfg(not(target_arch = "wasm32"))]
-    asked_setup: bool,
 }
 
 impl std::fmt::Debug for GuestModel {
@@ -72,12 +56,9 @@ impl GuestModel {
                 guest.name()
             )),
             apps: Vec::new(),
-            page: Page::Home,
             search: String::new(),
             busy: None,
             said: None,
-            #[cfg(not(target_arch = "wasm32"))]
-            asked_setup: false,
         }
     }
 
@@ -89,13 +70,25 @@ impl GuestModel {
         Duration::from_millis(if busy { 250 } else { 1000 })
     }
 
-    /// Takes in what the thread has said since the last call, and sets up a
-    /// system that never was. Whether the list of apps was replaced, so the
-    /// icons drawn for the old one are out of date.
+    /// Whether the program has answered, or cannot.
+    #[must_use]
+    pub fn has_answered(&self) -> bool {
+        self.unavailable.is_some() || self.status.state != State::Unknown
+    }
+
+    /// Tells the thread whether the page is on screen: it asks about the
+    /// others less often.
+    pub fn show(&self, shown: bool) {
+        #[cfg(not(target_arch = "wasm32"))]
+        self.worker.send(Order::Show(shown));
+        #[cfg(target_arch = "wasm32")]
+        let _ = shown;
+    }
+
+    /// Takes in what the thread has said since the last call.
     #[cfg(not(target_arch = "wasm32"))]
-    pub fn receive(&mut self) -> bool {
+    pub fn receive(&mut self) {
         let events: Vec<Event> = self.worker.events().collect();
-        let mut replaced = false;
         for event in events {
             match event {
                 Event::Status(status) => {
@@ -104,37 +97,23 @@ impl GuestModel {
                     self.status = status;
                 }
                 Event::Unavailable(why) => self.unavailable = Some(why),
-                Event::Apps(apps) => {
-                    replaced = true;
-                    self.apps = apps;
-                }
+                Event::Apps(apps) => self.apps = apps,
                 Event::Done(done) => {
                     self.busy = None;
                     self.said = Some(done);
                 }
             }
         }
-        if self.status.state == State::New && !self.asked_setup {
-            self.asked_setup = true;
-            self.act(Act::SetUp);
-        }
-        replaced
     }
 
     /// Takes in what the thread has said: nothing in a browser.
     #[cfg(target_arch = "wasm32")]
-    pub fn receive(&mut self) -> bool {
-        false
-    }
+    pub fn receive(&mut self) {}
 
     /// Asks the system to do `act`.
     pub fn act(&mut self, act: Act) {
         #[cfg(not(target_arch = "wasm32"))]
-        {
-            // A question that is cancelled is not asked again by itself.
-            self.asked_setup |= act == Act::Choose;
-            self.order(act.doing(self.guest), Order::Act(act));
-        }
+        self.order(act.doing(self.guest), Order::Act(act));
         #[cfg(target_arch = "wasm32")]
         let _ = act;
     }

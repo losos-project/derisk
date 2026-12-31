@@ -84,12 +84,23 @@ impl PaletteView {
         Title::state::<Self>(title)?.parse().ok()
     }
 
-    /// Scrolls to what an arrow picked, and to a conversation's new end.
+    /// Scrolls to what an arrow picked or what a group opened or closed on,
+    /// and to a conversation's new end.
     fn follow(&mut self, new: Option<&Palette>) {
+        let inside = |palette: Option<&Palette>| palette.and_then(|p| p.inside.clone());
+        let turned = inside(self.palette.as_ref()) != inside(new);
+        if turned {
+            self.list.set_offset(gpui::Point::default());
+        }
         let old = self.palette.as_ref().map(|palette| &palette.body);
         match (old, new.map(|palette| &palette.body)) {
             (Some(Body::Search(_, old)), Some(Body::Search(rows, new))) => {
-                if old != new && std::mem::take(&mut self.stepped) {
+                let picked = if turned {
+                    *new > 0
+                } else {
+                    old != new && std::mem::take(&mut self.stepped)
+                };
+                if picked {
                     self.list.scroll_to_item(Self::child(rows, *new));
                 }
             }

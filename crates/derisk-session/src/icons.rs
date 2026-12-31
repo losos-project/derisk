@@ -16,19 +16,29 @@ impl Icons {
     /// The icon of `app`: its own, else `glyph`, else its initial.
     pub(super) fn app(&mut self, shell: &Shell, app: &str, glyph: &str) -> Icon {
         let look = shell.apps.look(app);
-        // Changing the icon theme shows its icons.
-        let key = (derisk_icons::generation(), look.icon.to_owned());
-        let file = self.0.entry(key).or_insert_with(|| {
-            let file = derisk_icons::find(look.icon, Self::SIDE)?;
-            Some(file.to_string_lossy().into_owned())
-        });
-        match file {
-            Some(file) => Icon::File(file.clone()),
+        match self.file(look.icon) {
+            Some(file) => Icon::File(file),
             None if !glyph.is_empty() => Icon::Glyph(glyph.to_owned()),
             None => {
                 let initial = look.name.chars().take(1).flat_map(char::to_uppercase);
                 Icon::Initial(initial.collect())
             }
         }
+    }
+
+    /// The icon theme's picture called `name`, or `glyph`.
+    pub(super) fn named(&mut self, name: &str, glyph: &str) -> Icon {
+        let file = self.file(name);
+        file.map_or_else(|| Icon::Glyph(glyph.to_owned()), Icon::File)
+    }
+
+    fn file(&mut self, name: &str) -> Option<String> {
+        // Changing the icon theme shows its icons.
+        let key = (derisk_icons::generation(), name.to_owned());
+        let file = self.0.entry(key).or_insert_with(|| {
+            let file = derisk_icons::find(name, Self::SIDE)?;
+            Some(file.to_string_lossy().into_owned())
+        });
+        file.clone()
     }
 }

@@ -44,6 +44,21 @@ impl Host {
         argv
     }
 
+    /// Whether the computer has `program`, an absolute path or a name.
+    #[must_use]
+    pub fn has(&self, program: &str) -> bool {
+        #[cfg(unix)]
+        let executable = |path: &Path| {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::metadata(path)
+                .is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
+        };
+        // A browser has no programs.
+        #[cfg(not(unix))]
+        let executable = Path::is_file;
+        self.candidates(program).iter().any(|path| executable(path))
+    }
+
     /// Where to look for `program`, an absolute path or a name.
     #[must_use]
     pub fn candidates(&self, program: &str) -> Vec<PathBuf> {

@@ -2,6 +2,8 @@
 
 use std::path::Path;
 
+use derisk_guests::Guest;
+
 use crate::Program;
 
 impl Program {
@@ -20,21 +22,8 @@ impl Program {
             (Self::Settings, page_name) => {
                 derisk_settings::Page::from_action(page_name).map(|_| page())
             }
-            (Self::Store, "installed")
-            | (
-                Self::Android
-                | Self::Windows
-                | Self::MacOs
-                | Self::Ios
-                | Self::IpadOs
-                | Self::WatchOs
-                | Self::TvOs
-                | Self::HomeView
-                | Self::MacOsArm64
-                | Self::Ubuntu
-                | Self::Fedora,
-                "apps",
-            ) => Some(page()),
+            (Self::Compatibility, system) => Guest::called(system).map(|_| page()),
+            (Self::Store, "installed") => Some(page()),
             // Without a file the viewer opens on the newest screenshot.
             (Self::Editor, "new-document")
             | (Self::Viewer, "screenshots")
@@ -58,8 +47,7 @@ mod tests {
         assert_eq!(args(Program::Files, "new-window"), one("/home/a"));
         assert_eq!(args(Program::Settings, "network"), one("network"));
         assert_eq!(args(Program::Store, "installed"), one("installed"));
-        assert_eq!(args(Program::Windows, "apps"), one("apps"));
-        assert_eq!(args(Program::Ios, "apps"), one("apps"));
+        assert_eq!(args(Program::Compatibility, "windows"), one("windows"));
         assert_eq!(args(Program::Editor, "new-document"), Some(Vec::new()));
         for program in Program::all() {
             assert_eq!(args(program, "nope"), None, "{program:?}");

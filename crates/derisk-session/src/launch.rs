@@ -3,7 +3,9 @@
 use std::path::{Path, PathBuf};
 
 use derisk_actions::systemd;
+use derisk_apps::COMPATIBILITY;
 use derisk_desktop::host::Host;
+use derisk_guests::Guest;
 use mcsapi_compositor::Command;
 use tracing::{info, warn};
 
@@ -36,6 +38,9 @@ impl Session {
             self.open_core(id, &[]);
             return;
         }
+        if self.open_system(app) {
+            return;
+        }
         // Settings may send apps to a machine. Not derisk's own, which only
         // this compositor can draw; and here after all when that machine
         // is gone, rather than nowhere.
@@ -63,6 +68,9 @@ impl Session {
             } else {
                 info!("{} has no action {id:?}", core.id);
             }
+            return;
+        }
+        if self.open_system(app) {
             return;
         }
         let Some(argv) = self.installed_entry(app).and_then(|e| e.action_argv(id)) else {
@@ -147,6 +155,9 @@ impl Session {
     pub(super) fn spawn_argv(&mut self, app: &str) -> Vec<String> {
         if let Some(core) = derisk_apps::named(app) {
             return self.drawing(core.id, Self::core_argv(core.id, &[]));
+        }
+        if let Some(system) = Guest::called(app) {
+            return self.drawing(COMPATIBILITY, Self::system_argv(system));
         }
         if !systemd::is_launchable(app) {
             warn!("refusing to launch {app:?}");

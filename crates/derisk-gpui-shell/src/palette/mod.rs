@@ -37,6 +37,8 @@ pub struct Palette {
     pub body: Body,
     /// What a second Enter does, or what went wrong.
     pub message: Option<String>,
+    /// The name of the group whose rows are listed alone, if one is open.
+    pub inside: Option<String>,
 }
 
 /// What is under the field.
@@ -63,6 +65,8 @@ pub struct Row {
     pub detail: String,
     /// The keys that do the same.
     pub shortcut: Option<String>,
+    /// Whether it stands for more rows, which it opens.
+    pub opens: bool,
 }
 
 /// The conversation.
@@ -143,8 +147,10 @@ pub enum Press {
     Up,
     /// The picked row, or the request.
     Enter,
-    /// Backspace with nothing typed.
+    /// Backspace with nothing typed, or the way out of a group.
     Back,
+    /// The arrow that opens the picked row's group.
+    Open,
     /// The row with this key.
     Row(String),
     /// "New" over the conversation.

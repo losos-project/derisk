@@ -17,28 +17,8 @@ pub enum Program {
     Settings,
     /// The Machines app.
     Machines,
-    /// The Android app.
-    Android,
-    /// The Windows app.
-    Windows,
-    /// The macOS app.
-    MacOs,
-    /// The iOS app.
-    Ios,
-    /// The iPadOS app.
-    IpadOs,
-    /// The watchOS app.
-    WatchOs,
-    /// The tvOS app.
-    TvOs,
-    /// The `HomeView` app.
-    HomeView,
-    /// The app of macOS for Apple silicon.
-    MacOsArm64,
-    /// The Ubuntu app.
-    Ubuntu,
-    /// The Fedora app.
-    Fedora,
+    /// Compatibility, the apps of other systems.
+    Compatibility,
     /// The Store.
     Store,
     /// The Image Viewer.
@@ -48,7 +28,7 @@ pub enum Program {
 impl Program {
     /// Every program, in the order they are listed.
     #[must_use]
-    pub const fn all() -> [Self; 19] {
+    pub const fn all() -> [Self; 9] {
         [
             Self::Calculator,
             Self::Editor,
@@ -56,17 +36,7 @@ impl Program {
             Self::Files,
             Self::Settings,
             Self::Machines,
-            Self::Android,
-            Self::Windows,
-            Self::MacOs,
-            Self::Ios,
-            Self::IpadOs,
-            Self::WatchOs,
-            Self::TvOs,
-            Self::HomeView,
-            Self::MacOsArm64,
-            Self::Ubuntu,
-            Self::Fedora,
+            Self::Compatibility,
             Self::Store,
             Self::Viewer,
         ]
@@ -88,17 +58,7 @@ impl Program {
             Self::Files => "org.derisk.files",
             Self::Settings => "org.derisk.settings",
             Self::Machines => "org.derisk.machines",
-            Self::Android => "org.derisk.android",
-            Self::Windows => "org.derisk.windows",
-            Self::MacOs => "org.derisk.macos",
-            Self::Ios => "org.derisk.ios",
-            Self::IpadOs => "org.derisk.ipados",
-            Self::WatchOs => "org.derisk.watchos",
-            Self::TvOs => "org.derisk.tvos",
-            Self::HomeView => "org.derisk.homeview",
-            Self::MacOsArm64 => "org.derisk.macos-arm64",
-            Self::Ubuntu => "org.derisk.ubuntu",
-            Self::Fedora => "org.derisk.fedora",
+            Self::Compatibility => derisk_guests::APP_ID,
             Self::Store => "org.derisk.store",
             Self::Viewer => derisk_viewer::APP_ID,
         }
@@ -114,44 +74,21 @@ impl Program {
             Self::Files => "Files",
             Self::Settings => "Settings",
             Self::Machines => "Machines",
-            Self::Android => "Android",
-            Self::Windows => "Windows",
-            Self::MacOs => "macOS",
-            Self::Ios => "iOS",
-            Self::IpadOs => "iPadOS",
-            Self::WatchOs => "watchOS",
-            Self::TvOs => "tvOS",
-            Self::HomeView => "HomeView",
-            Self::MacOsArm64 => "macOS 27",
-            Self::Ubuntu => "Ubuntu",
-            Self::Fedora => "Fedora",
+            Self::Compatibility => "Compatibility",
             Self::Store => "Store",
             Self::Viewer => "Image Viewer",
         }
     }
 
     /// Whether the browser demo shows this program: the Store installs
-    /// Flatpaks, and Machines and the other systems' apps drive the
-    /// machine's own tools, which a page has none of, and its home holds no
+    /// Flatpaks, and Machines and Compatibility drive the machine's own
+    /// tools, which a page has none of, and its home holds no
     /// pictures to view.
     #[must_use]
     pub const fn in_browser(self) -> bool {
         !matches!(
             self,
-            Self::Store
-                | Self::Machines
-                | Self::Android
-                | Self::Windows
-                | Self::MacOs
-                | Self::Ios
-                | Self::IpadOs
-                | Self::WatchOs
-                | Self::TvOs
-                | Self::HomeView
-                | Self::MacOsArm64
-                | Self::Ubuntu
-                | Self::Fedora
-                | Self::Viewer
+            Self::Store | Self::Machines | Self::Compatibility | Self::Viewer
         )
     }
 

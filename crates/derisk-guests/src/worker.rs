@@ -1,9 +1,11 @@
-//! An app's thread: everything that runs its system's program.
+//! A page's thread: everything that runs its system's program.
 //!
 //! The app is drawn between every other window's frames, so nothing it does
 //! there may wait. Asking for the state runs a program, and starting a
 //! system waits for it to boot, so the app hands orders to this thread and
 //! reads its events each frame.
+
+mod obey;
 
 use std::{
     process::{Command, Stdio},
@@ -20,6 +22,8 @@ pub(crate) enum Order {
     Act(Act),
     /// Open an app in a window of its own, starting the system if it is off.
     Open(String),
+    /// Whether the system's page is on screen, which nothing is said to.
+    Show(bool),
 }
 
 /// What the thread tells the app.
@@ -45,9 +49,9 @@ impl Worker {
         let (event_tx, events) = bounded(64);
         let spawned = std::thread::Builder::new()
             .name(format!("derisk-{}", guest.name()))
-            .spawn(move || Asker { guest }.run(&order_rx, &event_tx));
+            .spawn(move || Asker::of(guest).run(&order_rx, &event_tx));
         if let Err(error) = spawned {
-            tracing::warn!(%error, "could not start the {} app's thread", guest.name());
+            tracing::warn!(%error, "could not start {}'s thread", guest.name());
         }
         Self { orders, events }
     }
@@ -65,9 +69,15 @@ impl Worker {
 /// The thread's own end: it asks one system's program.
 struct Asker {
     guest: Guest,
+    shown: bool,
 }
 
 impl Asker {
+    const fn of(guest: Guest) -> Self {
+        let shown = false;
+        Self { guest, shown }
+    }
+
     /// Serves until the app is gone, which closes both channels.
     fn run(mut self, orders: &Receiver<Order>, events: &Sender<Event>) {
         let mut list = AppList::of(self.guest);
@@ -75,10 +85,10 @@ impl Asker {
             let (status, pause) = match self.status() {
                 Ok(status) => {
                     self.guest = self.guest.that_runs(&status);
-                    let pause = Self::pause(status.state);
+                    let pause = self.pause(status.state);
                     (Event::Status(status), pause)
                 }
-                Err(why) => (Event::Unavailable(why), Self::pause(State::Unknown)),
+                Err(why) => (Event::Unavailable(why), self.pause(State::Unknown)),
             };
             if events.send(status).is_err() {
                 return;
@@ -93,7 +103,9 @@ impl Asker {
             select! {
                 recv(orders) -> order => {
                     let Ok(order) = order else { return };
-                    if events.send(Event::Done(self.obey(&order))).is_err() {
+                    if let Order::Show(shown) = order {
+                        self.shown = shown;
+                    } else if events.send(Event::Done(self.obey(&order))).is_err() {
                         return;
                     }
                 }
@@ -104,9 +116,11 @@ impl Asker {
 
     /// How long until the state is asked for again when nothing is ordered:
     /// a setup's progress moves every second, and a system started from an
-    /// app's window or the app grid shows up soon enough.
-    const fn pause(state: State) -> Duration {
+    /// app's window or the app grid shows up soon enough. One whose page is
+    /// not shown only has a word in the list.
+    const fn pause(&self, state: State) -> Duration {
         match state {
+            _ if !self.shown => Duration::from_secs(15),
             State::SettingUp => Duration::from_millis(500),
             _ => Duration::from_secs(2),
         }
@@ -122,70 +136,5 @@ impl Asker {
             .map_err(|error| format!("{name} app support is not part of this system ({error})."))?;
         let line = String::from_utf8_lossy(&output.stdout);
         Status::parse(&line).ok_or_else(|| format!("{name} app support gave no answer."))
-    }
-
-    fn obey(&self, order: &Order) -> Result<String, String> {
-        let done = match (order, self.guest) {
-            // The setup is the person's user unit, which carries on with the
-            // app closed: the download alone takes minutes.
-            (Order::Act(Act::SetUp), Guest::Android) => Self::ran(
-                "systemctl",
-                &[
-                    "--user",
-                    "--no-block",
-                    "start",
-                    "android-app-support-setup.service",
-                ],
-            ),
-            (Order::Act(Act::SetUp), _) => Self::ran(self.guest.command(), &["setup"]),
-            (Order::Act(Act::Start), _) => Self::ran(self.guest.command(), &["start"]),
-            (Order::Act(Act::Stop), _) => Self::ran(self.guest.command(), &["stop"]),
-            (Order::Act(Act::Choose), _) => Self::ran(self.guest.command(), &["choose"]),
-            // The phone's window, and an app's, run until they close:
-            // started, not waited for.
-            (Order::Act(Act::Screen), Guest::Android) => self.spawn(&["phone"]),
-            (Order::Act(Act::Screen), _) => self.spawn(&["screen"]),
-            (Order::Open(id), Guest::Android) => self.spawn(&["run", id]),
-            (Order::Open(id), _) => self.spawn(&["open", id]),
-        };
-        done.map(|()| match order {
-            Order::Act(act) => act.done(self.guest),
-            Order::Open(_) => "Opening the app".to_owned(),
-        })
-    }
-
-    /// Runs `program` to its end; its last line of errors is what a failure
-    /// says.
-    fn ran(program: &str, args: &[&str]) -> Result<(), String> {
-        let output = Command::new(program)
-            .args(args)
-            .stdin(Stdio::null())
-            .output()
-            .map_err(|error| error.to_string())?;
-        if output.status.success() {
-            return Ok(());
-        }
-        let errors = String::from_utf8_lossy(&output.stderr);
-        let last = errors.lines().last().unwrap_or("it failed");
-        let own = format!("{program}: ");
-        Err(last.strip_prefix(&own).unwrap_or(last).to_owned())
-    }
-
-    /// Starts the system's program and leaves it running, as a transient
-    /// user unit in the apps' slice, the way derisk launches any app: the
-    /// window outlives this app, and nothing here has a child to reap.
-    fn spawn(&self, args: &[&str]) -> Result<(), String> {
-        let mut unit = vec![
-            "--user",
-            "--no-block",
-            "--collect",
-            "--quiet",
-            "--slice=app.slice",
-            "--property=Type=exec",
-            "--",
-            self.guest.command(),
-        ];
-        unit.extend_from_slice(args);
-        Self::ran("systemd-run", &unit)
     }
 }

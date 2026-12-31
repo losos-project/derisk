@@ -1,36 +1,40 @@
-//! The setup's card: its steps, how far the one under way is, and why it
-//! stopped when it did.
+//! The setup's card: what it will do, its steps, how far the one under way
+//! is, and why it stopped when it did.
 
-use derisk_guests::State;
+use derisk_guests::{GuestModel, State};
 use gpui::{
     AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement, ParentElement, Styled,
     div, px,
 };
 use mcsapi_components_gpui::{Spinner, Tokens};
 
-use super::GuestView;
+use super::Compatibility;
 use derisk_gpui_kit::frame::Frame;
 use derisk_gpui_wizard::{Current, steps};
 
-impl GuestView {
-    /// The setup's progress, or why it stopped.
-    pub(super) fn setup_card(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
-        match self.model.status.state {
-            State::SettingUp => Some(self.progress_card(cx)),
-            State::New if self.model.busy.is_some() => Some(self.progress_card(cx)),
+impl Compatibility {
+    /// What the setup will do, its progress, or why it stopped.
+    pub(super) fn setup_card(page: &GuestModel, cx: &mut Context<Self>) -> Option<AnyElement> {
+        match page.status.state {
+            State::SettingUp => Some(Self::progress_card(page, cx)),
+            State::New if page.busy.is_some() => Some(Self::progress_card(page, cx)),
+            State::New => {
+                let body = Frame::body().child(page.guest.setup_note());
+                Some(Frame::card(cx).child(body).into_any_element())
+            }
             State::Failed => {
                 let body = Frame::body()
                     .child(Self::bold("Setup did not finish".to_owned()))
-                    .child(self.model.status.detail.clone());
+                    .child(page.status.detail.clone());
                 Some(Frame::striped_card(cx, Tokens::get(cx).destructive, body).into_any_element())
             }
             _ => None,
         }
     }
 
-    fn progress_card(&self, cx: &mut Context<Self>) -> AnyElement {
-        let status = &self.model.status;
-        let guest = self.model.guest;
+    fn progress_card(page: &GuestModel, cx: &mut Context<Self>) -> AnyElement {
+        let status = &page.status;
+        let guest = page.guest;
         let title = Self::bold(format!("Setting {} up", guest.name()));
         let mut body = Frame::body();
         if status.steps.is_empty() {

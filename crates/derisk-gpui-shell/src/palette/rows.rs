@@ -109,6 +109,7 @@ mod tests {
             title: String::new(),
             detail: String::new(),
             shortcut: None,
+            opens: false,
         };
         let rows = [row("Apps"), row("Apps"), row("Windows"), row("Apps")];
         let children = [0, 1, 2, 3].map(|index| PaletteView::child(&rows, index));

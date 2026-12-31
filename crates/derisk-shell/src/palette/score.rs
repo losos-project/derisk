@@ -71,3 +71,13 @@ pub(super) fn score(entry: &Entry, query: &str) -> Option<u32> {
             .map(|s| total + s)
     })
 }
+
+/// Whether every word of `query` is somewhere in the entry as it was typed,
+/// rather than its letters scattered over a word.
+pub(super) fn has(entry: &Entry, query: &str) -> bool {
+    let texts = [&entry.title, &entry.detail, &entry.keywords].map(|text| text.to_lowercase());
+    let query = query.to_lowercase();
+    query
+        .split_whitespace()
+        .all(|word| texts.iter().any(|text| text.contains(word)))
+}
