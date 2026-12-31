@@ -9,7 +9,8 @@ its desktop entry.
 $ derisk-terminal [--renderer auto|gpu|software] [-D DIR] [-a APP_ID] [-T TITLE] [[-e] COMMAND [ARG...]]
 ```
 
-The README of the derisk workspace says how it draws ("Terminal").
+[The terminal](https://losos-project.github.io/desktop/terminal) in the LosOS
+Desktop wiki says how it draws.
 
 Part of [derisk](https://github.com/losos-project/derisk), where it is built as
 a member of the derisk Cargo workspace; see the README there.
