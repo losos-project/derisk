@@ -53,7 +53,6 @@ impl Default for Settings {
                 },
                 remember_recent: true,
                 empty_trash_days: 30,
-                usage_ping: true,
                 redact_screenshots: true,
             },
             privacy_display: PrivacyDisplay::default(),

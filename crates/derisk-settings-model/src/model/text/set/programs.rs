@@ -21,7 +21,8 @@ impl Privacy {
             "microphone" => put(&mut self.devices.microphone, parse_bool(value)),
             "remember_recent" => put(&mut self.remember_recent, parse_bool(value)),
             "empty_trash_days" => put(&mut self.empty_trash_days, parse_in(value, 0, 365)),
-            "usage_ping" => put(&mut self.usage_ping, parse_bool(value)),
+            // What it says is not kept: see where it is written.
+            "usage_ping" => true,
             "redact_screenshots" => put(&mut self.redact_screenshots, parse_bool(value)),
             _ => false,
         }
