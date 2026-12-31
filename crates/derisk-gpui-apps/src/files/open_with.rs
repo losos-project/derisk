@@ -2,7 +2,7 @@
 
 use derisk_files::{OpenWith, OpeningApp};
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Button, ButtonVariant, Checkbox};
+use mcsapi_components_gpui::{Button, ButtonVariant, Checkbox, Dialog};
 
 use super::Files;
 
@@ -26,8 +26,8 @@ impl Files {
         .detach();
     }
 
-    /// The apps for the file, each a button.
-    pub(super) fn open_with_row(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+    /// The dialog with the apps for the file, each a button.
+    pub(super) fn open_with_dialog(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let open_with = self.app.open_with.as_ref()?;
         let name = open_with.file.file_name().unwrap_or_default();
         let apps = open_with.apps.iter().enumerate().map(|(index, app)| {
@@ -54,16 +54,21 @@ impl Files {
                 cx.notify();
             }));
         let row = || div().flex().flex_wrap().items_center().gap(px(8.0));
-        Some(
-            div()
-                .flex()
-                .flex_col()
-                .gap(px(8.0))
-                .child(format!("Open “{}” with", name.display()))
-                .child(row().children(apps))
-                .child(row().child(always).child(cancel))
-                .into_any_element(),
-        )
+        let this = cx.weak_entity();
+        let dialog = Dialog::new(true, format!("Open “{}” with", name.display()))
+            .on_close(move |_, cx| {
+                this.update(cx, |this, cx| {
+                    this.app.open_with = None;
+                    cx.notify();
+                })
+                .ok();
+            })
+            .child(
+                Self::dialog_column()
+                    .child(row().children(apps))
+                    .child(row().justify_between().child(always).child(cancel)),
+            );
+        Some(dialog.into_any_element())
     }
 
     fn open_with(&mut self, app: OpeningApp, cx: &mut Context<Self>) {

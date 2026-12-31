@@ -29,6 +29,7 @@ mod browser;
 mod closed;
 mod drives;
 pub mod fs_ops;
+mod location;
 mod openers;
 mod pins;
 mod places;
@@ -84,7 +85,8 @@ pub struct FilesApp {
     /// The file whose app is being chosen, if any.
     pub open_with: Option<OpenWith>,
     opener: Opener,
-    /// What the location field holds.
+    /// What the box over the listing holds: the open folder, a path being
+    /// typed, or what names are filtered by.
     pub location: String,
     /// The name being asked for, if any.
     pub prompt: Option<Prompt>,
@@ -168,12 +170,5 @@ impl FilesApp {
         };
         self.report(result.map(|()| None));
         self.sync_location();
-    }
-
-    /// Puts the open folder in the location field.
-    pub fn sync_location(&mut self) {
-        if let Some(browser) = &self.browser {
-            self.location = browser.cwd().display().to_string();
-        }
     }
 }

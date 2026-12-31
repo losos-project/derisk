@@ -6,7 +6,9 @@
 mod bars;
 mod drives;
 mod listing;
+mod location;
 mod open_with;
+mod prompt;
 mod render;
 mod sidebar;
 mod systems;
@@ -21,8 +23,10 @@ use mcsapi_components_gpui::TextInput;
 /// The Files window's root view.
 pub struct Files {
     app: FilesApp,
+    /// The box over the listing, for a path or a filter.
     location: Entity<TextInput>,
-    filter: Entity<TextInput>,
+    /// Whether the click that is going on gives the box the keyboard.
+    location_entered: bool,
     prompt: Entity<TextInput>,
     glyphs: Glyphs,
     /// Whether a drive or a system is being opened, or a drive ejected.
@@ -53,17 +57,17 @@ impl Files {
             derisk_sys::env::var_os("HOME").map_or_else(|| PathBuf::from("/"), PathBuf::from)
         });
         let app = FilesApp::new(Browser::new(dir), opener);
-        let location = cx.new(|cx| TextInput::new(cx).with_text(app.location.as_str()));
-        let filter = cx.new(|cx| TextInput::new(cx).placeholder("Filter"));
+        let location = cx.new(|cx| {
+            TextInput::new(cx)
+                .placeholder("Path or filter")
+                .with_text(app.location.as_str())
+        });
         let prompt = cx.new(TextInput::new);
         let subscriptions = vec![
             cx.observe(&location, |this: &mut Self, input, cx| {
-                input.read(cx).text().clone_into(&mut this.app.location);
-                cx.notify();
-            }),
-            cx.observe(&filter, |this: &mut Self, input, cx| {
-                if let Some(browser) = &mut this.app.browser {
-                    input.read(cx).text().clone_into(&mut browser.filter);
+                let text = input.read(cx).text();
+                if text != this.app.location {
+                    this.app.typed(text);
                 }
                 cx.notify();
             }),
@@ -97,7 +101,7 @@ impl Files {
         Self {
             app,
             location,
-            filter,
+            location_entered: false,
             prompt,
             glyphs: Glyphs::default(),
             busy: false,
@@ -113,32 +117,27 @@ impl Files {
             return true;
         }
         if self.app.prompt.is_some() {
-            if enter {
-                self.submit(window, cx);
-            } else {
-                self.app.prompt = None;
-                self.sync(cx);
+            if !enter {
+                self.cancel_prompt(cx);
+                return true;
             }
-            return true;
+            // On a button of the dialog, Enter presses that button.
+            let typing = self.is_prompt_focused(window, cx);
+            if typing {
+                self.submit(window, cx);
+            }
+            return typing;
         }
-        if enter && self.location.focus_handle(cx).is_focused(window) {
-            let target = PathBuf::from(&self.app.location);
-            self.app.go(|b| b.navigate(target));
+        if self.location.focus_handle(cx).is_focused(window) {
+            if enter {
+                self.app.go_to_typed();
+            } else {
+                self.app.stop_filtering();
+            }
             self.sync(cx);
             return true;
         }
         false
-    }
-
-    /// Does what the prompt asks.
-    pub(super) fn submit(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        if let Some((drive, password)) = self.app.take_password() {
-            self.prompt.update(cx, |input, cx| input.set_text("", cx));
-            self.open_drive(drive, Some(password), window, cx);
-            return;
-        }
-        self.app.submit_prompt();
-        self.sync(cx);
     }
 
     /// Puts the app's location and prompt text in their fields after a
@@ -160,18 +159,5 @@ impl Files {
             });
         }
         cx.notify();
-    }
-
-    pub(super) fn action(&mut self, action: &str, window: &mut Window, cx: &mut Context<Self>) {
-        self.app.run_action(Some(action));
-        self.show_prompt(window, cx);
-    }
-
-    /// Shows the prompt that the app has open, if any, ready to be typed in.
-    pub(super) fn show_prompt(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.sync(cx);
-        if self.app.prompt.is_some() {
-            self.prompt.update(cx, |input, cx| input.focus(window, cx));
-        }
     }
 }

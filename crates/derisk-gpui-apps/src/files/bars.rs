@@ -1,75 +1,52 @@
-//! The pieces around the listing: back/forward tools, the name prompt and
-//! the action bar.
+//! The pieces around the listing: the back and forward tools and the action
+//! bar.
 
 use derisk_files::{Browser, ClipboardOp};
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Input, Tokens};
+use mcsapi_components_gpui::{Button, ButtonVariant, Tokens};
 
 use super::Files;
 use derisk_gpui_kit::frame::Frame;
 
 impl Files {
+    /// The tools beside the folder's name.
     pub(super) fn moves(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let Some(browser) = &self.app.browser else {
             return Vec::new();
         };
         let (back, forward) = (browser.can_go_back(), browser.can_go_forward());
         let tool = |cx: &mut Context<Self>,
-                    id: &'static str,
+                    name: &'static str,
+                    icon: &str,
                     enabled: bool,
                     step: fn(&mut Browser) -> std::io::Result<()>| {
-            Button::new(id)
-                .variant(ButtonVariant::Ghost)
-                .size(ButtonSize::Sm)
-                .enabled(enabled)
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    this.app.go(step);
-                    this.sync(cx);
-                }))
-                .into_any_element()
+            let icon = self.symbol(icon, cx);
+            let go = cx.listener(move |this, _, _, cx| {
+                this.app.go(step);
+                this.sync(cx);
+            });
+            Frame::tool(cx, name, icon, enabled, go).into_any_element()
         };
         let pinned = self.app.pins.hold(browser.cwd());
-        let pin = Button::new(if pinned { "Unpin" } else { "Pin" })
-            .variant(ButtonVariant::Ghost)
-            .size(ButtonSize::Sm)
-            .enabled(pinned || self.app.pinnable().is_some())
-            .on_click(cx.listener(|this, _, _, cx| {
+        let t = Tokens::get(cx);
+        let ink = if pinned { t.primary } else { t.foreground };
+        let pin = Frame::tool(
+            cx,
+            if pinned { "Unpin" } else { "Pin" },
+            self.glyphs.show("view-pin", 16.0, ink),
+            pinned || self.app.pinnable().is_some(),
+            cx.listener(|this, _, _, cx| {
                 this.app.toggle_pin();
                 this.sync(cx);
-            }));
+            }),
+        );
         vec![
-            tool(cx, "Back", back, Browser::go_back),
-            tool(cx, "Forward", forward, Browser::go_forward),
-            tool(cx, "Up", true, Browser::go_up),
-            tool(cx, "Refresh", true, Browser::refresh),
+            tool(cx, "Back", "go-previous", back, Browser::go_back),
+            tool(cx, "Forward", "go-next", forward, Browser::go_forward),
+            tool(cx, "Up", "go-up", true, Browser::go_up),
+            tool(cx, "Refresh", "view-refresh", true, Browser::refresh),
             pin.into_any_element(),
         ]
-    }
-
-    pub(super) fn prompt_row(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
-        let prompt = self.app.prompt.as_ref()?;
-        Some(
-            div()
-                .flex()
-                .items_center()
-                .gap(px(8.0))
-                .child(div().child(prompt.kind.label()))
-                .child(div().flex_1().child(Input::new(&self.prompt)))
-                .child(
-                    Button::new("OK").on_click(cx.listener(|this, _, window, cx| {
-                        this.submit(window, cx);
-                    })),
-                )
-                .child(
-                    Button::new("Cancel")
-                        .variant(ButtonVariant::Outline)
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.app.prompt = None;
-                            cx.notify();
-                        })),
-                )
-                .into_any_element(),
-        )
     }
 
     pub(super) fn action_bar(&self, phone: bool, cx: &mut Context<Self>) -> AnyElement {
