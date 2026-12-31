@@ -1,8 +1,8 @@
-//! The bars: the header every page has, the line along the bottom, and what
-//! a page shows before the catalogue is here.
+//! The header every page has, and what a page shows before the catalogue is
+//! here.
 
 use gpui::{AnyElement, App, Context, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Button, ButtonVariant, Input, Progress, ScrollArea, Spinner, Tokens};
+use mcsapi_components_gpui::{Button, ButtonVariant, Input, ScrollArea, Spinner};
 
 use super::Store;
 use derisk_gpui_kit::frame::{Frame, Page};
@@ -33,7 +33,7 @@ impl Store {
             cx,
             phone,
             title.to_owned(),
-            description.to_owned(),
+            Frame::facts([description.to_owned(), self.done()]),
             vec![search, back],
         );
         // The list's own bar is beside the page, so the page reaches there.
@@ -48,6 +48,7 @@ impl Store {
             .gap(px(12.0))
             .pr(px(Frame::BESIDE))
             .child(header)
+            .children(self.under_way(cx))
             .child(list);
         let content = div()
             .flex_1()
@@ -56,74 +57,6 @@ impl Store {
             .flex()
             .child(content);
         Page::new().wide().show(phone, content).into_any_element()
-    }
-
-    /// What the store is doing, or what it did, along the bottom, with
-    /// Refresh at the right as Settings has Save.
-    pub(super) fn status_bar(&self, cx: &mut Context<Self>) -> AnyElement {
-        let t = Tokens::get(cx);
-        let model = &self.model;
-        let mut status: Vec<AnyElement> = Vec::new();
-        if let Some(doing) = &model.doing {
-            status.push(Spinner::new().into_any_element());
-            status.push(div().child(doing.clone()).into_any_element());
-            if let Some(progress) = model.progress {
-                status.push(Progress::new(progress).width(160.0).into_any_element());
-            }
-            if !model.line.is_empty() {
-                status.push(
-                    Frame::note(cx, model.line.clone())
-                        .truncate()
-                        .into_any_element(),
-                );
-            }
-        } else {
-            let said = model.status.as_ref().map(|status| match status {
-                Ok(message) => div().child(message.clone()),
-                Err(error) => div().text_color(t.destructive).child(error.clone()),
-            });
-            // One line, which the bar scrolls: a reason is read nowhere else.
-            status.extend(said.map(|said| {
-                let line = said.flex_none().whitespace_nowrap();
-                line.into_any_element()
-            }));
-        }
-        let mut buttons = Vec::new();
-        if model.status.is_some() && model.doing.is_none() {
-            buttons.extend(self.next(cx));
-            buttons.push(
-                Button::new("Dismiss")
-                    .variant(ButtonVariant::Ghost)
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        this.model.status = None;
-                        cx.notify();
-                    }))
-                    .into_any_element(),
-            );
-        }
-        if model.stoppable {
-            buttons.push(
-                Button::new("Cancel")
-                    .id("cancel-order")
-                    .variant(ButtonVariant::Outline)
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        this.model.cancel();
-                        cx.notify();
-                    }))
-                    .into_any_element(),
-            );
-        }
-        buttons.push(
-            Button::new("Refresh")
-                .variant(ButtonVariant::Outline)
-                .enabled(model.doing.is_none())
-                .on_click(cx.listener(|this, _, _, cx| {
-                    this.model.refresh();
-                    cx.notify();
-                }))
-                .into_any_element(),
-        );
-        Frame::action_bar(cx, status, buttons).into_any_element()
     }
 
     /// What a page shows in place of its apps when there are none.
@@ -136,9 +69,11 @@ impl Store {
     /// being read, or why it could not be.
     pub(super) fn pending(&self, cx: &mut Context<Self>) -> AnyElement {
         let Some(error) = self.model.catalog_error.clone() else {
-            let doing = self.model.doing.clone();
-            let doing = doing.unwrap_or_else(|| "Reading the catalogue".to_owned());
-            return Self::busy(cx, doing);
+            // The card under the header says what is being done.
+            if self.model.doing.is_some() {
+                return div().into_any_element();
+            }
+            return Self::busy(cx, "Reading the catalogue".to_owned());
         };
         let title = "The catalogue could not be read";
         let again = Button::new("Try again")
