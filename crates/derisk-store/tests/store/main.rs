@@ -8,6 +8,7 @@ mod fake;
 mod ids;
 mod install;
 mod los;
+mod packages;
 mod pages;
 mod reading;
 mod remotes;

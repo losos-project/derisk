@@ -1,9 +1,6 @@
 //! Moving between folders, and back and forward through where it has been.
 
-use std::{
-    io,
-    path::{Path, PathBuf},
-};
+use std::{io, path::Path};
 
 use super::Browser;
 use crate::fs_ops;
@@ -15,12 +12,13 @@ impl Browser {
     /// When `dir` cannot be listed.
     pub fn navigate(&mut self, dir: impl AsRef<Path>) -> io::Result<()> {
         let dir = derisk_sys::path::absolute(dir.as_ref())?;
-        self.enter(dir)?;
+        self.enter(&dir)?;
         self.forward.clear();
         Ok(())
     }
 
-    fn enter(&mut self, dir: PathBuf) -> io::Result<()> {
+    fn enter(&mut self, dir: &Path) -> io::Result<()> {
+        let dir = fs_ops::Root::real(dir);
         let mut entries = fs_ops::list(&dir)?;
         std::mem::swap(&mut self.entries, &mut entries);
         let previous = std::mem::replace(&mut self.cwd, dir);
@@ -52,7 +50,7 @@ impl Browser {
             return Ok(());
         };
         let here = self.cwd.clone();
-        match self.enter(dir.clone()) {
+        match self.enter(&dir) {
             Ok(()) => {
                 // `enter` recorded `here` as back history; it belongs ahead.
                 self.back.pop();
@@ -74,8 +72,7 @@ impl Browser {
         let Some(dir) = self.forward.pop() else {
             return Ok(());
         };
-        self.enter(dir.clone())
-            .inspect_err(|_| self.forward.push(dir))
+        self.enter(&dir).inspect_err(|_| self.forward.push(dir))
     }
 
     /// Opens the parent directory.

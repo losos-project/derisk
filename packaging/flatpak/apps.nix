@@ -34,8 +34,9 @@ let
   };
 
   # Every file, also on drives and memory cards, or those of the person. In
-  # xdg-run/derisk the session answers.
-  files.Context.filesystems = "host;xdg-run/derisk;";
+  # xdg-run/derisk the session answers, and xdg-run/losos-router has the files
+  # of the computer's other systems.
+  files.Context.filesystems = "host;xdg-run/derisk;xdg-run/losos-router;";
   # And which of the computer's own drives LosOS has open.
   drives.Context.filesystems = files.Context.filesystems + "/run/losos-files-drives:ro;";
   home.Context.filesystems = "home;xdg-run/derisk;";
@@ -126,6 +127,8 @@ in
     network
     {
       Context.filesystems = lib.concatStrings [
+        # A .flatpakref or .flatpakrepo can be anywhere.
+        "host:ro;"
         "/var/lib/flatpak:ro;"
         "xdg-data/flatpak:ro;"
         "xdg-config/derisk:ro;"

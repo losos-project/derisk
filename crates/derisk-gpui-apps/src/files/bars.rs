@@ -95,6 +95,10 @@ impl Files {
             outline("New file")
                 .on_click(cx.listener(|this, _, window, cx| this.action("file", window, cx)))
                 .into_any_element(),
+            outline("Open with")
+                .enabled(self.app.chosen_file().is_some())
+                .on_click(cx.listener(|this, _, _, cx| this.ask_for_app(cx)))
+                .into_any_element(),
             outline("Rename")
                 .enabled(selected == 1)
                 .on_click(cx.listener(|this, _, window, cx| this.action("rename", window, cx)))

@@ -95,6 +95,7 @@ impl Orders<'_> {
                 }
                 done
             }
+            Order::Package(path, package) => return self.package(&path, &package),
             // Their stores say themselves what went wrong.
             Order::Get { source, id, name } => return self.get(source, &id, &name),
             Order::Page(source, id) => return self.page(source, &id),

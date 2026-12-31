@@ -40,6 +40,8 @@ let
     "losos-catalogues"
     "losos-files"
     "losos-machine"
+    "losos-packages"
+    "losos-router"
     "losos-schizo"
     "losos-secure-boot"
     "losos-shares"

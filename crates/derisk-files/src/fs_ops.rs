@@ -3,10 +3,12 @@
 
 mod copy;
 mod format;
+mod links;
 mod trash;
 
 pub use copy::{copy_recursive, move_path};
 pub use format::{human_size, timestamp};
+pub use links::Root;
 pub use trash::Trash;
 
 use std::{
@@ -57,7 +59,7 @@ impl Entry {
         let link = fs::symlink_metadata(&path)?;
         let symlink = link.file_type().is_symlink();
         let target = if symlink {
-            fs::metadata(&path).ok()
+            fs::metadata(Root::real(&path)).ok()
         } else {
             Some(link)
         };
