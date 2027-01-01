@@ -1,6 +1,6 @@
 //! Updating apps, and telling an update from flatpak not having asked.
 
-use super::{super::Event, orders::Orders};
+use super::{super::Event, orders::Orders, top_bar::TopBar};
 use derisk_words::t;
 
 impl Orders<'_> {
@@ -13,7 +13,12 @@ impl Orders<'_> {
         let id = app.map(|(id, _)| id.as_str());
         let mut args = vec!["update", "-y"];
         args.extend(id);
-        let out = self.flatpak(&args)?;
+        let mut bar = TopBar::here();
+        let out = self.flatpak.run(&args, &self.stop, &mut |line| {
+            self.printed(line);
+            bar.printed(line);
+        })?;
+        drop(bar);
         if Self::changed(&out) {
             self.tell(Event::Updated(id.map(str::to_owned)));
             return Ok(match app {
@@ -27,7 +32,7 @@ impl Orders<'_> {
         let left = self.checks.wait(&self.stop)?;
         match app {
             _ if left.iter().any(|left| id.is_none_or(|id| left == id)) => {
-                Err(t!("flatpak updated nothing, though there is an update").into())
+                Err(t!("Nothing was updated, though there is an update").into())
             }
             Some((_, name)) => Ok(t!("%{name} is up to date", name)),
             None => Ok(t!("Every app is up to date").into()),

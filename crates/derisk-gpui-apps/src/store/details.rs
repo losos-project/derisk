@@ -19,7 +19,9 @@ impl Store {
             (t!("App ID"), offer.map_or(id, |offer| &offer.id).to_owned()),
             (t!("Licence"), app.component.license.clone()),
         ];
-        let version = app.latest().map(|release| release.version.clone());
+        // What's new has the version already, unless a newer one is on trial.
+        let latest = app.latest().filter(|latest| app.newest() != Some(latest));
+        let version = latest.map(|release| release.version.clone());
         rows.push((t!("Version"), version.unwrap_or_default()));
         rows.extend(self.facts(app));
         let remote = app.remote().map(|remote| remote.title.clone());
@@ -30,9 +32,12 @@ impl Store {
             } else {
                 ""
             };
+            // The choice above names the stores when there are several.
+            let is_chosen = self.model.choices(id).len() > 1;
+            let from = if is_chosen { "" } else { offer.source.name() };
             rows.extend([
                 (t!("System"), offer.source.platform().name().to_owned()),
-                (t!("From"), offer.source.name().to_owned()),
+                (t!("From"), from.to_owned()),
                 (t!("Price"), offer.price.clone()),
                 (t!("Checksum"), checksum.to_owned()),
             ]);
@@ -97,8 +102,8 @@ impl Store {
                     t!("Updated"),
                     facts.updated.map(When::date).unwrap_or_default(),
                 ),
-                (t!("Download size"), facts.download.clone()),
-                (t!("Installed size"), facts.installed.clone()),
+                (t!("Download"), facts.download.clone()),
+                (t!("Disk space"), facts.installed.clone()),
                 (t!("Runtime"), facts.runtime.clone()),
             ]);
         }

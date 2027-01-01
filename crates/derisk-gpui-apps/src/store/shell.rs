@@ -21,18 +21,28 @@ impl Store {
         body: AnyElement,
         cx: &mut Context<Self>,
     ) -> AnyElement {
+        let said = Frame::facts([description.to_owned(), self.done()]);
+        let under = (!said.is_empty()).then(|| div().overflow_hidden().child(said));
+        let under = under.map(IntoElement::into_any_element);
+        self.shell_over(phone, title, under, above, body, cx)
+    }
+
+    /// [`Self::shell`] with a line under the title that is more than words.
+    pub(super) fn shell_over(
+        &self,
+        phone: bool,
+        title: impl IntoElement,
+        under: Option<AnyElement>,
+        above: Option<AnyElement>,
+        body: AnyElement,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let ink = Tokens::get(cx).foreground;
         let icon = self.glyphs.show("go-previous", 16.0, ink);
         let can = !self.model.history.is_empty();
         let go = cx.listener(|this, _, _, cx| this.back(cx));
         let back = Frame::tool(cx, t!("Back"), icon, can, go).into_any_element();
-        let header = Frame::header(
-            cx,
-            phone,
-            title,
-            Frame::facts([description.to_owned(), self.done()]),
-            vec![back],
-        );
+        let header = Frame::header_over(cx, phone, title, under, vec![back]);
         // The list's own bar is beside the page, so the page reaches there.
         let list = div()
             .flex_1()

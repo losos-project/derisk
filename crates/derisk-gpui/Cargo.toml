@@ -8,6 +8,7 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+derisk-file-choice = { workspace = true, optional = true }
 derisk-files.workspace = true
 derisk-gpui-apps = { workspace = true, optional = true }
 derisk-gpui-kit = { workspace = true, optional = true }
@@ -40,6 +41,7 @@ gpui_platform = { workspace = true, optional = true }
 # GPUI needs Wayland, X11 and Vulkan system libraries; off by default like
 # mcsapi's own `gpui` feature, for what only needs the list of apps.
 gpui = [
+    "dep:derisk-file-choice",
     "dep:derisk-gpui-apps",
     "dep:derisk-gpui-flows",
     "dep:derisk-gpui-kit",

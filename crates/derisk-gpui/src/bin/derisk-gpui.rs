@@ -8,7 +8,7 @@ use tracing_subscriber::EnvFilter;
 /// `derisk-gpui` takes one app ID and, for an app that opens files, a path (for Settings, a page's action name), or `ask` and a question.
 #[derive(Debug, thiserror::Error, miette::Diagnostic)]
 #[error(
-    "usage: derisk-gpui <app-id> [file] | derisk-gpui ask --title <question> [--subtitle, --body, --grant, --deny, --app, --parent <value>] | derisk-gpui bar | derisk-gpui greeter [--user <name>] [--env KEY=VALUE] -- <session command...> | derisk-gpui pick color|area --image <png> [--app <name>]"
+    "usage: derisk-gpui <app-id> [file] | derisk-gpui ask --title <question> [--subtitle, --body, --grant, --deny, --app, --parent <value>] | derisk-gpui bar | derisk-gpui greeter [--user <name>] [--env KEY=VALUE] -- <session command...> | derisk-gpui pick color|area --image <png> [--app <name>] | derisk-gpui choose < <request>"
 )]
 #[diagnostic(code(derisk_gpui::usage))]
 struct Usage {
@@ -16,7 +16,7 @@ struct Usage {
     apps: String,
 }
 
-/// `derisk-gpui ask` or `pick` was given options it cannot read.
+/// `derisk-gpui ask`, `pick` or `choose` was given what it cannot read.
 #[derive(Debug, thiserror::Error, miette::Diagnostic)]
 #[error("derisk-gpui: {0}")]
 #[diagnostic(code(derisk_gpui::ask_usage))]
@@ -76,6 +76,15 @@ fn main() -> miette::Result<()> {
             }
             None => std::process::exit(1),
         }
+    }
+    if args.peek().map(String::as_str) == Some("choose") {
+        let answer = derisk_gpui::choose(&mut std::io::stdin().lock());
+        let answer = answer.map_err(|error| AskUsage(error.to_string()))?;
+        let line = answer.and_then(|answer| answer.line().ok());
+        if let Some(line) = &line {
+            println!("{line}");
+        }
+        std::process::exit(i32::from(line.is_none()));
     }
     let (id, path) = match (args.next(), args.next(), args.next()) {
         (Some(id), path, None) if !id.starts_with('-') => (id, path.map(std::path::PathBuf::from)),

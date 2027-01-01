@@ -7,20 +7,18 @@ use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant};
 
 use super::Store;
+use derisk_gpui_kit::frame::Frame;
 
 impl Store {
-    /// The system an app is for, the stores that have it, and its price,
-    /// for its tile.
+    /// The system an app is for, unless its page is open and says it, and
+    /// its price, for its tile.
     pub(super) fn from(&self, app: &App) -> Option<String> {
         let offer = app.offer()?;
-        let shelves = self.model.stores.shelves.as_ref()?;
-        let stores = shelves.entry(app.id())?.stores();
-        let mut from = format!("{} · {stores}", offer.source.platform().name());
-        if !offer.price.is_empty() {
-            from.push_str(" · ");
-            from.push_str(&offer.price);
-        }
-        Some(from)
+        let system = offer.source.platform();
+        let is_told = self.model.platform() == Some(system);
+        let system = if is_told { "" } else { system.name() };
+        let from = Frame::facts([system.to_owned(), offer.price.clone()]);
+        (!from.is_empty()).then_some(from)
     }
 
     /// The stores to take an app from, on its page, when there are several.

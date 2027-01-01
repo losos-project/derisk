@@ -7,7 +7,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use super::{Mode, STATUS_ARGV, Status, parse_status, set_argv};
+use super::{STATUS_ARGV, Status, parse_status, set_argv};
 use crate::{admin::Program, found::Found};
 
 /// How often the status is read again while the page is shown: a VPN or an
@@ -20,8 +20,8 @@ pub struct EncryptedDnsUi {
     pub(crate) status: Found<Status>,
     read_at: Option<Instant>,
     reading: Option<mpsc::Receiver<Option<Status>>>,
-    /// What it is being set to, while polkit asks and the unit runs.
-    pub(crate) switching: Option<(Mode, mpsc::Receiver<Result<String, String>>)>,
+    /// Whether it is being turned on, while polkit asks and the unit runs.
+    pub(crate) switching: Option<(bool, mpsc::Receiver<Result<String, String>>)>,
     pub(crate) error: Option<String>,
 }
 
@@ -40,15 +40,15 @@ impl EncryptedDnsUi {
         self.read_at = Some(Instant::now());
     }
 
-    /// Sets encrypted DNS to `mode`, off the calling thread.
-    pub fn switch(&mut self, mode: Mode) {
+    /// Turns encrypted DNS `on` or off, off the calling thread.
+    pub fn switch(&mut self, on: bool) {
         let (tx, rx) = mpsc::channel();
         derisk_sys::thread::detach(move || {
-            let argv = set_argv(mode);
+            let argv = set_argv(on);
             let _ = tx.send(Program::stdout(&argv));
         });
         self.error = None;
-        self.switching = Some((mode, rx));
+        self.switching = Some((on, rx));
     }
 
     /// Takes in the worker's answers, and reads again when the last read
@@ -84,10 +84,10 @@ impl EncryptedDnsUi {
         self.status.get()
     }
 
-    /// What it is being set to, while that runs.
+    /// Whether it is being turned on, while that runs.
     #[must_use]
-    pub fn switching(&self) -> Option<Mode> {
-        self.switching.as_ref().map(|(mode, _)| *mode)
+    pub fn switching(&self) -> Option<bool> {
+        self.switching.as_ref().map(|(on, _)| *on)
     }
 
     /// Why the last change failed.

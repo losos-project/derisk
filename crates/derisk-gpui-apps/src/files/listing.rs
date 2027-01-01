@@ -105,7 +105,9 @@ impl Files {
         cx: &mut Context<Self>,
     ) -> impl IntoElement + use<> {
         let t = Tokens::get(cx);
-        let ink = if entry.is_hidden() {
+        let picking = self.app.picking.as_ref();
+        let can_pick = picking.is_none_or(|picking| picking.takes(entry));
+        let ink = if entry.is_hidden() || !can_pick {
             t.muted_foreground
         } else {
             t.foreground
@@ -139,10 +141,11 @@ impl Files {
             )
             .on_click(cx.listener(move |this, event: &ClickEvent, _, cx| {
                 if event.click_count() >= 2 {
-                    this.app.activate(&path);
-                } else if let Some(browser) = &mut this.app.browser {
+                    this.open(&path, cx);
+                } else {
                     let modifiers = event.modifiers();
-                    browser.select(&path, modifiers.control || modifiers.shift);
+                    let extend = modifiers.control || modifiers.shift;
+                    this.app.press(&path, extend);
                 }
                 this.sync(cx);
             }))

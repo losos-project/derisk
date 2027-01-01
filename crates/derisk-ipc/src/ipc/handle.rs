@@ -10,7 +10,10 @@ use derisk_actions::{
     conversation::Source,
     menu::Menu,
 };
-use derisk_shell::shell::{Outcome, Shell};
+use derisk_shell::{
+    indicators::Teller,
+    shell::{Outcome, Shell},
+};
 
 #[derive(Serialize)]
 struct Applied {
@@ -114,6 +117,14 @@ fn handle(shell: &mut Shell, request: Request) -> (Result<Value, String>, Vec<Ef
                 .map(|()| Value::Null),
             Vec::new(),
         ),
+        Request::RegisterIndicator { indicator } => {
+            let told = shell.indicators.told(Teller::Agent, indicator);
+            (told.map(|_| Value::Null), Vec::new())
+        }
+        Request::RemoveIndicator { id } => {
+            shell.indicators.remove(&Teller::Agent, &id);
+            (Ok(Value::Null), Vec::new())
+        }
         Request::Bar { tray } => (Ok(to_value(&shell.bar(tray))), Vec::new()),
     };
     (result, effects)

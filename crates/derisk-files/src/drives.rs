@@ -51,6 +51,11 @@ impl Drive {
     /// that does not answer holds nothing up.
     #[must_use]
     pub fn listed(mounts: &[u8], media: &Path) -> Vec<Self> {
+        let mut lines = mounts.split(|byte| *byte == b'\n');
+        let is_shared = lines.any(|line| {
+            let mut fields = line.split(|byte| *byte == b' ');
+            fields.nth(1).is_some_and(|path| Self::path(path) == media)
+        });
         let mut drives: Vec<Self> = mounts
             .split(|byte| *byte == b'\n')
             .filter_map(|line| {
@@ -75,8 +80,24 @@ impl Drive {
                 })
             })
             .collect();
+        if is_shared {
+            drives.extend(Self::shared(media));
+        }
         drives.sort_by(|a, b| a.path.cmp(&b.path));
+        drives.dedup_by(|a, b| a.path == b.path);
         drives
+    }
+
+    /// The folders in `media` where all of it is another system's, as it is
+    /// in LosOS's portal machine: only there are they mounts.
+    fn shared(media: &Path) -> impl Iterator<Item = Self> + use<> {
+        let entries = derisk_sys::fs::read_dir(media).into_iter().flatten();
+        entries.flatten().map(|entry| Self {
+            name: entry.file_name().to_string_lossy().into_owned(),
+            path: entry.path(),
+            keeper: Keeper::Other,
+            share: false,
+        })
     }
 
     /// Whether what is mounted as `filesystem` is on another computer.
