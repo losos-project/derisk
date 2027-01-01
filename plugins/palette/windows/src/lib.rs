@@ -44,9 +44,6 @@ pub fn entries(view: &View) -> Vec<Entry> {
             if w.minimized {
                 detail = format!("{detail} · {}", t!("minimized"));
             }
-            if w.focused {
-                detail = format!("{detail} · {}", t!("focused"));
-            }
             Entry::new(Category::Window, "view-restore", name.clone(), &[action])
                 .detail(detail)
                 .keywords("window switch")

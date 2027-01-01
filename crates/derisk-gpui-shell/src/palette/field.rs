@@ -23,13 +23,9 @@ impl PaletteView {
         let inside = palette.inside.as_ref().filter(|_| !chat);
         let name = Branding::system().name();
         let hint: SharedString = match inside {
-            _ if chat => t!("Ask %{name} to do something…", name).into(),
-            Some(group) => t!("Search %{group}", group).into(),
-            None => t!(
-                "Search apps, windows, commands, files… or ask %{name}",
-                name
-            )
-            .into(),
+            _ if chat => t!("Say what to do").into(),
+            Some(_) => t!("Search").into(),
+            None => t!("Search or ask %{name}", name).into(),
         };
         let hint = div()
             .absolute()
