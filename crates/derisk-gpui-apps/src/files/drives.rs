@@ -1,12 +1,14 @@
-//! The drives and the network shares under the places: the open ones, each
-//! with a button that ejects it, and the computer's own that a click opens.
+//! The drives and the network shares under the places: the mounted ones, each
+//! with Eject under it while its files are shown, and the computer's own that
+//! a click opens.
 
 use derisk_words::t;
 use std::time::Duration;
 
-use derisk_files::{ClosedDrive, Devices, Drive};
+use derisk_files::{Browser, ClosedDrive, Devices, Drive};
 use gpui::{
-    AnyElement, Context, IntoElement, ParentElement, StatefulInteractiveElement as _, Window,
+    AnyElement, Context, IntoElement, ParentElement, StatefulInteractiveElement as _, Styled,
+    Window, div, prelude::FluentBuilder as _,
 };
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant};
 
@@ -87,11 +89,13 @@ impl Files {
                 name: &drive.name,
                 path: &drive.path,
             };
-            let mut entry = self.folder(folder, phone, cx);
-            if drive.eject_argv().is_some() {
-                entry = entry.child(self.eject_button(drive.clone(), cx));
-            }
-            entries.push(entry.into_any_element());
+            let entry = self.folder(folder, phone, cx).into_any_element();
+            let cwd = self.app.browser.as_ref().map(Browser::cwd);
+            let open = cwd.is_some_and(|cwd| cwd.starts_with(&drive.path));
+            let eject = (open && drive.eject_argv().is_some())
+                .then(|| div().flex().child(self.eject_button(drive.clone(), cx)));
+            let unfolded = div().flex_none().flex().when(!phone, Styled::flex_col);
+            entries.push(unfolded.child(entry).children(eject).into_any_element());
         }
         entries
     }
@@ -134,11 +138,7 @@ impl Files {
             .variant(ButtonVariant::Ghost)
             .size(ButtonSize::Sm)
             .enabled(!self.busy)
-            .on_click(cx.listener(move |this, _, _, cx| {
-                // The entry under it opens the drive.
-                cx.stop_propagation();
-                this.eject(drive.clone(), cx);
-            }))
+            .on_click(cx.listener(move |this, _, _, cx| this.eject(drive.clone(), cx)))
     }
 
     /// Ejects `drive` off the window's thread, since what was copied to it

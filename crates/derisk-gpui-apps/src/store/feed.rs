@@ -2,10 +2,7 @@
 
 use derisk_store::{App, Page, When};
 use derisk_words::t;
-use gpui::{
-    AnyElement, Context, FontWeight, IntoElement, ParentElement, StatefulInteractiveElement as _,
-    Styled, div,
-};
+use gpui::{AnyElement, Context, FontWeight, IntoElement, ParentElement, Styled, div};
 use mcsapi_components_gpui::{Button, ButtonVariant, Measure};
 
 use super::Store;
@@ -97,34 +94,35 @@ impl Store {
                 .child(div().flex_1().child(Frame::subheading(cx, waiting)))
                 .children(all),
         );
+        // The only one stands open: there is no Update all over it.
+        let only = ids.len() == 1;
         for id in ids {
             let name = self.model.name(&id);
             let icon = known.get(&id).map(|app| self.icon(app, 32.0, cx));
             let (open, update) = (id.clone(), id.clone());
-            list = list.child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(Measure::space(10.0))
-                    .children(icon)
-                    .child(div().flex_1().min_w_0().child(
-                        Self::link(cx, Self::key(&["updating", &id]), name).on_click(cx.listener(
-                            move |this, _, _, cx| {
-                                this.go(Page::App(open.clone()), cx);
-                            },
-                        )),
-                    ))
-                    .child(
-                        Button::new(t!("Update"))
-                            .id(Self::key(&["update", &id]))
-                            .variant(ButtonVariant::Outline)
-                            .enabled(idle)
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.model.update(Some(&update));
-                                cx.notify();
-                            })),
-                    ),
-            );
+            let head = div()
+                .flex()
+                .items_center()
+                .gap(Measure::space(10.0))
+                .py(Measure::space(4.0))
+                .children(icon)
+                .child(div().flex_1().min_w_0().truncate().child(name.clone()));
+            let update = Button::new(t!("Update"))
+                .id(Self::key(&["update", &id]))
+                .variant(ButtonVariant::Outline)
+                .enabled(idle)
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.model.update(Some(&update));
+                    cx.notify();
+                }));
+            let details = Button::new(t!("Details"))
+                .id(Self::key(&["details", &id]))
+                .variant(ButtonVariant::Ghost)
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.go(Page::App(open.clone()), cx);
+                }));
+            let app = Frame::actions(Self::key(&["updating", &id]), name, [update, details]);
+            list = list.child(app.header(head).default_open(only));
         }
         list.into_any_element()
     }
