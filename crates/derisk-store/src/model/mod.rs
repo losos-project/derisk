@@ -112,8 +112,8 @@ impl StoreModel {
             model.doing = None;
             model.catalog_error = Some(
                 t!(
-                    "The Store installs apps with flatpak on the computer itself, which this demo \
-                 in a browser does not have."
+                    "The Store installs apps on the computer itself, which this demo in a browser \
+                 cannot do."
                 )
                 .into(),
             );

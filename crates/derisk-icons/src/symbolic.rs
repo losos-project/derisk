@@ -26,7 +26,7 @@ pub fn glyph(name: &str) -> &'static str {
         "dialog-warning" => "⚠",
         "dialog-error" => "✖",
         "dialog-question" => "❓",
-        "object-select" => "✔",
+        "object-select" | "emblem-default" => "✔",
         "view-restore" => "🗗",
         "window-maximize" => "🗖",
         "window-minimize" => "🗕",

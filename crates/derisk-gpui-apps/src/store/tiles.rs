@@ -1,9 +1,9 @@
-//! The tiles pages are made of: an app, a category, and the grid of apps.
+//! The tiles pages are made of: an app, and the grid of apps.
 
 use derisk_words::t;
 use std::ops::Range;
 
-use derisk_store::{App, Category, Page, Trial};
+use derisk_store::{App, Page, Trial};
 use gpui::{
     AnyElement, Context, Div, FontWeight, InteractiveElement as _, IntoElement, MouseButton,
     ParentElement, SharedString, Stateful, StatefulInteractiveElement as _, Styled,
@@ -55,9 +55,6 @@ impl Store {
         } else if self.model.installed.contains_key(app.id()) {
             marks.push(t!("Installed"));
         }
-        if app.component.verified {
-            marks.push(t!("✔ Verified"));
-        }
         let trial = self.model.apps().trial(app);
         marks.extend(trial.as_ref().and_then(Trial::mark));
         let from = self.from(app);
@@ -93,43 +90,6 @@ impl Store {
         .into_any_element()
     }
 
-    /// A category's tile: its icon, its name and how many apps it holds.
-    pub(super) fn category_tile(
-        &self,
-        category: Category,
-        count: usize,
-        width: f32,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        let ink = Tokens::get(cx).foreground;
-        let icon = self.glyphs.show(category.icon(), 28.0, ink);
-        Self::tappable(
-            cx,
-            Self::key(&["category", category.name()]),
-            Page::Category(category, None),
-        )
-        .w(px(width))
-        .h(px(56.0))
-        .px(px(14.0))
-        .flex()
-        .items_center()
-        .gap(px(8.0))
-        .child(icon)
-        .child(
-            div()
-                .flex_1()
-                .min_w_0()
-                .child(
-                    div()
-                        .truncate()
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .child(category.name()),
-                )
-                .child(Frame::note(cx, Self::apps(count))),
-        )
-        .into_any_element()
-    }
-
     /// Tiles for the apps `ids` in as many columns as fit, only the rows in
     /// view laid out, so a category of a thousand apps scrolls as smoothly
     /// as one of ten.
@@ -140,7 +100,7 @@ impl Store {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let (columns, width) = Self::columns(window, phone, Self::TILE_WIDTH, u8::MAX);
+        let (columns, width) = Self::columns(window, phone, Self::TILE_WIDTH);
         let rows = ids.len().div_ceil(columns);
         let name = list.clone();
         let scroll = window

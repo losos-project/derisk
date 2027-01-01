@@ -77,19 +77,21 @@ impl Store {
             1 => t!("1 app has an update waiting").to_owned(),
             n => t!("%{n} apps have an update waiting", n),
         };
+        // For one app its own button does the same.
+        let all = (ids.len() > 1).then(|| {
+            Button::new(t!("Update all"))
+                .enabled(idle)
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.model.update(None);
+                    cx.notify();
+                }))
+        });
         let mut list = Frame::group().gap(px(10.0)).child(
             div()
                 .flex()
                 .items_center()
-                .child(div().flex_1().child(Frame::note(cx, waiting)))
-                .child(
-                    Button::new(t!("Update all"))
-                        .enabled(idle)
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.model.update(None);
-                            cx.notify();
-                        })),
-                ),
+                .child(div().flex_1().child(Frame::subheading(cx, waiting)))
+                .children(all),
         );
         for id in ids {
             let name = self.model.name(&id);
@@ -120,12 +122,6 @@ impl Store {
                     ),
             );
         }
-        div()
-            .flex()
-            .flex_col()
-            .gap(px(8.0))
-            .child(Frame::subheading(cx, t!("Updates")))
-            .child(list)
-            .into_any_element()
+        list.into_any_element()
     }
 }

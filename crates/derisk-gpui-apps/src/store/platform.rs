@@ -26,7 +26,7 @@ impl Store {
             } else {
                 t!("The App Store has no list, only a search.")
             };
-            let body = Self::message(cx, t!("Search for an app"), why.to_owned());
+            let body = Self::message(cx, why, String::new());
             (String::new(), body)
         } else {
             let list = Self::key(&["platform", platform.name(), shown]);

@@ -30,7 +30,7 @@ fn reads_flatpaks_answers() {
         ),
         "No remote refs found for ‘x’"
     );
-    assert_eq!(flatpak::failure("", ""), "flatpak failed");
+    assert_eq!(flatpak::failure("", ""), "It failed without saying why");
     // An update sums up what it said, and a hint is not the reason.
     assert_eq!(
         flatpak::failure(
