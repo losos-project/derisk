@@ -35,7 +35,7 @@ pub fn query(view: &View, text: &str) -> Option<Entry> {
         Entry::new(
             Category::Web,
             "system-search",
-            t!("Search the web for “%{text}”", text),
+            t!("Search for “%{text}”", text),
             &[json!({"action": "search_web", "query": text})],
         )
         .detail(engine.clone())

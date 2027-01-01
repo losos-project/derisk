@@ -77,7 +77,7 @@ fn another_systems_apps_are_one_row_that_opens_them() {
     let rows = open.rows();
     let titles: Vec<_> = rows.iter().take(3).map(|row| row.title.as_str()).collect();
     assert_eq!(titles, ["Settings", "Windows", "Notes"]);
-    assert_eq!(rows[1].detail, "3 apps");
+    assert_eq!(rows[1].detail, "3");
 
     open.open_group("Windows");
     assert_eq!(open.titles(), ["Notepad", "Paint", "Noter"]);
@@ -133,7 +133,7 @@ fn an_apps_actions_are_one_row_beside_it() {
     let actions = rows.iter().find(group).unwrap();
     assert_eq!(
         (actions.title.as_str(), actions.detail.as_str()),
-        ("Settings", "3 actions")
+        ("Settings", "3")
     );
     open.open_group("Settings");
     assert_eq!(open.titles(), ["Appearance", "Network", "Power"]);
