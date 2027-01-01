@@ -93,6 +93,9 @@ pub struct Shell {
     pub model: Option<String>,
     /// The turn the model is working on, set by the host.
     pub model_running: Option<u64>,
+    /// The notch's share of the display's width as the system found it out, 0
+    /// without one, updated by the host.
+    pub notch: f32,
     /// Failed user units, updated by the host (see [`derisk_actions::systemd::failed_units`]).
     pub failed_units: Vec<String>,
     /// Virtual machines that run and the apps opening in them, updated by

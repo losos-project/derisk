@@ -53,6 +53,7 @@ impl Shell {
             battery: None,
             failed_units: Vec::new(),
             machines: crate::bar::Machines::default(),
+            notch: 0.0,
             can: Can::default(),
             effects: Effects::default(),
             latest_input: InputSource::Person,

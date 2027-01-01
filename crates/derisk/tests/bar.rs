@@ -164,11 +164,16 @@ fn an_app_whose_machine_boots_says_so_whether_machines_show_or_not() {
 
 #[test]
 fn a_bar_at_the_top_makes_way_for_the_displays_notch() {
-    use derisk_settings_model::BarPosition;
+    use derisk_settings_model::{BarPosition, Notch};
     let mut shell = Shell::new(rect(0, 0, 1280, 800), false);
     assert!(shell.bar(None).notch <= 0.0);
-    shell.effects.top_bar.notch = 185;
+    shell.notch = 0.115;
+    assert!((shell.bar(None).notch - 147.0).abs() < f32::EPSILON);
+    shell.effects.top_bar.notch = Notch::Width(185);
     assert!((shell.bar(None).notch - 185.0).abs() < f32::EPSILON);
+    shell.effects.top_bar.notch = Notch::Width(0);
+    assert!(shell.bar(None).notch <= 0.0);
+    shell.effects.top_bar.notch = Notch::Automatic;
     shell.effects.top_bar.position = BarPosition::Bottom;
     assert!(shell.bar(None).notch <= 0.0);
 }
