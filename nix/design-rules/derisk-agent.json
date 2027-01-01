@@ -1,70 +1,16 @@
 {
   "old": {
-    "crates/derisk-agent/src/window/artifact.rs": {
-      "fixed-size": 4
-    },
-    "crates/derisk-agent/src/window/center.rs": {
-      "fixed-size": 2
-    },
-    "crates/derisk-agent/src/window/chat.rs": {
-      "fixed-size": 10
-    },
-    "crates/derisk-agent/src/window/composer.rs": {
-      "fixed-size": 2
-    },
     "crates/derisk-agent/src/window/fields.rs": {
       "hardcoded-path": 1
     },
     "crates/derisk-agent/src/window/left.rs": {
-      "fixed-size": 3
-    },
-    "crates/derisk-agent/src/window/mcp_tab.rs": {
-      "fixed-size": 2
-    },
-    "crates/derisk-agent/src/window/nav.rs": {
-      "fixed-size": 12
-    },
-    "crates/derisk-agent/src/window/preview_tab.rs": {
-      "fixed-size": 3
-    },
-    "crates/derisk-agent/src/window/project.rs": {
-      "fixed-size": 3
-    },
-    "crates/derisk-agent/src/window/pulls_tab.rs": {
-      "fixed-size": 7
-    },
-    "crates/derisk-agent/src/window/render.rs": {
-      "fixed-size": 4
-    },
-    "crates/derisk-agent/src/window/right.rs": {
-      "fixed-size": 2
-    },
-    "crates/derisk-agent/src/window/routine.rs": {
-      "fixed-size": 3
+      "fixed-size": 1
     },
     "crates/derisk-agent/src/window/rows.rs": {
       "hardcoded-name": 1
     },
-    "crates/derisk-agent/src/window/servers.rs": {
-      "fixed-size": 3
-    },
-    "crates/derisk-agent/src/window/setup/formats.rs": {
-      "fixed-size": 4
-    },
-    "crates/derisk-agent/src/window/setup/mod.rs": {
-      "fixed-size": 3
-    },
-    "crates/derisk-agent/src/window/setup/package.rs": {
-      "fixed-size": 2
-    },
     "crates/derisk-agent/src/window/setup/steps.rs": {
-      "fixed-size": 7
-    },
-    "crates/derisk-agent/src/window/transcript.rs": {
-      "fixed-size": 2
-    },
-    "crates/derisk-agent/src/window/workspace.rs": {
-      "fixed-size": 5
+      "fixed-size": 1
     }
   }
 }

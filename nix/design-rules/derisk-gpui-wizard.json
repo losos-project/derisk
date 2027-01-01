@@ -14,23 +14,14 @@
     }
   },
   "old": {
-    "crates/derisk-gpui-wizard/src/network/render.rs": {
-      "fixed-size": 3
-    },
     "crates/derisk-gpui-wizard/src/page/draw.rs": {
-      "fixed-size": 9
+      "fixed-size": 1
     },
     "crates/derisk-gpui-wizard/src/parts.rs": {
-      "fixed-size": 5
+      "fixed-size": 1
     },
     "crates/derisk-gpui-wizard/src/press.rs": {
       "own-frame": 1
-    },
-    "crates/derisk-gpui-wizard/src/report.rs": {
-      "fixed-size": 4
-    },
-    "crates/derisk-gpui-wizard/src/rows/row.rs": {
-      "fixed-size": 4
     }
   }
 }
