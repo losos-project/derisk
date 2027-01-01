@@ -5,6 +5,8 @@
 //! keep that connection open, and winit's `run_app` drops the event loop
 //! before it returns. [`Clipboard`] holds winit's counted handle to it.
 
+#![deny(missing_docs, unsafe_op_in_unsafe_fn)]
+
 use std::io::Result;
 
 use raw_window_handle::{HasDisplayHandle, RawDisplayHandle};

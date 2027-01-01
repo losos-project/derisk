@@ -1,0 +1,12 @@
+{
+  "crates/derisk-desktop/src/apps.rs": {
+    "open-field": 4
+  },
+  "crates/derisk-desktop/src/desktop.rs": {
+    "inline-test": 1,
+    "open-field": 15
+  },
+  "crates/derisk-desktop/src/host.rs": {
+    "inline-test": 1
+  }
+}

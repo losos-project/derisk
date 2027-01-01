@@ -1,0 +1,60 @@
+{
+  "crates/derisk-agent-enhanced-assistance/src/ask.rs": {
+    "open-field": 4
+  },
+  "crates/derisk-agent-enhanced-assistance/src/endpoint.rs": {
+    "inline-test": 1,
+    "open-field": 8
+  },
+  "crates/derisk-agent-enhanced-assistance/src/events.rs": {
+    "open-field": 3
+  },
+  "crates/derisk-agent-enhanced-assistance/src/glance.rs": {
+    "inline-test": 1,
+    "open-field": 1
+  },
+  "crates/derisk-agent-enhanced-assistance/src/hearing.rs": {
+    "open-field": 3
+  },
+  "crates/derisk-agent-enhanced-assistance/src/input.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-agent-enhanced-assistance/src/keys.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-agent-enhanced-assistance/src/lib.rs": {
+    "open-field": 7
+  },
+  "crates/derisk-agent-enhanced-assistance/src/local.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-agent-enhanced-assistance/src/models.rs": {
+    "open-field": 1
+  },
+  "crates/derisk-agent-enhanced-assistance/src/pace.rs": {
+    "inline-test": 1,
+    "open-field": 1
+  },
+  "crates/derisk-agent-enhanced-assistance/src/parse.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-agent-enhanced-assistance/src/plan.rs": {
+    "open-field": 1
+  },
+  "crates/derisk-agent-enhanced-assistance/src/screen.rs": {
+    "inline-test": 1,
+    "open-field": 2
+  },
+  "crates/derisk-agent-enhanced-assistance/src/stream.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-agent-enhanced-assistance/src/vad.rs": {
+    "open-field": 5
+  },
+  "crates/derisk-agent-enhanced-assistance/src/vlm.rs": {
+    "open-field": 9
+  },
+  "crates/derisk-agent-enhanced-assistance/src/voice.rs": {
+    "open-field": 8
+  }
+}

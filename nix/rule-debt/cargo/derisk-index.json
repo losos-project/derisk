@@ -1,0 +1,25 @@
+{
+  "crates/derisk-index/src/lib.rs": {
+    "inline-test": 1,
+    "open-field": 6
+  },
+  "crates/derisk-index/src/service/settings.rs": {
+    "inline-test": 1,
+    "open-field": 2
+  },
+  "crates/derisk-index/src/service/store/entries.rs": {
+    "open-field": 3
+  },
+  "crates/derisk-index/src/service/store/schema.rs": {
+    "open-field": 9
+  },
+  "crates/derisk-index/src/service/text.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-index/src/service/text/office/zip.rs": {
+    "open-field": 1
+  },
+  "crates/derisk-index/src/service/watch/events.rs": {
+    "open-field": 3
+  }
+}

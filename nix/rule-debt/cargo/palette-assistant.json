@@ -1,0 +1,5 @@
+{
+  "plugins/palette/assistant/src/lib.rs": {
+    "inline-test": 1
+  }
+}

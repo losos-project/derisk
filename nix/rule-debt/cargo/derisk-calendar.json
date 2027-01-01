@@ -1,0 +1,22 @@
+{
+  "crates/derisk-calendar/src/calendar.rs": {
+    "open-field": 5
+  },
+  "crates/derisk-calendar/src/event.rs": {
+    "open-field": 6
+  },
+  "crates/derisk-calendar/src/length.rs": {
+    "inline-test": 1,
+    "open-field": 1
+  },
+  "crates/derisk-calendar/src/line.rs": {
+    "inline-test": 1,
+    "open-field": 2
+  },
+  "crates/derisk-calendar/src/shelf.rs": {
+    "open-field": 3
+  },
+  "crates/derisk-calendar/src/source.rs": {
+    "inline-test": 1
+  }
+}

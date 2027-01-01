@@ -7,20 +7,12 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 
+[package.metadata.losos]
+unsafe = "libpam"
+
 [dependencies]
 # Answers are allocated with malloc, because PAM's modules free them.
 libc = "0.2"
 thiserror.workspace = true
 # Overwrites a password in a way the compiler may not leave out.
 zeroize = { version = "1.9", default-features = false, features = ["alloc"] }
-
-[lints.rust]
-missing_docs = "deny"
-unsafe_op_in_unsafe_fn = "deny"
-
-# The workspace's lints, repeated: a crate that adds its own cannot inherit.
-[lints.clippy]
-all = { level = "deny", priority = -1 }
-pedantic = { level = "deny", priority = -1 }
-perf = { level = "deny", priority = -1 }
-too_many_lines = "deny"

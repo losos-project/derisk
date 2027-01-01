@@ -32,12 +32,6 @@ repository = "https://github.com/losos-project/derisk"
 [workspace.lints.rust]
 unsafe_code = "forbid"
 
-[workspace.lints.clippy]
-all = { level = "deny", priority = -1 }
-pedantic = { level = "deny", priority = -1 }
-perf = { level = "deny", priority = -1 }
-too_many_lines = "deny"
-
 [workspace.dependencies]
 # Hands the session's dialogs to the GPUI app that draws them.
 async-channel = "2.5"

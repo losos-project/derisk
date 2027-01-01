@@ -1,0 +1,8 @@
+{
+  "crates/derisk-geom/src/geom.rs": {
+    "open-field": 4
+  },
+  "crates/derisk-geom/src/snap.rs": {
+    "open-field": 2
+  }
+}

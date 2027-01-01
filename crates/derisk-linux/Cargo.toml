@@ -7,6 +7,9 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 
+[package.metadata.losos]
+unsafe = "Linux system calls"
+
 [dependencies]
 libc = "0.2"
 # fork(2) and the process ID it returns.
@@ -17,14 +20,3 @@ nix = { version = "0.32", default-features = false, features = ["process"] }
 [[test]]
 name = "fork"
 harness = false
-
-[lints.rust]
-missing_docs = "deny"
-unsafe_op_in_unsafe_fn = "deny"
-
-# The workspace's lints, repeated: a crate that adds its own cannot inherit.
-[lints.clippy]
-all = { level = "deny", priority = -1 }
-pedantic = { level = "deny", priority = -1 }
-perf = { level = "deny", priority = -1 }
-too_many_lines = "deny"
