@@ -4,7 +4,7 @@
 use derisk_system_settings::bluetooth::{self, Device};
 use derisk_words::t;
 use gpui::{AnyElement, Context, Div, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Checkbox, Spinner};
+use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Spinner, Switch};
 
 use crate::SettingsWindow;
 use derisk_gpui_kit::frame::Frame;
@@ -39,14 +39,16 @@ impl SettingsWindow {
         }
         let busy = running.is_some();
         parts.push(
-            Checkbox::new("bluetooth", adapter.powered)
-                .label(t!("Bluetooth"))
-                .enabled(!busy)
-                .on_change(cx.listener(|this, on: &bool, _, cx| {
-                    this.bluetooth.run(bluetooth::power(*on));
-                    cx.notify();
-                }))
-                .into_any_element(),
+            Self::line(
+                Switch::new("bluetooth", adapter.powered)
+                    .label(t!("Bluetooth"))
+                    .enabled(!busy)
+                    .on_change(cx.listener(|this, on: &bool, _, cx| {
+                        this.bluetooth.run(bluetooth::power(*on));
+                        cx.notify();
+                    })),
+            )
+            .into_any_element(),
         );
         if !adapter.name.is_empty() {
             parts.push(

@@ -20,7 +20,7 @@ mod thumbs;
 #[cfg(not(target_family = "wasm"))]
 mod wallhaven;
 
-use derisk_gpui_kit::{RightClick, menus::Menus};
+use derisk_gpui_kit::{RightClick, glyph::Glyphs, menus::Menus};
 use derisk_settings::{Page, SettingsApp};
 use derisk_settings_model::WallpaperKind;
 use derisk_words::t;
@@ -44,6 +44,7 @@ pub struct SettingsWindow {
     room: Room,
     power_modes: PowerModes,
     fields: Fields,
+    glyphs: Glyphs,
     thumbs: Thumbs,
     #[cfg(not(target_family = "wasm"))]
     network: NetworkState,
@@ -112,6 +113,7 @@ impl SettingsWindow {
             room: Room::new(false, f32::from(window.viewport_size().width)),
             power_modes: PowerModes::default(),
             fields: Fields::default(),
+            glyphs: Glyphs::default(),
             thumbs: Thumbs::default(),
             #[cfg(not(target_family = "wasm"))]
             network: NetworkState::default(),

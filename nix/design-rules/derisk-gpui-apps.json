@@ -23,8 +23,7 @@
       "hardcoded-name": 1
     },
     "crates/derisk-gpui-apps/src/files/open_with.rs": {
-      "fixed-size": 1,
-      "tick-box": 1
+      "fixed-size": 1
     },
     "crates/derisk-gpui-apps/src/machines/form.rs": {
       "fixed-size": 4,

@@ -8,14 +8,8 @@ use std::{
 
 use derisk_words::t;
 
-use super::steps::{State, Step};
+use super::step::{State, Step};
 use crate::admin::Program;
-
-/// The command that looks where a connection leaves.
-pub const CHECK_ARGV: [&str; 2] = ["losos-schizo", "check"];
-
-/// How long after an answer that settles nothing it is asked again.
-const AGAIN: Duration = Duration::from_secs(30);
 
 /// Where a connection leaves.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -81,11 +75,13 @@ impl Exit {
             self.asking = None;
             self.asked_at = Some(Instant::now());
         }
-        let due = self.asked_at.is_none_or(|at| at.elapsed() >= AGAIN);
+        let due = self
+            .asked_at
+            .is_none_or(|at| at.elapsed() >= Duration::from_secs(30));
         if due && self.asking.is_none() && !self.settled() {
             let (tx, rx) = mpsc::channel();
             derisk_sys::thread::detach(move || {
-                let out = Program::stdout(&CHECK_ARGV).ok();
+                let out = Program::stdout(&["losos-schizo", "check"]).ok();
                 let _ = tx.send(out.and_then(|out| Leaves::read(&out)));
             });
             self.asking = Some(rx);
@@ -116,10 +112,10 @@ impl Exit {
                 Some(t!("check.torproject.org does not answer. Asking again.")),
             ),
         };
-        Step {
-            label: t!("Check where connections leave"),
+        Step::new(
+            t!("Check where connections leave"),
             state,
-            detail: detail.map(str::to_owned),
-        }
+            detail.map(str::to_owned),
+        )
     }
 }

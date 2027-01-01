@@ -4,7 +4,7 @@
 use derisk_system_settings::backup::{EVERY, ago, every_label, summary};
 use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Button, Checkbox, Select, Spinner};
+use mcsapi_components_gpui::{Button, Select, Spinner, Switch};
 
 use crate::SettingsWindow;
 use derisk_gpui_kit::frame::Frame;
@@ -74,7 +74,7 @@ impl SettingsWindow {
                 .items_center()
                 .gap(px(12.0))
                 .child(
-                    Checkbox::new("backup-auto", status.enabled)
+                    Switch::new("backup-auto", status.enabled)
                         .label(t!("Back up automatically"))
                         .enabled(ready && free)
                         .on_change(cx.listener(|this, on: &bool, _, cx| {

@@ -11,7 +11,7 @@ mod page;
 mod render;
 mod setup;
 
-use derisk_gpui_kit::{RightClick, menus::Menus};
+use derisk_gpui_kit::{RightClick, glyph::Glyphs, menus::Menus};
 use derisk_guests::{Guest, Systems};
 use derisk_machines::MachinesModel;
 use derisk_words::t;
@@ -21,6 +21,7 @@ use mcsapi_components_gpui::TextInput;
 /// The window's root view.
 pub struct Compatibility {
     systems: Systems,
+    glyphs: Glyphs,
     /// The machines. The one picked there has its page shown.
     machines: MachinesModel,
     search: Entity<TextInput>,
@@ -62,6 +63,7 @@ impl Compatibility {
         .detach();
         Self {
             systems: Systems::new(system),
+            glyphs: Glyphs::default(),
             machines: MachinesModel::new(),
             search,
             focus,

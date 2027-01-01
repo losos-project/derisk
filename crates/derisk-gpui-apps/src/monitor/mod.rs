@@ -11,7 +11,7 @@ mod render;
 mod resources;
 mod table;
 
-use derisk_gpui_kit::{RightClick, menus::Menus};
+use derisk_gpui_kit::{RightClick, glyph::Glyphs, menus::Menus};
 use derisk_monitor::MonitorApp;
 use derisk_words::t;
 use gpui::{AppContext as _, Context, Entity, FocusHandle, Subscription, Window};
@@ -20,6 +20,7 @@ use mcsapi_components_gpui::TextInput;
 /// The System Monitor window's root view.
 pub struct Monitor {
     app: MonitorApp,
+    glyphs: Glyphs,
     filter: Entity<TextInput>,
     /// The keyboard, while it is not in the filter.
     focus: FocusHandle,
@@ -59,6 +60,7 @@ impl Monitor {
         .detach();
         Self {
             app,
+            glyphs: Glyphs::default(),
             filter,
             focus,
             right_click: RightClick::default(),

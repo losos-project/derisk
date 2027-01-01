@@ -130,7 +130,7 @@ impl MachinesModel {
 
     /// Opens `app` in `machine`, starting it first if it is off.
     pub fn open_app(&mut self, machine: &str, app: GuestApp) {
-        self.started = Some((machine.to_owned(), false));
+        self.set_started(Some((machine.to_owned(), false)));
         self.order(
             t!("Opening %{name} in %{machine}", name = app.name, machine),
             Order::Open {

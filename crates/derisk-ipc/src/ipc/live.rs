@@ -9,7 +9,7 @@ use derisk_geom::geom::Rect;
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ElementAction {
-    /// Activate it (press a button, toggle a checkbox).
+    /// Activate it (press a button, turn a switch).
     Click,
     /// Give it keyboard focus.
     Focus,

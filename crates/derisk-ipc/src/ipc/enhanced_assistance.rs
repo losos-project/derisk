@@ -23,7 +23,7 @@ pub enum LiveRequest {
     },
     /// Elements whose role and name match.
     Find {
-        /// Role, such as `button`, `text_input` or `check_box`.
+        /// Role, such as `button`, `text_input` or `switch`.
         #[serde(default)]
         role: Option<String>,
         /// Part of the name.

@@ -86,7 +86,7 @@ fn screen_tools() -> Vec<ToolSpec> {
         tool(
             "find_elements",
             "Find buttons, fields, tabs and other elements on screen by role and name.",
-            &json!({"role": {"type": "string", "description": "button, text_input, check_box, menu_item, list_item, tab, link, ..."}, "name": {"type": "string", "description": "Part of the element's name"}, "window": {"type": "integer"}}),
+            &json!({"role": {"type": "string", "description": "button, text_input, switch, check_box, menu_item, list_item, tab, link, ..."}, "name": {"type": "string", "description": "Part of the element's name"}, "window": {"type": "integer"}}),
             &[],
         ),
         tool(

@@ -73,8 +73,7 @@ let
     ;
 
   # A core app that works with the computer's own tools (host.nix).
-  system = systemWith { };
-  systemWith =
+  system =
     files: name: permissions:
     mkApp {
       appId = "org.derisk.${name}";
@@ -114,10 +113,10 @@ in
   derisk-editor = coreWith types "editor" [ files ];
   derisk-viewer = coreWith types "viewer" [ files ];
   # A sandbox has its own processes, and only those are listed.
-  derisk-monitor = core "monitor" [ ];
+  derisk-monitor = coreWith symbols "monitor" [ ];
 
-  derisk-files = systemWith (logos // symbols // types) "files" [ drives ];
-  derisk-settings = system "settings" [
+  derisk-files = system (logos // symbols // types) "files" [ drives ];
+  derisk-settings = system symbols "settings" [
     home
     network
     (bus [
@@ -128,7 +127,7 @@ in
       "org.freedesktop.timedate1"
     ])
   ];
-  derisk-store = systemWith (icons // types) "store" [
+  derisk-store = system (icons // symbols // types) "store" [
     network
     {
       Context.filesystems = lib.concatStrings [
@@ -144,8 +143,8 @@ in
       ];
     }
   ];
-  derisk-machines = system "machines" [ machines ];
-  derisk-compatibility = system "compatibility" [ machines ];
+  derisk-machines = system symbols "machines" [ machines ];
+  derisk-compatibility = system (logos // symbols) "compatibility" [ machines ];
 
   derisk-terminal = mkApp {
     appId = "org.derisk.terminal";
@@ -169,7 +168,7 @@ in
     '';
     roots = [ derisk-agent ];
     desktopFile = "${src}/crates/derisk-agent/data/org.derisk.agent.desktop";
-    files = fonts // host.files // types;
+    files = fonts // symbols // host.files // types;
     permissions = merge [
       host.permissions
       files

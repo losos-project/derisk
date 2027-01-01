@@ -49,7 +49,7 @@ pub struct MachinesModel {
     /// how far along each is.
     pub services: Vec<Machine>,
     /// The machine the person last had started, and whether it could not be.
-    pub(crate) started: Option<(String, bool)>,
+    started: Option<(String, bool)>,
     /// The machine the person picked.
     pub selected: Option<String>,
     /// What the worker is doing for the person, while it is.
@@ -187,8 +187,13 @@ impl MachinesModel {
         !self.machines.is_empty() || self.form.is_some() || self.can_create()
     }
 
-    /// Opens the new-machine form.
-    pub fn open_form(&mut self) {
-        self.form = Some(NewMachine::new(&self.machines));
+    /// The machine the person last had started, and whether it failed.
+    pub(crate) const fn started(&self) -> Option<&(String, bool)> {
+        self.started.as_ref()
+    }
+
+    /// Notes which machine the person has started, and whether it failed.
+    pub(crate) fn set_started(&mut self, started: Option<(String, bool)>) {
+        self.started = started;
     }
 }

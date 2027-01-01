@@ -6,17 +6,10 @@ members = ["crates/*", "plugins/palette/*", "plugins/widgets/*"]
 # was the root package. The apps, the portal and the GPUI runtime are built
 # by name (`-p`) or with `--workspace`.
 default-members = [
-    "crates/derisk",
-    "crates/derisk-actions",
-    "crates/derisk-desktop",
-    "crates/derisk-geom",
-    "crates/derisk-install",
-    "crates/derisk-ipc",
-    "crates/derisk-keyboard",
-    "crates/derisk-login",
-    "crates/derisk-plugin",
-    "crates/derisk-shell",
-    "crates/derisk-shell-ui",
+    "crates/derisk", "crates/derisk-actions", "crates/derisk-desktop",
+    "crates/derisk-geom", "crates/derisk-install", "crates/derisk-ipc",
+    "crates/derisk-keyboard", "crates/derisk-login", "crates/derisk-plugin",
+    "crates/derisk-shell", "crates/derisk-shell-ui",
 ]
 
 [workspace.package]
@@ -26,9 +19,8 @@ rust-version = "1.96"
 license = "GPL-3.0-only"
 repository = "https://github.com/losos-project/derisk"
 
-# Every crate takes these (`[lints] workspace = true`), and no code opts out.
-# A crate that calls C, and does nothing else, holds the unsafe code: it
-# repeats the clippy table alone, as Cargo has a crate take all or nothing.
+# Every crate takes this (`[lints] workspace = true`) but those that only call
+# C. Clippy's lints come from `cargo losos-rules --clippy`.
 [workspace.lints.rust]
 unsafe_code = "forbid"
 
@@ -141,12 +133,7 @@ crossbeam-channel = "0.5.15"
 # The plugin host for the palette and the overview, built the way pm hosts
 # its plugins (losos-project/pm, `src/plugin/engine.rs`): the component
 # model and Cranelift, nothing else. No WASI is compiled in to be linked by mistake.
-wasmtime = { version = "49.0.0", default-features = false, features = [
-    "component-model",
-    "cranelift",
-    "runtime",
-    "std",
-] }
+wasmtime = { version = "49.0.0", default-features = false, features = ["component-model", "cranelift", "runtime", "std"] }
 # Wraps the plugins' core modules in components, in derisk-plugin's build
 # script.
 wit-component = "0.264.0"
@@ -169,46 +156,29 @@ codegen-units = 1
 # either would pay, as pm found for its own plugins; optimised it is a
 # fraction of one. Only the
 # compiler is optimised, so derisk's own code stays as debuggable.
-[profile.dev.package.cranelift-codegen]
-opt-level = 3
-[profile.dev.package.cranelift-frontend]
-opt-level = 3
-[profile.dev.package.cranelift-entity]
-opt-level = 3
-[profile.dev.package.cranelift-bforest]
-opt-level = 3
-[profile.dev.package.regalloc2]
-opt-level = 3
-[profile.dev.package.wasmparser]
-opt-level = 3
-[profile.dev.package.wasmtime-environ]
-opt-level = 3
-[profile.dev.package.wasmtime-internal-cranelift]
-opt-level = 3
-[profile.dev.package.wasmtime]
-opt-level = 3
-[profile.dev.package.gimli]
-opt-level = 3
+[profile.dev.package]
+cranelift-codegen = { opt-level = 3 }
+cranelift-frontend = { opt-level = 3 }
+cranelift-entity = { opt-level = 3 }
+cranelift-bforest = { opt-level = 3 }
+regalloc2 = { opt-level = 3 }
+wasmparser = { opt-level = 3 }
+wasmtime-environ = { opt-level = 3 }
+wasmtime-internal-cranelift = { opt-level = 3 }
+wasmtime = { opt-level = 3 }
+gimli = { opt-level = 3 }
 
 # OCR, for blacking out the secrets in a screenshot (derisk-redact): rten's
 # matrix code unoptimised takes minutes over one screen instead of a second
 # or two, which every test that reads one would pay.
-[profile.dev.package.ocrs]
-opt-level = 3
-[profile.dev.package.rten]
-opt-level = 3
-[profile.dev.package.rten-base]
-opt-level = 3
-[profile.dev.package.rten-gemm]
-opt-level = 3
-[profile.dev.package.rten-imageproc]
-opt-level = 3
-[profile.dev.package.rten-simd]
-opt-level = 3
-[profile.dev.package.rten-tensor]
-opt-level = 3
-[profile.dev.package.rten-vecmath]
-opt-level = 3
+ocrs = { opt-level = 3 }
+rten = { opt-level = 3 }
+rten-base = { opt-level = 3 }
+rten-gemm = { opt-level = 3 }
+rten-imageproc = { opt-level = 3 }
+rten-simd = { opt-level = 3 }
+rten-tensor = { opt-level = 3 }
+rten-vecmath = { opt-level = 3 }
 
 # The plugins under plugins/, as derisk-plugin's build script compiles them
 # to WebAssembly. Cranelift compiles every one of them as the session
@@ -220,18 +190,3 @@ inherits = "release"
 opt-level = "z"
 panic = "abort"
 strip = true
-
-# mcsapi at the revision Cargo.lock pins takes GPUI from Sonne, which is no
-# longer public, so nothing can fetch it there. This sends those crates to
-# upstream Zed at the commit Sonne's fork sat on, the same GPUI the
-# workspace uses above. It can go once the pin moves to an mcsapi that takes
-# GPUI from Zed itself (losos-project/mcsapi#66).
-[patch."https://github.com/dasmatus/sonne"]
-# Zed has a second package named gpui, a 0.0.0 stand-in, so name the version.
-gpui = { git = "https://github.com/zed-industries/zed", rev = "a84689073d296dfd39987bc7dd478e43ef76d83a", version = "=0.2.2" }
-gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "a84689073d296dfd39987bc7dd478e43ef76d83a" }
-collections = { git = "https://github.com/zed-industries/zed", rev = "a84689073d296dfd39987bc7dd478e43ef76d83a" }
-gpui_macros = { git = "https://github.com/zed-industries/zed", rev = "a84689073d296dfd39987bc7dd478e43ef76d83a" }
-gpui_util = { git = "https://github.com/zed-industries/zed", rev = "a84689073d296dfd39987bc7dd478e43ef76d83a" }
-refineable = { git = "https://github.com/zed-industries/zed", rev = "a84689073d296dfd39987bc7dd478e43ef76d83a" }
-syntax_theme = { git = "https://github.com/zed-industries/zed", rev = "a84689073d296dfd39987bc7dd478e43ef76d83a" }
