@@ -1,0 +1,67 @@
+[package]
+name = "derisk-connect"
+description = "Phones on the desktop: a user service that speaks KDE Connect's protocol with LosOS Connect, and what Settings pairs them through"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[package.metadata.losos]
+std = "sockets, files and threads"
+
+[[bin]]
+name = "derisk-connect"
+required-features = ["service"]
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+
+# Only the service: Settings links the client above, not TLS and the bus.
+derisk-machines = { workspace = true, optional = true }
+derisk-words = { workspace = true, optional = true }
+# Where a person's downloads go.
+dirs = { version = "7.0.0", optional = true }
+miette = { workspace = true, optional = true, features = ["fancy"] }
+# The certificate that a phone knows this computer by.
+rcgen = { version = "0.14", default-features = false, features = ["crypto", "aws_lc_rs"], optional = true }
+# Keeps a link from outliving a phone that left without a word.
+rustix = { version = "1.1", default-features = false, features = ["net", "std"], optional = true }
+# A phone's side is Apple's or Android's TLS, and Apple's stops at 1.2.
+rustls = { version = "0.23", default-features = false, features = ["aws-lc-rs", "prefer-post-quantum", "std", "tls12"], optional = true }
+# The public key in a phone's certificate.
+rustls-webpki = { version = "0.103", default-features = false, features = ["std"], optional = true }
+sha2 = { version = "0.10", optional = true }
+thiserror = { workspace = true, optional = true }
+tokio = { version = "1", default-features = false, features = ["rt"], optional = true }
+tracing = { workspace = true, optional = true }
+tracing-subscriber = { workspace = true, optional = true }
+uuid = { version = "1", features = ["v4"], optional = true }
+# logind, systemd and the notifications, as the session asks them.
+zbus = { version = "6.1", default-features = false, features = ["tokio", "proxy"], optional = true }
+
+[features]
+# The service is what this package is built for on its own; Settings depends
+# on it without default features, for the client alone.
+default = ["service"]
+service = [
+    "dep:derisk-machines",
+    "dep:derisk-words",
+    "dep:dirs",
+    "dep:miette",
+    "dep:rcgen",
+    "dep:rustix",
+    "dep:rustls",
+    "dep:rustls-webpki",
+    "dep:sha2",
+    "dep:thiserror",
+    "dep:tokio",
+    "dep:tracing",
+    "dep:tracing-subscriber",
+    "dep:uuid",
+    "dep:zbus",
+]
+
+[lints]
+workspace = true

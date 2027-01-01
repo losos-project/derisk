@@ -27,6 +27,7 @@ tracing.workspace = true
 # Wallhaven, whose answers a browser lets no page read.
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 async-channel.workspace = true
+derisk-connect.workspace = true
 derisk-setup.workspace = true
 derisk-wallhaven = { path = "../derisk-wallhaven", version = "0.1.0" }
 

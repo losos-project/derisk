@@ -17,5 +17,10 @@ derisk-words.workspace = true
 mcsapi-ui.workspace = true
 serde_json.workspace = true
 
+# The Phones page asks the service that connects them, which the browser demo
+# has no socket for.
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+derisk-connect.workspace = true
+
 [lints]
 workspace = true
