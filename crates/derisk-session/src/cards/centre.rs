@@ -68,7 +68,7 @@ impl Session {
             return;
         }
         let app = self.notifications.app(id).filter(|_| n.actions.is_empty());
-        let Some(app) = app.filter(|app| self.shell.apps.knows(app)) else {
+        let Some(app) = app.and_then(|app| self.shell.apps.id(app)) else {
             self.notifications.recall(id);
             return;
         };
@@ -95,7 +95,7 @@ impl Session {
     /// name, so one that is a path is not opened.
     pub(crate) fn notification_icon(&mut self, id: u32, glyph: &str) -> Icon {
         let app = self.notifications.app(id);
-        let icon = if let Some(app) = app.filter(|app| self.shell.apps.knows(app)) {
+        let icon = if let Some(app) = app.and_then(|app| self.shell.apps.id(app)) {
             self.shell.apps.look(app).icon
         } else {
             let n = self.notifications.stack().get(id);

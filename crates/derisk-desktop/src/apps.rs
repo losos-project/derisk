@@ -47,6 +47,7 @@ pub struct AppLook<'a> {
 
 #[derive(Clone, Debug)]
 struct Known {
+    id: String,
     name: String,
     icon: String,
     glyph: String,
@@ -96,6 +97,7 @@ impl Apps {
         for (entry, glyph) in entries {
             let i = apps.apps.len();
             apps.apps.push(Known {
+                id: entry.id.clone(),
                 name: entry.name.clone(),
                 icon: entry.icon.clone(),
                 glyph: glyph.to_owned(),
@@ -160,10 +162,11 @@ impl Apps {
         found.map(|&i| &self.apps[i])
     }
 
-    /// Whether a `.desktop` file describes `app_id`.
+    /// The ID of the `.desktop` file that describes `app_id`, which is what
+    /// its app is opened by.
     #[must_use]
-    pub fn knows(&self, app_id: &str) -> bool {
-        self.find(app_id).is_some()
+    pub fn id(&self, app_id: &str) -> Option<&str> {
+        self.find(app_id).map(|app| app.id.as_str())
     }
 
     /// The name and icon to show for windows of `app_id`.
