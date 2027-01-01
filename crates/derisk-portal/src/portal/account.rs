@@ -67,15 +67,7 @@ impl Account {
         mut options: Options,
     ) -> fdo::Result<Reply> {
         let request = Request::from(&header, connection, &self.dialogs).await?;
-        // Who asks for a machine says who its person is, as that is not who
-        // this runs for. The frontend hands on neither option of an app's.
-        let person = match options.take::<String>("account") {
-            Some(account) => Person {
-                account,
-                name: options.text("name"),
-            },
-            None => self.dialogs.on_runtime(Person::here()).await,
-        };
+        let person = self.dialogs.on_runtime(Person::here()).await;
         let question = Question::new(t!("Tell %{app} who you are?", app = Apps::name(app_id)))
             .from_app(app_id, window)
             .because("", options.text("reason"))
