@@ -117,6 +117,18 @@ pub fn portal_permissions(app: &str) -> Result<BTreeMap<Portal, bool>, CommandEr
     Ok(parse_permission_show(&flatpak(&["permission-show", app])?))
 }
 
+/// Whether `app` may make machine code while it runs when nobody has a say:
+/// LosOS's Flatpak lets browsers, and what has Java or Electron. `None`
+/// where Flatpak keeps no app from it, and for the system's own apps.
+#[must_use]
+pub fn may_compile(app: &str) -> Option<bool> {
+    match flatpak(&["losos-jit", app]).ok()?.trim() {
+        "yes" => Some(true),
+        "no" => Some(false),
+        _ => None,
+    }
+}
+
 /// Parses `flatpak permission-show` output: tab-separated table, object,
 /// app, permissions (comma-separated) and data.
 ///
