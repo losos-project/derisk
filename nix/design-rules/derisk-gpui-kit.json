@@ -31,9 +31,6 @@
     },
     "crates/derisk-gpui-kit/src/frame/tool.rs": {
       "own-frame": 1
-    },
-    "crates/derisk-gpui-kit/src/mark.rs": {
-      "fixed-size": 2
     }
   }
 }

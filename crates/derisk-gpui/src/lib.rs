@@ -10,20 +10,18 @@
 //! what the session draws over the desktop. `derisk-gpui-kit` is what they
 //! are all made of. This crate opens each by its name.
 //!
-//! [`ask`] is the portal's consent dialog, run as `derisk-gpui ask` so the
-//! portal can show it from its D-Bus service by spawning a process, and
-//! [`pick`] its color and area pickers, run as `derisk-gpui pick`. Its file
-//! picker is Files, run as `derisk-gpui choose`.
+//! The portal shows its dialogs from its D-Bus service by spawning this
+//! program: `derisk-gpui ask` and `derisk-gpui open-with` are
+//! `derisk-gpui-dialogs`, [`pick`] the color and area pickers, and `derisk-gpui
+//! choose` its file picker, which is Files.
 //!
 //! ```console
 //! $ cargo run -p derisk-gpui --features gpui -- org.derisk.calculator
-//! $ cargo run -p derisk-gpui --features gpui -- ask --title "Take a screenshot?"
 //! ```
 
 #![deny(missing_docs)]
 
 mod actions;
-pub mod ask;
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 mod choose;
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]

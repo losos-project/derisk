@@ -988,9 +988,6 @@
     "crates/derisk-gpui/Cargo.toml": {
       "no-std": 1
     },
-    "crates/derisk-gpui/src/ask/dialog.rs": {
-      "free-function": 1
-    },
     "crates/derisk-gpui/src/bin/derisk-gpui.rs": {
       "free-function": 1
     },
@@ -1588,16 +1585,6 @@
     "crates/derisk-portal/Cargo.toml": {
       "no-std": 1
     },
-    "crates/derisk-portal/src/access.rs": {
-      "free-function": 5,
-      "long-doc-comment": 1,
-      "short-name": 2
-    },
-    "crates/derisk-portal/src/access/dialog.rs": {
-      "constant": 1,
-      "free-function": 5,
-      "short-name": 2
-    },
     "crates/derisk-portal/src/agent.rs": {
       "free-function": 4,
       "long-doc-comment": 1
@@ -1643,7 +1630,7 @@
       "constant": 2
     },
     "crates/derisk-portal/src/portal/screenshot.rs": {
-      "free-function": 3
+      "free-function": 2
     },
     "crates/derisk-portal/src/portal/settings.rs": {
       "free-function": 1

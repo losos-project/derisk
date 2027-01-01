@@ -61,6 +61,7 @@ derisk-app-menus = { path = "crates/derisk-app-menus", version = "0.1.0" }
 derisk-shell-ui = { path = "crates/derisk-shell-ui", version = "0.1.0" }
 derisk-bar = { path = "crates/derisk-bar", version = "0.1.0" }
 derisk-desktop = { path = "crates/derisk-desktop", version = "0.1.0" }
+derisk-dialogs = { path = "crates/derisk-dialogs", version = "0.1.0" }
 derisk-geom = { path = "crates/derisk-geom", version = "0.1.0" }
 derisk-install = { path = "crates/derisk-install", version = "0.1.0" }
 derisk-installer = { path = "crates/derisk-installer", version = "0.1.0" }
@@ -97,6 +98,7 @@ derisk-gpui-wizard = { path = "crates/derisk-gpui-wizard", version = "0.1.0" }
 derisk-gpui-flows = { path = "crates/derisk-gpui-flows", version = "0.1.0" }
 derisk-gpui-shell = { path = "crates/derisk-gpui-shell", version = "0.1.0" }
 derisk-gpui-apps = { path = "crates/derisk-gpui-apps", version = "0.1.0" }
+derisk-gpui-dialogs = { path = "crates/derisk-gpui-dialogs", version = "0.1.0" }
 derisk-gpui-settings = { path = "crates/derisk-gpui-settings", version = "0.1.0" }
 # The machines on the computer, and the keeper that changes them: the
 # code LosOS and LosOS Desktop share.

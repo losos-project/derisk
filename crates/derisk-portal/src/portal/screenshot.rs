@@ -11,27 +11,43 @@ use ashpd::{
         Color, HandleToken,
         screenshot::{AvailableTargets, ColorOptions, Screenshot, ScreenshotOptions},
     },
-    zbus,
 };
 use serde_json::json;
 
 use super::{app_name, failed};
-use crate::{
-    access::{self, Question},
-    agent, files, pick,
-};
+use crate::{agent, dialogs::Dialogs, files, pick};
+use derisk_dialogs::Question;
 
 /// `org.freedesktop.impl.portal.Screenshot`: the whole screen or an area
 /// of it, from the session's compositor.
 pub struct Screenshots {
-    /// For the access dialog.
-    pub connection: zbus::Connection,
+    dialogs: Dialogs,
+}
+
+impl Screenshots {
+    /// The portal, which asks in `dialogs`.
+    #[must_use]
+    pub const fn new(dialogs: Dialogs) -> Self {
+        Self { dialogs }
+    }
+
+    /// Runs the picker for the request `token`: what it picked, or `None`
+    /// when the person cancelled or the app withdrew the request.
+    async fn picked(
+        &self,
+        token: &HandleToken,
+        args: impl IntoIterator<Item = String>,
+    ) -> Result<Option<pick::Picked>> {
+        let window = self.dialogs.expect(&token.to_string());
+        let said = window.run(args, Vec::new()).await.map_err(failed)?;
+        Ok(said.and_then(|line| pick::parse(&line)))
+    }
 }
 
 #[async_trait]
 impl RequestImpl for Screenshots {
     async fn close(&self, token: HandleToken) {
-        access::close(&self.connection, &token.to_string()).await;
+        self.dialogs.close(&token.to_string());
     }
 }
 
@@ -57,19 +73,11 @@ impl ScreenshotImpl for Screenshots {
         // no less than that.
         let area = options.target() == Some(AvailableTargets::AREA);
         let screen = options.target() == Some(AvailableTargets::SCREEN);
-        let picker = access::dialog_program();
-        if area && picker.is_none() {
-            return Err(PortalError::NotAllowed(
-                "derisk-gpui, which picks an area, is not installed".into(),
-            ));
-        }
-        if (area || (interactive && !screen))
-            && let Some(program) = picker
-        {
+        if area || (interactive && !screen) {
+            self.dialogs.program().map_err(failed)?;
             let capture = capture().await?;
-            let mut command = tokio::process::Command::new(&program);
-            command.args(pick::args("area", &capture, &app));
-            let Some(pick::Picked::Area(x, y, w, h)) = picked(&token, command).await? else {
+            let args = pick::args("area", &capture, &app);
+            let Some(pick::Picked::Area(x, y, w, h)) = self.picked(&token, args).await? else {
                 return Err(PortalError::Cancelled("no area was picked".into()));
             };
             let area = capture.with_extension("area.png");
@@ -80,27 +88,22 @@ impl ScreenshotImpl for Screenshots {
         }
         // The frontend asks before a screenshot that is not interactive, and
         // leaves an interactive one to the backend, though it says
-        // `permission_store_checked` for both. So without the picker, or for
-        // the whole screen, ask here; the answer covers the whole screen.
+        // `permission_store_checked` for both. So for the whole screen, ask
+        // here.
         if interactive {
             let parent = window_identifier.map_or_default(|w| w.to_string());
             let id = app_id.as_ref().map_or_default(ToString::to_string);
-            let granted = access::ask(
-                &self.connection,
-                &token.to_string(),
-                &Question {
-                    app_id: &id,
-                    app: &app,
-                    parent_window: &parent,
-                    title: t!("Take a screenshot?"),
-                    subtitle: &t!("%{app} wants a picture of the whole screen.", app),
-                    body: t!("Everything on screen will be in it."),
-                    grant_label: t!("Take Screenshot"),
-                },
-            )
-            .await
-            .map_err(failed)?;
-            if !granted {
+            let question = Question::new(t!("Take a screenshot?"))
+                .from_app(id, parent)
+                .because(
+                    t!("%{app} wants a picture of the whole screen.", app),
+                    t!("Everything on screen will be in it."),
+                )
+                .buttons(t!("Take Screenshot"), t!("Cancel"))
+                .icon("applets-screenshooter-symbolic");
+            let token = token.to_string();
+            let granted = self.dialogs.grants(&token, &question).await;
+            if !granted.map_err(failed)? {
                 return Err(PortalError::Cancelled("the screenshot was declined".into()));
             }
         }
@@ -116,13 +119,10 @@ impl ScreenshotImpl for Screenshots {
     ) -> Result<Color> {
         // The person points at the color on a frozen picture of the screen.
         // Nothing else leaves: the app gets three numbers.
-        let program = access::dialog_program().ok_or_else(|| {
-            PortalError::NotAllowed("derisk-gpui, which picks colors, is not installed".into())
-        })?;
+        self.dialogs.program().map_err(failed)?;
         let capture = capture().await?;
-        let mut command = tokio::process::Command::new(&program);
-        command.args(pick::args("color", &capture, &app_name(app_id.as_ref())));
-        let Some(pick::Picked::Point(x, y)) = picked(&token, command).await? else {
+        let args = pick::args("color", &capture, &app_name(app_id.as_ref()));
+        let Some(pick::Picked::Point(x, y)) = self.picked(&token, args).await? else {
             return Err(PortalError::Cancelled("no color was picked".into()));
         };
         let [red, green, blue] = pick::color_at(&capture, x, y).map_err(failed)?;
@@ -149,18 +149,4 @@ fn keep(capture: &Path) -> Result<Screenshot> {
         files::keep_screenshot(capture, &files::pictures_dir(&home, &config)).map_err(failed)?;
     let uri = Uri::parse(&files::uri_from_path(&kept)).map_err(failed)?;
     Ok(Screenshot::new(uri))
-}
-
-/// Runs the picker for the request `token`: what it picked, or `None` when
-/// the person cancelled or the app withdrew the request.
-async fn picked(
-    token: &HandleToken,
-    command: tokio::process::Command,
-) -> Result<Option<pick::Picked>> {
-    let ran = access::run_closable(&token.to_string(), command, "")
-        .await
-        .map_err(failed)?;
-    Ok(ran
-        .filter(|(ok, _)| *ok)
-        .and_then(|(_, line)| pick::parse(&line)))
 }

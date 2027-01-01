@@ -1,14 +1,15 @@
 //! Opens one derisk core app in a GPUI window.
 
+use derisk_gpui_dialogs::Dialog;
 use derisk_words::Words;
 use std::io::IsTerminal;
 
 use tracing_subscriber::EnvFilter;
 
-/// `derisk-gpui` takes one app ID and, for an app that opens files, a path (for Settings, a page's action name), or `ask` and a question.
+/// `derisk-gpui` takes one app ID and, for an app that opens files, a path (for Settings, a page's action name), or the name of a dialog.
 #[derive(Debug, thiserror::Error, miette::Diagnostic)]
 #[error(
-    "usage: derisk-gpui <app-id> [file] | derisk-gpui ask --title <question> [--subtitle, --body, --grant, --deny, --app, --parent <value>] | derisk-gpui bar | derisk-gpui greeter [--user <name>] [--env KEY=VALUE] -- <session command...> | derisk-gpui pick color|area --image <png> [--app <name>] | derisk-gpui choose < <request>"
+    "usage: derisk-gpui <app-id> [file] | derisk-gpui ask|open-with < <question> | derisk-gpui bar | derisk-gpui greeter [--user <name>] [--env KEY=VALUE] -- <session command...> | derisk-gpui pick color|area --image <png> [--app <name>] | derisk-gpui choose < <request>"
 )]
 #[diagnostic(code(derisk_gpui::usage))]
 struct Usage {
@@ -30,11 +31,14 @@ fn main() -> miette::Result<()> {
         // Settings started this on a picture from the internet.
         return derisk_decode::Decoder::serve().map_err(|error| miette::miette!("{error}"));
     }
-    if args.peek().map(String::as_str) == Some("ask") {
-        let question = derisk_gpui::ask::Question::from_args(args.skip(1)).map_err(AskUsage)?;
-        // The answer is the exit status, which is all the portal reads:
-        // 0 grants, 1 declines or closes.
-        std::process::exit(i32::from(!derisk_gpui::ask::ask(question)));
+    if let Some(dialog) = args.peek().and_then(|word| Dialog::named(word)) {
+        let answer = dialog.show(std::io::BufReader::new(std::io::stdin()));
+        let answer = answer.map_err(|error| AskUsage(error.to_string()))?;
+        if let Some(line) = &answer {
+            println!("{line}");
+        }
+        // Neither a yes nor a no when the person closed it.
+        std::process::exit(i32::from(answer.is_none()));
     }
     if args.peek().map(String::as_str) == Some("greeter") {
         let rest: Vec<String> = args.skip(1).collect();
