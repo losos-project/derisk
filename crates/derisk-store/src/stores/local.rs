@@ -8,7 +8,7 @@ use std::{
 use derisk_decode::Decoder;
 use derisk_profiles::{Fault, Web, Wire};
 use derisk_words::t;
-use image::RgbImage;
+use image::{DynamicImage, RgbImage};
 
 use super::{Ended, Programs};
 use crate::{
@@ -63,7 +63,9 @@ impl Programs for Local {
     }
 
     fn decode(&self, bytes: &[u8]) -> Result<RgbImage, String> {
-        Decoder::decode(bytes).map_err(|error| error.to_string())
+        Decoder::decode(bytes)
+            .map(DynamicImage::into_rgb8)
+            .map_err(|error| error.to_string())
     }
 
     fn data(&self) -> String {

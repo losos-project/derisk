@@ -4,7 +4,7 @@
 use std::{io::Cursor, process::ExitCode};
 
 use derisk_decode::{Decoder, Fault};
-use image::{ImageFormat, Rgb, RgbImage};
+use image::{DynamicImage, ImageFormat, Rgb, RgbImage, Rgba, RgbaImage};
 
 fn main() -> ExitCode {
     let word = std::env::args().nth(1);
@@ -20,7 +20,7 @@ fn main() -> ExitCode {
     ExitCode::SUCCESS
 }
 
-fn file(picture: &RgbImage, format: ImageFormat) -> Vec<u8> {
+fn file(picture: &DynamicImage, format: ImageFormat) -> Vec<u8> {
     let mut bytes = Cursor::new(Vec::new());
     picture.write_to(&mut bytes, format).unwrap();
     bytes.into_inner()
@@ -31,14 +31,22 @@ fn pictures_come_back_as_pixels() {
     let picture = RgbImage::from_fn(2000, 1500, |x, y| {
         Rgb([x.to_le_bytes()[0], y.to_le_bytes()[0], 90])
     });
+    let picture = DynamicImage::from(picture);
     let png = Decoder::decode(&file(&picture, ImageFormat::Png)).unwrap();
     assert_eq!(png, picture);
     let jpeg = Decoder::decode(&file(&picture, ImageFormat::Jpeg)).unwrap();
-    assert_eq!(jpeg.dimensions(), picture.dimensions());
+    assert_eq!(
+        (jpeg.width(), jpeg.height()),
+        (picture.width(), picture.height())
+    );
+    // What shows through an icon still does.
+    let icon = DynamicImage::from(RgbaImage::from_pixel(64, 64, Rgba([9, 8, 7, 0])));
+    let decoded = Decoder::decode(&file(&icon, ImageFormat::Png)).unwrap();
+    assert_eq!(decoded, icon);
 }
 
 fn what_is_no_picture_is_refused() {
-    let whole = file(&RgbImage::new(64, 64), ImageFormat::Png);
+    let whole = file(&RgbImage::new(64, 64).into(), ImageFormat::Png);
     for bytes in [&b""[..], b"<html>", &whole[..whole.len() / 2]] {
         let answer = Decoder::decode(bytes);
         assert!(matches!(answer, Err(Fault::Damaged)), "{answer:?}");

@@ -1,6 +1,6 @@
 # derisk-portal
 
-The xdg-desktop-portal backend for derisk: appearance, files, screenshots, wallpaper, background apps and keeping the screen on.
+The xdg-desktop-portal backend for derisk: appearance, files, screenshots, wallpaper, background apps, keeping the screen on, and what the person is asked for an app: permissions, their name, new web apps and which app opens a file.
 
 Builds `xdg-desktop-portal-derisk`. `data/` holds `derisk.portal`, `derisk-portals.conf`, its D-Bus service and its systemd user unit.
 

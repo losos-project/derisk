@@ -8,27 +8,31 @@ use ashpd::{
         HandleToken,
         wallpaper::{SetOn, WallpaperOptions},
     },
-    zbus,
 };
+use derisk_dialogs::Question;
 use derisk_words::t;
 
 use super::{app_name, failed};
-use crate::{
-    access::{self, Question},
-    files,
-};
+use crate::{dialogs::Dialogs, files};
 
 /// `org.freedesktop.impl.portal.Wallpaper`: a picture as the desktop
 /// background, through derisk's own settings file.
 pub struct Wallpaper {
-    /// For the access dialog.
-    pub connection: zbus::Connection,
+    dialogs: Dialogs,
+}
+
+impl Wallpaper {
+    /// The portal, which asks in `dialogs`.
+    #[must_use]
+    pub const fn new(dialogs: Dialogs) -> Self {
+        Self { dialogs }
+    }
 }
 
 #[async_trait]
 impl RequestImpl for Wallpaper {
     async fn close(&self, token: HandleToken) {
-        access::close(&self.connection, &token.to_string()).await;
+        self.dialogs.close(&token.to_string());
     }
 }
 
@@ -72,22 +76,17 @@ impl WallpaperImpl for Wallpaper {
                     name
                 ),
             };
-            let granted = access::ask(
-                &self.connection,
-                &token.to_string(),
-                &Question {
-                    app_id: &id,
-                    app: &app,
-                    parent_window: &parent,
-                    title: t!("Change the background?"),
-                    subtitle: &wants,
-                    body: t!("You can change it back in Settings, under Wallpaper."),
-                    grant_label: t!("Set Background"),
-                },
-            )
-            .await
-            .map_err(failed)?;
-            if !granted {
+            let question = Question::new(t!("Change the background?"))
+                .from_app(id, parent)
+                .because(
+                    wants,
+                    t!("You can change it back in Settings, under Wallpaper."),
+                )
+                .buttons(t!("Set Background"), t!("Cancel"))
+                .icon("preferences-desktop-wallpaper-symbolic");
+            let token = token.to_string();
+            let granted = self.dialogs.grants(&token, &question).await;
+            if !granted.map_err(failed)? {
                 return Err(PortalError::Cancelled("the wallpaper was declined".into()));
             }
         }

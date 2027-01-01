@@ -1,9 +1,10 @@
-//! How the decoding process hands a picture over: its width and height, each
-//! four bytes with the least first, then red, green and blue for each pixel.
+//! How the decoding process hands a picture over: its width, its height and
+//! its channels, each four bytes with the least first, then red, green, blue
+//! and, with four channels, how opaque it is, for each pixel.
 
 use std::io::{self, Read, Write};
 
-use image::RgbImage;
+use image::{DynamicImage, RgbImage, RgbaImage};
 
 use crate::Fault;
 
@@ -16,25 +17,41 @@ impl Pixels {
         16_384
     }
 
-    /// Writes `picture` to `out`.
-    pub(crate) fn write(picture: &RgbImage, out: &mut impl Write) -> io::Result<()> {
-        out.write_all(&picture.width().to_le_bytes())?;
-        out.write_all(&picture.height().to_le_bytes())?;
-        out.write_all(picture.as_raw())?;
+    /// Writes `picture` to `out`, with what shows through it if anything does.
+    pub(crate) fn write(picture: DynamicImage, out: &mut impl Write) -> io::Result<()> {
+        let see_through = picture.color().has_alpha();
+        let channels: u32 = if see_through { 4 } else { 3 };
+        for number in [picture.width(), picture.height(), channels] {
+            out.write_all(&number.to_le_bytes())?;
+        }
+        if see_through {
+            out.write_all(picture.into_rgba8().as_raw())?;
+        } else {
+            out.write_all(picture.into_rgb8().as_raw())?;
+        }
         out.flush()
     }
 
     /// Reads a picture from `answer`, and trusts none of it.
-    pub(crate) fn read(answer: &mut impl Read) -> Result<RgbImage, Fault> {
+    pub(crate) fn read(answer: &mut impl Read) -> Result<DynamicImage, Fault> {
         let [width, height] = [Self::side(answer)?, Self::side(answer)?];
-        let size = u64::from(width) * u64::from(height) * 3;
-        let mut rgb = Vec::new();
-        // One more than there should be, to see that it ends there.
-        answer.take(size + 1).read_to_end(&mut rgb)?;
-        if u64::try_from(rgb.len()) != Ok(size) {
+        let channels = Self::side(answer)?;
+        if !matches!(channels, 3 | 4) {
             return Err(Fault::Damaged);
         }
-        RgbImage::from_raw(width, height, rgb).ok_or(Fault::Damaged)
+        let size = u64::from(width) * u64::from(height) * u64::from(channels);
+        let mut raw = Vec::new();
+        // One more than there should be, to see that it ends there.
+        answer.take(size + 1).read_to_end(&mut raw)?;
+        if u64::try_from(raw.len()) != Ok(size) {
+            return Err(Fault::Damaged);
+        }
+        let picture = if channels == 4 {
+            RgbaImage::from_raw(width, height, raw).map(DynamicImage::from)
+        } else {
+            RgbImage::from_raw(width, height, raw).map(DynamicImage::from)
+        };
+        picture.ok_or(Fault::Damaged)
     }
 
     fn side(answer: &mut impl Read) -> Result<u32, Fault> {
