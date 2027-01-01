@@ -20,17 +20,19 @@ impl Session {
             self.cover.link.app(Self::cover_reply),
             self.caption.link.app(|_, ()| {}),
             self.osd.link().app(|_, ()| {}),
+            self.dock.link().app(Self::dock_reply),
         ]
     }
 
     /// Lets their answers reach the session.
-    pub(crate) fn attach_overlays(&self, remote: &Remote<Self>) {
+    pub(crate) fn attach_overlays(&mut self, remote: &Remote<Self>) {
         self.cards.link.attach(remote.clone());
         self.palette.link.attach(remote.clone());
         self.guide.link.attach(remote.clone());
         self.board.link.attach(remote.clone());
         self.sheet.link.attach(remote.clone());
         self.cover.link.attach(remote.clone());
+        self.dock.link().attach(remote.clone());
     }
 
     /// Keeps what they drew, to paint it.
@@ -46,5 +48,6 @@ impl Session {
         self.stage.link.keep(pictures);
         self.caption.link.keep(pictures);
         self.osd.link().keep(pictures);
+        self.dock.link().keep(pictures);
     }
 }

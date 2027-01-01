@@ -79,7 +79,7 @@ impl Session {
     }
 
     fn guide_tour(&self) -> (f32, Page) {
-        let step = tutorial::STEPS[self.guide.step.min(tutorial::STEPS.len() - 1)];
+        let step = self.guide_step(tutorial::STEPS[self.guide.step.min(tutorial::STEPS.len() - 1)]);
         let tour = Tour {
             steps: tutorial::STEPS.len(),
             title: Words::of(step.title).replace("%{name}", Branding::system().name()),
@@ -87,6 +87,15 @@ impl Session {
         };
         let screen = to_rect(self.shell.output());
         ((screen.width() - 32.0).min(380.0) - 2.0, Page::Tour(tour))
+    }
+
+    /// What `step` is on this screen.
+    pub(super) fn guide_step(&self, step: tutorial::Step) -> tutorial::Step {
+        if self.shell.profile().is_tight() {
+            step.narrow()
+        } else {
+            step
+        }
     }
 
     /// Every shortcut as bound, grouped.

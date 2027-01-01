@@ -45,6 +45,7 @@ impl Action {
                 let layout = format!("{layout:?}").to_lowercase();
                 t!("Use the %{layout} layout", layout)
             }
+            Self::Back => t!("Go back").into(),
             Self::Overview {
                 visible: Some(true),
             } => t!("Show the overview").into(),

@@ -7,6 +7,8 @@
 //! named after it opens from the window's title instead of standing beside
 //! it.
 
+mod back;
+mod listed;
 mod window;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -144,29 +146,6 @@ impl GlobalMenu {
     /// A window's own menus, if it registered any.
     pub fn app_menus(&self, window: u64) -> &[Menu] {
         self.menus.get(&window).map_or(&[], Vec::as_slice)
-    }
-
-    /// Everything the bar shows for `window`: app menus then the Window
-    /// menu. An app with a Window menu of its own, as every macOS app has,
-    /// gets the shell's entries after its own in that menu rather than a
-    /// second menu of the same name.
-    pub fn bar(&self, window: Option<u64>) -> impl Iterator<Item = Menu> + '_ {
-        window.into_iter().flat_map(|w| {
-            let menus = self.app_menus(w);
-            let own = menus.iter().position(|m| m.title == WINDOW);
-            menus
-                .iter()
-                .enumerate()
-                .map(move |(i, m)| {
-                    let mut m = m.clone();
-                    if Some(i) == own {
-                        m.entries.push(MenuEntry::Separator);
-                        m.entries.extend(window_menu().entries);
-                    }
-                    m
-                })
-                .chain(own.is_none().then(window_menu))
-        })
     }
 }
 

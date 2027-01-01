@@ -2,7 +2,6 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use derisk_settings_model::BarPosition;
 use mcsapi::{Desktop, Geometry, WorkspaceId};
 
 use super::{
@@ -21,7 +20,6 @@ use crate::{
 };
 use derisk_actions::{conversation::Conversation, menu::GlobalMenu, tray::Tray};
 use derisk_desktop::apps::Apps;
-use derisk_geom::geom::rect;
 use derisk_time::Clock;
 
 impl Shell {
@@ -48,6 +46,8 @@ impl Shell {
             overlays: BTreeSet::new(),
             desktop_shown: Vec::new(),
             gaps: None,
+            actions_of: None,
+            swipe: None,
             snap_assist: None,
             pending: Vec::new(),
             conversation: Conversation::default(),
@@ -94,10 +94,10 @@ impl Shell {
 
     /// Takes the measures that suit the main monitor.
     pub(super) fn adapt(&mut self, output: Geometry, touch: bool) {
-        let before = self.profile.form_factor;
+        let before = (self.profile.form_factor, self.profile.layout);
         self.profile = Profile::detect(output.size.w, output.size.h, touch);
         self.apply_gaps();
-        if before != self.profile.form_factor {
+        if before != (self.profile.form_factor, self.profile.layout) {
             self.apply_profile_layout();
         }
     }
@@ -139,47 +139,5 @@ impl Shell {
     #[must_use]
     pub fn output(&self) -> Geometry {
         self.monitors[0].area()
-    }
-
-    /// Where the top bar is drawn, on the main monitor: along the top or
-    /// bottom edge, as set in [`Effects::top_bar`]. An auto-hidden bar is
-    /// drawn here while revealed.
-    #[must_use]
-    pub fn bar_area(&self) -> Geometry {
-        let o = self.output();
-        let bar = self.profile.top_bar.min(o.size.h - 1);
-        match self.effects.top_bar.position {
-            BarPosition::Top => rect(o.loc.x, o.loc.y, o.size.w, bar),
-            BarPosition::Bottom => rect(o.loc.x, o.loc.y + o.size.h - bar, o.size.w, bar),
-        }
-    }
-
-    /// What the windows on the monitor in use have to themselves.
-    #[must_use]
-    pub fn work_area(&self) -> Geometry {
-        self.work_area_in(self.monitor_in_use())
-    }
-
-    /// The main monitor minus the top bar.
-    #[must_use]
-    pub fn main_work_area(&self) -> Geometry {
-        self.work_area_in(self.output())
-    }
-
-    /// A monitor's area minus the top bar, where that is on it. An
-    /// auto-hidden bar slides over windows instead of taking room from them.
-    /// The on-screen keyboard takes no room here: it floats over windows
-    /// (see [`Shell::keyboard_area`]).
-    #[must_use]
-    pub fn work_area_in(&self, whole: Geometry) -> Geometry {
-        if whole != self.output() || self.effects.top_bar.autohide || self.external_bar {
-            return whole;
-        }
-        let bar = self.bar_area().size.h;
-        let y = match self.effects.top_bar.position {
-            BarPosition::Top => whole.loc.y + bar,
-            BarPosition::Bottom => whole.loc.y,
-        };
-        rect(whole.loc.x, y, whole.size.w, whole.size.h - bar)
     }
 }
