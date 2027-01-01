@@ -4,8 +4,8 @@
 use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
 use mcsapi_components_gpui::{
-    Alert, AlertVariant, Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Checkbox,
-    RadioGroup, Textarea, Tokens,
+    Alert, AlertVariant, Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, RadioGroup,
+    Switch, Textarea, Tokens,
 };
 
 use super::{SetupField, SetupState};
@@ -17,7 +17,7 @@ impl Agent {
         self.setup.as_ref()
     }
 
-    /// A checkbox bound to one of the wizard's yes-or-no answers.
+    /// A switch bound to one of the wizard's yes-or-no answers.
     fn kind_option(
         cx: &mut Context<Self>,
         label: &'static str,
@@ -28,12 +28,15 @@ impl Agent {
             .flex()
             .flex_col()
             .gap(px(2.0))
-            .child(Checkbox::new(label, on).label(label).on_change(cx.listener(
-                move |this, value: &bool, _, cx| {
-                    let value = *value;
-                    this.edit_setup(cx, |form| set(&mut form.setup, value));
-                },
-            )))
+            .child(
+                div()
+                    .flex()
+                    .child(Switch::new(label, on).label(label).on_change(cx.listener(
+                        move |this, &value: &bool, _, cx| {
+                            this.edit_setup(cx, |form| set(&mut form.setup, value));
+                        },
+                    ))),
+            )
             .into_any_element()
     }
 

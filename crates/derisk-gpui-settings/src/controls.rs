@@ -3,7 +3,7 @@
 
 use derisk_settings_model::Settings as Model;
 use gpui::{AnyElement, Context, Div, IntoElement, ParentElement, SharedString, Styled, div, px};
-use mcsapi_components_gpui::{Checkbox, Select, ToggleGroup};
+use mcsapi_components_gpui::{Select, Switch, ToggleGroup};
 
 use super::{SettingsWindow, dial::Dial};
 use derisk_gpui_kit::frame::Frame;
@@ -52,20 +52,25 @@ impl SettingsWindow {
         self.row("", Frame::note(cx, text).w_full())
     }
 
-    /// A checkbox that sets a flag.
+    /// A switch that sets a flag.
     pub(super) fn check(
         cx: &mut Context<Self>,
         id: &'static str,
         text: &'static str,
         on: bool,
         apply: fn(&mut Model, bool),
-    ) -> Checkbox {
-        Checkbox::new(id, on).label(text).on_change(cx.listener(
-            move |this, value: &bool, _, cx| {
+    ) -> Switch {
+        Switch::new(id, on)
+            .label(text)
+            .on_change(cx.listener(move |this, value: &bool, _, cx| {
                 apply(&mut this.app.settings, *value);
                 cx.notify();
-            },
-        ))
+            }))
+    }
+
+    /// A switch with a line to itself, as wide as it is and no wider.
+    pub(super) fn line(switch: Switch) -> Div {
+        div().flex().child(switch)
     }
 
     /// Segments of which one is chosen.

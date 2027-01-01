@@ -90,7 +90,7 @@ fn one_disk_is_picked_in_place_of_another() {
 }
 
 #[test]
-fn several_disks_are_ticked_and_unticked() {
+fn several_disks_are_turned_on_and_off() {
     let mut choice = DiskChoice::default();
     choice.allow_several(true);
     choice.list(vec![

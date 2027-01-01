@@ -82,7 +82,7 @@ impl Progress {
         self.failed && self.labels.is_empty()
     }
 
-    /// Whether the key is what the page has room for: every step is ticked
+    /// Whether the key is what the page has room for: every step is done
     /// by then, and on a small screen the key would not fit beside them.
     #[must_use]
     pub fn showing_key(&self) -> bool {

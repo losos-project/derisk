@@ -51,8 +51,7 @@
       "fixed-size": 3
     },
     "crates/derisk-agent/src/window/setup/formats.rs": {
-      "fixed-size": 4,
-      "tick-box": 2
+      "fixed-size": 4
     },
     "crates/derisk-agent/src/window/setup/mod.rs": {
       "fixed-size": 3,
@@ -62,8 +61,7 @@
       "fixed-size": 2
     },
     "crates/derisk-agent/src/window/setup/steps.rs": {
-      "fixed-size": 8,
-      "tick-box": 1
+      "fixed-size": 8
     },
     "crates/derisk-agent/src/window/transcript.rs": {
       "fixed-size": 2

@@ -5,7 +5,7 @@ use derisk_calendar::{Entry, Shelf};
 use derisk_gpui_kit::tint::Tint;
 use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, Subscription, div, px};
-use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Checkbox};
+use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Switch};
 
 use crate::SettingsWindow;
 
@@ -83,7 +83,7 @@ impl SettingsWindow {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let (shown, removed) = (entry.clone(), entry.clone());
-        let show = Checkbox::new(("calendar", index), entry.shown)
+        let show = Switch::new(("calendar", index), entry.shown)
             .label(entry.name.clone())
             .on_change(cx.listener(move |this, on: &bool, _, cx| {
                 this.calendars.change(|shelf| shelf.show(&shown, *on));
