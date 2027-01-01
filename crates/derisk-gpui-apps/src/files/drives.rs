@@ -62,7 +62,7 @@ impl Files {
                         this.open_drive(target.clone(), None, window, cx);
                     }
                 }))
-                .child(self.symbol(drive.icon(), cx))
+                .child(self.glyphs.entry(drive.icon(), cx))
                 .child(Self::named(drive.name(), phone));
             entries.push(entry.into_any_element());
         }

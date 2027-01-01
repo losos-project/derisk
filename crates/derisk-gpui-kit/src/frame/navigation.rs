@@ -9,10 +9,16 @@ use mcsapi_components_gpui::{ScrollArea, Tokens};
 use super::Frame;
 
 impl Frame {
-    /// The pages down the left, or across the top on a phone. `entries`
-    /// come from [`Frame::nav_entry`].
+    /// The pages down the left, or across the top on a phone. `entries` come
+    /// from [`Frame::nav_entry`], and `title` says what the first of them have
+    /// in common. It is never the app's name, which the top bar shows.
     #[must_use]
-    pub fn navigation(cx: &App, phone: bool, title: &str, entries: Vec<AnyElement>) -> AnyElement {
+    pub fn navigation(
+        cx: &App,
+        phone: bool,
+        title: Option<&str>,
+        entries: Vec<AnyElement>,
+    ) -> AnyElement {
         let t = Tokens::get(cx);
         if phone {
             return ScrollArea::across("navigation-tabs")
@@ -28,7 +34,7 @@ impl Frame {
         let list = ScrollArea::down("navigation-list")
             .gap(px(2.0))
             .p(px(12.0))
-            .child(Self::heading_of_pages(cx, title))
+            .children(title.map(|title| Self::heading_of_pages(cx, title)))
             .children(entries);
         div()
             .flex_none()
@@ -83,15 +89,27 @@ impl Frame {
             .child(title.to_owned())
     }
 
-    /// One page in the navigation, filled with the accent's tint while
-    /// open and the hover colour under the pointer. Add `on_click` to it.
+    /// One page in the navigation, with `icon` from [`Glyphs::entry`], filled
+    /// with the accent's tint while open and the hover colour under the
+    /// pointer. Add `on_click` to it.
+    ///
+    /// [`Glyphs::entry`]: crate::glyph::Glyphs::entry
     #[must_use]
-    pub fn nav_entry(cx: &App, id: impl Into<ElementId>, label: &str, open: bool) -> Stateful<Div> {
-        Self::nav_item(cx, id, open).child(label.to_owned())
+    pub fn nav_entry(
+        cx: &App,
+        id: impl Into<ElementId>,
+        icon: AnyElement,
+        label: &str,
+        open: bool,
+    ) -> Stateful<Div> {
+        Self::nav_item(cx, id, open)
+            .child(icon)
+            // A name too long for the sidebar goes on in a second line.
+            .child(div().min_w_0().child(label.to_owned()))
     }
 
-    /// [`Frame::nav_entry`] without its text, for an entry that draws its
-    /// own, such as a machine with the colour of its label beside it.
+    /// [`Frame::nav_entry`] without its icon and text, for an entry that draws
+    /// its own, such as a machine with the colour of its label beside it.
     #[must_use]
     pub fn nav_item(cx: &App, id: impl Into<ElementId>, open: bool) -> Stateful<Div> {
         let t = Tokens::get(cx);

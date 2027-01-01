@@ -51,3 +51,18 @@ fn default_apps_is_listed_only_when_the_policy_says() {
     });
     assert!(shown.listed(Page::DefaultApps));
 }
+
+#[test]
+fn every_page_has_an_icon_of_its_own() {
+    let mut icons = Page::ALL.map(Page::icon).to_vec();
+    for icon in &icons {
+        assert_ne!(
+            derisk_icons::glyph(icon),
+            "•",
+            "no glyph stands in for {icon}"
+        );
+    }
+    icons.sort_unstable();
+    icons.dedup();
+    assert_eq!(icons.len(), Page::ALL.len());
+}

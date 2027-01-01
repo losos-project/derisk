@@ -15,14 +15,11 @@ rec {
     mkdir $out
     cp -L ${papirus}/64x64/apps/distributor-logo-* $out
   '';
-  # What Files draws beside places, drives, network shares and folders of apps,
-  # and on its tools.
+  # What an app draws beside the entries of its navigation, and Files and the
+  # Store elsewhere too. All of them, 4 MB, so that no list here has to follow
+  # the names in the code.
   symbols."share/icons/Papirus/16x16/symbolic" = pkgs.runCommand "papirus-symbols" { } ''
-    mkdir -p $out/categories $out/apps
-    cd ${papirus}/16x16/symbolic
-    cp -rL places devices actions $out
-    cp -L categories/applications-all-symbolic.svg $out/categories
-    cp -L apps/utilities-terminal-symbolic.svg $out/apps
+    cp -rL ${papirus}/16x16/symbolic $out
   '';
   # The icons of files and folders, and which files have which. Every app that
   # shows a file has them.

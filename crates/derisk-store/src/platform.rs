@@ -47,6 +47,20 @@ impl Platform {
         }
     }
 
+    /// The icon theme's name for its logo, or for what its apps run on.
+    #[must_use]
+    pub const fn icon(self) -> &'static str {
+        match self {
+            Self::Android => "distributor-logo-android",
+            Self::Windows => "distributor-logo-windows",
+            Self::MacOs => "distributor-logo-mac",
+            Self::Iphone => "phone",
+            Self::Ipad => "tablet",
+            Self::Watch => "preferences-system-time",
+            Self::Tv => "tv",
+        }
+    }
+
     /// Its page in Compatibility, which sets it up, for those that have one.
     #[must_use]
     pub const fn page(self) -> Option<&'static str> {

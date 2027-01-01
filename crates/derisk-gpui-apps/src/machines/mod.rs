@@ -11,7 +11,7 @@ mod render;
 mod services;
 mod view;
 
-use derisk_gpui_kit::{RightClick, menus::Menus};
+use derisk_gpui_kit::{RightClick, glyph::Glyphs, menus::Menus};
 use derisk_machines::MachinesModel;
 use derisk_words::t;
 use gpui::{AppContext as _, Context, Entity, FocusHandle, Subscription, Window};
@@ -23,6 +23,7 @@ pub(crate) use view::MachineView;
 /// The Machines window's root view.
 pub struct Machines {
     model: MachinesModel,
+    glyphs: Glyphs,
     name: Entity<TextInput>,
     memory: Entity<TextInput>,
     cpus: Entity<TextInput>,
@@ -79,6 +80,7 @@ impl Machines {
         .detach();
         Self {
             model: MachinesModel::new(),
+            glyphs: Glyphs::default(),
             name,
             memory,
             cpus,
