@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use derisk_settings::Page;
 use derisk_settings_model::Thumbnail;
 use derisk_wallhaven::{Answer, Client, Fault, Order, Picture, Search};
-use gpui::{Context, ScrollHandle, Subscription, Task, Window, px};
+use gpui::{Context, ScrollAnchor, ScrollHandle, Subscription, Task, Window};
 
 use super::{
     SettingsWindow,
@@ -28,6 +28,8 @@ pub(super) struct Wallhaven {
     pub(super) failed: Option<String>,
     /// Where the page is scrolled to.
     pub(super) place: ScrollHandle,
+    /// The search, which goes to the top of the page with what it finds.
+    pub(super) top: ScrollAnchor,
     /// The search and the download under way; a new one ends the old.
     asking: Option<Task<()>>,
     getting: Option<Task<()>>,
@@ -52,6 +54,7 @@ impl Wallhaven {
                 }
             });
         });
+        let place = ScrollHandle::new();
         Self {
             client: Client::default(),
             order: Order::default(),
@@ -61,7 +64,8 @@ impl Wallhaven {
             searching: false,
             keeping: None,
             failed: None,
-            place: ScrollHandle::new(),
+            top: ScrollAnchor::for_handle(place.clone()),
+            place,
             asking: None,
             getting: None,
             _enter: enter,
@@ -86,21 +90,6 @@ impl Wallhaven {
 }
 
 impl Wallhaven {
-    /// The height of the search and of the spinner under it.
-    const ROW: f32 = 90.0;
-
-    /// Scrolls so that what a search found shows, and the search over it.
-    /// Until now the search was the last thing on the page, at its end.
-    fn show_found(&self) {
-        if self.found.pictures.is_empty() {
-            self.place.scroll_to_bottom();
-            return;
-        }
-        let mut at = self.place.offset();
-        at.y -= self.place.bounds().size.height - px(Self::ROW);
-        self.place.set_offset(at);
-    }
-
     /// Takes the answer to `search`, and says which pictures are new.
     fn answered(&mut self, search: Search, answer: Result<Answer, Fault>) -> Vec<Picture> {
         self.searching = false;

@@ -3,7 +3,7 @@
 use derisk_nearest::Nearest as _;
 use derisk_settings_model::Wallpaper;
 use derisk_wallhaven::{Picture, Search};
-use gpui::{Context, Focusable as _, Window};
+use gpui::{App, Context, Focusable as _, Window};
 
 use super::Wallhaven;
 use crate::{SettingsWindow, field::Field, thumbs::Thumb};
@@ -16,44 +16,50 @@ impl SettingsWindow {
     }
 
     /// Looks for what is typed, and shows that instead.
-    pub(crate) fn search_wallhaven(&mut self, window: &Window, cx: &mut Context<Self>) {
-        let scale = window.scale_factor();
-        let screen = window.display(cx).map(|display| {
+    pub(crate) fn search_wallhaven(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let words = self.typed(Field::Wallhaven, cx);
+        let screen = Self::screen(window, cx);
+        self.wallhaven.clear(cx);
+        self.wallhaven.top.scroll_to(window, cx);
+        self.ask_wallhaven(Search::new(words, self.wallhaven.order, screen), window, cx);
+    }
+
+    /// The largest screen in pixels: the wallpaper is on all of them. Not the
+    /// window's, which GPUI does not know on Wayland until a resize. A Wayland
+    /// screen is measured in whole scales, rounded up.
+    fn screen(window: &Window, cx: &App) -> Option<[u32; 2]> {
+        let scale = window.scale_factor().ceil();
+        let screens = cx.displays().into_iter().map(|display| {
             let size = display.bounds().size;
             [size.width, size.height].map(|side| (f32::from(side) * scale).nearest())
         });
-        let words = self.typed(Field::Wallhaven, cx);
-        self.wallhaven.clear(cx);
-        self.wallhaven.place.scroll_to_bottom();
-        self.ask_wallhaven(Search::new(words, self.wallhaven.order, screen), cx);
+        screens.max_by_key(|[width, height]: &[u32; 2]| u64::from(*width) * u64::from(*height))
     }
 
     /// Adds the next page to what is shown.
-    pub(crate) fn more_wallhaven(&mut self, cx: &mut Context<Self>) {
+    pub(crate) fn more_wallhaven(&mut self, window: &Window, cx: &mut Context<Self>) {
         let seed = self.wallhaven.found.seed.clone();
         if let Some(next) = self.wallhaven.search.as_ref().map(|s| s.next(seed)) {
-            self.ask_wallhaven(next, cx);
+            self.ask_wallhaven(next, window, cx);
         }
     }
 
-    fn ask_wallhaven(&mut self, search: Search, cx: &mut Context<Self>) {
+    fn ask_wallhaven(&mut self, search: Search, window: &Window, cx: &mut Context<Self>) {
         self.wallhaven.searching = true;
         self.wallhaven.failed = None;
         let client = self.wallhaven.client.clone();
-        self.wallhaven.asking = Some(cx.spawn(async move |this, cx| {
+        self.wallhaven.asking = Some(cx.spawn_in(window, async move |this, cx| {
             let (asking, asked) = (client.clone(), search.clone());
             let asked = cx
                 .background_executor()
                 .spawn(async move { asking.search(&asked) });
             let answer = asked.await;
-            let Ok(pictures) = this.update(cx, |this, cx| {
+            let Ok(pictures) = this.update_in(cx, |this, window, cx| {
                 cx.notify();
-                let first = search.page == 1;
-                let new = this.wallhaven.answered(search, answer);
-                if first {
-                    this.wallhaven.show_found();
+                if search.page == 1 {
+                    this.wallhaven.top.scroll_to(window, cx);
                 }
-                new
+                this.wallhaven.answered(search, answer)
             }) else {
                 return;
             };
