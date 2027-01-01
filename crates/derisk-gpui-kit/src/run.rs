@@ -49,22 +49,31 @@ pub fn launch<V: Render + 'static>(
                 ..Default::default()
             };
             open(options, cx).needed(title, cx);
-            cx.on_window_closed(|cx, _| cx.quit()).detach();
             cx.activate(true);
         });
 }
 
 /// A window that an app is for.
 pub trait Needed {
-    /// Ends the app, and says why, when this window, named `name`, cannot
-    /// open.
+    /// Ends the app once this window, named `name`, closes, and says why
+    /// when it cannot open. The app's other windows, such as an error's,
+    /// come and go.
     fn needed(self, name: impl std::fmt::Display + 'static, cx: &App);
 }
 
 impl<V: Render + 'static> Needed for Task<gpui::Result<WindowHandle<V>>> {
     fn needed(self, name: impl std::fmt::Display + 'static, cx: &App) {
-        cx.spawn(async move |cx| {
-            if let Err(error) = self.await {
+        cx.spawn(async move |cx| match self.await {
+            Ok(window) => cx.update(|cx| {
+                let needed = window.window_id();
+                cx.on_window_closed(move |cx, closed| {
+                    if closed == needed {
+                        cx.quit();
+                    }
+                })
+                .detach();
+            }),
+            Err(error) => {
                 tracing::error!("opening the {name} window: {error}");
                 cx.update(|cx| cx.quit());
             }
