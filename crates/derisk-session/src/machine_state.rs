@@ -2,6 +2,7 @@
 
 use std::time::Instant;
 
+use derisk_branding::Branding;
 use derisk_machines::Phase;
 use derisk_shell::notification_stack::Incoming;
 use derisk_shell::{bar::Machines, shell::WindowMachine};
@@ -39,7 +40,7 @@ impl Session {
             };
             for failure in machines.take_failures() {
                 let failed = Incoming {
-                    app_name: "derisk".into(),
+                    app_name: Branding::system().name().into(),
                     summary: failure.summary,
                     body: failure.why,
                     expire_timeout: -1,

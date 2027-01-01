@@ -9,6 +9,7 @@ repository.workspace = true
 
 [dependencies]
 derisk-actions.workspace = true
+derisk-branding.workspace = true
 derisk-icons.workspace = true
 # The labels of the virtual machines windows come from, and on the host the
 # sockets and gate that bring their windows here.

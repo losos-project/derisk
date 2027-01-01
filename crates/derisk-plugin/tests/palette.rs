@@ -124,6 +124,7 @@ fn the_catalog_comes_from_the_plugins() {
 fn query_rows_use_the_assistant() {
     let plugins = plugins();
     let view = view();
+    let name = derisk_branding::Branding::system().name();
     let ask = |text: &str| -> Vec<_> {
         plugins
             .each(|_, p| p.has(Hook::Query), |p| plugins.query(p, &view, text))
@@ -135,14 +136,14 @@ fn query_rows_use_the_assistant() {
     assert_eq!(
         ask("lock"),
         [
-            (Category::Ask, "Ask derisk: lock".to_owned()),
+            (Category::Ask, format!("Ask {name}: lock")),
             (Category::Web, "Search the web for “lock”".to_owned()),
         ]
     );
     assert_eq!(
         ask("frob"),
         [
-            (Category::Ask, "Ask derisk: frob".to_owned()),
+            (Category::Ask, format!("Ask {name}: frob")),
             (Category::Agent, "Ask the agent: frob".to_owned()),
             (Category::Web, "Search the web for “frob”".to_owned()),
         ]

@@ -1,8 +1,9 @@
 //! Colours, text size, motion, blur and panel opacity.
 
+use derisk_branding::Branding;
 use mcsapi_canvas::Color32;
 
-use super::ThemeId;
+use super::{Rgb, ThemeId};
 
 /// Light or dark shell colors.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -17,8 +18,10 @@ pub enum ColorScheme {
 /// Highlight color for active controls and the focused workspace.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum Accent {
-    /// Teal, the mcsapi default and the LosOS web interface's accent.
+    /// The one the system brings ([`derisk_branding`]), or teal.
     #[default]
+    System,
+    /// Teal, the mcsapi default and the LosOS web interface's accent.
     Teal,
     /// Lime, the default before mcsapi took the web interface's look.
     Lime,
@@ -33,8 +36,8 @@ pub enum Accent {
 }
 
 impl Accent {
-    /// Every accent, in display order.
-    pub const ALL: [Self; 6] = [
+    /// Every accent derisk brings itself, in display order.
+    const OWN: [Self; 6] = [
         Self::Teal,
         Self::Lime,
         Self::Sky,
@@ -43,11 +46,38 @@ impl Accent {
         Self::Amber,
     ];
 
-    /// The accent's color, from the theming engine's built-in accents.
+    /// The accents to choose from, in display order: the system's first,
+    /// where it brings one.
+    pub fn offered() -> impl Iterator<Item = Self> {
+        let system = Self::of_system().map(|_| Self::System);
+        system.into_iter().chain(Self::OWN)
+    }
+
+    /// The one of [`Accent::offered`] this is.
+    #[must_use]
+    pub fn chosen(self) -> Self {
+        match self {
+            Self::System if Self::of_system().is_none() => Self::Teal,
+            accent => accent,
+        }
+    }
+
+    fn of_system() -> Option<Rgb> {
+        Branding::system().accent().and_then(Rgb::parse)
+    }
+
+    /// The accent's color: the system's, or one of the theming engine's
+    /// built-in accents.
     #[must_use]
     pub fn spec_color(self) -> mcsapi_theme::Color {
-        // Every name in `enum_text!` (text.rs) is one of mcsapi_theme::ACCENTS.
-        mcsapi_theme::accent(self.as_str()).unwrap_or(mcsapi_theme::ACCENTS[0].1)
+        if let Self::System = self
+            && let Some(Rgb(r, g, b)) = Self::of_system()
+        {
+            return mcsapi_theme::Color::rgb(r, g, b);
+        }
+        // Every other name in `enum_text!` (text.rs) is one of
+        // mcsapi_theme::ACCENTS.
+        mcsapi_theme::accent(self.chosen().as_str()).unwrap_or(mcsapi_theme::ACCENTS[0].1)
     }
 
     /// The accent's color.

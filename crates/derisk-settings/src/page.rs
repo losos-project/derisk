@@ -115,7 +115,9 @@ impl Page {
             Self::TopBar => t!("Where the top bar sits and what it shows."),
             Self::Calendars => t!("The calendars that open from the clock."),
             Self::Desktop => t!("How windows are laid out, and on which workspaces."),
-            Self::Assistant => t!("The language model behind Ask derisk, and Enhanced Assistance."),
+            Self::Assistant => {
+                t!("The language model behind the assistant, and Enhanced Assistance.")
+            }
             Self::Input => t!("Scrolling, the touchpad and key repeat."),
             Self::Shortcuts => t!("Keys for the desktop's actions, single or in sequence."),
             Self::Network => t!("Wired ports and Wi-Fi networks."),

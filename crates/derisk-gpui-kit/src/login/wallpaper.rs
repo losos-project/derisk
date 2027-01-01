@@ -1,14 +1,16 @@
-//! The wallpaper the login screen is drawn over: a vertical gradient with a
-//! soft glow of the accent and the derisk mark in the lower right corner,
-//! the same as the shell's default wallpaper.
+//! The wallpaper the login screen is drawn over: the same as the shell's
+//! default wallpaper. That is a vertical gradient with a soft glow of the
+//! accent and the system's logo in the lower right corner, or the picture the
+//! system brings.
 
+use derisk_branding::Branding;
 use gpui::{
-    AnyElement, Bounds, FontWeight, IntoElement, ParentElement, Pixels, Styled, Window, canvas,
-    div, point, px, rgb,
+    AnyElement, Bounds, Hsla, IntoElement, ObjectFit, ParentElement, Pixels, Styled,
+    StyledImage as _, Window, canvas, div, img, point, px, rgb,
 };
 use mcsapi_theme::Theme;
 
-use super::{arrival::colour, brush::Brush};
+use super::{arrival::colour, brush::Brush, logo::Logo};
 
 /// The default wallpaper.
 #[derive(Clone, Copy, Debug)]
@@ -23,36 +25,31 @@ impl Wallpaper {
     pub fn element(theme: &Theme) -> AnyElement {
         let accent = colour(theme.palette.accent);
         let ground = colour(theme.palette.background);
-        let picture = canvas(
+        let gradient = canvas(
             |_, _, _| (),
-            move |bounds, (), window, _| Self::paint(bounds, accent, window),
+            move |bounds, (), window, _| {
+                Self::paint(bounds, accent, window);
+                Logo::paint(bounds, [accent, ground], window);
+            },
         )
         .absolute()
         .size_full();
+        // Over the gradient, which shows where the file is missing.
+        let picture = Branding::system().wallpaper().map(|file| {
+            img(file.to_owned())
+                .absolute()
+                .size_full()
+                .object_fit(ObjectFit::Cover)
+        });
         div()
             .absolute()
             .size_full()
-            .child(picture)
-            .child(
-                div()
-                    .absolute()
-                    .right(px(46.0))
-                    .bottom(px(38.0))
-                    .size(px(36.0))
-                    .rounded_full()
-                    .bg(accent.opacity(0.35))
-                    .flex()
-                    .items_center()
-                    .justify_center()
-                    .text_size(px(22.0))
-                    .font_weight(FontWeight::NORMAL)
-                    .text_color(ground.opacity(0.9))
-                    .child("d"),
-            )
+            .child(gradient)
+            .children(picture)
             .into_any_element()
     }
 
-    fn paint(bounds: Bounds<Pixels>, accent: gpui::Hsla, window: &mut Window) {
+    fn paint(bounds: Bounds<Pixels>, accent: Hsla, window: &mut Window) {
         let mut brush = Brush::new(window);
         brush.gradient(bounds, rgb(0x0011_1827).into(), rgb(0x001e_1b4b).into());
         let (w, h) = (f32::from(bounds.size.width), f32::from(bounds.size.height));

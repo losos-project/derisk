@@ -1,6 +1,7 @@
 //! What one call into a plugin may touch, and the imports it answers from
 //! there.
 
+use derisk_branding::Branding;
 use derisk_words::Words;
 use tracing::{debug, error, info, trace, warn};
 use wasmtime::{StoreLimits, StoreLimitsBuilder};
@@ -95,6 +96,10 @@ impl palette::derisk::palette::assistant::Host for State {
             Some(interpret) => interpret(&text),
             None => Err("no assistant here".into()),
         }
+    }
+
+    fn name(&mut self) -> String {
+        Branding::system().name().to_owned()
     }
 }
 
