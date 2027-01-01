@@ -2,13 +2,12 @@
 
 use std::rc::Rc;
 
-use derisk_gpui_kit::mark::Mark;
 use gpui::{
     AnyElement, ElementId, FontWeight, InteractiveElement as _, IntoElement, ParentElement, Role,
     SharedString, StatefulInteractiveElement as _, Styled, Toggled, div,
     prelude::FluentBuilder as _,
 };
-use mcsapi_components_gpui::{Measure, Tokens};
+use mcsapi_components_gpui::{Measure, Switch, Tokens};
 
 use super::{Pick, Rows};
 
@@ -70,7 +69,7 @@ impl Row {
                     .text_size(Measure::text(13.0))
                     .child(self.detail.clone()),
             )
-            .when(several, |row| row.child(Mark::switch(t, selected)));
+            .when(several, |row| row.child(Switch::track(selected, t)));
         div()
             .id(ElementId::NamedInteger(list.clone(), index as u64))
             .when(several, |row| {

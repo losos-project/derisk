@@ -10,11 +10,11 @@ use gpui::{
     ParentElement, Render, Role, SharedString, StatefulInteractiveElement as _, StyleRefinement,
     Styled, Subscription, Window, div, prelude::FluentBuilder as _, px,
 };
-use mcsapi_components_gpui::{HanFonts, Measure, ScrollArea, Tokens};
+use mcsapi_components_gpui::{HanFonts, Measure, ScrollArea, Tokens, ui::EntryMark};
 
 use super::{Owner, child::Child, look::MenuLook, measure::Part};
 use crate::bar::{look::Look, spots::Spots, wire::Wire};
-use derisk_gpui_kit::{mark::Mark, say::Named, walk::Stops};
+use derisk_gpui_kit::{say::Named, walk::Stops};
 
 /// The popup's root: a column of the menu's entries.
 pub struct MenuView {
@@ -91,22 +91,22 @@ impl MenuView {
                 mark,
             } => {
                 let (id, enabled) = (id.clone(), *enabled);
-                let t = Tokens::get(cx);
-                let (role, on, drawn) = match *mark {
-                    None => (Role::MenuItem, None, None),
-                    Some(MenuMark::Switch(on)) => {
-                        (Role::MenuItemCheckBox, Some(on), Some(Mark::switch(&t, on)))
-                    }
-                    Some(MenuMark::Choice(on)) => {
-                        (Role::MenuItemRadio, Some(on), Some(Mark::choice(&t, on)))
-                    }
-                };
-                let end = div().flex().items_center().gap(Measure::space(10.0));
+                let mark = mark.map(|mark| match mark {
+                    MenuMark::Switch(on) => EntryMark::Switch(on),
+                    MenuMark::Choice(on) => EntryMark::Choice(on),
+                });
+                let marks = Tokens::get(cx).marks();
+                let end = div()
+                    .flex()
+                    .items_center()
+                    .gap(Measure::space(10.0))
+                    .children(shortcut.clone())
+                    .children(mark.map(|mark| mark.draw(&marks)));
                 let row = base
-                    .named(role, label.clone())
-                    .when_some(on, |row, on| row.aria_toggled(on.into()))
+                    .named(mark.map_or(Role::MenuItem, EntryMark::role), label.clone())
+                    .when_some(mark, |row, mark| row.aria_toggled(mark.is_on().into()))
                     .child(label.clone())
-                    .child(end.children(shortcut.clone()).children(drawn));
+                    .child(end);
                 if !enabled {
                     return row.text_color(colours.weak).into_any_element();
                 }

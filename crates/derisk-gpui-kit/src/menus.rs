@@ -2,7 +2,8 @@
 //! whoever does what they say, and the items every text field has.
 
 use derisk_words::t;
-use gpui::{App, Context, FocusHandle, KeyBinding, MenuItem, Subscription, Window};
+use gpui::{App, Context, FocusHandle, KeyBinding, Subscription, Window};
+use mcsapi_components_gpui::MenuItem;
 
 /// Namespace of what apps with a `MenuBar` share.
 #[derive(Clone, Copy, Debug)]
@@ -56,8 +57,7 @@ impl Menus {
             Some(MenuItem::Action {
                 name: name.into(),
                 action,
-                os_action: None,
-                checked: false,
+                mark: None,
                 disabled: false,
             })
         });

@@ -4,8 +4,8 @@ use derisk_words::t;
 use std::iter::once;
 
 use derisk_files::ClipboardOp;
-use gpui::{App, Context, Div, KeyBinding, Menu, MenuItem, Window, prelude::*};
-use mcsapi_components_gpui::MenuBar;
+use gpui::{App, Context, Div, KeyBinding, Window, prelude::*};
+use mcsapi_components_gpui::{Menu, MenuBar, MenuItem};
 
 use super::{
     Files,

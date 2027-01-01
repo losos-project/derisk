@@ -2,10 +2,10 @@
 
 use gpui::{
     AnyElement, App, Context, DismissEvent, Div, Entity, FocusHandle, Focusable as _,
-    InteractiveElement as _, IntoElement, MenuItem, MouseButton, MouseDownEvent, ParentElement,
-    Pixels, Point, Subscription, Window, anchored, deferred, px,
+    InteractiveElement as _, IntoElement, MouseButton, MouseDownEvent, ParentElement, Pixels,
+    Point, Subscription, Window, anchored, deferred, px,
 };
-use mcsapi_components_gpui::ui::ContextMenu;
+use mcsapi_components_gpui::{MenuItem, ui::ContextMenu};
 
 /// The menu of a window's last right click, while it is open.
 #[derive(Default)]
@@ -44,7 +44,7 @@ impl RightClick {
         let menu = ContextMenu::build(window, cx, |menu, _, _| {
             items
                 .into_iter()
-                .fold(menu.context(context), Self::with_item)
+                .fold(menu.context(context), |menu, item| item.add_to(menu))
         });
         window.focus(&menu.focus_handle(cx), cx);
         let dismissed = cx.subscribe_in(
@@ -83,19 +83,6 @@ impl RightClick {
             }
         };
         content.on_mouse_down(MouseButton::Right, cx.listener(open))
-    }
-
-    fn with_item(menu: ContextMenu, item: MenuItem) -> ContextMenu {
-        match item {
-            MenuItem::Action {
-                name,
-                action,
-                checked,
-                disabled,
-                ..
-            } => menu.action_checked_with_disabled(name, action, checked, disabled),
-            _ => menu.separator(),
-        }
     }
 
     /// The open menu, to draw over everything else.

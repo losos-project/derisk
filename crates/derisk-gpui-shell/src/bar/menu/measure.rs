@@ -2,7 +2,6 @@
 //! laid out.
 
 use derisk_bar::MenuEntry;
-use derisk_gpui_kit::mark::Mark;
 use derisk_nearest::Nearest;
 use gpui::{Pixels, SharedString, TextRun, Window, px};
 use mcsapi_components_gpui::Measure;
@@ -75,7 +74,8 @@ pub fn size(entries: &[MenuEntry], font: &SharedString, text: f32, window: &Wind
                 let keys = shortcut
                     .as_deref()
                     .map_or(0.0, |keys| Part::Space.pixels() + width(keys));
-                let mark = mark.map_or(0.0, |_| Part::Space.pixels() + Mark::width());
+                // mcsapi draws every mark 32 pixels wide.
+                let mark = mark.map_or(0.0, |_| Part::Space.pixels() + 32.0);
                 width(label) + keys + mark
             }
             MenuEntry::Submenu { label, .. } => width(label) + Part::Space.pixels() + 8.0,

@@ -4,8 +4,8 @@
 use derisk_gpui_kit::{RightClick, RightClicked, frame::Frame, menus::Menus};
 use derisk_machines::{Act, Machine};
 use derisk_words::t;
-use gpui::{Action, App, Context, Div, KeyBinding, Menu, MenuItem, actions, prelude::*};
-use mcsapi_components_gpui::MenuBar;
+use gpui::{Action, App, Context, Div, KeyBinding, actions, prelude::*};
+use mcsapi_components_gpui::{Menu, MenuBar, MenuItem};
 
 use super::{MachineView, Machines};
 
@@ -66,7 +66,7 @@ impl Machines {
             Ask::item(self, t!("Force off"), Act::ForceOff),
             MenuItem::separator(),
             MenuItem::action(t!("Open apps from the desktop here"), OpenAppsHere)
-                .checked(here)
+                .switch(here)
                 .disabled(!idle || target.is_none()),
             MenuItem::separator(),
             Ask::item(self, t!("Remove"), Act::Remove),
