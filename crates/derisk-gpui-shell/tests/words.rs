@@ -7,7 +7,7 @@ use derisk_gpui_kit::reading::{Screen, Sealed};
 use derisk_gpui_shell::{
     icon::Icon,
     overlay::{Overlay as _, Pace},
-    palette::{Body, Chat, Mark, Palette, PaletteView, Row, Step, Turn},
+    palette::{Body, Chat, Detail, Mark, Palette, PaletteView, Row, Step, Turn},
 };
 use derisk_shell::{
     palette::{App, Entry, Part},
@@ -67,7 +67,7 @@ impl Search {
             icon: Icon::Action(String::new()),
             opens: entry.group.is_some(),
             title: entry.title,
-            detail: entry.detail,
+            detail: Detail::State(entry.detail),
             shortcut: None,
         }
     }
