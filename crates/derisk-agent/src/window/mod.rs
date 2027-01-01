@@ -153,5 +153,6 @@ pub struct Agent {
     /// The keyboard, while it is in no field.
     focus: gpui::FocusHandle,
     right_click: derisk_gpui_kit::RightClick,
+    glyphs: derisk_gpui_kit::glyph::Glyphs,
     subscriptions: Vec<gpui::Subscription>,
 }

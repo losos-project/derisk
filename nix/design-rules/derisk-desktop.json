@@ -1,0 +1,10 @@
+{
+  "old": {
+    "crates/derisk-desktop/src/host.rs": {
+      "hardcoded-path": 1
+    },
+    "crates/derisk-desktop/src/packed.rs": {
+      "hardcoded-path": 2
+    }
+  }
+}

@@ -24,7 +24,8 @@ impl Store {
             Some(Err(why)) => Self::message(cx, t!("It does not open here"), why.clone()),
             Some(Ok(package)) => self.package_about(path.to_owned(), package, cx),
         };
-        self.shell(phone, &name, "", None, body, cx)
+        let title = Frame::file_title(cx, &self.glyphs, &name);
+        self.shell(phone, title, "", None, body, cx)
     }
 
     fn package_about(

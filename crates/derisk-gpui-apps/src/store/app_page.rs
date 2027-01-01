@@ -21,7 +21,7 @@ impl Store {
             (None, None) => self.pending(cx),
             (Some(_), None) => Self::message(cx, t!("It is not in the catalogue"), String::new()),
         };
-        self.shell_over(phone, &title, by, None, body, cx)
+        self.shell_over(phone, title, by, None, body, cx)
     }
 
     fn app_sections(&mut self, app: &App, phone: bool, cx: &mut Context<Self>) -> AnyElement {

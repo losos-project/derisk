@@ -1,21 +1,36 @@
 //! A page's header.
 
+use derisk_icons::FileKind;
 use gpui::{
-    AnyElement, App, Div, FontWeight, IntoElement as _, ParentElement, SharedString, Styled, div,
-    px,
+    AnyElement, App, Div, FontWeight, IntoElement, ParentElement, SharedString, Styled, div, px,
 };
 use mcsapi_components_gpui::Tokens;
 
 use super::Frame;
+use crate::glyph::Glyphs;
 
 impl Frame {
+    /// The title of a page that shows a file: the icon of its type and its
+    /// `name`.
+    #[must_use]
+    pub fn file_title(cx: &App, glyphs: &Glyphs, name: &str) -> Div {
+        let ink = Tokens::get(cx).foreground;
+        let name_of_it = div().min_w_0().overflow_hidden().child(name.to_owned());
+        div()
+            .flex()
+            .items_center()
+            .gap(px(8.0))
+            .child(glyphs.file(FileKind::Named(name), 22.0, ink))
+            .child(name_of_it)
+    }
+
     /// The page's title and the line under it, with what acts on the whole
     /// page at its right (below it on a phone).
     #[must_use]
     pub fn header(
         cx: &App,
         phone: bool,
-        title: impl Into<SharedString>,
+        title: impl IntoElement,
         description: impl Into<SharedString>,
         actions: Vec<AnyElement>,
     ) -> Div {
@@ -35,7 +50,7 @@ impl Frame {
     pub fn header_over(
         cx: &App,
         phone: bool,
-        title: impl Into<SharedString>,
+        title: impl IntoElement,
         under: Option<AnyElement>,
         actions: Vec<AnyElement>,
     ) -> Div {
@@ -52,7 +67,7 @@ impl Frame {
                     .text_size(px(22.0))
                     .font_weight(FontWeight::SEMIBOLD)
                     .overflow_hidden()
-                    .child(title.into()),
+                    .child(title),
             )
             .children(under.map(|under| {
                 div()

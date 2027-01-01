@@ -12,6 +12,8 @@ pub enum Page {
     Wallpaper,
     /// The top bar's position and contents.
     TopBar,
+    /// The iCal files and links in the top bar's calendar.
+    Calendars,
     /// Layout, gaps, workspaces, profile, and variable refresh rate.
     Desktop,
     /// The palette's assistant, its language model, and Enhanced Assistance.
@@ -50,10 +52,11 @@ pub enum Page {
 
 impl Page {
     /// Every page, in sidebar order.
-    pub const ALL: [Self; 19] = [
+    pub const ALL: [Self; 20] = [
         Self::Appearance,
         Self::Wallpaper,
         Self::TopBar,
+        Self::Calendars,
         Self::Desktop,
         Self::Assistant,
         Self::Input,
@@ -79,6 +82,7 @@ impl Page {
             Self::Appearance => t!("Appearance"),
             Self::Wallpaper => t!("Wallpaper"),
             Self::TopBar => t!("Top bar"),
+            Self::Calendars => t!("Calendars"),
             Self::Shortcuts => t!("Shortcuts"),
             Self::Network => t!("Network"),
             Self::Bluetooth => t!("Bluetooth"),
@@ -105,6 +109,7 @@ impl Page {
             Self::Appearance => t!("Theme, accent colour, text size, blur and motion."),
             Self::Wallpaper => t!("What the desktop and the lock screen show behind windows."),
             Self::TopBar => t!("Where the top bar sits and what it shows."),
+            Self::Calendars => t!("The calendars that open from the clock."),
             Self::Desktop => t!("How windows are laid out, and on which workspaces."),
             Self::Assistant => t!("The language model behind Ask derisk, and Enhanced Assistance."),
             Self::Input => t!("Scrolling, the touchpad and key repeat."),

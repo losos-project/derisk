@@ -9,6 +9,8 @@
 //! state: it asks for what to show ([`derisk_bar::Bar`]), polls for changes,
 //! and tells the session what was clicked ([`derisk_bar::Press`]).
 
+mod calendar;
+mod clock;
 mod left;
 mod link;
 pub(crate) mod look;

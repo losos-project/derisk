@@ -15,7 +15,7 @@ impl Store {
     pub(super) fn shell(
         &self,
         phone: bool,
-        title: &str,
+        title: impl IntoElement,
         description: &str,
         above: Option<AnyElement>,
         body: AnyElement,
@@ -31,7 +31,7 @@ impl Store {
     pub(super) fn shell_over(
         &self,
         phone: bool,
-        title: &str,
+        title: impl IntoElement,
         under: Option<AnyElement>,
         above: Option<AnyElement>,
         body: AnyElement,
@@ -42,7 +42,7 @@ impl Store {
         let can = !self.model.history.is_empty();
         let go = cx.listener(|this, _, _, cx| this.back(cx));
         let back = Frame::tool(cx, t!("Back"), icon, can, go).into_any_element();
-        let header = Frame::header_over(cx, phone, title.to_owned(), under, vec![back]);
+        let header = Frame::header_over(cx, phone, title, under, vec![back]);
         // The list's own bar is beside the page, so the page reaches there.
         let list = div()
             .flex_1()

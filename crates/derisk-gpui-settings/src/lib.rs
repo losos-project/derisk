@@ -28,7 +28,7 @@ use derisk_system_settings::bluetooth::state::BluetoothUi;
 use fields::Fields;
 #[cfg(not(target_family = "wasm"))]
 use pages::NetworkState;
-use pages::PowerModes;
+use pages::{Calendars, PowerModes};
 use room::Room;
 use sections::Work;
 use thumbs::Thumbs;
@@ -46,6 +46,7 @@ pub struct SettingsWindow {
     #[cfg(not(target_family = "wasm"))]
     network: NetworkState,
     bluetooth: BluetoothUi,
+    calendars: Calendars,
     work: Work,
     /// The files and folders offered for the wallpaper kind, listed when
     /// first shown.
@@ -58,7 +59,8 @@ pub struct SettingsWindow {
 
 impl SettingsWindow {
     /// Settings on the page for desktop action `action` (`privacy`, `power`,
-    /// ...), or on Appearance without one.
+    /// ...), or on Appearance without one. An `action` that is no page is a
+    /// calendar somebody opened, which Calendars offers to add.
     pub fn new(action: Option<&str>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let mut app = SettingsApp::default();
         if let Some(page) = action.and_then(Page::from_action) {
@@ -98,7 +100,7 @@ impl SettingsWindow {
             }
         })
         .detach();
-        Self {
+        let mut this = Self {
             app,
             phone: false,
             room: Room::new(false, f32::from(window.viewport_size().width)),
@@ -108,11 +110,16 @@ impl SettingsWindow {
             #[cfg(not(target_family = "wasm"))]
             network: NetworkState::default(),
             bluetooth: BluetoothUi::default(),
+            calendars: Calendars::default(),
             work: Work::default(),
             found: None,
             focus,
             right_click: RightClick::default(),
             _keyboard: keyboard,
+        };
+        if let Some(calendar) = action.filter(|action| Page::from_action(action).is_none()) {
+            this.offer_calendar(calendar, cx);
         }
+        this
     }
 }
