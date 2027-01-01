@@ -55,9 +55,8 @@ impl Agent {
         };
         let setup = &state.form.setup;
         let mut rows = vec![
-            Nav::title(cx, t!("Package metadata")).into_any_element(),
-            self.text_row(cx, t!("Package name"), SetupField::Name, 320.0),
-            self.text_row(cx, t!("Display name"), SetupField::DisplayName, 320.0),
+            self.text_row(cx, t!("Name"), SetupField::Name, 320.0),
+            self.text_row(cx, t!("Shown as"), SetupField::DisplayName, 320.0),
             self.text_row(cx, t!("Summary"), SetupField::Summary, 480.0),
             self.text_row(cx, t!("Version"), SetupField::Version, 120.0),
             self.text_row(cx, t!("Licence"), SetupField::License, 240.0),

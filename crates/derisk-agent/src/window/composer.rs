@@ -3,9 +3,7 @@
 use derisk_gpui_kit::frame::Frame;
 use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div};
-use mcsapi_components_gpui::{
-    Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Measure, Spinner, Textarea,
-};
+use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Measure, Spinner, Textarea};
 
 use super::{Agent, nav::Nav};
 
@@ -38,11 +36,6 @@ impl Agent {
                     .flex()
                     .items_center()
                     .gap(Measure::space(8.0))
-                    .children(project.map(|project| {
-                        let name = Badge::new(project.name.clone());
-                        let name = name.variant(BadgeVariant::Secondary);
-                        div().min_w_0().child(name)
-                    }))
                     .children(
                         project.map(|project| Nav::small_note(cx, project.permission_mode.label())),
                     )

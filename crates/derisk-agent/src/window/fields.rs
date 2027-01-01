@@ -23,7 +23,7 @@ pub(super) struct Forms {
 impl Forms {
     pub(super) fn new(cx: &mut Context<Agent>) -> Self {
         Self {
-            composer: Field::multi(cx, t!("Ask the agent to build, fix or explain something…")),
+            composer: Field::multi(cx, t!("Describe it, or ask anything")),
             project_name: Field::single(cx, ""),
             project_instructions: Field::multi(cx, ""),
             new_folder: Field::single(cx, "/home/you/src/repo"),
@@ -33,8 +33,8 @@ impl Forms {
                 t!("Review yesterday's pull requests and summarize what needs me."),
             ),
             routine_schedule: Field::single(cx, "Mon..Fri 09:00"),
-            server_name: Field::single(cx, "name"),
-            server_target: Field::single(cx, "https://…/mcp or a command"),
+            server_name: Field::single(cx, t!("Called")),
+            server_target: Field::single(cx, t!("Address or command")),
             code: Field::multi(cx, ""),
         }
     }

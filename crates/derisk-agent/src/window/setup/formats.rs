@@ -70,7 +70,7 @@ impl Agent {
             ))
             .child(permission(
                 cx,
-                t!("Home folder"),
+                t!("Home"),
                 metadata.flatpak_reach.home,
                 |m, on| {
                     m.flatpak_reach.home = on;
@@ -86,7 +86,7 @@ impl Agent {
             ));
         vec![
             Nav::subtitle(cx, t!("Flatpak")).into_any_element(),
-            self.text_row(cx, t!("App ID"), SetupField::FlatpakId, 320.0),
+            self.text_row(cx, "ID", SetupField::FlatpakId, 320.0),
             Self::labelled(
                 cx,
                 t!("Runtime"),
@@ -127,9 +127,9 @@ impl Agent {
         let metadata = &state.form.setup.metadata;
         let mut rows = vec![Self::labelled(
             cx,
-            t!("Web app"),
+            t!("Manifest"),
             Switch::new("pwa", metadata.pwa)
-                .label(t!("Also a PWA, with a web app manifest"))
+                .label(t!("Make it a PWA"))
                 .on_change(cx.listener(|this, value: &bool, _, cx| {
                     let value = *value;
                     this.edit_setup(cx, |form| form.setup.metadata.pwa = value);
@@ -152,7 +152,7 @@ impl Agent {
                 this.edit_setup(cx, |form| form.setup.metadata.pwa_display = display);
             }
         }));
-        rows.push(self.text_row(cx, t!("Short name"), SetupField::PwaShortName, 200.0));
+        rows.push(self.text_row(cx, t!("Short form"), SetupField::PwaShortName, 200.0));
         rows.push(self.text_row(cx, t!("Start URL"), SetupField::PwaStartUrl, 200.0));
         rows.push(Self::labelled(cx, t!("Display"), display));
         rows.push(Self::labelled(

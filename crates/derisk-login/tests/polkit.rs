@@ -49,7 +49,7 @@ fn the_field_follows_the_prompts() {
         text: "Security token PIN: ".into(),
         echo: false,
     });
-    assert_eq!(dialog.hint(), "Security key PIN");
+    assert_eq!(dialog.hint(), "PIN");
     dialog.apply(&HelperLine::Prompt {
         text: "Name: ".into(),
         echo: true,

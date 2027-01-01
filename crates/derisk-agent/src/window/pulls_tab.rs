@@ -32,9 +32,9 @@ impl Agent {
         let header = div().flex().items_center().justify_end().child(refresh);
         let body = match &self.pulls {
             None => div().into_any_element(),
-            Some(pulls) if pulls.is_empty() => {
-                Empty::new(t!("No folders")).icon("⑂").into_any_element()
-            }
+            Some(pulls) if pulls.is_empty() => Empty::new(t!("This project has no folder yet."))
+                .icon("⑂")
+                .into_any_element(),
             Some(pulls) => {
                 let folders: Vec<AnyElement> = pulls
                     .iter()

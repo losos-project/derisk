@@ -4,6 +4,8 @@
 
 mod ask;
 mod paint;
+#[cfg(test)]
+mod tests;
 
 use derisk_actions::action::Action;
 use derisk_gpui_shell::guide::{Drawn, Guide, GuideView, Hint, HintView, Press};

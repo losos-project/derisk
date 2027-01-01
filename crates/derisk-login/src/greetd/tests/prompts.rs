@@ -22,7 +22,7 @@ fn a_code_after_the_password_gets_its_own_words() {
     assert_eq!(login.respond(prompt("Verification code: ")), None);
     assert_eq!(login.ask(), Some(Ask::Code));
     assert_eq!(login.hint(), "Verification code");
-    assert_eq!(login.status(), "Enter the code from your authenticator app");
+    assert_eq!(login.status(), "Your authenticator app has it");
     login.answer = "123456".into();
     login.submit();
     login.respond(auth_error());
@@ -54,7 +54,7 @@ fn an_expired_password_is_changed_in_the_same_conversation() {
         Some(Request::PostAuthMessageResponse { response: None })
     );
     assert_eq!(login.respond(prompt("New password: ")), None);
-    assert_eq!(login.status(), "Choose a new password");
+    assert_eq!(login.status(), "Choose it now");
     assert_eq!(login.hint(), "New password");
     // The reason stays up while the new password is typed.
     assert_eq!(
@@ -98,7 +98,7 @@ fn unlocking_ends_without_a_session_to_start() {
         })
     );
     login.respond(secret());
-    assert_eq!(login.status(), "Enter your password to unlock");
+    assert_eq!(login.status(), "Enter it to unlock");
     login.answer = ANSWER.into();
     login.submit();
     assert_eq!(login.respond(Response::Success), None);
@@ -125,7 +125,7 @@ fn a_pin_alone_is_called_a_pin() {
     let mut login = login();
     login.submit();
     login.respond(prompt("Security token PIN: "));
-    assert_eq!(login.hint(), "Security key PIN");
+    assert_eq!(login.hint(), "PIN");
     login.answer = "1234".into();
     login.submit();
     login.respond(auth_error());

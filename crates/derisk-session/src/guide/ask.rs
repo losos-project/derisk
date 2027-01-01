@@ -2,7 +2,7 @@
 
 use derisk_branding::Branding;
 use derisk_gpui_shell::guide::{Drawn, Group, Guide, Help, Hint, Keys, Page, Tour};
-use derisk_settings_model::{Chord, Group as Shortcuts};
+use derisk_settings_model::{Chord, Group as Shortcuts, Shortcuts as Bound};
 use derisk_shell_ui::{tutorial, ui::to_rect};
 use derisk_words::{Words, mark};
 
@@ -16,21 +16,37 @@ impl Layer {
     const HINT: f32 = 320.0;
     /// The shortcuts nobody can change.
     const FIXED: [(&str, &str); 8] = [
-        ("Super+1…9", mark!("Go to a workspace")),
-        ("Super+Shift+1…9", mark!("Move the window to a workspace")),
-        (
-            "Super+Ctrl+Left / Right",
-            mark!("Previous or next workspace"),
-        ),
-        (
-            "Super+Ctrl+Shift+Left / Right",
-            mark!("Take the window along"),
-        ),
-        ("Super+arrows", mark!("Snap, maximize or minimize")),
-        ("Alt+Tab", mark!("Switch windows")),
-        ("Alt+F4", mark!("Close window")),
-        ("Super+B", mark!("Move into the top bar")),
+        ("Super+1…9", mark!("Workspace by number")),
+        ("Super+Shift+1…9", mark!("Send this one there")),
+        ("Super+Ctrl+Left / Right", mark!("The neighbouring one")),
+        ("Super+Ctrl+Shift+Left / Right", mark!("Bring it along")),
+        ("Super+arrows", mark!("Snap to that side")),
+        ("Alt+Tab", mark!("Pick another")),
+        ("Alt+F4", mark!("Quit")),
+        ("Super+B", mark!("Put it in the bar")),
     ];
+
+    /// The shortcuts of `group`, by the keys `bound` has for them.
+    pub(super) fn group(bound: &Bound, group: Shortcuts) -> Group {
+        let bound = bound.bound();
+        let bound = bound.filter(|(shortcut, _)| shortcut.group() == group);
+        let mut keys: Vec<Keys> = bound
+            .map(|(shortcut, keys)| Keys {
+                keys: keys.to_string(),
+                label: shortcut.label(),
+            })
+            .collect();
+        if group == Shortcuts::Windows {
+            keys.extend(Self::FIXED.map(|(keys, label)| Keys {
+                keys: keys.to_owned(),
+                label: Words::of(label),
+            }));
+        }
+        Group {
+            name: group.label(),
+            keys,
+        }
+    }
 }
 
 impl Session {
@@ -81,7 +97,7 @@ impl Session {
         } else {
             (2, 860.0)
         };
-        let groups = Shortcuts::ALL.map(|group| self.guide_group(group));
+        let groups = Shortcuts::ALL.map(|group| Layer::group(&self.shortcuts, group));
         let columns = groups.chunks(groups.len() / count);
         let help = Help {
             height: Layer::HELP.min(screen.height()) - 2.0,
@@ -89,27 +105,6 @@ impl Session {
         };
         let width = (screen.width() - 48.0).min(width) + 24.0;
         (width, Page::Help(help))
-    }
-
-    fn guide_group(&self, group: Shortcuts) -> Group {
-        let bound = self.shortcuts.bound();
-        let bound = bound.filter(|(shortcut, _)| shortcut.group() == group);
-        let mut keys: Vec<Keys> = bound
-            .map(|(shortcut, keys)| Keys {
-                keys: keys.to_string(),
-                label: shortcut.label(),
-            })
-            .collect();
-        if group == Shortcuts::Windows {
-            keys.extend(Layer::FIXED.map(|(keys, label)| Keys {
-                keys: keys.to_owned(),
-                label: Words::of(label),
-            }));
-        }
-        Group {
-            name: group.label(),
-            keys,
-        }
     }
 
     /// Shows what may follow the chords typed so far, or nothing.

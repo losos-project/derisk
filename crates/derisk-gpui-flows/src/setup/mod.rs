@@ -13,6 +13,8 @@ mod lists;
 mod render;
 mod run;
 mod story;
+#[cfg(test)]
+mod tests;
 
 use derisk_words::t;
 use std::time::Duration;
@@ -54,8 +56,8 @@ impl SetupView {
             state,
             stage: Stage::new(Flow::Setup),
             keymap,
-            layout_try: Field::new(t!("Try it"), t!("Type here to test the layout"), false, cx),
-            layout_search: Field::new(t!("Search"), t!("Layout or language"), false, cx),
+            layout_try: Field::new(t!("Try it"), t!("Type something"), false, cx),
+            layout_search: Field::new(t!("Search"), t!("Its name or language"), false, cx),
             zone_search: Field::new(t!("Search"), t!("City or region"), false, cx),
             account: account::Fields::new(cx),
             scrolls: Default::default(),

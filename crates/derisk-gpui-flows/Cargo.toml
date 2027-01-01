@@ -25,5 +25,8 @@ mcsapi-components-gpui = { workspace = true, features = ["gpui"] }
 mcsapi-theme.workspace = true
 tracing.workspace = true
 
+[dev-dependencies]
+derisk-gpui-kit = { workspace = true, features = ["reading"] }
+
 [lints]
 workspace = true

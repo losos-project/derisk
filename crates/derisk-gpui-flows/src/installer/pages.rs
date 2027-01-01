@@ -21,7 +21,7 @@ impl InstallerView {
                 .space(8.0)
                 .item(
                     div().flex().child(
-                        Button::new(t!("Try %{name}", name = state.name))
+                        Button::new(t!("Try it"))
                             .id("try-live")
                             .variant(ButtonVariant::Secondary)
                             .on_click(cx.listener(|this, _, _, _| {
@@ -46,7 +46,7 @@ impl InstallerView {
             .item(
                 div().flex().child(
                     Switch::new("pin-wanted", wanted)
-                        .label(t!("Ask for a PIN at startup"))
+                        .label(t!("Ask for a PIN"))
                         .on_change(cx.listener(|this, on: &bool, _, cx| {
                             this.state.pin.wanted = *on;
                             cx.notify();

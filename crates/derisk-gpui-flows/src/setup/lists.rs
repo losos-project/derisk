@@ -115,7 +115,7 @@ impl SetupView {
             .iter()
             .map(|&i| {
                 let z = &self.state.zones[i];
-                Row::new(locale::time_zone_label(z), z.clone())
+                Row::new(locale::time_zone_label(z), "")
             })
             .collect();
         let this = cx.entity().downgrade();

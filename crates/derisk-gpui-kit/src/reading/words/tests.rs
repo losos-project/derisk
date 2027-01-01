@@ -26,5 +26,6 @@ fn a_sentence_may_name_what_a_label_does() {
 fn small_words_numbers_and_names_do_not_count() {
     assert_eq!(twice(&["Lock the PC", "Turn the PC off"], &[]), ["pc"]);
     assert_eq!(twice(&["7 of 7", "on and on"], &[]), [""; 0]);
+    assert_eq!(twice(&["Preview", "preview_new"], &[]), [""; 0]);
     assert_eq!(twice(&["Firefox", "About Firefox"], &["Firefox"]), [""; 0]);
 }

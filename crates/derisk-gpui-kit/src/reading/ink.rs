@@ -117,7 +117,9 @@ impl Ink {
             let mut over = over.filter(|(last, _)| wrapped && Self::under(last, line[0]));
             if let Some((last, (_, above))) = over.next() {
                 *last = line[0];
-                above.extend([" ", text.trim_start()]);
+                // A path goes on under its slash, and a sentence under a space.
+                let between = if above.ends_with('/') { "" } else { " " };
+                above.extend([between, text.trim_start()]);
             } else {
                 texts.push((line[0], (line[0].bounds.center(), text)));
             }

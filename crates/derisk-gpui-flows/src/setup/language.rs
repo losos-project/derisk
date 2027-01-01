@@ -24,12 +24,12 @@ impl SetupView {
     /// The fields hold their labels, so they are made again. What is typed in
     /// them stays.
     fn rename_fields(&mut self, cx: &mut Context<Self>) {
-        self.layout_try =
-            self.layout_try
-                .renamed(t!("Try it"), t!("Type here to test the layout"), cx);
-        self.layout_search = self
-            .layout_search
-            .renamed(t!("Search"), t!("Layout or language"), cx);
+        self.layout_try = self
+            .layout_try
+            .renamed(t!("Try it"), t!("Type something"), cx);
+        self.layout_search =
+            self.layout_search
+                .renamed(t!("Search"), t!("Its name or language"), cx);
         self.zone_search = self
             .zone_search
             .renamed(t!("Search"), t!("City or region"), cx);

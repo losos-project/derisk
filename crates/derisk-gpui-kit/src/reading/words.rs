@@ -35,11 +35,13 @@ impl Words {
         self
     }
 
-    /// The words of `line`, but for addresses and for the units of numbers.
+    /// The words of `line`, but for addresses, names out of code and the units
+    /// of numbers.
     fn read(line: &str) -> Vec<String> {
         let apart = |letter: char| !letter.is_alphanumeric() && letter != '\'';
-        let parts = line.split_whitespace();
-        let parts = parts.filter(|part| !part.contains("://") && !part.starts_with('/'));
+        let named =
+            |part: &str| part.contains("://") || part.contains('_') || part.starts_with('/');
+        let parts = line.split_whitespace().filter(|part| !named(part));
         let words = parts.flat_map(|part| part.split(apart));
         words.filter_map(Self::plain).collect()
     }
