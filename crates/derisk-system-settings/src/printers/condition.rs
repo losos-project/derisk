@@ -8,9 +8,9 @@ use derisk_words::t;
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Condition {
     /// What its queue does.
-    pub activity: Activity,
+    activity: Activity,
     /// What the printer says is wrong, as CUPS lists it.
-    pub troubles: Vec<Trouble>,
+    troubles: Vec<Trouble>,
 }
 
 /// What a printer's queue does.
@@ -47,6 +47,12 @@ pub enum Trouble {
 }
 
 impl Condition {
+    /// What its queue does.
+    #[must_use]
+    pub const fn activity(&self) -> Activity {
+        self.activity
+    }
+
     /// The condition CUPS gives as IPP's `printer-state` and
     /// `printer-state-reasons`.
     pub(super) fn read(state: &str, reasons: &str) -> Self {
@@ -118,20 +124,4 @@ impl Trouble {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_condition_says_what_a_person_can_do_something_about() {
-        let said = |state, reasons| Condition::read(state, reasons).to_string();
-        assert_eq!(said("3", "none"), "Ready");
-        assert_eq!(said("4", "none"), "Printing");
-        assert_eq!(said("5", "paused"), "Paused");
-        assert_eq!(said("3", "media-empty-error,media-needed"), "Out of paper");
-        assert_eq!(
-            said("4", "toner-low-warning,cups-waiting-for-job-completed"),
-            "Printing · Little ink or toner left"
-        );
-        assert_eq!(said("5", "offline-report"), "Paused · Not answering");
-    }
-}
+mod tests;
