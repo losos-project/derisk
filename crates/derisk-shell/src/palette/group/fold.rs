@@ -76,9 +76,12 @@ impl Groups {
                         .clone(),
                 },
             };
+            // A machine's other rows, such as the one that starts it, are not
+            // apps.
             let apps = folded.iter().filter(|hit| is_app(hit)).count();
+            let count = if apps == 0 { folded.len() } else { apps };
             rows.push(Accordion {
-                row: group.row(best, apps, folded.len() - apps),
+                row: group.row(best, count),
                 at: first,
                 within: folded,
             });

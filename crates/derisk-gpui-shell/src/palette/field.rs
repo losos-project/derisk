@@ -20,9 +20,9 @@ impl PaletteView {
         let empty = self.input.read(cx).text().is_empty();
         let name = Branding::system().name();
         let hint: SharedString = if chat {
-            t!("Ask %{name} to do something…", name).into()
+            t!("Say what to do").into()
         } else {
-            t!("Search apps, windows, commands, files… or ask %{name}", name).into()
+            t!("Search or ask %{name}", name).into()
         };
         let hint = div()
             .absolute()

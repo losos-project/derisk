@@ -59,7 +59,6 @@ pub fn entries(view: &View) -> Vec<Entry> {
                 t!("Dismiss %{unit}", unit),
                 &[json!({"action": "reset_failed", "unit": unit})],
             )
-            .detail(t!("Failed service"))
             .keywords("unit service systemd reset"),
             Entry::new(
                 Category::System,
@@ -67,7 +66,6 @@ pub fn entries(view: &View) -> Vec<Entry> {
                 t!("Report %{unit}", unit),
                 &[json!({"action": "report_unit", "unit": unit})],
             )
-            .detail(t!("Failed service"))
             .keywords("unit service systemd bug issue problem"),
         ]
     });

@@ -65,7 +65,7 @@ fn the_palette_offers_to_report_a_failed_service_only_where_reports_go() {
     let titles = |shell: &Shell| -> Vec<String> {
         palette::entries(shell, &[], &[])
             .into_iter()
-            .filter(|e| e.detail == "Failed service")
+            .filter(|e| e.title.ends_with(" foo.service"))
             .map(|e| e.title)
             .collect()
     };

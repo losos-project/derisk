@@ -1,7 +1,6 @@
 //! The rows for the typed text, and the order the palette lists them in.
 
 use derisk_plugin::palette::Category;
-use derisk_words::t;
 
 use super::{entry::Entry, query::prefer_assistant};
 use derisk_actions::action::Action;
@@ -27,7 +26,7 @@ impl Rows {
     /// can't, and Enter sends it.
     pub fn offer_model(&mut self, model: &str) {
         if let Some(ask) = self.ask.as_mut().filter(|a| a.actions.is_empty()) {
-            ask.detail = t!("Press Enter to ask %{model}", model);
+            model.clone_into(&mut ask.detail);
             self.model = true;
         }
     }
