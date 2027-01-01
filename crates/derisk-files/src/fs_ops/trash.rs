@@ -1,5 +1,6 @@
 //! The freedesktop.org trash.
 
+use derisk_words::t;
 use std::{
     io,
     path::{Path, PathBuf},
@@ -53,11 +54,11 @@ impl Trash {
         let original = derisk_sys::path::absolute(path)?;
         let name = original
             .file_name()
-            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "cannot trash `/`"))?;
+            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, t!("cannot trash `/`")))?;
         if original.starts_with(&self.root) {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
-                "already in the trash",
+                t!("already in the trash"),
             ));
         }
         let (files, info) = (self.files_dir(), self.info_dir());
@@ -97,7 +98,7 @@ impl Trash {
             }
             n = n
                 .checked_add(1)
-                .ok_or_else(|| io::Error::other("trash names exhausted"))?;
+                .ok_or_else(|| io::Error::other(t!("trash names exhausted")))?;
         };
         let record = format!(
             "[Trash Info]\nPath={}\nDeletionDate={}\n",

@@ -1,5 +1,6 @@
 //! Loading a picture for the window to draw.
 
+use derisk_words::t;
 use std::{future::Future, path::PathBuf, sync::Arc};
 
 use derisk_viewer::Kind;
@@ -33,7 +34,7 @@ impl Picture {
             let image = image.await.map_err(|error| Self::why(&error, svg))?;
             // GPUI draws drawings larger than they are, to be smooth.
             let density = if svg { SMOOTH_SVG_SCALE_FACTOR } else { 1.0 };
-            Self::new(image, density).ok_or_else(|| "It has no pixels.".to_owned())
+            Self::new(image, density).ok_or_else(|| t!("It has no pixels.").to_owned())
         }
     }
 
@@ -42,10 +43,10 @@ impl Picture {
     fn why(error: &ImageCacheError, svg: bool) -> String {
         match error {
             ImageCacheError::Usvg(_) if !svg => {
-                "The file is damaged, or not a kind of picture this app knows.".to_owned()
+                t!("The file is damaged, or not a kind of picture this app knows.").to_owned()
             }
             ImageCacheError::Io(error) => error.to_string(),
-            _ => format!("The file is damaged: {error}"),
+            _ => t!("The file is damaged: %{error}", error),
         }
     }
 

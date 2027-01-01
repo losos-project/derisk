@@ -11,6 +11,7 @@ use std::path::PathBuf;
 
 use ashpd::desktop::ResponseError;
 use ashpd::desktop::file_chooser::SelectedFiles;
+use derisk_words::t;
 
 /// Asks for one folder, blocking until the person picks one or cancels,
 /// which is `Ok(None)`. Off the UI thread: the dialog is another process's.
@@ -24,7 +25,7 @@ pub fn choose_folder(title: &str) -> Result<Option<PathBuf>, String> {
     let response = runtime.block_on(async {
         SelectedFiles::open_file()
             .title(title)
-            .accept_label("Add")
+            .accept_label(t!("Add"))
             .modal(true)
             .directory(true)
             .send()

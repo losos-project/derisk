@@ -1,6 +1,7 @@
 //! The screens' state: the options in the order drawn for them, and a browser
 //! being installed.
 
+use derisk_words::t;
 use std::{path::PathBuf, sync::mpsc::Receiver};
 
 use super::{Browser, SearchEngine, application_dirs, browsers, flatpak::Flatpak};
@@ -117,7 +118,7 @@ impl ChoiceUi {
             id: id.to_owned(),
             done: Flatpak::default().apart(move |flatpak| flatpak.install(&remote, &app)),
         });
-        self.status = Some("Installing…".into());
+        self.status = Some(t!("Installing…").into());
     }
 
     /// Checks on flatpak. Returns the desktop ID of a browser that has just
@@ -131,13 +132,13 @@ impl ChoiceUi {
         let Install { id, .. } = self.install.take()?;
         match done {
             Ok(()) => {
-                self.status = Some("Installed".into());
+                self.status = Some(t!("Installed").into());
                 self.rescan();
                 Some(id)
             }
             Err(why) => {
                 let why = why.trim_end_matches('.');
-                self.status = Some(format!("Install failed: {why}. Try again from the Store."));
+                self.status = Some(t!("Install failed: %{why}. Try again from the Store.", why));
                 None
             }
         }

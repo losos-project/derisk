@@ -1,6 +1,7 @@
 //! The apps on their way in machines, from being asked for until the guest
 //! has started them, or could not, and the windows they are to open.
 
+use derisk_words::t;
 use std::time::{Duration, Instant};
 
 use derisk_machines::GuestApp;
@@ -113,7 +114,7 @@ impl Openings {
                 }
             }
             self.failures.extend(failed.map(|why| Failure {
-                summary: format!("{name} could not start"),
+                summary: t!("%{name} could not start", name),
                 why,
             }));
         }

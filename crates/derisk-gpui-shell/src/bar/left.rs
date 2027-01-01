@@ -2,6 +2,7 @@
 //! buttons and title, then its menus.
 
 use derisk_bar::{Focused, Press};
+use derisk_words::t;
 use gpui::{
     AnyElement, ClickEvent, Context, InteractiveElement as _, IntoElement, MouseButton,
     MouseDownEvent, ParentElement, Role, SharedString, StatefulInteractiveElement as _, Styled,
@@ -17,13 +18,13 @@ impl Bar {
     const LEFT: f32 = 0.4;
 
     pub(super) fn left(&self, look: &Look, width: f32, cx: &mut Context<Self>) -> AnyElement {
-        let overview = flat("overview", "Overview", look)
+        let overview = flat("overview", t!("Overview"), look)
             .child(self.glyphs.show("view-app-grid", 16.0, look.ink))
             .on_click(cx.listener(|this, _, _, cx| this.press(Press::Overview, cx)));
         // The search button wears a ring while nothing has the keyboard.
         let ring = self.content.focused.is_none() && !self.content.palette;
         let search = self.content.search.then(|| {
-            flat("search", "Search", look)
+            flat("search", t!("Search"), look)
                 .relative()
                 .child(self.glyphs.show("system-search", 16.0, look.ink))
                 .children(ring.then(|| {
@@ -81,15 +82,20 @@ impl Bar {
             .flex()
             .items_center()
             .gap(px(4.0))
-            .child(button("Close", "window-close", Press::Close { window }, cx))
             .child(button(
-                "Minimize",
+                t!("Close"),
+                "window-close",
+                Press::Close { window },
+                cx,
+            ))
+            .child(button(
+                t!("Minimize"),
                 "window-minimize",
                 Press::Minimize { window },
                 cx,
             ))
             .child(button(
-                "Maximize",
+                t!("Maximize"),
                 "window-maximize",
                 Press::Maximize { window },
                 cx,

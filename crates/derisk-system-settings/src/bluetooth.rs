@@ -14,6 +14,8 @@
 
 pub mod state;
 
+use derisk_words::t;
+
 /// How long a command may wait for bluetoothd, in seconds.
 pub(crate) const WAIT: &str = "5";
 /// How long a scan looks for devices, in seconds.
@@ -126,9 +128,9 @@ pub(crate) fn bluetoothctl(timeout: &str, args: &[&str]) -> Vec<String> {
 pub fn power(on: bool) -> Job {
     Job {
         label: if on {
-            "Turning Bluetooth on"
+            t!("Turning Bluetooth on")
         } else {
-            "Turning Bluetooth off"
+            t!("Turning Bluetooth off")
         }
         .into(),
         steps: vec![bluetoothctl(
@@ -142,7 +144,7 @@ pub fn power(on: bool) -> Job {
 #[must_use]
 pub fn scan() -> Job {
     Job {
-        label: "Looking for devices".into(),
+        label: t!("Looking for devices").into(),
         steps: vec![bluetoothctl(SCAN, &["scan", "on"])],
     }
 }
@@ -153,7 +155,7 @@ pub fn scan() -> Job {
 pub fn pair(device: &Device) -> Job {
     let a = device.address.as_str();
     Job {
-        label: format!("Pairing with {}", device.name),
+        label: t!("Pairing with %{name}", name = device.name),
         steps: vec![
             bluetoothctl(PAIR, &["--agent", "NoInputNoOutput", "pair", a]),
             bluetoothctl(WAIT, &["trust", a]),
@@ -166,7 +168,7 @@ pub fn pair(device: &Device) -> Job {
 #[must_use]
 pub fn connect(device: &Device) -> Job {
     Job {
-        label: format!("Connecting to {}", device.name),
+        label: t!("Connecting to %{name}", name = device.name),
         steps: vec![bluetoothctl(PAIR, &["connect", &device.address])],
     }
 }
@@ -175,7 +177,7 @@ pub fn connect(device: &Device) -> Job {
 #[must_use]
 pub fn disconnect(device: &Device) -> Job {
     Job {
-        label: format!("Disconnecting {}", device.name),
+        label: t!("Disconnecting %{name}", name = device.name),
         steps: vec![bluetoothctl(WAIT, &["disconnect", &device.address])],
     }
 }
@@ -184,7 +186,7 @@ pub fn disconnect(device: &Device) -> Job {
 #[must_use]
 pub fn forget(device: &Device) -> Job {
     Job {
-        label: format!("Forgetting {}", device.name),
+        label: t!("Forgetting %{name}", name = device.name),
         steps: vec![bluetoothctl(WAIT, &["remove", &device.address])],
     }
 }

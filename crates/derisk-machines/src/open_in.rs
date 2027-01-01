@@ -1,6 +1,7 @@
 //! Which machine apps from the desktop open in, and words about a machine.
 
 use crate::{Machine, MachinesModel};
+use derisk_words::t;
 
 impl MachinesModel {
     /// Makes `machine` the one apps from the desktop open in (or, with
@@ -21,13 +22,22 @@ impl MachinesModel {
 /// Sets which machine apps open in, keeping the rest of the settings file.
 fn save(machine: &str) -> Result<(), String> {
     let path = derisk_settings_model::default_path()
-        .ok_or_else(|| "There is no config directory to save the setting in".to_owned())?;
-    let (mut settings, _) = derisk_settings_model::Settings::load(&path)
-        .map_err(|e| format!("Cannot read {}: {e}", path.display()))?;
+        .ok_or_else(|| t!("There is no config directory to save the setting in").to_owned())?;
+    let (mut settings, _) = derisk_settings_model::Settings::load(&path).map_err(|e| {
+        t!(
+            "Cannot read %{path}: %{error}",
+            path = path.display(),
+            error = e
+        )
+    })?;
     machine.clone_into(&mut settings.machines.open_apps_in);
-    settings
-        .save(&path)
-        .map_err(|e| format!("Cannot save {}: {e}", path.display()))
+    settings.save(&path).map_err(|e| {
+        t!(
+            "Cannot save %{path}: %{error}",
+            path = path.display(),
+            error = e
+        )
+    })
 }
 
 /// What a machine was made from, for its card.
@@ -36,18 +46,18 @@ pub fn made_from(machine: &Machine) -> String {
     machine
         .template
         .as_ref()
-        .map_or_else(|| "Not made by pm".to_owned(), |t| t.name.clone())
+        .map_or_else(|| t!("Not made by pm").to_owned(), |t| t.name.clone())
 }
 
 /// Why a machine can or cannot be removed, under the Remove card's title.
 #[must_use]
 pub fn remove_note(machine: &Machine) -> &'static str {
     if !machine.from_pm() {
-        "Only a machine pm made can be removed here."
+        t!("Only a machine pm made can be removed here.")
     } else if machine.state.is_active() {
-        "Shut it down first."
+        t!("Shut it down first.")
     } else {
-        "Its files go with it and cannot be brought back."
+        t!("Its files go with it and cannot be brought back.")
     }
 }
 

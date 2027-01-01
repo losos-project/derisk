@@ -2,6 +2,7 @@
 
 use derisk_gpui_kit::{RightClick, RightClicked, frame::Frame, menus::Menus};
 use derisk_monitor::View;
+use derisk_words::t;
 use gpui::{Action, App, Context, Div, KeyBinding, Menu, MenuItem, actions, prelude::*};
 use mcsapi_components_gpui::MenuBar;
 
@@ -35,21 +36,24 @@ impl Monitor {
     }
 
     fn end(&self) -> MenuItem {
-        MenuItem::action("End process", EndProcess).disabled(!self.can_end())
+        MenuItem::action(t!("End process"), EndProcess).disabled(!self.can_end())
     }
 
     fn sorts(&self) -> impl Iterator<Item = MenuItem> {
         Column::all().into_iter().filter_map(|column| {
             let key = column.sort_key()?;
-            let sort = MenuItem::action(format!("Sort by {}", column.label()), SortBy(key));
+            let sort = MenuItem::action(
+                t!("Sort by %{column}", column = column.label()),
+                SortBy(key),
+            );
             Some(sort.checked(self.app.sort == key))
         })
     }
 
     pub(super) fn menus(&self) -> MenuBar {
-        let view = Menu::new("View").items(self.sorts());
+        let view = Menu::new(t!("View")).items(self.sorts());
         MenuBar::new([
-            Menu::new("Process").items([self.end()]),
+            Menu::new(t!("Process")).items([self.end()]),
             view.disabled(self.app.view != View::Processes),
         ])
     }

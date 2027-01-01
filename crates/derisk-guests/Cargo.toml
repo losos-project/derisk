@@ -10,6 +10,7 @@ repository.workspace = true
 [dependencies]
 derisk-desktop.workspace = true
 derisk-sys.workspace = true
+derisk-words.workspace = true
 # `android-app-support status` and the others answer in a line of JSON.
 serde.workspace = true
 serde_json.workspace = true

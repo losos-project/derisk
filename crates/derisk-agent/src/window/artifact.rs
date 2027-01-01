@@ -1,6 +1,7 @@
 //! The page of an artifact the agent made: an app to run, or a file.
 
 use derisk_gpui_kit::frame::Frame;
+use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, ScrollArea};
 
@@ -36,7 +37,7 @@ impl Agent {
                     .child(
                         div()
                             .flex()
-                            .child(Button::new("Run it").on_click(cx.listener(
+                            .child(Button::new(t!("Run it")).on_click(cx.listener(
                                 move |this, _, _, cx| {
                                     this.run_preview(&source);
                                     this.right_tab = RightTab::Preview;
@@ -54,7 +55,7 @@ impl Agent {
                     .child(Nav::code(cx, target.clone()))
                     .child(
                         div().flex().child(
-                            Button::new("Open")
+                            Button::new(t!("Open"))
                                 .variant(ButtonVariant::Secondary)
                                 .on_click(cx.listener(move |this, _, _, cx| {
                                     let result = Agent::open_external(&target);
@@ -72,10 +73,13 @@ impl Agent {
             .child(Nav::heading(cx, artifact.title.clone()))
             .child(Nav::note(
                 cx,
-                format!("Made {}", artifact.created.format("%Y-%m-%d %H:%M UTC")),
+                t!(
+                    "Made %{created}",
+                    created = artifact.created.format("%Y-%m-%d %H:%M UTC")
+                ),
             ))
             .children(chat.map(|chat_id| {
-                Button::new("Open its chat")
+                Button::new(t!("Open its chat"))
                     .variant(ButtonVariant::Link)
                     .size(ButtonSize::Sm)
                     .on_click(cx.listener(move |this, _, _, cx| {
@@ -92,10 +96,12 @@ impl Agent {
         match std::fs::read(path) {
             Ok(bytes) if bytes.len() <= SHOWN_BYTES => match String::from_utf8(bytes) {
                 Ok(text) => Nav::code(cx, text).into_any_element(),
-                Err(_) => Nav::note(cx, "Not text; open it to view.").into_any_element(),
+                Err(_) => Nav::note(cx, t!("Not text; open it to view.")).into_any_element(),
             },
-            Ok(_) => Nav::note(cx, "Too large to show here; open it to view.").into_any_element(),
-            Err(error) => Nav::note(cx, format!("Can't read it: {error}")).into_any_element(),
+            Ok(_) => {
+                Nav::note(cx, t!("Too large to show here; open it to view.")).into_any_element()
+            }
+            Err(error) => Nav::note(cx, t!("Can't read it: %{error}", error)).into_any_element(),
         }
     }
 }

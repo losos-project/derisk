@@ -19,6 +19,7 @@
 
 mod manifest;
 
+use derisk_words::t;
 use miette::Result;
 use wasmtime::{
     Store,
@@ -79,21 +80,21 @@ impl Category {
     #[must_use]
     pub fn heading(self) -> &'static str {
         match self {
-            Self::App => "Apps",
-            Self::AppAction => "App actions",
-            Self::Window => "Windows",
-            Self::AppCommand => "App commands",
-            Self::Command => "Commands",
-            Self::Workspace => "Workspaces",
-            Self::Setting => "Settings",
-            Self::Session => "Session",
-            Self::System => "System",
-            Self::File => "Files",
-            Self::Ask => "Assistant",
-            Self::Web => "Web",
-            Self::Agent => "Agent",
-            Self::Tab => "Tabs",
-            Self::Extension => "Extensions",
+            Self::App => t!("Apps"),
+            Self::AppAction => t!("App actions"),
+            Self::Window => t!("Windows"),
+            Self::AppCommand => t!("App commands"),
+            Self::Command => t!("Commands"),
+            Self::Workspace => t!("Workspaces"),
+            Self::Setting => t!("Settings"),
+            Self::Session => t!("Session"),
+            Self::System => t!("System"),
+            Self::File => t!("Files"),
+            Self::Ask => t!("Assistant"),
+            Self::Web => t!("Web"),
+            Self::Agent => t!("Agent"),
+            Self::Tab => t!("Tabs"),
+            Self::Extension => t!("Extensions"),
         }
     }
 }

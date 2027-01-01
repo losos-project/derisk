@@ -1,5 +1,6 @@
 //! Fetching and reading the remotes' catalogues.
 
+use derisk_words::t;
 use std::sync::Arc;
 
 use derisk_flatpak::Setup;
@@ -21,7 +22,7 @@ impl Orders<'_> {
     fn fetch<'a>(&self, remotes: impl Iterator<Item = &'a Arc<Remote>>) -> Result<(), String> {
         let mut fetched = Ok(());
         for remote in remotes {
-            self.stoppable(&format!("Fetching {}'s catalogue", remote.title));
+            self.stoppable(&t!("Fetching %{title}'s catalogue", title = remote.title));
             let args = ["update", "--appstream", remote.flag(), &remote.name];
             if let Err(error) = self.flatpak(&args) {
                 let why = self.unfetched(remote, error);
@@ -44,7 +45,7 @@ impl Orders<'_> {
     /// so listing the remote is asked, which tells them apart.
     fn unfetched(&self, remote: &Remote, error: String) -> String {
         if self.stop.asked() {
-            return "Fetching it was cancelled.".into();
+            return t!("Fetching it was cancelled.").into();
         }
         if !Unfetched::hides_why(&error) {
             return self.computer.told(error);
@@ -61,7 +62,7 @@ impl Orders<'_> {
     /// no remote has one that can be read are they fetched: a new computer,
     /// a first boot offline, or a file cut short.
     pub(super) fn first(&self) {
-        self.doing("Reading the catalogue");
+        self.doing(t!("Reading the catalogue"));
         let catalog = self
             .read()
             .or_else(|_| self.fetch_all().and_then(|()| self.read()));
@@ -72,12 +73,12 @@ impl Orders<'_> {
     /// read. Where one cannot be fetched the one from before stays.
     pub(super) fn refresh(&self) -> Result<String, String> {
         let fetched = self.fetch_all();
-        self.doing("Reading the catalogue");
+        self.doing(t!("Reading the catalogue"));
         let catalog = self
             .read()
             .map_err(|error| fetched.clone().err().unwrap_or(error));
         let done = match &catalog {
-            Ok(_) => fetched.map(|()| "The catalogue is up to date".into()),
+            Ok(_) => fetched.map(|()| t!("The catalogue is up to date").into()),
             Err(error) => Err(error.clone()),
         };
         // The one that was read before is not lost with its file.
@@ -114,7 +115,7 @@ impl Orders<'_> {
             .collect();
         if apps.is_empty() {
             let why = unread.damaged.or(unread.missing);
-            return Err(why.unwrap_or_else(|| "flatpak has no remote to get apps from".into()));
+            return Err(why.unwrap_or_else(|| t!("flatpak has no remote to get apps from").into()));
         }
         self.has_catalogue.set(true);
         Ok(Arc::new(
@@ -145,7 +146,7 @@ impl Orders<'_> {
                             return components.into_iter().map(listed).collect();
                         }
                         // A remote may well have nothing but runtimes.
-                        "there is no app in it".to_owned()
+                        t!("there is no app in it").to_owned()
                     }
                     Err(error) => {
                         tracing::warn!(%path, %error, "cannot read a remote's catalogue");

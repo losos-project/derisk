@@ -1,5 +1,6 @@
 //! What the store is doing, with how far it is, or why it could not.
 
+use derisk_words::t;
 use gpui::{AnyElement, Context, Div, IntoElement, Styled};
 use mcsapi_components_gpui::{Button, ButtonVariant, Progress};
 
@@ -25,7 +26,7 @@ impl Store {
             more.push(line.into_any_element());
         }
         let cancel = model.stoppable.then(|| {
-            Button::new("Cancel")
+            Button::new(t!("Cancel"))
                 .id("cancel-order")
                 .variant(ButtonVariant::Outline)
                 .on_click(cx.listener(|this, _, _, cx| {
@@ -46,7 +47,7 @@ impl Store {
     }
 
     fn dismiss(cx: &mut Context<Self>) -> AnyElement {
-        Button::new("Dismiss")
+        Button::new(t!("Dismiss"))
             .variant(ButtonVariant::Ghost)
             .on_click(cx.listener(|this, _, _, cx| {
                 this.model.status = None;

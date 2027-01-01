@@ -25,7 +25,9 @@ struct Unavailable;
 #[cfg(target_family = "wasm")]
 impl Render for Unavailable {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
-        div().size_full().child("Not available in the browser.")
+        div()
+            .size_full()
+            .child(derisk_words::t!("Not available in the browser."))
     }
 }
 

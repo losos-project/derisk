@@ -1,6 +1,7 @@
 //! The model server over HTTP.
 
 use derisk_nearest::Nearest;
+use derisk_words::t;
 use serde_json::{Value, json};
 use tinycode::provider::{Reply, ToolSpec};
 
@@ -27,7 +28,11 @@ impl Http {
     }
 
     fn unreachable(&self, e: impl std::fmt::Display) -> String {
-        format!("Can't reach the model server at {}: {e}", self.url)
+        t!(
+            "Can't reach the model server at %{url}: %{error}",
+            url = self.url,
+            error = e
+        )
     }
 }
 
@@ -77,9 +82,9 @@ impl Server for Http {
                 Some(rest) if rest.starts_with("404") && rest.contains("not found") => {
                     ServerError::Missing
                 }
-                Some(rest) => ServerError::Other(format!(
-                    "The model server said: {}",
-                    server_error(rest.split_once(": ").map_or(rest, |(_, body)| body))
+                Some(rest) => ServerError::Other(t!(
+                    "The model server said: %{body}",
+                    body = server_error(rest.split_once(": ").map_or(rest, |(_, body)| body))
                 )),
                 None => ServerError::Other(self.unreachable(&text)),
             }
@@ -105,9 +110,10 @@ impl Server for Http {
         };
         if !response.status().is_success() {
             let body = response.body_mut().read_to_string().unwrap_or_default();
-            return Err(format!(
-                "Couldn't download {model}: {}",
-                server_error(&body)
+            return Err(t!(
+                "Couldn't download %{model}: %{body}",
+                model,
+                body = server_error(&body)
             ));
         }
         // One JSON object per line; the layers come one after another, and
@@ -116,12 +122,13 @@ impl Server for Http {
         let reader = std::io::BufReader::new(response.into_body().into_reader());
         let mut biggest = 0;
         for line in reader.lines() {
-            let line = line.map_err(|e| format!("Couldn't download {model}: {e}"))?;
+            let line =
+                line.map_err(|e| t!("Couldn't download %{model}: %{error}", model, error = e))?;
             let Ok(status) = serde_json::from_str::<Value>(&line) else {
                 continue;
             };
             if let Some(error) = status["error"].as_str() {
-                return Err(format!("Couldn't download {model}: {error}"));
+                return Err(t!("Couldn't download %{model}: %{error}", model, error));
             }
             if status["status"] == "success" {
                 return Ok(());
@@ -135,6 +142,6 @@ impl Server for Http {
                 progress(completed / total);
             }
         }
-        Err(format!("Couldn't download {model}: the server stopped"))
+        Err(t!("Couldn't download %{model}: the server stopped", model))
     }
 }

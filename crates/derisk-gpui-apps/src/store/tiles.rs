@@ -1,5 +1,6 @@
 //! The tiles pages are made of: an app, a category, and the grid of apps.
 
+use derisk_words::t;
 use std::ops::Range;
 
 use derisk_store::{App, Category, Page, Trial};
@@ -50,12 +51,12 @@ impl Store {
     ) -> AnyElement {
         let mut marks = Vec::new();
         if self.model.updates.iter().any(|id| id == app.id()) {
-            marks.push("Update ready");
+            marks.push(t!("Update ready"));
         } else if self.model.installed.contains_key(app.id()) {
-            marks.push("Installed");
+            marks.push(t!("Installed"));
         }
         if app.component.verified {
-            marks.push("✔ Verified");
+            marks.push(t!("✔ Verified"));
         }
         let trial = self.model.apps().trial(app);
         marks.extend(trial.as_ref().and_then(Trial::mark));

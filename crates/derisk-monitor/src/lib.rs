@@ -21,6 +21,7 @@ pub mod proc;
 mod sampler;
 mod snapshot;
 
+use derisk_words::t;
 use std::time::Duration;
 
 use derisk_sys::time::Instant;
@@ -117,7 +118,7 @@ impl MonitorApp {
     #[must_use]
     pub fn name_of(&self, pid: u32) -> String {
         let process = self.process(pid);
-        process.map_or_else(|| format!("process {pid}"), |process| process.name.clone())
+        process.map_or_else(|| t!("process %{pid}", pid), |process| process.name.clone())
     }
 
     fn process(&self, pid: u32) -> Option<&Process> {

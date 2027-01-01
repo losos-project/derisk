@@ -1,5 +1,6 @@
 //! Asking a model over HTTP, and hearing its reply as it is written.
 
+use derisk_words::t;
 use std::{
     io::{BufRead as _, BufReader},
     sync::mpsc::Sender,
@@ -44,10 +45,20 @@ impl Question {
         if let Some(key) = &self.endpoint.api_key {
             request = request.header("Authorization", &format!("Bearer {key}"));
         }
-        let mut response = request
-            .send_json(&self.body)
-            .map_err(|e| format!("The model at {base} did not answer: {e}"))?;
-        let odd = |e: &dyn std::fmt::Display| format!("The model at {base} answered oddly: {e}");
+        let mut response = request.send_json(&self.body).map_err(|e| {
+            t!(
+                "The model at %{base} did not answer: %{error}",
+                base,
+                error = e
+            )
+        })?;
+        let odd = |e: &dyn std::fmt::Display| {
+            t!(
+                "The model at %{base} answered oddly: %{error}",
+                base,
+                error = e
+            )
+        };
         let mut reply = StepStream::new(self.screen);
         let kind = response.headers().get("Content-Type");
         if !kind.is_some_and(|kind| kind.as_bytes().starts_with(b"text/event-stream")) {
@@ -84,9 +95,10 @@ impl Question {
         if let Some(why) = reply.get("error") {
             let why = why["message"].as_str().or(why.as_str());
             let base = &self.endpoint.base_url;
-            return Err(format!(
-                "The model at {base} failed: {}",
-                why.unwrap_or("it does not say why")
+            return Err(t!(
+                "The model at %{base} failed: %{why}",
+                base,
+                why = why.unwrap_or(t!("it does not say why"))
             ));
         }
         let content = &reply["choices"][0][part]["content"];

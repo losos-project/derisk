@@ -11,6 +11,7 @@ use cli::{
     agent, client, headless, hosted, logging,
     usage::{USAGE, report, usage},
 };
+use derisk_words::Words;
 
 // derisk is the display manager, the compositor and every core app in one
 // process, holding the login screen's password and whatever the apps open, so
@@ -22,6 +23,7 @@ static GLOBAL: mcsapi_hardened_malloc::HardenedMalloc = mcsapi_hardened_malloc::
 
 fn main() -> miette::Result<()> {
     logging::start();
+    Words::speak_environment();
     // The usage text in a report's help is laid out in columns already;
     // miette's wrapping at 80 columns would break them.
     miette::set_hook(Box::new(|_| {

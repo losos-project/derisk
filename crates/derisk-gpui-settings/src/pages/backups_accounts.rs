@@ -1,6 +1,7 @@
 //! The Backups page's sign-in to LosOS cloud and LosOS Git.
 
 use derisk_system_settings::backup::{Prompt, Status, state::BackupUi};
+use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, ButtonVariant};
 
@@ -14,8 +15,10 @@ impl SettingsWindow {
         Self::section(vec![
             Frame::note(
                 cx,
-                "Open LosOS Login and sign in there. Check that it shows this code, then \
-                 approve LosOS Desktop backups.",
+                t!(
+                    "Open LosOS Login and sign in there. Check that it shows this code, then \
+                 approve LosOS Desktop backups."
+                ),
             )
             .w_full()
             .into_any_element(),
@@ -25,9 +28,11 @@ impl SettingsWindow {
                 .flex_wrap()
                 .items_center()
                 .gap(px(8.0))
-                .child(Button::new("Open LosOS Login").on_click(move |_, _, _| {
-                    BackupUi::open_login(&link);
-                }))
+                .child(
+                    Button::new(t!("Open LosOS Login")).on_click(move |_, _, _| {
+                        BackupUi::open_login(&link);
+                    }),
+                )
                 .child(Frame::note(cx, prompt.link).min_w_0())
                 .into_any_element(),
         ])
@@ -40,21 +45,21 @@ impl SettingsWindow {
         free: bool,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let mut parts = vec![Self::heading("Sign in").into_any_element()];
+        let mut parts = vec![Self::heading(t!("Sign in")).into_any_element()];
         for (which, title, signed_in) in [
-            ("cloud", "LosOS cloud", &status.cloud),
-            ("git", "LosOS Git", &status.git),
+            ("cloud", t!("LosOS cloud"), &status.cloud),
+            ("git", t!("LosOS Git"), &status.git),
         ] {
             let mut row = div().flex().flex_wrap().items_center().gap(px(8.0));
             row = match signed_in {
                 Some(login) => row
+                    .child(div().min_w_0().child(t!(
+                        "%{title}: signed in as %{login}",
+                        title,
+                        login
+                    )))
                     .child(
-                        div()
-                            .min_w_0()
-                            .child(format!("{title}: signed in as {login}")),
-                    )
-                    .child(
-                        Button::new("Sign out")
+                        Button::new(t!("Sign out"))
                             .id(which)
                             .variant(ButtonVariant::Outline)
                             .enabled(free)
@@ -63,25 +68,27 @@ impl SettingsWindow {
                                 cx.notify();
                             })),
                     ),
-                None => row.child(format!("{title}: not signed in")),
+                None => row.child(t!("%{title}: not signed in", title)),
             };
             parts.push(row.into_any_element());
         }
         parts.push(
             Frame::note(
                 cx,
-                "Sign in with LosOS Login, the box's own sign-in, in your browser, with your \
+                t!(
+                    "Sign in with LosOS Login, the box's own sign-in, in your browser, with your \
                  password and your second factor if you have one. This computer gets an app \
                  password for LosOS cloud and a token for LosOS Git of its own, which the box \
-                 lists under your account; your password is never typed here.",
+                 lists under your account; your password is never typed here."
+                ),
             )
             .w_full()
             .into_any_element(),
         );
         let label = if status.cloud.is_some() || status.git.is_some() {
-            "Sign in again with LosOS Login"
+            t!("Sign in again with LosOS Login")
         } else {
-            "Sign in with LosOS Login"
+            t!("Sign in with LosOS Login")
         };
         parts.push(
             div()
@@ -108,22 +115,24 @@ impl SettingsWindow {
         );
         let ready = free && !name.trim().is_empty() && !secret.is_empty();
         Self::section(vec![
-            Self::heading("Sign in with a password instead").into_any_element(),
+            Self::heading(t!("Sign in with a password instead")).into_any_element(),
             Frame::note(
                 cx,
-                "For a box whose LosOS Login cannot sign backups in yet: LosOS cloud only, and \
-                 not for an account with a second factor.",
+                t!(
+                    "For a box whose LosOS Login cannot sign backups in yet: LosOS cloud only, and \
+                 not for an account with a second factor."
+                ),
             )
             .w_full()
             .into_any_element(),
-            self.text_row(cx, "Name", Field::CloudName)
+            self.text_row(cx, t!("Name"), Field::CloudName)
                 .into_any_element(),
-            self.text_row(cx, "Password", Field::CloudPassword)
+            self.text_row(cx, t!("Password"), Field::CloudPassword)
                 .into_any_element(),
             div()
                 .flex()
                 .child(
-                    Button::new("Sign in to LosOS cloud")
+                    Button::new(t!("Sign in to LosOS cloud"))
                         .enabled(ready)
                         .on_click(cx.listener(|this, _, _, cx| {
                             let name = this.typed(Field::CloudName, cx);

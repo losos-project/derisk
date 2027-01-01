@@ -18,6 +18,7 @@ gpui = [
 derisk-geom.workspace = true
 derisk-nearest.workspace = true
 derisk-settings-model.workspace = true
+derisk-words.workspace = true
 gpui = { workspace = true, optional = true }
 mcsapi-components-gpui = { workspace = true, optional = true }
 serde.workspace = true

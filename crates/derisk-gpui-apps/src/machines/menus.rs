@@ -3,6 +3,7 @@
 
 use derisk_gpui_kit::{RightClick, RightClicked, frame::Frame, menus::Menus};
 use derisk_machines::{Act, Machine};
+use derisk_words::t;
 use gpui::{Action, App, Context, Div, KeyBinding, Menu, MenuItem, actions, prelude::*};
 use mcsapi_components_gpui::MenuBar;
 
@@ -47,7 +48,7 @@ impl Machines {
     }
 
     pub(super) fn menus(&self) -> MenuBar {
-        MenuBar::new([Menu::new("Machine").items(self.items())])
+        MenuBar::new([Menu::new(t!("Machine")).items(self.items())])
     }
 
     /// What can be asked for now, from the menu and a right click.
@@ -58,17 +59,17 @@ impl Machines {
             .as_ref()
             .is_some_and(|machine| self.model.open_apps_in == machine.name);
         vec![
-            MenuItem::action("New machine", NewMachine).disabled(!self.can_create()),
+            MenuItem::action(t!("New machine"), NewMachine).disabled(!self.can_create()),
             MenuItem::separator(),
-            Ask::item(self, "Start", Act::Start),
-            Ask::item(self, "Shut down", Act::ShutDown),
-            Ask::item(self, "Force off", Act::ForceOff),
+            Ask::item(self, t!("Start"), Act::Start),
+            Ask::item(self, t!("Shut down"), Act::ShutDown),
+            Ask::item(self, t!("Force off"), Act::ForceOff),
             MenuItem::separator(),
-            MenuItem::action("Open apps from the desktop here", OpenAppsHere)
+            MenuItem::action(t!("Open apps from the desktop here"), OpenAppsHere)
                 .checked(here)
                 .disabled(!idle || target.is_none()),
             MenuItem::separator(),
-            Ask::item(self, "Remove", Act::Remove),
+            Ask::item(self, t!("Remove"), Act::Remove),
         ]
     }
 

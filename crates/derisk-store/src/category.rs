@@ -14,6 +14,7 @@ mod guess;
 mod section;
 
 use crate::appstream::Component;
+use derisk_words::t;
 
 use guess::guess;
 pub use section::{section_name, sections};
@@ -60,18 +61,18 @@ impl Category {
 
     /// The name shown for it.
     #[must_use]
-    pub const fn name(self) -> &'static str {
+    pub fn name(self) -> &'static str {
         match self {
-            Self::AudioVideo => "Audio & Video",
-            Self::Development => "Developer Tools",
-            Self::Education => "Education",
-            Self::Games => "Games",
-            Self::Graphics => "Graphics & Photography",
-            Self::Internet => "Internet",
-            Self::Productivity => "Productivity",
-            Self::Science => "Science",
-            Self::System => "System",
-            Self::Utilities => "Utilities",
+            Self::AudioVideo => t!("Audio & Video"),
+            Self::Development => t!("Developer Tools"),
+            Self::Education => t!("Education"),
+            Self::Games => t!("Games"),
+            Self::Graphics => t!("Graphics & Photography"),
+            Self::Internet => t!("Internet"),
+            Self::Productivity => t!("Productivity"),
+            Self::Science => t!("Science"),
+            Self::System => t!("System"),
+            Self::Utilities => t!("Utilities"),
         }
     }
 

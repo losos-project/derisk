@@ -18,6 +18,7 @@ derisk-scene.workspace = true
 derisk-settings-model.workspace = true
 derisk-setup.workspace = true
 derisk-time.workspace = true
+derisk-words.workspace = true
 gpui.workspace = true
 gpui_platform.workspace = true
 mcsapi-components-gpui = { workspace = true, features = ["gpui"] }

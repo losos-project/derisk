@@ -3,6 +3,7 @@
 
 mod keyboard;
 
+use derisk_words::t;
 use serde_json::Value;
 
 use crate::{glance::Glance, keys::Pressed, protocol::EnhancedAssistanceStep};
@@ -77,14 +78,14 @@ impl Risk {
                 modifiers,
                 note,
             } => match Pressed::of(&EnhancedAssistanceStep::chord(modifiers, name)) {
-                Pressed::Send => Some("Send this?".to_owned()),
+                Pressed::Send => Some(t!("Send this?").to_owned()),
                 Pressed::Enter => Self::enter(target, note.as_deref(), typed, now),
                 Pressed::Run => Self::command(typed),
                 Pressed::Space | Pressed::Types(_) if target.is_some_and(Self::is_control) => {
                     Self::press(target, note.as_deref(), now)
                 }
                 Pressed::Delete if !target.is_some_and(Self::is_field) => {
-                    Some("Press Delete?".to_owned())
+                    Some(t!("Press Delete?").to_owned())
                 }
                 _ => None,
             },
@@ -103,7 +104,7 @@ impl Risk {
         let does = words.iter().any(|w| Self::WORDS.contains(&w.as_str()))
             || Self::PHRASES.iter().any(|p| words.join(" ").contains(p));
         if does {
-            return Some(format!("Press “{name}”?"));
+            return Some(t!("Press “%{name}”?", name));
         }
         // The name may be in another language, or missing. The model says
         // what it is after in English.
@@ -126,7 +127,7 @@ impl Risk {
             });
         asked
             .filter(|_| agrees)
-            .map(|asked| format!("Press “{name}” on “{asked}”?"))
+            .map(|asked| t!("Press “%{name}” on “%{asked}”?", name, asked))
     }
 
     /// Whether keys press it, rather than write in it or go to a window

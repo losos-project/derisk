@@ -1,6 +1,7 @@
 //! Sending a message to the agent, and creating a project from the wizard.
 
 use chrono::Utc;
+use derisk_words::t;
 use gpui::Context;
 
 use super::{Agent, Page, fields::Field, setup::SetupState};
@@ -19,7 +20,9 @@ impl Agent {
             return;
         }
         let Some(project) = self.project().cloned() else {
-            self.fail("Create a project first: it says which folders the agent works in.");
+            self.fail(t!(
+                "Create a project first: it says which folders the agent works in."
+            ));
             return;
         };
         let chat_id = match &self.page {
@@ -29,7 +32,7 @@ impl Agent {
                 let title: String = prompt
                     .lines()
                     .next()
-                    .unwrap_or("New chat")
+                    .unwrap_or(t!("New chat"))
                     .chars()
                     .take(60)
                     .collect();
@@ -80,7 +83,11 @@ impl Agent {
         let setup = form.setup.clone();
         let folder = setup.folder();
         if let Err(error) = setup.write_files() {
-            self.fail(&format!("could not set up {}: {error}", folder.display()));
+            self.fail(&t!(
+                "could not set up %{folder}: %{error}",
+                folder = folder.display(),
+                error
+            ));
             self.setup = Some(SetupState { form, fields });
             return;
         }
@@ -124,7 +131,7 @@ impl Agent {
                 project.app = Some(setup.clone());
                 Some(project.id.clone())
             })
-            .and_then(|id| id.ok_or_else(|| miette::miette!("the project was deleted")))
+            .and_then(|id| id.ok_or_else(|| miette::miette!("{}", t!("the project was deleted"))))
     }
 
     fn create_setup_project(

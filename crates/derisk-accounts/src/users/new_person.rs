@@ -1,6 +1,7 @@
 //! The person being added, checked as they are typed.
 
 use derisk_install::account;
+use derisk_words::t;
 
 use crate::signin;
 
@@ -49,25 +50,25 @@ impl NewPerson {
     /// be made. `taken` are the user names that exist.
     pub fn problem<'a>(&'a self, taken: impl IntoIterator<Item = &'a str>) -> Option<&'a str> {
         if self.real_name.trim().is_empty() {
-            return Some("Enter their name.");
+            return Some(t!("Enter their name."));
         }
         if self.real_name.contains([':', '\n']) {
-            return Some("A name cannot contain a colon or a line break.");
+            return Some(t!("A name cannot contain a colon or a line break."));
         }
         if let Some(problem) = account::user_name_problem(&self.user_name) {
             return Some(problem);
         }
         if taken.into_iter().any(|name| name == self.user_name) {
-            return Some("Someone has that user name already. Choose another.");
+            return Some(t!("Someone has that user name already. Choose another."));
         }
         if self.password.is_empty() {
-            return Some("Choose a password for them.");
+            return Some(t!("Choose a password for them."));
         }
         if let Some(weakness) = &self.weakness {
             return Some(weakness);
         }
         if self.password != self.confirm {
-            return Some("The passwords do not match.");
+            return Some(t!("The passwords do not match."));
         }
         None
     }

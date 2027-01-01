@@ -1,6 +1,7 @@
 //! The Shortcuts page: every rebindable shortcut as a field, by group.
 
 use derisk_settings_model::{Group, Shortcut};
+use derisk_words::t;
 use gpui::{AnyElement, Context, Div, FontWeight, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Input, Tokens};
 
@@ -18,10 +19,12 @@ impl SettingsWindow {
         }
         rows.push(self.note_row(
             cx,
-            "Write a chord like Super+Shift+M, or a sequence like Super+W Left: press the \
+            t!(
+                "Write a chord like Super+Shift+M, or a sequence like Super+W Left: press the \
              first chord, then the next key. \"none\" turns one off. The first chord needs \
              Super, Ctrl or Alt, unless it is Print or F1…F12. Super+1…9, Super+arrows, \
-             Super+Ctrl+arrows, Alt+Tab and Alt+F4 are fixed.",
+             Super+Ctrl+arrows, Alt+Tab and Alt+F4 are fixed."
+            ),
         ));
         Self::rows(rows)
     }
@@ -38,14 +41,14 @@ impl SettingsWindow {
             .gap(px(8.0))
             .child(Input::new(&input).width(if self.phone { 150.0 } else { 200.0 }));
         if !field.valid(&typed) {
-            control = control.child(div().text_color(t.primary).child("Not a shortcut"));
+            control = control.child(div().text_color(t.primary).child(t!("Not a shortcut")));
         }
         if clash {
-            control = control.child(div().text_color(t.primary).child("Clashes"));
+            control = control.child(div().text_color(t.primary).child(t!("Clashes")));
         }
         if self.app.settings.shortcuts.get(shortcut) != Some(shortcut.default_keys()) {
             control = control.child(
-                Button::new("Reset")
+                Button::new(t!("Reset"))
                     .id(shortcut.id())
                     .variant(ButtonVariant::Ghost)
                     .size(ButtonSize::Sm)

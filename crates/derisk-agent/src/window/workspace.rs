@@ -2,6 +2,7 @@
 //! an editor beside it.
 
 use derisk_nearest::Nearest;
+use derisk_words::t;
 use gpui::{
     AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement,
     StatefulInteractiveElement as _, Styled as _, div, px,
@@ -26,10 +27,10 @@ impl Agent {
                 .flex_col()
                 .items_center()
                 .justify_center()
-                .child(Nav::title(cx, "No folder to show"))
+                .child(Nav::title(cx, t!("No folder to show")))
                 .child(Nav::note(
                     cx,
-                    "Add a folder to the project and its files show up here.",
+                    t!("Add a folder to the project and its files show up here."),
                 ))
                 .into_any_element();
         };
@@ -117,7 +118,7 @@ impl Agent {
                 .flex()
                 .items_center()
                 .justify_center()
-                .child(Nav::note(cx, "Pick a file on the left."))
+                .child(Nav::note(cx, t!("Pick a file on the left.")))
                 .into_any_element();
         };
         let name = open
@@ -128,9 +129,9 @@ impl Agent {
         let dirty = open.dirty();
         let badge = match &open.read_only {
             Some(reason) => {
-                Some(Badge::new(format!("Read-only: {reason}")).variant(BadgeVariant::Outline))
+                Some(Badge::new(t!("Read-only: %{reason}", reason)).variant(BadgeVariant::Outline))
             }
-            None if dirty => Some(Badge::new("Unsaved").variant(BadgeVariant::Secondary)),
+            None if dirty => Some(Badge::new(t!("Unsaved")).variant(BadgeVariant::Secondary)),
             None => None,
         };
         let header = div()
@@ -142,7 +143,7 @@ impl Agent {
             .children(badge)
             .child(div().flex_1())
             .children(dirty.then(|| {
-                Button::new("Revert")
+                Button::new(t!("Revert"))
                     .variant(ButtonVariant::Ghost)
                     .size(ButtonSize::Sm)
                     .on_click(cx.listener(|this, _, _, cx| {
@@ -153,7 +154,7 @@ impl Agent {
                     }))
             }))
             .child(
-                Button::new("Save")
+                Button::new(t!("Save"))
                     .variant(ButtonVariant::Secondary)
                     .size(ButtonSize::Sm)
                     .enabled(dirty)

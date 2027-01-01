@@ -2,6 +2,7 @@
 //! is, and why it stopped when it did.
 
 use derisk_guests::{GuestModel, State};
+use derisk_words::t;
 use gpui::{
     AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement, ParentElement, Styled,
     div, px,
@@ -22,7 +23,7 @@ impl Compatibility {
             State::Failed => {
                 let body = Frame::group()
                     .p(px(16.0))
-                    .child(Self::bold("Setup did not finish".to_owned()))
+                    .child(Self::bold(t!("Setup did not finish").to_owned()))
                     .child(page.status.detail.clone());
                 Some(Frame::alert(cx, body).into_any_element())
             }
@@ -33,7 +34,7 @@ impl Compatibility {
     fn progress_card(page: &GuestModel, cx: &mut Context<Self>) -> AnyElement {
         let status = &page.status;
         let guest = page.guest;
-        let title = Self::bold(format!("Setting {} up", guest.name()));
+        let title = Self::bold(t!("Setting %{name} up", name = guest.name()));
         let mut body = Frame::group();
         if status.steps.is_empty() {
             let spinner = div().flex().items_center().gap(px(8.0));

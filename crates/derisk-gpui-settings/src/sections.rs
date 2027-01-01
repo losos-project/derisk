@@ -1,6 +1,7 @@
 //! What the pages that are not a grid of rows are made of: a heading, a
 //! line of explanation, an error, and work in progress.
 
+use derisk_words::t;
 use std::time::{Duration, Instant};
 
 use derisk_settings::stuck;
@@ -87,14 +88,14 @@ impl SettingsWindow {
         }
         line = line.child(Frame::note(
             cx,
-            "This is taking much longer than it should.",
+            t!("This is taking much longer than it should."),
         ));
         if self.work.can_report == Some(true) {
             line = line.child(if self.work.reported {
-                Frame::note(cx, "Reported.").into_any_element()
+                Frame::note(cx, t!("Reported.")).into_any_element()
             } else {
                 let label = label.to_owned();
-                Button::new("Report it")
+                Button::new(t!("Report it"))
                     .variant(ButtonVariant::Ghost)
                     .size(ButtonSize::Sm)
                     .on_click(cx.listener(move |this, _, _, cx| {
