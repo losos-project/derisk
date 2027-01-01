@@ -80,34 +80,39 @@ impl SettingsWindow {
     }
 
     fn report(&mut self, report: Option<&[Check]>, cx: &mut Context<Self>) -> AnyElement {
-        let mut parts = vec![Self::heading(t!("Security report")).into_any_element()];
         let Some(checks) = report else {
-            parts.push(
+            let parts = vec![
+                Self::heading(t!("Security report")).into_any_element(),
                 Frame::note(cx, t!("This system has no security report.")).into_any_element(),
-            );
+            ];
             return Self::section(parts).into_any_element();
         };
         let failed = checks.iter().filter(|c| !c.passed).count();
-        parts.push(
-            div()
-                .child(if failed == 0 {
-                    t!("All %{count} checks passed.", count = checks.len())
-                } else {
-                    t!(
-                        "%{failed} of %{count} checks did not pass.",
-                        failed,
-                        count = checks.len()
-                    )
-                })
-                .into_any_element(),
-        );
+        let verdict = if failed == 0 {
+            t!("All %{count} checks passed.", count = checks.len())
+        } else {
+            t!(
+                "%{failed} of %{count} checks did not pass.",
+                failed,
+                count = checks.len()
+            )
+        };
+        let again = Button::new(t!("Check again"))
+            .variant(ButtonVariant::Outline)
+            .enabled(!self.app.system_ui().reading())
+            .on_click(cx.listener(|this, _, _, cx| {
+                this.app.system_ui().check_again();
+                cx.notify();
+            }));
+        let head = Frame::actions("report-verdict", t!("Security report"), [again]);
+        let mut parts = vec![head.detail(verdict).into_any_element()];
         // Failures first: they are what someone can act on.
         let mut sorted: Vec<&Check> = checks.iter().collect();
         sorted.sort_by_key(|c| c.passed);
         let t = Tokens::get(cx);
         for check in sorted {
             let (verdict, colour) = if check.passed {
-                ("passed", t.primary)
+                (t!("passed"), t.primary)
             } else {
                 (t!("did not pass"), t.destructive)
             };
@@ -115,11 +120,10 @@ impl SettingsWindow {
                 div()
                     .flex()
                     .flex_col()
-                    .child(
-                        div()
-                            .text_color(colour)
-                            .child(format!("{} · {verdict}", check.summary)),
-                    )
+                    .child(Frame::stated(
+                        check.summary.clone(),
+                        div().text_color(colour).child(verdict),
+                    ))
                     .children(
                         (!check.passed)
                             .then(|| Frame::note(cx, check.description.clone()).w_full()),
@@ -127,21 +131,6 @@ impl SettingsWindow {
                     .into_any_element(),
             );
         }
-        let reading = self.app.system_ui().reading();
-        parts.push(
-            div()
-                .flex()
-                .child(
-                    Button::new(t!("Check again"))
-                        .variant(ButtonVariant::Outline)
-                        .enabled(!reading)
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.app.system_ui().check_again();
-                            cx.notify();
-                        })),
-                )
-                .into_any_element(),
-        );
         Self::section(parts).into_any_element()
     }
 

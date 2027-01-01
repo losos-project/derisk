@@ -22,7 +22,8 @@ impl SettingsWindow {
             .into_any_element()
     }
 
-    /// `label` in the column on the left, then `control`.
+    /// `label` in the column on the left, and `control` at the page's right
+    /// edge. What takes the whole width starts beside the label.
     pub(super) fn row(&self, label: impl Into<SharedString>, control: impl IntoElement) -> Div {
         div()
             .flex()
@@ -39,11 +40,13 @@ impl SettingsWindow {
                 div()
                     .flex_1()
                     .min_w_0()
+                    // A control of one line is level with the label.
+                    .min_h(Measure::control(32.0))
                     .flex()
-                    .flex_wrap()
-                    .items_center()
-                    .gap(Measure::space(8.0))
-                    .child(div().min_w_0().max_w_full().child(control)),
+                    .flex_col()
+                    .items_end()
+                    .justify_center()
+                    .child(control),
             )
     }
 
@@ -139,6 +142,6 @@ impl SettingsWindow {
             .items_center()
             .gap(Measure::space(12.0))
             .child(slider)
-            .child(div().min_w(px(64.0)).child(text))
+            .child(div().min_w(px(64.0)).text_right().child(text))
     }
 }

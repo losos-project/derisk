@@ -2,8 +2,8 @@
 
 use derisk_system_settings::backup::Status;
 use derisk_words::t;
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div};
-use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Input, Measure};
+use gpui::{AnyElement, Context, Div, IntoElement, ParentElement, Styled, div};
+use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Collapsible, Input, Measure};
 
 use crate::{SettingsWindow, field::Field};
 use derisk_gpui_kit::frame::Frame;
@@ -29,23 +29,26 @@ impl SettingsWindow {
                 .into_any_element(),
             );
         }
-        if !status.box_name.is_empty() {
-            parts.push(
-                div()
-                    .child(t!("Backing up to %{box_name}", box_name = status.box_name))
-                    .into_any_element(),
+        let chooser = self.box_chooser(status, free, cx);
+        if status.box_name.is_empty() {
+            parts.push(chooser.into_any_element());
+        } else {
+            let fingerprint = t!(
+                "Certificate fingerprint %{fingerprint}",
+                fingerprint = status.fingerprint
             );
-            parts.push(
-                Frame::note(
-                    cx,
-                    t!(
-                        "Certificate fingerprint %{fingerprint}",
-                        fingerprint = status.fingerprint
-                    ),
-                )
-                .into_any_element(),
-            );
+            let used = t!("Backing up to %{box_name}", box_name = status.box_name);
+            let used = Collapsible::new("box", used)
+                .child(Frame::note(cx, fingerprint))
+                .child(chooser);
+            parts.push(used.into_any_element());
         }
+        Self::section(parts).into_any_element()
+    }
+
+    /// The boxes that were found, and the field for the name of one.
+    fn box_chooser(&mut self, status: &Status, free: bool, cx: &mut Context<Self>) -> Div {
+        let mut parts = Vec::new();
         let start = self.app.backup_ui().box_typed().to_owned();
         let input = self.field_from(Field::BoxName, start, cx);
         let typed = self.typed(Field::BoxName, cx);
@@ -94,6 +97,6 @@ impl SettingsWindow {
                 )
                 .into_any_element(),
         );
-        Self::section(parts).into_any_element()
+        Self::section(parts)
     }
 }

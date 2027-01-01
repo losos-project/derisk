@@ -43,6 +43,12 @@ impl Agent {
                     }))
             })
             .collect();
+        let set_up = Button::new(t!("Set up an app"))
+            .variant(ButtonVariant::Outline)
+            .size(ButtonSize::Sm)
+            .on_click(cx.listener(|this, _, _, cx| {
+                this.open_setup(AppSetup::default(), None, cx);
+            }));
         let page = div()
             .w_full()
             // The middle of the page, or its top when it does not fit.
@@ -53,14 +59,10 @@ impl Agent {
             .items_center()
             .gap(Measure::space(8.0))
             .child(Nav::heading(cx, t!("What should we build?")))
-            .child(Nav::note(cx, hint))
             .child(
-                Button::new(t!("Set up an app"))
-                    .variant(ButtonVariant::Outline)
-                    .size(ButtonSize::Sm)
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        this.open_setup(AppSetup::default(), None, cx);
-                    })),
+                div()
+                    .max_w_full()
+                    .child(Frame::actions("set-up", hint, [set_up])),
             )
             .child(
                 div()
@@ -114,20 +116,15 @@ impl Agent {
                 .children(servers)
         });
         let doomed = id.to_owned();
-        let header = div()
-            .flex_none()
-            .flex()
-            .items_center()
-            .gap(Measure::space(8.0))
-            .justify_end()
-            .children((!busy).then(|| {
-                Button::new(t!("Delete"))
-                    .variant(ButtonVariant::Ghost)
-                    .size(ButtonSize::Sm)
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.delete_chat(&doomed, cx);
-                    }))
+        let delete = Button::new(t!("Delete"))
+            .variant(ButtonVariant::Ghost)
+            .size(ButtonSize::Sm)
+            .enabled(!busy)
+            .on_click(cx.listener(move |this, _, _, cx| {
+                this.delete_chat(&doomed, cx);
             }));
+        let header = Frame::actions(format!("chat-{id}"), t!("More"), [delete]);
+        let header = div().flex_none().child(header);
         let entries = chat
             .entries
             .iter()

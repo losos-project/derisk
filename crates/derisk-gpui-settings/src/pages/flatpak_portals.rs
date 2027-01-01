@@ -2,9 +2,10 @@
 
 use derisk_settings::flatpak::Portal;
 use derisk_words::t;
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Measure, ToggleGroup};
+use gpui::{AnyElement, Context, IntoElement};
+use mcsapi_components_gpui::ToggleGroup;
 
+use super::flatpak_group::Group;
 use crate::SettingsWindow;
 use derisk_gpui_kit::frame::Frame;
 
@@ -16,9 +17,9 @@ impl SettingsWindow {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let m = self.app.settings.privacy;
-        let mut parts = vec![Frame::subheading(cx, t!("Asked through portals")).into_any_element()];
+        let mut group = Group::new(&app.id, t!("Camera, microphone and location"));
         match self.app.privacy_ui().portal_answers(&app.id) {
-            (_, Err(e)) => parts.push(
+            (_, Err(e)) => group.say(
                 Frame::note(
                     cx,
                     t!("Portal permissions can't be read: %{error}", error = e),
@@ -26,7 +27,7 @@ impl SettingsWindow {
                 .into_any_element(),
             ),
             (_, Ok(answers)) => {
-                for portal in Portal::ALL {
+                for portal in [Portal::Camera, Portal::Microphone, Portal::Location] {
                     let blocked = match portal {
                         Portal::Location => !m.devices.location,
                         Portal::Camera => !m.devices.camera,
@@ -55,19 +56,14 @@ impl SettingsWindow {
                         }))
                         .into_any_element()
                     };
-                    parts.push(
-                        div()
-                            .flex()
-                            .flex_wrap()
-                            .items_center()
-                            .gap(Measure::space(12.0))
-                            .child(div().w(px(120.0)).child(portal.label()))
-                            .child(control)
-                            .into_any_element(),
+                    let allowed = !blocked && answers.get(&portal) == Some(&true);
+                    group.push(
+                        allowed,
+                        Frame::stated(portal.label(), control).into_any_element(),
                     );
                 }
             }
         }
-        Self::section(parts).into_any_element()
+        group.show().into_any_element()
     }
 }

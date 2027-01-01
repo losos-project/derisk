@@ -4,7 +4,7 @@
 use derisk_accounts::users::Person;
 use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Button, ButtonVariant, Measure, Spinner, Tokens};
+use mcsapi_components_gpui::{Collapsible, Measure, Spinner, Tokens};
 
 use crate::{SettingsWindow, field::Field};
 use derisk_gpui_kit::frame::Frame;
@@ -68,7 +68,8 @@ impl SettingsWindow {
         } else {
             format!("{} · {role}", person.user_name)
         };
-        let mut head = div()
+        let head = div()
+            .py(Measure::space(4.0))
             .flex()
             .items_center()
             .gap(Measure::space(12.0))
@@ -92,27 +93,27 @@ impl SettingsWindow {
                     .child(div().child(person.display_name().to_owned()))
                     .child(Frame::note(cx, line)),
             );
-        if person.homed {
-            let target = person.clone();
-            head = head.child(
-                Button::new(if open { t!("Done") } else { t!("Edit") })
-                    .id(format!("edit-{}", person.user_name))
-                    .variant(ButtonVariant::Outline)
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.app.users_ui().toggle(&target);
-                        this.type_into(Field::Rename, target.real_name.clone(), cx);
-                        cx.notify();
-                    })),
-            );
-        }
-        let mut parts = vec![head.into_any_element()];
         if !person.homed {
-            parts.push(
-                Frame::note(cx, t!("This account is managed outside derisk.")).into_any_element(),
-            );
-        } else if open {
-            parts.push(self.details(person, free, cx));
+            let note = Frame::note(cx, t!("This account is managed outside derisk."));
+            let parts = vec![head.into_any_element(), note.into_any_element()];
+            // In line with the accounts that open.
+            return Self::section(parts)
+                .px(Measure::space(8.0))
+                .into_any_element();
         }
-        Self::section(parts).into_any_element()
+        let target = person.clone();
+        let account = format!("account-{}", person.user_name);
+        Collapsible::new(account, person.display_name().to_owned())
+            .header(head)
+            .held(
+                open,
+                cx.listener(move |this, _, _, cx| {
+                    this.app.users_ui().toggle(&target);
+                    this.type_into(Field::Rename, target.real_name.clone(), cx);
+                    cx.notify();
+                }),
+            )
+            .children(open.then(|| self.details(person, free, cx)))
+            .into_any_element()
     }
 }

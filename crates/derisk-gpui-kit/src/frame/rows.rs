@@ -17,24 +17,26 @@ impl Frame {
     /// The least height of a page's list.
     const LIST: f32 = 180.0;
 
+    /// `name`, and how it stands at the window's edge on the same row.
+    pub fn stated(name: impl IntoElement, state: impl IntoElement) -> Div {
+        div()
+            .w_full()
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap(Measure::space(12.0))
+            .child(div().min_w_0().child(name))
+            .child(div().ml_auto().min_w_0().child(state))
+    }
+
     /// Rows of a label and its value, as Settings lists what a thing
     /// is.
     #[must_use]
     pub fn rows(cx: &App, rows: Vec<(&'static str, AnyElement)>) -> Div {
         let t = Tokens::get(cx);
         let rows = rows.into_iter().map(|(label, value)| {
-            div()
-                .flex()
-                .items_center()
-                .gap(Measure::space(12.0))
-                .child(
-                    div()
-                        .w(px(110.0))
-                        .flex_none()
-                        .text_color(t.foreground)
-                        .child(label),
-                )
-                .child(div().flex_1().min_w_0().child(value))
+            let label = div().text_color(t.foreground).child(label);
+            Self::stated(label, value)
         });
         Self::group().gap(Measure::space(10.0)).children(rows)
     }

@@ -64,7 +64,7 @@ impl Store {
                 .child(self.reviews(&id, cx));
         }
         page = page
-            .children(self.whats_new(app, cx))
+            .children(Self::whats_new(app, cx))
             .children(self.permissions(app, cx))
             .child(
                 Collapsible::new(Self::key(&["facts", &id]), t!("Details"))

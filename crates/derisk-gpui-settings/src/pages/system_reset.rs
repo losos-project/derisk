@@ -10,7 +10,8 @@ use derisk_gpui_kit::frame::Frame;
 
 impl SettingsWindow {
     pub(super) fn factory_reset(&mut self, reset: &Reset, cx: &mut Context<Self>) -> AnyElement {
-        let mut parts = vec![Self::heading(t!("Factory reset")).into_any_element()];
+        let title = t!("Factory reset");
+        let mut parts = vec![Self::heading(title).into_any_element()];
         if reset.mode == "pending" {
             parts.push(
                 div()
@@ -46,19 +47,14 @@ impl SettingsWindow {
                     .into_any_element(),
             );
         } else {
-            parts.push(
-                div()
-                    .flex()
-                    .child(
-                        Button::new(t!("Begin…"))
-                            .variant(ButtonVariant::Outline)
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.app.system_ui().confirm_reset(true);
-                                cx.notify();
-                            })),
-                    )
-                    .into_any_element(),
-            );
+            let begin = Button::new(t!("Begin…"))
+                .variant(ButtonVariant::Outline)
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.app.system_ui().confirm_reset(true);
+                    cx.notify();
+                }));
+            // The heading is the line that opens.
+            parts[0] = Frame::actions("factory-reset", title, [begin]).into_any_element();
         }
         Self::section(parts).into_any_element()
     }

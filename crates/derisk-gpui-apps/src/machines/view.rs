@@ -175,7 +175,8 @@ pub(crate) trait MachineView: Sized + 'static {
         }
     }
 
-    /// The button that asks for a password and then for the apps.
+    /// Why the apps are not shown, which opens to the button that asks for a
+    /// password and then for them.
     fn password(machine: &Machine, cx: &mut Context<Self>) -> gpui::Div {
         let name = machine.name.clone();
         let show = Button::new(t!("Show its apps"))
@@ -185,12 +186,10 @@ pub(crate) trait MachineView: Sized + 'static {
                 cx.notify();
             }));
         let why = t!("Seeing its apps takes an administrator's password.");
-        div()
-            .flex()
-            .flex_col()
-            .items_start()
-            .gap(Measure::space(8.0))
-            .child(Frame::note(cx, why))
-            .child(show)
+        div().child(Frame::actions(
+            format!("apps-{}", machine.name),
+            why,
+            [show],
+        ))
     }
 }

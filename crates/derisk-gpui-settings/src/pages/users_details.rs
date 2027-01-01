@@ -40,29 +40,22 @@ impl SettingsWindow {
                     })),
             );
         let target = person.clone();
-        let role = div()
-            .flex()
-            .flex_wrap()
-            .items_center()
-            .gap(Measure::space(8.0))
-            .child(t!("Type"))
-            .child(
-                ToggleGroup::new(
-                    "role",
-                    [t!("Administrator"), t!("Standard")],
-                    Some(usize::from(!person.admin)),
-                )
-                .on_select(cx.listener(
-                    move |this, pick: &Option<usize>, _, cx| {
-                        let admin = *pick == Some(0);
-                        let stuck = !admin && this.app.users_ui().last_admin(&target).is_some();
-                        if free && pick.is_some() && admin != target.admin && !stuck {
-                            this.app.users_ui().set_admin(&target, admin);
-                        }
-                        cx.notify();
-                    },
-                )),
-            );
+        let role = Frame::stated(
+            t!("Type"),
+            ToggleGroup::new(
+                "role",
+                [t!("Administrator"), t!("Standard")],
+                Some(usize::from(!person.admin)),
+            )
+            .on_select(cx.listener(move |this, pick: &Option<usize>, _, cx| {
+                let admin = *pick == Some(0);
+                let stuck = !admin && this.app.users_ui().last_admin(&target).is_some();
+                if free && pick.is_some() && admin != target.admin && !stuck {
+                    this.app.users_ui().set_admin(&target, admin);
+                }
+                cx.notify();
+            })),
+        );
         let mut parts = vec![name.into_any_element(), role.into_any_element()];
         parts.push(self.removal(person, blocked, free, cx));
         div()

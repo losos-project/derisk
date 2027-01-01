@@ -13,6 +13,7 @@ mod desktop;
 mod enhanced_assistance;
 mod flatpak;
 mod flatpak_app;
+mod flatpak_group;
 mod flatpak_portals;
 mod graphics;
 mod input;

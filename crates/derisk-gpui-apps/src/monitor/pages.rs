@@ -58,7 +58,7 @@ impl Monitor {
             .child(Input::new(&self.filter))
             .children(self.failure(cx))
             .child(Frame::list(self.table(narrow, cx)));
-        Page::new().wide().show(phone, content).into_any_element()
+        Page::new().show(phone, content).into_any_element()
     }
 
     /// What is selected, and what the last End process did.

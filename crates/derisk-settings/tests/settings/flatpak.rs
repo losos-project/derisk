@@ -4,7 +4,7 @@ use std::path::Path;
 
 use derisk_settings::{
     Page, SettingsApp,
-    flatpak::{App, Context, Dirs, Grant, Key, Permission, Portal, parse_permission_show},
+    flatpak::{App, Context, Dirs, Grant, Key, Portal, parse_permission_show},
 };
 
 use super::temp_dir;
@@ -66,7 +66,6 @@ fn switching_records_only_what_differs() {
         user: true,
         requested: Context::parse(METADATA),
         overrides: Context::default(),
-        bus_names: Vec::new(),
     };
     let mut global = Context::default();
     // Taking away what the app asks for records `!network`.
@@ -110,10 +109,6 @@ fn installed_apps_and_overrides_are_read_and_written() {
     assert_eq!(names, [("Chat", false), ("Maps", true)]);
     let maps = &apps[1];
     assert_eq!(maps.overrides.get(Key::Shared, "network"), Some(Grant::No));
-    assert_eq!(
-        maps.bus_names,
-        ["org.freedesktop.Notifications (talk)".to_owned()]
-    );
 
     let mut overrides = maps.overrides.clone();
     overrides.set(Key::Sockets, "x11", Some(Grant::Yes));
@@ -175,16 +170,4 @@ fn the_privacy_page_lists_the_apps_and_opens_one() {
     assert_eq!(app.page, Page::Privacy);
     assert_eq!(app.privacy_ui().selected(), Some("org.example.Maps"));
     let _ = std::fs::remove_dir_all(&dir);
-}
-
-#[test]
-fn a_browsers_compiler_is_taken_away_and_given_back() {
-    let (global, jit) = (Context::default(), Permission::jit());
-    let mut app = App::from_files("a".into(), "A".into(), true, "", "");
-    app.requested.set(jit.key, jit.value, Some(Grant::Yes));
-    app.switch(&global, jit.key, jit.value, false);
-    assert_eq!(app.effective(&global, jit.key, jit.value), None);
-    assert_eq!(app.overrides.write_into(""), "[Context]\nfeatures=!jit;\n");
-    app.switch(&global, jit.key, jit.value, true);
-    assert!(app.overrides.is_empty());
 }

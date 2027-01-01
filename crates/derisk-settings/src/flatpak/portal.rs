@@ -4,8 +4,6 @@
 use derisk_words::t;
 use std::{collections::BTreeMap, fmt, process::Command};
 
-use super::App;
-
 /// A portal permission in the permission store.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash, PartialOrd, Ord)]
 pub enum Portal {
@@ -117,20 +115,6 @@ fn flatpak(args: &[&str]) -> Result<String, CommandError> {
 /// When `flatpak` cannot be run or fails.
 pub fn portal_permissions(app: &str) -> Result<BTreeMap<Portal, bool>, CommandError> {
     Ok(parse_permission_show(&flatpak(&["permission-show", app])?))
-}
-
-impl App {
-    /// Whether the app may make machine code while it runs when nobody has a
-    /// say: LosOS's Flatpak lets browsers, and what has Java or Electron.
-    /// `None` where Flatpak keeps no app from it, and for the system's own.
-    #[must_use]
-    pub fn may_compile(&self) -> Option<bool> {
-        match flatpak(&["losos-jit", &self.id]).ok()?.trim() {
-            "yes" => Some(true),
-            "no" => Some(false),
-            _ => None,
-        }
-    }
 }
 
 /// Parses `flatpak permission-show` output: tab-separated table, object,
