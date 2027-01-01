@@ -20,7 +20,7 @@ impl Agent {
                     cx,
                     ("project", index),
                     selected,
-                    "▣",
+                    self.glyphs.entry("folder", cx),
                     &project.name,
                     Some(&folders),
                     cx.listener(move |this, _, _, cx| {
@@ -57,7 +57,7 @@ impl Agent {
                     cx,
                     ("routine", index),
                     selected,
-                    "⏰",
+                    self.glyphs.entry("alarm", cx),
                     &routine.name,
                     Some(state),
                     cx.listener(move |this, _, _, cx| {
@@ -81,13 +81,12 @@ impl Agent {
             .map(|(index, artifact)| {
                 let id = artifact.id.clone();
                 let selected = self.page == Page::Artifact(id.clone());
-                let app = || "▶".into_any_element();
                 let (icon, kind) = match &artifact.kind {
                     ArtifactKind::App {
                         source: PreviewSource::Unsupported,
-                    } => (app(), "old"),
-                    ArtifactKind::App { .. } => (app(), "app"),
-                    ArtifactKind::File { path } => (Nav::file_icon(cx, &self.glyphs, path), "file"),
+                    } => ("media-playback-start", "old"),
+                    ArtifactKind::App { .. } => ("media-playback-start", "app"),
+                    ArtifactKind::File { .. } => ("text-x-generic", "file"),
                 };
                 let source = match &artifact.kind {
                     ArtifactKind::App { source } => Some(source.clone()),
@@ -97,7 +96,7 @@ impl Agent {
                     cx,
                     ("artifact", index),
                     selected,
-                    icon,
+                    self.glyphs.entry(icon, cx),
                     &artifact.title,
                     Some(kind),
                     cx.listener(move |this, _, _, cx| {

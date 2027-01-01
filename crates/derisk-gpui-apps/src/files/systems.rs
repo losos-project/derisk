@@ -49,12 +49,11 @@ impl Files {
         entries.collect()
     }
 
-    /// The system's logo, as Compatibility has it. The entries that are no
-    /// system have a symbolic icon.
+    /// The system's logo, as Compatibility has it, or the icon of an entry
+    /// that is no system.
     fn system_icon(&self, system: &SystemFiles, cx: &Context<Self>) -> AnyElement {
-        Guest::called(system.key())
-            .and_then(|guest| self.glyphs.picture(guest.icon(), 16.0))
-            .unwrap_or_else(|| self.symbol(system.icon(), cx))
+        let icon = Guest::called(system.key()).map_or_else(|| system.icon(), Guest::symbol);
+        self.glyphs.entry(icon, cx)
     }
 
     /// Opens the files of `system` off the window's thread, as it may have to
