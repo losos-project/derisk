@@ -1,6 +1,5 @@
 {
   "crates/derisk-notifications/src/notifications/center.rs": {
-    "inline-test": 1,
     "open-field": 3
   },
   "crates/derisk-notifications/src/notifications/sender.rs": {

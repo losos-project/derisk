@@ -6,7 +6,8 @@
 //! window each: the [`palette`], the dialogs' [`sheet`], the notifications'
 //! [`cards`], the [`widgets`] and the [`sketch`] of the overview, the
 //! on-screen keyboard ([`osk`]), the tour's [`guide`], the [`caption`] and the
-//! privacy display's [`cover`], and what a key just did ([`osd`]).
+//! privacy display's [`cover`], what a key just did ([`osd`]), and a narrow
+//! screen's [`dock`].
 
 #![deny(missing_docs)]
 
@@ -14,6 +15,7 @@ pub mod bar;
 pub mod caption;
 pub mod cards;
 pub mod cover;
+pub mod dock;
 pub mod guide;
 pub mod icon;
 pub mod osd;

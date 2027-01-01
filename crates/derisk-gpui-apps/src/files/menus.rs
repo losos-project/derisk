@@ -3,14 +3,14 @@
 use derisk_words::t;
 use std::iter::once;
 
-use derisk_files::ClipboardOp;
+use derisk_files::{Browser, ClipboardOp};
 use gpui::{App, Context, Div, KeyBinding, Window, prelude::*};
 use mcsapi_components_gpui::{Menu, MenuBar, MenuItem};
 
 use super::{
     Files,
     menu_items::{
-        Copy, Cut, HiddenFiles, Items, NewFile, NewFolder, OpenWith, Paste, Rename, Trash,
+        Back, Copy, Cut, HiddenFiles, Items, NewFile, NewFolder, OpenWith, Paste, Rename, Trash,
     },
 };
 
@@ -28,6 +28,7 @@ impl Files {
         }
         let context = Some("Files");
         cx.bind_keys([
+            KeyBinding::new("alt-left", Back, context),
             KeyBinding::new("ctrl-shift-n", NewFolder, context),
             KeyBinding::new("f2", Rename, context),
             KeyBinding::new("delete", Trash, context),
@@ -41,7 +42,7 @@ impl Files {
     /// The menus as they are now, for the top bar.
     pub(super) fn menus(&self) -> MenuBar {
         let items = Items::of(self);
-        let view = Menu::new(t!("View")).items([items.hidden()]);
+        let view = Menu::new(t!("View")).items([items.back(), items.hidden()]);
         if self.picker.is_some() {
             return MenuBar::new([Menu::new(t!("File")).items([items.folder()]), view]);
         }
@@ -64,6 +65,10 @@ impl Files {
         let root = root
             .on_action(cx.listener(|this, _: &NewFolder, window, cx| {
                 this.action("folder", window, cx);
+            }))
+            .on_action(cx.listener(|this, _: &Back, _, cx| {
+                this.app.go(Browser::go_back);
+                this.sync(cx);
             }))
             .on_action(cx.listener(|this, _: &HiddenFiles, _, cx| {
                 if let Some(browser) = &mut this.app.browser {

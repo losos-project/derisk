@@ -34,6 +34,9 @@ impl OverviewLayout {
     /// Splits `area`.
     #[must_use]
     pub fn new(area: Geometry) -> Self {
+        if area.size.w < Self::least_width() {
+            return Self::stacked(inset(area, 12));
+        }
         let area = inset(area, 16);
         let (x, y, w, h) = (area.loc.x, area.loc.y, area.size.w, area.size.h);
         let widgets_w = 320.min(w / 3);
@@ -43,6 +46,25 @@ impl OverviewLayout {
             workspaces: rect(x, y, main_w, strip),
             windows: rect(x, y + strip + 16, main_w, (h - strip - 16).max(1)),
             widgets: rect(x + main_w + 16, y, widgets_w, h),
+        }
+    }
+
+    /// Below this width the widgets have no room beside the windows.
+    const fn least_width() -> i32 {
+        600
+    }
+
+    /// A narrow `area`: the workspaces over the windows, and the widgets under
+    /// both.
+    fn stacked(area: Geometry) -> Self {
+        let (x, y, w, h) = (area.loc.x, area.loc.y, area.size.w, area.size.h);
+        let (strip, gap) = (72.min(h / 6), 12);
+        let windows = (h * 2 / 5).max(1);
+        let under = y + strip + gap + windows + gap;
+        Self {
+            workspaces: rect(x, y, w, strip),
+            windows: rect(x, y + strip + gap, w, windows),
+            widgets: rect(x, under, w, (y + h - under).max(1)),
         }
     }
 }

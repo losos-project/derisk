@@ -41,10 +41,30 @@ impl Shell {
         } else {
             self.overlays.remove(&overlay);
         }
-        // These two cover the windows, so one being dragged is let go.
+        // These two cover the windows, so one being dragged is let go, and
+        // the app's actions are folded.
         if matches!(overlay, Overlay::Overview | Overlay::Palette) {
             self.drag = None;
+            self.actions_of = None;
         }
+    }
+
+    /// Hides what is over everything else. Returns whether anything was.
+    pub(super) fn hide_topmost(&mut self) -> bool {
+        [
+            Overlay::Keyboard,
+            Overlay::ShortcutHelp,
+            Overlay::Palette,
+            Overlay::Overview,
+        ]
+        .iter()
+        .any(|overlay| self.overlays.remove(overlay))
+    }
+
+    /// Hides what the app's actions would be under.
+    pub(super) fn clear_for_actions(&mut self) {
+        self.overlays.remove(&Overlay::Keyboard);
+        self.overlays.remove(&Overlay::Palette);
     }
 
     /// Whether the overview is showing.
@@ -96,7 +116,7 @@ impl Shell {
     }
 
     /// Where the on-screen keyboard is drawn while it shows: along the bottom
-    /// edge, above a top bar moved to the bottom.
+    /// edge, above a top bar moved to the bottom or a narrow screen's buttons.
     ///
     /// It is an overlay, not part of the layout: it covers whatever windows
     /// are under it, and only the focused window moves out from under it
@@ -109,9 +129,9 @@ impl Shell {
             return None;
         }
         let o = self.output();
-        let below = if self.effects.top_bar.position == BarPosition::Bottom
-            && !self.effects.top_bar.autohide
-        {
+        let below = if let Some(dock) = self.dock() {
+            dock.buttons()
+        } else if self.bar_position() == BarPosition::Bottom && !self.bar_hides() {
             self.bar_area().size.h
         } else {
             0

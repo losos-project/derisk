@@ -55,11 +55,12 @@ impl Session {
         if self.shell.pending_confirmation().is_some() {
             return self.sheet_key(key);
         }
-        // Super+B moves keyboard focus into the top bar; Tab and Shift+Tab
+        // Super+B moves keyboard focus into the top bar, or on a narrow screen
+        // to the app's actions; Tab and Shift+Tab
         // walk it, Escape hands the keyboard back to the window.
         let logo = compositor::Modifier::Logo;
         if key.mods.holds(logo) && !Self::is_command(key) && key.sym == Keysym::b {
-            if key.pressed {
+            if key.pressed && !self.dock_focus() {
                 self.bar_focus();
             }
             return KeyRoute::Consume;
@@ -69,6 +70,9 @@ impl Session {
         }
         if let Some(route) = self.guide_key(key) {
             return route;
+        }
+        if self.dock_key(key) {
+            return KeyRoute::Consume;
         }
         if self.shell.palette_visible() {
             if key.pressed && key.sym == Keysym::Escape {

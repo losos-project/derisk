@@ -25,6 +25,8 @@ pub enum Target {
     Search,
     /// The overview button.
     Overview,
+    /// The buttons at the bottom edge of a narrow screen.
+    Buttons,
 }
 
 /// One card of the tour.
@@ -107,6 +109,47 @@ pub const STEPS: &[Step] = &[
         target: Target::Nothing,
     },
 ];
+
+impl Step {
+    /// This step on a narrow screen, where one app fills the screen and its
+    /// actions are at the bottom.
+    #[must_use]
+    pub fn narrow(self) -> Self {
+        let (title, body, target) = match self.target {
+            Target::TopBar => (
+                self.title,
+                mark!(
+                    "It names the app you are using. An app from a virtual \
+                       machine colours the bar with its machine's label, so you \
+                       always know where it runs."
+                ),
+                self.target,
+            ),
+            Target::WindowControls => (
+                mark!("The buttons at the bottom"),
+                mark!(
+                    "The left one shows the overview, the middle one the search \
+                       and the right one the actions of the app you are using."
+                ),
+                Target::Buttons,
+            ),
+            Target::Nothing if self.title == mark!("Moving windows") => (
+                mark!("Going back"),
+                mark!(
+                    "Swipe in from the left or the right edge of the screen to \
+                       go back."
+                ),
+                self.target,
+            ),
+            _ => return self,
+        };
+        Self {
+            title,
+            body,
+            target,
+        }
+    }
+}
 
 /// Where finishing the tour leaves its mark:
 /// `$XDG_STATE_HOME/derisk/tutorial-seen`, falling back to
