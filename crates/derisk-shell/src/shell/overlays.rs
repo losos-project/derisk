@@ -108,7 +108,7 @@ impl Shell {
         if !self.keyboard_visible() {
             return None;
         }
-        let o = self.output;
+        let o = self.output();
         let below = if self.effects.top_bar.position == BarPosition::Bottom
             && !self.effects.top_bar.autohide
         {

@@ -50,6 +50,7 @@
 //! {"method":"input","events":[{"type":"click","x":40,"y":12}]}
 //! {"method":"register_tree","window":3,"nodes":[...]}
 //! {"method":"choose","title":"Share your screen","options":["Monitor: eDP-1"]}
+//! {"method":"monitors"}                              the monitors and their modes
 //! ```
 //!
 //! `choose` asks the person to pick one of the options on screen and

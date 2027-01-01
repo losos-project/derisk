@@ -3,6 +3,7 @@
 //! A key is `group.name`, and each group of settings takes its own names.
 
 mod programs;
+mod screens;
 
 use std::path::PathBuf;
 
@@ -10,8 +11,8 @@ use super::{parse_bool, parse_in};
 
 use crate::model::{
     Accent, Appearance, BarPosition, ColorScheme, DesktopPrefs, Fit, Input, Layout, LowPower,
-    Notch, Notifications, Power, Profile, Rgb, Settings, ThemeId, TopBar, Vrr, Wallpaper,
-    WallpaperKind, WindowStyle, web_background_url,
+    Notch, Notifications, Power, Rgb, Settings, ThemeId, TopBar, Vrr, Wallpaper, WallpaperKind,
+    WindowStyle, web_background_url,
 };
 
 /// Puts `value` in `slot`, if there is one. Whether there was.
@@ -42,6 +43,7 @@ impl Settings {
         match group {
             "appearance" => self.appearance.set(name, value),
             "desktop" => self.desktop.set(name, value),
+            "monitors" => self.monitors.set(name, value),
             "input" => self.input.set(name, value),
             "notifications" => self.notifications.set(name, value),
             "power" => self.power.set(name, value),
@@ -87,7 +89,8 @@ impl DesktopPrefs {
             "layout" => put(&mut self.layout, Layout::parse(value)),
             "gaps" => put(&mut self.gaps, parse_in(value, 0, 64)),
             "workspaces" => put(&mut self.workspaces, parse_in(value, 1, 9)),
-            "profile" => put(&mut self.profile, Profile::parse(value)),
+            // Never did anything; the monitors have their own group.
+            "profile" => true,
             "vrr" => put(&mut self.vrr, Vrr::parse(value)),
             "ready_apps" => put(&mut self.ready_apps, parse_bool(value)),
             _ => false,

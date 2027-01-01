@@ -98,12 +98,13 @@ impl Session {
     }
 
     pub(super) fn set_output(&mut self, size: (i32, i32)) {
-        self.enhanced_assistance_output(size);
+        self.output = size;
         self.apply_output();
+        self.sync_enhanced_assistance();
     }
 
     pub(super) fn set_reserved(&mut self, reserved: Reserved) {
-        self.reserved = reserved;
+        self.monitors.reserve(reserved);
         self.apply_output();
     }
 

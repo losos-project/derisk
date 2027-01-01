@@ -93,6 +93,9 @@ impl Session {
                 });
                 json!({"queued": true})
             }),
+            LiveRequest::Monitors { settings, moved } => {
+                Ok(self.monitors_asked(settings.as_deref(), moved.as_deref()))
+            }
             LiveRequest::Input { events } => self.agent_input(conn, &events),
             LiveRequest::Press { press } => {
                 let actions = self.shell.press(press);

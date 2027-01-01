@@ -67,12 +67,12 @@ impl Shell {
 
             Action::SwitchWorkspace { workspace } => {
                 let workspace = self.workspace(workspace)?;
-                self.desktop.switch_to(workspace)?;
+                self.show_workspace(workspace)?;
             }
             Action::MoveToWorkspace { window, workspace } => {
                 let window = self.target(window)?;
                 let workspace = self.workspace(workspace)?;
-                self.desktop.move_window(window, workspace)?;
+                self.carry(window, workspace)?;
             }
             Action::StepWorkspace { by, carry_window } => {
                 return self.step_workspace(by, carry_window);

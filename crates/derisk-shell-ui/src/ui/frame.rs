@@ -45,13 +45,14 @@ impl ShellUi {
         let frame = self.startup_frame(self.startup_ms);
         if !frame.done {
             let painter = canvas.painter(Order::Foreground);
-            paint_startup(
-                &painter,
-                to_rect(shell.output()),
-                frame,
-                &self.theme,
-                self.search_rect,
-            );
+            // The dot flies to the top bar on the monitor that has it.
+            let fields = [self.search_rect]
+                .into_iter()
+                .chain(std::iter::repeat(None));
+            for (monitor, field) in shell.monitors().map(to_rect).zip(fields) {
+                let painter = painter.with_clip_rect(monitor);
+                paint_startup(&painter, monitor, frame, &self.theme, field);
+            }
             canvas.request_repaint();
         }
         self.dim(canvas, shell);

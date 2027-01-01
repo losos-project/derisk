@@ -19,6 +19,9 @@ impl SettingsWindow {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> Option<Dialog> {
+        if let Some(keeping) = self.keeping(window, cx) {
+            return Some(keeping);
+        }
         match self.app.page {
             Page::Users => self.leaving(window, cx),
             Page::System => self.erasing(window, cx),

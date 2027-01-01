@@ -108,7 +108,6 @@ photos in `~/Pictures`.
 | `desktop.layout` | `tall`, `monocle` (`tall`) | saved only |
 | `desktop.gaps` | 0 to 64 pixels (`8`) | saved only |
 | `desktop.workspaces` | 1 to 9 (`9`) | saved only |
-| `desktop.profile` | `automatic`, `tablet`, `desktop` (`automatic`) | saved only |
 | `shortcut.<id>` | a chord such as `Super+Shift+M`, or `none` to turn it off | yes |
 
 Shortcut IDs and their defaults: `palette` (Super+Space), `overview`
@@ -124,8 +123,8 @@ clash with `desk.py show` and tell the user.
 
 - **Live** keys change the screen within about a second.
 - **Saved only** keys are kept, and the Settings app shows them, but the
-  derisk session in this release does not act on them yet: `text_scale`, the tiling layout, gaps, workspace
-  count and profile come from the screen size. Set them if the user wants,
+  derisk session in this release does not act on them yet: `text_scale`, the tiling layout, gaps and
+  workspace count come from the screen size. Set them if the user wants,
   and say they will not see a difference yet.
 - **Fonts** (theme file `[fonts]`) reach GTK apps opened afterwards, GPUI
   apps such as the Calculator, and everything that reads `theme.json`.
@@ -344,7 +343,6 @@ keys = {
     "desktop.layout": ("tall", enum("tall", "monocle")),
     "desktop.gaps": ("8", number(0, 64)),
     "desktop.workspaces": ("9", number(1, 9)),
-    "desktop.profile": ("automatic", enum("automatic", "tablet", "desktop")),
     "top_bar.position": ("top", enum("top", "bottom")),
     "top_bar.autohide": ("false", boolean),
     "top_bar.notch": ("auto", lambda v: v == "auto" or number(0, 400)(v)),

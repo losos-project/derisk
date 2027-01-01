@@ -97,11 +97,11 @@ impl ShellUi {
 }
 
 /// The focused window, when it has a frame to ring: not filling the
-/// work area.
+/// work area of its monitor.
 fn ringed(shell: &Shell) -> Option<WindowPlacement> {
     shell
         .placements()
         .into_iter()
         .find(|p| p.focused)
-        .filter(|p| p.frame != shell.work_area())
+        .filter(|p| !shell.fills_monitor(p.frame))
 }

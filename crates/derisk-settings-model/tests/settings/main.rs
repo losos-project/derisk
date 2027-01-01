@@ -2,6 +2,7 @@
 
 mod browsers;
 mod file;
+mod monitors;
 mod power;
 mod privacy;
 mod programs;

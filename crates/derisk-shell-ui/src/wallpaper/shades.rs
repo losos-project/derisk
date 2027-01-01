@@ -83,9 +83,8 @@ impl WallpaperPainter {
                 c.fit,
                 picture.texture.as_ref().map(TextureHandle::size),
             ),
-            // They are made for this screen, bars and all.
-            Source::Video(video) => (video.frame.shades(), Fit::Stretch, Some([1, 1])),
-            Source::Web(page) => (page.frame.shades(), Fit::Stretch, Some([1, 1])),
+            Source::Video(video) => (video.frame.shades(), Fit::Fill, video.frame.size()),
+            Source::Web(page) => (page.frame.shades(), Fit::Fill, page.frame.size()),
             Source::Plain | Source::Failed => (None, c.fit, None),
         };
         let (Some(shades), Some(size)) = (shades, size) else {

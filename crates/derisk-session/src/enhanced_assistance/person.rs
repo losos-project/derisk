@@ -7,17 +7,14 @@ use mcsapi_compositor::{Command, StopReason};
 use tracing::warn;
 
 use super::super::Session;
-use derisk_ipc::ipc::enhanced_assistance::{
-    enhanced_assistance_paused_event, enhanced_assistance_reviewed_event,
-    enhanced_assistance_settings_event,
-};
+use derisk_ipc::ipc::enhanced_assistance::EventLine;
 use derisk_services::computer;
 
 impl Session {
     /// The person took the pointer and the keyboard, or gave them back.
     pub(crate) fn on_enhanced_assistance_taken_over(&mut self, taken: bool) {
         self.enhanced_assistance.taken_over = taken;
-        self.enhanced_assistance_tell(&enhanced_assistance_paused_event(taken));
+        self.enhanced_assistance_tell(&EventLine::paused(taken));
     }
 
     /// The screen was locked, here or by another locker. Nobody is there to
@@ -33,7 +30,7 @@ impl Session {
     pub(super) fn enhanced_assistance_reviewed(&mut self, allowed: bool) {
         if self.enhanced_assistance.state.review.take().is_some() {
             self.sync_enhanced_assistance();
-            self.enhanced_assistance_tell(&enhanced_assistance_reviewed_event(allowed));
+            self.enhanced_assistance_tell(&EventLine::reviewed(allowed));
         }
     }
 
@@ -64,7 +61,7 @@ impl Session {
             .and_then(|chord| computer::parse_chord(&chord.to_string()).ok());
         self.commands
             .push(Command::SetEnhancedAssistanceHotkey(hotkey));
-        self.enhanced_assistance_tell(&enhanced_assistance_settings_event(prefs));
+        self.enhanced_assistance_tell(&EventLine::settings(prefs));
         self.enhanced_assistance.prefs = prefs.clone();
         self.enhanced_assistance.state.pill = prefs.pill;
         self.sync_enhanced_assistance();

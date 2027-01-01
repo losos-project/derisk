@@ -10,6 +10,7 @@ mod field_kind;
 mod fields;
 mod header;
 mod menus;
+mod monitors;
 mod pages;
 mod questions;
 mod render;
@@ -30,6 +31,7 @@ use gpui::{Context, FocusHandle, Subscription, Window};
 use derisk_system_settings::phones::PhonesUi;
 use derisk_system_settings::{bluetooth::state::BluetoothUi, printers::state::PrintersUi};
 use fields::Fields;
+use monitors::Screens;
 use pages::{Calendars, PowerModes};
 #[cfg(not(target_family = "wasm"))]
 use pages::{Layouts, NetworkState};
@@ -60,6 +62,7 @@ pub struct SettingsWindow {
     phones: PhonesUi,
     printers: PrintersUi,
     work: Work,
+    screens: Screens,
     /// The files and folders offered for the wallpaper kind, listed when
     /// first shown.
     found: Option<(WallpaperKind, Vec<std::path::PathBuf>)>,
@@ -94,6 +97,7 @@ impl SettingsWindow {
                     .timer(std::time::Duration::from_millis(500))
                     .await;
                 let live = this.update(cx, |this, cx| {
+                    this.follow_monitors(cx);
                     if matches!(
                         this.app.page,
                         Page::Network
@@ -135,6 +139,7 @@ impl SettingsWindow {
             phones: PhonesUi::default(),
             printers: PrintersUi::default(),
             work: Work::default(),
+            screens: Screens::default(),
             found: None,
             focus,
             right_click: RightClick::default(),

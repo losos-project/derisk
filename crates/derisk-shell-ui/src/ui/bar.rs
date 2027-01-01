@@ -46,7 +46,8 @@ impl Bar {
     fn reveal(&mut self, canvas: &Canvas, shell: &Shell, animate: bool) {
         let output = to_rect(shell.output());
         let pointer = canvas.frame().pointer;
-        let edge = pointer.is_some_and(|at| match shell.effects.top_bar.position {
+        let on_it = pointer.filter(|at| output.contains(*at));
+        let edge = on_it.is_some_and(|at| match shell.effects.top_bar.position {
             BarPosition::Top => at.y <= output.top() + 1.0,
             BarPosition::Bottom => at.y >= output.bottom() - 2.0,
         });
@@ -79,12 +80,11 @@ impl ShellUi {
         self.bar.tint
     }
 
-    /// The colour the bar has on a screen of `size` with this `wallpaper`;
-    /// `None` when nothing shows through.
+    /// The colour the bar has on `screen`, the main monitor, with this
+    /// `wallpaper`; `None` when nothing shows through.
     #[must_use]
-    pub fn bar_seen(&self, wallpaper: &WallpaperPainter, size: Vec2) -> Option<[u8; 3]> {
+    pub fn bar_seen(&self, wallpaper: &WallpaperPainter, screen: Rect) -> Option<[u8; 3]> {
         let bar = self.bar.rect.filter(|_| self.bar.fill.a() < 255)?;
-        let screen = Rect::from_min_size(Pos2::new(0.0, 0.0), size);
         let seen = WallpaperPainter::blend(self.bar.fill, wallpaper.under(bar, screen));
         Some([seen.r(), seen.g(), seen.b()])
     }

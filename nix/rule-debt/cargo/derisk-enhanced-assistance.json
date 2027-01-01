@@ -7,7 +7,7 @@
   },
   "crates/derisk-enhanced-assistance/src/state.rs": {
     "inline-test": 1,
-    "open-field": 8
+    "open-field": 9
   },
   "crates/derisk-enhanced-assistance/src/view.rs": {
     "open-field": 3

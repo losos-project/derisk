@@ -103,7 +103,7 @@ impl Session {
     fn stage_workspace(&mut self, n: u64, at: Geometry) -> Part {
         let size = (at.size.w.nearest(), at.size.h.nearest());
         let (ground, marks) = if let Some(workspace) = self.stage_open(n) {
-            let area = self.shell.work_area();
+            let area = self.shell.work_area_on(workspace);
             let screen = fit(area, inset(at, 8));
             let mut marks = Vec::new();
             for p in self.shell.placements_on(workspace) {

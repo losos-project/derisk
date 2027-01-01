@@ -41,9 +41,6 @@
   "crates/derisk-shell/src/prompt/chat.rs": {
     "open-field": 2
   },
-  "crates/derisk-shell/src/prompt/inside.rs": {
-    "open-field": 1
-  },
   "crates/derisk-shell/src/prompt/mod.rs": {
     "open-field": 5
   },
@@ -52,9 +49,6 @@
   },
   "crates/derisk-shell/src/shell.rs": {
     "open-field": 20
-  },
-  "crates/derisk-shell/src/shell/drag.rs": {
-    "open-field": 5
   },
   "crates/derisk-shell/src/shell/error.rs": {
     "open-field": 2

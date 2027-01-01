@@ -15,10 +15,13 @@ use super::{
 use crate::ui::paint_wallpaper;
 
 impl WallpaperPainter {
-    /// Paints the wallpaper over `screen`.
-    pub fn paint(&mut self, painter: &Painter, screen: Rect, theme: &Theme, seen: Visibility) {
+    /// Paints the wallpaper on each of `screens`, a monitor each. It is
+    /// loaded once, as large as the largest of them needs.
+    pub fn paint(&mut self, painter: &Painter, screens: &[Rect], theme: &Theme, seen: Visibility) {
         let ppp = painter.canvas().scale();
-        let pixels = [screen.width(), screen.height()].map(|side| (side * ppp).round().nearest());
+        let largest = |side: fn(&Rect) -> f32| screens.iter().map(side).fold(0.0, f32::max);
+        let pixels = [largest(Rect::width), largest(Rect::height)]
+            .map(|side: f32| (side * ppp).round().nearest());
         if self.loaded_for != Some(pixels) {
             self.loaded_for = Some(pixels);
             self.load(painter, pixels);
@@ -26,7 +29,7 @@ impl WallpaperPainter {
         }
         let c = self.config.clone();
         let logo = self.logo.as_ref();
-        let fallback = |painter: &Painter| match c.kind {
+        let fallback = |painter: &Painter, screen: Rect| match c.kind {
             WallpaperKind::Color => {
                 painter.rect_filled(screen, 0, c.color.color());
             }
@@ -35,12 +38,14 @@ impl WallpaperPainter {
         };
         let error = match &mut self.source {
             Source::Plain | Source::Failed => {
-                fallback(painter);
+                for screen in screens {
+                    fallback(painter, *screen);
+                }
                 None
             }
             Source::Picture(picture) => {
                 let error = picture.poll(painter, c.fit);
-                draw_picture(painter, screen, picture, &c, seen.reduce_motion, &fallback);
+                draw_picture(painter, screens, picture, &c, seen.reduce_motion, &fallback);
                 error
             }
             Source::Slideshow {
@@ -58,7 +63,7 @@ impl WallpaperPainter {
                 }
                 // A picture that fails to decode is skipped, not fatal.
                 let error = picture.poll(painter, c.fit);
-                draw_picture(painter, screen, picture, &c, seen.reduce_motion, &fallback);
+                draw_picture(painter, screens, picture, &c, seen.reduce_motion, &fallback);
                 painter
                     .canvas()
                     .request_repaint_after(next_change.saturating_duration_since(Instant::now()));
@@ -71,29 +76,14 @@ impl WallpaperPainter {
                 let hidden = (seen.covered && c.pause_when_covered)
                     || (seen.low_power && c.pause_in_low_power);
                 let error = page.advance(painter, hidden);
-                match &page.frame.texture {
-                    // The page was laid out for this screen; a frame of a
-                    // lowered scale stretches over it.
-                    Some(texture) => {
-                        let full = Rect::WHOLE;
-                        painter.image(texture.id(), screen, full, Color32::WHITE);
-                    }
-                    // Loading: the default instead of a black flash.
-                    None => fallback(painter),
-                }
+                page.frame.draw(painter, screens, &fallback);
                 error
             }
             Source::Video(video) => {
                 let paused = (seen.covered && c.pause_when_covered)
                     || (seen.low_power && c.pause_in_low_power);
                 let error = video.advance(painter, paused);
-                match &video.frame.texture {
-                    Some(texture) => {
-                        let full = Rect::WHOLE;
-                        painter.image(texture.id(), screen, full, Color32::WHITE);
-                    }
-                    None => fallback(painter),
-                }
+                video.frame.draw(painter, screens, &fallback);
                 error
             }
         };

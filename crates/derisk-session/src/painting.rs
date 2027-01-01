@@ -4,7 +4,10 @@ use std::{collections::HashMap, time::Duration};
 
 use derisk_geom::geom::inset;
 use derisk_shell::{overview::Battery, privacy_display::Area as CoverArea, window_motion::Shown};
-use derisk_shell_ui::wallpaper::{self, Visibility};
+use derisk_shell_ui::{
+    ui::to_rect,
+    wallpaper::{self, Visibility},
+};
 use derisk_time::Clock;
 use mcsapi::WindowId;
 use mcsapi_compositor::{
@@ -59,20 +62,26 @@ impl Session {
         std::mem::take(&mut self.redraw) || changed
     }
 
-    pub(super) fn paint_background(&mut self, painter: &Painter, screen: Rect) {
+    /// The wallpaper on every monitor, and in between nothing.
+    pub(super) fn paint_background(&mut self, painter: &Painter) {
         let look = self.shell.look();
+        let gap = self.shell.profile().gap;
+        let windows = self.shell.placements();
+        let mut areas = self.shell.monitors().map(|area| {
+            let windows = windows.iter().map(|p| p.frame);
+            wallpaper::covered(inset(self.shell.work_area_in(area), gap), windows)
+        });
+        let screens: Vec<Rect> = self.shell.monitors().map(to_rect).collect();
         let seen = Visibility {
             // Tiled windows leave gaps between them; strips that thin aren't
             // worth decoding video for.
-            covered: !self.shell.overview_visible()
-                && wallpaper::covered(
-                    inset(self.shell.work_area(), self.shell.profile().gap),
-                    self.shell.placements().iter().map(|p| p.frame),
-                ),
+            covered: !self.shell.overview_visible() && areas.all(|covered| covered),
             low_power: look.low_power,
             reduce_motion: !look.animate,
         };
-        self.wallpaper.paint(painter, screen, &self.ui.theme, seen);
+        drop(areas);
+        self.wallpaper
+            .paint(painter, &screens, &self.ui.theme, seen);
     }
 
     pub(super) fn paint_decoration(&mut self, painter: &Painter, placement: &Placement) {

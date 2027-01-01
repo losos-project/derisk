@@ -28,7 +28,7 @@
     "inline-test": 1
   },
   "crates/derisk-settings-model/src/model.rs": {
-    "open-field": 17
+    "open-field": 18
   },
   "crates/derisk-settings-model/src/model/appearance.rs": {
     "open-field": 11
@@ -46,7 +46,7 @@
     "open-field": 11
   },
   "crates/derisk-settings-model/src/model/shell.rs": {
-    "open-field": 17
+    "open-field": 16
   },
   "crates/derisk-settings-model/src/model/text.rs": {
     "open-field": 2

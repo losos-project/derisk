@@ -4,8 +4,8 @@ use std::time::{Duration, Instant};
 
 use mcsapi::WindowId;
 use mcsapi_compositor::{
-    self as compositor, Blur, Capture, ClientRequest, Command, KeyInput, KeyRoute, OutputTiming,
-    Placement, Press, Reserved, TextField, WindowHint, WorkspaceInfo,
+    self as compositor, Blur, Capture, ClientRequest, Command, Display, KeyInput, KeyRoute,
+    OutputTiming, Placement, Press, Reserved, TextField, WindowHint, WorkspaceInfo,
     a11y::{Snapshot, Subtree},
     accesskit::{self, NodeId},
     canvas::{Canvas, Painter, Pos2, Rect},
@@ -42,6 +42,9 @@ impl compositor::Shell for Session {
     }
     fn window_sandbox(&mut self, window: WindowId, sandbox: &compositor::Sandbox) {
         self.window_sandbox(window, sandbox);
+    }
+    fn set_displays(&mut self, displays: &[Display]) {
+        self.set_displays(displays);
     }
     fn set_output(&mut self, size: (i32, i32)) {
         self.set_output(size);
@@ -94,8 +97,8 @@ impl compositor::Shell for Session {
     fn needs_frame(&mut self) -> bool {
         self.needs_frame()
     }
-    fn paint_background(&mut self, painter: &Painter, screen: Rect) {
-        self.paint_background(painter, screen);
+    fn paint_background(&mut self, painter: &Painter, _screen: Rect) {
+        self.paint_background(painter);
     }
     fn paint_decoration(&mut self, painter: &Painter, placement: &Placement) {
         self.paint_decoration(painter, placement);

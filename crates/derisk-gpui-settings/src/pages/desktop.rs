@@ -1,16 +1,18 @@
 //! The Desktop page.
 
-use derisk_settings_model::{Layout, Profile, Vrr};
+use derisk_settings_model::{Layout, Vrr};
 use derisk_words::t;
-use gpui::{AnyElement, Context};
+use gpui::{AnyElement, Context, IntoElement as _, ParentElement as _, Styled as _, div};
+use mcsapi_components_gpui::Measure;
 
 use crate::{SettingsWindow, dial::Dial};
 
 impl SettingsWindow {
-    pub(super) fn desktop(&self, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn desktop(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let d = self.app.settings.desktop;
         let vrr: Vec<(Vrr, &str)> = Vrr::ALL.into_iter().map(|vrr| (vrr, vrr.label())).collect();
-        Self::rows(vec![
+        let monitors = self.monitors(cx);
+        let rows = Self::rows(vec![
             self.row(
                 t!("Default layout"),
                 Self::choose(
@@ -38,20 +40,6 @@ impl SettingsWindow {
                 ),
             ),
             self.row(
-                t!("Profile"),
-                Self::pick(
-                    cx,
-                    "profile",
-                    &[
-                        (Profile::Automatic, t!("Detected")),
-                        (Profile::Tablet, t!("Tablet")),
-                        (Profile::Desktop, t!("Desktop")),
-                    ],
-                    d.profile,
-                    |s, profile| s.desktop.profile = profile,
-                ),
-            ),
-            self.row(
                 t!("Variable refresh rate"),
                 Self::choose(cx, "vrr", &vrr, d.vrr, |s, vrr| s.desktop.vrr = vrr),
             ),
@@ -61,6 +49,13 @@ impl SettingsWindow {
                     s.desktop.ready_apps = on;
                 }),
             ),
-        ])
+        ]);
+        div()
+            .flex()
+            .flex_col()
+            .gap(Measure::space(32.0))
+            .children(monitors)
+            .child(rows)
+            .into_any_element()
     }
 }
