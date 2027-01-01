@@ -1,0 +1,7 @@
+{
+  "old": {
+    "crates/derisk-calendar/src/zone.rs": {
+      "hardcoded-path": 2
+    }
+  }
+}

@@ -1,0 +1,164 @@
+{
+  "allowed": {
+    "crates/derisk-gpui-shell/src/bar/look.rs": {
+      "fixed-color": {
+        "why": "black or white, whichever reads better on the accent",
+        "most": 2
+      },
+      "gray-text": {
+        "why": "a scroll bar and the edge of a field, no text",
+        "most": 1
+      }
+    },
+    "crates/derisk-gpui-shell/src/bar/menu/look.rs": {
+      "gray-text": {
+        "why": "a disabled menu item",
+        "most": 1
+      }
+    },
+    "crates/derisk-gpui-shell/src/palette/field.rs": {
+      "gray-text": {
+        "why": "the hint in the empty search field",
+        "most": 1
+      }
+    },
+    "crates/derisk-gpui-shell/src/palette/row.rs": {
+      "gray-text": {
+        "why": "an app's own description",
+        "most": 1
+      }
+    }
+  },
+  "old": {
+    "crates/derisk-gpui-shell/src/bar/calendar/day.rs": {
+      "fixed-size": 4
+    },
+    "crates/derisk-gpui-shell/src/bar/calendar/mod.rs": {
+      "fixed-size": 2,
+      "own-frame": 1
+    },
+    "crates/derisk-gpui-shell/src/bar/calendar/month.rs": {
+      "fixed-size": 2,
+      "own-frame": 1
+    },
+    "crates/derisk-gpui-shell/src/bar/calendar/parts.rs": {
+      "fixed-size": 2
+    },
+    "crates/derisk-gpui-shell/src/bar/indicators.rs": {
+      "fixed-size": 1
+    },
+    "crates/derisk-gpui-shell/src/bar/left.rs": {
+      "fixed-size": 5,
+      "own-frame": 1
+    },
+    "crates/derisk-gpui-shell/src/bar/look.rs": {
+      "fixed-size": 2
+    },
+    "crates/derisk-gpui-shell/src/bar/menu/measure.rs": {
+      "fixed-color": 1
+    },
+    "crates/derisk-gpui-shell/src/bar/menu/view.rs": {
+      "fixed-size": 2,
+      "own-frame": 1
+    },
+    "crates/derisk-gpui-shell/src/bar/menus.rs": {
+      "fixed-size": 2
+    },
+    "crates/derisk-gpui-shell/src/bar/parts.rs": {
+      "fixed-size": 4,
+      "own-frame": 2
+    },
+    "crates/derisk-gpui-shell/src/bar/render.rs": {
+      "fixed-size": 1
+    },
+    "crates/derisk-gpui-shell/src/bar/right.rs": {
+      "fixed-size": 4,
+      "own-frame": 1
+    },
+    "crates/derisk-gpui-shell/src/bar/title.rs": {
+      "fixed-size": 2
+    },
+    "crates/derisk-gpui-shell/src/caption.rs": {
+      "fixed-color": 1,
+      "fixed-size": 3
+    },
+    "crates/derisk-gpui-shell/src/cards/render.rs": {
+      "fixed-size": 10,
+      "gray-text": 2
+    },
+    "crates/derisk-gpui-shell/src/cover.rs": {
+      "fixed-size": 4,
+      "gray-text": 2
+    },
+    "crates/derisk-gpui-shell/src/guide/help.rs": {
+      "bare-scroll": 1,
+      "fixed-size": 3,
+      "gray-text": 1
+    },
+    "crates/derisk-gpui-shell/src/guide/hint.rs": {
+      "fixed-size": 5
+    },
+    "crates/derisk-gpui-shell/src/guide/parts.rs": {
+      "fixed-size": 3
+    },
+    "crates/derisk-gpui-shell/src/guide/tour.rs": {
+      "fixed-size": 3,
+      "gray-text": 1
+    },
+    "crates/derisk-gpui-shell/src/osk/render.rs": {
+      "fixed-size": 1
+    },
+    "crates/derisk-gpui-shell/src/palette/chat.rs": {
+      "fixed-size": 9,
+      "gray-text": 3
+    },
+    "crates/derisk-gpui-shell/src/palette/field.rs": {
+      "fixed-size": 6,
+      "own-frame": 1
+    },
+    "crates/derisk-gpui-shell/src/palette/render.rs": {
+      "fixed-size": 6,
+      "gray-text": 1
+    },
+    "crates/derisk-gpui-shell/src/palette/row.rs": {
+      "fixed-size": 8,
+      "gray-text": 3
+    },
+    "crates/derisk-gpui-shell/src/palette/rows.rs": {
+      "fixed-size": 2,
+      "gray-text": 2
+    },
+    "crates/derisk-gpui-shell/src/palette/steps.rs": {
+      "fixed-size": 4,
+      "gray-text": 3
+    },
+    "crates/derisk-gpui-shell/src/sheet/parts.rs": {
+      "fixed-color": 2,
+      "fixed-size": 10,
+      "gray-text": 1,
+      "own-frame": 2
+    },
+    "crates/derisk-gpui-shell/src/sheet/render.rs": {
+      "fixed-color": 1,
+      "fixed-size": 1,
+      "gray-text": 1
+    },
+    "crates/derisk-gpui-shell/src/sketch/render.rs": {
+      "fixed-size": 1,
+      "gray-text": 1,
+      "own-frame": 1
+    },
+    "crates/derisk-gpui-shell/src/widgets/field.rs": {
+      "fixed-size": 2,
+      "own-frame": 2
+    },
+    "crates/derisk-gpui-shell/src/widgets/parts.rs": {
+      "fixed-size": 7,
+      "gray-text": 1
+    },
+    "crates/derisk-gpui-shell/src/widgets/render.rs": {
+      "bare-scroll": 1,
+      "fixed-size": 1
+    }
+  }
+}

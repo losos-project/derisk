@@ -1,0 +1,10 @@
+{
+  "old": {
+    "crates/derisk-setup/src/first_login.rs": {
+      "hardcoded-path": 1
+    },
+    "crates/derisk-setup/src/password_age.rs": {
+      "hardcoded-path": 1
+    }
+  }
+}
