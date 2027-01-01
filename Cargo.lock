@@ -2907,6 +2907,7 @@ dependencies = [
  "derisk-nearest",
  "derisk-plugin",
  "derisk-settings-model",
+ "derisk-sys",
  "derisk-time",
  "derisk-words",
  "mcsapi",
