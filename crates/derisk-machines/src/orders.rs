@@ -3,6 +3,9 @@
 use crate::{Machine, MachinesModel, model::Act};
 
 #[cfg(not(target_arch = "wasm32"))]
+mod started;
+
+#[cfg(not(target_arch = "wasm32"))]
 use crate::{
     GuestApp, State,
     worker::{Create, Event, Order, Unlisted},
@@ -64,12 +67,9 @@ impl MachinesModel {
                     self.note_started(done.is_err());
                     self.status = Some(done);
                     self.look();
+                    self.wait_for_apps();
                 }
-                Event::Apps { machine, apps } => {
-                    if let Some(entry) = self.asked.get_mut(&machine) {
-                        entry.1 = Some(apps);
-                    }
-                }
+                Event::Apps { machine, apps } => self.listed(&machine, apps),
             }
         }
         // A stopped machine's list may be different when it starts again
@@ -95,7 +95,7 @@ impl MachinesModel {
     /// Does `act` to `machine`.
     pub fn act(&mut self, act: Act, machine: &Machine) {
         let name = machine.name.clone();
-        self.started = (act == Act::Start).then(|| (name.clone(), false));
+        self.begin(act, &name);
         let (doing, order) = match act {
             Act::Start => (t!("Starting %{name}", name), Order::Start(name)),
             Act::ShutDown => (t!("Shutting %{name} down", name), Order::ShutDown(name)),
