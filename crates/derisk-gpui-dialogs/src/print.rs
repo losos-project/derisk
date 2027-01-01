@@ -3,6 +3,7 @@
 mod draw;
 mod printers;
 mod row;
+mod sheets;
 
 use derisk_dialogs::{Pages, Printing, Printout};
 use derisk_gpui_kit::walk::Walk;
@@ -13,6 +14,7 @@ use mcsapi_ui::dialog::ParentWindow;
 
 use crate::Said;
 use printers::Printers;
+use sheets::Sheets;
 
 /// Which pages, as far as it is chosen in a list.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -32,6 +34,7 @@ pub struct Print {
     /// The pages' numbers, when those are wanted.
     typed: Entity<TextInput>,
     sideways: bool,
+    sheets: Sheets,
     said: Said<Printout>,
     focus: FocusHandle,
     _walk: Subscription,
@@ -66,6 +69,7 @@ impl Print {
             sideways: printing.sideways().unwrap_or_default(),
             printing,
             printers: Printers::default(),
+            sheets: Sheets::default(),
             copies,
             part: Part::All,
             typed,
@@ -98,12 +102,21 @@ impl Print {
         }
     }
 
+    /// How many copies, once that makes sense.
+    fn copies(&self, cx: &Context<Self>) -> Option<u32> {
+        let copies = self.copies.read(cx).text().trim().parse().ok();
+        copies.filter(|copies| (1..1000).contains(copies))
+    }
+
     /// What the person wants, once all of it makes sense.
     fn printout(&self, cx: &Context<Self>) -> Option<Printout> {
-        let copies = self.copies.read(cx).text().trim().parse().ok();
-        let copies = copies.filter(|copies| (1..1000).contains(copies))?;
+        let copies = self.copies(cx)?;
         let printout = self.printers.target()?.of(copies, self.pages(cx)?);
-        Some(printout.with(self.sideways, self.printers.options()))
+        let mut options = self.printers.options();
+        if printout.queue().is_some() {
+            options.extend(self.sheets.options(copies));
+        }
+        Some(printout.with(self.sideways, options))
     }
 
     fn print(&self, window: &mut Window, cx: &Context<Self>) {
