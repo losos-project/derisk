@@ -17,6 +17,7 @@ derisk-settings-model.workspace = true
 derisk-shell.workspace = true
 derisk-enhanced-assistance.workspace = true
 derisk-time.workspace = true
+derisk-words.workspace = true
 mcsapi.workspace = true
 serde.workspace = true
 serde_json.workspace = true

@@ -1,5 +1,6 @@
 //! Running the setup's commands, and asking whether there is anything to set up.
 
+use derisk_words::t;
 use std::{
     io::Read,
     os::unix::net::UnixDatagram,
@@ -59,7 +60,7 @@ pub fn execute(task: &Task) -> std::result::Result<(), String> {
         return Ok(());
     }
     Err(setup::task_failure(&said).map_or_else(
-        || format!("{} failed ({status})", task.argv[0]),
+        || t!("%{argv} failed (%{status})", argv = task.argv[0], status),
         str::to_owned,
     ))
 }

@@ -1,6 +1,7 @@
 //! The new-machine form's fields, and what is wrong with them.
 
 use crate::{Label, Machine, setup};
+use derisk_words::t;
 
 /// What memory a machine may have, in MiB.
 pub const MEMORY_MIB: std::ops::RangeInclusive<u32> = 256..=262_144;
@@ -62,18 +63,18 @@ impl NewMachine {
     #[must_use]
     pub fn problem(&self, machines: &[Machine]) -> Option<&'static str> {
         if !setup::valid_name(&self.name) {
-            Some(
+            Some(t!(
                 "A name is a lowercase letter, then up to 31 lowercase letters, digits and \
-                 hyphens",
-            )
+                 hyphens"
+            ))
         } else if machines.iter().any(|m| m.name == self.name) {
-            Some("There is a machine with that name already")
+            Some(t!("There is a machine with that name already"))
         } else if !MEMORY_MIB.contains(&self.memory_mib) {
-            Some("Memory is 256 to 262144 MiB")
+            Some(t!("Memory is 256 to 262144 MiB"))
         } else if !CPUS.contains(&self.cpus) {
-            Some("Processors are 1 to 256")
+            Some(t!("Processors are 1 to 256"))
         } else if !DISK_GIB.contains(&self.disk_gib) {
-            Some("Disk is 1 to 65536 GiB")
+            Some(t!("Disk is 1 to 65536 GiB"))
         } else {
             None
         }

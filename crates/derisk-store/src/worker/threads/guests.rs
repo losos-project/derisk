@@ -1,5 +1,6 @@
 //! Carrying out the orders for other systems' apps.
 
+use derisk_words::t;
 use std::path::Path;
 
 use super::{super::Event, orders::Orders};
@@ -12,23 +13,23 @@ use crate::{
 impl Orders<'_> {
     /// Installs app `id` from `source` in the system it is for.
     pub(super) fn get(&self, source: Source, id: &str, name: &str) -> Result<String, String> {
-        self.stoppable(&format!("Installing {name}"));
+        self.stoppable(&t!("Installing %{name}", name));
         let ran = self.program(CATALOGUES, &["install", source.key(), id], &self.stop);
         self.stores.phone();
         self.next(ran, source, id)
-            .map(|()| format!("Installed {name}"))
+            .map(|()| t!("Installed %{name}", name))
     }
 
     /// Opens app `id`'s page in the store its system has.
     pub(super) fn page(&self, source: Source, id: &str) -> Result<String, String> {
-        self.stoppable(&format!("Opening the {}", source.name()));
+        self.stoppable(&t!("Opening the %{name}", name = source.name()));
         let ran = self.program(CATALOGUES, &["page", source.key(), id], &self.stop);
         self.next(ran, source, id).map(|()| String::new())
     }
 
     /// Installs the Flatpak in the package at `path`.
     pub(super) fn package(&self, path: &Path, package: &Package) -> Result<String, String> {
-        self.doing(&format!("Installing {}", package.name));
+        self.doing(&t!("Installing %{name}", name = package.name));
         self.stores.hand_over(path, package)
     }
 
@@ -54,9 +55,9 @@ impl Orders<'_> {
     pub(super) fn tor(&self, on: bool) -> Result<String, String> {
         let unit = format!("losos-store-tor@{}.service", if on { "on" } else { "off" });
         self.doing(if on {
-            "Turning Tor on"
+            t!("Turning Tor on")
         } else {
-            "Turning Tor off"
+            t!("Turning Tor off")
         });
         let ran = self.program("losos-system", &["start", &unit], &self.never);
         self.stores.tell_tor();

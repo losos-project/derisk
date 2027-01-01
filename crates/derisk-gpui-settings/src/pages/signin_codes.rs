@@ -1,5 +1,6 @@
 //! The Sign-in page's verification codes and security keys.
 
+use derisk_words::t;
 use gpui::{
     AnyElement, Bounds, Context, IntoElement, ParentElement, Styled, canvas, div, fill, point, px,
     rgb, size,
@@ -12,10 +13,10 @@ use derisk_gpui_kit::frame::Frame;
 impl SettingsWindow {
     pub(super) fn codes(&mut self, free: bool, cx: &mut Context<Self>) -> AnyElement {
         let mut parts = vec![
-            Self::heading("Verification codes").into_any_element(),
+            Self::heading(t!("Verification codes")).into_any_element(),
             Frame::note(
                 cx,
-                "Logging in asks for a code from an authenticator app after your password.",
+                t!("Logging in asks for a code from an authenticator app after your password."),
             )
             .into_any_element(),
         ];
@@ -24,28 +25,30 @@ impl SettingsWindow {
             let text: Vec<String> = recovery.iter().map(u32::to_string).collect();
             parts.push(
                 div()
-                    .child(
+                    .child(t!(
                         "Recovery codes. Each one works once instead of a code. Keep them \
-                         somewhere safe; they are not shown again.",
-                    )
+                         somewhere safe; they are not shown again."
+                    ))
                     .into_any_element(),
             );
             parts.push(div().child(text.join("  ")).into_any_element());
             parts.push(
                 div()
                     .flex()
-                    .child(
-                        Button::new("I saved them").on_click(cx.listener(|this, _, _, cx| {
+                    .child(Button::new(t!("I saved them")).on_click(cx.listener(
+                        |this, _, _, cx| {
                             this.app.signin_ui().saved_recovery();
                             cx.notify();
-                        })),
-                    )
+                        },
+                    )))
                     .into_any_element(),
             );
         } else if let Some(setup) = ui.setup() {
             parts.push(
                 div()
-                    .child("Scan this with your authenticator app, or type the key in.")
+                    .child(t!(
+                        "Scan this with your authenticator app, or type the key in."
+                    ))
                     .into_any_element(),
             );
             if let Some(qr) = setup.qr {
@@ -60,9 +63,9 @@ impl SettingsWindow {
                     .flex_wrap()
                     .items_center()
                     .gap(px(8.0))
-                    .child("On.")
+                    .child(t!("On."))
                     .child(
-                        Button::new("Set up again")
+                        Button::new(t!("Set up again"))
                             .variant(ButtonVariant::Outline)
                             .enabled(free)
                             .on_click(cx.listener(|this, _, _, cx| {
@@ -71,7 +74,7 @@ impl SettingsWindow {
                             })),
                     )
                     .child(
-                        Button::new("Turn off")
+                        Button::new(t!("Turn off"))
                             .variant(ButtonVariant::Outline)
                             .enabled(free)
                             .on_click(cx.listener(|this, _, _, cx| {
@@ -86,7 +89,7 @@ impl SettingsWindow {
                 div()
                     .flex()
                     .child(
-                        Button::new("Set up codes")
+                        Button::new(t!("Set up codes"))
                             .enabled(free)
                             .on_click(cx.listener(|this, _, _, cx| {
                                 this.app.signin_ui().start_setup();
@@ -111,7 +114,7 @@ impl SettingsWindow {
             .gap(px(8.0))
             .child(Input::new(&input).width(180.0))
             .child(
-                Button::new("Turn on")
+                Button::new(t!("Turn on"))
                     .enabled(verified)
                     .on_click(cx.listener(|this, _, _, cx| {
                         this.app.signin_ui().turn_on();
@@ -120,7 +123,7 @@ impl SettingsWindow {
                     })),
             )
             .child(
-                Button::new("Cancel")
+                Button::new(t!("Cancel"))
                     .variant(ButtonVariant::Outline)
                     .on_click(cx.listener(|this, _, _, cx| {
                         this.app.signin_ui().cancel_setup();

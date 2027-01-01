@@ -1,5 +1,6 @@
 //! What a dialog looks like.
 
+use derisk_words::t;
 use gpui::{
     Context, Div, IntoElement, ParentElement, Render, Role, Styled, Window, div, prelude::*, px,
     relative,
@@ -106,7 +107,7 @@ impl SheetView {
         }
         let this = cx.entity().downgrade();
         let select = Select::new("who", sheet.people.iter().cloned(), Some(sheet.person))
-            .label("Who allows it")
+            .label(t!("Who allows it"))
             .width(sheet.width)
             .on_change(move |person, _, cx| {
                 let reply = person.map(super::Reply::Person);

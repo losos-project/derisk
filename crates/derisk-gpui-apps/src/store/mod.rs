@@ -30,6 +30,7 @@ mod tiles;
 mod trial;
 mod under_way;
 
+use derisk_words::t;
 use std::{collections::HashSet, path::PathBuf, time::Duration};
 
 use derisk_store::{Page, StoreModel};
@@ -71,7 +72,7 @@ impl Store {
         if installed {
             model.go(Page::Installed);
         }
-        let search = cx.new(|cx| TextInput::new(cx).placeholder("Search"));
+        let search = cx.new(|cx| TextInput::new(cx).placeholder(t!("Search")));
         let searched = cx.observe(&search, |this: &mut Self, input, cx| {
             input.read(cx).text().clone_into(&mut this.model.query);
             cx.notify();
@@ -79,7 +80,7 @@ impl Store {
         Self::bind_keys(cx);
         let focus = cx.focus_handle();
         let kept = Menus::keep_keyboard(focus.clone(), window, cx);
-        window.set_window_title("Store");
+        window.set_window_title(t!("Store"));
         cx.spawn(async move |this, cx| {
             loop {
                 let wait = this.update(cx, Self::take_in).unwrap_or(Duration::ZERO);

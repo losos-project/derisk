@@ -2,6 +2,7 @@
 
 use super::Category;
 use crate::appstream::Component;
+use derisk_words::t;
 
 /// The sections of `category` that `app` is in: its additional categories
 /// that belong under it.
@@ -17,24 +18,24 @@ pub fn sections(app: &Component, category: Category) -> impl Iterator<Item = &st
 #[must_use]
 pub fn section_name(name: &str) -> String {
     let named = match name {
-        "AudioVideoEditing" => "Editing",
+        "AudioVideoEditing" => t!("Editing"),
         "IDE" => "IDEs",
-        "P2P" => "Peer to Peer",
-        "OCR" => "Text Recognition",
+        "P2P" => t!("Peer to Peer"),
+        "OCR" => t!("Text Recognition"),
         "TV" => "TV",
-        "PDA" => "Organisers",
+        "PDA" => t!("Organisers"),
         "IRCClient" => "IRC",
-        "RolePlaying" => "Role Playing",
-        "Shooter" => "Shooters",
-        "WebBrowser" => "Web Browsers",
-        "InstantMessaging" => "Messaging",
-        "TerminalEmulator" => "Terminals",
-        "FileManager" => "File Managers",
-        "TextEditor" => "Text Editors",
-        "WordProcessor" => "Word Processors",
-        "Player" => "Players",
-        "Recorder" => "Recorders",
-        "Emulator" => "Emulators",
+        "RolePlaying" => t!("Role Playing"),
+        "Shooter" => t!("Shooters"),
+        "WebBrowser" => t!("Web Browsers"),
+        "InstantMessaging" => t!("Messaging"),
+        "TerminalEmulator" => t!("Terminals"),
+        "FileManager" => t!("File Managers"),
+        "TextEditor" => t!("Text Editors"),
+        "WordProcessor" => t!("Word Processors"),
+        "Player" => t!("Players"),
+        "Recorder" => t!("Recorders"),
+        "Emulator" => t!("Emulators"),
         _ => "",
     };
     if !named.is_empty() {

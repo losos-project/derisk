@@ -6,6 +6,7 @@ mod settings;
 mod wallpaper;
 
 use ashpd::{MaybeAppID, PortalError};
+use derisk_words::t;
 
 pub use background::Background;
 pub use screenshot::Screenshots;
@@ -23,5 +24,5 @@ fn app_name(app_id: Option<&MaybeAppID>) -> String {
     app_id
         .map(ToString::to_string)
         .filter(|id| !id.is_empty())
-        .unwrap_or_else(|| "An app".to_owned())
+        .unwrap_or_else(|| t!("An app").to_owned())
 }

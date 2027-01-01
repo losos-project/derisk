@@ -2,6 +2,7 @@
 //! systems.
 
 use derisk_store::{Category, Page, Platform};
+use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, StatefulInteractiveElement as _};
 
 use super::Store;
@@ -11,11 +12,11 @@ impl Store {
     pub(super) fn sidebar(&self, phone: bool, cx: &mut Context<Self>) -> AnyElement {
         let searching = self.model.searching();
         let installed = match self.model.updates.len() {
-            0 => "Installed".to_owned(),
-            n => format!("Installed ({n} to update)"),
+            0 => t!("Installed").to_owned(),
+            n => t!("Installed (%{n} to update)", n),
         };
         let mut pages = vec![
-            ("Explore".to_owned(), Page::Explore),
+            (t!("Explore").to_owned(), Page::Explore),
             (installed, Page::Installed),
         ];
         // Before the catalogue is read every category is listed; after,
@@ -38,14 +39,14 @@ impl Store {
         if self.model.stores.shelves.is_some() {
             // The tabs along the top of a phone have no room for a heading.
             if !phone {
-                entries.push(Frame::nav_heading(cx, "Other systems"));
+                entries.push(Frame::nav_heading(cx, t!("Other systems")));
             }
             for platform in Platform::ALL {
                 let page = Page::Platform(platform, None);
                 entries.push(self.page_entry(platform.name(), page, searching, cx));
             }
         }
-        Frame::navigation(cx, phone, "Linux", entries)
+        Frame::navigation(cx, phone, t!("Linux"), entries)
     }
 
     fn page_entry(

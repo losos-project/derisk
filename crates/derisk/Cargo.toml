@@ -8,6 +8,7 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+derisk-words.workspace = true
 derisk-actions.workspace = true
 derisk-desktop.workspace = true
 derisk-geom.workspace = true

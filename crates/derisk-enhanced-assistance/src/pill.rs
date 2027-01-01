@@ -2,6 +2,7 @@
 //! the microphone, or what the agent asks before it goes on.
 
 use derisk_nearest::Nearest;
+use derisk_words::t;
 use gpui::{
     Context, Div, InteractiveElement, IntoElement, MouseButton, ParentElement, Styled, div,
     prelude::FluentBuilder as _, px,
@@ -47,7 +48,7 @@ pub(crate) fn render(
                 .bg(gpui_rgba(Rgba::accent())),
         );
     let stop = Button::new(
-        "Stop",
+        t!("Stop"),
         Rgba::new(220, 38, 38, 255),
         EnhancedAssistanceAction::Stop,
     );
@@ -55,18 +56,18 @@ pub(crate) fn render(
         let answer = |allowed| EnhancedAssistanceAction::Review { allowed };
         return pill
             .child(field().child(div().line_clamp(2).child(what.clone())))
-            .child(Button::new("Allow", Button::ON, answer(true)).render(cx))
-            .child(Button::new("Skip", Button::OFF, answer(false)).render(cx))
+            .child(Button::new(t!("Allow"), Button::ON, answer(true)).render(cx))
+            .child(Button::new(t!("Skip"), Button::OFF, answer(false)).render(cx))
             .child(stop.render(cx));
     }
     let (mode, other) = match state.mode {
-        EnhancedAssistanceMode::Act => ("Act", EnhancedAssistanceMode::Guide),
-        EnhancedAssistanceMode::Guide => ("Guide", EnhancedAssistanceMode::Act),
+        EnhancedAssistanceMode::Act => (t!("Act"), EnhancedAssistanceMode::Guide),
+        EnhancedAssistanceMode::Guide => (t!("Guide"), EnhancedAssistanceMode::Act),
     };
     let (mic, color) = if state.mic_listening {
-        ("Mic On", Button::ON)
+        (t!("Mic On"), Button::ON)
     } else {
-        ("Mic", Button::OFF)
+        (t!("Mic"), Button::OFF)
     };
     pill.child(Button::new(mode, Button::OFF, EnhancedAssistanceAction::SetMode(other)).render(cx))
         .child(prompt(state, draft))

@@ -2,6 +2,7 @@
 
 use derisk_desktop::desktop::DesktopEntry;
 use derisk_guests::Guest;
+use derisk_words::Words;
 
 use crate::{APPS, AppInfo, COMPATIBILITY};
 
@@ -17,6 +18,13 @@ impl AppInfo {
     /// [`AppInfo::entry`] on a computer that has the systems `here` says.
     fn entry_with(&self, here: impl Fn(Guest) -> bool) -> Option<DesktopEntry> {
         let mut entry = DesktopEntry::parse(&self.desktop_id(), self.desktop_file)?;
+        let texts = [&mut entry.name, &mut entry.generic_name, &mut entry.comment];
+        let names = entry.actions.iter_mut().map(|action| &mut action.name);
+        for text in texts.into_iter().chain(names) {
+            if let Some(translated) = Words::known(text) {
+                translated.clone_into(text);
+            }
+        }
         if self.id == COMPATIBILITY {
             entry
                 .actions

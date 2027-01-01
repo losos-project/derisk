@@ -3,6 +3,7 @@
 use derisk_gpui_kit::{RightClick, RightClicked, frame::Frame};
 use derisk_guests::Act;
 use derisk_machines::Act as MachineAct;
+use derisk_words::t;
 use gpui::{Action, App, Context, Div, Menu, MenuItem, prelude::*};
 use mcsapi_components_gpui::MenuBar;
 
@@ -17,9 +18,9 @@ struct Order(Act);
 impl Compatibility {
     pub(super) fn menus(&self) -> MenuBar {
         let title = if self.machine().is_some() {
-            "Machine"
+            t!("Machine")
         } else {
-            "System"
+            t!("System")
         };
         let items = self.items();
         // A system that can be asked for nothing has no menu.
@@ -30,8 +31,8 @@ impl Compatibility {
     pub(super) fn items(&self) -> Vec<MenuItem> {
         if self.machine().is_some() {
             return vec![
-                Ask::item(self, "Start", MachineAct::Start),
-                Ask::item(self, "Shut down", MachineAct::ShutDown),
+                Ask::item(self, t!("Start"), MachineAct::Start),
+                Ask::item(self, t!("Shut down"), MachineAct::ShutDown),
             ];
         }
         let page = self.systems.shown();

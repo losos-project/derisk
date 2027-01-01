@@ -1,5 +1,6 @@
 //! The wizard's text fields and the answers they edit.
 
+use derisk_words::t;
 use gpui::{AppContext as _, Context, Entity, Subscription};
 use mcsapi_components_gpui::TextInput;
 
@@ -48,14 +49,16 @@ impl SetupField {
     fn placeholder(self) -> &'static str {
         match self {
             Self::Name => "todo-app",
-            Self::DisplayName => "Todo App",
-            Self::Summary => "One line for app stores",
-            Self::License => "SPDX expression",
+            Self::DisplayName => t!("Todo App"),
+            Self::Summary => t!("One line for app stores"),
+            Self::License => t!("SPDX expression"),
             Self::Homepage => "https://…",
-            Self::Folder => "Where the app's folder goes",
+            Self::Folder => t!("Where the app's folder goes"),
             Self::FlatpakId => "org.example.TodoApp",
-            Self::PwaShortName => "Todo",
-            Self::Description => "A todo list with due dates, filtered by done, today and overdue…",
+            Self::PwaShortName => t!("Todo"),
+            Self::Description => {
+                t!("A todo list with due dates, filtered by done, today and overdue…")
+            }
             _ => "",
         }
     }

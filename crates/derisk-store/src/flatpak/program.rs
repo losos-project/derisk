@@ -1,6 +1,7 @@
 //! One run of flatpak or another program, read while it runs and ended when it is
 //! called off.
 
+use derisk_words::t;
 use std::{
     ffi::OsStr,
     io::Read,
@@ -41,7 +42,13 @@ impl Program {
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn()
-            .map_err(|e| format!("Could not run {}: {e}", program.to_string_lossy()))?;
+            .map_err(|e| {
+                t!(
+                    "Could not run %{program}: %{error}",
+                    program = program.to_string_lossy(),
+                    error = e
+                )
+            })?;
         Ok(Self {
             output: Self::read(child.stdout.take()),
             errors: Self::read(child.stderr.take()),
@@ -91,7 +98,7 @@ impl Program {
             }
             if stop.asked() {
                 self.end();
-                return Err(Ended::from("Cancelled".to_owned()));
+                return Err(Ended::from(t!("Cancelled").to_owned()));
             }
         };
         while let Ok(chunk) = self.output.recv_timeout(REST) {

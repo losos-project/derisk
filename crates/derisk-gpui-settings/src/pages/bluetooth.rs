@@ -2,6 +2,7 @@
 //! ones nearby.
 
 use derisk_system_settings::bluetooth::{self, Device};
+use derisk_words::t;
 use gpui::{AnyElement, Context, Div, IntoElement, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Checkbox, Spinner};
 
@@ -22,7 +23,7 @@ impl SettingsWindow {
             self.idle();
             return Frame::note(
                 cx,
-                "No Bluetooth adapter was found, or Bluetooth is not running on this machine.",
+                t!("No Bluetooth adapter was found, or Bluetooth is not running on this machine."),
             )
             .into_any_element();
         };
@@ -39,7 +40,7 @@ impl SettingsWindow {
         let busy = running.is_some();
         parts.push(
             Checkbox::new("bluetooth", adapter.powered)
-                .label("Bluetooth")
+                .label(t!("Bluetooth"))
                 .enabled(!busy)
                 .on_change(cx.listener(|this, on: &bool, _, cx| {
                     this.bluetooth.run(bluetooth::power(*on));
@@ -51,7 +52,10 @@ impl SettingsWindow {
             parts.push(
                 Frame::note(
                     cx,
-                    format!("Visible to devices pairing with it as {}", adapter.name),
+                    t!(
+                        "Visible to devices pairing with it as %{name}",
+                        name = adapter.name
+                    ),
                 )
                 .into_any_element(),
             );
@@ -63,10 +67,14 @@ impl SettingsWindow {
     }
 
     fn devices(devices: &[Device], busy: bool, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        let mut parts = vec![Self::heading("My devices").mt(px(8.0)).into_any_element()];
+        let mut parts = vec![
+            Self::heading(t!("My devices"))
+                .mt(px(8.0))
+                .into_any_element(),
+        ];
         let paired: Vec<&Device> = devices.iter().filter(|d| d.paired).collect();
         if paired.is_empty() {
-            parts.push(Frame::note(cx, "Nothing is paired yet.").into_any_element());
+            parts.push(Frame::note(cx, t!("Nothing is paired yet.")).into_any_element());
         }
         parts.extend(
             paired
@@ -79,14 +87,14 @@ impl SettingsWindow {
 
     fn paired_row(device: &Device, busy: bool, cx: &mut Context<Self>) -> AnyElement {
         let status = if device.connected {
-            "Connected"
+            t!("Connected")
         } else {
-            "Not connected"
+            t!("Not connected")
         };
         let toggle = if device.connected {
-            "Disconnect"
+            t!("Disconnect")
         } else {
-            "Connect"
+            t!("Connect")
         };
         let (for_toggle, for_forget) = (device.clone(), device.clone());
         div()
@@ -113,7 +121,7 @@ impl SettingsWindow {
                     })),
             )
             .child(
-                Button::new("Forget")
+                Button::new(t!("Forget"))
                     .id(format!("forget-{}", device.address))
                     .variant(ButtonVariant::Ghost)
                     .size(ButtonSize::Sm)
@@ -133,9 +141,9 @@ impl SettingsWindow {
                 .flex()
                 .items_center()
                 .gap(px(8.0))
-                .child(Self::heading("Nearby"))
+                .child(Self::heading(t!("Nearby")))
                 .child(
-                    Button::new("Look for devices")
+                    Button::new(t!("Look for devices"))
                         .variant(ButtonVariant::Outline)
                         .size(ButtonSize::Sm)
                         .enabled(!busy)
@@ -149,8 +157,10 @@ impl SettingsWindow {
         parts.push(
             Frame::note(
                 cx,
-                "Put the device in pairing mode first. Devices that show a code to type are \
-                 not supported yet.",
+                t!(
+                    "Put the device in pairing mode first. Devices that show a code to type are \
+                 not supported yet."
+                ),
             )
             .into_any_element(),
         );
@@ -167,7 +177,7 @@ impl SettingsWindow {
                 .gap(px(8.0))
                 .child(div().min_w(px(160.0)).child(device.name.clone()))
                 .child(
-                    Button::new("Pair")
+                    Button::new(t!("Pair"))
                         .id(format!("pair-{}", device.address))
                         .variant(ButtonVariant::Outline)
                         .size(ButtonSize::Sm)

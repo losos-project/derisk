@@ -8,6 +8,7 @@
 //! start. power-profiles-daemon's polkit policy lets the person at the seat
 //! switch it without a password.
 
+use derisk_words::t;
 use std::process::{Command, Stdio};
 
 use crate::admin::Program;
@@ -44,9 +45,9 @@ pub fn parse_list(output: &str) -> Profiles {
 #[must_use]
 pub fn label(profile: &str) -> &str {
     match profile {
-        "power-saver" => "Power saver",
-        "balanced" => "Balanced",
-        "performance" => "Performance",
+        "power-saver" => t!("Power saver"),
+        "balanced" => t!("Balanced"),
+        "performance" => t!("Performance"),
         other => other,
     }
 }

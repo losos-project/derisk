@@ -1,5 +1,6 @@
 //! What the column looks like.
 
+use derisk_words::t;
 use gpui::{
     Context, Div, InteractiveElement as _, IntoElement, ParentElement, Render, Role,
     StatefulInteractiveElement as _, Styled, Window, div, px, relative,
@@ -48,7 +49,7 @@ impl WidgetsView {
             .child(
                 div()
                     .id("cards")
-                    .named(Role::List, "Widgets")
+                    .named(Role::List, t!("Widgets"))
                     .size_full()
                     .overflow_y_scroll()
                     .track_scroll(&self.list)

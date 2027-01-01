@@ -1,5 +1,6 @@
 //! Carrying out what the person asked a system for.
 
+use derisk_words::t;
 use std::process::{Command, Stdio};
 
 use super::{Asker, Order};
@@ -33,7 +34,7 @@ impl Asker {
         };
         done.map(|()| match order {
             Order::Act(act) => act.done(self.guest),
-            Order::Open(_) | Order::Show(_) => "Opening the app".to_owned(),
+            Order::Open(_) | Order::Show(_) => t!("Opening the app").to_owned(),
         })
     }
 
@@ -49,7 +50,7 @@ impl Asker {
             return Ok(());
         }
         let errors = String::from_utf8_lossy(&output.stderr);
-        let last = errors.lines().last().unwrap_or("it failed");
+        let last = errors.lines().last().unwrap_or(t!("it failed"));
         let own = format!("{program}: ");
         Err(last.strip_prefix(&own).unwrap_or(last).to_owned())
     }

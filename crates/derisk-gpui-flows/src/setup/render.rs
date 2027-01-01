@@ -1,7 +1,8 @@
 //! The page shown, its buttons, and Enter.
 
 use derisk_setup::{Nav, Step};
-use gpui::{Context, Div, IntoElement, ParentElement, Render, Styled, Subscription, Window, div};
+use derisk_words::t;
+use gpui::{Context, Div, IntoElement, ParentElement, Render, Styled, Window, div};
 
 use super::{SetupView, story::Story};
 use derisk_gpui_wizard::{Forward, Page};
@@ -12,27 +13,26 @@ impl SetupView {
     /// listeners, so the keystroke is caught before bindings are matched.
     pub(super) fn watch_keys(&mut self, cx: &mut Context<Self>) {
         let this = cx.entity().downgrade();
-        self.subscriptions
-            .push(cx.intercept_keystrokes(move |event, _, cx| {
-                if event.keystroke.key != "enter" || event.keystroke.modifiers.modified() {
-                    return;
-                }
-                let moved = this
-                    .update(cx, |this, cx| {
-                        this.account.sync(&mut this.state, cx);
-                        let buttons = this.state.buttons();
-                        // Not "Set up": that starts writing an account.
-                        let plain = buttons.enabled && this.state.step != Step::Account;
-                        if plain {
-                            this.press(Nav::Next, cx);
-                        }
-                        plain
-                    })
-                    .unwrap_or(false);
-                if moved {
-                    cx.stop_propagation();
-                }
-            }) as Subscription);
+        self.keys = Some(cx.intercept_keystrokes(move |event, _, cx| {
+            if event.keystroke.key != "enter" || event.keystroke.modifiers.modified() {
+                return;
+            }
+            let moved = this
+                .update(cx, |this, cx| {
+                    this.account.sync(&mut this.state, cx);
+                    let buttons = this.state.buttons();
+                    // Not "Set up": that starts writing an account.
+                    let plain = buttons.enabled && this.state.step != Step::Account;
+                    if plain {
+                        this.press(Nav::Next, cx);
+                    }
+                    plain
+                })
+                .unwrap_or(false);
+            if moved {
+                cx.stop_propagation();
+            }
+        }));
     }
 
     fn body(&mut self, cx: &mut Context<Self>) -> Div {
@@ -59,7 +59,7 @@ impl Render for SetupView {
         let lists = matches!(step, Step::Keyboard | Step::TimeZone);
         let done = self.state.applying.as_ref().is_some_and(|a| a.done);
         let (title, subtitle) = if step == Step::Applying && done {
-            ("All set", "Continue to your desktop.")
+            (t!("All set"), t!("Continue to your desktop."))
         } else {
             (step.title(), step.subtitle())
         };

@@ -2,6 +2,7 @@
 
 use derisk_gpui_kit::Question;
 use derisk_machines::{Act, Confirm};
+use derisk_words::t;
 use gpui::{Context, Window};
 use mcsapi_components_gpui::Dialog;
 
@@ -16,15 +17,15 @@ impl Machines {
     ) -> Option<Dialog> {
         let (question, act, name) = match self.model.confirm.as_ref()? {
             Confirm::ForceOff(name) => {
-                let loss = "Whatever it has not saved is lost.";
-                let question = Question::new(format!("Force {name} off?"), loss, "Force off");
+                let loss = t!("Whatever it has not saved is lost.");
+                let question = Question::new(t!("Force %{name} off?", name), loss, t!("Force off"));
                 (question, Act::ForceOff, name.clone())
             }
             Confirm::Remove(name) => {
-                let title = format!("Remove {name} and its disk?");
-                let loss = "Its files cannot be brought back.";
+                let title = t!("Remove %{name} and its disk?", name);
+                let loss = t!("Its files cannot be brought back.");
                 (
-                    Question::new(title, loss, "Remove"),
+                    Question::new(title, loss, t!("Remove")),
                     Act::Remove,
                     name.clone(),
                 )

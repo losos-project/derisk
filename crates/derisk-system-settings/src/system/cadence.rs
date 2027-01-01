@@ -1,6 +1,7 @@
 //! Which of LosOS's releases this machine updates to.
 
 use crate::admin::Unit;
+use derisk_words::mark;
 
 /// One release cadence LosOS publishes, as `losos-update-channel` names it.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -17,23 +18,25 @@ pub struct Cadence {
 pub const CADENCES: [Cadence; 4] = [
     Cadence {
         id: "nightly",
-        name: "Nightly",
-        detail: "Every build that passes its checks, often more than once a day.",
+        name: mark!("Nightly"),
+        detail: mark!("Every build that passes its checks, often more than once a day."),
     },
     Cadence {
         id: "weekly",
-        name: "Weekly",
-        detail: "One release each week, out on Monday.",
+        name: mark!("Weekly"),
+        detail: mark!("One release each week, out on Monday."),
     },
     Cadence {
         id: "monthly",
-        name: "Monthly",
-        detail: "One release each month, out on the 1st.",
+        name: mark!("Monthly"),
+        detail: mark!("One release each month, out on the 1st."),
     },
     Cadence {
         id: "yearly",
-        name: "Yearly",
-        detail: "One release each year, out on 1 January. The release GitHub shows as latest.",
+        name: mark!("Yearly"),
+        detail: mark!(
+            "One release each year, out on 1 January. The release GitHub shows as latest."
+        ),
     },
 ];
 

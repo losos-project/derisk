@@ -2,6 +2,7 @@
 //! testable without a real `/proc`.
 
 use derisk_nearest::Nearest;
+use derisk_words::t;
 
 /// Aggregate CPU time from the first line of `/proc/stat`, in clock ticks.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -186,8 +187,8 @@ pub fn format_kib(kib: u64) -> String {
     let size: f64 = kib.nearest();
     let mib = size / 1024.0;
     if kib >= 1024 * 1024 {
-        format!("{:.1} GiB", mib / 1024.0)
+        t!("%{mib} GiB", mib = format_args!("{:.1}", mib / 1024.0))
     } else {
-        format!("{mib:.0} MiB")
+        t!("%{mib} MiB", mib = format_args!("{mib:.0}"))
     }
 }

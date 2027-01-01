@@ -1,6 +1,7 @@
 //! The new-machine form.
 
 use derisk_machines::Label;
+use derisk_words::t;
 use gpui::{
     AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement,
     StatefulInteractiveElement as _, Styled, div, px,
@@ -73,7 +74,7 @@ impl Machines {
             cx,
             vec![
                 (
-                    "Name",
+                    t!("Name"),
                     div()
                         .w(px(220.0))
                         .max_w_full()
@@ -81,7 +82,7 @@ impl Machines {
                         .into_any_element(),
                 ),
                 (
-                    "Template",
+                    t!("Template"),
                     Select::new("template", templates, Some(form.template))
                         .width(220.0)
                         .on_change(cx.listener(|this, chosen: &Option<usize>, _, cx| {
@@ -93,7 +94,7 @@ impl Machines {
                         .into_any_element(),
                 ),
                 (
-                    "Label",
+                    t!("Label"),
                     div()
                         .flex()
                         .flex_wrap()
@@ -101,18 +102,18 @@ impl Machines {
                         .children(swatches)
                         .into_any_element(),
                 ),
-                ("Memory", field(&self.memory, "MiB")),
-                ("Processors", field(&self.cpus, "")),
-                ("Disk", field(&self.disk, "GiB")),
+                (t!("Memory"), field(&self.memory, t!("MiB"))),
+                (t!("Processors"), field(&self.cpus, "")),
+                (t!("Disk"), field(&self.disk, t!("GiB"))),
             ],
         );
-        let create = Button::new("Create")
+        let create = Button::new(t!("Create"))
             .enabled(problem.is_none() && !self.model.templates.is_empty())
             .on_click(cx.listener(|this, _, _, cx| {
                 this.model.create();
                 cx.notify();
             }));
-        let cancel = Button::new("Cancel")
+        let cancel = Button::new(t!("Cancel"))
             .variant(ButtonVariant::Outline)
             .on_click(cx.listener(|this, _, _, cx| {
                 this.model.form = None;
@@ -135,9 +136,11 @@ impl Machines {
             .child(Frame::header(
                 cx,
                 phone,
-                "New machine",
-                "A computer of its own inside this one: apps you open in it cannot see your \
-                 files or other machines' windows.",
+                t!("New machine"),
+                t!(
+                    "A computer of its own inside this one: apps you open in it cannot see your \
+                 files or other machines' windows."
+                ),
                 Vec::new(),
             ))
             .child(rows)

@@ -3,6 +3,7 @@
 use derisk_install::locale;
 use derisk_nearest::Nearest;
 use derisk_setup::{Setup, Step};
+use derisk_words::t;
 
 use derisk_gpui_wizard::Sentence;
 
@@ -43,40 +44,38 @@ impl Story<'_> {
         let language = state
             .language
             .and_then(|i| state.languages.get(i))
-            .map_or("English", |language| &language.name);
+            .map_or(t!("English"), |language| &language.name);
         let layout = state
             .picked_layout()
-            .map_or("the usual layout", |layout| &layout.description);
+            .map_or(t!("the usual layout"), |layout| &layout.description);
         let zone = state
             .zone
             .and_then(|i| state.zones.get(i))
-            .map_or("some time zone".into(), |zone| {
+            .map_or(t!("some time zone").into(), |zone| {
                 locale::time_zone_label(zone)
             });
         let status = state.wifi.status();
         let network = match &status.connected {
             Some(name) if status.online => name.as_str(),
-            _ if status.online => "a cable",
-            _ => "nothing yet",
+            _ if status.online => t!("a cable"),
+            _ => t!("nothing yet"),
         };
         let name = if state.account.real_name.is_empty() {
-            "myself"
+            t!("myself")
         } else {
             &state.account.real_name
         };
         Sentence::new(state.step.index(), worked)
-            .say("I read ")
-            .gap(0, language)
-            .say(", type in ")
-            .gap(1, layout)
-            .say(", live by ")
-            .gap(2, &zone)
-            .say(", go online through ")
-            .gap(3, network)
-            .say(" and sign in as ")
-            .gap(4, name)
-            .say(" with ")
-            .secret(4, "a password")
-            .say(".")
+.tell(
+            t!("I read %{language}, type in %{layout}, live by %{zone}, go online through %{network} and sign in as %{name} with %{password}."),
+            |sentence, gap| match gap {
+                "language" => sentence.gap(0, language),
+                "layout" => sentence.gap(1, layout),
+                "zone" => sentence.gap(2, &zone),
+                "network" => sentence.gap(3, network),
+                "name" => sentence.gap(4, name),
+                _ => sentence.secret(4, t!("a password")),
+            },
+        )
     }
 }

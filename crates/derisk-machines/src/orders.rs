@@ -9,6 +9,8 @@ use crate::{
 };
 #[cfg(not(target_arch = "wasm32"))]
 use derisk_sys::time::Instant;
+#[cfg(not(target_arch = "wasm32"))]
+use derisk_words::t;
 
 /// A machine's answer to which apps it has.
 #[cfg(not(target_arch = "wasm32"))]
@@ -86,7 +88,7 @@ impl MachinesModel {
             self.status = None;
             self.log.clear();
         } else {
-            self.status = Some(Err("The machines thread is not answering".into()));
+            self.status = Some(Err(t!("The machines thread is not answering").into()));
         }
     }
 
@@ -95,10 +97,10 @@ impl MachinesModel {
         let name = machine.name.clone();
         self.started = (act == Act::Start).then(|| (name.clone(), false));
         let (doing, order) = match act {
-            Act::Start => (format!("Starting {name}"), Order::Start(name)),
-            Act::ShutDown => (format!("Shutting {name} down"), Order::ShutDown(name)),
-            Act::ForceOff => (format!("Forcing {name} off"), Order::ForceOff(name)),
-            Act::Remove => (format!("Removing {name}"), Order::Remove(name)),
+            Act::Start => (t!("Starting %{name}", name), Order::Start(name)),
+            Act::ShutDown => (t!("Shutting %{name} down", name), Order::ShutDown(name)),
+            Act::ForceOff => (t!("Forcing %{name} off", name), Order::ForceOff(name)),
+            Act::Remove => (t!("Removing %{name}", name), Order::Remove(name)),
         };
         self.order(doing, order);
     }
@@ -114,7 +116,7 @@ impl MachinesModel {
         let image = template.path.clone();
         self.selected = Some(form.name.clone());
         self.order(
-            format!("Making {}", form.name),
+            t!("Making %{name}", name = form.name),
             Order::Create(Create {
                 name: form.name,
                 image,
@@ -130,7 +132,7 @@ impl MachinesModel {
     pub fn open_app(&mut self, machine: &str, app: GuestApp) {
         self.started = Some((machine.to_owned(), false));
         self.order(
-            format!("Opening {} in {machine}", app.name),
+            t!("Opening %{name} in %{machine}", name = app.name, machine),
             Order::Open {
                 machine: machine.to_owned(),
                 app,

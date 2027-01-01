@@ -1,5 +1,6 @@
 //! The dialog's state between frames.
 
+use derisk_words::t;
 use gpui::{AppContext as _, Context, Entity, FocusHandle, ScrollHandle, Subscription, Window};
 use mcsapi_components_gpui::TextInput;
 
@@ -101,7 +102,7 @@ impl SheetView {
 
     /// An empty note for a report.
     fn note(cx: &mut Context<Self>) -> Note {
-        Note::note("What were you doing? (optional)", 2, cx)
+        Note::note(t!("What were you doing? (optional)"), 2, cx)
     }
 
     /// An empty field for `field`, and what watches it.

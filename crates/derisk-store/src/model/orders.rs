@@ -1,6 +1,7 @@
 //! The orders the store gives its threads. An installed app is one
 //! whether the catalogue lists it or not, so each names it by its ID.
 
+use derisk_words::t;
 use std::path::Path;
 
 use super::{Page, StoreModel};
@@ -44,7 +45,7 @@ impl StoreModel {
         let app = self.catalog.as_ref().and_then(|catalog| catalog.get(id));
         let found = app.and_then(|app| app.remote().cloned().zip(app.component.bundle.clone()));
         let Some((remote, whole)) = found else {
-            self.status = Some(Err(format!("No remote has {name}")));
+            self.status = Some(Err(t!("No remote has %{name}", name)));
             return;
         };
         self.order(Order::Install {
@@ -89,7 +90,7 @@ impl StoreModel {
     pub fn cancel(&mut self) {
         if std::mem::take(&mut self.stoppable) {
             self.worker.cancel();
-            self.doing = Some("Cancelling".into());
+            self.doing = Some(t!("Cancelling").into());
         }
     }
 
@@ -100,9 +101,9 @@ impl StoreModel {
             // Busy from the moment it is asked, not from when the thread
             // gets to it: every order ends in a Done, whose words replace
             // these, and a click in between must not send a second order.
-            self.doing = Some("Working…".into());
+            self.doing = Some(t!("Working…").into());
         } else {
-            self.status = Some(Err("The store's thread is not answering".into()));
+            self.status = Some(Err(t!("The store's thread is not answering").into()));
         }
     }
 }

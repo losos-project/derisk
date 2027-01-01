@@ -24,6 +24,7 @@ mod report;
 #[cfg(test)]
 mod tests;
 
+use derisk_words::t;
 pub use ocr::Ocr;
 pub use patterns::Kind;
 pub use rect::Rect;
@@ -80,7 +81,7 @@ pub fn find(image: &Image<'_>, hints: &[Hint], ocr: Result<&Ocr, &str>) -> Repor
     let lines = ocr.and_then(|ocr| {
         ocr.lines(image).map_err(|e| {
             tracing::warn!(error = %e, "cannot read the screenshot's text");
-            "the screen's text could not be read"
+            t!("the screen's text could not be read")
         })
     });
     match &lines {

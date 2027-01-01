@@ -1,13 +1,14 @@
 //! Updating apps, and telling an update from flatpak not having asked.
 
 use super::{super::Event, orders::Orders};
+use derisk_words::t;
 
 impl Orders<'_> {
     /// Updates `app` (its ID and name), or everything with an update.
     pub(super) fn update(&self, app: Option<&(String, String)>) -> Result<String, String> {
         self.stoppable(&match app {
-            Some((_, name)) => format!("Updating {name}"),
-            None => "Updating every app".into(),
+            Some((_, name)) => t!("Updating %{name}", name),
+            None => t!("Updating every app").into(),
         });
         let id = app.map(|(id, _)| id.as_str());
         let mut args = vec!["update", "-y"];
@@ -16,20 +17,20 @@ impl Orders<'_> {
         if Self::changed(&out) {
             self.tell(Event::Updated(id.map(str::to_owned)));
             return Ok(match app {
-                Some((_, name)) => format!("Updated {name}"),
-                None => "Every app is up to date".into(),
+                Some((_, name)) => t!("Updated %{name}", name),
+                None => t!("Every app is up to date").into(),
             });
         }
         // Without a network flatpak says "Nothing to update" too, and that
         // it went well. Only a check that reached the remotes knows better.
-        self.stoppable("Checking for updates");
+        self.stoppable(t!("Checking for updates"));
         let left = self.checks.wait(&self.stop)?;
         match app {
             _ if left.iter().any(|left| id.is_none_or(|id| left == id)) => {
-                Err("flatpak updated nothing, though there is an update".into())
+                Err(t!("flatpak updated nothing, though there is an update").into())
             }
-            Some((_, name)) => Ok(format!("{name} is up to date")),
-            None => Ok("Every app is up to date".into()),
+            Some((_, name)) => Ok(t!("%{name} is up to date", name)),
+            None => Ok(t!("Every app is up to date").into()),
         }
     }
 

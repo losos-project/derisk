@@ -1,6 +1,7 @@
 //! The wizard's questions about what kind of app, in what language, what it
 //! does, and the prompt that comes of it.
 
+use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
 use mcsapi_components_gpui::{
     Alert, AlertVariant, Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Checkbox,
@@ -47,29 +48,31 @@ impl Agent {
         let options = [
             Self::kind_option(
                 cx,
-                "A Flatpak",
-                "The agent writes a flatpak-builder manifest, installable from Bazaar.",
+                t!("A Flatpak"),
+                t!("The agent writes a flatpak-builder manifest, installable from Bazaar."),
                 setup.flatpak,
                 |setup, on| setup.flatpak = on,
             ),
             Self::kind_option(
                 cx,
-                "A WASM app",
-                "Built for wasm32-wasip2 and run sandboxed by any WASI runtime.",
+                t!("A WASM app"),
+                t!("Built for wasm32-wasip2 and run sandboxed by any WASI runtime."),
                 setup.wasm,
                 |setup, on| setup.wasm = on,
             ),
             Self::kind_option(
                 cx,
-                "A derisk palette plugin",
-                "Rows in the desktop's command palette; the Agent writes a starter crate.",
+                t!("A derisk palette plugin"),
+                t!("Rows in the desktop's command palette; the Agent writes a starter crate."),
                 setup.picked.palette,
                 |setup, on| setup.picked.palette = on,
             ),
             Self::kind_option(
                 cx,
-                "A derisk overview widget",
-                "Cards on the desktop's overview, drawn in the theme; the Agent writes a starter crate.",
+                t!("A derisk overview widget"),
+                t!(
+                    "Cards on the desktop's overview, drawn in the theme; the Agent writes a starter crate."
+                ),
                 setup.picked.widget,
                 |setup, on| setup.picked.widget = on,
             ),
@@ -78,8 +81,8 @@ impl Agent {
             .flex()
             .flex_col()
             .gap(px(10.0))
-            .child(Nav::title(cx, "What kind of app is it?"))
-            .child(Nav::note(cx, "Pick one or more."))
+            .child(Nav::title(cx, t!("What kind of app is it?")))
+            .child(Nav::note(cx, t!("Pick one or more.")))
             .children(options)
             .into_any_element()
     }
@@ -107,13 +110,16 @@ impl Agent {
         let verdict = if language == Language::Rust {
             Nav::note(cx, language.note()).into_any_element()
         } else {
-            Alert::new(format!("{} is not the recommended choice", language.name()))
-                .variant(AlertVariant::Default)
-                .description(format!(
-                    "{} Rust gets all of that and is what the Agent's tools are built around.",
-                    language.note()
-                ))
-                .into_any_element()
+            Alert::new(t!(
+                "%{name} is not the recommended choice",
+                name = language.name()
+            ))
+            .variant(AlertVariant::Default)
+            .description(t!(
+                "%{note} Rust gets all of that and is what the Agent's tools are built around.",
+                note = language.note()
+            ))
+            .into_any_element()
         };
         div()
             .flex()
@@ -121,11 +127,11 @@ impl Agent {
             .gap(px(10.0))
             .child(Nav::title(
                 cx,
-                "Which language should the agent write it in?",
+                t!("Which language should the agent write it in?"),
             ))
             .child(Nav::note(
                 cx,
-                "These are the languages mcsapi supports. Rust is strongly recommended.",
+                t!("These are the languages mcsapi supports. Rust is strongly recommended."),
             ))
             .child(radio)
             .child(verdict)
@@ -140,10 +146,10 @@ impl Agent {
             .flex()
             .flex_col()
             .gap(px(10.0))
-            .child(Nav::title(cx, "What should the app do?"))
+            .child(Nav::title(cx, t!("What should the app do?")))
             .child(Nav::note(
                 cx,
-                "Describe it the way you would to a person: what it is for, what is on screen, what happens when you use it.",
+                t!("Describe it the way you would to a person: what it is for, what is on screen, what happens when you use it."),
             ))
             .child(Textarea::new(state.fields.input(SetupField::Description)).rows(10))
             .into_any_element()
@@ -164,11 +170,13 @@ impl Agent {
                     .flex()
                     .items_center()
                     .gap(px(8.0))
-                    .child(Nav::title(cx, "The prompt"))
-                    .children(edited.then(|| Badge::new("Edited").variant(BadgeVariant::Secondary)))
+                    .child(Nav::title(cx, t!("The prompt")))
+                    .children(
+                        edited.then(|| Badge::new(t!("Edited")).variant(BadgeVariant::Secondary)),
+                    )
                     .child(div().flex_1())
                     .children(edited.then(|| {
-                        Button::new("Rebuild from answers")
+                        Button::new(t!("Rebuild from answers"))
                             .variant(ButtonVariant::Outline)
                             .size(ButtonSize::Sm)
                             .on_click(cx.listener(|this, _, _, cx| {
@@ -181,7 +189,7 @@ impl Agent {
             )
             .child(Nav::note(
                 cx,
-                "This is what the agent gets as the project's first message. Edit it freely.",
+                t!("This is what the agent gets as the project's first message. Edit it freely."),
             ))
             .child(Textarea::new(state.fields.input(SetupField::Prompt)).rows(22))
             .into_any_element()

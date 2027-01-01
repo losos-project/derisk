@@ -1,6 +1,7 @@
 //! What the Network page draws.
 
 use derisk_install::{network::WiredState, wifi::Status};
+use derisk_words::t;
 use gpui::{
     Context, IntoElement, ParentElement, Render, Styled, Window, div, prelude::FluentBuilder as _,
     px,
@@ -25,24 +26,24 @@ impl NetworkView {
     pub(super) fn headline(status: &Status) -> String {
         if status.online {
             match &status.connected {
-                Some(name) => format!("Online, through {name}."),
-                None => "Online.".to_owned(),
+                Some(name) => t!("Online, through %{name}.", name),
+                None => t!("Online.").to_owned(),
             }
         } else if let Some(name) = &status.joining {
-            format!("Joining {name}…")
+            t!("Joining %{name}…", name)
         } else {
-            "Not connected.".to_owned()
+            t!("Not connected.").to_owned()
         }
     }
 
     /// Why there is no Wi-Fi list, when there is not.
     pub(super) fn without_wifi(status: &Status) -> &'static str {
         if status.online {
-            "No Wi-Fi adapter was found."
+            t!("No Wi-Fi adapter was found.")
         } else if status.wired.is_empty() {
-            "This machine has no network adapter that works yet."
+            t!("This machine has no network adapter that works yet.")
         } else {
-            "No Wi-Fi adapter was found. Plug in a network cable."
+            t!("No Wi-Fi adapter was found. Plug in a network cable.")
         }
     }
 
@@ -58,7 +59,7 @@ impl NetworkView {
         // saved with.
         if network.security.needs_passphrase() && status.saved(&network.ssid).is_none() {
             let mut field = self.passphrase.clone();
-            field = field.labelled(format!("Passphrase for {}", network.name()));
+            field = field.labelled(t!("Passphrase for %{name}", name = network.name()));
             controls = controls.item(field.element(&t));
         }
         let joining = status.joining.is_some();
@@ -70,12 +71,12 @@ impl NetworkView {
                     .items_center()
                     .gap(px(8.0))
                     .child(
-                        Button::new("Join")
+                        Button::new(t!("Join"))
                             .id("wifi-join")
                             .enabled(!joining)
                             .on_click(cx.listener(move |this, _, _, cx| this.join(&snapshot, cx))),
                     )
-                    .when_some(joining.then_some("Joining…"), |row, text| {
+                    .when_some(joining.then_some(t!("Joining…")), |row, text| {
                         row.child(busy(text))
                     }),
             )
@@ -95,7 +96,11 @@ impl Render for NetworkView {
                 .child(Self::headline(&status)),
         );
         for port in &status.wired {
-            let line = format!("Cable ({}): {}", port.name, port.state.label());
+            let line = t!(
+                "Cable (%{name}): %{state}",
+                name = port.name,
+                state = port.state.label()
+            );
             let color = if port.state == WiredState::Online {
                 t.foreground
             } else {
@@ -112,7 +117,7 @@ impl Render for NetworkView {
             return filled(page.child(top.into_div()));
         }
         if !status.wifi_ready {
-            return filled(page.child(top.item(busy("Starting Wi-Fi…")).into_div()));
+            return filled(page.child(top.item(busy(t!("Starting Wi-Fi…"))).into_div()));
         }
         // The passphrase for the network picked, above the list so the
         // keyboard does not cover it.
@@ -124,7 +129,7 @@ impl Render for NetworkView {
         } else {
             let wifi = self.wifi.clone();
             div().child(
-                Button::new("Scan again")
+                Button::new(t!("Scan again"))
                     .id("wifi-scan")
                     .variant(ButtonVariant::Ghost)
                     .on_click(move |_, _, _| wifi.scan()),
@@ -139,7 +144,7 @@ impl Render for NetworkView {
                     .child(
                         div()
                             .font_weight(gpui::FontWeight::MEDIUM)
-                            .child("Wi-Fi networks"),
+                            .child(t!("Wi-Fi networks")),
                     )
                     .child(scanning),
             )
@@ -154,7 +159,7 @@ impl Render for NetworkView {
             .map(|n| {
                 let mut detail = format!("{} · {}", Self::bars(n.signal), n.security.label());
                 if status.connected.as_deref() == Some(n.name().as_str()) {
-                    detail = format!("Connected · {detail}");
+                    detail = t!("Connected · %{detail}", detail);
                 }
                 Row::new(n.name(), detail)
             })

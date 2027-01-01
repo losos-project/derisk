@@ -9,6 +9,7 @@ use derisk_actions::{
     action::Action,
     conversation::{StepStatus, Turn},
 };
+use derisk_words::t;
 
 /// A natural-language request typed in the palette.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -66,7 +67,7 @@ impl Prompt {
             return Vec::new();
         }
         let preview = palette::ask(&text);
-        let again = "This ends your session. Press Enter again to go ahead.";
+        let again = t!("This ends your session. Press Enter again to go ahead.");
         if preview.confirm && !self.confirmed(text.clone(), again.to_owned()) {
             return Vec::new();
         }

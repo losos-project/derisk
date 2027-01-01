@@ -11,6 +11,7 @@ repository.workspace = true
 chrono = { version = "0.4.46", default-features = false, features = ["std"] }
 derisk-sys.workspace = true
 derisk-time.workspace = true
+derisk-words.workspace = true
 percent-encoding = "2.3.2"
 # RFC 5545's repeat rules. It is only ever given wall clock times: the time
 # zones come from the system's files and from the calendars themselves.

@@ -5,6 +5,7 @@
 //! `/run/media/<user>` (its docs/files-machine.md), where udisks puts them
 //! on other systems.
 
+use derisk_words::t;
 use std::{
     ffi::OsString,
     path::{Path, PathBuf},
@@ -139,16 +140,18 @@ impl Drive {
     /// # Errors
     /// When it cannot be ejected, with why.
     pub fn eject(&self) -> Result<(), String> {
-        let [tool, args @ ..] = self.eject_argv().ok_or("this computer cannot eject it")?;
+        let [tool, args @ ..] = self
+            .eject_argv()
+            .ok_or(t!("this computer cannot eject it"))?;
         Tool(&tool).run(&args).map(drop)
     }
 
     /// What to tell the person once it is ejected.
     pub(crate) fn farewell(&self) -> String {
         if self.share {
-            format!("Disconnected {}", self.name)
+            t!("Disconnected %{name}", name = self.name)
         } else {
-            format!("You can unplug {} now", self.name)
+            t!("You can unplug %{name} now", name = self.name)
         }
     }
 }

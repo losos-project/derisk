@@ -2,6 +2,7 @@
 
 use derisk_enhanced_assistance::{OverlayPrimitive, Rgba};
 use derisk_nearest::Nearest;
+use derisk_words::t;
 use serde::{Deserialize, Serialize};
 
 /// One structured step emitted by the local vision-language model.
@@ -115,16 +116,16 @@ impl EnhancedAssistanceStep {
                 y: y.nearest(),
                 radius: 22.0,
                 color: Some(Rgba::accent()),
-                label: Some(note.clone().unwrap_or_else(|| "Click here".into())),
+                label: Some(note.clone().unwrap_or_else(|| t!("Click here").into())),
             }),
             Self::Scroll { x, y, dy, note, .. } => Some(text_card(
                 x.nearest(),
                 y.nearest(),
                 note.clone().unwrap_or_else(|| {
                     if *dy >= 0 {
-                        "Scroll down here"
+                        t!("Scroll down here")
                     } else {
-                        "Scroll up here"
+                        t!("Scroll up here")
                     }
                     .into()
                 }),
@@ -132,7 +133,7 @@ impl EnhancedAssistanceStep {
             Self::Type { text, note } => Some(text_card(
                 48.0,
                 y,
-                note.clone().unwrap_or_else(|| format!("Type: {text}")),
+                note.clone().unwrap_or_else(|| t!("Type: %{text}", text)),
             )),
             Self::Key {
                 name,
@@ -147,7 +148,7 @@ impl EnhancedAssistanceStep {
                 Some(text_card(
                     48.0,
                     y,
-                    note.clone().unwrap_or_else(|| format!("Press {chord}")),
+                    note.clone().unwrap_or_else(|| t!("Press %{chord}", chord)),
                 ))
             }
             Self::Act {
@@ -159,7 +160,7 @@ impl EnhancedAssistanceStep {
                 48.0,
                 y,
                 note.clone()
-                    .unwrap_or_else(|| format!("Perform {action} on #{element}")),
+                    .unwrap_or_else(|| t!("Perform %{action} on #%{element}", action, element)),
             )),
             Self::OverlaySet { .. } | Self::OverlayClear | Self::Done { .. } => None,
         }

@@ -1,6 +1,7 @@
 //! What the editor says over the text.
 
 use derisk_gpui_kit::frame::Frame;
+use derisk_words::t;
 use gpui::{Context, Div};
 
 use super::Editor;
@@ -14,23 +15,28 @@ impl Editor {
             Some(path) => path
                 .parent()
                 .map_or_else(String::new, |parent| parent.display().to_string()),
-            None => "Not saved yet".to_owned(),
+            None => t!("Not saved yet").to_owned(),
         };
         let said = if document.is_dirty() {
-            "Unsaved changes"
+            t!("Unsaved changes")
         } else {
             let status = self.app.status().filter(|_| self.app.error().is_none());
             status.unwrap_or_default()
         };
         let (line, column) = document.line_column(self.app.cursor);
         let lines = match document.text.lines().count() {
-            0 | 1 => "1 line".to_owned(),
-            count => format!("{count} lines"),
+            0 | 1 => t!("1 line").to_owned(),
+            count => t!("%{count} lines", count),
         };
-        let place = format!("Line {line}, column {column} · {lines}");
+        let place = t!(
+            "Line %{line}, column %{column} · %{lines}",
+            line,
+            column,
+            lines
+        );
         let found = self.app.matches().map(|count| match count {
-            1 => "1 match".to_owned(),
-            count => format!("{count} matches"),
+            1 => t!("1 match").to_owned(),
+            count => t!("%{count} matches", count),
         });
         let facts = [folder, said.to_owned(), place, found.unwrap_or_default()];
         Frame::header(cx, phone, document.name(), Frame::facts(facts), Vec::new())

@@ -1,6 +1,7 @@
 //! A miniature screen showing a wallpaper, and the pictures found to pick.
 
 use derisk_settings_model::{Fit, Rgb, Wallpaper, WallpaperKind};
+use derisk_words::t;
 use gpui::{
     Context, Div, Hsla, InteractiveElement as _, IntoElement, ObjectFit, ParentElement, Rgba,
     SharedString, StatefulInteractiveElement as _, Styled, StyledImage as _, div, img,
@@ -45,13 +46,13 @@ impl SettingsWindow {
             WallpaperKind::Color => div().size_full().bg(colour(w.color)),
             WallpaperKind::Gradient => gradient(w.color, w.color2),
             WallpaperKind::Web => {
-                note = Some("Web page");
+                note = Some(t!("Web page"));
                 default()
             }
             WallpaperKind::Image | WallpaperKind::Slideshow | WallpaperKind::Video => {
                 note = match w.kind {
-                    WallpaperKind::Video => Some("Video"),
-                    WallpaperKind::Slideshow => Some("Slideshow"),
+                    WallpaperKind::Video => Some(t!("Video")),
+                    WallpaperKind::Slideshow => Some(t!("Slideshow")),
                     _ => None,
                 };
                 match self.thumb(&w.path, cx) {
@@ -61,9 +62,9 @@ impl SettingsWindow {
                         .child(img(picture).size_full().object_fit(Self::object_fit(w))),
                     other => {
                         let text = match other {
-                            _ if w.path.as_os_str().is_empty() => "Choose a file",
-                            Thumb::Failed => "No preview",
-                            _ => "Loading…",
+                            _ if w.path.as_os_str().is_empty() => t!("Choose a file"),
+                            Thumb::Failed => t!("No preview"),
+                            _ => t!("Loading…"),
                         };
                         default()
                             .flex()

@@ -8,6 +8,7 @@ mod package;
 mod steps;
 
 use derisk_gpui_kit::frame::Frame;
+use derisk_words::{Words, t};
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, ScrollArea, Tokens};
 
@@ -57,9 +58,9 @@ impl Agent {
         let t = Tokens::get(cx);
         let form = &state.form;
         let title = if form.project_id.is_some() {
-            "Set up the project's app"
+            t!("Set up the project's app")
         } else {
-            "New project"
+            t!("New project")
         };
         let problem = form.setup.problem(form.step.min(STEPS.len() - 2));
         let step = match form.step {
@@ -85,7 +86,7 @@ impl Agent {
                     .justify_between()
                     .child(super::nav::Nav::heading(cx, title))
                     .child(
-                        Button::new("Cancel")
+                        Button::new(t!("Cancel"))
                             .variant(ButtonVariant::Ghost)
                             .size(ButtonSize::Sm)
                             .on_click(cx.listener(|this, _, _, cx| {
@@ -124,7 +125,7 @@ impl Agent {
                     std::cmp::Ordering::Less => ButtonVariant::Secondary,
                     std::cmp::Ordering::Greater => ButtonVariant::Ghost,
                 };
-                let button = Button::new(format!("{} {title}", index + 1))
+                let button = Button::new(format!("{} {}", index + 1, Words::of(title)))
                     .variant(variant)
                     .size(ButtonSize::Sm)
                     .enabled(index <= reachable)
@@ -157,14 +158,14 @@ impl Agent {
             .items_center()
             .justify_between()
             .child(div().children((step > 0).then(|| {
-                Button::new("Back")
+                Button::new(t!("Back"))
                     .variant(ButtonVariant::Outline)
                     .on_click(cx.listener(move |this, _, _, cx| {
                         this.edit_setup(cx, |form| form.go_to(step - 1));
                     }))
             })))
             .child(if last {
-                Button::new("Create project and start")
+                Button::new(t!("Create project and start"))
                     .enabled(can_start)
                     .on_click(cx.listener(|this, _, _, cx| {
                         if let Some(state) = this.setup.take() {
@@ -173,11 +174,11 @@ impl Agent {
                         cx.notify();
                     }))
             } else {
-                Button::new("Next").enabled(!problem).on_click(cx.listener(
-                    move |this, _, _, cx| {
+                Button::new(t!("Next"))
+                    .enabled(!problem)
+                    .on_click(cx.listener(move |this, _, _, cx| {
                         this.edit_setup(cx, |form| form.go_to(step + 1));
-                    },
-                ))
+                    }))
             })
             .into_any_element()
     }

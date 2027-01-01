@@ -1,6 +1,7 @@
 //! Windows: every open window on every workspace, to switch to. A minimized
 //! window is restored rather than focused.
 
+use derisk_palette_sdk::t;
 use derisk_palette_sdk::{Category, Entry, Guest, Hook, Input, Manifest, View, export, json};
 
 struct Windows;
@@ -35,12 +36,16 @@ pub fn entries(view: &View) -> Vec<Entry> {
                 json!({"action": "focus", "window": w.id})
             };
             let name = if w.title.is_empty() { &w.app } else { &w.title };
-            let mut detail = format!("{} · workspace {}", w.app, w.workspace);
+            let mut detail = t!(
+                "%{app} · workspace %{workspace}",
+                app = w.app,
+                workspace = w.workspace
+            );
             if w.minimized {
-                detail.push_str(" · minimized");
+                detail = format!("{detail} · {}", t!("minimized"));
             }
             if w.focused {
-                detail.push_str(" · focused");
+                detail = format!("{detail} · {}", t!("focused"));
             }
             Entry::new(Category::Window, "view-restore", name.clone(), &[action])
                 .detail(detail)

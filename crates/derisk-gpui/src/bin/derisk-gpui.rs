@@ -1,5 +1,6 @@
 //! Opens one derisk core app in a GPUI window.
 
+use derisk_words::Words;
 use std::io::IsTerminal;
 
 use tracing_subscriber::EnvFilter;
@@ -23,6 +24,7 @@ struct AskUsage(String);
 
 fn main() -> miette::Result<()> {
     logging();
+    Words::speak_environment();
     let mut args = std::env::args().skip(1).peekable();
     if args.peek().map(String::as_str) == Some("ask") {
         let question = derisk_gpui::ask::Question::from_args(args.skip(1)).map_err(AskUsage)?;

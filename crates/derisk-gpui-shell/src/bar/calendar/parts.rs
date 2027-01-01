@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use derisk_bar::Press;
 use derisk_gpui_kit::say::Named as _;
+use derisk_words::t;
 use gpui::{
     AnyElement, Context, Div, InteractiveElement as _, IntoElement as _, ParentElement as _, Role,
     Stateful, StatefulInteractiveElement as _, Styled as _, div, px,
@@ -54,9 +55,11 @@ impl CalendarView {
     /// The month's name, and the way to others.
     pub(super) fn header(&self, cx: &mut Context<Self>) -> AnyElement {
         let arrow = |icon| self.glyphs.show(icon, 16.0, self.colours.ink);
-        let today = self.button("Today").child("Today");
-        let before = self.button("Previous month").child(arrow("go-previous"));
-        let after = self.button("Next month").child(arrow("go-next"));
+        let today = self.button(t!("Today")).child(t!("Today"));
+        let before = self
+            .button(t!("Previous month"))
+            .child(arrow("go-previous"));
+        let after = self.button(t!("Next month")).child(arrow("go-next"));
         div()
             .flex_none()
             .h(px(Self::LINE))
@@ -73,9 +76,9 @@ impl CalendarView {
     /// The way to Settings, where calendars are added and removed.
     pub(super) fn footer(&self, cx: &mut Context<Self>) -> AnyElement {
         let name = if self.lists {
-            "Calendars"
+            t!("Calendars")
         } else {
-            "Add calendar"
+            t!("Add calendar")
         };
         let button = self.button(name).child(name);
         let button = button.on_click(cx.listener(|this, _, window, _| {

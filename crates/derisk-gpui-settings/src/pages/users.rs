@@ -2,6 +2,7 @@
 //! form that adds someone.
 
 use derisk_accounts::users::Person;
+use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, ButtonVariant, Spinner, Tokens};
 
@@ -37,7 +38,7 @@ impl SettingsWindow {
             parts.push(
                 Frame::note(
                     cx,
-                    "Adding, removing and changing someone asks for an administrator's password.",
+                    t!("Adding, removing and changing someone asks for an administrator's password."),
                 )
                 .w_full()
                 .into_any_element(),
@@ -47,7 +48,7 @@ impl SettingsWindow {
             parts.push(self.person(person, busy.is_none(), cx));
         }
         if people.is_empty() {
-            parts.push(Frame::note(cx, "No accounts could be read.").into_any_element());
+            parts.push(Frame::note(cx, t!("No accounts could be read.")).into_any_element());
         }
         parts.push(self.add_form(busy.is_none(), cx));
         div()
@@ -64,12 +65,16 @@ impl SettingsWindow {
         let (me, open) = (ui.is_me(person), ui.is_open(person));
         let t = Tokens::get(cx);
         let role = if person.admin {
-            "Administrator"
+            t!("Administrator")
         } else {
-            "Standard"
+            t!("Standard")
         };
         let line = if me {
-            format!("{} · {role} · You", person.user_name)
+            t!(
+                "%{user_name} · %{role} · You",
+                user_name = person.user_name,
+                role
+            )
         } else {
             format!("{} · {role}", person.user_name)
         };
@@ -100,7 +105,7 @@ impl SettingsWindow {
         if person.homed {
             let target = person.clone();
             head = head.child(
-                Button::new(if open { "Done" } else { "Edit" })
+                Button::new(if open { t!("Done") } else { t!("Edit") })
                     .id(format!("edit-{}", person.user_name))
                     .variant(ButtonVariant::Outline)
                     .on_click(cx.listener(move |this, _, _, cx| {
@@ -113,7 +118,7 @@ impl SettingsWindow {
         let mut parts = vec![head.into_any_element()];
         if !person.homed {
             parts.push(
-                Frame::note(cx, "This account is managed outside derisk.").into_any_element(),
+                Frame::note(cx, t!("This account is managed outside derisk.")).into_any_element(),
             );
         } else if open {
             parts.push(self.details(person, free, cx));
