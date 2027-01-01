@@ -38,7 +38,6 @@
       "own-frame": 1
     },
     "crates/derisk-gpui-shell/src/bar/left.rs": {
-      "fixed-size": 1,
       "own-frame": 1
     },
     "crates/derisk-gpui-shell/src/bar/look.rs": {
@@ -49,6 +48,9 @@
     },
     "crates/derisk-gpui-shell/src/bar/menu/view.rs": {
       "own-frame": 1
+    },
+    "crates/derisk-gpui-shell/src/bar/menus.rs": {
+      "fixed-size": 1
     },
     "crates/derisk-gpui-shell/src/bar/parts.rs": {
       "fixed-size": 2,
@@ -62,14 +64,10 @@
       "fixed-size": 1
     },
     "crates/derisk-gpui-shell/src/cards/render.rs": {
-      "fixed-size": 10
-    },
-    "crates/derisk-gpui-shell/src/cover.rs": {
-      "fixed-size": 4
+      "fixed-size": 2
     },
     "crates/derisk-gpui-shell/src/guide/help.rs": {
-      "bare-scroll": 1,
-      "fixed-size": 3
+      "bare-scroll": 1
     },
     "crates/derisk-gpui-shell/src/guide/hint.rs": {
       "fixed-size": 1
@@ -77,42 +75,22 @@
     "crates/derisk-gpui-shell/src/guide/parts.rs": {
       "fixed-size": 1
     },
-    "crates/derisk-gpui-shell/src/guide/tour.rs": {
-      "fixed-size": 3
-    },
     "crates/derisk-gpui-shell/src/osk/render.rs": {
       "fixed-size": 1
-    },
-    "crates/derisk-gpui-shell/src/palette/chat.rs": {
-      "fixed-size": 9
     },
     "crates/derisk-gpui-shell/src/palette/field.rs": {
       "fixed-size": 2,
       "own-frame": 1
     },
-    "crates/derisk-gpui-shell/src/palette/render.rs": {
-      "fixed-size": 6
-    },
-    "crates/derisk-gpui-shell/src/palette/row.rs": {
-      "fixed-size": 7
-    },
-    "crates/derisk-gpui-shell/src/palette/rows.rs": {
-      "fixed-size": 2
-    },
-    "crates/derisk-gpui-shell/src/palette/steps.rs": {
-      "fixed-size": 4
-    },
     "crates/derisk-gpui-shell/src/sheet/parts.rs": {
       "fixed-color": 2,
-      "fixed-size": 10,
+      "fixed-size": 2,
       "own-frame": 2
     },
     "crates/derisk-gpui-shell/src/sheet/render.rs": {
-      "fixed-color": 1,
-      "fixed-size": 1
+      "fixed-color": 1
     },
     "crates/derisk-gpui-shell/src/sketch/render.rs": {
-      "fixed-size": 1,
       "own-frame": 1
     },
     "crates/derisk-gpui-shell/src/widgets/field.rs": {
@@ -120,7 +98,7 @@
       "own-frame": 2
     },
     "crates/derisk-gpui-shell/src/widgets/parts.rs": {
-      "fixed-size": 7
+      "fixed-size": 1
     },
     "crates/derisk-gpui-shell/src/widgets/render.rs": {
       "bare-scroll": 1

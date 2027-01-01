@@ -1,105 +1,29 @@
 {
   "old": {
-    "crates/derisk-gpui-apps/src/calculator.rs": {
-      "fixed-size": 10
-    },
     "crates/derisk-gpui-apps/src/calculator/history.rs": {
-      "fixed-size": 9
-    },
-    "crates/derisk-gpui-apps/src/calculator/keypad.rs": {
-      "fixed-size": 4
-    },
-    "crates/derisk-gpui-apps/src/compatibility/render.rs": {
       "fixed-size": 1
-    },
-    "crates/derisk-gpui-apps/src/compatibility/setup.rs": {
-      "fixed-size": 3
     },
     "crates/derisk-gpui-apps/src/files/listing.rs": {
-      "fixed-size": 9,
+      "fixed-size": 1,
       "gray-text": 1
     },
-    "crates/derisk-gpui-apps/src/files/open_with.rs": {
-      "fixed-size": 1
-    },
-    "crates/derisk-gpui-apps/src/files/picker_bar.rs": {
-      "fixed-size": 2
-    },
     "crates/derisk-gpui-apps/src/machines/form.rs": {
-      "fixed-size": 4,
       "own-frame": 1
     },
-    "crates/derisk-gpui-apps/src/machines/page.rs": {
-      "fixed-size": 2
-    },
-    "crates/derisk-gpui-apps/src/machines/services.rs": {
-      "fixed-size": 1
-    },
-    "crates/derisk-gpui-apps/src/machines/view.rs": {
-      "fixed-size": 5
-    },
-    "crates/derisk-gpui-apps/src/monitor/columns.rs": {
-      "fixed-size": 1
-    },
-    "crates/derisk-gpui-apps/src/monitor/graph.rs": {
-      "fixed-size": 2
-    },
-    "crates/derisk-gpui-apps/src/monitor/resources.rs": {
-      "fixed-size": 3
-    },
     "crates/derisk-gpui-apps/src/monitor/table.rs": {
-      "fixed-size": 5
-    },
-    "crates/derisk-gpui-apps/src/store/actions.rs": {
-      "fixed-size": 1
-    },
-    "crates/derisk-gpui-apps/src/store/app_page.rs": {
       "fixed-size": 3
-    },
-    "crates/derisk-gpui-apps/src/store/asking.rs": {
-      "fixed-size": 1
-    },
-    "crates/derisk-gpui-apps/src/store/category.rs": {
-      "fixed-size": 1
-    },
-    "crates/derisk-gpui-apps/src/store/details.rs": {
-      "fixed-size": 3
-    },
-    "crates/derisk-gpui-apps/src/store/feed.rs": {
-      "fixed-size": 5
     },
     "crates/derisk-gpui-apps/src/store/installed.rs": {
-      "fixed-size": 4
-    },
-    "crates/derisk-gpui-apps/src/store/maker.rs": {
       "fixed-size": 1
-    },
-    "crates/derisk-gpui-apps/src/store/notes.rs": {
-      "fixed-size": 3
-    },
-    "crates/derisk-gpui-apps/src/store/offers.rs": {
-      "fixed-size": 1
-    },
-    "crates/derisk-gpui-apps/src/store/package.rs": {
-      "fixed-size": 1
-    },
-    "crates/derisk-gpui-apps/src/store/platform.rs": {
-      "fixed-size": 2
     },
     "crates/derisk-gpui-apps/src/store/reviews.rs": {
-      "fixed-size": 8
+      "fixed-size": 1
     },
     "crates/derisk-gpui-apps/src/store/screens.rs": {
-      "fixed-size": 2
-    },
-    "crates/derisk-gpui-apps/src/store/shell.rs": {
-      "fixed-size": 4
+      "fixed-size": 1
     },
     "crates/derisk-gpui-apps/src/store/tiles.rs": {
-      "fixed-size": 3
-    },
-    "crates/derisk-gpui-apps/src/viewer/render.rs": {
-      "fixed-size": 3
+      "fixed-size": 1
     }
   }
 }

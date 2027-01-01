@@ -30,24 +30,15 @@
       "fixed-size": 1
     },
     "crates/derisk-gpui-kit/src/frame/header.rs": {
-      "fixed-size": 7
-    },
-    "crates/derisk-gpui-kit/src/frame/mod.rs": {
-      "fixed-size": 5
+      "fixed-size": 1
     },
     "crates/derisk-gpui-kit/src/frame/navigation.rs": {
-      "fixed-size": 13
-    },
-    "crates/derisk-gpui-kit/src/frame/rows.rs": {
-      "fixed-size": 8
+      "fixed-size": 2
     },
     "crates/derisk-gpui-kit/src/frame/tool.rs": {
       "own-frame": 1
     },
-    "crates/derisk-gpui-kit/src/login/look.rs": {
-      "fixed-size": 4
-    },
-    "crates/derisk-gpui-kit/src/question.rs": {
+    "crates/derisk-gpui-kit/src/mark.rs": {
       "fixed-size": 2
     }
   }
