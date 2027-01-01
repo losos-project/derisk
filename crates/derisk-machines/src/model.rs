@@ -193,6 +193,7 @@ impl MachinesModel {
     }
 
     /// Notes which machine the person has started, and whether it failed.
+    #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn set_started(&mut self, started: Option<(String, bool)>) {
         self.started = started;
     }
