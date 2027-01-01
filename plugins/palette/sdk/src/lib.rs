@@ -25,10 +25,12 @@
 //! must not be called, which is why [`interpret`] and [`log`] are only
 //! reached from code the tests do not run, or through a seam.
 
+mod assistant;
 mod entry;
 mod manifest;
 mod words;
 
+pub use assistant::Assistant;
 pub use serde_json::{self, Value, json};
 pub use words::Words;
 
@@ -67,12 +69,6 @@ pub fn log(level: Level, message: &str) {
 /// Why the assistant does not understand it.
 pub fn interpret(text: &str) -> Result<Vec<String>, String> {
     bindings::derisk::palette::assistant::interpret(text)
-}
-
-/// Who the person asks: the system's name, or derisk's.
-#[must_use]
-pub fn name() -> String {
-    bindings::derisk::palette::assistant::name()
 }
 
 impl Default for View {

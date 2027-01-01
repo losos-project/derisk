@@ -27,7 +27,7 @@ pub fn paint_wallpaper(
     painter.mesh(glow_mesh(screen, theme.accent));
     let mark = screen.max - Vec2::new(64.0, 56.0);
     if let Some(logo) = logo {
-        let room = Rect::from_center_size(mark, Vec2::splat(WallpaperPainter::LOGO));
+        let room = Rect::from_center_size(mark, Vec2::splat(WallpaperPainter::logo_side()));
         let (place, uv) = placement(Fit::Fit, logo.size(), room);
         painter.image(logo.id(), place, uv, Color32::WHITE);
         return;
