@@ -42,7 +42,7 @@ impl SettingsWindow {
         } else if self.wallhaven.found.more {
             let more = Button::new("More")
                 .variant(ButtonVariant::Outline)
-                .on_click(cx.listener(|this, _, _, cx| this.more_wallhaven(cx)));
+                .on_click(cx.listener(|this, _, window, cx| this.more_wallhaven(window, cx)));
             rows.push(self.row("", more));
         }
         rows
@@ -77,6 +77,8 @@ impl SettingsWindow {
         };
         let field = Input::new(&input).width((self.room.control - beside).clamp(134.0, 320.0));
         let line = div()
+            .id("wallhaven-line")
+            .anchor_scroll(Some(self.wallhaven.top.clone()))
             .flex()
             .flex_wrap()
             .items_center()
