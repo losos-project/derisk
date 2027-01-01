@@ -1,0 +1,10 @@
+{
+  "old": {
+    "crates/derisk-sys/src/demo/home.rs": {
+      "hardcoded-path": 1
+    },
+    "crates/derisk-sys/src/demo/mod.rs": {
+      "hardcoded-path": 1
+    }
+  }
+}
