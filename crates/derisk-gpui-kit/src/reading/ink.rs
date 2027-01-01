@@ -7,11 +7,10 @@ use std::{
 };
 
 use gpui::{
-    AtlasKey, AtlasTextureId, AtlasTextureKind, AtlasTile, Bounds, DevicePixels, MonochromeSprite,
-    PlatformAtlas, PlatformHeadlessRenderer, Point, Result, ScaledPixels, Scene, Size, TileId,
-    point,
+    AtlasKey, AtlasTextureId, AtlasTextureKind, AtlasTile, BgraImage, Bounds, DevicePixels,
+    MonochromeSprite, PlatformAtlas, PlatformHeadlessRenderer, Point, Result, ScaledPixels, Scene,
+    Size, TileId, point,
 };
-use image::RgbaImage;
 
 use super::letters::Letters;
 
@@ -47,6 +46,16 @@ impl PlatformAtlas for Tiles {
     }
 
     fn remove(&self, _: &AtlasKey) {}
+
+    fn remove_where(&self, _: &mut dyn FnMut(&AtlasKey) -> bool) {}
+
+    fn texture_bytes(&self, _: AtlasTextureId) -> usize {
+        0
+    }
+
+    fn take_glyphs_invalidated(&self) -> bool {
+        false
+    }
 }
 
 /// A line of text, and where in the picture it begins.
@@ -128,9 +137,9 @@ impl Ink {
 }
 
 impl PlatformHeadlessRenderer for Ink {
-    fn render_scene_to_image(&mut self, scene: &Scene, _: Size<DevicePixels>) -> Result<RgbaImage> {
+    fn render_scene_to_image(&mut self, scene: &Scene, _: Size<DevicePixels>) -> Result<BgraImage> {
         *self.0.lock().unwrap_or_else(PoisonError::into_inner) = Self::read(scene);
-        Ok(RgbaImage::new(0, 0))
+        BgraImage::from_bgra(1, 1, vec![0; 4])
     }
 
     fn render_scene(&mut self, _: &Scene, _: Size<DevicePixels>) -> Result<()> {

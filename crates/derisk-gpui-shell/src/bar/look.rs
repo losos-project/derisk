@@ -5,7 +5,7 @@ use gpui::{
     App, Div, Hsla, InteractiveElement as _, ParentElement as _, Rgba, Role, SharedString,
     Stateful, Styled as _, div, px,
 };
-use mcsapi_components_gpui::Tokens;
+use mcsapi_components_gpui::{Measure, Tokens};
 use mcsapi_theme::Color;
 
 use derisk_gpui_kit::{say::Named, theme::DesktopTheme};
@@ -54,8 +54,7 @@ impl Look {
     pub fn new(focused: bool, height: f32, cx: &App) -> Self {
         let theme = cx
             .try_global::<DesktopTheme>()
-            .map(|theme| theme.0.clone())
-            .unwrap_or_default();
+            .map_or_default(|theme| theme.0.clone());
         let palette = theme.palette;
         let t = Tokens::get(cx);
         let fill = if focused {
@@ -131,7 +130,7 @@ impl Look {
             .named(Role::Button, label)
             .flex_none()
             .h(px(18.0))
-            .px(px(4.0))
+            .px(Measure::space(4.0))
             .flex()
             .items_center()
             .rounded(px(2.0))

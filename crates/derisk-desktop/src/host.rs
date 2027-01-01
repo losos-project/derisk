@@ -66,8 +66,7 @@ impl Host {
         match self {
             Self::Here if program.contains('/') => vec![program.into()],
             Self::Here => env::var_os("PATH")
-                .map(|path| env::split_paths(&path).map(named).collect())
-                .unwrap_or_default(),
+                .map_or_default(|path| env::split_paths(&path).map(named).collect()),
             // Flatpak shows the computer's /usr here. A program elsewhere,
             // as in /opt, has the same path inside.
             Self::Outside { .. } => {

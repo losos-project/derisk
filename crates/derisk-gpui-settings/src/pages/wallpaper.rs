@@ -3,7 +3,7 @@
 use derisk_settings_model::{Fit, WallpaperKind};
 use derisk_words::t;
 use gpui::{AnyElement, Context, Div, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::Input;
+use mcsapi_components_gpui::{Input, Measure};
 
 use super::preview::colour;
 use crate::{SettingsWindow, field::Field};
@@ -71,7 +71,7 @@ impl SettingsWindow {
             div()
                 .flex()
                 .items_center()
-                .gap(px(8.0))
+                .gap(Measure::space(8.0))
                 .child(swatch)
                 .child(Input::new(&input).width(140.0)),
         )

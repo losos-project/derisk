@@ -10,7 +10,7 @@ use gpui::{
     ClickEvent, Context, Div, InteractiveElement as _, ParentElement, Role, Stateful,
     StatefulInteractiveElement as _, Styled, div, px, rgb,
 };
-use mcsapi_components_gpui::ScrollArea;
+use mcsapi_components_gpui::{Measure, ScrollArea};
 
 use super::{Chat, Did, PaletteView, Press, Turn};
 use crate::bar::look::Look;
@@ -29,7 +29,7 @@ impl PaletteView {
             .min_h_0()
             .flex()
             .flex_col()
-            .gap(px(3.0))
+            .gap(Measure::space(3.0))
             .opacity(shown)
             .child(Self::above(chat, look, cx));
         if chat.turns.is_empty() {
@@ -40,11 +40,11 @@ impl PaletteView {
             .track(&self.list)
             .named(Role::Log, t!("Conversation"))
             .w_full()
-            .gap(px(3.0));
+            .gap(Measure::space(3.0));
         for turn in &chat.turns {
             turns = turns.child(self.turn(turn, chat.running, look, cx));
         }
-        body.child(Self::at_most(9.0 * 40.0, turns))
+        body.child(Self::at_most(9.0 * Self::row_height(), turns))
     }
 
     /// The line over the turns: who answers, and what can be done.
@@ -61,8 +61,8 @@ impl PaletteView {
             .h(px(Self::LINE))
             .flex()
             .items_center()
-            .gap(px(8.0))
-            .text_size(px(11.0))
+            .gap(Measure::space(8.0))
+            .text_size(Measure::text(11.0))
             .text_color(look.ink)
             .child(t!("Conversation"))
             .children(model.map(|model| div().reads("model", model)))
@@ -72,17 +72,22 @@ impl PaletteView {
     }
 
     fn turn(&mut self, turn: &Turn, running: bool, look: &Look, cx: &mut Context<Self>) -> Div {
-        let mut out = div().flex_none().pt(px(4.0)).flex().flex_col().gap(px(3.0));
+        let mut out = div()
+            .flex_none()
+            .pt(Measure::space(4.0))
+            .flex()
+            .flex_col()
+            .gap(Measure::space(3.0));
         out = out.child(
             div()
                 .min_h(px(Self::LINE))
                 .flex()
                 .items_baseline()
-                .gap(px(8.0))
+                .gap(Measure::space(8.0))
                 .child(
                     div()
                         .flex_none()
-                        .text_size(px(11.0))
+                        .text_size(Measure::text(11.0))
                         .text_color(look.accent)
                         .child(turn.who),
                 )
@@ -110,7 +115,7 @@ impl PaletteView {
         };
         let reply = div()
             .min_h(px(Self::LINE))
-            .pl(px(12.0))
+            .pl(Measure::space(12.0))
             .text_color(color)
             .opacity(shown);
         out.child(reply.reads(("reply", turn.id), turn.reply.clone()))

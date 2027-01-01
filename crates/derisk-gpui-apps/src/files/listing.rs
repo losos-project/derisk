@@ -7,7 +7,7 @@ use gpui::{
     AnyElement, ClickEvent, Context, InteractiveElement as _, IntoElement, MouseButton,
     MouseDownEvent, ParentElement, StatefulInteractiveElement as _, Styled, div, px,
 };
-use mcsapi_components_gpui::{ScrollArea, Tokens};
+use mcsapi_components_gpui::{Measure, ScrollArea, Tokens};
 
 use super::Files;
 use derisk_gpui_kit::frame::Frame;
@@ -51,10 +51,10 @@ impl Files {
         let mut header = div()
             .flex()
             .items_center()
-            .gap(px(8.0))
-            .px(px(10.0))
-            .pb(px(6.0))
-            .text_size(px(12.0))
+            .gap(Measure::space(8.0))
+            .px(Measure::space(10.0))
+            .pb(Measure::space(6.0))
+            .text_size(Measure::text(12.0))
             .text_color(t.foreground);
         for (label, column) in [
             (t!("Name"), SortKey::Name),
@@ -77,8 +77,16 @@ impl Files {
                 .child(format!("{mark}{label}"));
             header = header.child(match column {
                 SortKey::Name => cell.flex_1().min_w_0().into_any_element(),
-                SortKey::Size => cell.px(px(4.0)).w(px(80.0)).flex_none().into_any_element(),
-                SortKey::Modified => cell.px(px(4.0)).w(px(136.0)).flex_none().into_any_element(),
+                SortKey::Size => cell
+                    .px(Measure::space(4.0))
+                    .w(px(80.0))
+                    .flex_none()
+                    .into_any_element(),
+                SortKey::Modified => cell
+                    .px(Measure::space(4.0))
+                    .w(px(136.0))
+                    .flex_none()
+                    .into_any_element(),
             });
         }
         header
@@ -123,7 +131,7 @@ impl Files {
         let clicked = path.clone();
         let cell = |text: String| {
             div()
-                .px(px(4.0))
+                .px(Measure::space(4.0))
                 .overflow_hidden()
                 .whitespace_nowrap()
                 .text_ellipsis()
@@ -154,7 +162,7 @@ impl Files {
                     .min_w_0()
                     .flex()
                     .items_center()
-                    .gap(px(4.0))
+                    .gap(Measure::space(4.0))
                     .child(self.glyphs.file(Self::kind(entry), 16.0, ink))
                     .child(cell(entry.name.clone())),
             );

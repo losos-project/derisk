@@ -1,6 +1,7 @@
 //! How wide the parts of a settings row are in the room a window has.
 
-use derisk_gpui_kit::frame::Width;
+use derisk_gpui_kit::frame::{Frame, Width};
+use mcsapi_components_gpui::Measure;
 
 /// The widths of a row's label, the gap beside it and its control.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -23,10 +24,11 @@ impl Room {
     /// needs changes nothing, so rows only give way once they must.
     pub(super) fn new(phone: bool, window: f32) -> Self {
         // The page's margins, and the sidebar where there is one.
+        let space = |room: f32| -> f32 { Measure::space(room).into() };
         let (wanted, wide, beside) = if phone {
-            (Self::LABEL, Self::GAP, 24.0)
+            (Self::LABEL, Self::GAP, 2.0 * space(12.0))
         } else {
-            (200.0, 40.0, 220.0 + 64.0)
+            (200.0, 40.0, f32::from(Frame::sidebar()) + 2.0 * space(32.0))
         };
         let row = (window - beside).min(Width::Column.pixels());
         let label = (row - wide - Self::EASY).clamp(Self::LABEL, wanted);

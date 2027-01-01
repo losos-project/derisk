@@ -28,8 +28,7 @@ impl SystemFiles {
     pub fn found() -> Vec<Self> {
         Tool(OsStr::new("losos-router"))
             .run(&["systems"])
-            .map(|listing| Self::listed(&listing))
-            .unwrap_or_default()
+            .map_or_default(|listing| Self::listed(&listing))
     }
 
     /// The ones in what `losos-router systems` prints: one a line, with its

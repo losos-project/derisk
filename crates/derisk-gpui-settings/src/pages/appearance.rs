@@ -6,7 +6,7 @@ use gpui::{
     AnyElement, Context, Div, Hsla, InteractiveElement as _, ParentElement, Rgba,
     StatefulInteractiveElement as _, Styled, div, prelude::FluentBuilder as _, px,
 };
-use mcsapi_components_gpui::Tokens;
+use mcsapi_components_gpui::{Measure, Tokens};
 
 use crate::{SettingsWindow, dial::Dial};
 
@@ -62,7 +62,7 @@ impl SettingsWindow {
         let foreground = Tokens::get(cx).foreground;
         div()
             .flex()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .when(!enabled, |row| row.opacity(0.5))
             .children(Accent::offered().map(|accent| {
                 let [r, g, b, a] = accent.spec_color().to_f32();

@@ -2,7 +2,7 @@
 //! dialog for an error. The sidebar says which page it is.
 
 use derisk_words::t;
-use gpui::{AnyElement, Context, Div, IntoElement};
+use gpui::{AnyElement, Context, Div, IntoElement, TaskExt as _};
 use mcsapi_components_gpui::{Button, ButtonVariant, ErrorDialog};
 
 use super::SettingsWindow;
@@ -50,8 +50,6 @@ impl SettingsWindow {
                 })
                 .ok();
             });
-        if let Err(error) = dialog.open(cx) {
-            tracing::warn!("opening the error dialog: {error}");
-        }
+        dialog.open(cx).detach_and_log_err(cx);
     }
 }

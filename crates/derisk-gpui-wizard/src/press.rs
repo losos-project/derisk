@@ -6,7 +6,7 @@ use gpui::{
     StatefulInteractiveElement as _, Styled, div, prelude::FluentBuilder as _, px,
     transparent_black,
 };
-use mcsapi_components_gpui::Tokens;
+use mcsapi_components_gpui::{Measure, Tokens};
 
 use super::forward::{Forward, Handler};
 
@@ -60,11 +60,11 @@ impl Press {
             .flex_none()
             .items_center()
             .justify_center()
-            .h(px(48.0))
-            .px(px(22.0))
+            .h(Measure::control(48.0))
+            .px(Measure::space(22.0))
             .rounded(px(10.0))
             .border_2()
-            .text_size(px(16.0))
+            .text_size(Measure::text(16.0))
             .font_weight(FontWeight::SEMIBOLD)
             .child(label)
             .when(!enabled, |button| button.opacity(0.4))

@@ -5,7 +5,7 @@ use derisk_words::t;
 use gpui::{
     AnyElement, Context, IntoElement, ParentElement, StatefulInteractiveElement, Styled, div, px,
 };
-use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Input, ScrollArea};
+use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Input, Measure, ScrollArea};
 
 use crate::{SettingsWindow, field::Field};
 use derisk_gpui_kit::frame::Frame;
@@ -34,7 +34,7 @@ impl SettingsWindow {
             .flex()
             .flex_wrap()
             .items_center()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .child(Input::new(&filter).width(200.0))
             .child(
                 Button::new(t!("Rescan"))
@@ -66,7 +66,7 @@ impl SettingsWindow {
                 Some(index) => self.app_permissions(index, cx),
                 None => div().into_any_element(),
             };
-            let both = div().flex().gap(px(16.0));
+            let both = div().flex().gap(Measure::space(16.0));
             let narrow = self.phone || self.room.page() < Self::BESIDE_APPS;
             let both = if narrow { both.flex_col() } else { both };
             parts.push(
@@ -75,7 +75,9 @@ impl SettingsWindow {
                     .into_any_element(),
             );
         }
-        Self::section(parts).gap(px(10.0)).into_any_element()
+        Self::section(parts)
+            .gap(Measure::space(10.0))
+            .into_any_element()
     }
 
     /// The scrolling list of apps matching `needle`.
@@ -95,8 +97,8 @@ impl SettingsWindow {
             .map(|(id, name, changed)| {
                 let pick = id.clone();
                 Frame::list_row(cx, format!("app-{id}"), selected == Some(id.as_str()))
-                    .px(px(10.0))
-                    .py(px(6.0))
+                    .px(Measure::space(10.0))
+                    .py(Measure::space(6.0))
                     .child(div().min_w_0().truncate().child(name.clone()))
                     .children(changed.then_some("\u{a0}•"))
                     .on_click(cx.listener(move |this, _, _, cx| {

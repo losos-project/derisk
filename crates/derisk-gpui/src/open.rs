@@ -1,9 +1,9 @@
 //! Opening an app by its ID.
 
 use derisk_gpui_kit::launch;
-use gpui::{App, WindowOptions};
+use gpui::{App, Task, WindowHandle, WindowOptions};
 
-use crate::Program;
+use crate::{Program, Root};
 
 /// Runs the app `id` (one of the [`Program`]s) until its window closes.
 ///
@@ -41,8 +41,7 @@ impl Program {
         options: WindowOptions,
         path: Option<std::path::PathBuf>,
         cx: &mut App,
-    ) -> gpui::Result<()> {
-        cx.open_window(options, |window, cx| self.root(path, window, cx))
-            .map(drop)
+    ) -> Task<gpui::Result<WindowHandle<Root>>> {
+        cx.open_window(options, move |window, cx| self.root(path, window, cx))
     }
 }

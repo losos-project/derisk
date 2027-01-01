@@ -2,7 +2,8 @@
 
 use derisk_settings_model::{BarPosition, Notch};
 use derisk_words::t;
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div};
+use mcsapi_components_gpui::Measure;
 
 use crate::{SettingsWindow, dial::Dial};
 
@@ -12,7 +13,7 @@ impl SettingsWindow {
         let shown = div()
             .flex()
             .flex_col()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .child(Self::line(Self::check(
                 cx,
                 "search",
@@ -99,7 +100,7 @@ impl SettingsWindow {
         div()
             .flex()
             .flex_col()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .child(Self::check(
                 cx,
                 "notch-automatic",

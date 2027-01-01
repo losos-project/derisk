@@ -3,8 +3,8 @@
 
 use derisk_file_choice::{Choice, What};
 use derisk_words::t;
-use gpui::{Context, Div, IntoElement, ParentElement as _, Styled as _, div, px};
-use mcsapi_components_gpui::{Button, ButtonVariant, Input, Select, Switch};
+use gpui::{Context, Div, IntoElement, ParentElement as _, Styled as _, div};
+use mcsapi_components_gpui::{Button, ButtonVariant, Input, Measure, Select, Switch};
 
 use super::Files;
 
@@ -30,7 +30,11 @@ impl Files {
             .children(self.filters(cx))
             .children(choices)
             .children(self.read_only(cx));
-        let bar = div().flex_none().flex().flex_col().gap(px(12.0));
+        let bar = div()
+            .flex_none()
+            .flex()
+            .flex_col()
+            .gap(Measure::space(12.0));
         Some(
             bar.children(name).child(
                 Self::row()
@@ -43,7 +47,7 @@ impl Files {
     }
 
     fn row() -> Div {
-        div().flex().items_center().gap(px(12.0))
+        div().flex().items_center().gap(Measure::space(12.0))
     }
 
     /// The kinds of files to choose between, if there are several.

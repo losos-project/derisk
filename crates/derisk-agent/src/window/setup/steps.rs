@@ -4,8 +4,8 @@
 use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
 use mcsapi_components_gpui::{
-    Alert, AlertVariant, Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, RadioGroup,
-    Switch, Textarea, Tokens,
+    Alert, AlertVariant, Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Measure,
+    RadioGroup, Switch, Textarea, Tokens,
 };
 
 use super::{SetupField, SetupState};
@@ -68,7 +68,7 @@ impl Agent {
         div()
             .flex()
             .flex_col()
-            .gap(px(10.0))
+            .gap(Measure::space(10.0))
             .child(Nav::title(cx, t!("What kind of app is it?")))
             .children(options)
             .into_any_element()
@@ -80,20 +80,17 @@ impl Agent {
         };
         let language = state.form.setup.language;
         // One group per row: a single group centres each row's contents.
-        let radio =
-            div()
-                .flex()
-                .flex_col()
-                .gap(px(8.0))
-                .children(Language::ALL.iter().copied().map(|option| {
-                    let chosen = if option == language { 0 } else { usize::MAX };
-                    div().flex().child(
-                        RadioGroup::new(("language", option as usize), [option.label()], chosen)
-                            .on_change(cx.listener(move |this, _: &usize, _, cx| {
-                                this.edit_setup(cx, |form| form.setup.set_language(option));
-                            })),
-                    )
-                }));
+        let radio = div().flex().flex_col().gap(Measure::space(8.0)).children(
+            Language::ALL.iter().copied().map(|option| {
+                let chosen = if option == language { 0 } else { usize::MAX };
+                div().flex().child(
+                    RadioGroup::new(("language", option as usize), [option.label()], chosen)
+                        .on_change(cx.listener(move |this, _: &usize, _, cx| {
+                            this.edit_setup(cx, |form| form.setup.set_language(option));
+                        })),
+                )
+            }),
+        );
         let verdict = language.limits().map(|limits| {
             Alert::new(t!(
                 "%{name} is not the recommended choice",
@@ -105,7 +102,7 @@ impl Agent {
         div()
             .flex()
             .flex_col()
-            .gap(px(10.0))
+            .gap(Measure::space(10.0))
             .child(Nav::title(
                 cx,
                 t!("Which language should the agent write it in?"),
@@ -122,7 +119,7 @@ impl Agent {
         div()
             .flex()
             .flex_col()
-            .gap(px(10.0))
+            .gap(Measure::space(10.0))
             .child(Nav::title(cx, t!("What should the app do?")))
             .child(Textarea::new(state.fields.input(SetupField::Description)).rows(10))
             .into_any_element()
@@ -137,12 +134,12 @@ impl Agent {
         div()
             .flex()
             .flex_col()
-            .gap(px(10.0))
+            .gap(Measure::space(10.0))
             .child(
                 div()
                     .flex()
                     .items_center()
-                    .gap(px(8.0))
+                    .gap(Measure::space(8.0))
                     .child(Nav::title(cx, t!("The prompt")))
                     .children(
                         edited.then(|| Badge::new(t!("Edited")).variant(BadgeVariant::Secondary)),

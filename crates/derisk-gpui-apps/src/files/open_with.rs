@@ -2,8 +2,8 @@
 
 use derisk_files::{OpenWith, OpeningApp};
 use derisk_words::t;
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Button, ButtonVariant, Dialog, Switch};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div};
+use mcsapi_components_gpui::{Button, ButtonVariant, Dialog, Measure, Switch};
 
 use super::Files;
 use derisk_gpui_kit::Question;
@@ -55,7 +55,13 @@ impl Files {
                 this.app.open_with = None;
                 cx.notify();
             }));
-        let row = || div().flex().flex_wrap().items_center().gap(px(8.0));
+        let row = || {
+            div()
+                .flex()
+                .flex_wrap()
+                .items_center()
+                .gap(Measure::space(8.0))
+        };
         let this = cx.weak_entity();
         let dialog = Dialog::new(true, t!("Open “%{name}” with", name = name.display()))
             .on_close(move |_, cx| {

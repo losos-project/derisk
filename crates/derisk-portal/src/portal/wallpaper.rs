@@ -50,12 +50,11 @@ impl WallpaperImpl for Wallpaper {
         // backend is meant to show the picture first, so ask here.
         if options.show_preview() == Some(true) {
             let app = app_name(app_id.as_ref());
-            let parent = window_identifier.map(|w| w.to_string()).unwrap_or_default();
-            let id = app_id.as_ref().map(ToString::to_string).unwrap_or_default();
+            let parent = window_identifier.map_or_default(|w| w.to_string());
+            let id = app_id.as_ref().map_or_default(ToString::to_string);
             let name = picture
                 .file_name()
-                .map(|n| n.to_string_lossy().into_owned())
-                .unwrap_or_default();
+                .map_or_default(|n| n.to_string_lossy().into_owned());
             let wants = match set_on {
                 SetOn::Background => t!(
                     "%{app} wants to set %{name} as the desktop background.",

@@ -9,7 +9,7 @@ use gpui::{
     ParentElement, SharedString, Stateful, StatefulInteractiveElement as _, Styled,
     UniformListScrollHandle, Window, div, px, uniform_list,
 };
-use mcsapi_components_gpui::{ScrollBar, Tokens};
+use mcsapi_components_gpui::{Measure, ScrollBar, Tokens};
 
 use super::Store;
 use derisk_gpui_kit::frame::Frame;
@@ -80,11 +80,11 @@ impl Store {
             Page::App(app.id().to_owned()),
         )
         .w(px(width))
-        .h(px(Self::TILE_HEIGHT))
+        .h(Measure::control(Self::TILE_HEIGHT))
         .flex()
         .items_center()
-        .gap(px(12.0))
-        .px(px(12.0))
+        .gap(Measure::space(12.0))
+        .px(Measure::space(12.0))
         .child(icon)
         .child(text)
         .into_any_element()
@@ -123,8 +123,8 @@ impl Store {
                             .map(|app| this.tile(&name, app, width, cx))
                             .collect();
                         div()
-                            .pb(px(Self::GAP))
-                            .child(div().flex().gap(px(Self::GAP)).children(tiles))
+                            .pb(px(Self::gap()))
+                            .child(div().flex().gap(px(Self::gap())).children(tiles))
                     })
                     .collect()
             }),

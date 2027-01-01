@@ -4,9 +4,9 @@
 //! "Hack Nerd Font", is tried first because it is the same letters with the
 //! icons added in the Private Use Area, then the family itself, then the
 //! symbols-only Nerd Font, so a theme naming any monospace font still gets
-//! the icons a prompt or a file manager prints. A character none of those
-//! has is looked for in every other installed font with outlines, once, and
-//! the answer is remembered.
+//! the icons a prompt or a file manager prints. A letter none of those has
+//! is looked for in every other installed font with outlines, once, and the
+//! answer is remembered.
 //!
 //! Nerd Font icons are drawn wider than a cell. A terminal can only give a
 //! character the one cell its width says (two for a wide character), so an
@@ -16,43 +16,18 @@
 mod face;
 mod find;
 mod lookup;
+mod rank;
 mod rasterize;
+mod shape;
+mod style;
 
 use std::collections::HashMap;
 
 use derisk_nearest::Nearest;
-use swash::scale::ScaleContext;
+use swash::{scale::ScaleContext, shape::ShapeContext};
 
 use face::{Face, FaceIndex};
-
-/// Bold, italic, both or neither, as the cell's flags ask.
-#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
-pub enum Style {
-    Regular,
-    Bold,
-    Italic,
-    BoldItalic,
-}
-
-impl Style {
-    #[must_use]
-    pub fn new(bold: bool, italic: bool) -> Self {
-        match (bold, italic) {
-            (false, false) => Self::Regular,
-            (true, false) => Self::Bold,
-            (false, true) => Self::Italic,
-            (true, true) => Self::BoldItalic,
-        }
-    }
-
-    fn bold(self) -> bool {
-        matches!(self, Self::Bold | Self::BoldItalic)
-    }
-
-    fn italic(self) -> bool {
-        matches!(self, Self::Italic | Self::BoldItalic)
-    }
-}
+pub use style::Style;
 
 /// The cell every character is drawn in, in physical pixels.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -88,9 +63,15 @@ pub struct Fonts {
     fallbacks: Vec<FaceIndex>,
     /// Faces loaded from the database, by its ID.
     loaded: HashMap<fontdb::ID, FaceIndex>,
-    /// Which face has a character none of the named ones has; `None` when
-    /// no installed font does.
-    found: HashMap<char, Option<FaceIndex>>,
+    /// Every installed face that can be drawn, the best first, once a
+    /// letter none of the named ones has was looked for.
+    ranked: Vec<fontdb::ID>,
+    /// Those with letters near each other, by the first of the block.
+    blocks: HashMap<u32, Vec<fontdb::ID>>,
+    /// Which face has a letter none of the named ones has; `None` when no
+    /// installed font does.
+    found: HashMap<String, Option<FaceIndex>>,
+    shape: ShapeContext,
     scale: ScaleContext,
     size: f32,
     cell: Cell,
@@ -106,6 +87,12 @@ pub enum Error {
 }
 
 impl Fonts {
+    /// Makes an Arabic letter take the form it has beside another one.
+    #[must_use]
+    pub const fn joiner() -> char {
+        '\u{200d}'
+    }
+
     /// The cell: the primary face's advance for "M" across, its ascent plus
     /// descent down, whole pixels so the grid never blurs.
     fn measure(&self) -> Cell {
@@ -178,11 +165,10 @@ mod tests {
         let Some(mut fonts) = system() else { return };
         let cell = fonts.cell();
         for c in ['M', 'g', '\u{e0b0}', '\u{f115}', '\u{f0219}'] {
-            let Some((face, glyph)) = fonts.lookup(c, Style::Regular) else {
+            let Some(raster) = fonts.draw(c.encode_utf8(&mut [0; 4]), Style::Regular, 1) else {
                 continue;
             };
             let (width, height) = (u32::from(cell.width), u32::from(cell.height));
-            let raster = fonts.rasterize(face, glyph, Some(width)).unwrap();
             assert!(raster.width <= width + width / 6 + 1, "{c:?}: {raster:?}");
             assert!(raster.height <= height + 1, "{c:?}");
         }
@@ -194,5 +180,14 @@ mod tests {
         assert!(is_icon('\u{f0219}'));
         assert!(!is_icon('a'));
         assert!(!is_icon('─'));
+    }
+
+    #[test]
+    fn a_mark_is_drawn_on_its_letter() {
+        let Some(mut fonts) = system() else { return };
+        let plain = fonts.draw("c", Style::Regular, 1).unwrap();
+        let marked = fonts.draw("c\u{30c}", Style::Regular, 1).unwrap();
+        assert!(marked.top > plain.top, "{marked:?}");
+        assert!(marked.width <= plain.width + 4, "{marked:?}");
     }
 }

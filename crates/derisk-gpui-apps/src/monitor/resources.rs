@@ -2,7 +2,8 @@
 
 use derisk_monitor::proc::format_duration;
 use derisk_words::t;
-use gpui::{AnyElement, Context, FontWeight, IntoElement, ParentElement, Styled, div, px};
+use gpui::{AnyElement, Context, FontWeight, IntoElement, ParentElement, Styled, div};
+use mcsapi_components_gpui::Measure;
 
 use super::{
     Monitor,
@@ -41,10 +42,10 @@ impl Monitor {
                         div()
                             .flex()
                             .items_baseline()
-                            .gap(px(8.0))
+                            .gap(Measure::space(8.0))
                             .child(
                                 div()
-                                    .text_size(px(22.0))
+                                    .text_size(Measure::text(22.0))
                                     .font_weight(FontWeight::SEMIBOLD)
                                     .child(format!("{:.0}%", s.cpu)),
                             )
@@ -62,7 +63,7 @@ impl Monitor {
                     .child(graph),
             )
             .child(Frame::subheading(cx, t!("Memory")))
-            .child(Frame::group().gap(px(14.0)).children(meters))
+            .child(Frame::group().gap(Measure::space(14.0)).children(meters))
             .child(Frame::subheading(cx, t!("Load")))
             .child(Frame::group().children(load_rows));
         Page::new().show(phone, content).into_any_element()

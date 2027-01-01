@@ -9,6 +9,7 @@ use gpui::{
     ParentElement as _, Role, StatefulInteractiveElement as _, Styled as _, div,
     prelude::FluentBuilder as _, px,
 };
+use mcsapi_components_gpui::Measure;
 
 use super::{CalendarView, names::Name};
 
@@ -23,7 +24,7 @@ impl CalendarView {
             .role(Role::Heading)
             .aria_label(Name::month(self.chosen))
             .flex_1()
-            .pl(px(5.0))
+            .pl(Measure::space(5.0))
             .font_weight(FontWeight::SEMIBOLD)
             .child(Name::month(self.chosen))
             .into_any_element()

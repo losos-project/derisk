@@ -1,8 +1,8 @@
 //! What an app is doing, and why it could not do what it was asked, on the
 //! page itself.
 
-use gpui::{AnyElement, App, Div, IntoElement, ParentElement, SharedString, Styled, div, px};
-use mcsapi_components_gpui::{ScrollArea, Spinner, Tokens};
+use gpui::{AnyElement, App, Div, IntoElement, ParentElement, SharedString, Styled, div};
+use mcsapi_components_gpui::{Measure, ScrollArea, Spinner, Tokens};
 
 use super::Frame;
 
@@ -33,7 +33,12 @@ impl Frame {
         // One line, which scrolls: a reason is read nowhere else.
         let why = div().flex_none().whitespace_nowrap().child(why.into());
         let line = Self::line("failed").child(why.text_color(t.destructive));
-        Self::alert(cx, Self::beside(line, buttons).px(px(16.0)).py(px(8.0)))
+        Self::alert(
+            cx,
+            Self::beside(line, buttons)
+                .px(Measure::space(16.0))
+                .py(Measure::space(8.0)),
+        )
     }
 
     /// What is worth saying under a title, in one line. A sentence keeps its
@@ -48,18 +53,21 @@ impl Frame {
         ScrollArea::across(id)
             .bar_outside(Self::UNDER)
             .items_center()
-            .gap(px(12.0))
+            .gap(Measure::space(12.0))
     }
 
     fn beside(line: impl IntoElement, buttons: Vec<AnyElement>) -> Div {
         div()
             .flex()
             .items_center()
-            .gap(px(12.0))
+            .gap(Measure::space(12.0))
             .flex_none()
-            .min_h(px(32.0))
+            .min_h(Measure::control(32.0))
             .child(div().flex_1().min_w_0().child(line))
-            .children((!buttons.is_empty()).then(|| div().flex().gap(px(8.0)).children(buttons)))
+            .children(
+                (!buttons.is_empty())
+                    .then(|| div().flex().gap(Measure::space(8.0)).children(buttons)),
+            )
     }
 }
 

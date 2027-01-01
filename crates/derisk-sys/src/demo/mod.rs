@@ -8,6 +8,7 @@ pub mod fs;
 mod home;
 mod proc;
 mod processes;
+mod touch;
 
 use std::{
     cell::RefCell,
@@ -82,6 +83,7 @@ fn seed() -> Tree {
     tree.insert(PathBuf::from("/"), Node::dir(0o755));
     home::seed(&mut tree);
     proc::seed(&mut tree);
+    touch::Visitor::seed(&mut tree);
     insert(
         &mut tree,
         "/etc/hostname",

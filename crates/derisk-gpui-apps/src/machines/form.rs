@@ -6,7 +6,7 @@ use gpui::{
     AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement,
     StatefulInteractiveElement as _, Styled, div, px,
 };
-use mcsapi_components_gpui::{Button, ButtonVariant, Input, Select, Tokens};
+use mcsapi_components_gpui::{Button, ButtonVariant, Input, Measure, Select, Tokens};
 
 use super::Machines;
 use derisk_gpui_kit::frame::Frame;
@@ -37,7 +37,7 @@ impl Machines {
         let ring = if picked { t.foreground } else { t.border };
         div()
             .id(label.name())
-            .p(px(3.0))
+            .p(Measure::space(3.0))
             .rounded(px(14.0))
             .border_2()
             .border_color(ring)
@@ -61,7 +61,7 @@ impl Machines {
             div()
                 .flex()
                 .items_center()
-                .gap(px(8.0))
+                .gap(Measure::space(8.0))
                 .child(div().w(px(120.0)).child(Input::new(input)))
                 .child(unit)
                 .into_any_element()
@@ -97,7 +97,7 @@ impl Machines {
                     div()
                         .flex()
                         .flex_wrap()
-                        .gap(px(4.0))
+                        .gap(Measure::space(4.0))
                         .children(swatches)
                         .into_any_element(),
                 ),
@@ -121,7 +121,7 @@ impl Machines {
         let buttons = div()
             .flex()
             .items_center()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .child(
                 div()
                     .flex_1()

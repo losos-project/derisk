@@ -49,10 +49,15 @@ impl Session {
         };
         let prompt = &self.ui.palette;
         let screen = to_rect(self.shell.output());
+        let wide = if self.settings.touchscreen() {
+            680.0
+        } else {
+            580.0
+        };
         Palette {
             revision: prompt.revision(),
             query: prompt.query().to_owned(),
-            width: (screen.width() - 32.0).clamp(240.0, 680.0),
+            width: (screen.width() - 32.0).clamp(240.0, wide),
             height: screen.bottom() - self.palette_top(screen) - 16.0,
             pace: self.pace(),
             body,

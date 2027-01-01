@@ -3,6 +3,7 @@
 use derisk_store::Page;
 use derisk_words::{Words, mark, t};
 use gpui::{AnyElement, App, Context, FontWeight, IntoElement, ParentElement, Styled, div, px};
+use mcsapi_components_gpui::Measure;
 
 use super::Store;
 use derisk_gpui_kit::frame::Frame;
@@ -55,9 +56,9 @@ impl Store {
                 Self::tappable(cx, id, Page::App(item.id.clone()))
                     .flex()
                     .items_center()
-                    .gap(px(12.0))
-                    .px(px(10.0))
-                    .py(px(6.0))
+                    .gap(Measure::space(12.0))
+                    .px(Measure::space(10.0))
+                    .py(Measure::space(6.0))
                     .children(icon)
                     .child(words.child(Frame::note(cx, version))),
             );

@@ -1,9 +1,9 @@
 //! Finding the theme's family and its fallbacks among the installed fonts,
 //! and loading their faces.
 
-use std::{collections::HashMap, sync::Arc};
+use std::collections::HashMap;
 
-use swash::scale::ScaleContext;
+use swash::{scale::ScaleContext, shape::ShapeContext};
 
 use super::{
     Cell, Error, Fonts, Style,
@@ -11,12 +11,13 @@ use super::{
 };
 
 /// Families every terminal can fall back to, after the theme's own: the
-/// icons alone, then the monospace fonts most systems carry.
+/// icons alone, then the monospace fonts most systems carry. Noto's comes
+/// first for its marks, and DejaVu's has Arabic made for cells.
 const FALLBACKS: [&str; 6] = [
     "Symbols Nerd Font Mono",
     "Symbols Nerd Font",
-    "DejaVu Sans Mono",
     "Noto Sans Mono",
+    "DejaVu Sans Mono",
     "Liberation Mono",
     "Noto Sans Symbols 2",
 ];
@@ -45,7 +46,10 @@ impl Fonts {
             primary: [0; 4],
             fallbacks: Vec::new(),
             loaded: HashMap::new(),
+            ranked: Vec::new(),
+            blocks: HashMap::new(),
             found: HashMap::new(),
+            shape: ShapeContext::new(),
             scale: ScaleContext::new(),
             size,
             cell: Cell {
@@ -78,10 +82,11 @@ impl Fonts {
         let regular = fonts.face(regular_id).ok_or(Error::NoFont)?;
         fonts.primary = [regular; 4];
         for (slot, style) in [(1, Style::Bold), (2, Style::Italic), (3, Style::BoldItalic)] {
-            fonts.primary[slot] = match fonts.query(&name, style) {
-                Some((id, _)) if id != regular_id => fonts.face(id).unwrap_or(regular),
-                _ => fonts.synthetic(regular, style),
-            };
+            // Without a face of its own, the regular one is thickened or
+            // slanted when it is drawn.
+            if let Some((id, _)) = fonts.query(&name, style) {
+                fonts.primary[slot] = fonts.face(id).unwrap_or(regular);
+            }
         }
         for name in FALLBACKS {
             if let Some((id, _)) = fonts.query(name, Style::Regular)
@@ -141,22 +146,10 @@ impl Fonts {
             }
             fontdb::Source::File(path) => std::fs::read(path).ok()?,
         };
-        let face = Face::load(Arc::new(data), index)?;
+        let face = Face::load(data, index, self.db.face(id)?)?;
         self.faces.push(face);
         let at = self.faces.len() - 1;
         self.loaded.insert(id, at);
         Some(at)
-    }
-
-    /// A copy of face `regular` drawn thicker or slanted for `style`.
-    fn synthetic(&mut self, regular: FaceIndex, style: Style) -> FaceIndex {
-        let base = &self.faces[regular];
-        self.faces.push(Face {
-            data: base.data.clone(),
-            offset: base.offset,
-            key: base.key,
-            synthetic: Some(style),
-        });
-        self.faces.len() - 1
     }
 }

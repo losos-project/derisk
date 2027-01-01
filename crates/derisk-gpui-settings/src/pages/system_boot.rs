@@ -2,8 +2,8 @@
 
 use derisk_system_settings::system::{Key, SecureBoot, mok_steps, open_secure_boot_docs};
 use derisk_words::t;
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Button, ButtonVariant};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div};
+use mcsapi_components_gpui::{Button, ButtonVariant, Measure};
 
 use crate::SettingsWindow;
 use derisk_gpui_kit::frame::Frame;
@@ -108,7 +108,7 @@ impl SettingsWindow {
                 ))
                 .into_any_element(),
             div()
-                .text_size(px(28.0))
+                .text_size(Measure::text(28.0))
                 .child(code.clone())
                 .into_any_element(),
         ];
@@ -121,7 +121,7 @@ impl SettingsWindow {
         parts.push(
             div()
                 .flex()
-                .gap(px(8.0))
+                .gap(Measure::space(8.0))
                 .child(
                     Button::new(t!("Restart now"))
                         .enabled(free)

@@ -39,7 +39,7 @@ impl Familiarity {
     /// Reads the count in `path`.
     pub fn open(path: Option<PathBuf>) -> Self {
         Self {
-            saved: path.as_deref().map(count::read).unwrap_or_default(),
+            saved: path.as_deref().map_or_default(count::read),
             path,
             unsaved: Duration::ZERO,
             last_tick: None,

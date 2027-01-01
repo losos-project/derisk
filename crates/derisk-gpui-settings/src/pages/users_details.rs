@@ -2,8 +2,8 @@
 
 use derisk_accounts::users::Person;
 use derisk_words::t;
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Button, ButtonVariant, Input, ToggleGroup};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div};
+use mcsapi_components_gpui::{Button, ButtonVariant, Input, Measure, ToggleGroup};
 
 use crate::{SettingsWindow, field::Field};
 use derisk_gpui_kit::frame::Frame;
@@ -27,7 +27,7 @@ impl SettingsWindow {
             .flex()
             .flex_wrap()
             .items_center()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .child(t!("Name"))
             .child(Input::new(&input).width(240.0))
             .child(
@@ -44,7 +44,7 @@ impl SettingsWindow {
             .flex()
             .flex_wrap()
             .items_center()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .child(t!("Type"))
             .child(
                 ToggleGroup::new(
@@ -66,10 +66,10 @@ impl SettingsWindow {
         let mut parts = vec![name.into_any_element(), role.into_any_element()];
         parts.push(self.removal(person, blocked, free, cx));
         div()
-            .pl(px(48.0))
+            .pl(Measure::space(48.0))
             .flex()
             .flex_col()
-            .gap(px(10.0))
+            .gap(Measure::space(10.0))
             .children(parts)
             .into_any_element()
     }

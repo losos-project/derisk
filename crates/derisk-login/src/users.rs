@@ -36,8 +36,7 @@ pub fn regular_users() -> Vec<LoginUser> {
             .args(args)
             .stderr(std::process::Stdio::null())
             .output()
-            .map(|out| String::from_utf8_lossy(&out.stdout).into_owned())
-            .unwrap_or_default()
+            .map_or_default(|out| String::from_utf8_lossy(&out.stdout).into_owned())
     };
     let mut users: Vec<LoginUser> = userdb_users(&output(
         "userdbctl",

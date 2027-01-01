@@ -1,8 +1,8 @@
 //! The Users page's form that adds someone.
 
 use derisk_words::t;
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Button, ButtonVariant, ToggleGroup};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div};
+use mcsapi_components_gpui::{Button, ButtonVariant, Measure, ToggleGroup};
 
 use crate::{SettingsWindow, field::Field};
 use derisk_gpui_kit::frame::Frame;
@@ -59,7 +59,7 @@ impl SettingsWindow {
         parts.push(
             div()
                 .flex()
-                .gap(px(8.0))
+                .gap(Measure::space(8.0))
                 .child(
                     Button::new(t!("Add"))
                         .enabled(problem.is_none() && free)
@@ -80,7 +80,9 @@ impl SettingsWindow {
                 )
                 .into_any_element(),
         );
-        Self::section(parts).gap(px(12.0)).into_any_element()
+        Self::section(parts)
+            .gap(Measure::space(12.0))
+            .into_any_element()
     }
 
     /// Moves what is typed in the form into the person being added, and

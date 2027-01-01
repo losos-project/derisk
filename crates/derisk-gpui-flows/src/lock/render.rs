@@ -2,9 +2,9 @@
 
 use derisk_words::t;
 use gpui::{
-    AnyElement, Context, IntoElement, ParentElement, Render, Styled, Subscription, Window, div, px,
+    AnyElement, Context, IntoElement, ParentElement, Render, Styled, Subscription, Window, div,
 };
-use mcsapi_components_gpui::{Button, ButtonVariant, Input, OsdHost};
+use mcsapi_components_gpui::{Button, ButtonVariant, Input, Measure, OsdHost};
 
 use super::LockView;
 use derisk_gpui_kit::login::LoginLook;
@@ -49,7 +49,8 @@ impl LockView {
                 .id("switch-user")
                 .variant(ButtonVariant::Secondary)
                 .on_click(|_, _, _| Self::switch_user());
-            let switch = div().flex_none().pt(px(16.0 + 3.0)).child(switch);
+            let room = Measure::space(19.0);
+            let switch = div().flex_none().pt(room).child(switch);
             column.push(switch.into_any_element());
         }
         column

@@ -4,8 +4,9 @@
 use derisk_settings_model::choice::SearchEngine;
 use derisk_words::t;
 use gpui::{
-    AnyElement, Context, IntoElement, ParentElement, StatefulInteractiveElement, Styled, div, px,
+    AnyElement, Context, IntoElement, ParentElement, StatefulInteractiveElement, Styled, div,
 };
+use mcsapi_components_gpui::Measure;
 
 use crate::SettingsWindow;
 use derisk_gpui_kit::frame::Frame;
@@ -23,7 +24,7 @@ impl SettingsWindow {
         div()
             .flex()
             .flex_col()
-            .gap(px(24.0))
+            .gap(Measure::space(24.0))
             .children(parts)
             .into_any_element()
     }
@@ -122,8 +123,8 @@ impl SettingsWindow {
     ) -> gpui::Stateful<gpui::Div> {
         Frame::list_row(cx, id, selected)
             .h_auto()
-            .px(px(10.0))
-            .py(px(8.0))
+            .px(Measure::space(10.0))
+            .py(Measure::space(8.0))
             .flex_col()
             .items_start()
             .child(name.to_owned())

@@ -4,9 +4,9 @@ use derisk_calendar::{Problem, Shelf, Source};
 use derisk_words::t;
 use gpui::{
     AnyElement, Context, Entity, Focusable as _, IntoElement, ParentElement, Styled, Subscription,
-    div, px,
+    div,
 };
-use mcsapi_components_gpui::{Button, ButtonSize, Input, TextInput};
+use mcsapi_components_gpui::{Button, ButtonSize, Input, Measure, TextInput};
 
 use crate::{SettingsWindow, field::Field};
 
@@ -34,7 +34,7 @@ impl SettingsWindow {
         div()
             .flex()
             .items_center()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .child(Input::new(&input).width(self.room.fit(width + ADD) - ADD))
             .child(add)
             .into_any_element()

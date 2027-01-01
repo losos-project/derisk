@@ -7,6 +7,7 @@ use gpui::{
     AnyElement, ClickEvent, Context, InteractiveElement as _, IntoElement, ParentElement, Role,
     SharedString, StatefulInteractiveElement, Styled, div, prelude::FluentBuilder as _, px,
 };
+use mcsapi_components_gpui::Measure;
 
 use super::{Detail, Did, PaletteView, Place, Press, Row};
 use crate::{
@@ -53,7 +54,11 @@ impl PaletteView {
             Place::Within => Self::inset(),
             _ => 0.0,
         };
-        let title = Bar::elide(&row.title, (width - inset - 56.0 - keys_width) * 0.6, 15.0);
+        let title = Bar::elide(
+            &row.title,
+            (width - inset - 56.0 - keys_width) * 0.6,
+            Measure::text(15.0).into(),
+        );
         let key = row.key.clone();
         let accent = look.accent;
         let arrow = self.arrow(row, look);
@@ -77,10 +82,10 @@ impl PaletteView {
             .relative()
             .top(px(shift))
             .flex_none()
-            .h(px(Self::ROW))
+            .h(px(Self::row_height()))
             .w_full()
             .pl(px(inset))
-            .pr(px(10.0))
+            .pr(Measure::space(10.0))
             .flex()
             .items_center()
             .overflow_hidden()
@@ -94,7 +99,7 @@ impl PaletteView {
                 div()
                     .flex_none()
                     .w(px(36.0))
-                    .mr(px(4.0))
+                    .mr(Measure::space(4.0))
                     .flex()
                     .justify_center()
                     .child(row.icon.draw(side, &self.glyphs, look)),
@@ -103,16 +108,16 @@ impl PaletteView {
                 div()
                     .flex_none()
                     .whitespace_nowrap()
-                    .text_size(px(15.0))
+                    .text_size(Measure::text(15.0))
                     .child(title),
             )
             .child(
                 div()
-                    .ml(px(12.0))
+                    .ml(Measure::space(12.0))
                     .flex_1()
                     .min_w_0()
                     .truncate()
-                    .text_size(px(13.0))
+                    .text_size(Measure::text(13.0))
                     .when(matches!(row.detail, Detail::About(_)), |line| {
                         line.text_color(look.dim())
                     })
@@ -121,9 +126,9 @@ impl PaletteView {
             .children(keys.map(|keys| {
                 div()
                     .flex_none()
-                    .pl(px(16.0))
+                    .pl(Measure::space(16.0))
                     .font_family(derisk_gpui_kit::frame::Frame::monospace(cx).0)
-                    .text_size(px(12.0))
+                    .text_size(Measure::text(12.0))
                     .child(keys.clone())
             }))
             .children(arrow)
@@ -141,7 +146,7 @@ impl PaletteView {
             .named(Role::Button, t!("Dismiss"))
             .flex_none()
             .size(px(26.0))
-            .ml(px(8.0))
+            .ml(Measure::space(8.0))
             .flex()
             .items_center()
             .justify_center()

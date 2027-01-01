@@ -8,9 +8,9 @@ use derisk_gpui_kit::glyph::Glyphs;
 use derisk_install::locale::{X11_KEYBOARD_CONF, saved_keyboard};
 use gpui::{
     App, Context, IntoElement, ParentElement, Render, SharedString, Styled, Subscription, Window,
-    div, px,
+    div,
 };
-use mcsapi_components_gpui::{Osd, OsdHost, Tokens};
+use mcsapi_components_gpui::{Measure, Osd, OsdHost, Tokens};
 
 /// The line, which follows the layout.
 pub struct TypedLayout {
@@ -79,11 +79,11 @@ impl Render for TypedLayout {
         let name = self.name.clone().filter(|_| self.several);
         line.children(name.map(|name| {
             div()
-                .pt(px(8.0))
+                .pt(Measure::space(8.0))
                 .flex()
                 .items_center()
-                .gap(px(6.0))
-                .text_size(px(14.0))
+                .gap(Measure::space(6.0))
+                .text_size(Measure::text(14.0))
                 .text_color(ink)
                 .child(self.glyphs.show(Self::icon(), 16.0, ink))
                 .child(name)

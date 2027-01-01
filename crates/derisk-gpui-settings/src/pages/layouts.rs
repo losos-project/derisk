@@ -10,7 +10,7 @@ use gpui::{
     AnyElement, Context, Div, IntoElement, ParentElement, StatefulInteractiveElement, Styled, div,
     px,
 };
-use mcsapi_components_gpui::Input;
+use mcsapi_components_gpui::{Input, Measure};
 
 use crate::{SettingsWindow, field::Field};
 
@@ -74,7 +74,7 @@ impl SettingsWindow {
                     this.layouts.chosen.remove(i);
                 })
             } else {
-                div().py(px(6.0)).child(name).into_any_element()
+                div().py(Measure::space(6.0)).child(name).into_any_element()
             });
         }
         if free {
@@ -89,7 +89,7 @@ impl SettingsWindow {
         }
         let mut rows = vec![self.row(t!("Layouts"), Self::stack(parts))];
         if self.layouts.chosen.caps_switches() {
-            let key = div().pt(px(6.0)).child(t!("Caps Lock"));
+            let key = div().pt(Measure::space(6.0)).child(t!("Caps Lock"));
             rows.push(self.row(t!("Switch with"), key));
         }
         rows

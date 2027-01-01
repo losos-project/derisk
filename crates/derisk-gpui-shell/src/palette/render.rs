@@ -5,7 +5,7 @@ use gpui::{
     Context, Div, FontWeight, InteractiveElement as _, IntoElement, ParentElement, Render, Role,
     Stateful, Styled, Window, div, px, relative,
 };
-use mcsapi_components_gpui::Tokens;
+use mcsapi_components_gpui::{Measure, Tokens};
 
 use super::{Body, Palette, PaletteView, Place, Row, signs::Sign};
 use crate::{bar::look::Look, overlay::Fit};
@@ -17,11 +17,13 @@ use derisk_gpui_kit::{
 
 impl PaletteView {
     /// Room around what is in the card.
-    const PADDING: f32 = 10.0;
+    fn padding() -> f32 {
+        Measure::space(10.0).into()
+    }
 
     fn content(&mut self, palette: &Palette, look: &Look, cx: &mut Context<Self>) -> Stateful<Div> {
         let t = Tokens::get(cx);
-        let width = palette.width - 2.0 * Self::PADDING;
+        let width = palette.width - 2.0 * Self::padding();
         let (body, keys) = match &palette.body {
             Body::Search(rows, selected) => {
                 let picked = rows.get(*selected);
@@ -52,7 +54,10 @@ impl PaletteView {
             ),
         };
         let message = palette.message.clone().map(|message| {
-            let line = div().flex_none().pt(px(9.0)).text_color(look.accent);
+            let line = div()
+                .flex_none()
+                .pt(Measure::space(9.0))
+                .text_color(look.accent);
             line.reads("message", message)
         });
         div()
@@ -61,15 +66,15 @@ impl PaletteView {
             .relative()
             .flex_none()
             .w(px(width))
-            .max_h(px(palette.height - 2.0 * Self::PADDING))
+            .max_h(px(palette.height - 2.0 * Self::padding()))
             .flex()
             .flex_col()
             .child(self.field(palette, look, cx))
             .child(
                 div()
                     .flex_none()
-                    .mt(px(7.0))
-                    .mb(px(5.0))
+                    .mt(Measure::space(7.0))
+                    .mb(Measure::space(5.0))
                     .h(px(1.0))
                     .bg(t.border),
             )
@@ -78,8 +83,8 @@ impl PaletteView {
             .child(
                 div()
                     .flex_none()
-                    .pt(px(7.0))
-                    .text_size(px(11.0))
+                    .pt(Measure::space(7.0))
+                    .text_size(Measure::text(11.0))
                     .reads("keys", keys),
             )
     }
@@ -90,8 +95,8 @@ impl Render for PaletteView {
         let look = Look::new(true, 0.0, cx);
         let root = Frame::root(cx)
             .bg(look.fill)
-            .p(px(Self::PADDING))
-            .text_size(px(13.0))
+            .p(px(Self::padding()))
+            .text_size(Measure::text(13.0))
             .font_weight(FontWeight::NORMAL)
             .line_height(relative(LoginLook::LEADING));
         let Some(palette) = self.palette.take() else {
@@ -102,6 +107,6 @@ impl Render for PaletteView {
         let content = self.content(&palette, &look, cx);
         self.palette = Some(palette);
         self.motion.finish(window);
-        root.child(content.child(Fit::around(Self::PADDING, move || Self::title(revision))))
+        root.child(content.child(Fit::around(Self::padding(), move || Self::title(revision))))
     }
 }

@@ -33,7 +33,6 @@ pub fn choose(input: &mut impl io::BufRead) -> io::Result<Option<Answer>> {
         cx.open_window(options, |window, cx| {
             cx.new(|cx| Files::choosing(request, picked, window, cx))
         })
-        .map(drop)
     });
     Ok(answer.take())
 }

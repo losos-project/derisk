@@ -1,8 +1,8 @@
 //! The right side: the app that runs, the project's pull requests and its
 //! MCP servers, under tabs.
 
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
-use mcsapi_components_gpui::{Tabs, Tokens};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div};
+use mcsapi_components_gpui::{Measure, Tabs, Tokens};
 
 use super::{Agent, RightTab};
 
@@ -33,8 +33,8 @@ impl Agent {
             .size_full()
             .flex()
             .flex_col()
-            .gap(px(8.0))
-            .p(px(12.0))
+            .gap(Measure::space(8.0))
+            .p(Measure::space(12.0))
             .border_l_1()
             .border_color(t.border)
             .child(div().child(tabs))

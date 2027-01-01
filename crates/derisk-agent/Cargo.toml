@@ -12,9 +12,9 @@ name = "derisk-agent"
 path = "src/main.rs"
 
 [dependencies]
-# The desktop's file dialog, for a project's folders (portal.rs), on tokio
-# as zbus is everywhere in the workspace.
-ashpd = { version = "0.14.3", default-features = false, features = ["tokio", "file_chooser"] }
+# The desktop's file dialog, for a project's folders (portal.rs), with
+# the features GPUI takes it with: ashpd refuses tokio beside async-io.
+ashpd = { version = "0.14.3", default-features = false, features = ["async-io", "file_chooser"] }
 chrono = { version = "0.4.42", default-features = false, features = ["clock", "serde", "std"] }
 derisk-agent-core.workspace = true
 derisk-agent-preview.workspace = true

@@ -5,7 +5,7 @@ use derisk_calendar::{Entry, Shelf};
 use derisk_gpui_kit::tint::Tint;
 use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, Subscription, div, px};
-use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Switch};
+use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Measure, Switch};
 
 use crate::SettingsWindow;
 
@@ -102,7 +102,7 @@ impl SettingsWindow {
             .max_w_full()
             .flex()
             .items_center()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .child(colour.bg(Tint::of(index, cx)))
             .child(div().min_w_0().child(show))
             .child(remove);

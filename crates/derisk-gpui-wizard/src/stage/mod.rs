@@ -25,7 +25,6 @@ pub struct Stage {
     travel: Travel,
     began: Instant,
     failed: bool,
-    ground: Option<Ground>,
     pictures: Pictures,
     /// When the first page's pictures were all there.
     shown: Option<Instant>,
@@ -63,7 +62,6 @@ impl Stage {
             travel: Travel::new(now),
             began: now,
             failed: false,
-            ground: None,
             pictures: Pictures::default(),
             shown: None,
             ready: None,
@@ -91,9 +89,10 @@ impl Stage {
         } else {
             Ground::of(self.look.scene().ground(&told))
         };
-        if self.ground != Some(ground) {
-            self.ground = Some(ground);
-            let tokens = ground.tokens();
+        // Not these after a new ground, nor after the desktop's theme was
+        // installed again, which a touchscreen that comes or goes does.
+        let tokens = ground.tokens();
+        if Tokens::get(cx) != tokens {
             // For this frame already; installing them redraws the rest.
             cx.set_global(tokens);
             cx.defer(move |cx| Tokens::install(tokens, cx));

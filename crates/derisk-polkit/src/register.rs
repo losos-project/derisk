@@ -100,7 +100,7 @@ impl Registration {
             .await?;
         info!("polkit agent registered for session {session_id}");
         let header = reply.header();
-        Ok(header.sender().map(ToString::to_string).unwrap_or_default())
+        Ok(header.sender().map_or_default(ToString::to_string))
     }
 
     /// Registers with `register`, and again when `next_owner` tells of a

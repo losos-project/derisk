@@ -3,7 +3,7 @@
 use gpui::{
     Context, Div, Hsla, IntoElement, ParentElement, Render, Styled, Window, div, px, relative,
 };
-use mcsapi_components_gpui::Tokens;
+use mcsapi_components_gpui::{Measure, Tokens};
 
 use super::{Ground, Ink, Mark, Part, Sketch};
 use crate::{
@@ -130,7 +130,7 @@ impl Render for SketchView {
         let look = Look::new(true, 0.0, cx);
         let root = Frame::root(cx)
             .bg(look.fill)
-            .text_size(px(13.0))
+            .text_size(Measure::text(13.0))
             .text_color(look.ink)
             .line_height(relative(LoginLook::LEADING));
         self.slots.clear();

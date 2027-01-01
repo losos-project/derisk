@@ -3,7 +3,7 @@
 
 use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
-use mcsapi_components_gpui::{Button, ScrollArea, Tokens};
+use mcsapi_components_gpui::{Button, Measure, ScrollArea, Tokens};
 
 use super::{Agent, nav::Nav};
 use derisk_agent_core::questions::AppSetup;
@@ -42,8 +42,8 @@ impl Agent {
             .size_full()
             .flex()
             .flex_col()
-            .gap(px(8.0))
-            .p(px(12.0))
+            .gap(Measure::space(8.0))
+            .p(Measure::space(12.0))
             .border_r_1()
             .border_color(t.border)
             .child(

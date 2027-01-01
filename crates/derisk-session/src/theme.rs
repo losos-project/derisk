@@ -16,6 +16,7 @@ impl Session {
         let settings = self.settings.current();
         let library = Library::xdg("derisk");
         let (theme, error) = settings.theme_spec(&library);
+        let theme = self.sized(theme);
         if let Some(error) = error {
             warn!(
                 "theme {}: {error}; using the automatic theme",
@@ -44,7 +45,9 @@ impl Session {
             .then(AppThemes::of_session)
             .flatten()
             .and_then(|apps| {
-                apps.publish(&theme, Self::other_scheme(settings, &library).as_ref())
+                let other = Self::other_scheme(settings, &library);
+                let other = other.map(|other| self.sized(other));
+                apps.publish(&theme, other.as_ref())
                     .inspect_err(|error| warn!("the theme of other apps: {error}"))
                     .ok()
             });
@@ -66,6 +69,15 @@ impl Session {
                 .chain(apps)
                 .collect();
             self.sync_theme(commands);
+        }
+    }
+
+    /// `theme`, compact unless there is a touchscreen.
+    fn sized(&self, theme: mcsapi_theme::Theme) -> mcsapi_theme::Theme {
+        if self.settings.touchscreen() {
+            theme
+        } else {
+            theme.compact()
         }
     }
 
