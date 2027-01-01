@@ -61,7 +61,9 @@ impl Dial {
         }
         match self.zero {
             Some(word) if self.value.round() == 0.0 => word.to_owned(),
-            _ => format!("{}{}", (self.value * 100.0).round() / 100.0, self.suffix),
+            _ => format!("{} {}", (self.value * 100.0).round() / 100.0, self.suffix)
+                .trim_end()
+                .to_owned(),
         }
     }
 

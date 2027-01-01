@@ -1,5 +1,7 @@
 //! The kinds of secret, and their names.
 
+use derisk_words::t;
+
 /// What kind of secret a match is, for saying what was blacked out.
 #[derive(Clone, Copy, Debug, Eq, Hash, Ord, PartialEq, PartialOrd)]
 pub enum Kind {
@@ -40,37 +42,42 @@ impl Kind {
         Self::Window,
     ];
 
-    /// A plural noun for the kind, as in "2 emails".
+    /// How many of the kind there are, as in "1 email" and "2 emails".
     #[must_use]
-    pub fn plural(self) -> &'static str {
-        match self {
-            Self::Password => "passwords",
-            Self::Email => "emails",
-            Self::Card => "card numbers",
-            Self::Iban => "IBANs",
-            Self::Key => "keys",
-            Self::Onion => "onion addresses",
-            Self::Wallet => "wallet addresses",
-            Self::Phone => "phone numbers",
-            Self::Address => "IP addresses",
-            Self::Window => "windows",
+    pub fn counted(self, count: usize) -> String {
+        match count {
+            1 => self.one().to_owned(),
+            _ => self.several(count),
         }
     }
 
-    /// A singular noun for the kind, as in "1 email".
-    #[must_use]
-    pub fn singular(self) -> &'static str {
+    fn one(self) -> &'static str {
         match self {
-            Self::Password => "password",
-            Self::Email => "email",
-            Self::Card => "card number",
-            Self::Iban => "IBAN",
-            Self::Key => "key",
-            Self::Onion => "onion address",
-            Self::Wallet => "wallet address",
-            Self::Phone => "phone number",
-            Self::Address => "IP address",
-            Self::Window => "window",
+            Self::Password => t!("1 password"),
+            Self::Email => t!("1 email"),
+            Self::Card => t!("1 card number"),
+            Self::Iban => t!("1 IBAN"),
+            Self::Key => t!("1 key"),
+            Self::Onion => t!("1 onion address"),
+            Self::Wallet => t!("1 wallet address"),
+            Self::Phone => t!("1 phone number"),
+            Self::Address => t!("1 IP address"),
+            Self::Window => t!("1 window"),
+        }
+    }
+
+    fn several(self, count: usize) -> String {
+        match self {
+            Self::Password => t!("%{count} passwords", count),
+            Self::Email => t!("%{count} emails", count),
+            Self::Card => t!("%{count} card numbers", count),
+            Self::Iban => t!("%{count} IBANs", count),
+            Self::Key => t!("%{count} keys", count),
+            Self::Onion => t!("%{count} onion addresses", count),
+            Self::Wallet => t!("%{count} wallet addresses", count),
+            Self::Phone => t!("%{count} phone numbers", count),
+            Self::Address => t!("%{count} IP addresses", count),
+            Self::Window => t!("%{count} windows", count),
         }
     }
 }

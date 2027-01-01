@@ -1,5 +1,6 @@
 //! How Enhanced Assistance, the agent that works on the screen, goes about it.
 
+use derisk_words::t;
 use std::path::Path;
 
 use crate::{
@@ -35,11 +36,11 @@ impl ActionSpeed {
 
     /// Its name in the Settings app.
     #[must_use]
-    pub const fn label(self) -> &'static str {
+    pub fn label(self) -> &'static str {
         match self {
-            Self::Deliberate => "Deliberate",
-            Self::Balanced => "Balanced",
-            Self::Fast => "Fast",
+            Self::Deliberate => t!("Deliberate"),
+            Self::Balanced => t!("Balanced"),
+            Self::Fast => t!("Fast"),
         }
     }
 

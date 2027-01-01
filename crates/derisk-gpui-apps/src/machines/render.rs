@@ -1,6 +1,7 @@
 //! Drawing the app: machines beside the page, under the menu.
 
 use derisk_machines::Machine;
+use derisk_words::t;
 use gpui::{
     AnyElement, Context, InteractiveElement as _, IntoElement, MouseButton, ParentElement, Render,
     StatefulInteractiveElement as _, Styled, Window, div,
@@ -16,8 +17,14 @@ impl Render for Machines {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let phone = Frame::is_phone(window);
         let content = if let Some(why) = self.model.unavailable.clone() {
-            Frame::unavailable(cx, phone, "Machines", "Machines are not available", why)
-                .into_any_element()
+            Frame::unavailable(
+                cx,
+                phone,
+                t!("Machines"),
+                t!("Machines are not available"),
+                why,
+            )
+            .into_any_element()
         } else if self.model.form.is_some() {
             self.form_page(phone, cx)
         } else {
@@ -84,7 +91,7 @@ impl Machines {
             .collect();
         if self.model.can_create() || creating {
             entries.push(
-                Frame::nav_entry(cx, "new-machine", "New machine", creating)
+                Frame::nav_entry(cx, "new-machine", t!("New machine"), creating)
                     .on_click(cx.listener(|this, _, _, cx| {
                         if this.model.form.is_none() {
                             this.open_form(cx);
@@ -93,6 +100,6 @@ impl Machines {
                     .into_any_element(),
             );
         }
-        Frame::navigation(cx, phone, "Your machines", entries)
+        Frame::navigation(cx, phone, t!("Your machines"), entries)
     }
 }

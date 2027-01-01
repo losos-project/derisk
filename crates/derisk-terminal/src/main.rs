@@ -1,5 +1,6 @@
 //! `derisk-terminal [--renderer auto|gpu|software] [-D DIR] [-a APP_ID] [-T TITLE] [[-e] COMMAND [ARG...]]`
 
+use derisk_words::Words;
 use std::io::IsTerminal;
 
 use derisk_terminal::{Options, Renderer};
@@ -17,6 +18,7 @@ struct Usage;
 
 fn main() -> miette::Result<()> {
     logging();
+    Words::speak_environment();
     let mut options = Options {
         renderer: std::env::var("DERISK_TERMINAL_RENDERER")
             .ok()

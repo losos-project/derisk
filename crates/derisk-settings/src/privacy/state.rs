@@ -1,5 +1,6 @@
 //! The Privacy page's state: the scanned Flatpak apps and what is selected.
 
+use derisk_words::t;
 use std::collections::BTreeMap;
 
 use crate::flatpak::{self, App, Context, Dirs, Portal};
@@ -81,8 +82,12 @@ impl PrivacyUi {
     pub fn save_app(&mut self, index: usize, app: App) {
         if let Some(dirs) = &self.installation {
             self.status = Some(match dirs.save_overrides(&app.id, &app.overrides) {
-                Ok(()) => format!("Updated {}", app.name),
-                Err(e) => format!("Could not update {}: {e}", app.name),
+                Ok(()) => t!("Updated %{name}", name = app.name),
+                Err(e) => t!(
+                    "Could not update %{name}: %{error}",
+                    name = app.name,
+                    error = e
+                ),
             });
         }
         if let Some(apps) = &mut self.apps {
@@ -102,8 +107,12 @@ impl PrivacyUi {
     /// Answers `portal` for `app` with `choice` (`None` asks again).
     pub fn answer_portal(&mut self, app: &App, portal: Portal, choice: Option<bool>) {
         self.status = Some(match flatpak::set_portal(&app.id, portal, choice) {
-            Ok(()) => format!("Updated {}", app.name),
-            Err(e) => format!("Could not update {}: {}", app.name, e.0),
+            Ok(()) => t!("Updated %{name}", name = app.name),
+            Err(e) => t!(
+                "Could not update %{name}: %{error}",
+                name = app.name,
+                error = e.0
+            ),
         });
         self.portals = None;
     }

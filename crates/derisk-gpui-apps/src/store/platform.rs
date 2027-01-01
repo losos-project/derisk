@@ -1,6 +1,7 @@
 //! Another system's apps, from the stores that list theirs.
 
 use derisk_store::{Category, Page, Platform};
+use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, Window, div, px};
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant};
 
@@ -21,11 +22,11 @@ impl Store {
         let shown = category.map_or("", Category::name);
         let (count, body) = if ids.is_empty() {
             let why = if platform.is_listed() {
-                "Its lists are not here yet."
+                t!("Its lists are not here yet.")
             } else {
-                "The App Store has no list, only a search."
+                t!("The App Store has no list, only a search.")
             };
-            let body = Self::message(cx, "Search for an app", why.to_owned());
+            let body = Self::message(cx, t!("Search for an app"), why.to_owned());
             (String::new(), body)
         } else {
             let list = Self::key(&["platform", platform.name(), shown]);
@@ -54,7 +55,7 @@ impl Store {
         if counts.is_empty() {
             return None;
         }
-        let all = std::iter::once((None, "All".to_owned()));
+        let all = std::iter::once((None, t!("All").to_owned()));
         let kinds = counts
             .iter()
             .map(|(kind, count)| (Some(*kind), format!("{} ({count})", kind.name())));

@@ -2,6 +2,7 @@
 //! went.
 
 use crate::action::Action;
+use derisk_words::t;
 
 /// Who made a request.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -68,7 +69,7 @@ impl Turn {
             return error.clone();
         }
         if self.steps.iter().any(|s| s.status == StepStatus::Asking) {
-            return "Waiting for you to allow the step above…".to_owned();
+            return t!("Waiting for you to allow the step above…").to_owned();
         }
         if let Some(working) = &self.working {
             return working.clone();
@@ -81,7 +82,7 @@ impl Turn {
             _ => None,
         });
         if let Some((label, error)) = failed {
-            return format!("Stopped at \"{label}\": {error}");
+            return t!("Stopped at \"%{label}\": %{error}", label, error);
         }
         let waiting = self
             .steps
@@ -89,9 +90,9 @@ impl Turn {
             .filter(|s| s.status == StepStatus::Waiting)
             .count();
         match waiting {
-            0 => "Done.".to_owned(),
-            1 => "Waiting for the app's window to finish 1 step…".to_owned(),
-            n => format!("Waiting for the app's window to finish {n} steps…"),
+            0 => t!("Done.").to_owned(),
+            1 => t!("Waiting for the app's window to finish 1 step…").to_owned(),
+            n => t!("Waiting for the app's window to finish %{n} steps…", n),
         }
     }
 

@@ -3,6 +3,7 @@
 use std::{fs, io, path::Path};
 
 use derisk_bar::{Indicator, Page};
+use derisk_words::Words;
 use serde::Deserialize;
 
 /// A file in `/etc/derisk/indicators`.
@@ -47,9 +48,10 @@ impl Definition {
         let state = known.find(|state| status.starts_with(&state.status))?;
         let percent = status.rsplit('(').next();
         let percent = percent.and_then(|words| words.split_once('%')?.0.parse().ok());
+        let label = state.label.as_deref().unwrap_or(status);
         Some(Indicator {
             id: self.id.clone(),
-            label: state.label.clone().unwrap_or_else(|| status.to_owned()),
+            label: Words::known(label).unwrap_or(label).to_owned(),
             svg: state.svg.clone(),
             percent: percent.filter(|percent| *percent <= 100),
             opens: self.opens.clone(),

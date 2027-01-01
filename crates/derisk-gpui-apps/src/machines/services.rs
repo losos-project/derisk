@@ -1,5 +1,6 @@
 //! The machines that are the OS's own.
 
+use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
 
 use super::{MachineView as _, Machines};
@@ -22,10 +23,10 @@ impl Machines {
                 .child(div().flex_1().min_w_0().child(machine.name.clone()))
                 .child(self.phase(machine, cx))
         });
-        let note = "LosOS starts and stops these when something needs them.";
+        let note = t!("LosOS starts and stops these when something needs them.");
         Some(
             Frame::group()
-                .child(Frame::subheading(cx, "Run by LosOS"))
+                .child(Frame::subheading(cx, t!("Run by LosOS")))
                 .children(rows)
                 .child(Frame::note(cx, note))
                 .into_any_element(),

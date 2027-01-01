@@ -1,6 +1,7 @@
 //! Notes: a scratch pad. derisk keeps what is typed; the plugin only asks
 //! for the field and never sees its text.
 
+use derisk_widget_sdk::t;
 use derisk_widget_sdk::{Card, Field, Guest, Manifest, Part, Text, View, export};
 
 struct Notes;
@@ -19,10 +20,10 @@ impl Guest for Notes {
 #[must_use]
 pub fn card() -> Card {
     Card::new("notes")
-        .text(Text::heading("Notes"))
+        .text(Text::heading(t!("Notes")))
         .part(Part::Field(Field {
             id: "notes".into(),
-            hint: "Write something down".into(),
+            hint: t!("Write something down"),
             lines: 4,
         }))
 }

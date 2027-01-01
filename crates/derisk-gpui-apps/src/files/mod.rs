@@ -15,6 +15,7 @@ mod sidebar;
 mod systems;
 mod tools;
 
+use derisk_words::t;
 use std::path::PathBuf;
 
 use derisk_files::{Browser, FilesApp, Opener};
@@ -64,7 +65,7 @@ impl Files {
         let app = FilesApp::new(Browser::new(dir), opener);
         let location = cx.new(|cx| {
             TextInput::new(cx)
-                .placeholder("Path or filter")
+                .placeholder(t!("Path or filter"))
                 .with_text(app.location.as_str())
         });
         let prompt = cx.new(TextInput::new);
@@ -103,7 +104,7 @@ impl Files {
         Self::bind_keys(cx);
         let focus = cx.focus_handle();
         window.focus(&focus, cx);
-        window.set_window_title("Files");
+        window.set_window_title(t!("Files"));
         Self::watch_drives(cx);
         Self::watch_systems(cx);
         Self {

@@ -1,5 +1,6 @@
 //! Everything the installer's pages show.
 
+use derisk_words::t;
 use std::sync::Arc;
 
 use derisk_install::{
@@ -51,7 +52,7 @@ impl Installer {
         Self {
             backend,
             step: Step::Welcome,
-            name: "the system".into(),
+            name: t!("the system").into(),
             source: None,
             release: None,
             reports_to: None,

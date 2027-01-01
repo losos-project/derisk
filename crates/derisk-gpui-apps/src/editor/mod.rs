@@ -10,6 +10,7 @@ mod keys;
 mod menus;
 mod render;
 
+use derisk_words::t;
 use std::path::PathBuf;
 
 use derisk_editor::EditorApp;
@@ -38,18 +39,18 @@ impl Editor {
             TextInput::new(cx)
                 .multiline(true)
                 .text_size(Self::SIZE)
-                .label("Text")
+                .label(t!("Text"))
                 .with_text(app.document.text.as_str())
         });
         let location = cx.new(|cx| {
             TextInput::new(cx)
-                .placeholder("Path or text to find")
+                .placeholder(t!("Path or text to find"))
                 .with_text(app.location.as_str())
         });
         let field =
             |cx: &mut Context<Self>, holds| cx.new(|cx| TextInput::new(cx).placeholder(holds));
-        let find = field(cx, "Find");
-        let replace = field(cx, "Replace with");
+        let find = field(cx, t!("Find"));
+        let replace = field(cx, t!("Replace with"));
         let target = field(cx, "/path/to/file.txt");
         let mut subscriptions = vec![
             // Typing goes to the field; the document follows it, with the
@@ -90,7 +91,7 @@ impl Editor {
         subscriptions.push(Menus::keep_keyboard(text.focus_handle(cx), window, cx));
         // Tells the header where the cursor is.
         text.update(cx, |input, cx| input.focus(window, cx));
-        window.set_window_title("Text Editor");
+        window.set_window_title(t!("Text Editor"));
         Self {
             app,
             text,

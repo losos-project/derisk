@@ -1,6 +1,7 @@
 //! The popup's contents: a column of the menu's entries, with a submenu
 //! opening beside its row as a popup of its own.
 
+use derisk_words::t;
 use std::sync::Arc;
 
 use derisk_bar::MenuEntry;
@@ -149,7 +150,7 @@ impl Render for MenuView {
         let rows = rows.map(|(index, entry)| self.stops.hold(index, self.row(index, entry, cx)));
         div()
             .id("menu")
-            .named(Role::Menu, "Menu")
+            .named(Role::Menu, t!("Menu"))
             .size_full()
             .p(px(MARGIN))
             .bg(colours.fill)

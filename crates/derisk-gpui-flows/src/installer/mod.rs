@@ -13,6 +13,7 @@ mod render;
 mod run;
 mod story;
 
+use derisk_words::t;
 use std::{sync::Arc, time::Duration};
 
 use derisk_install::wifi::Wifi;
@@ -51,9 +52,9 @@ impl InstallerView {
             state: Installer::new(backend, wifi.clone()),
             stage: Stage::new(Flow::Install),
             network: NetworkView::new(wifi, cx),
-            pin: Field::new("PIN", "At least 6 characters", true, cx),
-            pin_again: Field::new("PIN again", "", true, cx),
-            note: Field::note("What were you doing? (optional)", 2, cx),
+            pin: Field::new("PIN", t!("At least 6 characters"), true, cx),
+            pin_again: Field::new(t!("PIN again"), "", true, cx),
+            note: Field::note(t!("What were you doing? (optional)"), 2, cx),
             disks: UniformListScrollHandle::new(),
             log: Log::default(),
             keys: None,

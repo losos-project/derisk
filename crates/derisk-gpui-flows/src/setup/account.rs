@@ -1,6 +1,7 @@
 //! The account page: four fields, and what they say about the account.
 
 use derisk_setup::Setup;
+use derisk_words::t;
 use gpui::{Context, Div, Entity};
 use mcsapi_components_gpui::{TextInput, Tokens};
 
@@ -19,23 +20,35 @@ impl Fields {
     /// Empty fields.
     pub fn new(cx: &mut Context<SetupView>) -> Self {
         Self {
-            real_name: Field::new("Full name", "Ada Lovelace", false, cx),
-            user_name: Field::new("User name", "ada", false, cx),
-            password: Field::new("Password", "Password", true, cx),
-            confirm: Field::new("Confirm password", "Password again", true, cx),
+            real_name: Field::new(t!("Full name"), t!("Ada Lovelace"), false, cx),
+            user_name: Field::new(t!("User name"), "ada", false, cx),
+            password: Field::new(t!("Password"), t!("Password"), true, cx),
+            confirm: Field::new(t!("Confirm password"), t!("Password again"), true, cx),
         }
     }
 
-    /// Every field's entity, to watch their edits.
-    pub fn entities(&self) -> impl Iterator<Item = Entity<TextInput>> + '_ {
+    /// The same fields, named in the language now spoken.
+    pub fn renamed(&self, cx: &mut Context<SetupView>) -> Self {
+        let fields = Self::new(cx);
+        for (old, new) in self.all().into_iter().zip(fields.all()) {
+            let text = old.text(cx).to_owned();
+            new.set(&text, cx);
+        }
+        fields
+    }
+
+    fn all(&self) -> [&Field; 4] {
         [
             &self.real_name,
             &self.user_name,
             &self.password,
             &self.confirm,
         ]
-        .into_iter()
-        .map(|f| f.entity().clone())
+    }
+
+    /// Every field's entity, to watch their edits.
+    pub fn entities(&self) -> impl Iterator<Item = Entity<TextInput>> + '_ {
+        self.all().into_iter().map(|f| f.entity().clone())
     }
 
     /// Puts what was typed in the account, deriving the user name from the

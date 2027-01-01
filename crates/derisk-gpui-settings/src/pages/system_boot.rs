@@ -1,6 +1,7 @@
 //! The System page's Secure Boot setup.
 
 use derisk_system_settings::system::{Key, SecureBoot, mok_steps, open_secure_boot_docs};
+use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, ButtonVariant};
 
@@ -13,13 +14,13 @@ impl SettingsWindow {
         status: Option<&SecureBoot>,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let mut parts = vec![Self::heading("Secure Boot").into_any_element()];
+        let mut parts = vec![Self::heading(t!("Secure Boot")).into_any_element()];
         let Some(status) = status else {
             parts.push(
                 Frame::note(
                     cx,
-                    "This system cannot set up Secure Boot from here. A LosOS release signed for \
-                     Secure Boot can.",
+                    t!("This system cannot set up Secure Boot from here. A LosOS release signed for \
+                     Secure Boot can."),
                 )
                 .w_full()
                 .into_any_element(),
@@ -31,30 +32,32 @@ impl SettingsWindow {
         match (status.on, status.key) {
             (true, _) => parts.push(
                 div()
-                    .child("Secure Boot is on. The firmware starts only what LosOS's key signed.")
+                    .child(t!(
+                        "Secure Boot is on. The firmware starts only what LosOS's key signed."
+                    ))
                     .into_any_element(),
             ),
             (false, Key::Enrolled) => {
                 parts.push(
                     div()
-                        .child(
+                        .child(t!(
                             "LosOS's key is enrolled. Turn Secure Boot on in the firmware's \
-                             settings to finish.",
-                        )
+                             settings to finish."
+                        ))
                         .into_any_element(),
                 );
                 parts.push(
                     Frame::note(
                         cx,
-                        "The machine restarts into its firmware's settings. Secure Boot is often \
-                         under Security or Boot.",
+                        t!("The machine restarts into its firmware's settings. Secure Boot is often \
+                         under Security or Boot."),
                     )
                     .w_full()
                     .into_any_element(),
                 );
                 parts.push(Self::step(
                     cx,
-                    "Restart into firmware settings",
+                    t!("Restart into firmware settings"),
                     free,
                     |ui| {
                         ui.firmware_settings();
@@ -63,18 +66,20 @@ impl SettingsWindow {
             }
             (false, Key::Requested) => parts.extend(Self::requested(status, free, cx)),
             (false, Key::Missing) => {
-                parts.push(div().child("Secure Boot is off.").into_any_element());
+                parts.push(div().child(t!("Secure Boot is off.")).into_any_element());
                 parts.push(
                     Frame::note(
                         cx,
-                        "With it on, the firmware refuses to start a system nobody signed. \
+                        t!(
+                            "With it on, the firmware refuses to start a system nobody signed. \
                          Setting it up asks for an administrator's password, then takes one \
-                         restart and a code typed into a blue screen.",
+                         restart and a code typed into a blue screen."
+                        ),
                     )
                     .w_full()
                     .into_any_element(),
                 );
-                parts.push(Self::step(cx, "Set up Secure Boot…", free, |ui| {
+                parts.push(Self::step(cx, t!("Set up Secure Boot…"), free, |ui| {
                     ui.enroll();
                 }));
             }
@@ -91,7 +96,7 @@ impl SettingsWindow {
             div()
                 .flex()
                 .child(
-                    Button::new("How Secure Boot works on LosOS")
+                    Button::new(t!("How Secure Boot works on LosOS"))
                         .variant(ButtonVariant::Link)
                         .on_click(|_, _, _| open_secure_boot_docs()),
                 )
@@ -105,11 +110,13 @@ impl SettingsWindow {
         let Some(code) = &status.code else {
             return vec![
                 div()
-                    .child("A request to enroll LosOS's key is waiting, but its code is gone.")
+                    .child(t!(
+                        "A request to enroll LosOS's key is waiting, but its code is gone."
+                    ))
                     .into_any_element(),
                 Self::step(
                     cx,
-                    "Start over",
+                    t!("Start over"),
                     free,
                     derisk_system_settings::system::state::SystemUi::enroll,
                 ),
@@ -117,7 +124,9 @@ impl SettingsWindow {
         };
         let mut parts = vec![
             div()
-                .child("LosOS's key is ready to enroll. Write down this code first:")
+                .child(t!(
+                    "LosOS's key is ready to enroll. Write down this code first:"
+                ))
                 .into_any_element(),
             div()
                 .text_size(px(28.0))
@@ -128,14 +137,14 @@ impl SettingsWindow {
             parts.push(div().child(format!("{}. {step}", i + 1)).into_any_element());
         }
         parts.push(
-            Frame::note(cx, "Then come back here to turn Secure Boot on.").into_any_element(),
+            Frame::note(cx, t!("Then come back here to turn Secure Boot on.")).into_any_element(),
         );
         parts.push(
             div()
                 .flex()
                 .gap(px(8.0))
                 .child(
-                    Button::new("Restart now")
+                    Button::new(t!("Restart now"))
                         .enabled(free)
                         .on_click(cx.listener(|this, _, _, cx| {
                             this.app.system_ui().restart();
@@ -143,7 +152,7 @@ impl SettingsWindow {
                         })),
                 )
                 .child(
-                    Button::new("Cancel")
+                    Button::new(t!("Cancel"))
                         .variant(ButtonVariant::Outline)
                         .enabled(free)
                         .on_click(cx.listener(|this, _, _, cx| {

@@ -24,6 +24,7 @@ mod location;
 mod pending;
 mod save;
 
+use derisk_words::t;
 use std::{
     io,
     path::{Path, PathBuf},
@@ -79,11 +80,11 @@ impl EditorApp {
             Ok(document) => self.document = document,
             Err(error) if error.kind() == io::ErrorKind::NotFound => {
                 self.document = Document::new_at(path);
-                self.status = Some("New file, made when you save".into());
+                self.status = Some(t!("New file, made when you save").into());
             }
             Err(error) => {
                 let error = Error::plain(error)
-                    .context(format!("Could not open {}", path.display()))
+                    .context(t!("Could not open %{path}", path = path.display()))
                     .with_doc(doc());
                 self.fail(error);
             }
@@ -128,10 +129,10 @@ impl EditorApp {
     /// Saves where the dialog says, and closes it once that worked.
     pub fn save_as(&mut self) {
         let Some(path) = Self::path_of(self.target.trim()) else {
-            let error = io::Error::new(io::ErrorKind::InvalidInput, "type the whole path");
+            let error = io::Error::new(io::ErrorKind::InvalidInput, t!("type the whole path"));
             self.fail(
                 Error::plain(error)
-                    .context("Could not save")
+                    .context(t!("Could not save"))
                     .with_doc(doc()),
             );
             return;
@@ -146,8 +147,8 @@ impl EditorApp {
     fn save_to(&mut self, path: &Path) {
         self.error = None;
         let saved = self.document.save_as(path);
-        match saved.context("Could not save").doc(doc()) {
-            Ok(()) => self.status = Some(format!("Saved {}", self.document.name())),
+        match saved.context(t!("Could not save")).doc(doc()) {
+            Ok(()) => self.status = Some(t!("Saved %{name}", name = self.document.name())),
             Err(error) => self.fail(error),
         }
     }
@@ -163,9 +164,11 @@ impl EditorApp {
 
     /// Puts [`EditorApp::replace`] for everything that is found.
     pub fn replace_all(&mut self) {
-        let count = self.document.replace_all(&self.find, &self.replace);
-        let times = if count == 1 { "place" } else { "places" };
-        self.status = Some(format!("Replaced in {count} {times}"));
+        let replaced = self.document.replace_all(&self.find, &self.replace);
+        self.status = Some(match replaced {
+            1 => t!("Replaced in 1 place").to_owned(),
+            count => t!("Replaced in %{count} places", count),
+        });
         self.asking = None;
     }
 

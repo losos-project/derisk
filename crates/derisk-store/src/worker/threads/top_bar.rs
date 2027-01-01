@@ -8,6 +8,7 @@ use std::{
     time::Duration,
 };
 
+use derisk_words::t;
 use serde_json::json;
 
 use crate::flatpak;
@@ -51,7 +52,7 @@ impl TopBar {
         let answered = self.session.as_mut().is_some_and(|session| {
             let says = json!({"method": "register_indicator", "indicator": {
                 "id": "app-updates",
-                "label": "Downloading app updates",
+                "label": t!("Downloading app updates"),
                 "svg": include_str!("../../../data/app-updates.svg"),
                 "percent": percent,
                 "opens": {"app": "org.derisk.store", "action": "installed"},

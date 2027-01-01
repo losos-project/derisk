@@ -1,6 +1,8 @@
 //! How far a machine is: what its QEMU says of it, whether its guest agent
 //! has answered, and the two put into a word for a person.
 
+use derisk_words::t;
+
 /// Whether a machine runs, as its QEMU reports it.
 #[derive(Clone, Copy, Debug, Default, Eq, Hash, PartialEq)]
 pub enum State {
@@ -98,12 +100,12 @@ impl Phase {
     #[must_use]
     pub fn describe(self) -> &'static str {
         match self {
-            Self::Off => "Off",
-            Self::Starting => "Starting",
-            Self::Running => "Running",
-            Self::Paused => "Paused",
-            Self::Suspended => "Suspended",
-            Self::Failed => "Failed",
+            Self::Off => t!("Off"),
+            Self::Starting => t!("Starting"),
+            Self::Running => t!("Running"),
+            Self::Paused => t!("Paused"),
+            Self::Suspended => t!("Suspended"),
+            Self::Failed => t!("Failed"),
         }
     }
 }

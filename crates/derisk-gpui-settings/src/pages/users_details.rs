@@ -1,6 +1,7 @@
 //! The Users page's open person: name, role and removal.
 
 use derisk_accounts::users::Person;
+use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, ButtonVariant, Input, ToggleGroup};
 
@@ -27,10 +28,10 @@ impl SettingsWindow {
             .flex_wrap()
             .items_center()
             .gap(px(8.0))
-            .child("Full name")
+            .child(t!("Full name"))
             .child(Input::new(&input).width(240.0))
             .child(
-                Button::new("Save name")
+                Button::new(t!("Save name"))
                     .enabled(changed && free)
                     .on_click(cx.listener(move |this, _, _, cx| {
                         let text = this.typed(Field::Rename, cx);
@@ -44,11 +45,11 @@ impl SettingsWindow {
             .flex_wrap()
             .items_center()
             .gap(px(8.0))
-            .child("Account type")
+            .child(t!("Account type"))
             .child(
                 ToggleGroup::new(
                     "role",
-                    ["Administrator", "Standard"],
+                    [t!("Administrator"), t!("Standard")],
                     Some(usize::from(!person.admin)),
                 )
                 .on_select(cx.listener(
@@ -84,16 +85,19 @@ impl SettingsWindow {
         let is_me = self.app.users_ui().is_me(person);
         let name = person.display_name();
         let (note, label) = if is_me {
-            let why = "You cannot remove your own account. Your password is on the Sign-in page.";
+            let why =
+                t!("You cannot remove your own account. Your password is on the Sign-in page.");
             (why.to_owned(), None)
         } else if let Some(why) = blocked {
             (why.to_owned(), None)
         } else if person.in_use {
-            let why =
-                format!("{name} is signed in. Their account can be removed once they sign out.");
-            (why, Some("Sign them out…"))
+            let why = t!(
+                "%{name} is signed in. Their account can be removed once they sign out.",
+                name
+            );
+            (why, Some(t!("Sign them out…")))
         } else {
-            (String::new(), Some("Remove account…"))
+            (String::new(), Some(t!("Remove account…")))
         };
         let button = label.map(|label| {
             Button::new(label)

@@ -1,5 +1,6 @@
 //! Why flatpak could not fetch something, as the store tells it.
 
+use derisk_words::t;
 use std::sync::Arc;
 
 use crate::Remote;
@@ -67,7 +68,7 @@ impl Unfetched {
             None => named == Some(&remote.name),
         });
         let title = remote.map(|remote| remote.title.as_str());
-        title.or(host).unwrap_or("The server").to_owned()
+        title.or(host).unwrap_or(t!("The server")).to_owned()
     }
 
     /// What to tell the person.
@@ -75,9 +76,10 @@ impl Unfetched {
     pub fn told(self) -> String {
         match self {
             Self::Failed(error) => error,
-            Self::Unreachable(server) => format!(
-                "{server} could not be reached. \
-                 Check that this computer is online, then try again."
+            Self::Unreachable(server) => t!(
+                "%{server} could not be reached. \
+                 Check that this computer is online, then try again.",
+                server
             ),
         }
     }

@@ -13,6 +13,7 @@ pub(crate) mod program;
 mod ref_file;
 mod stop;
 
+use derisk_words::t;
 #[cfg(not(target_arch = "wasm32"))]
 pub use local::Local;
 pub use printed::{overall, progress, words};
@@ -151,7 +152,7 @@ pub fn failure(stderr: &str, stdout: &str) -> String {
             .map(str::to_owned)
     };
     last(stderr).or_else(|| last(stdout)).map_or_else(
-        || "flatpak failed".into(),
+        || t!("flatpak failed").into(),
         |l| {
             let said = l.strip_prefix("error: ").or(l.strip_prefix("Error: "));
             said.map(str::to_owned).unwrap_or(l)

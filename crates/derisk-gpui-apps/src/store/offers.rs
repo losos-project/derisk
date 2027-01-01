@@ -2,6 +2,7 @@
 //! have: which stores it is in, and what is left to do when an order failed.
 
 use derisk_store::{App, Next, Page, Source, Way};
+use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant};
 
@@ -53,16 +54,18 @@ impl Store {
     pub(super) fn get_label(&self, id: &str) -> Option<String> {
         let source = self.model.apps().get(id).and_then(App::source);
         match source.map(|source| (source, source.way())) {
-            Some((source, Way::Page)) => Some(format!("Open in {}", Self::own_store(source))),
+            Some((source, Way::Page)) => {
+                Some(t!("Open in %{source}", source = Self::own_store(source)))
+            }
             Some((_, Way::Show)) => None,
-            Some((_, Way::Install)) | None => Some("Install".to_owned()),
+            Some((_, Way::Install)) | None => Some(t!("Install").to_owned()),
         }
     }
 
     /// What `source` is called in the system it is part of.
     fn own_store(source: Source) -> &'static str {
         match source {
-            Source::IphoneStore | Source::IpadStore => "App Store",
+            Source::IphoneStore | Source::IpadStore => t!("App Store"),
             source => source.name(),
         }
     }
@@ -70,8 +73,8 @@ impl Store {
     /// The button for what is left to do about the last order.
     pub(super) fn next(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
         let label = match self.model.next.as_ref()? {
-            Next::SetUp(platform) => format!("Set up {}", platform.name()),
-            Next::OwnStore(source, _) => format!("Open in {}", Self::own_store(*source)),
+            Next::SetUp(platform) => t!("Set up %{name}", name = platform.name()),
+            Next::OwnStore(source, _) => t!("Open in %{source}", source = Self::own_store(*source)),
         };
         let button = Button::new(label)
             .id("next-step")

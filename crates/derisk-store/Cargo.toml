@@ -11,6 +11,7 @@ repository.workspace = true
 derisk-flatpak.workspace = true
 derisk-nearest.workspace = true
 derisk-sys.workspace = true
+derisk-words.workspace = true
 # Flathub's catalogue is 50 MB of XML: read as a stream, so only what the
 # store shows is ever held, and never a document tree of all of it.
 quick-xml = "0.43.0"

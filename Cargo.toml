@@ -85,6 +85,7 @@ derisk-pwquality = { path = "crates/derisk-pwquality", version = "0.1.0" }
 derisk-setup = { path = "crates/derisk-setup", version = "0.1.0" }
 derisk-report = { path = "crates/derisk-report", version = "0.1.0" }
 derisk-system-settings = { path = "crates/derisk-system-settings", version = "0.1.0" }
+derisk-words = { path = "crates/derisk-words", version = "0.1.0" }
 derisk-time = { path = "crates/derisk-time", version = "0.1.0" }
 derisk-settings = { path = "crates/derisk-settings", version = "0.1.0" }
 derisk-flatpak = { path = "crates/derisk-flatpak", version = "0.1.0" }

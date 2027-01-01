@@ -1,6 +1,7 @@
 //! A system's page: what it is doing, what it is and every app it has.
 
 use derisk_guests::{Act, GuestModel, State};
+use derisk_words::t;
 use gpui::{
     AnyElement, Context, IntoElement, ParentElement, StatefulInteractiveElement as _, Styled, div,
 };
@@ -30,22 +31,22 @@ impl Compatibility {
         let screen = offer(page.guest.screen_label(), Act::Screen);
         let mut offers = match state {
             State::Running | State::Starting => vec![
-                offer("Stop", Act::Stop),
+                offer(t!("Stop"), Act::Stop),
                 Offer {
                     enabled: idle && (state == State::Running || page.guest.shows_while_starting()),
                     ..screen
                 },
             ],
-            State::Off => vec![offer("Start", Act::Start)],
-            State::Failed => vec![offer("Try again", Act::SetUp)],
-            State::New => vec![offer("Set up", Act::SetUp)],
+            State::Off => vec![offer(t!("Start"), Act::Start)],
+            State::Failed => vec![offer(t!("Try again"), Act::SetUp)],
+            State::New => vec![offer(t!("Set up"), Act::SetUp)],
             State::SettingUp if page.guest.shows_while_starting() && Self::last_step(page) => {
                 vec![screen]
             }
             State::SettingUp | State::Unsupported | State::Unknown => Vec::new(),
         };
         if page.status.choice {
-            offers.push(offer("Choose another system", Act::Choose));
+            offers.push(offer(t!("Choose another system"), Act::Choose));
         }
         offers
     }
@@ -72,7 +73,7 @@ impl Compatibility {
             return Some(Frame::working(busy.clone(), Vec::new(), Vec::new()));
         }
         let why = page.said.as_ref()?.as_ref().err()?.clone();
-        let dismiss = Button::new("Dismiss")
+        let dismiss = Button::new(t!("Dismiss"))
             .variant(ButtonVariant::Ghost)
             .on_click(cx.listener(|this, _, _, cx| {
                 if let Some(page) = this.systems.shown_mut() {
@@ -112,7 +113,10 @@ impl Compatibility {
             return column
                 .child(Frame::empty(
                     cx,
-                    format!("{} is not available on this computer", guest.name()),
+                    t!(
+                        "%{name} is not available on this computer",
+                        name = guest.name()
+                    ),
                     page.status.detail.clone(),
                 ))
                 .into_any_element();
@@ -120,14 +124,14 @@ impl Compatibility {
         let facts = Frame::rows(
             cx,
             vec![
-                ("Device", div().child(guest.device()).into_any_element()),
-                ("System", div().child(guest.system()).into_any_element()),
+                (t!("Device"), div().child(guest.device()).into_any_element()),
+                (t!("System"), div().child(guest.system()).into_any_element()),
             ],
         );
         let column = column
             .children(Self::setup_card(page, cx))
             .child(facts)
-            .child(Frame::subheading(cx, "Apps"));
+            .child(Frame::subheading(cx, t!("Apps")));
         let column = if page.apps.is_empty() {
             column.child(Frame::note(cx, Self::no_apps(page)))
         } else {
@@ -146,9 +150,9 @@ impl Compatibility {
         if page.status.state.is_set_up() || !guest.has_windows() {
             return guest.no_apps_note().to_owned();
         }
-        format!(
-            "Once {} is set up, its apps show up here and in the app grid.",
-            guest.name()
+        t!(
+            "Once %{name} is set up, its apps show up here and in the app grid.",
+            name = guest.name()
         )
     }
 
@@ -156,7 +160,7 @@ impl Compatibility {
     fn tiles(page: &GuestModel, cx: &mut Context<Self>) -> gpui::Div {
         let shown = page.matching();
         if shown.is_empty() {
-            return Frame::note(cx, "No app matches.");
+            return Frame::note(cx, t!("No app matches."));
         }
         let idle = page.busy.is_none();
         let tiles = shown.into_iter().enumerate().map(|(index, app)| {

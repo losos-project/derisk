@@ -2,6 +2,7 @@
 //! in the list, its state, what it is and its apps.
 
 use derisk_machines::{Act, Apps, Machine, MachinesModel, Phase, made_from};
+use derisk_words::t;
 use gpui::{
     AnyElement, Context, IntoElement, ParentElement, SharedString, Stateful,
     StatefulInteractiveElement as _, Styled, div, px,
@@ -52,9 +53,9 @@ pub(crate) trait MachineView: Sized + 'static {
     /// Start or Shut down, beside the machine's name.
     fn power(&self, machine: &Machine, cx: &mut Context<Self>) -> AnyElement {
         let (label, act) = if machine.state.is_active() {
-            ("Shut down", Act::ShutDown)
+            (t!("Shut down"), Act::ShutDown)
         } else {
-            ("Start", Act::Start)
+            (t!("Start"), Act::Start)
         };
         self.order(machine, label, act, ButtonVariant::Default, cx)
     }
@@ -90,7 +91,7 @@ pub(crate) trait MachineView: Sized + 'static {
             return Some(Frame::working(busy.clone(), line, Vec::new()));
         }
         let why = model.status.as_ref()?.as_ref().err()?.clone();
-        let dismiss = Button::new("Dismiss")
+        let dismiss = Button::new(t!("Dismiss"))
             .variant(ButtonVariant::Ghost)
             .on_click(cx.listener(|this, _, _, cx| {
                 this.model_mut().status = None;
@@ -120,10 +121,13 @@ pub(crate) trait MachineView: Sized + 'static {
         Frame::rows(
             cx,
             vec![
-                ("Label", label),
-                ("Made from", text(made_from(machine))),
-                ("Memory", text(format!("{} MiB", machine.memory_mib))),
-                ("Processors", text(machine.cpus.to_string())),
+                (t!("Label"), label),
+                (t!("Made from"), text(made_from(machine))),
+                (
+                    t!("Memory"),
+                    text(t!("%{memory_mib} MiB", memory_mib = machine.memory_mib)),
+                ),
+                (t!("Processors"), text(machine.cpus.to_string())),
             ],
         )
     }
@@ -133,13 +137,17 @@ pub(crate) trait MachineView: Sized + 'static {
         let idle = self.model().busy.is_none();
         match apps {
             Apps::NotRunning => {
-                let note = format!("Start {} to open its apps from here.", machine.name);
+                let note = t!(
+                    "Start %{name} to open its apps from here.",
+                    name = machine.name
+                );
                 Frame::note(cx, note)
             }
             Apps::Asking => {
-                let what = match self.model().phase_of(machine) {
-                    Phase::Starting => format!("{} is starting", machine.name),
-                    _ => format!("Asking {} which apps it has", machine.name),
+                let what = if self.model().phase_of(machine) == Phase::Starting {
+                    t!("%{name} is starting", name = machine.name)
+                } else {
+                    t!("Asking %{name} which apps it has", name = machine.name)
                 };
                 div()
                     .flex()
@@ -149,7 +157,7 @@ pub(crate) trait MachineView: Sized + 'static {
                     .child(Frame::note(cx, what))
             }
             Apps::Password => Self::password(machine, cx),
-            Apps::Empty => Frame::note(cx, "It has no apps to show here."),
+            Apps::Empty => Frame::note(cx, t!("It has no apps to show here.")),
             Apps::Some(apps) => {
                 let tiles = apps.into_iter().enumerate().map(|(index, app)| {
                     let icon = derisk_icons::find(&app.id, 48);
@@ -171,13 +179,13 @@ pub(crate) trait MachineView: Sized + 'static {
     /// The button that asks for a password and then for the apps.
     fn password(machine: &Machine, cx: &mut Context<Self>) -> gpui::Div {
         let name = machine.name.clone();
-        let show = Button::new("Show its apps")
+        let show = Button::new(t!("Show its apps"))
             .variant(ButtonVariant::Outline)
             .on_click(cx.listener(move |this, _, _, cx| {
                 this.model_mut().list_apps(&name);
                 cx.notify();
             }));
-        let why = "Seeing its apps takes an administrator's password.";
+        let why = t!("Seeing its apps takes an administrator's password.");
         div()
             .flex()
             .flex_col()

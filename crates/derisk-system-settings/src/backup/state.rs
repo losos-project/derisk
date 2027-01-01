@@ -1,6 +1,7 @@
 //! The Backups page's state: what `losos-backup` last said, the job
 //! running and the sign-in waiting for the person.
 
+use derisk_words::t;
 use std::{
     sync::mpsc,
     time::{Duration, Instant},
@@ -89,15 +90,18 @@ impl BackupUi {
             let label = *label;
             self.message = Some(match result {
                 Ok(out) if label == "choose" => (
-                    format!(
-                        "Chose {}. Its certificate's fingerprint is {}; it should match the one on the box's own pages.",
-                        self.box_name,
-                        out.trim()
+                    t!(
+                        "Chose %{box_name}. Its certificate's fingerprint is %{out}; it should match the one on the box's own pages.",
+                        box_name = self.box_name,
+                        out = out.trim()
                     ),
                     false,
                 ),
                 Ok(out) if label == "sign-in box" => (signed_in_message(&out), false),
-                Ok(_) => (format!("{}: done", job_label(label)), false),
+                Ok(_) => (
+                    t!("%{job_label}: done", job_label = job_label(label)),
+                    false,
+                ),
                 Err(e) => (e, true),
             });
             self.prompt = None;

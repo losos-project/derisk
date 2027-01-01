@@ -1,5 +1,6 @@
 //! The thread itself: it watches the machines and carries out orders.
 
+use derisk_words::t;
 use std::time::Duration;
 
 use crossbeam_channel::{Receiver, Sender, select};
@@ -70,30 +71,30 @@ fn carry_out(
         Order::Start(name) => changing
             .for_person()
             .and_then(|h| h.start(&name))
-            .map(|()| format!("Started {name}"))
+            .map(|()| t!("Started %{name}", name))
             .map_err(|e| e.to_string()),
         Order::ShutDown(name) => changing
             .for_person()
             .and_then(|h| h.shut_down(&name))
-            .map(|()| format!("Asked {name} to shut down"))
+            .map(|()| t!("Asked %{name} to shut down", name))
             .map_err(|e| e.to_string()),
         Order::ForceOff(name) => changing
             .for_person()
             .and_then(|h| h.force_off(&name))
-            .map(|()| format!("Forced {name} off"))
+            .map(|()| t!("Forced %{name} off", name))
             .map_err(|e| e.to_string()),
         Order::Create(create) => {
             machine_tool(&create.args(), events)?;
-            Ok(format!("Made {}", create.name))
+            Ok(t!("Made %{name}", name = create.name))
         }
         Order::Remove(name) => {
             machine_tool(&["remove".into(), name.clone()], events)?;
-            Ok(format!("Removed {name}"))
+            Ok(t!("Removed %{name}", name))
         }
         Order::Open { machine, app } => changing
             .for_person()
             .and_then(|h| h.open_app(&machine, &app.id))
-            .map(|()| format!("Opened {} in {machine}", app.name))
+            .map(|()| t!("Opened %{name} in %{machine}", name = app.name, machine))
             .map_err(|e| e.to_string()),
         // `run` answers it with Event::Apps before it would come here.
         Order::Apps { machine, .. } => Err(format!("listing {machine}'s apps is not an action")),

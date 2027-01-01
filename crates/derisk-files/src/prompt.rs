@@ -1,5 +1,6 @@
 //! What the dialog of Files asks for: a name or a password.
 
+use derisk_words::t;
 use std::{fmt, path::PathBuf};
 
 use crate::ClosedDrive;
@@ -22,10 +23,10 @@ impl PromptKind {
     #[must_use]
     pub fn label(&self) -> String {
         match self {
-            Self::NewFolder => "Folder name".to_owned(),
-            Self::NewFile => "File name".to_owned(),
-            Self::Rename(_) => "New name".to_owned(),
-            Self::Unlock(drive) => format!("Password of {}", drive.name()),
+            Self::NewFolder => t!("Folder name").to_owned(),
+            Self::NewFile => t!("File name").to_owned(),
+            Self::Rename(_) => t!("New name").to_owned(),
+            Self::Unlock(drive) => t!("Password of %{name}", name = drive.name()),
         }
     }
 

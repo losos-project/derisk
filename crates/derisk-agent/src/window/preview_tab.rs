@@ -3,6 +3,7 @@
 
 use derisk_agent_preview::PreviewStatus;
 use derisk_gpui_kit::frame::Frame;
+use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
 use mcsapi_components_gpui::{
     Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Empty, ScrollArea, Tokens,
@@ -21,10 +22,10 @@ impl Agent {
                 .gap(px(8.0))
                 .children(error.map(|error| div().text_color(t.destructive).child(error)))
                 .child(
-                    Empty::new("Nothing running yet")
+                    Empty::new(t!("Nothing running yet"))
                         .icon("▶")
                         .description(
-                            "Ask for an app in the chat. The agent builds it in Rust, and it opens as a window of its own.",
+                            t!("Ask for an app in the chat. The agent builds it in Rust, and it opens as a window of its own."),
                         ),
                 )
                 .into_any_element();
@@ -50,7 +51,7 @@ impl Agent {
                     .child(Nav::small_note(cx, source)),
             )
             .child(
-                Button::new("Restart")
+                Button::new(t!("Restart"))
                     .variant(ButtonVariant::Outline)
                     .size(ButtonSize::Sm)
                     .on_click(cx.listener(|this, _, _, cx| {
@@ -62,7 +63,7 @@ impl Agent {
                     })),
             )
             .child(
-                Button::new("Stop")
+                Button::new(t!("Stop"))
                     .variant(ButtonVariant::Ghost)
                     .size(ButtonSize::Sm)
                     .on_click(cx.listener(|this, _, _, cx| {
@@ -71,7 +72,7 @@ impl Agent {
                     })),
             );
         let line = match &status {
-            PreviewStatus::Running => Nav::note(cx, "Open in its own window."),
+            PreviewStatus::Running => Nav::note(cx, t!("Open in its own window.")),
             PreviewStatus::Exited { message } => {
                 div().text_color(t.destructive).child(message.clone())
             }
