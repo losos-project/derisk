@@ -5486,7 +5486,7 @@ dependencies = [
 [[package]]
 name = "mcsapi"
 version = "0.1.0"
-source = "git+https://github.com/losos-project/mcsapi?rev=d2e3c0b6f83f8460bebb532231c2882b06e7a4b4#d2e3c0b6f83f8460bebb532231c2882b06e7a4b4"
+source = "git+https://github.com/losos-project/mcsapi#425c52e6ba11c0832484d52dd963cd68111b2abc"
 dependencies = [
  "mcsapi-theme",
  "miette",
@@ -5497,7 +5497,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-a11y"
 version = "0.1.0"
-source = "git+https://github.com/losos-project/mcsapi?rev=d2e3c0b6f83f8460bebb532231c2882b06e7a4b4#d2e3c0b6f83f8460bebb532231c2882b06e7a4b4"
+source = "git+https://github.com/losos-project/mcsapi#425c52e6ba11c0832484d52dd963cd68111b2abc"
 dependencies = [
  "accesskit 0.25.2",
  "accesskit_unix 0.24.2",
@@ -5510,7 +5510,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-canvas"
 version = "0.1.0"
-source = "git+https://github.com/losos-project/mcsapi?rev=d2e3c0b6f83f8460bebb532231c2882b06e7a4b4#d2e3c0b6f83f8460bebb532231c2882b06e7a4b4"
+source = "git+https://github.com/losos-project/mcsapi#425c52e6ba11c0832484d52dd963cd68111b2abc"
 dependencies = [
  "accesskit 0.25.2",
  "mcsapi-nearest",
@@ -5520,7 +5520,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-client-memory"
 version = "0.1.0"
-source = "git+https://github.com/losos-project/mcsapi?rev=d2e3c0b6f83f8460bebb532231c2882b06e7a4b4#d2e3c0b6f83f8460bebb532231c2882b06e7a4b4"
+source = "git+https://github.com/losos-project/mcsapi#425c52e6ba11c0832484d52dd963cd68111b2abc"
 dependencies = [
  "smithay",
  "thiserror 2.0.27",
@@ -5529,7 +5529,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-components-gpui"
 version = "0.1.0"
-source = "git+https://github.com/losos-project/mcsapi?rev=d2e3c0b6f83f8460bebb532231c2882b06e7a4b4#d2e3c0b6f83f8460bebb532231c2882b06e7a4b4"
+source = "git+https://github.com/losos-project/mcsapi#425c52e6ba11c0832484d52dd963cd68111b2abc"
 dependencies = [
  "futures",
  "gpui",
@@ -5548,7 +5548,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-compositor"
 version = "0.1.0"
-source = "git+https://github.com/losos-project/mcsapi?rev=d2e3c0b6f83f8460bebb532231c2882b06e7a4b4#d2e3c0b6f83f8460bebb532231c2882b06e7a4b4"
+source = "git+https://github.com/losos-project/mcsapi#425c52e6ba11c0832484d52dd963cd68111b2abc"
 dependencies = [
  "accesskit 0.25.2",
  "mcsapi",
@@ -5573,7 +5573,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-gl"
 version = "0.1.0"
-source = "git+https://github.com/losos-project/mcsapi?rev=d2e3c0b6f83f8460bebb532231c2882b06e7a4b4#d2e3c0b6f83f8460bebb532231c2882b06e7a4b4"
+source = "git+https://github.com/losos-project/mcsapi#425c52e6ba11c0832484d52dd963cd68111b2abc"
 dependencies = [
  "glow 0.18.0",
  "libc",
@@ -5584,7 +5584,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-global-menu"
 version = "0.1.0"
-source = "git+https://github.com/losos-project/mcsapi?rev=d2e3c0b6f83f8460bebb532231c2882b06e7a4b4#d2e3c0b6f83f8460bebb532231c2882b06e7a4b4"
+source = "git+https://github.com/losos-project/mcsapi#425c52e6ba11c0832484d52dd963cd68111b2abc"
 dependencies = [
  "bitflags 2.13.2",
  "thiserror 2.0.27",
@@ -5597,12 +5597,12 @@ dependencies = [
 [[package]]
 name = "mcsapi-hardened-malloc"
 version = "0.1.0"
-source = "git+https://github.com/losos-project/mcsapi?rev=d2e3c0b6f83f8460bebb532231c2882b06e7a4b4#d2e3c0b6f83f8460bebb532231c2882b06e7a4b4"
+source = "git+https://github.com/losos-project/mcsapi#425c52e6ba11c0832484d52dd963cd68111b2abc"
 
 [[package]]
 name = "mcsapi-kms"
 version = "0.1.0"
-source = "git+https://github.com/losos-project/mcsapi?rev=d2e3c0b6f83f8460bebb532231c2882b06e7a4b4#d2e3c0b6f83f8460bebb532231c2882b06e7a4b4"
+source = "git+https://github.com/losos-project/mcsapi#425c52e6ba11c0832484d52dd963cd68111b2abc"
 dependencies = [
  "mcsapi-gl",
  "mcsapi-nearest",
@@ -5614,7 +5614,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-nearest"
 version = "0.1.0"
-source = "git+https://github.com/losos-project/mcsapi?rev=d2e3c0b6f83f8460bebb532231c2882b06e7a4b4#d2e3c0b6f83f8460bebb532231c2882b06e7a4b4"
+source = "git+https://github.com/losos-project/mcsapi#425c52e6ba11c0832484d52dd963cd68111b2abc"
 dependencies = [
  "num-traits",
 ]
@@ -5622,7 +5622,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-protocols"
 version = "0.1.0"
-source = "git+https://github.com/losos-project/mcsapi?rev=d2e3c0b6f83f8460bebb532231c2882b06e7a4b4#d2e3c0b6f83f8460bebb532231c2882b06e7a4b4"
+source = "git+https://github.com/losos-project/mcsapi#425c52e6ba11c0832484d52dd963cd68111b2abc"
 dependencies = [
  "mcsapi",
  "mcsapi-client-memory",
@@ -5639,7 +5639,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-scene"
 version = "0.1.0"
-source = "git+https://github.com/losos-project/mcsapi?rev=d2e3c0b6f83f8460bebb532231c2882b06e7a4b4#d2e3c0b6f83f8460bebb532231c2882b06e7a4b4"
+source = "git+https://github.com/losos-project/mcsapi#425c52e6ba11c0832484d52dd963cd68111b2abc"
 dependencies = [
  "mcsapi",
  "mcsapi-canvas",
@@ -5653,7 +5653,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-shell"
 version = "0.1.0"
-source = "git+https://github.com/losos-project/mcsapi?rev=d2e3c0b6f83f8460bebb532231c2882b06e7a4b4#d2e3c0b6f83f8460bebb532231c2882b06e7a4b4"
+source = "git+https://github.com/losos-project/mcsapi#425c52e6ba11c0832484d52dd963cd68111b2abc"
 dependencies = [
  "accesskit 0.25.2",
  "mcsapi",
@@ -5669,7 +5669,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-theme"
 version = "0.1.0"
-source = "git+https://github.com/losos-project/mcsapi?rev=d2e3c0b6f83f8460bebb532231c2882b06e7a4b4#d2e3c0b6f83f8460bebb532231c2882b06e7a4b4"
+source = "git+https://github.com/losos-project/mcsapi#425c52e6ba11c0832484d52dd963cd68111b2abc"
 dependencies = [
  "mcsapi-nearest",
  "miette",
@@ -5679,7 +5679,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-ui"
 version = "0.1.0"
-source = "git+https://github.com/losos-project/mcsapi?rev=d2e3c0b6f83f8460bebb532231c2882b06e7a4b4#d2e3c0b6f83f8460bebb532231c2882b06e7a4b4"
+source = "git+https://github.com/losos-project/mcsapi#425c52e6ba11c0832484d52dd963cd68111b2abc"
 dependencies = [
  "mcsapi-theme",
  "miette",
@@ -5688,7 +5688,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-zed-component"
 version = "0.1.0"
-source = "git+https://github.com/losos-project/mcsapi?rev=d2e3c0b6f83f8460bebb532231c2882b06e7a4b4#d2e3c0b6f83f8460bebb532231c2882b06e7a4b4"
+source = "git+https://github.com/losos-project/mcsapi#425c52e6ba11c0832484d52dd963cd68111b2abc"
 dependencies = [
  "collections",
  "gpui",
@@ -5701,7 +5701,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-zed-icons"
 version = "0.1.0"
-source = "git+https://github.com/losos-project/mcsapi?rev=d2e3c0b6f83f8460bebb532231c2882b06e7a4b4#d2e3c0b6f83f8460bebb532231c2882b06e7a4b4"
+source = "git+https://github.com/losos-project/mcsapi#425c52e6ba11c0832484d52dd963cd68111b2abc"
 dependencies = [
  "serde",
  "strum",
@@ -5710,7 +5710,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-zed-menu"
 version = "0.1.0"
-source = "git+https://github.com/losos-project/mcsapi?rev=d2e3c0b6f83f8460bebb532231c2882b06e7a4b4#d2e3c0b6f83f8460bebb532231c2882b06e7a4b4"
+source = "git+https://github.com/losos-project/mcsapi#425c52e6ba11c0832484d52dd963cd68111b2abc"
 dependencies = [
  "gpui",
 ]
@@ -5718,7 +5718,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-zed-theme"
 version = "0.1.0"
-source = "git+https://github.com/losos-project/mcsapi?rev=d2e3c0b6f83f8460bebb532231c2882b06e7a4b4#d2e3c0b6f83f8460bebb532231c2882b06e7a4b4"
+source = "git+https://github.com/losos-project/mcsapi#425c52e6ba11c0832484d52dd963cd68111b2abc"
 dependencies = [
  "anyhow",
  "gpui",
@@ -5734,7 +5734,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-zed-ui"
 version = "0.1.0"
-source = "git+https://github.com/losos-project/mcsapi?rev=d2e3c0b6f83f8460bebb532231c2882b06e7a4b4#d2e3c0b6f83f8460bebb532231c2882b06e7a4b4"
+source = "git+https://github.com/losos-project/mcsapi#425c52e6ba11c0832484d52dd963cd68111b2abc"
 dependencies = [
  "chrono",
  "documented",
@@ -5760,7 +5760,7 @@ dependencies = [
 [[package]]
 name = "mcsapi-zed-ui-macros"
 version = "0.1.0"
-source = "git+https://github.com/losos-project/mcsapi?rev=d2e3c0b6f83f8460bebb532231c2882b06e7a4b4#d2e3c0b6f83f8460bebb532231c2882b06e7a4b4"
+source = "git+https://github.com/losos-project/mcsapi#425c52e6ba11c0832484d52dd963cd68111b2abc"
 dependencies = [
  "quote",
  "syn 3.0.10",
@@ -8771,7 +8771,7 @@ dependencies = [
 [[package]]
 name = "smithay-gpui"
 version = "0.1.0"
-source = "git+https://github.com/losos-project/mcsapi?rev=d2e3c0b6f83f8460bebb532231c2882b06e7a4b4#d2e3c0b6f83f8460bebb532231c2882b06e7a4b4"
+source = "git+https://github.com/losos-project/mcsapi#425c52e6ba11c0832484d52dd963cd68111b2abc"
 dependencies = [
  "anyhow",
  "futures",
@@ -11826,7 +11826,7 @@ checksum = "ea6fc2961e4ef194dcbfe56bb845534d0dc8098940c7e5c012a258bfec6701bd"
 [[package]]
 name = "x2mcsapi"
 version = "0.1.0"
-source = "git+https://github.com/losos-project/mcsapi?rev=d2e3c0b6f83f8460bebb532231c2882b06e7a4b4#d2e3c0b6f83f8460bebb532231c2882b06e7a4b4"
+source = "git+https://github.com/losos-project/mcsapi#425c52e6ba11c0832484d52dd963cd68111b2abc"
 dependencies = [
  "mcsapi-theme",
  "mcsapi-ui",
