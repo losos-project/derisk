@@ -40,10 +40,13 @@ impl MotionClock {
     pub fn at(&mut self, real_ms: f64) -> f64 {
         match self.real {
             None => self.at = real_ms,
-            // A clock that steps back holds still rather than rewinding.
+            // A clock that steps back holds still rather than rewinding, and
+            // goes on from there. Waiting until it is where it was would
+            // stop every window half way: a virtual PC that was paused can
+            // read minutes ahead once.
             Some(last) => self.at += (real_ms - last).max(0.0) * f64::from(self.speed),
         }
-        self.real = Some(self.real.map_or(real_ms, |last| last.max(real_ms)));
+        self.real = Some(real_ms);
         self.at
     }
 }
@@ -66,6 +69,16 @@ mod tests {
         clock.set_speed(1.0);
         let now = clock.at(2000.0);
         assert!((clock.at(1900.0) - now).abs() < 1e-9);
-        assert!((clock.at(2010.0) - now - 10.0).abs() < 1e-9);
+        assert!((clock.at(1910.0) - now - 10.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn one_reading_far_ahead_does_not_stop_it() {
+        let mut clock = MotionClock::default();
+        clock.at(1000.0);
+        let ahead = clock.at(900_000.0);
+        assert!((clock.at(1016.0) - ahead).abs() < 1e-9);
+        let opened = clock.at(1016.0 + f64::from(f(24)));
+        assert!((opened - ahead - f64::from(f(24))).abs() < 1e-9);
     }
 }

@@ -145,7 +145,7 @@ impl Shell {
                 info.minimized = true;
             }
         }
-        self.focus_visible(true, false);
+        self.focus_last_used();
     }
 
     /// The workspace containing a window.

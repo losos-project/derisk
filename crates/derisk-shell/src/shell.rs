@@ -18,6 +18,7 @@ mod overlays;
 mod placements;
 mod pointer;
 mod requests;
+mod room;
 mod snapping;
 mod trust;
 mod window;
