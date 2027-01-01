@@ -1,5 +1,7 @@
 //! Reading the screens as the person sees them.
 
+use std::fmt::Write as _;
+
 use derisk_gpui_kit::reading::Screen;
 use gpui::{App, Entity, Render, Window};
 
@@ -21,7 +23,7 @@ impl Twice {
         let twice = screen.words("").unwrap().twice(&names);
         if !twice.is_empty() {
             let lines = screen.lines().unwrap();
-            self.0 += &format!("{page} shows twice:\n{twice}in {lines:#?}\n");
+            writeln!(self.0, "{page} shows twice:\n{twice}in {lines:#?}").unwrap();
         }
     }
 
