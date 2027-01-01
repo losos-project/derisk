@@ -13,7 +13,8 @@
 
 pub mod exit;
 pub mod state;
-pub mod steps;
+pub mod step;
+mod steps;
 
 use derisk_words::t;
 
@@ -71,19 +72,19 @@ pub struct Status {
     /// Whether Tor is through.
     pub tor: Tor,
     /// What keeps everything from going out any other way.
-    pub kill_switch: Option<Part>,
+    kill_switch: Option<Part>,
     /// What sends connections to the gateway.
-    pub route: Option<Part>,
+    route: Option<Part>,
     /// Whether the gateway has started and answers.
-    pub booted: Option<bool>,
+    booted: Option<bool>,
     /// Whether it runs without hardware virtualization, which is slow.
-    pub emulated: bool,
+    emulated: bool,
     /// How much of its start Tor has done, in percent.
-    pub progress: Option<u8>,
+    progress: Option<u8>,
     /// Tor's word for what holds it up, such as `NOROUTE`.
-    pub problem: Option<String>,
+    problem: Option<String>,
     /// Whether the kernel takes its stricter settings at the next start.
-    pub restart: bool,
+    restart: bool,
 }
 
 impl Status {
@@ -133,3 +134,6 @@ impl Status {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

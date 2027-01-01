@@ -16,6 +16,20 @@ pub struct Permission {
     pub group: &'static str,
 }
 
+impl Permission {
+    /// The just-in-time compiler, which only LosOS's Flatpak knows
+    /// ([`App::may_compile`](super::App::may_compile)).
+    #[must_use]
+    pub const fn jit() -> Self {
+        p(
+            Key::Features,
+            "jit",
+            mark!("Just-in-time compiler (JIT)"),
+            mark!("Advanced"),
+        )
+    }
+}
+
 const fn p(key: Key, value: &'static str, label: &'static str, group: &'static str) -> Permission {
     Permission {
         key,
@@ -24,14 +38,6 @@ const fn p(key: Key, value: &'static str, label: &'static str, group: &'static s
         group,
     }
 }
-
-/// The one that only LosOS's Flatpak knows ([`super::may_compile`]).
-pub const JIT: Permission = p(
-    Key::Features,
-    "jit",
-    mark!("Just-in-time compiler (JIT)"),
-    mark!("Advanced"),
-);
 
 /// The static permissions the Privacy page lists for every app.
 pub const PERMISSIONS: [Permission; 20] = [

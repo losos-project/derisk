@@ -7,25 +7,54 @@ use derisk_words::t;
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Setting {
     /// What CUPS calls it, such as `PageSize`.
-    pub keyword: String,
+    keyword: String,
     /// What the page calls it.
-    pub label: String,
+    label: String,
     /// What there is to choose from.
-    pub choices: Vec<Choice>,
+    choices: Vec<Choice>,
     /// Which of them is used now.
-    pub chosen: Option<usize>,
+    chosen: Option<usize>,
 }
 
 /// One of the values of a [`Setting`].
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Choice {
     /// What CUPS calls it, such as `DuplexNoTumble`.
-    pub value: String,
+    value: String,
     /// What the page calls it.
-    pub label: String,
+    label: String,
 }
 
 impl Setting {
+    /// What CUPS calls it, such as `PageSize`.
+    #[must_use]
+    pub const fn keyword(&self) -> &str {
+        self.keyword.as_str()
+    }
+
+    /// What the page calls it.
+    #[must_use]
+    pub const fn label(&self) -> &str {
+        self.label.as_str()
+    }
+
+    /// What there is to choose from.
+    #[must_use]
+    pub const fn choices(&self) -> &[Choice] {
+        self.choices.as_slice()
+    }
+
+    /// Which of them is used now.
+    #[must_use]
+    pub const fn chosen(&self) -> Option<usize> {
+        self.chosen
+    }
+
+    /// Shows that it is at its choice `pick`.
+    pub(super) const fn choose(&mut self, pick: usize) {
+        self.chosen = Some(pick);
+    }
+
     /// The settings `lpoptions -l` lists, one on a line, with a star at the
     /// value used: `Duplex/Duplex: *None DuplexNoTumble`. One with nothing
     /// to choose is left out, and so are sizes that have to be measured.
@@ -47,19 +76,19 @@ impl Setting {
                 chosen = Some(choices.len());
             }
             choices.push(Choice {
-                label: Choice::label(keyword, plain),
+                label: Choice::worded(keyword, plain),
                 value: plain.to_owned(),
             });
         }
         (choices.len() > 1).then(|| Self {
-            label: Self::label(keyword, text),
+            label: Self::worded(keyword, text),
             keyword: keyword.to_owned(),
             choices,
             chosen,
         })
     }
 
-    fn label(keyword: &str, text: &str) -> String {
+    fn worded(keyword: &str, text: &str) -> String {
         match keyword {
             "PageSize" => t!("Paper size"),
             "InputSlot" => t!("Paper tray"),
@@ -76,7 +105,18 @@ impl Setting {
 }
 
 impl Choice {
-    fn label(keyword: &str, value: &str) -> String {
+    /// What CUPS calls it, such as `DuplexNoTumble`.
+    pub(super) const fn value(&self) -> &str {
+        self.value.as_str()
+    }
+
+    /// What the page calls it.
+    #[must_use]
+    pub const fn label(&self) -> &str {
+        self.label.as_str()
+    }
+
+    fn worded(keyword: &str, value: &str) -> String {
         match (keyword, value) {
             (_, "None" | "none") => t!("Off"),
             (_, "Auto" | "auto") => t!("Automatic"),
@@ -132,58 +172,4 @@ impl Choice {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// What `lpoptions -p Office -l` prints for a driverless laser printer.
-    const LASER: &str = "PageSize/Media Size: A4 Env10 EnvDL *Letter A4.Borderless Custom.WIDTHxHEIGHT\n\
-                         InputSlot/Media Source: Auto *Main Manual\n\
-                         ColorModel/Output Mode: FastGray *Gray\n\
-                         Duplex/Duplex: None *DuplexNoTumble DuplexTumble\n\
-                         OutputBin/OutputBin: *FaceDown\n\
-                         StapleLocation/Staple Location: *None UpperLeft\n\
-                         cupsFinishingTemplate/cupsFinishingTemplate: *none\n";
-
-    fn labels(setting: &Setting) -> Vec<&str> {
-        setting.choices.iter().map(|c| &*c.label).collect()
-    }
-
-    #[test]
-    fn a_setting_is_offered_in_words_when_there_is_a_choice() {
-        let settings = Setting::read(LASER);
-        let names: Vec<&str> = settings.iter().map(|s| &*s.label).collect();
-        assert_eq!(
-            names,
-            [
-                "Paper size",
-                "Paper tray",
-                "Colour",
-                "Two-sided",
-                "Staple Location"
-            ]
-        );
-        assert_eq!(
-            labels(&settings[0]),
-            [
-                "A4",
-                "Envelope 10",
-                "Envelope DL",
-                "Letter",
-                "A4, borderless"
-            ]
-        );
-        assert_eq!(settings[0].chosen, Some(3));
-        assert_eq!(labels(&settings[3]), ["Off", "Long edge", "Short edge"]);
-        assert_eq!(settings[3].choices[1].value, "DuplexNoTumble");
-        assert_eq!(labels(&settings[4]), ["Off", "Upper left"]);
-    }
-
-    #[test]
-    fn names_are_split_into_words_and_sizes_are_not() {
-        let words = |name| Choice::words(name);
-        assert_eq!(words("PhotographicGlossy"), "Photographic glossy");
-        assert_eq!(words("Tray2"), "Tray 2");
-        assert_eq!(words("100x150mm"), "100x150mm");
-        assert_eq!(words("A4"), "A4");
-    }
-}
+mod tests;

@@ -2741,7 +2741,7 @@
     },
     "crates/derisk-system-settings/src/encrypted_dns.rs": {
       "constant": 1,
-      "free-function": 3,
+      "free-function": 2,
       "long-doc-comment": 1
     },
     "crates/derisk-system-settings/src/encrypted_dns/state.rs": {
@@ -2760,11 +2760,8 @@
     },
     "crates/derisk-system-settings/src/schizo.rs": {
       "constant": 1,
-      "free-function": 3,
+      "free-function": 1,
       "long-doc-comment": 1
-    },
-    "crates/derisk-system-settings/src/schizo/state.rs": {
-      "constant": 1
     },
     "crates/derisk-system-settings/src/system.rs": {
       "constant": 4,
