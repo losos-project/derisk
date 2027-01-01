@@ -5,7 +5,7 @@ use derisk_words::t;
 use gpui::{
     AnyElement, Context, IntoElement, ParentElement, StatefulInteractiveElement, Styled, div, px,
 };
-use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Input, Measure, ScrollArea};
+use mcsapi_components_gpui::{Collapsible, Input, Measure, ScrollArea};
 
 use crate::{SettingsWindow, field::Field};
 use derisk_gpui_kit::frame::Frame;
@@ -30,28 +30,22 @@ impl SettingsWindow {
             .collect();
         let selected = ui.selected().map(str::to_owned);
         let filter = self.field(Field::Filter, cx);
-        let rescan = Button::new(t!("Rescan"))
-            .variant(ButtonVariant::Outline)
-            .size(ButtonSize::Sm)
-            .on_click(cx.listener(|this, _, _, cx| {
-                let ui = this.app.privacy_ui();
-                ui.scan();
-                ui.forget_portals();
-                cx.notify();
-            }));
+        let rescan = self.refresh(cx, true, |this| {
+            let ui = this.app.privacy_ui();
+            ui.scan();
+            ui.forget_portals();
+        });
         let mut top = div()
             .flex()
             .flex_wrap()
             .items_center()
             .gap(Measure::space(8.0))
-            .child(Input::new(&filter).width(200.0));
+            .child(Input::new(&filter).width(200.0))
+            .child(rescan);
         if let Some(status) = status {
             top = top.child(Frame::subheading(cx, status));
         }
-        let mut parts = vec![
-            Frame::actions("flatpak-apps-head", t!("Flatpak apps"), [rescan]).into_any_element(),
-            top.into_any_element(),
-        ];
+        let mut parts = vec![top.into_any_element()];
         if apps.is_empty() {
             parts.push(Frame::note(cx, t!("No Flatpak apps are installed.")).into_any_element());
         } else {
@@ -73,8 +67,11 @@ impl SettingsWindow {
                     .into_any_element(),
             );
         }
-        Self::section(parts)
-            .gap(Measure::space(10.0))
+        let parts = Self::section(parts).gap(Measure::space(10.0));
+        Collapsible::new("flatpak", t!("Flatpak apps"))
+            .detail(apps.len().to_string())
+            .default_open(selected.is_some())
+            .child(parts)
             .into_any_element()
     }
 

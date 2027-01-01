@@ -16,14 +16,7 @@ impl SettingsWindow {
         let look = if self.printers.looking() {
             Spinner::new().into_any_element()
         } else {
-            Button::new(t!("Look again"))
-                .variant(ButtonVariant::Outline)
-                .size(ButtonSize::Sm)
-                .on_click(cx.listener(|this, _, _, cx| {
-                    this.printers.look();
-                    cx.notify();
-                }))
-                .into_any_element()
+            self.refresh(cx, true, |this| this.printers.look())
         };
         let head = div()
             .flex()

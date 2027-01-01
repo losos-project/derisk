@@ -19,15 +19,12 @@ impl Agent {
         let refresh = if self.pulls_loading {
             div().child(Spinner::new())
         } else {
-            div().child(
-                Button::new(t!("Refresh"))
-                    .variant(ButtonVariant::Outline)
-                    .size(ButtonSize::Sm)
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        this.refresh_pulls();
-                        cx.notify();
-                    })),
-            )
+            let icon = self.glyphs.entry("view-refresh", cx);
+            let press = cx.listener(|this, _, _, cx| {
+                this.refresh_pulls();
+                cx.notify();
+            });
+            div().child(Frame::tool(cx, t!("Refresh"), icon, true, press))
         };
         let header = div().flex().items_center().justify_end().child(refresh);
         let body = match &self.pulls {
