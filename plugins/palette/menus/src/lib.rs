@@ -1,5 +1,6 @@
 //! Menus: the focused app's own menu items, so an app gets palette commands
-//! just by registering its menus, then the shell's Window menu for it.
+//! just by registering its menus, then the shell's Window menu for it, and
+//! then the same of every open app, for the row of the app's actions.
 //!
 //! The host flattens the menus and says what each item does; this plugin
 //! only words the rows.
@@ -10,25 +11,24 @@ struct Menus;
 
 impl Guest for Menus {
     fn describe() -> Manifest {
-        Manifest::new(
-            "menus",
-            "The focused window's app menus and the shell's Window menu",
-        )
-        .hooks(&[Hook::Entries])
-        .inputs(&[Input::Menus])
-        .categories(&[Category::AppCommand, Category::Command])
-        // What the shell's Window menu runs, and an app menu's pick.
-        .actions(&[
-            "activate_menu",
-            "minimize",
-            "toggle_maximize",
-            "close",
-            "tile",
-            "float",
-            "promote",
-            "overview",
-            "snap",
-        ])
+        Manifest::new("menus", "The open apps' menus and the shell's Window menu")
+            .hooks(&[Hook::Entries])
+            .inputs(&[Input::Menus])
+            .categories(&[Category::AppCommand, Category::Command])
+            // What the shell's Window menu runs, and an app menu's pick.
+            .actions(&[
+                "focus",
+                "activate_menu",
+                "minimize",
+                "toggle_maximize",
+                "close",
+                "tile",
+                "float",
+                "keep_on_top",
+                "promote",
+                "overview",
+                "snap",
+            ])
     }
 
     fn entries(view: View) -> Vec<Entry> {

@@ -255,7 +255,8 @@ interface types {
         suggested: list<string>,
         /// Open windows on every workspace. Needs `input.windows`.
         windows: list<window>,
-        /// The focused window's menu commands. Needs `input.menus`.
+        /// The focused window's menu commands, then those of every open app,
+        /// which go to its window first. Needs `input.menus`.
         menus: list<menu-command>,
         /// Workspaces. Needs `input.workspaces`.
         desk: desk,

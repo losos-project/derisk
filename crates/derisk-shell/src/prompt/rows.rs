@@ -24,6 +24,7 @@ impl Prompt {
         }
         let can = shell.can;
         let entries = self.catalog.entries(plugins, &view, &self.files, can);
+        self.groups.set_windows(shell.apps_menus(&self.apps));
         let (query, history) = (&self.query, &self.history);
         let rows: Vec<Entry> = if let Some(inside) = &self.inside {
             let hits = self.groups.inside(&inside.group, entries, query, history);
