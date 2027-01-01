@@ -115,7 +115,7 @@ impl Orders<'_> {
             .collect();
         if apps.is_empty() {
             let why = unread.damaged.or(unread.missing);
-            return Err(why.unwrap_or_else(|| t!("flatpak has no remote to get apps from").into()));
+            return Err(why.unwrap_or_else(|| t!("This computer has no source of apps").into()));
         }
         self.has_catalogue.set(true);
         Ok(Arc::new(

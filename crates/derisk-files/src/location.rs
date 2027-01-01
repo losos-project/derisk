@@ -3,7 +3,7 @@
 
 use std::path::PathBuf;
 
-use derisk_sys::env;
+use derisk_sys::{env, fs};
 
 use crate::FilesApp;
 
@@ -18,10 +18,18 @@ impl FilesApp {
         }
     }
 
-    /// Goes to the path that was typed. What filters stays as it is.
+    /// Goes to the path that was typed; a file is selected in its folder.
+    /// What filters stays as it is.
     pub fn go_to_typed(&mut self) {
-        if let Some(path) = Self::path_of(&self.location) {
-            self.go(|browser| browser.navigate(path));
+        let Some(path) = Self::path_of(&self.location) else {
+            return;
+        };
+        match path.parent().filter(|_| fs::is_file(&path)) {
+            Some(folder) => {
+                self.go(|browser| browser.navigate(folder));
+                self.press(&path, false);
+            }
+            None => self.go(|browser| browser.navigate(path)),
         }
     }
 
@@ -45,7 +53,7 @@ impl FilesApp {
     }
 
     /// The path that `text` is, if it starts at the root or at `~`.
-    fn path_of(text: &str) -> Option<PathBuf> {
+    pub(crate) fn path_of(text: &str) -> Option<PathBuf> {
         if text.starts_with('/') {
             return Some(PathBuf::from(text));
         }

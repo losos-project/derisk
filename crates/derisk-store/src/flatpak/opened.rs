@@ -35,7 +35,7 @@ impl Opened {
             .stdout(Stdio::null())
             .stderr(stderr.map_or_else(Stdio::null, Stdio::from))
             .spawn()
-            .map_err(|e| t!("Could not run flatpak: %{error}", error = e))?;
+            .map_err(|e| t!("It could not be opened: %{error}", error = e))?;
         Ok(Self {
             child,
             errors: errors.map(|mut tail| {

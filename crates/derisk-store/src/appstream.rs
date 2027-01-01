@@ -7,6 +7,7 @@
 //! so it is read element by element and only what the store shows, in the
 //! person's language or else untranslated, is kept.
 
+mod about;
 mod age;
 mod date;
 mod draft;

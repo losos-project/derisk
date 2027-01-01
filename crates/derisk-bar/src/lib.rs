@@ -11,6 +11,7 @@
 
 mod chip;
 mod focused;
+mod indicator;
 mod keyboard;
 mod menu;
 mod pixels;
@@ -19,6 +20,7 @@ mod tray;
 
 pub use chip::Chip;
 pub use focused::{Focused, Machine};
+pub use indicator::{Indicator, Page};
 pub use keyboard::Keyboard;
 pub use menu::{Menu, MenuEntry};
 pub use pixels::Pixels;

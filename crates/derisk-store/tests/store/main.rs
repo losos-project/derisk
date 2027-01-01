@@ -1,5 +1,6 @@
 //! The store from the outside, on a small catalogue of its own.
 
+mod about;
 mod answers;
 mod cancel;
 mod catalogue;

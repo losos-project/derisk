@@ -157,7 +157,7 @@ async fn picked(
     token: &HandleToken,
     command: tokio::process::Command,
 ) -> Result<Option<pick::Picked>> {
-    let ran = access::run_closable(&token.to_string(), command)
+    let ran = access::run_closable(&token.to_string(), command, "")
         .await
         .map_err(failed)?;
     Ok(ran

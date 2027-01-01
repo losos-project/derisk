@@ -8,6 +8,8 @@ mod listing;
 mod menu_items;
 mod menus;
 mod open_with;
+mod picker;
+mod picker_bar;
 mod prompt;
 mod render;
 mod right_click;
@@ -22,6 +24,8 @@ use derisk_files::{Browser, FilesApp, Opener};
 use derisk_gpui_kit::{RightClick, glyph::Glyphs};
 use gpui::{AppContext as _, Context, Entity, FocusHandle, Focusable as _, Subscription, Window};
 use mcsapi_components_gpui::TextInput;
+pub use picker::Picked;
+use picker::Picker;
 
 /// The Files window's root view.
 pub struct Files {
@@ -35,7 +39,9 @@ pub struct Files {
     glyphs: Glyphs,
     /// Whether a drive or a system is being opened, or a drive ejected.
     busy: bool,
-    _subscriptions: Vec<Subscription>,
+    /// What makes it the file picker of an app, if it is one.
+    picker: Option<Picker>,
+    subscriptions: Vec<Subscription>,
 }
 
 impl Files {
@@ -61,6 +67,12 @@ impl Files {
             derisk_sys::env::var_os("HOME").map_or_else(|| PathBuf::from("/"), PathBuf::from)
         });
         let app = FilesApp::new(Browser::new(dir), opener);
+        window.set_window_title(t!("Files"));
+        Self::of(app, window, cx)
+    }
+
+    /// The view of `app`.
+    fn of(app: FilesApp, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let location = cx.new(|cx| {
             TextInput::new(cx)
                 .placeholder(t!("Path or filter"))
@@ -102,7 +114,6 @@ impl Files {
         Self::bind_keys(cx);
         let focus = cx.focus_handle();
         window.focus(&focus, cx);
-        window.set_window_title(t!("Files"));
         Self::watch_drives(cx);
         Self::watch_systems(cx);
         Self {
@@ -113,7 +124,8 @@ impl Files {
             focus,
             glyphs: Glyphs::default(),
             busy: false,
-            _subscriptions: subscriptions,
+            picker: None,
+            subscriptions,
         }
     }
 
@@ -135,6 +147,9 @@ impl Files {
                 self.submit(window, cx);
             }
             return typing;
+        }
+        if self.picker.is_some() && self.picker_key(enter, window, cx) {
+            return true;
         }
         if self.location.focus_handle(cx).is_focused(window) {
             if enter {
@@ -166,6 +181,7 @@ impl Files {
                 }
             });
         }
+        self.sync_name(cx);
         cx.notify();
     }
 }

@@ -9,6 +9,7 @@ use super::{Shell, pointer::Press, trust::InputSource, workspaces::MAX_WORKSPACE
 use crate::{
     adaptive::{Habits, Profile},
     effects::{Effects, Look},
+    indicators::Indicators,
     palette::Can,
     widgets::CustomWidgets,
 };
@@ -63,6 +64,7 @@ impl Shell {
             dimmed: false,
             privacy_cover: None,
             kept_awake: false,
+            indicators: Indicators::default(),
             external_bar: false,
         };
         shell.apply_profile_layout();
