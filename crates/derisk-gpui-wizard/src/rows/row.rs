@@ -2,9 +2,10 @@
 
 use std::rc::Rc;
 
+use derisk_gpui_kit::mark::Mark;
 use gpui::{
-    AnyElement, Div, ElementId, FontWeight, InteractiveElement as _, IntoElement, ParentElement,
-    Role, SharedString, StatefulInteractiveElement as _, Styled, Toggled, div,
+    AnyElement, ElementId, FontWeight, InteractiveElement as _, IntoElement, ParentElement, Role,
+    SharedString, StatefulInteractiveElement as _, Styled, Toggled, div,
     prelude::FluentBuilder as _, px,
 };
 use mcsapi_components_gpui::Tokens;
@@ -65,7 +66,7 @@ impl Row {
                     .child(self.title.clone()),
             )
             .child(div().text_size(px(13.0)).child(self.detail.clone()))
-            .when(several, |row| row.child(Self::switch(t, selected)));
+            .when(several, |row| row.child(Mark::switch(t, selected)));
         div()
             .id(ElementId::NamedInteger(list.clone(), index as u64))
             .when(several, |row| {
@@ -79,28 +80,5 @@ impl Row {
             .on_click(move |_, window, cx| on_pick(index, window, cx))
             .child(inner)
             .into_any_element()
-    }
-
-    /// The switch of a row several can be picked with, drawn as mcsapi's
-    /// `Switch`. The row is the control, so this takes no clicks.
-    fn switch(t: &Tokens, on: bool) -> Div {
-        let (ground, edge, knob) = if on {
-            (t.primary, t.primary, t.primary_foreground)
-        } else {
-            (t.field, t.border, t.foreground)
-        };
-        div()
-            .flex()
-            .flex_none()
-            .items_center()
-            .w(px(32.0))
-            .h(px(18.0))
-            .p(px(2.0))
-            .rounded_full()
-            .border_1()
-            .border_color(edge)
-            .bg(ground)
-            .when(on, Styled::justify_end)
-            .child(div().size(px(12.0)).rounded_full().bg(knob))
     }
 }

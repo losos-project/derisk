@@ -852,8 +852,8 @@
       "constant": 2
     },
     "crates/derisk-gpui-shell/src/bar/menu/measure.rs": {
-      "constant": 8,
-      "free-function": 2
+      "constant": 7,
+      "free-function": 1
     },
     "crates/derisk-gpui-shell/src/bar/menu/open.rs": {
       "free-function": 1
@@ -978,7 +978,7 @@
       "constant": 3
     },
     "crates/derisk-gpui-wizard/src/rows/row.rs": {
-      "short-name": 2
+      "short-name": 1
     },
     "crates/derisk-gpui-wizard/src/stack.rs": {
       "constant": 1
