@@ -62,6 +62,25 @@ fn each_is_ejected_by_the_machine_that_holds_it() {
 }
 
 #[test]
+fn drives_of_a_folder_shared_from_the_computer_are_its_folders() {
+    let media = std::env::temp_dir().join(format!("derisk-media-{}", std::process::id()));
+    std::fs::create_dir_all(media.join("USB stick")).unwrap();
+    let at = media.display();
+    let own = "/dev/vda / ext4 rw 0 0\n".to_owned();
+    let shared = format!("media {at} virtiofs rw 0 0\nmedia {at}/USB\\040stick virtiofs rw 0 0\n");
+    let [own, shared] = [own, shared].map(|mounts| Drive::listed(mounts.as_bytes(), &media));
+    std::fs::remove_dir_all(&media).unwrap();
+    assert_eq!(own.len(), 0, "a folder that is left over is no drive");
+    let [stick] = &shared[..] else {
+        panic!("one drive, not {shared:?}");
+    };
+    assert_eq!(
+        (stick.name.as_str(), stick.is_share()),
+        ("USB stick", false)
+    );
+}
+
+#[test]
 fn an_ejected_drive_is_left_and_a_refusal_is_shown() {
     let media = std::env::temp_dir().join(format!("derisk-files-drives-{}", std::process::id()));
     let stick = media.join("STICK");

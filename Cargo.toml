@@ -90,6 +90,7 @@ derisk-time = { path = "crates/derisk-time", version = "0.1.0" }
 derisk-calendar = { path = "crates/derisk-calendar", version = "0.1.0" }
 derisk-settings = { path = "crates/derisk-settings", version = "0.1.0" }
 derisk-flatpak = { path = "crates/derisk-flatpak", version = "0.1.0" }
+derisk-file-choice = { path = "crates/derisk-file-choice", version = "0.1.0" }
 derisk-files = { path = "crates/derisk-files", version = "0.1.0" }
 derisk-index = { path = "crates/derisk-index", version = "0.1.0", default-features = false }
 derisk-editor = { path = "crates/derisk-editor", version = "0.1.0" }
