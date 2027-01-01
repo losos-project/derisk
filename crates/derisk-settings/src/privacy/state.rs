@@ -3,7 +3,7 @@
 use derisk_words::t;
 use std::collections::BTreeMap;
 
-use crate::flatpak::{self, App, Context, Dirs, Portal};
+use crate::flatpak::{self, App, Context, Dirs, Grant, JIT, Portal};
 
 /// An app's portal permissions, or why they can't be read, by app ID.
 pub type PortalState = (String, Result<BTreeMap<Portal, bool>, String>);
@@ -17,6 +17,8 @@ pub struct PrivacyUi {
     pub(crate) selected: Option<String>,
     /// The selected app's portal permissions, or why they can't be read.
     pub(crate) portals: Option<PortalState>,
+    /// The apps with a switch for [`JIT`], or without one, as read so far.
+    pub(crate) compilers: BTreeMap<String, bool>,
     pub(crate) status: Option<String>,
 }
 
@@ -43,6 +45,7 @@ impl PrivacyUi {
         self.apps = Some(match &self.installation {
             Some(dirs) => {
                 self.global = dirs.global_overrides();
+                self.compilers.clear();
                 dirs.apps()
             }
             None => Vec::new(),
@@ -71,6 +74,20 @@ impl PrivacyUi {
     #[must_use]
     pub fn global(&self) -> &Context {
         &self.global
+    }
+
+    /// Whether the app at `index` has a switch for [`JIT`]. Flatpak is asked
+    /// once, and its answer counts as what the app asks for.
+    pub fn has_jit_switch(&mut self, index: usize) -> bool {
+        let Some(app) = self.apps.as_mut().and_then(|apps| apps.get_mut(index)) else {
+            return false;
+        };
+        *self.compilers.entry(app.id.clone()).or_insert_with(|| {
+            let may = flatpak::may_compile(&app.id);
+            let given = may.unwrap_or_default().then_some(Grant::Yes);
+            app.requested.set(JIT.key, JIT.value, given);
+            may.is_some()
+        })
     }
 
     /// Forgets the selected app's portal answers, so they are read again.
