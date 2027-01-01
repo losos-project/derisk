@@ -1,12 +1,13 @@
 //! The list of people to log in, when there are several to pick from.
 
+use derisk_gpui_kit::login::LoginLook;
 use derisk_nearest::Nearest;
 use derisk_words::t;
 use gpui::{
     AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement as _, ParentElement,
     Pixels, StatefulInteractiveElement as _, Styled, div, prelude::FluentBuilder as _, px,
 };
-use mcsapi_components_gpui::{Measure, ScrollArea, Tokens};
+use mcsapi_components_gpui::{Measure, ScrollArea};
 
 use super::Greeter;
 
@@ -30,7 +31,7 @@ impl Greeter {
     /// whether they are signed in already. It gives way to what is under it
     /// until two rows are left, and scrolls.
     pub(super) fn people(&self, cx: &mut Context<Self>) -> AnyElement {
-        let t = Tokens::get(cx);
+        let t = LoginLook::on_wallpaper(cx);
         let mut list = ScrollArea::down("people")
             .hug()
             .bar_outside(10.0)
