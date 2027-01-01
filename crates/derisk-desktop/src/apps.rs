@@ -152,15 +152,25 @@ impl Apps {
         }
     }
 
-    /// The name and icon to show for windows of `app_id`.
-    #[must_use]
-    pub fn look<'a>(&'a self, app_id: &'a str) -> AppLook<'a> {
+    fn find(&self, app_id: &str) -> Option<&Known> {
         let key = app_id.to_lowercase();
         // The palette launches apps by desktop file ID, `.desktop` and all.
         let key = stem(&key);
         // `org.mozilla.firefox` for an app installed as `firefox.desktop`.
         let found = self.keys.get(key).or_else(|| self.keys.get(last_part(key)));
-        match found.map(|&i| &self.apps[i]) {
+        found.map(|&i| &self.apps[i])
+    }
+
+    /// Whether a `.desktop` file describes `app_id`.
+    #[must_use]
+    pub fn knows(&self, app_id: &str) -> bool {
+        self.find(app_id).is_some()
+    }
+
+    /// The name and icon to show for windows of `app_id`.
+    #[must_use]
+    pub fn look<'a>(&'a self, app_id: &'a str) -> AppLook<'a> {
+        match self.find(app_id) {
             Some(app) => AppLook {
                 name: Cow::Borrowed(&app.name),
                 icon: if app.icon.is_empty() {

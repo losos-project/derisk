@@ -63,12 +63,18 @@ fn in_scope(scope: Scope, category: Category) -> bool {
 
 /// Indices into `entries` matching `query`, best first.
 ///
-/// Files and app actions only show once something is typed (or once
-/// picked), so an empty query lists apps, windows and commands, most used
-/// first.
+/// Files and app actions only show once something is typed (or once picked);
+/// until then it is notifications, then apps, windows and commands by use.
 #[must_use]
 pub fn search(entries: &[Entry], query: &str, history: &History) -> Vec<usize> {
     let (scope, query) = scope(query);
+    let rank = |entry: &Entry, score: u32| match entry.category {
+        Category::Notification if query.is_empty() => u32::MAX,
+        // Enter opens the app of that name, but not one that only its
+        // description finds.
+        Category::Notification => score - score / 4,
+        _ => score + history.boost(entry),
+    };
     let mut hits: Vec<(u32, usize)> = entries
         .iter()
         .enumerate()
@@ -81,7 +87,11 @@ pub fn search(entries: &[Entry], query: &str, history: &History) -> Vec<usize> {
                 && matches!(e.category, Category::File | Category::AppAction)
                 && history.boost(e) == 0)
         })
-        .filter_map(|(i, e)| score(e, query).map(|s| (s + history.boost(e), i)))
+        // That there are none is only said to who looks for them.
+        .filter(|(_, e)| {
+            !(query.is_empty() && e.category == Category::Notification && e.actions.is_empty())
+        })
+        .filter_map(|(i, e)| score(e, query).map(|s| (rank(e, s), i)))
         .collect();
     // Higher score first. A tie prefers a machine's app over a host app listed
     // earlier: both titles can start with the same word ("Terminal" and

@@ -2,10 +2,13 @@
 
 use derisk_motion::{ease, f};
 use derisk_words::t;
-use gpui::{AnyElement, Context, Div, IntoElement, ParentElement, Role, Styled, div, px};
+use gpui::{
+    AnyElement, ClickEvent, Context, Div, InteractiveElement as _, IntoElement, ParentElement,
+    Role, StatefulInteractiveElement as _, Styled, div, px,
+};
 use mcsapi_components_gpui::ScrollArea;
 
-use super::{PaletteView, Place, Row, signs::Sign};
+use super::{Did, PaletteView, Place, Press, Row, signs::Sign};
 use crate::bar::look::Look;
 use derisk_gpui_kit::say::Named;
 
@@ -64,7 +67,7 @@ impl PaletteView {
             if Self::heads(rows, index) {
                 headed.push(row.heading);
                 let nth = headed.iter().filter(|h| **h == row.heading).count();
-                list = list.child(self.heading(row, nth, top));
+                list = list.child(self.heading(row, nth, top, look, cx));
                 top += Self::HEADING + Self::GAP;
             }
             list = list.child(self.row(row, index == selected, top, width, look, cx));
@@ -79,7 +82,14 @@ impl PaletteView {
         room.child(list)
     }
 
-    fn heading(&mut self, row: &Row, nth: usize, top: f32) -> Div {
+    fn heading(
+        &mut self,
+        row: &Row,
+        nth: usize,
+        top: f32,
+        look: &Look,
+        cx: &mut Context<Self>,
+    ) -> Div {
         let key = format!("heading {} {nth}", row.heading);
         let shift = self.motion.glide(&key, top, f(18), ease::OUT);
         let key = format!("heading over {}", row.key);
@@ -96,6 +106,24 @@ impl PaletteView {
             .opacity(shown)
             .child(row.heading)
             .children(Sign::of(row.heading).map(String::from))
+            .child(div().flex_1())
+            .children(row.dismisses().then(|| Self::dismiss_all(look, cx)))
+    }
+
+    /// The button over the notifications that removes them.
+    fn dismiss_all(look: &Look, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let over = look.accent.opacity(0.1);
+        div()
+            .id("dismiss all")
+            .named(Role::Button, t!("Clear the notification centre"))
+            .flex_none()
+            .px(px(14.0))
+            .rounded(px(8.0))
+            .hover(move |button| button.bg(over))
+            .child(t!("Clear"))
+            .on_click(cx.listener(|this, _: &ClickEvent, _, _| {
+                this.reply(Did::Pressed(Press::DismissAll));
+            }))
     }
 }
 

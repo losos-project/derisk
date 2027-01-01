@@ -1,7 +1,7 @@
 //! Accordions: rows that belong together are listed as one, which opens them
 //! under it. Such are another system's apps, a virtual machine's, those that
-//! come with the desktop, what the desktop and the focused window do, and an
-//! app's actions.
+//! come with the desktop, what the desktop and the focused window do, an
+//! app's actions, and all notifications but the newest.
 
 mod fold;
 mod owner;

@@ -1,4 +1,4 @@
-package derisk:palette@0.2.0;
+package derisk:palette@0.3.0;
 
 /// derisk's text in the language of the computer.
 interface words {

@@ -6,7 +6,7 @@ use derisk_actions::{
 };
 use derisk_app_menus::Order;
 use derisk_ipc::ipc;
-use derisk_shell::{palette, widgets};
+use derisk_shell::{notification_stack::centre, palette, widgets};
 use mcsapi::WindowId;
 use mcsapi_compositor::Command;
 use serde_json::Value;
@@ -120,9 +120,13 @@ impl Session {
         info!("{}", serde_json::to_string(effect).unwrap_or_default());
     }
 
-    /// Runs `command` from a palette row of the shell's own `source`: the power
-    /// modes or the machines.
+    /// Runs `command` from a palette row of the shell's own `source`: the
+    /// notifications, the power modes or the machines.
     fn own_command(&mut self, source: &str, command: &Value) {
+        if source == centre::Order::source() {
+            self.notification_order(command);
+            return;
+        }
         if source == power::SOURCE {
             if let Some(profile) = power::picked(command) {
                 self.power_modes.start(Some(profile.to_owned()));

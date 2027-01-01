@@ -159,6 +159,10 @@ pub enum Press {
     Fold,
     /// The row with this key.
     Row(String),
+    /// The × of the row with this key, or Delete on it.
+    Dismiss(String),
+    /// "Clear" over the notifications.
+    DismissAll,
     /// "New" over the conversation.
     Clear,
     /// "Stop" over the model's request.

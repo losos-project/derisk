@@ -19,15 +19,22 @@
 //! which the thread reaches through the compositor's [`Remote`]; what the
 //! person does to a card, and what expires, comes back on a channel, and
 //! this thread sends it out as `ActionInvoked` and `NotificationClosed`.
+//!
+//! A card whose time ran out is only off the screen: the palette lists it in
+//! its "Notification centre" until the person opens or dismisses it there
+//! ([`derisk_shell::notification_stack::centre`]).
 
 mod center;
 mod hint;
+mod relay;
 mod sender;
 mod server;
 #[cfg(test)]
 mod test_bus;
 #[cfg(test)]
 mod tests;
+
+use std::sync::Arc;
 
 use mcsapi_compositor::Remote;
 use tokio::sync::mpsc;
@@ -39,7 +46,7 @@ use zbus::{
 
 pub use center::Center;
 use center::Event;
-use server::{Job, Run, Server, relay};
+use server::{Job, Run, Server};
 
 /// The name a notification server owns.
 /// A session whose notifications the server fills.
@@ -56,7 +63,7 @@ const PATH: &str = "/org/freedesktop/Notifications";
 /// Serves the spec at [`PATH`] on the bus `builder` connects to and asks
 /// for [`NAME`], without taking it from an owner already there. `None`
 /// when there is one; otherwise the connection, which must be kept for as
-/// long as the server runs, and the center's events, which [`relay`] sends
+/// long as the server runs, and the center's events, which [`Server::relay`] sends
 /// out.
 async fn serve(
     builder: Builder<'static>,
@@ -98,7 +105,7 @@ async fn serve(
 /// the process exits. Failing to connect, or finding another server, is
 /// logged and leaves the desktop without notifications, as before.
 pub fn start<S: Notified>(remote: Remote<S>) {
-    let run: Run = Box::new(move |job: Job| {
+    let run: Run = Arc::new(move |job: Job| {
         remote.run(move |session: &mut S| job(session.notifications_mut()))
     });
     let spawned = std::thread::Builder::new()
@@ -115,11 +122,15 @@ pub fn start<S: Notified>(remote: Remote<S>) {
                 }
             };
             runtime.block_on(async move {
-                let served = serve(Builder::session(), run).await;
+                let served = serve(Builder::session(), run.clone()).await;
                 match served {
                     // Calls arrive on the connection's own tasks, which run
                     // while this relays the session's events.
-                    Ok(Some((connection, events))) => relay(&connection, events).await,
+                    Ok(Some((connection, events))) => {
+                        if let Err(e) = Server::relay(&connection, events, &run).await {
+                            warn!("notifications: {e}");
+                        }
+                    }
                     Ok(None) => {}
                     Err(e) => warn!("notification server not started: {e}"),
                 }

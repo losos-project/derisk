@@ -2797,8 +2797,10 @@ version = "0.1.0"
 dependencies = [
  "derisk-shell",
  "derisk-shell-ui",
+ "derisk-time",
  "derisk-words",
  "mcsapi-compositor",
+ "serde_json",
  "tokio",
  "tracing",
  "zbus 6.9.0",
@@ -7255,6 +7257,13 @@ dependencies = [
 
 [[package]]
 name = "palette-menus"
+version = "0.1.0"
+dependencies = [
+ "derisk-palette-sdk",
+]
+
+[[package]]
+name = "palette-notifications"
 version = "0.1.0"
 dependencies = [
  "derisk-palette-sdk",

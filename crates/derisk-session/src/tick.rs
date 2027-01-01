@@ -32,6 +32,7 @@ impl Session {
         self.notifications.expire(Instant::now());
         self.tick_osd();
         self.poll_pictures();
+        self.list_notifications();
         self.poll_searches();
         // Every frame, before the host asks where the windows are.
         self.move_windows();

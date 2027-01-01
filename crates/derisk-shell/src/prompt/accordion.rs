@@ -1,6 +1,6 @@
 //! Opening and folding the groups of rows.
 
-use super::Prompt;
+use super::{Prompt, pick::Pick};
 use crate::{
     palette::{Entry, Place},
     shell::Shell,
@@ -17,14 +17,16 @@ impl Prompt {
         }
         let rows = self.rows(shell);
         let at = rows.iter().position(|row| row.key() == key);
-        self.selected = at.unwrap_or(self.selected);
+        if let Some(at) = at {
+            self.picked = Pick::At(at);
+        }
         self.armed = None;
         self.message = None;
     }
 
     /// Opens the picked row's group, if it is folded.
     pub(super) fn unfold(&mut self, shell: &Shell) {
-        let picked = self.rows(shell).into_iter().nth(self.selected);
+        let picked = self.rows(shell).into_iter().nth(self.selected());
         if let Some(row) = picked.filter(|row| row.place() == Place::Folded) {
             self.turn(&row.key(), shell);
         }
@@ -33,11 +35,11 @@ impl Prompt {
     /// Folds the group the picked row opened or is in.
     pub(super) fn fold(&mut self, shell: &Shell) {
         let rows = self.rows(shell);
-        let picked = rows.get(self.selected).map(Entry::place);
+        let picked = rows.get(self.selected()).map(Entry::place);
         if !matches!(picked, Some(Place::Open | Place::Within)) {
             return;
         }
-        let mut above = rows[..=self.selected].iter().rev();
+        let mut above = rows[..=self.selected()].iter().rev();
         if let Some(row) = above.find(|row| row.place() == Place::Open) {
             self.turn(&row.key(), shell);
         }

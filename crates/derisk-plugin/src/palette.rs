@@ -14,8 +14,8 @@
 //!   lists ([`Plugin::check`]).
 //!
 //! Apps, windows, menus, commands, workspaces, the session, the tray and
-//! failed units, the browser, files, the assistant, the Agent and web
-//! search are all bundled plugins, under `plugins/palette/`.
+//! failed units, the notifications, the browser, files, the assistant, the
+//! Agent and web search are all bundled plugins, under `plugins/palette/`.
 
 mod manifest;
 
@@ -95,6 +95,7 @@ impl Category {
             Self::Agent => t!("Agent"),
             Self::Tab => t!("Tabs"),
             Self::Extension => t!("Extensions"),
+            Self::Notification => t!("Notification centre"),
         }
     }
 }

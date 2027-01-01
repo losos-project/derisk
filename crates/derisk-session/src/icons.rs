@@ -45,7 +45,8 @@ impl Icons {
         file.map_or_else(|| Icon::Action(kind.symbol().to_owned()), Icon::File)
     }
 
-    fn file(&mut self, name: &str) -> Option<String> {
+    /// The file of the icon called `name`.
+    pub(super) fn file(&mut self, name: &str) -> Option<String> {
         // Changing the icon theme shows its icons.
         let key = (derisk_icons::generation(), name.to_owned());
         let file = self.files.entry(key).or_insert_with(|| {

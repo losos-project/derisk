@@ -35,6 +35,8 @@ impl Session {
             Press::Open => prompt::Press::Open,
             Press::Fold => prompt::Press::Fold,
             Press::Row(key) => prompt::Press::Row(key),
+            Press::Dismiss(key) => prompt::Press::Dismiss(key),
+            Press::DismissAll => prompt::Press::DismissAll,
             Press::Clear => prompt::Press::Clear,
             Press::Stop => prompt::Press::Stop,
             Press::Allow(allow) => prompt::Press::Allow(allow),

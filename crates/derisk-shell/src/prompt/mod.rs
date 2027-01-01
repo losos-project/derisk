@@ -4,6 +4,7 @@
 
 mod accordion;
 mod chat;
+mod pick;
 mod press;
 mod rows;
 
@@ -42,7 +43,7 @@ pub struct Prompt {
     query: String,
     /// Counts the times the text was set from here rather than typed.
     revision: u64,
-    selected: usize,
+    picked: pick::Pick,
     /// The row or request a second Enter runs.
     armed: Option<String>,
     message: Option<String>,
@@ -101,6 +102,7 @@ impl Prompt {
         self.opened_turn = shell.conversation.last_id().unwrap_or(0);
         self.file_matches.clear();
         self.query.clear();
+        self.picked = pick::Pick::Best;
         let preset = self.preset.take().unwrap_or_default();
         self.typed(&preset);
         self.revision += 1;
@@ -118,7 +120,7 @@ impl Prompt {
             return;
         }
         text.clone_into(&mut self.query);
-        self.selected = 0;
+        self.picked = pick::Pick::Best;
         self.armed = None;
         if !self.chat {
             self.message = None;

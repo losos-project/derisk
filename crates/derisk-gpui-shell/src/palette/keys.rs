@@ -26,6 +26,15 @@ impl PaletteView {
         }
     }
 
+    /// The key of the picked row, if that is a notification.
+    fn picked_goes(&self) -> Option<String> {
+        match &self.palette.as_ref()?.body {
+            Body::Search(rows, at) => rows.get(*at).filter(|row| row.dismisses()),
+            Body::Chat(_) => None,
+        }
+        .map(|row| row.key.clone())
+    }
+
     /// Whether the palette took the key.
     fn key(&mut self, stroke: &Keystroke, window: &mut Window, cx: &mut Context<Self>) -> bool {
         if self.window != Some(window.window_handle()) || self.palette.is_none() {
@@ -52,6 +61,10 @@ impl PaletteView {
                 Press::Fold
             }
             "right" if at_end && !held.modified() && picked == Some(Place::Folded) => Press::Open,
+            "delete" if at_end => match self.picked_goes() {
+                Some(key) => Press::Dismiss(key),
+                None => return false,
+            },
             _ => return false,
         };
         self.stepped = matches!(press, Press::Down | Press::Up | Press::Fold);

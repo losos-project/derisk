@@ -15,7 +15,7 @@ use super::{
     NAME, PATH,
     center::Center,
     serve,
-    server::{Job, Run, relay},
+    server::{Job, Run, Server},
     test_bus::Bus,
 };
 
@@ -60,25 +60,33 @@ async fn notify_download(proxy: &zbus::Proxy<'_>, replaces: u32, value: i32) -> 
         .unwrap()
 }
 
+/// Runs what comes in on `center`.
+fn run(center: Arc<Mutex<Center>>) -> Run {
+    Arc::new(move |job: Job| {
+        job(&mut center.lock().unwrap());
+        true
+    })
+}
+
+/// Serves a center on `bus`.
+async fn start(bus: &Bus) -> Arc<Mutex<Center>> {
+    let shared = Arc::new(Mutex::new(Center::default()));
+    let runs = run(shared.clone());
+    let (connection, events) = serve(bus.builder(), runs.clone())
+        .await
+        .unwrap()
+        .expect("the name was free");
+    tokio::spawn(async move { Server::relay(&connection, events, &runs).await });
+    shared
+}
+
 #[tokio::test]
 async fn serves_the_spec_on_a_bus() {
     let Some(bus) = Bus::start() else {
         eprintln!("skipped: dbus-daemon did not start");
         return;
     };
-    let shared = Arc::new(Mutex::new(Center::default()));
-    let run = |shared: Arc<Mutex<Center>>| -> Run {
-        Box::new(move |job: Job| {
-            job(&mut shared.lock().unwrap());
-            true
-        })
-    };
-    let (connection, events) = serve(bus.builder(), run(shared.clone()))
-        .await
-        .unwrap()
-        .expect("the name was free");
-    tokio::spawn(async move { relay(&connection, events).await });
-
+    let shared = start(&bus).await;
     let client = bus.builder().build().await.unwrap();
     let proxy = zbus::Proxy::new(&client, NAME, PATH, NAME).await.unwrap();
     let mut closed = Box::pin(proxy.receive_signal("NotificationClosed").await.unwrap());
@@ -134,7 +142,7 @@ async fn serves_the_spec_on_a_bus() {
                 "Saved",
                 "",
                 Vec::<&str>::new(),
-                HashMap::<&str, Variant>::new(),
+                HashMap::from([("transient", Variant::from(true))]),
                 -1i32,
             ),
         )
@@ -152,4 +160,30 @@ async fn serves_the_spec_on_a_bus() {
     // A second server finds the name taken and leaves it.
     let other = Arc::new(Mutex::new(Center::default()));
     assert!(serve(bus.builder(), run(other)).await.unwrap().is_none());
+}
+
+#[tokio::test]
+async fn nobody_hears_of_an_action_once_the_app_left() {
+    let Some(bus) = Bus::start() else {
+        eprintln!("skipped: dbus-daemon did not start");
+        return;
+    };
+    let shared = start(&bus).await;
+    let client = bus.builder().build().await.unwrap();
+    let proxy = zbus::Proxy::new(&client, NAME, PATH, NAME).await.unwrap();
+    let id = notify_download(&proxy, 0, 0).await;
+    let actions = || {
+        let center = shared.lock().unwrap();
+        center.stack().get(id).unwrap().actions.len()
+    };
+    assert_eq!(actions(), 1);
+    drop(proxy);
+    client.close().await.unwrap();
+    for _ in 0..100 {
+        if actions() == 0 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    assert_eq!(actions(), 0);
 }
