@@ -12,6 +12,8 @@ mod picture;
 mod render;
 mod run;
 mod talk;
+#[cfg(test)]
+mod tests;
 
 use std::{path::PathBuf, time::Instant};
 

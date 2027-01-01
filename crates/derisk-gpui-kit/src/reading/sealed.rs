@@ -47,6 +47,8 @@ impl Sealed {
             .env("HOME", home)
             .env("XDG_DATA_DIRS", home)
             .env("XDG_RUNTIME_DIR", home)
+            // The setup's look that is words alone, whatever the day.
+            .env("DERISK_LOOK", "redacted")
             .env("DBUS_SESSION_BUS_ADDRESS", nowhere)
             .env("DBUS_SYSTEM_BUS_ADDRESS", nowhere);
         if let Some(libraries) = std::env::var_os("LD_LIBRARY_PATH") {

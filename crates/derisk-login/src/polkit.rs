@@ -159,7 +159,7 @@ impl AuthDialog {
     pub fn hint(&self) -> &str {
         match (&self.prompt, self.ask()) {
             (Some(_), Some(Ask::Code)) => t!("Verification code"),
-            (Some(_), Some(Ask::Pin)) => t!("Security key PIN"),
+            (Some(_), Some(Ask::Pin)) => t!("PIN"),
             (Some(_), Some(Ask::NewPassword)) => t!("New password"),
             (Some((_, false)), _) => t!("Password"),
             (Some((text, true)), _) => text.trim().trim_end_matches(':'),
@@ -176,10 +176,10 @@ impl AuthDialog {
         let text = match (&self.prompt, self.ask()) {
             _ if self.waiting => t!("Checking…"),
             (None, _) => t!("Starting…"),
-            (Some(_), Some(Ask::NewPassword)) => t!("Your password expired; choose a new one"),
-            (Some(_), Some(Ask::Code)) => t!("Enter the code from your authenticator app"),
-            (Some(_), Some(Ask::Pin)) => t!("Enter your security key's PIN"),
-            (Some(_), _) => t!("Enter the password to allow this"),
+            (Some(_), Some(Ask::NewPassword)) => t!("The old one expired; choose another"),
+            (Some(_), Some(Ask::Code)) => t!("Your authenticator app has it"),
+            (Some(_), Some(Ask::Pin)) => t!("Enter it and touch the key"),
+            (Some(_), _) => t!("Enter it to allow this"),
         };
         (text, false)
     }

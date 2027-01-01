@@ -60,7 +60,7 @@ impl Agent {
                 })),
             )
             .child(
-                Button::new(t!("Run now"))
+                Button::new(t!("Start now"))
                     .variant(ButtonVariant::Secondary)
                     .on_click(cx.listener(move |this, _, _, cx| {
                         this.run_routine_now(&run_id, cx);
@@ -78,7 +78,6 @@ impl Agent {
             .flex_col()
             .gap(Measure::space(8.0))
             .max_w(px(720.0))
-            .child(Nav::heading(cx, t!("Routine")))
             .child(Nav::label(cx, t!("Name")))
             .child(Input::new(&self.forms.routine_name).width(360.0))
             .child(Nav::label(cx, t!("Prompt")))

@@ -65,8 +65,8 @@ impl PermissionMode {
     #[must_use]
     pub fn label(self) -> &'static str {
         match self {
-            Self::Default => t!("Ask for every tool"),
-            Self::AcceptEdits => t!("Accept file edits"),
+            Self::Default => t!("Confirm every tool"),
+            Self::AcceptEdits => t!("Write without asking"),
             Self::Plan => t!("Plan only"),
             Self::BypassPermissions => t!("Run everything"),
         }

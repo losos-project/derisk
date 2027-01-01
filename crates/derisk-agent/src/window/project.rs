@@ -26,7 +26,6 @@ impl Agent {
             .flex_col()
             .gap(Measure::space(8.0))
             .max_w(px(720.0))
-            .child(Nav::heading(cx, t!("Project")))
             .child(Nav::label(cx, t!("Name")))
             .child(Input::new(&self.forms.project_name).width(360.0))
             .child(Nav::label(cx, t!("Instructions")))
@@ -41,7 +40,7 @@ impl Agent {
             .child(Self::permission_select(&project, cx))
             .child(
                 div().flex().mt(Measure::space(16.0)).child(
-                    Button::new(t!("Delete project"))
+                    Button::new(t!("Delete"))
                         .variant(ButtonVariant::Destructive)
                         .size(ButtonSize::Sm)
                         .on_click(cx.listener(|this, _, _, cx| this.delete_project(cx))),
@@ -99,7 +98,7 @@ impl Agent {
     /// Adds a folder, from the desktop's dialog or typed.
     fn folder_adder(&self, project: &Project, cx: &mut Context<Self>) -> Div {
         let project_id = project.id.clone();
-        let choose = Button::new(t!("Choose folder…"))
+        let choose = Button::new(t!("Choose…"))
             .variant(ButtonVariant::Secondary)
             .size(ButtonSize::Sm)
             .on_click(cx.listener(move |this, _, _, _| {
@@ -111,7 +110,7 @@ impl Agent {
                     result: crate::portal::choose_folder(t!("Add a folder to the project")),
                 });
             }));
-        let add = Button::new(t!("Add folder"))
+        let add = Button::new(t!("Add"))
             .variant(ButtonVariant::Secondary)
             .size(ButtonSize::Sm)
             .on_click(cx.listener(|this, _, _, cx| this.add_typed_folder(cx)));

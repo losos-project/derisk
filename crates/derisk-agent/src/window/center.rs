@@ -19,7 +19,7 @@ impl Agent {
         let unsaved = self.code.has_unsaved_changes();
         let toggle = ToggleGroup::new(
             "center-view",
-            [t!("Chat"), t!("Code")],
+            [t!("Conversation"), t!("Code")],
             Some(usize::from(self.view == CenterView::Code)),
         )
         .on_select(cx.listener(|this, selected: &Option<usize>, _, cx| {

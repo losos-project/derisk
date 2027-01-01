@@ -45,7 +45,7 @@ fn starts_unlocked() {
 #[test]
 fn the_right_password_unlocks() {
     let mut lock = locked(false);
-    assert_eq!(lock.message(), ("Enter your password to unlock", false));
+    assert_eq!(lock.message(), ("Enter it to unlock", false));
     lock.login.answer = typed('a');
     assert!(lock.login.submit().is_some());
     assert!(!lock.poll());
@@ -118,7 +118,7 @@ fn a_reader_that_timed_out_is_woken_by_a_key() {
     assert_eq!(reader.respond(timeout), Some(Request::CancelSession));
     assert_eq!(reader.respond(Response::Success), None);
     // The reader's failure is not the field's: nothing red appears.
-    assert_eq!(lock.message(), ("Enter your password to unlock", false));
+    assert_eq!(lock.message(), ("Enter it to unlock", false));
     assert_eq!(
         lock.wake_fingerprint(),
         Some(Request::CreateSession {

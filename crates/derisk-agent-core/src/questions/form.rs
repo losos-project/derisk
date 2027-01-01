@@ -6,7 +6,7 @@ use derisk_words::mark;
 
 /// The wizard's steps, in order.
 pub const STEPS: [&str; 5] = [
-    mark!("App kind"),
+    mark!("Kind"),
     mark!("Language"),
     mark!("Package"),
     mark!("What it does"),

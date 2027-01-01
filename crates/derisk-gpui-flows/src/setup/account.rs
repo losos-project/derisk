@@ -21,9 +21,9 @@ impl Fields {
     pub fn new(cx: &mut Context<SetupView>) -> Self {
         Self {
             real_name: Field::new(t!("Full name"), t!("Ada Lovelace"), false, cx),
-            user_name: Field::new(t!("User name"), "ada", false, cx),
-            password: Field::new(t!("Password"), t!("Password"), true, cx),
-            confirm: Field::new(t!("Confirm password"), t!("Password again"), true, cx),
+            user_name: Field::new(t!("Login"), "ada", false, cx),
+            password: Field::new(t!("Password"), "", true, cx),
+            confirm: Field::new(t!("Type it again"), "", true, cx),
         }
     }
 

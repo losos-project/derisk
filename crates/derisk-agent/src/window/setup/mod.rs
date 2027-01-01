@@ -58,16 +58,16 @@ impl Agent {
         let t = Tokens::get(cx);
         let form = &state.form;
         let title = if form.project_id.is_some() {
-            t!("Set up the project's app")
+            t!("Set up an app")
         } else {
-            t!("New project")
+            t!("New app")
         };
         let problem = form.setup.problem(form.step.min(STEPS.len() - 2));
         let step = match form.step {
             0 => self.kind_step(cx),
             1 => self.language_step(cx),
             2 => self.package_step(cx),
-            3 => self.description_step(cx),
+            3 => self.description_step(),
             _ => self.prompt_step(cx),
         };
         let step_scroll = ScrollArea::down("setup-scroll")
@@ -159,7 +159,7 @@ impl Agent {
                     }))
             })))
             .child(if last {
-                Button::new(t!("Create project and start"))
+                Button::new(t!("Start"))
                     .enabled(can_start)
                     .on_click(cx.listener(|this, _, _, cx| {
                         if let Some(state) = this.setup.take() {
