@@ -1,9 +1,8 @@
 //! Wallpapers from [Wallhaven](https://wallhaven.cc), through its free API.
-//!
-//! Nothing is asked of it until a [`Client`] is told to, and it is sent only
-//! the [`Search`]: no account, no key. Only pictures rated safe for work are
-//! asked for and shown. They belong to their authors, so a kept file is named
-//! after the picture's page ([`Picture::page`]).
+//! It is asked only when a [`Client`] is told to, and gets only the
+//! [`Search`]: no account, no key. Only pictures rated safe for work are asked
+//! for and shown. They belong to their authors, so a kept file is named after
+//! the picture's page ([`Picture::page`]).
 
 #![deny(missing_docs)]
 

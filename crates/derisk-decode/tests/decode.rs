@@ -8,7 +8,7 @@ use image::{ImageFormat, Rgb, RgbImage};
 
 fn main() -> ExitCode {
     let word = std::env::args().nth(1);
-    if word.as_deref() == Some(Decoder::WORD) {
+    if word.as_deref() == Some(Decoder::word()) {
         return match Decoder::serve() {
             Ok(()) => ExitCode::SUCCESS,
             Err(_) => ExitCode::FAILURE,

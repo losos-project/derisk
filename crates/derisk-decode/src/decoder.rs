@@ -16,18 +16,19 @@ pub struct Decoder;
 
 impl Decoder {
     /// The argument that starts this program as the decoder.
-    pub const WORD: &str = "decode";
+    #[must_use]
+    pub const fn word() -> &'static str {
+        "decode"
+    }
 
-    /// Decodes the PNG, JPEG or WebP file in `bytes`. It waits for the
-    /// process, so call it off the UI thread.
+    /// Decodes the PNG, JPEG or WebP file in `bytes`, off the UI thread.
     ///
     /// # Errors
-    /// When the process cannot run or lock itself in, or when `bytes` are no
-    /// picture.
+    /// When the process cannot run or be locked in, or `bytes` are no picture.
     pub fn decode(bytes: &[u8]) -> Result<RgbImage, Fault> {
         // The running program's own file, even after an update replaced it.
         let mut process = Command::new("/proc/self/exe")
-            .arg(Self::WORD)
+            .arg(Self::word())
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .spawn()?;
@@ -55,8 +56,8 @@ impl Decoder {
         io::stdin().lock().read_to_end(&mut bytes)?;
         Cell::enter()?;
         let mut limits = Limits::default();
-        limits.max_image_width = Some(Pixels::LONGEST);
-        limits.max_image_height = Some(Pixels::LONGEST);
+        limits.max_image_width = Some(Pixels::longest());
+        limits.max_image_height = Some(Pixels::longest());
         let mut reader = ImageReader::new(Cursor::new(bytes)).with_guessed_format()?;
         reader.limits(limits);
         let picture = reader.decode().map_err(|_| Fault::Damaged)?.into_rgb8();

@@ -12,7 +12,7 @@ fn value(search: &Search, name: &str) -> Option<String> {
 
 #[test]
 fn only_safe_pictures_that_fill_the_screen_are_asked_for() {
-    for order in Order::ALL {
+    for order in Order::all() {
         for words in ["", "mountain lake"] {
             let search = Search::new(words.into(), order, Some([2560, 1440]));
             assert_eq!(value(&search, "purity").unwrap(), "100");
@@ -39,7 +39,7 @@ fn words_are_looked_for_and_none_shows_the_favourites() {
 fn the_next_page_is_of_the_same_shuffle() {
     let first = Search::new(String::new(), Order::Random, None);
     assert_eq!(value(&first, "seed"), None);
-    let next = first.next(Some("wofr5w".into()));
+    let next = first.next(Some("wofr5w"));
     assert_eq!(value(&next, "page").unwrap(), "2");
     assert_eq!(value(&next, "seed").unwrap(), "wofr5w");
 }
@@ -64,11 +64,11 @@ fn what_should_not_be_in_an_answer_is_left_out() {
     let json =
         format!(r#"{{"data":[{data}],"meta":{{"current_page":1,"last_page":2,"seed":null}}}}"#);
     let answer = Answer::read(json.as_bytes()).unwrap();
-    assert!(answer.more);
-    let [picture] = &answer.pictures[..] else {
-        panic!("{:?}", answer.pictures);
+    assert!(answer.more());
+    let [picture] = answer.pictures() else {
+        panic!("{:?}", answer.pictures());
     };
-    assert_eq!((picture.size, picture.kind), ([3840, 2160], Kind::Png));
+    assert_eq!((picture.size(), picture.kind()), ([3840, 2160], Kind::Png));
     assert_eq!(picture.file_name(), "wallhaven-rqw8z1.png");
     assert!(Answer::read(b"<html>").is_err());
 }

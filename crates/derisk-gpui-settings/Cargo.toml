@@ -26,7 +26,7 @@ tracing.workspace = true
 # A browser lets no page read Wallhaven's answers.
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 async-channel.workspace = true
-derisk-wallhaven.workspace = true
+derisk-wallhaven = { path = "../derisk-wallhaven", version = "0.1.0" }
 
 [lints]
 workspace = true

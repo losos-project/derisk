@@ -1,5 +1,7 @@
 //! What is asked of Wallhaven.
 
+use derisk_words::t;
+
 /// Which pictures come first.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum Order {
@@ -14,15 +16,18 @@ pub enum Order {
 
 impl Order {
     /// Every order, as they are offered.
-    pub const ALL: [Self; 3] = [Self::Best, Self::Newest, Self::Random];
+    #[must_use]
+    pub const fn all() -> [Self; 3] {
+        [Self::Best, Self::Newest, Self::Random]
+    }
 
     /// Its name.
     #[must_use]
-    pub const fn label(self) -> &'static str {
+    pub fn label(self) -> &'static str {
         match self {
-            Self::Best => "Best",
-            Self::Newest => "Newest",
-            Self::Random => "Random",
+            Self::Best => t!("Best"),
+            Self::Newest => t!("Newest"),
+            Self::Random => t!("Random"),
         }
     }
 }
@@ -31,17 +36,17 @@ impl Order {
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Search {
     /// What to look for; nothing looks through everything.
-    pub words: String,
+    words: String,
     /// What comes first.
-    pub order: Order,
+    order: Order,
     /// The screen in pixels. No picture is smaller, and all lie or stand as
     /// it does.
-    pub screen: Option<[u32; 2]>,
+    screen: Option<[u32; 2]>,
     /// The page, from 1.
-    pub page: u32,
+    page: u32,
     /// Which shuffle of [`Order::Random`] the page is of; the answer to the
     /// first page says.
-    pub seed: Option<String>,
+    seed: Option<String>,
 }
 
 impl Search {
@@ -57,12 +62,18 @@ impl Search {
         }
     }
 
+    /// Whether this is the first page.
+    #[must_use]
+    pub const fn is_first(&self) -> bool {
+        self.page == 1
+    }
+
     /// The page after this one, whose answer named `seed`.
     #[must_use]
-    pub fn next(&self, seed: Option<String>) -> Self {
+    pub fn next(&self, seed: Option<&str>) -> Self {
         Self {
             page: self.page + 1,
-            seed,
+            seed: seed.map(str::to_owned),
             ..self.clone()
         }
     }

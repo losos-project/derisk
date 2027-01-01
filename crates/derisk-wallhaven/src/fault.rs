@@ -1,25 +1,27 @@
 //! What can go wrong, in words for the person who searched.
 
+use derisk_words::t;
+
 /// Why Wallhaven gave no picture.
 #[derive(Debug, thiserror::Error)]
 pub enum Fault {
     /// It takes 45 questions a minute from one address.
-    #[error("Wallhaven has had too many searches from here. Try again in a minute.")]
+    #[error("{}", t!("Wallhaven has had too many searches from here. Try again in a minute."))]
     TooMany,
     /// It answered with an error.
-    #[error("Wallhaven refused, with error {0}.")]
+    #[error("{}", t!("Wallhaven refused, with error %{code}.", code = .0))]
     Refused(u16),
     /// There is no way to it.
-    #[error("Wallhaven could not be reached.")]
+    #[error("{}", t!("Wallhaven could not be reached."))]
     Unreachable(#[source] ureq::Error),
     /// Its answer was not one this knows.
-    #[error("Wallhaven's answer could not be read.")]
+    #[error("{}", t!("Wallhaven's answer could not be read."))]
     Unread,
     /// The picture could not be decoded.
-    #[error("That picture could not be opened: {0}.")]
+    #[error("{}", t!("That picture could not be opened."))]
     Picture(#[from] derisk_decode::Fault),
     /// The picture could not be written to the folder.
-    #[error("The picture could not be saved: {0}")]
+    #[error("{}", t!("The picture could not be saved: %{reason}", reason = .0))]
     Save(String),
 }
 

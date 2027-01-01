@@ -3,6 +3,7 @@
 use std::path::Path;
 
 use image::ImageFormat;
+use serde::Deserialize;
 
 /// The kinds of file Wallhaven has.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -41,37 +42,98 @@ impl Kind {
 /// A wallpaper that was found.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Picture {
-    /// Its name on Wallhaven, of letters and digits only.
-    pub id: String,
-    /// Its width and height in pixels.
-    pub size: [u32; 2],
-    /// What kind of file it is.
-    pub kind: Kind,
-    /// Where its preview is.
-    pub preview: String,
-    /// Where the file is.
-    pub file: String,
+    id: String,
+    size: [u32; 2],
+    kind: Kind,
+    preview: String,
+    file: String,
 }
 
 impl Picture {
-    const PREFIX: &str = "wallhaven-";
+    /// What every kept file's name starts with.
+    const fn prefix() -> &'static str {
+        "wallhaven-"
+    }
+
+    /// Its name on Wallhaven, of letters and digits only.
+    #[must_use]
+    pub fn id(&self) -> &str {
+        &self.id
+    }
+
+    /// Its width and height in pixels.
+    #[must_use]
+    pub const fn size(&self) -> [u32; 2] {
+        self.size
+    }
+
+    /// What kind of file it is.
+    #[must_use]
+    pub const fn kind(&self) -> Kind {
+        self.kind
+    }
+
+    /// Where its preview is.
+    pub(crate) fn preview(&self) -> &str {
+        &self.preview
+    }
+
+    /// Where the file is.
+    pub(crate) fn file(&self) -> &str {
+        &self.file
+    }
 
     /// The name its file is kept under, which is Wallhaven's own.
     #[must_use]
     pub fn file_name(&self) -> String {
-        format!("{}{}.{}", Self::PREFIX, self.id, self.kind.extension())
+        format!("{}{}.{}", Self::prefix(), self.id, self.kind.extension())
     }
 
     /// The page on Wallhaven of the picture kept at `path`, which says whose
     /// it is. `None` for a file from elsewhere.
     #[must_use]
     pub fn page(path: &Path) -> Option<String> {
-        let id = path.file_stem()?.to_str()?.strip_prefix(Self::PREFIX)?;
+        let id = path.file_stem()?.to_str()?.strip_prefix(Self::prefix())?;
         Self::is_id(id).then(|| format!("https://wallhaven.cc/w/{id}"))
     }
 
     /// Whether `id` can be one. It becomes part of a file's name.
-    pub(crate) fn is_id(id: &str) -> bool {
+    fn is_id(id: &str) -> bool {
         (1..=16).contains(&id.len()) && id.bytes().all(|b| b.is_ascii_alphanumeric())
+    }
+}
+
+/// A wallpaper as the API writes it.
+#[derive(Deserialize)]
+pub(crate) struct Entry {
+    id: String,
+    purity: String,
+    dimension_x: u32,
+    dimension_y: u32,
+    file_type: String,
+    path: String,
+    thumbs: Thumbs,
+}
+
+#[derive(Deserialize)]
+struct Thumbs {
+    small: String,
+}
+
+impl Entry {
+    /// The picture, unless it is not rated safe for work, or its files are
+    /// not on Wallhaven.
+    pub(crate) fn picture(self) -> Option<Picture> {
+        let kind = Kind::of(&self.file_type)?;
+        let theirs = self.path.starts_with("https://w.wallhaven.cc/")
+            && self.thumbs.small.starts_with("https://th.wallhaven.cc/");
+        let taken = theirs && self.purity == "sfw" && Picture::is_id(&self.id);
+        taken.then_some(Picture {
+            id: self.id,
+            size: [self.dimension_x, self.dimension_y],
+            kind,
+            preview: self.thumbs.small,
+            file: self.path,
+        })
     }
 }

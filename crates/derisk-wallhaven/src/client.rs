@@ -36,23 +36,25 @@ impl Default for Client {
 }
 
 impl Client {
-    const SEARCH: &str = "https://wallhaven.cc/api/v1/search";
-    /// The most bytes read of an answer or a preview, and of a picture.
-    const SMALL: u64 = 4 << 20;
-    const LARGE: u64 = 128 << 20;
-    /// How many previews are fetched at a time.
-    const AT_ONCE: usize = 4;
-    /// The JPEG quality a photo is kept at, where no loss can be seen.
-    const QUALITY: u8 = 95;
+    /// The most bytes read of an answer or a preview.
+    const fn small() -> u64 {
+        4 << 20
+    }
+
+    /// The most bytes read of a picture.
+    const fn large() -> u64 {
+        128 << 20
+    }
 
     /// One page of `search`.
     ///
     /// # Errors
     /// When Wallhaven cannot be reached or refuses.
     pub fn search(&self, search: &Search) -> Result<Answer, Fault> {
-        let request = self.agent.get(Self::SEARCH).query_pairs(search.query());
+        let address = "https://wallhaven.cc/api/v1/search";
+        let request = self.agent.get(address).query_pairs(search.query());
         let body = request.call()?.into_body().into_with_config();
-        Answer::read(&body.limit(Self::SMALL).read_to_vec()?)
+        Answer::read(&body.limit(Self::small()).read_to_vec()?)
     }
 
     /// Fetches the previews of `pictures` and hands each to `show` as it
@@ -67,32 +69,29 @@ impl Client {
             loop {
                 let next = left.lock().ok().and_then(|mut left| left.next());
                 let Some(picture) = next else { return };
-                if !show(picture, self.fetch(&picture.preview, Self::SMALL)) {
+                if !show(picture, self.fetch(picture.preview(), Self::small())) {
                     return;
                 }
             }
         };
+        // As many at a time.
         std::thread::scope(|scope| {
-            for _ in 0..Self::AT_ONCE {
+            for _ in 0..4 {
                 scope.spawn(work);
             }
         });
     }
 
-    /// Puts `picture` in `folder` and says where. One that is there already
-    /// is not fetched again.
-    ///
-    /// The file is written anew from the picture's pixels: what opens it
-    /// later, the session and the lock screen too, never reads a file a
-    /// stranger made.
+    /// Puts `picture` in `folder`, unless it is there, and says where. It is
+    /// written anew from its pixels, so nothing opens a stranger's file later.
     ///
     /// # Errors
     /// When the picture cannot be fetched, decoded or written.
     pub fn keep(&self, picture: &Picture, folder: &Path) -> Result<PathBuf, Fault> {
         let path = folder.join(picture.file_name());
         if !path.exists() {
-            let pixels = self.fetch(&picture.file, Self::LARGE)?;
-            Self::write(&pixels, picture.kind, &path).map_err(Fault::Save)?;
+            let pixels = self.fetch(picture.file(), Self::large())?;
+            Self::write(&pixels, picture.kind(), &path).map_err(Fault::Save)?;
         }
         Ok(path)
     }
@@ -112,9 +111,8 @@ impl Client {
             let file = fs::File::create(&part).map_err(|e| e.to_string())?;
             let mut out = BufWriter::new(file);
             match kind {
-                Kind::Jpeg => {
-                    JpegEncoder::new_with_quality(&mut out, Self::QUALITY).encode_image(pixels)
-                }
+                // No loss can be seen at this quality.
+                Kind::Jpeg => JpegEncoder::new_with_quality(&mut out, 95).encode_image(pixels),
                 Kind::Png => pixels.write_to(&mut out, kind.format()),
             }
             .map_err(|e| e.to_string())?;

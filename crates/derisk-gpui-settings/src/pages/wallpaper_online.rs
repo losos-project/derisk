@@ -2,6 +2,7 @@
 
 use derisk_settings_model::Wallpaper;
 use derisk_wallhaven::{Order, Picture};
+use derisk_words::t;
 use gpui::{
     AnyElement, Context, Div, InteractiveElement as _, IntoElement, ObjectFit, ParentElement,
     StatefulInteractiveElement as _, Styled, StyledImage as _, div, img,
@@ -13,34 +14,34 @@ use crate::{SettingsWindow, field::Field, thumbs::Thumb};
 
 impl SettingsWindow {
     /// The page of the picture chosen, the search, and what it found.
-    pub(super) fn online_rows(&mut self, w: &Wallpaper, cx: &mut Context<Self>) -> Vec<Div> {
+    pub(super) fn online_rows(&mut self, chosen: &Wallpaper, cx: &mut Context<Self>) -> Vec<Div> {
         let mut rows = Vec::new();
-        if let Some(page) = Picture::page(&w.path) {
+        if let Some(page) = Picture::page(&chosen.path) {
             // It says who made the picture.
-            let open = Button::new("Show on Wallhaven")
+            let open = Button::new(t!("Show on Wallhaven"))
                 .variant(ButtonVariant::Outline)
                 .on_click(move |_, _, cx| cx.open_url(&page));
-            rows.push(self.row("Source", open));
+            rows.push(self.row(t!("Source"), open));
         }
         rows.push(self.search_row(cx));
-        if let Some(failed) = self.wallhaven.failed.clone() {
+        if let Some(failed) = self.wallhaven.failed().map(str::to_owned) {
             rows.push(self.row("", Self::failure(cx, failed)));
         }
         if self.wallhaven.is_empty() {
-            rows.push(self.row("", "Nothing was found."));
+            rows.push(self.row("", t!("Nothing was found.")));
         }
-        let pictures = self.wallhaven.found.pictures.clone();
+        let pictures = self.wallhaven.found().pictures().to_vec();
         if !pictures.is_empty() {
             let tiles: Vec<_> = pictures
                 .into_iter()
-                .map(|picture| self.online_tile(w, picture, cx))
+                .map(|picture| self.online_tile(chosen, picture, cx))
                 .collect();
             rows.push(self.row("", div().flex().flex_wrap().gap(px(8.0)).children(tiles)));
         }
-        if self.wallhaven.searching {
+        if self.wallhaven.searching() {
             rows.push(self.row("", Spinner::new()));
-        } else if self.wallhaven.found.more {
-            let more = Button::new("More")
+        } else if self.wallhaven.found().more() {
+            let more = Button::new(t!("More"))
                 .variant(ButtonVariant::Outline)
                 .on_click(cx.listener(|this, _, window, cx| this.more_wallhaven(window, cx)));
             rows.push(self.row("", more));
@@ -50,35 +51,34 @@ impl SettingsWindow {
 
     fn search_row(&mut self, cx: &mut Context<Self>) -> Div {
         // What is beside the field, with the gaps between them.
-        const SEARCH: f32 = 90.0;
-        const ORDER: f32 = 120.0;
+        let (searching, ordering) = (90.0, 120.0);
         let input = self.field(Field::Wallhaven, cx);
-        let chosen = Order::ALL
+        let chosen = Order::all()
             .iter()
-            .position(|order| *order == self.wallhaven.order);
-        let orders = Order::ALL.map(|order| order.label().to_owned());
+            .position(|order| *order == self.wallhaven.order());
+        let orders = Order::all().map(|order| order.label().to_owned());
         let order = Select::new("wallhaven-order", orders, chosen).on_change(cx.listener(
             |this, pick: &Option<usize>, window, cx| {
-                if let Some(order) = pick.and_then(|index| Order::ALL.get(index)) {
-                    this.wallhaven.order = *order;
+                if let Some(order) = pick.and_then(|index| Order::all().get(index).copied()) {
+                    this.wallhaven.sort(order);
                     this.search_wallhaven(window, cx);
                 }
             },
         ));
-        let order = order.width(ORDER);
-        let search = Button::new("Search")
+        let order = order.width(ordering);
+        let search = Button::new(t!("Search"))
             .id("wallhaven-search")
             .on_click(cx.listener(|this, _, window, cx| this.search_wallhaven(window, cx)));
         // On a line of its own where all three do not fit on one.
         let beside = if self.phone {
-            SEARCH
+            searching
         } else {
-            SEARCH + ORDER + 8.0
+            searching + ordering + 8.0
         };
         let field = Input::new(&input).width((self.room.control - beside).clamp(134.0, 320.0));
         let line = div()
             .id("wallhaven-line")
-            .anchor_scroll(Some(self.wallhaven.top.clone()))
+            .anchor_scroll(Some(self.wallhaven.top().clone()))
             .flex()
             .flex_wrap()
             .items_center()
@@ -86,25 +86,30 @@ impl SettingsWindow {
             .child(field)
             .child(search)
             .child(order);
-        self.row("Wallhaven", line)
+        self.row(t!("Wallhaven"), line)
     }
 
     /// A picture that was found, with its size under it, ringed while it is
     /// the one chosen. A click downloads it.
-    fn online_tile(&self, w: &Wallpaper, picture: Picture, cx: &mut Context<Self>) -> AnyElement {
+    fn online_tile(
+        &self,
+        wallpaper: &Wallpaper,
+        picture: Picture,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
         let t = Tokens::get(cx);
-        let chosen = w
+        let chosen = wallpaper
             .path
             .file_name()
             .is_some_and(|name| *name == *picture.file_name());
-        let keeping = self.wallhaven.keeping.as_ref() == Some(&picture.id);
-        let [width, height] = picture.size;
+        let keeping = self.wallhaven.keeps(&picture);
+        let [width, height] = picture.size();
         let shown = match self.wallhaven.preview(&picture) {
             Thumb::Ready(preview) => img(preview)
                 .size_full()
                 .object_fit(ObjectFit::Cover)
                 .into_any_element(),
-            Thumb::Failed => "No preview".into_any_element(),
+            Thumb::Failed => t!("No preview").into_any_element(),
             Thumb::Loading => div().into_any_element(),
         };
         let screen = div()
@@ -132,7 +137,7 @@ impl SettingsWindow {
             })
             .when(chosen, |screen| screen.border_2().border_color(t.primary));
         div()
-            .id(format!("wallhaven-{}", picture.id))
+            .id(format!("wallhaven-{}", picture.id()))
             .w(px(156.0))
             .flex()
             .flex_col()

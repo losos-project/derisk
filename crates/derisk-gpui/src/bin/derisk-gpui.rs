@@ -26,7 +26,7 @@ fn main() -> miette::Result<()> {
     logging();
     Words::speak_environment();
     let mut args = std::env::args().skip(1).peekable();
-    if args.peek().map(String::as_str) == Some(derisk_decode::Decoder::WORD) {
+    if args.peek().map(String::as_str) == Some(derisk_decode::Decoder::word()) {
         // Settings started this on a picture from the internet.
         return derisk_decode::Decoder::serve().map_err(|error| miette::miette!("{error}"));
     }
