@@ -4,7 +4,7 @@
 use derisk_store::{App, category};
 use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div};
-use mcsapi_components_gpui::{Badge, BadgeVariant, Measure};
+use mcsapi_components_gpui::{Badge, BadgeVariant, Collapsible, Measure};
 
 use super::Store;
 use derisk_gpui_kit::frame::Frame;
@@ -66,8 +66,10 @@ impl Store {
         page = page
             .children(self.whats_new(app, cx))
             .children(self.permissions(app, cx))
-            .child(Frame::subheading(cx, t!("Details")))
-            .child(self.details(&id, app, cx));
+            .child(
+                Collapsible::new(Self::key(&["facts", &id]), t!("Details"))
+                    .child(self.details(&id, app, cx)),
+            );
         page.into_any_element()
     }
 
