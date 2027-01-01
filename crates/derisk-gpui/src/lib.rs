@@ -12,7 +12,8 @@
 //!
 //! [`ask`] is the portal's consent dialog, run as `derisk-gpui ask` so the
 //! portal can show it from its D-Bus service by spawning a process, and
-//! [`pick`] its color and area pickers, run as `derisk-gpui pick`.
+//! [`pick`] its color and area pickers, run as `derisk-gpui pick`. Its file
+//! picker is Files, run as `derisk-gpui choose`.
 //!
 //! ```console
 //! $ cargo run -p derisk-gpui --features gpui -- org.derisk.calculator
@@ -24,12 +25,16 @@
 mod actions;
 pub mod ask;
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
+mod choose;
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 mod open;
 pub mod pick;
 pub mod program;
 #[cfg(feature = "gpui")]
 mod view;
 
+#[cfg(all(feature = "gpui", not(target_family = "wasm")))]
+pub use choose::choose;
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 pub use open::{run, run_with};
 pub use program::Program;

@@ -55,7 +55,10 @@ impl Files {
     }
 
     fn places(&self, phone: bool, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        let places = self.app.places().enumerate();
+        // An app is given files of the person, not of the trash or the system.
+        let hidden = |icon| self.picker.is_some() && matches!(icon, "user-trash" | "computer");
+        let places = self.app.places().filter(|&(icon, _, _)| !hidden(icon));
+        let places = places.enumerate();
         let entries = places.map(|(index, (icon, name, path))| {
             let folder = Folder {
                 id: ("place", index),

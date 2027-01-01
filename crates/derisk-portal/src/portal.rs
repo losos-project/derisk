@@ -1,6 +1,7 @@
 //! The portal interfaces derisk serves, on ashpd's backend traits.
 
 mod background;
+mod file_chooser;
 mod screenshot;
 mod settings;
 mod wallpaper;
@@ -9,6 +10,7 @@ use ashpd::{MaybeAppID, PortalError};
 use derisk_words::t;
 
 pub use background::Background;
+pub use file_chooser::FileChooser;
 pub use screenshot::Screenshots;
 pub use settings::{Settings, Shared, watch_theme};
 pub use wallpaper::Wallpaper;

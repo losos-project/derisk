@@ -31,6 +31,7 @@ mod drives;
 pub mod fs_ops;
 mod location;
 mod openers;
+pub mod picking;
 mod pins;
 mod places;
 mod prompt;
@@ -50,6 +51,7 @@ pub use drives::Drive;
 pub use fs_ops::{Entry, Kind, Trash};
 use mcsapi_ui::{Context as _, Error};
 pub use openers::{OpenWith, OpeningApp};
+pub use picking::Picking;
 pub use pins::Pins;
 use report::doc;
 pub use systems::SystemFiles;
@@ -95,6 +97,8 @@ pub struct FilesApp {
     pub status: Option<String>,
     /// The error being shown, which has its own dialog.
     pub error: Option<Error>,
+    /// What another app asked to have picked, if that is why it is open.
+    pub picking: Option<Picking>,
 }
 
 impl std::fmt::Debug for FilesApp {
@@ -147,6 +151,7 @@ impl FilesApp {
             prompt: None,
             status: error.as_ref().map(ToString::to_string),
             error,
+            picking: None,
         }
     }
 

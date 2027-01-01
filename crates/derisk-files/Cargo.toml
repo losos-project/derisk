@@ -8,11 +8,14 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+derisk-file-choice.workspace = true
 derisk-icons.workspace = true
 derisk-nearest.workspace = true
 derisk-sys.workspace = true
 derisk-words.workspace = true
 mcsapi-ui.workspace = true
+# The patterns an app gives its files' names in, as derisk-icons reads them.
+glob = "0.3.4"
 
 # Only for the O_NOFOLLOW and O_DIRECTORY values, which differ by
 # architecture. A browser build copies without them (fs_ops::copy::copy_into).
