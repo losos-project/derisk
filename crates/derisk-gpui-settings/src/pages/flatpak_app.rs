@@ -3,8 +3,8 @@
 
 use derisk_settings::flatpak::{App, Context as Overrides, Grant, Key, PERMISSIONS, Permission};
 use derisk_words::{Words, t};
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Measure, Switch};
+use gpui::{AnyElement, Context, IntoElement, Styled, div, px};
+use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Switch};
 
 use super::flatpak_group::Group;
 use crate::SettingsWindow;
@@ -140,24 +140,21 @@ impl SettingsWindow {
         note: &'static str,
     ) -> AnyElement {
         let id = format!("perm-{value}");
-        let mut row = div()
-            .flex()
-            .flex_wrap()
-            .items_center()
-            .gap(Measure::space(10.0))
-            .child(Switch::new(id, on).label(label).on_change(cx.listener(
-                move |this, on: &bool, _, cx| {
-                    let (value, on) = (value.clone(), *on);
-                    this.change_app(index, move |app, global| {
-                        app.switch(global, key, &value, on);
-                    });
-                    cx.notify();
-                },
-            )));
-        if !note.is_empty() {
-            row = row.child(Frame::note(cx, note));
-        }
-        row.into_any_element()
+        let switch = Switch::new(id, on).label(label).on_change(cx.listener(
+            move |this, on: &bool, _, cx| {
+                let (value, on) = (value.clone(), *on);
+                this.change_app(index, move |app, global| {
+                    app.switch(global, key, &value, on);
+                });
+                cx.notify();
+            },
+        ));
+        let switch = if note.is_empty() {
+            switch
+        } else {
+            switch.detail(note)
+        };
+        Self::line(switch).into_any_element()
     }
 
     /// Applies `edit` to the app at `index` and keeps the result.

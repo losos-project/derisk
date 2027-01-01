@@ -2,8 +2,8 @@
 
 use derisk_settings::flatpak::Portal;
 use derisk_words::{mark, t};
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Measure, ToggleGroup};
+use gpui::{AnyElement, Context, IntoElement};
+use mcsapi_components_gpui::ToggleGroup;
 
 use super::flatpak_group::Group;
 use crate::SettingsWindow;
@@ -59,14 +59,7 @@ impl SettingsWindow {
                     let allowed = !blocked && answers.get(&portal) == Some(&true);
                     group.push(
                         allowed,
-                        div()
-                            .flex()
-                            .flex_wrap()
-                            .items_center()
-                            .gap(Measure::space(12.0))
-                            .child(div().w(px(120.0)).child(portal.label()))
-                            .child(control)
-                            .into_any_element(),
+                        Frame::stated(portal.label(), control).into_any_element(),
                     );
                 }
             }

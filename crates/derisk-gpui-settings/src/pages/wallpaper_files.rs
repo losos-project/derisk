@@ -71,6 +71,7 @@ impl SettingsWindow {
         }
         if matches!(w.kind, WallpaperKind::Video | WallpaperKind::Web) {
             let pauses = div()
+                .w_full()
                 .flex()
                 .flex_col()
                 .gap(Measure::space(8.0))

@@ -40,8 +40,10 @@ impl Agent {
             .child(self.folder_adder(&project, cx))
             .child(Nav::label(cx, t!("App")))
             .child(Self::app_row(&project, cx))
-            .child(Nav::label(cx, t!("Permissions")))
-            .child(Self::permission_select(&project, cx))
+            .child(Frame::stated(
+                Nav::label(cx, t!("Permissions")),
+                Self::permission_select(&project, cx),
+            ))
             .child(div().mt(Measure::space(16.0)).child(Frame::actions(
                 "more",
                 t!("More"),

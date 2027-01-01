@@ -33,7 +33,7 @@ impl Render for Compatibility {
                 None => self.page(page, phone, cx),
             },
         };
-        let page = FramePage::new().wide().show(phone, content);
+        let page = FramePage::new().show(phone, content);
         let body = if phone {
             div().size_full().flex().flex_col()
         } else {

@@ -26,7 +26,7 @@ impl Render for Editor {
             .child(AddressBox::show(&self.location, window, cx))
             .children(error)
             .child(Frame::list(self.area(window, cx)));
-        let page = Page::new().wide().show(phone, content);
+        let page = Page::new().show(phone, content);
         self.root(cx)
             .child(self.menus(cx))
             .child(page)

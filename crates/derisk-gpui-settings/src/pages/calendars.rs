@@ -107,8 +107,8 @@ impl SettingsWindow {
             .items_start()
             .gap(Measure::space(8.0))
             .child(colour.mt(Measure::space(17.0)).bg(Tint::of(index, cx)))
-            .child(div().flex_none().mt(Measure::space(12.0)).child(show))
-            .child(div().flex_1().min_w_0().child(line));
+            .child(div().flex_1().min_w_0().child(line))
+            .child(div().flex_none().mt(Measure::space(12.0)).child(show));
         let problem = problem.map(|problem| Self::failure(cx, problem.to_owned()));
         div().child(line).children(problem).into_any_element()
     }

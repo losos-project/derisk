@@ -70,8 +70,8 @@ impl SettingsWindow {
         parts.push(
             div()
                 .flex()
-                .flex_wrap()
-                .items_center()
+                .flex_col()
+                .items_end()
                 .gap(Measure::space(12.0))
                 .child(
                     Switch::new("backup-auto", status.enabled)

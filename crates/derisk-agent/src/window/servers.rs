@@ -55,8 +55,8 @@ impl Agent {
             .flex()
             .items_start()
             .gap(Measure::space(8.0))
-            .child(div().flex_none().mt(Measure::space(12.0)).child(switch))
             .child(div().flex_1().min_w_0().child(line))
+            .child(div().flex_none().mt(Measure::space(12.0)).child(switch))
             .into_any_element()
     }
 
