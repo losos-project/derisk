@@ -1,8 +1,8 @@
 //! What can be done to one app: Install, or Open, Update and Remove.
 
 use derisk_words::t;
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, Window, div, px};
-use mcsapi_components_gpui::{Button, ButtonVariant, Dialog};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, Window, div};
+use mcsapi_components_gpui::{Button, ButtonVariant, Dialog, Measure};
 
 use super::Store;
 use derisk_gpui_kit::Question;
@@ -75,7 +75,11 @@ impl Store {
                 .enabled(idle)
                 .on_click(cx.listener(move |this, _, _, cx| this.carry_out(deed, &app, cx)))
         });
-        let row = div().flex().flex_wrap().items_center().gap(px(8.0));
+        let row = div()
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap(Measure::space(8.0));
         row.children(buttons.collect::<Vec<_>>()).into_any_element()
     }
 

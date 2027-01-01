@@ -3,8 +3,8 @@
 
 use derisk_store::{App, category};
 use derisk_words::t;
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Badge, BadgeVariant};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div};
+use mcsapi_components_gpui::{Badge, BadgeVariant, Measure};
 
 use super::Store;
 use derisk_gpui_kit::frame::Frame;
@@ -36,19 +36,24 @@ impl Store {
         }
         let icon = self.icon(app, if phone { 64.0 } else { 96.0 }, cx);
         let actions = self.actions(&id, cx);
-        let top = div().flex_none().flex().gap(px(16.0)).child(icon).child(
-            div()
-                .flex_1()
-                .min_w_0()
-                .flex()
-                .flex_col()
-                .gap(px(10.0))
-                .child(app.component.summary.clone())
-                .children(self.choices(&id, cx))
-                .child(actions)
-                .children(self.trial(app))
-                .children(listed.then(|| Self::labels(app))),
-        );
+        let top = div()
+            .flex_none()
+            .flex()
+            .gap(Measure::space(16.0))
+            .child(icon)
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .flex()
+                    .flex_col()
+                    .gap(Measure::space(10.0))
+                    .child(app.component.summary.clone())
+                    .children(self.choices(&id, cx))
+                    .child(actions)
+                    .children(self.trial(app))
+                    .children(listed.then(|| Self::labels(app))),
+            );
         let mut page = Self::scroller(Self::key(&["app", &id]))
             .child(top)
             .children(self.screens(app, phone, cx))
@@ -81,7 +86,7 @@ impl Store {
         let labels = labels
             .into_iter()
             .map(|label| Badge::new(label).variant(BadgeVariant::Secondary));
-        let row = div().flex().flex_wrap().gap(px(6.0));
+        let row = div().flex().flex_wrap().gap(Measure::space(6.0));
         row.children(labels).into_any_element()
     }
 }

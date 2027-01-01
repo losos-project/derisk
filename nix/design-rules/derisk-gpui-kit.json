@@ -27,7 +27,7 @@
   },
   "old": {
     "crates/derisk-gpui-kit/src/frame/cards.rs": {
-      "fixed-size": 3
+      "fixed-size": 1
     },
     "crates/derisk-gpui-kit/src/frame/header.rs": {
       "fixed-size": 7
@@ -37,12 +37,6 @@
     },
     "crates/derisk-gpui-kit/src/frame/navigation.rs": {
       "fixed-size": 13
-    },
-    "crates/derisk-gpui-kit/src/frame/orders.rs": {
-      "fixed-size": 6
-    },
-    "crates/derisk-gpui-kit/src/frame/page.rs": {
-      "fixed-size": 1
     },
     "crates/derisk-gpui-kit/src/frame/rows.rs": {
       "fixed-size": 8

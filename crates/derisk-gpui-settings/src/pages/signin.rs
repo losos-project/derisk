@@ -6,8 +6,8 @@ use derisk_accounts::{
     signin::{FINGERS, Reader, finger_label},
 };
 use derisk_words::{Words, t};
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Button, ButtonVariant, Select, Spinner};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div};
+use mcsapi_components_gpui::{Button, ButtonVariant, Measure, Select, Spinner};
 
 use crate::{SettingsWindow, field::Field};
 use derisk_gpui_kit::frame::Frame;
@@ -24,7 +24,7 @@ impl SettingsWindow {
                 div()
                     .flex()
                     .items_center()
-                    .gap(px(8.0))
+                    .gap(Measure::space(8.0))
                     .child(Spinner::new())
                     .child(div().flex_1().min_w_0().child(line.clone()))
                     .into_any_element(),
@@ -43,7 +43,7 @@ impl SettingsWindow {
         div()
             .flex()
             .flex_col()
-            .gap(px(24.0))
+            .gap(Measure::space(24.0))
             .children(parts)
             .into_any_element()
     }
@@ -123,19 +123,24 @@ impl SettingsWindow {
             div().child(names.join(", ")).into_any_element()
         });
         let finger = self.app.signin_ui().finger();
-        let mut row = div().flex().flex_wrap().items_center().gap(px(8.0)).child(
-            Select::new(
-                "finger",
-                FINGERS.iter().map(|(_, l)| Words::of(l).to_owned()),
-                Some(finger),
-            )
-            .on_change(cx.listener(|this, pick: &Option<usize>, _, cx| {
-                if let Some(i) = pick {
-                    this.app.signin_ui().choose_finger(*i);
-                }
-                cx.notify();
-            })),
-        );
+        let mut row = div()
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap(Measure::space(8.0))
+            .child(
+                Select::new(
+                    "finger",
+                    FINGERS.iter().map(|(_, l)| Words::of(l).to_owned()),
+                    Some(finger),
+                )
+                .on_change(cx.listener(|this, pick: &Option<usize>, _, cx| {
+                    if let Some(i) = pick {
+                        this.app.signin_ui().choose_finger(*i);
+                    }
+                    cx.notify();
+                })),
+            );
         row = row.child(
             Button::new(t!("Add one"))
                 .enabled(free)

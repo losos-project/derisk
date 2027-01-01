@@ -6,7 +6,7 @@ use gpui::{
     App as Cx, Div, ElementId, FontWeight, InteractiveElement as _, ParentElement, SharedString,
     Stateful, Styled, Window, div,
 };
-use mcsapi_components_gpui::{ScrollArea, Tokens};
+use mcsapi_components_gpui::{Measure, ScrollArea, Tokens};
 
 use super::Store;
 use derisk_gpui_kit::frame::{Frame, Width};
@@ -24,22 +24,29 @@ impl Store {
     pub(super) const LIST: f32 = 90.0;
 
     /// The space between tiles.
-    pub(super) const GAP: f32 = 10.0;
+    pub(super) fn gap() -> f32 {
+        Measure::space(10.0).into()
+    }
 
     /// How many tiles at least `least` pixels wide fit in a row of the page,
     /// and how wide each then is.
     pub(super) fn columns(window: &Window, phone: bool, least: f32) -> (usize, f32) {
-        let (side, beside) = if phone { (12.0, 0.0) } else { (32.0, 220.0) };
+        let (side, beside) = if phone {
+            (12.0, 0.0)
+        } else {
+            (32.0, Frame::sidebar().into())
+        };
+        let side = f32::from(Measure::space(side));
         let width = (f32::from(window.viewport_size().width) - beside - 2.0 * side)
             .min(Width::Wide.pixels())
             .max(least);
         let mut columns: u8 = 1;
         while columns < u8::MAX
-            && (f32::from(columns) + 1.0) * (least + Self::GAP) - Self::GAP <= width
+            && (f32::from(columns) + 1.0) * (least + Self::gap()) - Self::gap() <= width
         {
             columns += 1;
         }
-        let tile = (width - Self::GAP * (f32::from(columns) - 1.0)) / f32::from(columns);
+        let tile = (width - Self::gap() * (f32::from(columns) - 1.0)) / f32::from(columns);
         (usize::from(columns), tile)
     }
 

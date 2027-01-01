@@ -6,10 +6,10 @@ use std::{collections::BTreeSet, rc::Rc};
 
 use derisk_nearest::Nearest;
 use gpui::{
-    App, Div, ElementId, ParentElement, ScrollStrategy, SharedString, Styled,
+    App, Div, ElementId, ParentElement, Pixels, ScrollStrategy, SharedString, Styled,
     UniformListScrollHandle, Window, div, px, uniform_list,
 };
-use mcsapi_components_gpui::{ScrollBar, Tokens};
+use mcsapi_components_gpui::{Measure, ScrollBar, Tokens};
 
 pub use row::Row;
 
@@ -30,12 +30,15 @@ pub struct Rows {
 }
 
 impl Rows {
-    /// How tall a row is.
-    const HEIGHT: f32 = 44.0;
     /// The room round about the rows.
     const INSET: f32 = 5.0;
     /// A list too long for its page keeps this much of itself.
     const LEAST: f32 = 142.0;
+
+    /// How tall a row is.
+    fn height() -> Pixels {
+        Measure::control(44.0)
+    }
 
     /// A list called `id` of `items`, `selected` marked (an
     /// `Option` for a list with one choice), tracked by `scroll`.
@@ -96,7 +99,7 @@ impl Rows {
         .track_scroll(&scroll)
         .size_full();
         let rows: f32 = count.nearest();
-        let tall = Self::HEIGHT * rows + 2.0 * Self::INSET;
+        let tall = f32::from(Self::height()) * rows + 2.0 * Self::INSET;
         div()
             .relative()
             .h(px(tall))

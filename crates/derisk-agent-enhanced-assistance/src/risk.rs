@@ -96,7 +96,7 @@ impl Risk {
     fn press(target: Option<&Value>, note: Option<&str>, now: Glance<'_>) -> Option<String> {
         // A window's name is its title, and says nothing of what is in it.
         let named = target.filter(|e| e["role"] != "window");
-        let name = named.map(|e| Self::text(e, "name")).unwrap_or_default();
+        let name = named.map_or_default(|e| Self::text(e, "name"));
         if target.is_some_and(Self::is_field) {
             return None;
         }

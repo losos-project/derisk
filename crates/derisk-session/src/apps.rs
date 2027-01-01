@@ -163,8 +163,7 @@ impl Session {
                 let home = std::env::var_os("HOME").map(PathBuf::from);
                 let files = home
                     .as_deref()
-                    .map(|home| palette::index_files(home, 4, 20_000))
-                    .unwrap_or_default()
+                    .map_or_default(|home| palette::index_files(home, 4, 20_000))
                     .iter()
                     .map(|path| palette::file(path, home.as_deref()))
                     .collect::<Vec<_>>();

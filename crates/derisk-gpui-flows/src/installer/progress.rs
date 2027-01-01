@@ -2,8 +2,10 @@
 
 use derisk_installer::Step;
 use derisk_words::t;
-use gpui::{AnyElement, Context, Div, FontWeight, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Button, ButtonVariant, Progress, ScrollArea, Switch, Tokens};
+use gpui::{AnyElement, Context, Div, FontWeight, IntoElement, ParentElement, Styled, div};
+use mcsapi_components_gpui::{
+    Button, ButtonVariant, Measure, Progress, ScrollArea, Switch, Tokens,
+};
 
 use super::InstallerView;
 use derisk_gpui_kit::frame::Frame;
@@ -43,7 +45,7 @@ impl InstallerView {
                 .space(8.0);
         }
         let mut column = ScrollArea::down("installing")
-            .gap(px(3.0))
+            .gap(Measure::space(3.0))
             .child(page.into_div());
         if install.recovery.is_some() {
             column = column.child(self.recovery_key(cx));
@@ -72,7 +74,7 @@ impl InstallerView {
         let mut body = Stack::new()
             .item(
                 div()
-                    .text_size(px(12.0))
+                    .text_size(Measure::text(12.0))
                     .font_weight(FontWeight::MEDIUM)
                     .child(t!("Recovery key")),
             )
@@ -100,7 +102,7 @@ impl InstallerView {
             .space(8.0);
         div()
             .flex_initial()
-            .min_h(px(120.0))
+            .min_h(Measure::control(120.0))
             .flex()
             .flex_col()
             .child(
@@ -117,7 +119,7 @@ impl InstallerView {
             .flex()
             .flex_wrap()
             .font_family(mono)
-            .text_size(px(16.0))
+            .text_size(Measure::text(16.0))
             .text_color(color);
         for part in key.split_inclusive('-') {
             lines = lines.child(part.to_owned());

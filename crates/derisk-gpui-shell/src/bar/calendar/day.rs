@@ -6,6 +6,7 @@ use gpui::{
     AnyElement, App, FontWeight, InteractiveElement as _, IntoElement as _, ParentElement as _,
     Role, Styled as _, div, px,
 };
+use mcsapi_components_gpui::Measure;
 
 use super::{CalendarView, On, hours::When, names::Name};
 
@@ -17,7 +18,7 @@ impl CalendarView {
             .id("day")
             .named(Role::Heading, name.clone())
             .flex_none()
-            .pl(px(5.0))
+            .pl(Measure::space(5.0))
             .font_weight(FontWeight::SEMIBOLD)
             .child(name);
         let on = self.on.iter().filter(|on| on.what.on(self.chosen));
@@ -27,7 +28,11 @@ impl CalendarView {
             .collect();
         if list.is_empty() {
             let none = div().id("none").named(Role::Label, t!("No events"));
-            list.push(none.pl(px(5.0)).child(t!("No events")).into_any_element());
+            list.push(
+                none.pl(Measure::space(5.0))
+                    .child(t!("No events"))
+                    .into_any_element(),
+            );
         }
         std::iter::once(name.into_any_element())
             .chain(list)
@@ -61,9 +66,9 @@ impl CalendarView {
             .id(("event", index))
             .named(Role::ListItem, format!("{title}, {when}"))
             .flex_none()
-            .pl(px(5.0))
+            .pl(Measure::space(5.0))
             .flex()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .child(
                 div()
                     .flex_none()

@@ -6,7 +6,7 @@ use gpui::{
     AnyElement, Context, IntoElement, ParentElement, StatefulInteractiveElement as _, Styled, div,
     px,
 };
-use mcsapi_components_gpui::Tokens;
+use mcsapi_components_gpui::{Measure, Tokens};
 
 use super::SettingsWindow;
 use derisk_gpui_kit::frame::Frame;
@@ -28,10 +28,10 @@ impl SettingsWindow {
             if !self.phone {
                 entries.push(
                     div()
-                        .px(px(10.0))
-                        .pt(px(10.0))
+                        .px(Measure::space(10.0))
+                        .pt(Measure::space(10.0))
                         .pb(px(2.0))
-                        .text_size(px(11.0))
+                        .text_size(Measure::text(11.0))
                         .text_color(ink)
                         .child(Words::of(title))
                         .into_any_element(),

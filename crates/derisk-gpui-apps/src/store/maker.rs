@@ -4,9 +4,9 @@ use derisk_gpui_kit::say::Named as _;
 use derisk_store::App;
 use derisk_words::t;
 use gpui::{
-    AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement, Role, Styled, div, px,
+    AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement, Role, Styled, div,
 };
-use mcsapi_components_gpui::Tokens;
+use mcsapi_components_gpui::{Measure, Tokens};
 
 use super::Store;
 
@@ -30,7 +30,7 @@ impl Store {
         let line = div()
             .flex()
             .items_center()
-            .gap(px(5.0))
+            .gap(Measure::space(5.0))
             .child(div().min_w_0().truncate().child(name))
             .children(mark)
             .children((!done.is_empty()).then(|| format!("· {done}")));

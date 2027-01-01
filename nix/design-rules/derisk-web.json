@@ -4,7 +4,6 @@
       "fixed-size": 6
     },
     "crates/derisk-web/src/chrome.rs": {
-      "fixed-size": 3,
       "own-frame": 1
     }
   }

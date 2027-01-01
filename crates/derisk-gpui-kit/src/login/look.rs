@@ -6,7 +6,7 @@ use derisk_time::Clock;
 use gpui::{
     AnyElement, App, Div, FontWeight, ParentElement, SharedString, Styled, div, px, relative,
 };
-use mcsapi_components_gpui::{ScrollArea, Tokens};
+use mcsapi_components_gpui::{Measure, ScrollArea, Tokens};
 
 use crate::{frame::Frame, theme::DesktopTheme};
 
@@ -76,14 +76,14 @@ impl LoginLook {
             .pt(px(Self::TOP))
             .child(
                 div()
-                    .text_size(px(64.0))
+                    .text_size(Measure::text(64.0))
                     .font_weight(FontWeight::NORMAL)
                     .child(clock.time_label()),
             )
             .child(
                 div()
                     .pt(px(Self::GAP))
-                    .text_size(px(18.0))
+                    .text_size(Measure::text(18.0))
                     .child(clock.date_label()),
             )
     }
@@ -99,9 +99,9 @@ impl LoginLook {
     pub fn who(name: impl Into<SharedString>) -> Div {
         div()
             .flex_none()
-            .text_size(px(20.0))
+            .text_size(Measure::text(20.0))
             .font_weight(FontWeight::MEDIUM)
-            .pb(px(8.0 + Self::GAP))
+            .pb(Measure::space(8.0) + px(Self::GAP))
             .child(name.into())
     }
 
@@ -112,9 +112,9 @@ impl LoginLook {
         let color = if error { t.destructive } else { t.foreground };
         div()
             .flex_none()
-            .pt(px(8.0 + Self::GAP))
-            .min_h(px(14.0 * Self::LEADING + 8.0 + Self::GAP))
-            .text_size(px(14.0))
+            .pt(Measure::space(8.0) + px(Self::GAP))
+            .min_h(Measure::text(14.0) * Self::LEADING + Measure::space(8.0) + px(Self::GAP))
+            .text_size(Measure::text(14.0))
             .text_center()
             .text_color(color)
             .child(text.into())

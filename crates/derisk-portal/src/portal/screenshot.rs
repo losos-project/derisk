@@ -83,8 +83,8 @@ impl ScreenshotImpl for Screenshots {
         // `permission_store_checked` for both. So without the picker, or for
         // the whole screen, ask here; the answer covers the whole screen.
         if interactive {
-            let parent = window_identifier.map(|w| w.to_string()).unwrap_or_default();
-            let id = app_id.as_ref().map(ToString::to_string).unwrap_or_default();
+            let parent = window_identifier.map_or_default(|w| w.to_string());
+            let id = app_id.as_ref().map_or_default(ToString::to_string);
             let granted = access::ask(
                 &self.connection,
                 &token.to_string(),

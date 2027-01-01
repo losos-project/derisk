@@ -2,8 +2,8 @@
 
 use derisk_machines::{Act, Machine, remove_note};
 use derisk_words::t;
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Button, ButtonVariant};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div};
+use mcsapi_components_gpui::{Button, ButtonVariant, Measure};
 
 use super::{MachineView as _, Machines};
 use derisk_gpui_kit::frame::Frame;
@@ -44,7 +44,7 @@ impl Machines {
         div()
             .flex()
             .flex_col()
-            .gap(px(12.0))
+            .gap(Measure::space(12.0))
             .children(self.under_way(cx))
             .child(Frame::empty(cx, t!("None yet"), ""))
             .child(div().flex().justify_center().child(create))
@@ -66,7 +66,7 @@ impl Machines {
         div()
             .flex()
             .items_center()
-            .gap(px(12.0))
+            .gap(Measure::space(12.0))
             .child(Frame::note(cx, remove_note(machine)).flex_1().min_w_0())
             .child(remove)
     }

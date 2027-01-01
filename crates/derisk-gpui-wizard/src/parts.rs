@@ -1,7 +1,7 @@
 //! The small pieces of a page: a notice, work in progress, the steps.
 
 use gpui::{Div, ElementId, FontWeight, IntoElement, ParentElement, SharedString, Styled, div, px};
-use mcsapi_components_gpui::{ScrollArea, Spinner, Tokens};
+use mcsapi_components_gpui::{Measure, ScrollArea, Spinner, Tokens};
 
 use super::Stack;
 use derisk_gpui_kit::frame::Frame;
@@ -14,8 +14,8 @@ pub fn notice(t: &Tokens, text: impl Into<SharedString>) -> Div {
 /// An error, filled so it is read on any picture.
 pub fn alarm(t: &Tokens, text: impl Into<SharedString>) -> Div {
     div()
-        .px(px(16.0))
-        .py(px(12.0))
+        .px(Measure::space(16.0))
+        .py(Measure::space(12.0))
         .rounded(t.radius)
         .bg(t.destructive)
         .text_color(t.destructive_foreground)
@@ -28,7 +28,7 @@ pub fn busy(text: impl Into<SharedString>) -> Div {
     div()
         .flex()
         .items_center()
-        .gap(px(14.0))
+        .gap(Measure::space(14.0))
         .child(Spinner::new().size(18.0))
         .child(text.into())
 }
@@ -87,7 +87,7 @@ pub fn steps<'a>(
             .flex()
             .items_center()
             .min_h(px(18.0))
-            .gap(px(16.0))
+            .gap(Measure::space(16.0))
             .child(mark)
             .child(text);
         list = list.item(row).space(6.0);

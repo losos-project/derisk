@@ -9,20 +9,37 @@ use crate::{
     font::{Fonts, Style},
 };
 
-/// What a glyph is cached by: the character, its style, and how many cells
-/// it may cover.
-#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
+/// What a glyph is cached by: its text, its style, and how many cells it
+/// may cover.
+#[derive(Clone, Debug, Eq, Hash, PartialEq)]
 struct Key {
-    c: char,
+    text: Text,
     style: Style,
-    span: u8,
+    span: usize,
+}
+
+/// A letter: nearly always one character, kept without an allocation.
+#[derive(Clone, Debug, Eq, Hash, PartialEq)]
+enum Text {
+    One(char),
+    Marked(Box<str>),
+}
+
+impl Text {
+    fn new(text: &str) -> Self {
+        let mut chars = text.chars();
+        match (chars.next(), chars.next()) {
+            (Some(c), None) => Self::One(c),
+            _ => Self::Marked(text.into()),
+        }
+    }
 }
 
 /// The fonts and the atlas, and which glyph is where.
 pub struct Glyphs {
     pub fonts: Fonts,
     pub atlas: Atlas,
-    /// `None` for a character no font draws, or one that draws nothing
+    /// `None` for a letter no font draws, or one that draws nothing
     /// (a space), so neither is looked up again.
     slots: HashMap<Key, Option<Slot>>,
     /// Bumped whenever the atlas starts over, so a frame built across it
@@ -55,25 +72,31 @@ impl Glyphs {
         self.generation += 1;
     }
 
-    /// The slot for `c`, rasterising it on first use. `span` is how many
-    /// cells it may cover.
-    pub fn get(&mut self, c: char, style: Style, span: u8) -> Option<Slot> {
-        let key = Key { c, style, span };
+    /// The slot for `text`, one letter with its marks, rasterising it on
+    /// first use. `span` is how many cells it may cover.
+    pub fn get(&mut self, text: &str, style: Style, span: usize) -> Option<Slot> {
+        let key = Key {
+            text: Text::new(text),
+            style,
+            span,
+        };
         if let Some(slot) = self.slots.get(&key) {
             return *slot;
         }
-        let slot = self.rasterize(key);
+        let slot = self.rasterize(text, &key);
         self.slots.insert(key, slot);
         slot
     }
 
-    fn rasterize(&mut self, key: Key) -> Option<Slot> {
-        let raster = if let Some(raster) = boxdraw::raster(key.c, self.fonts.cell()) {
-            raster
-        } else {
-            let (face, glyph) = self.fonts.lookup(key.c, key.style)?;
-            let fit = u32::from(self.fonts.cell().width) * u32::from(key.span);
-            self.fonts.rasterize(face, glyph, Some(fit))?
+    fn rasterize(&mut self, text: &str, key: &Key) -> Option<Slot> {
+        let cell = self.fonts.cell();
+        let drawn = match key.text {
+            Text::One(c) => boxdraw::raster(c, cell),
+            Text::Marked(_) => None,
+        };
+        let raster = match drawn {
+            Some(raster) => raster,
+            None => self.fonts.draw(text, key.style, key.span)?,
         };
         if raster.width == 0 || raster.height == 0 {
             return None;

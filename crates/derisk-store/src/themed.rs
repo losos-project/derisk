@@ -106,7 +106,7 @@ impl Themed {
     /// name.
     fn is_generic(&self, name: &str) -> bool {
         let (name, of) = (Known::flat(name), self.drawn.get(name));
-        let of = of.map(|drawn| Known::flat(&drawn.of)).unwrap_or_default();
+        let of = of.map_or_default(|drawn| Known::flat(&drawn.of));
         !(of.starts_with(&name) || of.ends_with(&name) && of.starts_with("com"))
     }
 }

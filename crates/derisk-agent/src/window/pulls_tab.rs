@@ -3,9 +3,9 @@
 
 use derisk_gpui_kit::frame::Frame;
 use derisk_words::t;
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div};
 use mcsapi_components_gpui::{
-    Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Empty, ScrollArea, Spinner,
+    Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Empty, Measure, ScrollArea, Spinner,
 };
 
 use super::{Agent, FolderPulls, Page, fields::Field, nav::Nav};
@@ -43,7 +43,7 @@ impl Agent {
                     .collect();
                 ScrollArea::down("pulls-scroll")
                     .bar_outside(Frame::BESIDE)
-                    .gap(px(10.0))
+                    .gap(Measure::space(10.0))
                     .children(folders)
                     .into_any_element()
             }
@@ -52,7 +52,7 @@ impl Agent {
             .size_full()
             .flex()
             .flex_col()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .child(header)
             .child(div().flex_1().min_h_0().child(body))
             .into_any_element()
@@ -77,12 +77,12 @@ impl Agent {
                 div()
                     .flex()
                     .flex_col()
-                    .gap(px(6.0))
+                    .gap(Measure::space(6.0))
                     .child(
                         div()
                             .flex()
                             .items_center()
-                            .gap(px(8.0))
+                            .gap(Measure::space(8.0))
                             .child(Badge::new(repo.forge.name()).variant(BadgeVariant::Secondary))
                             .child(
                                 div()
@@ -123,11 +123,11 @@ impl Agent {
         let url = pull.url.clone();
         let key = id.0 * 1000 + id.1;
         Frame::group()
-            .pt(px(8.0))
+            .pt(Measure::space(8.0))
             .child(
                 div()
                     .flex()
-                    .gap(px(6.0))
+                    .gap(Measure::space(6.0))
                     .child(Nav::note(cx, format!("{sigil}{}", pull.number)))
                     .child(
                         div()
@@ -143,7 +143,7 @@ impl Agent {
                 div()
                     .flex()
                     .items_center()
-                    .gap(px(6.0))
+                    .gap(Measure::space(6.0))
                     .children(
                         pull.draft
                             .then(|| Badge::new(t!("draft")).variant(BadgeVariant::Outline)),

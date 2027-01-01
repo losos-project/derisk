@@ -7,6 +7,7 @@ use gpui::{
     AnyElement, Context, IntoElement, ParentElement, StatefulInteractiveElement as _, Styled, div,
     px,
 };
+use mcsapi_components_gpui::Measure;
 
 use super::Store;
 use derisk_gpui_kit::frame::Frame;
@@ -58,7 +59,7 @@ impl Store {
             .map(|(label, value)| {
                 div()
                     .flex()
-                    .gap(px(16.0))
+                    .gap(Measure::space(16.0))
                     .child(div().w(px(110.0)).flex_none().child(label))
                     .child(div().flex_1().min_w_0().child(value))
             });
@@ -78,8 +79,8 @@ impl Store {
                 div()
                     .flex()
                     .flex_wrap()
-                    .gap(px(14.0))
-                    .pt(px(6.0))
+                    .gap(Measure::space(14.0))
+                    .pt(Measure::space(6.0))
                     .children(links)
             }))
             .into_any_element()
@@ -90,10 +91,7 @@ impl Store {
         let mut rows = Vec::new();
         if let Some(facts) = self.model.facts_of(app) {
             rows.extend([
-                (
-                    t!("Updated"),
-                    facts.updated.map(When::date).unwrap_or_default(),
-                ),
+                (t!("Updated"), facts.updated.map_or_default(When::date)),
                 (t!("Download"), facts.download.clone()),
                 (t!("Disk space"), facts.installed.clone()),
                 (t!("Runtime"), facts.runtime.clone()),

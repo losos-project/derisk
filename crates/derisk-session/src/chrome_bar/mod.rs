@@ -74,7 +74,7 @@ impl Session {
         let area = self.reserved.shrink(whole);
         self.shell.set_output(
             derisk_geom::geom::rect(area.loc.x, area.loc.y, area.size.w, area.size.h),
-            false,
+            self.settings.touchscreen(),
         );
         // A strip along the top edge is the top bar: the shell draws none.
         self.shell.external_bar = self.reserved.top > 0;

@@ -9,7 +9,7 @@ use gpui::{
     MouseDownEvent, ParentElement, Role, SharedString, StatefulInteractiveElement as _, Styled,
     Window, div, prelude::FluentBuilder as _, px, relative,
 };
-use mcsapi_components_gpui::ScrollArea;
+use mcsapi_components_gpui::{Measure, ScrollArea};
 
 use super::{Bar, look::Look};
 use derisk_gpui_kit::say::Named;
@@ -123,7 +123,7 @@ impl Bar {
         let name = ["menus", "menus-after"][half];
         div()
             .min_w_0()
-            .px(px(Self::apart() / 2.0))
+            .px(Measure::space(Self::apart() / 2.0))
             .opacity(if shown { 1.0 } else { 0.0 })
             .child(
                 ScrollArea::across(name)
@@ -131,7 +131,7 @@ impl Bar {
                     .bar_outside(Look::BAR)
                     .h(px(look.height))
                     .items_center()
-                    .gap(px(Self::apart()))
+                    .gap(Measure::space(Self::apart()))
                     .children(titles.collect::<Vec<_>>()),
             )
             .into_any_element()
@@ -150,7 +150,7 @@ impl Bar {
             .flex_none()
             .relative()
             .h(px(18.0))
-            .px(px(4.0))
+            .px(Measure::space(4.0))
             .flex()
             .items_center()
             .rounded(px(2.0))

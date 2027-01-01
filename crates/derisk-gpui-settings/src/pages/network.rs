@@ -9,9 +9,9 @@ use derisk_system_settings::{
 };
 use derisk_words::t;
 use gpui::{
-    AnyElement, Context, IntoElement, ParentElement, StatefulInteractiveElement, Styled, div, px,
+    AnyElement, Context, IntoElement, ParentElement, StatefulInteractiveElement, Styled, div,
 };
-use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Spinner};
+use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Measure, Spinner};
 
 use crate::SettingsWindow;
 use derisk_gpui_kit::frame::Frame;
@@ -63,7 +63,7 @@ impl SettingsWindow {
                 div()
                     .flex()
                     .items_center()
-                    .gap(px(8.0))
+                    .gap(Measure::space(8.0))
                     .child(Spinner::new())
                     .child(t!("Starting Wi-Fi…"))
                     .into_any_element(),
@@ -74,7 +74,7 @@ impl SettingsWindow {
         div()
             .flex()
             .flex_col()
-            .gap(px(16.0))
+            .gap(Measure::space(16.0))
             .children(parts)
             .into_any_element()
     }
@@ -114,7 +114,7 @@ impl SettingsWindow {
             div()
                 .flex()
                 .items_center()
-                .gap(px(8.0))
+                .gap(Measure::space(8.0))
                 .child(Self::heading(t!("Wi-Fi")))
                 .child(scan)
                 .into_any_element(),
@@ -128,8 +128,8 @@ impl SettingsWindow {
             list.push(
                 Frame::list_row(cx, format!("network-{}", network.name()), selected)
                     .h_auto()
-                    .px(px(10.0))
-                    .py(px(6.0))
+                    .px(Measure::space(10.0))
+                    .py(Measure::space(6.0))
                     .flex_col()
                     .items_start()
                     .child(network.name())

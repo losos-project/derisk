@@ -6,6 +6,7 @@ use gpui::{
     AnyElement, Context, InteractiveElement as _, IntoElement, MouseButton, MouseDownEvent,
     ParentElement, Role, StatefulInteractiveElement as _, Styled, div, img, px,
 };
+use mcsapi_components_gpui::Measure;
 
 use super::{Bar, look::Look, parts::pill, spots::TITLE};
 
@@ -41,10 +42,10 @@ impl Bar {
             .overflow_hidden()
             .h_full()
             .relative()
-            .ml(px(12.0))
+            .ml(Measure::space(12.0))
             .flex()
             .items_center()
-            .gap(px(6.0))
+            .gap(Measure::space(6.0))
             .cursor_grab()
             .child(self.spots.track(TITLE))
             .children(icon)

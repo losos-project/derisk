@@ -5,7 +5,7 @@ use gpui::{
     Role, Stateful, StatefulInteractiveElement as _, Styled, div, prelude::FluentBuilder as _, px,
     rgb,
 };
-use mcsapi_components_gpui::{Button, ButtonVariant, ScrollArea, Tokens};
+use mcsapi_components_gpui::{Button, ButtonVariant, Measure, ScrollArea, Tokens};
 
 use super::{ActionRole, Sheet, Style, view::SheetView};
 use derisk_gpui_kit::say::Named;
@@ -23,24 +23,24 @@ impl SheetView {
                 .when_some(row.detail.clone(), |line, detail| {
                     line.aria_description(detail)
                 })
-                .h(px(44.0))
+                .h(Measure::control(44.0))
                 .flex_none()
-                .px(px(12.0))
-                .pt(px(6.0))
+                .px(Measure::space(12.0))
+                .pt(Measure::space(6.0))
                 .rounded(px(6.0))
                 .when(picked, |row| row.bg(t.primary.opacity(0.35)))
                 .when(!picked, |row| row.hover(move |row| row.bg(hover)))
                 .child(
                     div()
                         .truncate()
-                        .text_size(px(14.0))
+                        .text_size(Measure::text(14.0))
                         .child(row.label.clone()),
                 )
                 .children(row.detail.clone().map(|detail| {
                     div()
                         .truncate()
                         .pt(px(2.0))
-                        .text_size(px(12.0))
+                        .text_size(Measure::text(12.0))
                         .child(detail)
                 }))
                 .on_click(cx.listener(move |this, event: &ClickEvent, _, cx| {
@@ -55,7 +55,7 @@ impl SheetView {
             .hug()
             .track(&self.list)
             .named(Role::ListBox, sheet.title.clone())
-            .gap(px(3.0))
+            .gap(Measure::space(3.0))
             .children(rows)
     }
 
@@ -67,7 +67,7 @@ impl SheetView {
         cx: &mut Context<Self>,
     ) -> Stateful<Div> {
         // Its own, since the rows are numbered too.
-        let mut row = div().id("buttons").flex().gap(px(8.0));
+        let mut row = div().id("buttons").flex().gap(Measure::space(8.0));
         for (index, action) in sheet.actions.iter().enumerate() {
             let label = action.label.clone();
             let focused = self.focused == Some(index);
@@ -127,7 +127,7 @@ impl SheetView {
             .id(index)
             .named(Role::Button, label.clone())
             .h(px(18.0))
-            .px(px(4.0))
+            .px(Measure::space(4.0))
             .flex()
             .items_center()
             .rounded(px(2.0))

@@ -26,8 +26,7 @@ impl FilesApp {
                 if let Some(path) = browser.selection().first().cloned() {
                     let text = path
                         .file_name()
-                        .map(|n| n.to_string_lossy().into_owned())
-                        .unwrap_or_default();
+                        .map_or_default(|n| n.to_string_lossy().into_owned());
                     self.prompt = Some(Prompt {
                         kind: PromptKind::Rename(path),
                         text,

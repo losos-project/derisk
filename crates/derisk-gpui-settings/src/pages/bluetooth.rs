@@ -4,7 +4,7 @@
 use derisk_system_settings::bluetooth::{self, Device};
 use derisk_words::t;
 use gpui::{AnyElement, Context, Div, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Spinner, Switch};
+use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Measure, Spinner, Switch};
 
 use crate::SettingsWindow;
 use derisk_gpui_kit::frame::Frame;
@@ -69,7 +69,11 @@ impl SettingsWindow {
     }
 
     fn devices(devices: &[Device], busy: bool, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        let mut parts = vec![Self::heading(t!("Paired")).mt(px(8.0)).into_any_element()];
+        let mut parts = vec![
+            Self::heading(t!("Paired"))
+                .mt(Measure::space(8.0))
+                .into_any_element(),
+        ];
         let paired: Vec<&Device> = devices.iter().filter(|d| d.paired).collect();
         if paired.is_empty() {
             parts.push(Frame::note(cx, t!("Nothing is paired yet.")).into_any_element());
@@ -99,7 +103,7 @@ impl SettingsWindow {
             .flex()
             .flex_wrap()
             .items_center()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .child(div().min_w(px(160.0)).child(device.name.clone()))
             .child(Frame::note(cx, status))
             .child(
@@ -135,10 +139,10 @@ impl SettingsWindow {
     fn nearby(devices: &[Device], busy: bool, cx: &mut Context<Self>) -> AnyElement {
         let mut parts: Vec<AnyElement> = vec![
             div()
-                .mt(px(8.0))
+                .mt(Measure::space(8.0))
                 .flex()
                 .items_center()
-                .gap(px(8.0))
+                .gap(Measure::space(8.0))
                 .child(Self::heading(t!("Nearby")))
                 .child(
                     Button::new(t!("Look"))
@@ -162,7 +166,7 @@ impl SettingsWindow {
                 .flex()
                 .flex_wrap()
                 .items_center()
-                .gap(px(8.0))
+                .gap(Measure::space(8.0))
                 .child(div().min_w(px(160.0)).child(device.name.clone()))
                 .child(
                     Button::new(t!("Pair"))

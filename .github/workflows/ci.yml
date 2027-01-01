@@ -57,16 +57,16 @@ jobs:
       # for people's computers.
       - run: losos-ci-cache ghcr.io/losos-project/desktop/nix-cache flake.nix
       # wasm32-unknown-unknown: derisk-plugin's build script compiles the
-      # palette's and the overview's plugins under plugins/ to WebAssembly. 1.96 is the oldest
-      # rustc wasmtime 49, which runs them, builds with.
+      # palette's and the overview's plugins under plugins/ to WebAssembly. 1.100 is the oldest
+      # rustc GPUI builds with.
       - name: Install rustup
         run: |
           zlib_lib=$(nix build --no-link --print-out-paths nixpkgs#zlib.out)/lib
           echo "LD_LIBRARY_PATH=$zlib_lib:${LD_LIBRARY_PATH:-}" >> "$GITHUB_ENV"
           export LD_LIBRARY_PATH="$zlib_lib:${LD_LIBRARY_PATH:-}"
           nix profile add nixpkgs#rustup
-          rustup toolchain install 1.96 --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
-          rustup default 1.96
+          rustup toolchain install 1.100 --profile minimal --component clippy,rustfmt --target wasm32-unknown-unknown
+          rustup default 1.100
       - name: Format, clippy, and test in nix devShell
         run: |
           nix develop .#test --command bash -euo pipefail -c '

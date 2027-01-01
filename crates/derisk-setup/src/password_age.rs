@@ -70,9 +70,7 @@ impl PasswordAge {
     /// The policy at `path`; none when it cannot be read.
     #[must_use]
     pub fn load(path: &Path) -> Self {
-        std::fs::read_to_string(path)
-            .map(|text| Self::parse(&text))
-            .unwrap_or_default()
+        std::fs::read_to_string(path).map_or_default(|text| Self::parse(&text))
     }
 
     /// The system's policy, from [`POLICY_PATH`].

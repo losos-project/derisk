@@ -6,7 +6,7 @@ use gpui::{
     AnyElement, ClickEvent, Context, Div, InteractiveElement as _, IntoElement, ParentElement,
     Role, StatefulInteractiveElement as _, Styled, div, px,
 };
-use mcsapi_components_gpui::ScrollArea;
+use mcsapi_components_gpui::{Measure, ScrollArea};
 
 use super::{Did, PaletteView, Place, Press, Row, signs::Sign};
 use crate::bar::look::Look;
@@ -14,13 +14,19 @@ use derisk_gpui_kit::say::Named;
 
 impl PaletteView {
     /// How high a row is.
-    pub(super) const ROW: f32 = 40.0;
+    pub(super) fn row_height() -> f32 {
+        Measure::control(40.0).into()
+    }
+
     /// How high the name of a group is.
     const HEADING: f32 = 18.0;
     /// Between two rows.
     const GAP: f32 = 3.0;
+
     /// How high the list grows before it scrolls.
-    pub(super) const LIST: f32 = 9.0 * Self::ROW + 40.0;
+    fn list_height() -> f32 {
+        9.0 * Self::row_height() + 40.0
+    }
 
     /// Which child of the list row `index` is.
     pub(super) fn child(rows: &[Row], index: usize) -> usize {
@@ -71,9 +77,9 @@ impl PaletteView {
                 top += Self::HEADING + Self::GAP;
             }
             list = list.child(self.row(row, index == selected, top, width, look, cx));
-            top += Self::ROW + Self::GAP;
+            top += Self::row_height() + Self::GAP;
         }
-        Self::at_most(Self::LIST, list).into_any_element()
+        Self::at_most(Self::list_height(), list).into_any_element()
     }
 
     /// `list`, `height` high at most, and less when the card has less room.
@@ -101,8 +107,8 @@ impl PaletteView {
             .h(px(Self::HEADING))
             .flex()
             .items_center()
-            .gap(px(8.0))
-            .text_size(px(11.0))
+            .gap(Measure::space(8.0))
+            .text_size(Measure::text(11.0))
             .opacity(shown)
             .child(row.heading)
             .children(Sign::of(row.heading).map(String::from))
@@ -117,7 +123,7 @@ impl PaletteView {
             .id("dismiss all")
             .named(Role::Button, t!("Clear the notification centre"))
             .flex_none()
-            .px(px(14.0))
+            .px(Measure::space(14.0))
             .rounded(px(8.0))
             .hover(move |button| button.bg(over))
             .child(t!("Clear"))

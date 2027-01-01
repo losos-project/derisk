@@ -57,7 +57,7 @@ $ derisk send '{"method":"state"}'           # the agent protocol
 
 ## Building
 
-derisk needs Rust 1.96 and the system libraries mcsapi links against, for example
+derisk needs Rust 1.100 and the system libraries mcsapi links against, for example
 on Debian or Ubuntu:
 
 ```console

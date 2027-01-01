@@ -4,9 +4,9 @@
 use derisk_system_settings::system::{CADENCES, Check};
 use derisk_words::{Words, t};
 use gpui::{
-    AnyElement, Context, IntoElement, ParentElement, StatefulInteractiveElement, Styled, div, px,
+    AnyElement, Context, IntoElement, ParentElement, StatefulInteractiveElement, Styled, div,
 };
-use mcsapi_components_gpui::{Button, ButtonVariant, Spinner, Tokens};
+use mcsapi_components_gpui::{Button, ButtonVariant, Measure, Spinner, Tokens};
 
 use crate::SettingsWindow;
 use derisk_gpui_kit::frame::Frame;
@@ -28,7 +28,7 @@ impl SettingsWindow {
         div()
             .flex()
             .flex_col()
-            .gap(px(24.0))
+            .gap(Measure::space(24.0))
             .children(parts)
             .into_any_element()
     }
@@ -53,8 +53,8 @@ impl SettingsWindow {
             let id = cadence.id;
             let row = Frame::list_row(cx, format!("cadence-{id}"), selected)
                 .h_auto()
-                .px(px(10.0))
-                .py(px(8.0))
+                .px(Measure::space(10.0))
+                .py(Measure::space(8.0))
                 .flex_col()
                 .items_start()
                 .child(Words::of(cadence.name));

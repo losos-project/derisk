@@ -69,7 +69,8 @@ impl Profile {
                 form_factor,
                 layout: Layout::Spiral,
                 gap: DEFAULT_GAP,
-                top_bar: 28,
+                // A bar for a pointer is as high as what is in it.
+                top_bar: if touch { 28 } else { 24 },
                 snap: SnapConfig::default(),
                 touch,
             },

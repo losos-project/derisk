@@ -1,10 +1,10 @@
 //! The desktop theme the windows draw with.
 
 use gpui::{App, Global};
-use mcsapi_components_gpui::Tokens;
-use mcsapi_theme::Theme;
+use mcsapi_components_gpui::{HanFonts, install_theme};
+use mcsapi_theme::{HanShapes, Theme};
 
-/// The desktop theme the windows draw with, beside the component [`Tokens`]
+/// The desktop theme the windows draw with, beside the components' colours
 /// derived from it: views read fonts from here.
 pub struct DesktopTheme(pub Theme);
 
@@ -25,12 +25,17 @@ impl DesktopTheme {
     }
 }
 
-/// Makes `theme` the one every window draws with and redraws them.
+/// Makes `theme` the one every window draws with and redraws them. Chinese
+/// characters get the shapes of the session's language, unless an app has
+/// chosen a language itself.
 pub fn install(mut theme: Theme, cx: &mut App) {
     let family = &mut theme.fonts.monospace;
     *family = DesktopTheme::installed(family, &cx.text_system().all_font_names());
-    Tokens::from_spec(&theme).install(cx);
+    install_theme(&theme, cx);
     cx.set_global(DesktopTheme(theme));
+    if !cx.has_global::<HanFonts>() {
+        HanFonts::install(HanShapes::of_session(), cx);
+    }
     cx.refresh_windows();
 }
 

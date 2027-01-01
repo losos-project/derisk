@@ -4,15 +4,18 @@ use std::sync::Arc;
 
 use derisk_bar::MenuEntry;
 use gpui::{
-    AnyWindowHandle, App, AppContext as _, Bounds, Pixels, Window, WindowBackgroundAppearance,
-    WindowBounds, WindowKind, WindowOptions, point,
+    AnyWindowHandle, App, AppContext as _, Bounds, Pixels, Task, Window,
+    WindowBackgroundAppearance, WindowBounds, WindowKind, WindowOptions, point,
     popup::{PopupAnchor, PopupConstraintAdjustment, PopupGravity, PopupOptions},
     px, size,
 };
 
-use super::{MenuView, Owner, look::MenuLook, measure};
+use super::{MenuView, Owner, child::Child, look::MenuLook, measure};
 use crate::bar::{look::Look, spots::Spots, wire::Wire};
 use derisk_gpui_kit::walk::{Stops, Walk};
+
+/// A menu on its way; dropping this calls it off. None when it cannot open.
+pub(super) type Opening = Task<Option<AnyWindowHandle>>;
 
 /// A menu to open and where it hangs.
 pub(super) struct Hang {
@@ -33,7 +36,7 @@ pub(super) struct Hang {
 
 impl Hang {
     /// Opens the menu as a popup of `window`.
-    pub(super) fn open(self, window: &Window, cx: &mut App) -> Option<AnyWindowHandle> {
+    pub(super) fn open(self, window: &Window, cx: &mut App) -> Opening {
         open(self, window, cx)
     }
 
@@ -43,7 +46,7 @@ impl Hang {
         if room <= 0.0 || height <= room {
             return (width, height);
         }
-        (width + measure::BAR, room)
+        (width + measure::Part::Bar.pixels(), room)
     }
 
     /// How far right of its anchor at `left` a menu as wide as `width` hangs:
@@ -54,7 +57,7 @@ impl Hang {
     }
 }
 
-fn open(hang: Hang, window: &Window, cx: &mut App) -> Option<AnyWindowHandle> {
+fn open(hang: Hang, window: &Window, cx: &mut App) -> Opening {
     let Hang {
         link,
         owner,
@@ -66,7 +69,7 @@ fn open(hang: Hang, window: &Window, cx: &mut App) -> Option<AnyWindowHandle> {
         room,
     } = hang;
     if entries.is_empty() {
-        return None;
+        return Task::ready(None);
     }
     let look = Look::new(false, 0.0, cx);
     let colours = MenuLook::of(cx);
@@ -101,7 +104,7 @@ fn open(hang: Hang, window: &Window, cx: &mut App) -> Option<AnyWindowHandle> {
         is_resizable: false,
         ..Default::default()
     };
-    cx.open_window(options, move |window, cx| {
+    let opened = cx.open_window(options, move |window, cx| {
         let walk = Walk::follow(window, cx);
         cx.new(|_| MenuView {
             link,
@@ -110,27 +113,34 @@ fn open(hang: Hang, window: &Window, cx: &mut App) -> Option<AnyWindowHandle> {
             colours,
             look,
             parent,
-            child: None,
+            child: Child::None,
             spots: Spots::default(),
             stops: Stops::default(),
             scrolls: height < wanted.1,
             room,
             _walk: walk,
         })
+    });
+    cx.spawn(async move |_| {
+        opened
+            .await
+            .inspect_err(|error| tracing::warn!("opening a menu: {error}"))
+            .ok()
+            .map(Into::into)
     })
-    .inspect_err(|error| tracing::warn!("opening a menu: {error}"))
-    .ok()
-    .map(Into::into)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::{Hang, measure::BAR};
+    use super::{Hang, measure::Part};
 
     #[test]
     fn a_menu_is_no_higher_than_the_screen_under_the_bar() {
         assert_eq!(Hang::fit((200.0, 300.0), 448.0), (200.0, 300.0));
-        assert_eq!(Hang::fit((200.0, 960.0), 448.0), (200.0 + BAR, 448.0));
+        assert_eq!(
+            Hang::fit((200.0, 960.0), 448.0),
+            (200.0 + Part::Bar.pixels(), 448.0)
+        );
         // A session that does not say how much room there is.
         assert_eq!(Hang::fit((200.0, 960.0), 0.0), (200.0, 960.0));
     }

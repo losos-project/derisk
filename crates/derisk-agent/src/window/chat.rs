@@ -4,7 +4,7 @@ use derisk_gpui_kit::frame::Frame;
 use derisk_words::{Words, mark, t};
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
 use mcsapi_components_gpui::{
-    Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, ScrollArea, Spinner,
+    Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Measure, ScrollArea, Spinner,
 };
 
 use super::{Agent, Page, fields::Field, nav::Nav, transcript::Row};
@@ -51,7 +51,7 @@ impl Agent {
             .flex_none()
             .flex_col()
             .items_center()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .child(Nav::heading(cx, t!("What should we build?")))
             .child(Nav::note(cx, hint))
             .child(
@@ -66,12 +66,18 @@ impl Agent {
                 div()
                     .w_full()
                     .max_w(px(640.0))
-                    .mt(px(16.0))
+                    .mt(Measure::space(16.0))
                     .flex()
                     .flex_col()
-                    .gap(px(8.0))
+                    .gap(Measure::space(8.0))
                     .child(self.composer(false, cx))
-                    .child(div().flex().flex_wrap().gap(px(6.0)).children(ideas)),
+                    .child(
+                        div()
+                            .flex()
+                            .flex_wrap()
+                            .gap(Measure::space(6.0))
+                            .children(ideas),
+                    ),
             );
         ScrollArea::down("new-chat")
             .bar_outside(Frame::BESIDE)
@@ -100,14 +106,19 @@ impl Agent {
             })
             .collect();
         // Under the title: there can be more of them than a line holds.
-        let servers =
-            (!servers.is_empty()).then(|| div().flex().flex_wrap().gap(px(8.0)).children(servers));
+        let servers = (!servers.is_empty()).then(|| {
+            div()
+                .flex()
+                .flex_wrap()
+                .gap(Measure::space(8.0))
+                .children(servers)
+        });
         let doomed = id.to_owned();
         let header = div()
             .flex_none()
             .flex()
             .items_center()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .child(
                 div()
                     .flex_1()
@@ -138,14 +149,14 @@ impl Agent {
                     .max_w(px(760.0))
                     .flex()
                     .flex_col()
-                    .gap(px(10.0))
-                    .py(px(8.0))
+                    .gap(Measure::space(10.0))
+                    .py(Measure::space(8.0))
                     .children(entries)
                     .children(busy.then(|| {
                         div()
                             .flex()
                             .items_center()
-                            .gap(px(8.0))
+                            .gap(Measure::space(8.0))
                             .child(Spinner::new().size(14.0))
                             .child(Nav::note(cx, t!("Working…")))
                     })),
@@ -163,7 +174,7 @@ impl Agent {
                     .child(
                         ScrollArea::down("chat")
                             .track(&self.page_scroll)
-                            .gap(px(8.0))
+                            .gap(Measure::space(8.0))
                             .pr(px(Frame::BESIDE))
                             .child(header)
                             .children(servers)

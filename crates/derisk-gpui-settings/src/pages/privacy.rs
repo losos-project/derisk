@@ -2,7 +2,8 @@
 //! file search and trash. Flatpak apps are under them.
 
 use derisk_words::t;
-use gpui::{AnyElement, Context, Div, IntoElement, ParentElement, Styled, div, px};
+use gpui::{AnyElement, Context, Div, IntoElement, ParentElement, Styled, div};
+use mcsapi_components_gpui::Measure;
 
 use crate::{SettingsWindow, dial::Dial};
 
@@ -54,7 +55,7 @@ impl SettingsWindow {
         div()
             .flex()
             .flex_col()
-            .gap(px(24.0))
+            .gap(Measure::space(24.0))
             .child(Self::rows(rows))
             .child(apps)
             .into_any_element()

@@ -5,9 +5,9 @@ use derisk_machines::{Act, Apps, Machine, MachinesModel, Phase, made_from};
 use derisk_words::t;
 use gpui::{
     AnyElement, Context, IntoElement, ParentElement, SharedString, Stateful,
-    StatefulInteractiveElement as _, Styled, div, px,
+    StatefulInteractiveElement as _, Styled, div,
 };
-use mcsapi_components_gpui::{Button, ButtonVariant, Spinner, Tokens};
+use mcsapi_components_gpui::{Button, ButtonVariant, Measure, Spinner, Tokens};
 
 use derisk_gpui_kit::frame::Frame;
 
@@ -45,7 +45,7 @@ pub(crate) trait MachineView: Sized + 'static {
         };
         div()
             .flex_none()
-            .text_size(px(12.0))
+            .text_size(Measure::text(12.0))
             .text_color(colour)
             .child(phase.describe())
     }
@@ -111,7 +111,7 @@ pub(crate) trait MachineView: Sized + 'static {
         let label = div()
             .flex()
             .items_center()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .child(Frame::dot(Frame::colour(machine.label.rgb()), 12.0))
             .child(machine.label.title())
             .into_any_element();
@@ -150,7 +150,7 @@ pub(crate) trait MachineView: Sized + 'static {
                 div()
                     .flex()
                     .items_center()
-                    .gap(px(8.0))
+                    .gap(Measure::space(8.0))
                     .child(Spinner::new())
                     .child(Frame::note(cx, what))
             }
@@ -169,7 +169,8 @@ pub(crate) trait MachineView: Sized + 'static {
                         }))
                         .into_any_element()
                 });
-                div().flex().flex_wrap().gap(px(8.0)).children(tiles)
+                let gap = Measure::space(8.0);
+                div().flex().flex_wrap().gap(gap).children(tiles)
             }
         }
     }
@@ -188,7 +189,7 @@ pub(crate) trait MachineView: Sized + 'static {
             .flex()
             .flex_col()
             .items_start()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .child(Frame::note(cx, why))
             .child(show)
     }

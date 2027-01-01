@@ -19,7 +19,7 @@ use gpui::{
     Context, FocusHandle, InteractiveElement as _, IntoElement, ParentElement as _, Render, Role,
     Styled as _, Subscription, Window, div, prelude::FluentBuilder as _, px,
 };
-use mcsapi_components_gpui::ScrollArea;
+use mcsapi_components_gpui::{Measure, ScrollArea};
 
 use super::{look::Look, menu::look::MenuLook, wire::Wire};
 use agenda::{Agenda, On};
@@ -137,8 +137,8 @@ impl Render for CalendarView {
             .child(self.weeks(cx))
             .when(self.lists, |calendar| {
                 let list = ScrollArea::down("events").bar_outside(Self::PAD / 2.0);
-                let list = list.gap(px(8.0)).children(self.events(cx));
-                let list = div().flex_1().min_h_0().py(px(8.0)).child(list);
+                let list = list.gap(Measure::space(8.0)).children(self.events(cx));
+                let list = div().flex_1().min_h_0().py(Measure::space(8.0)).child(list);
                 calendar.child(list)
             })
             .child(self.footer(cx))

@@ -4,9 +4,9 @@ use derisk_store::{App, Page, When};
 use derisk_words::t;
 use gpui::{
     AnyElement, Context, FontWeight, IntoElement, ParentElement, StatefulInteractiveElement as _,
-    Styled, div, px,
+    Styled, div,
 };
-use mcsapi_components_gpui::{Button, ButtonVariant};
+use mcsapi_components_gpui::{Button, ButtonVariant, Measure};
 
 use super::Store;
 use derisk_gpui_kit::frame::Frame;
@@ -27,8 +27,7 @@ impl Store {
             .find(|release| !release.development && !release.notes.is_empty())?;
         let when = release
             .timestamp
-            .map(|at| When::ago(When::now(), at))
-            .unwrap_or_default();
+            .map_or_default(|at| When::ago(When::now(), at));
         let version = if release.version.is_empty() {
             t!("New release").to_owned()
         } else {
@@ -40,18 +39,23 @@ impl Store {
             format!("{version} · {when}")
         };
         let icon = self.icon(app, 40.0, cx);
-        let head = div().flex().items_center().gap(px(12.0)).child(icon).child(
-            div()
-                .flex_1()
-                .min_w_0()
-                .child(
-                    div()
-                        .truncate()
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .child(app.component.name.clone()),
-                )
-                .child(Frame::note(cx, line)),
-        );
+        let head = div()
+            .flex()
+            .items_center()
+            .gap(Measure::space(12.0))
+            .child(icon)
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .child(
+                        div()
+                            .truncate()
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .child(app.component.name.clone()),
+                    )
+                    .child(Frame::note(cx, line)),
+            );
         Some(
             Self::tappable(
                 cx,
@@ -60,8 +64,8 @@ impl Store {
             )
             .flex()
             .flex_col()
-            .gap(px(8.0))
-            .p(px(10.0))
+            .gap(Measure::space(8.0))
+            .p(Measure::space(10.0))
             .child(head)
             .child(Self::notes(cx, &release.notes, 4))
             .into_any_element(),
@@ -86,7 +90,7 @@ impl Store {
                     cx.notify();
                 }))
         });
-        let mut list = Frame::group().gap(px(10.0)).child(
+        let mut list = Frame::group().gap(Measure::space(10.0)).child(
             div()
                 .flex()
                 .items_center()
@@ -101,7 +105,7 @@ impl Store {
                 div()
                     .flex()
                     .items_center()
-                    .gap(px(10.0))
+                    .gap(Measure::space(10.0))
                     .children(icon)
                     .child(div().flex_1().min_w_0().child(
                         Self::link(cx, Self::key(&["updating", &id]), name).on_click(cx.listener(

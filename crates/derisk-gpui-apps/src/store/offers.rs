@@ -3,8 +3,8 @@
 
 use derisk_store::{App, Next, Page, Source, Way};
 use derisk_words::t;
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div};
+use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Measure};
 
 use super::Store;
 use derisk_gpui_kit::frame::Frame;
@@ -43,7 +43,7 @@ impl Store {
                     cx.notify();
                 }))
         });
-        let row = div().flex().flex_wrap().gap(px(6.0));
+        let row = div().flex().flex_wrap().gap(Measure::space(6.0));
         Some(row.children(buttons.collect::<Vec<_>>()).into_any_element())
     }
 

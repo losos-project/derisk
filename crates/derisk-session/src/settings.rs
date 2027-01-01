@@ -6,6 +6,16 @@ use derisk_shell::{effects::Effects, palette::History};
 use super::{apps::palette_apps, session::Session};
 
 impl Session {
+    /// Takes the sizes for a touchscreen when one was plugged in, and for
+    /// none when the last one is gone.
+    pub(super) fn take_touchscreens(&mut self) {
+        if self.settings.poll_touchscreen() {
+            self.redraw = true;
+            self.apply_output();
+            self.apply_theme();
+        }
+    }
+
     /// Applies the settings when they have changed.
     pub(super) fn take_settings(&mut self) {
         if let Some(settings) = self.settings.poll() {

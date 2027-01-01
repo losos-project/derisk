@@ -2,7 +2,8 @@
 //! display's apps, the indexed folders, and fields that add to a list.
 
 use derisk_words::t;
-use gpui::{AnyElement, Context, Div, IntoElement, ParentElement, Styled, div, px};
+use gpui::{AnyElement, Context, Div, IntoElement, ParentElement, Styled, div};
+use mcsapi_components_gpui::Measure;
 
 use crate::{SettingsWindow, field::Field};
 
@@ -14,7 +15,7 @@ impl SettingsWindow {
             .flex()
             .flex_col()
             .items_start()
-            .gap(px(6.0))
+            .gap(Measure::space(6.0))
             .children(parts)
     }
 

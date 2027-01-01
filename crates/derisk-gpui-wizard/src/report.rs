@@ -3,8 +3,8 @@
 
 use derisk_report::{Report, Reporting};
 use derisk_words::t;
-use gpui::{App, Hsla, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Alert, AlertVariant, ScrollArea, Tokens};
+use gpui::{App, Hsla, ParentElement, Styled, div};
+use mcsapi_components_gpui::{Alert, AlertVariant, Measure, ScrollArea, Tokens};
 
 use super::{Field, alarm, busy, notice, qr, scrolling};
 use derisk_gpui_kit::frame::Frame;
@@ -31,8 +31,8 @@ impl ReportPage {
         let (mono, _) = Frame::monospace(cx);
         let strong = self.strong;
         let mut page = ScrollArea::down("report-page")
-            .gap(px(Self::GAP))
-            .text_size(px(Self::TEXT));
+            .gap(Measure::space(Self::GAP))
+            .text_size(Measure::text(Self::TEXT));
         match &report.state {
             Reporting::Writing => return page.child(busy(t!("Writing the report…"))),
             Reporting::Starting => {
@@ -44,14 +44,14 @@ impl ReportPage {
                 qr: code_qr,
             } => {
                 page = page
-                    .child(div().text_size(px(Self::BODY)).child(t!(
+                    .child(div().text_size(Measure::text(Self::BODY)).child(t!(
                         "On a phone or another computer, open %{uri} and enter this code:",
                         uri
                     )))
                     .child(
                         div()
                             .font_family(mono)
-                            .text_size(px(32.0))
+                            .text_size(Measure::text(32.0))
                             .text_color(strong)
                             .child(code.clone()),
                     );
@@ -75,7 +75,7 @@ impl ReportPage {
                 page = page
                     .child(
                         div()
-                            .text_size(px(Self::BODY))
+                            .text_size(Measure::text(Self::BODY))
                             .text_color(strong)
                             .child(said),
                     )
@@ -92,30 +92,30 @@ impl ReportPage {
                     let error = Alert::new(message.clone());
                     div().child(error.variant(AlertVariant::Destructive))
                 };
-                page = page.child(div().text_size(px(Self::BODY)).child(error));
+                page = page.child(div().text_size(Measure::text(Self::BODY)).child(error));
             }
             Reporting::Ready => {}
         }
         let Some((repository, title, body)) = &report.written else {
             return page;
         };
-        page.child(div().text_size(px(Self::BODY)).child(notice(
+        page.child(div().text_size(Measure::text(Self::BODY)).child(notice(
             &t,
             t!("This opens an issue in %{repository} on GitHub with the text below. It is public, so MAC and IP addresses are left out. Nothing is sent until you sign in to GitHub and approve it.", repository),
         )))
         .child(note.element(&t))
         .child(
-            div().flex_1().min_h(px(80.0)).child(scrolling(
+            div().flex_1().min_h(Measure::control(80.0)).child(scrolling(
                 "report-text",
                 div()
                     .flex()
                     .flex_col()
-                    .gap(px(4.0))
+                    .gap(Measure::space(4.0))
                     .child(div().text_color(strong).child(title.clone()))
                     .child(
                         div()
                             .font_family(Frame::monospace(cx).0)
-                            .text_size(px(12.0))
+                            .text_size(Measure::text(12.0))
                             .child(body.clone()),
                     ),
             )),

@@ -9,6 +9,7 @@ use gpui::{
     AnyElement, Context, Div, InteractiveElement as _, IntoElement as _, ParentElement as _, Role,
     Stateful, StatefulInteractiveElement as _, Styled as _, div, px,
 };
+use mcsapi_components_gpui::Measure;
 
 use super::CalendarView;
 
@@ -42,7 +43,7 @@ impl CalendarView {
             .flex_none()
             .h(px(Self::LINE - 2.0))
             .min_w(px(Self::LINE - 2.0))
-            .px(px(5.0))
+            .px(Measure::space(5.0))
             .flex()
             .items_center()
             .justify_center()
@@ -65,7 +66,7 @@ impl CalendarView {
             .h(px(Self::LINE))
             .flex()
             .items_center()
-            .gap(px(4.0))
+            .gap(Measure::space(4.0))
             .child(self.title())
             .child(today.on_click(cx.listener(|this, _, _, cx| this.choose(this.today, cx))))
             .child(before.on_click(cx.listener(|this, _, _, cx| this.turn(-1, cx))))

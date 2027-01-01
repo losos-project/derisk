@@ -10,7 +10,7 @@ mod steps;
 use derisk_gpui_kit::frame::Frame;
 use derisk_words::{Words, t};
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
-use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, ScrollArea, Tokens};
+use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Measure, ScrollArea, Tokens};
 
 use super::{Agent, CenterView, Page};
 use derisk_agent_core::questions::{AppSetup, STEPS, SetupForm};
@@ -78,7 +78,7 @@ impl Agent {
             .max_w(px(720.0))
             .flex()
             .flex_col()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .child(
                 div()
                     .flex()
@@ -100,7 +100,7 @@ impl Agent {
             .child(step_scroll)
             .children(problem.map(|problem| {
                 div()
-                    .text_size(px(13.0))
+                    .text_size(Measure::text(13.0))
                     .text_color(t.destructive)
                     .child(problem)
             }))
@@ -117,7 +117,7 @@ impl Agent {
             .flex()
             .flex_wrap()
             .items_center()
-            .gap(px(4.0))
+            .gap(Measure::space(4.0))
             .children(STEPS.iter().enumerate().flat_map(|(index, title)| {
                 let variant = match index.cmp(&current) {
                     std::cmp::Ordering::Equal => ButtonVariant::Default,

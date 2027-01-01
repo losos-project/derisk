@@ -2,8 +2,8 @@
 
 use derisk_store::{Category, Page, Platform};
 use derisk_words::t;
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, Window, div, px};
-use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, Window, div};
+use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Measure};
 
 use super::Store;
 
@@ -37,7 +37,7 @@ impl Store {
         let above = div()
             .flex()
             .flex_col()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .children(self.asking(cx))
             .children(kinds)
             .into_any_element();
@@ -73,7 +73,11 @@ impl Store {
                     cx.notify();
                 }))
         });
-        let row = div().flex_none().flex().flex_wrap().gap(px(6.0));
+        let row = div()
+            .flex_none()
+            .flex()
+            .flex_wrap()
+            .gap(Measure::space(6.0));
         Some(row.children(chips.collect::<Vec<_>>()).into_any_element())
     }
 }

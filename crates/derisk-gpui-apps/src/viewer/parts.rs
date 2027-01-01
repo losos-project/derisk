@@ -85,7 +85,7 @@ impl Viewer {
         };
         ScrollArea::both("stage")
             .track(&self.scroll)
-            .on_scroll_wheel(cx.listener(Self::wheel))
+            .on_scroll(cx.listener(Self::wheel))
             .on_mouse_down(
                 MouseButton::Left,
                 cx.listener(|this, event, _, _| this.take_hold(event)),

@@ -106,8 +106,7 @@ fn ran(result: Result<String, String>) -> Ran {
 fn settings_text(path: Option<&Path>) -> String {
     let settings = path
         .and_then(|p| Settings::load(p).ok())
-        .map(|(s, _)| s)
-        .unwrap_or_default();
+        .map_or_default(|(s, _)| s);
     settings
         .to_text()
         .lines()

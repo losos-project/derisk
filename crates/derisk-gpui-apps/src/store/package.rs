@@ -4,8 +4,8 @@
 use derisk_words::t;
 use std::path::{Path, PathBuf};
 
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::Button;
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div};
+use mcsapi_components_gpui::{Button, Measure};
 
 use super::Store;
 use derisk_gpui_kit::frame::Frame;
@@ -50,7 +50,7 @@ impl Store {
                 cx.notify();
             }));
         let about = Frame::group()
-            .gap(px(12.0))
+            .gap(Measure::space(12.0))
             .child(t!("It is %{what}.", what = package.what))
             .child(package.reach.clone())
             .children(package.setup.clone().filter(|_| !is_setting_up))

@@ -2,8 +2,8 @@
 
 use derisk_system_settings::backup::{Prompt, Status, state::BackupUi};
 use derisk_words::t;
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Button, ButtonVariant};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div};
+use mcsapi_components_gpui::{Button, ButtonVariant, Measure};
 
 use crate::{SettingsWindow, field::Field};
 use derisk_gpui_kit::frame::Frame;
@@ -27,7 +27,7 @@ impl SettingsWindow {
                 .flex()
                 .flex_wrap()
                 .items_center()
-                .gap(px(8.0))
+                .gap(Measure::space(8.0))
                 .child(
                     Button::new(t!("Open LosOS Login")).on_click(move |_, _, _| {
                         BackupUi::open_login(&link);
@@ -50,7 +50,11 @@ impl SettingsWindow {
             ("cloud", t!("LosOS cloud"), &status.cloud),
             ("git", t!("LosOS Git"), &status.git),
         ] {
-            let mut row = div().flex().flex_wrap().items_center().gap(px(8.0));
+            let mut row = div()
+                .flex()
+                .flex_wrap()
+                .items_center()
+                .gap(Measure::space(8.0));
             row = match signed_in {
                 Some(login) => row
                     .child(

@@ -2,6 +2,7 @@
 //! the compositor.
 
 use gpui::{Context, IntoElement, ParentElement, Render, Styled, Window, div, px, rgb, white};
+use mcsapi_components_gpui::Measure;
 
 use crate::overlay::{Answers, Fit, Overlay, Title};
 use derisk_gpui_kit::{frame::Frame, login::LoginLook, say::Reads};
@@ -47,7 +48,7 @@ impl Render for CaptionView {
         let chip = div()
             .relative()
             .flex_none()
-            .px(px(5.0))
+            .px(Measure::space(5.0))
             .py(px(2.0))
             .whitespace_nowrap()
             .child(div().reads("said", said))
@@ -55,7 +56,7 @@ impl Render for CaptionView {
         Frame::root(cx)
             .items_start()
             .bg(rgb(0x0c_4a6e))
-            .text_size(px(11.0))
+            .text_size(Measure::text(11.0))
             .line_height(gpui::relative(LoginLook::LEADING))
             .text_color(white())
             .child(chip)

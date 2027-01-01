@@ -4,7 +4,6 @@
       "fixed-size": 2
     },
     "crates/derisk-gpui/src/pick/hint.rs": {
-      "fixed-size": 5,
       "own-frame": 2
     },
     "crates/derisk-gpui/src/pick/render.rs": {

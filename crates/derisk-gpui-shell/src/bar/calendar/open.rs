@@ -69,11 +69,14 @@ impl Bar {
             view.read(cx).days.clone().focus(window, cx);
             view
         });
-        let opened = opened.inspect_err(|error| tracing::warn!("opening the calendar: {error}"));
-        self.open = opened
-            .ok()
-            .map(|popup| (CLOCK, AnyWindowHandle::from(popup)));
-        cx.notify();
+        let opening = cx.spawn(async move |_, _| {
+            opened
+                .await
+                .inspect_err(|error| tracing::warn!("opening the calendar: {error}"))
+                .ok()
+                .map(AnyWindowHandle::from)
+        });
+        Self::opened(CLOCK, opening, cx);
     }
 
     fn today() -> Option<NaiveDate> {

@@ -6,9 +6,9 @@ use derisk_gpui_kit::mark::Mark;
 use gpui::{
     AnyElement, ElementId, FontWeight, InteractiveElement as _, IntoElement, ParentElement, Role,
     SharedString, StatefulInteractiveElement as _, Styled, Toggled, div,
-    prelude::FluentBuilder as _, px,
+    prelude::FluentBuilder as _,
 };
-use mcsapi_components_gpui::Tokens;
+use mcsapi_components_gpui::{Measure, Tokens};
 
 use super::{Pick, Rows};
 
@@ -46,10 +46,10 @@ impl Row {
         let filled = selected && !several;
         let inner = div()
             .size_full()
-            .px(px(12.0))
+            .px(Measure::space(12.0))
             .flex()
             .items_center()
-            .gap(px(12.0))
+            .gap(Measure::space(12.0))
             .rounded(t.radius)
             .when(filled, |row| {
                 row.bg(t.primary)
@@ -65,7 +65,11 @@ impl Row {
                     .line_clamp(2)
                     .child(self.title.clone()),
             )
-            .child(div().text_size(px(13.0)).child(self.detail.clone()))
+            .child(
+                div()
+                    .text_size(Measure::text(13.0))
+                    .child(self.detail.clone()),
+            )
             .when(several, |row| row.child(Mark::switch(t, selected)));
         div()
             .id(ElementId::NamedInteger(list.clone(), index as u64))
@@ -75,7 +79,7 @@ impl Row {
                     .aria_toggled(Toggled::from(selected))
             })
             .w_full()
-            .h(px(Rows::HEIGHT))
+            .h(Rows::height())
             .cursor_pointer()
             .on_click(move |_, window, cx| on_pick(index, window, cx))
             .child(inner)

@@ -6,7 +6,7 @@ use gpui::{
     Render, Role, Stateful, StatefulInteractiveElement as _, Styled, Window, div,
     prelude::FluentBuilder as _, px, relative,
 };
-use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Tokens};
+use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Measure, Tokens};
 
 use super::{Card, CardsView, Reply};
 use crate::overlay::Fit;
@@ -29,7 +29,7 @@ impl CardsView {
         let mut content = div()
             .flex()
             .flex_col()
-            .gap(px(4.0))
+            .gap(Measure::space(4.0))
             .child(self.header(card, t, cx));
         if !card.summary.is_empty() {
             content = content.child(text(&card.summary));
@@ -52,7 +52,7 @@ impl CardsView {
             })
             .relative()
             .flex_none()
-            .p(px(Self::PADDING))
+            .p(Measure::space(Self::PADDING))
             .when(card.opens, |card| {
                 card.on_click(cx.listener(move |this, _: &ClickEvent, _, _| {
                     this.reply(Reply::Open(id));
@@ -81,12 +81,12 @@ impl CardsView {
             .h(px(18.0))
             .flex()
             .items_center()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .child(
                 div()
                     .flex_1()
                     .truncate()
-                    .text_size(px(12.0))
+                    .text_size(Measure::text(12.0))
                     .reads("app", card.app.clone()),
             )
             .child(close)
@@ -100,7 +100,7 @@ impl CardsView {
             .named(Role::ProgressIndicator, t!("Progress"))
             .aria_numeric_value(percent.min(100).into())
             .aria_max_numeric_value(100.0)
-            .pt(px(4.0))
+            .pt(Measure::space(4.0))
             .child(bar().bg(t.muted).child(bar().w(done).bg(t.primary)))
     }
 
@@ -119,11 +119,11 @@ impl CardsView {
                 })
         });
         div()
-            .pt(px(6.0))
+            .pt(Measure::space(6.0))
             .flex()
             .flex_wrap()
-            .gap_x(px(8.0))
-            .gap_y(px(4.0))
+            .gap_x(Measure::space(8.0))
+            .gap_y(Measure::space(4.0))
             .children(buttons)
     }
 }
@@ -133,7 +133,7 @@ impl Render for CardsView {
         let t = Tokens::get(cx);
         let root = Frame::root(cx)
             .bg(t.card)
-            .text_size(px(14.0))
+            .text_size(Measure::text(14.0))
             .font_weight(FontWeight::NORMAL)
             .line_height(px(Self::LINE));
         self.slots.clear();

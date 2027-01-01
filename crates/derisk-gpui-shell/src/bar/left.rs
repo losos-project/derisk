@@ -7,6 +7,7 @@ use gpui::{
     AnyElement, Context, IntoElement, ParentElement, StatefulInteractiveElement as _, Styled, div,
     px,
 };
+use mcsapi_components_gpui::Measure;
 
 use super::{Bar, look::Look, parts::flat};
 
@@ -39,7 +40,7 @@ impl Bar {
             .h_full()
             .flex()
             .items_center()
-            .gap(px(12.0))
+            .gap(Measure::space(12.0))
             .child(overview)
             .children(search)
             .children(
@@ -71,7 +72,7 @@ impl Bar {
             .flex_none()
             .flex()
             .items_center()
-            .gap(px(4.0))
+            .gap(Measure::space(4.0))
             .child(button(
                 t!("Close"),
                 "window-close",

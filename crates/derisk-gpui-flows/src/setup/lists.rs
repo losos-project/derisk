@@ -3,8 +3,8 @@
 use derisk_install::locale;
 use derisk_setup::Step;
 use derisk_words::t;
-use gpui::{Context, Div, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{ScrollArea, Tokens};
+use gpui::{Context, Div, ParentElement, Styled, div};
+use mcsapi_components_gpui::{Measure, ScrollArea, Tokens};
 
 use super::SetupView;
 use derisk_gpui_wizard::{
@@ -78,7 +78,7 @@ impl SetupView {
             .collect();
         let this = cx.entity().downgrade();
         let page = ScrollArea::down("keyboard-page")
-            .gap(px(3.0))
+            .gap(Measure::space(3.0))
             .child(self.layout_try.element(&t))
             .child(self.layout_search.element(&t))
             .child(
@@ -120,7 +120,7 @@ impl SetupView {
             .collect();
         let this = cx.entity().downgrade();
         let page = ScrollArea::down("zone-page")
-            .gap(px(3.0))
+            .gap(Measure::space(3.0))
             .child(self.zone_search.element(&t))
             .child(
                 Rows::new("zones", rows, selected, &self.scrolls[2])

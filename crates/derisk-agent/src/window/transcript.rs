@@ -2,7 +2,7 @@
 
 use derisk_words::t;
 use gpui::{AnyElement, App, IntoElement, ParentElement, Styled as _, div, px};
-use mcsapi_components_gpui::{Collapsible, Tokens};
+use mcsapi_components_gpui::{Collapsible, Measure, Tokens};
 
 use super::nav::Nav;
 use derisk_agent_core::store::{Entry, Role};
@@ -26,8 +26,8 @@ impl Row<'_> {
                     div()
                         .min_w_0()
                         .max_w(px(520.0))
-                        .px(px(12.0))
-                        .py(px(8.0))
+                        .px(Measure::space(12.0))
+                        .py(Measure::space(8.0))
                         .rounded(t.card_radius())
                         .bg(t.muted)
                         .child(entry.text.clone()),

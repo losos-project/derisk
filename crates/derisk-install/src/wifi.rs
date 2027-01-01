@@ -99,7 +99,7 @@ impl Wifi {
     /// What the worker last saw.
     #[must_use]
     pub fn status(&self) -> Status {
-        self.status.lock().map(|s| s.clone()).unwrap_or_default()
+        self.status.lock().map_or_default(|s| s.clone())
     }
 
     /// Looks for networks again.

@@ -2,11 +2,11 @@
 
 use std::path::Path;
 
+use derisk_gpui_kit::{Needed as _, ThemeWatch};
 use derisk_setup::Setup;
 use gpui::{
     App, AppContext as _, Bounds, WindowBounds, WindowDecorations, WindowOptions, px, size,
 };
-use mcsapi_theme::Theme;
 
 use super::{Keymap, SetupView};
 
@@ -21,7 +21,7 @@ pub fn run(dry_run: bool, keymap: Option<&Path>) {
             mcsapi_components_gpui::bind_text_input_keys(cx);
             // No session yet, so no settings to follow: the default theme,
             // as the desktop it sets up.
-            derisk_gpui_kit::theme::install(Theme::default(), cx);
+            ThemeWatch::unset().follow(cx);
             let Some((state, keymap)) = parts.take() else {
                 return;
             };
@@ -33,14 +33,10 @@ pub fn run(dry_run: bool, keymap: Option<&Path>) {
                 app_id: Some("org.derisk.setup".to_owned()),
                 ..Default::default()
             };
-            let opened = cx.open_window(options, |window, cx| {
+            let opened = cx.open_window(options, move |window, cx| {
                 cx.new(|cx| SetupView::new(state, keymap, window, cx))
             });
-            if let Err(error) = opened {
-                tracing::error!("opening the setup: {error}");
-                cx.quit();
-                return;
-            }
+            opened.needed("setup", cx);
             cx.on_window_closed(|cx, _| cx.quit()).detach();
             cx.activate(true);
         });

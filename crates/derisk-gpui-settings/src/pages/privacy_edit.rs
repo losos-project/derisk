@@ -1,8 +1,8 @@
 //! The Privacy page's lists that can be added to and removed from.
 
 use derisk_words::t;
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Input};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div};
+use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Input, Measure};
 
 use crate::{SettingsWindow, field::Field};
 
@@ -18,7 +18,7 @@ impl SettingsWindow {
             .max_w_full()
             .flex()
             .items_center()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .child(div().min_w_0().child(text))
             .child(
                 Button::new(t!("Remove"))
@@ -49,7 +49,7 @@ impl SettingsWindow {
         div()
             .flex()
             .items_center()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .child(Input::new(&input).width(self.room.fit(width + ADD) - ADD))
             .child(
                 Button::new(t!("Add"))

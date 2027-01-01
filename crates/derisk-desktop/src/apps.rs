@@ -83,8 +83,7 @@ fn readable(app_id: &str) -> String {
     let mut chars = part.chars();
     chars
         .next()
-        .map(|c| c.to_uppercase().chain(chars).collect())
-        .unwrap_or_default()
+        .map_or_default(|c| c.to_uppercase().chain(chars).collect())
 }
 
 impl Apps {

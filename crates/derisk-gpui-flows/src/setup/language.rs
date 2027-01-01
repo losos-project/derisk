@@ -2,6 +2,8 @@
 
 use derisk_words::{Words, t};
 use gpui::Context;
+use mcsapi_components_gpui::HanFonts;
+use mcsapi_theme::HanShapes;
 
 use super::SetupView;
 use derisk_gpui_wizard::NetworkView;
@@ -13,6 +15,7 @@ impl SetupView {
         self.type_in_picked_layout();
         if let Some(language) = self.state.languages.get(index) {
             Words::speak(&language.locale);
+            HanFonts::install(HanShapes::of(&language.locale), cx);
             self.rename_fields(cx);
         }
         cx.notify();

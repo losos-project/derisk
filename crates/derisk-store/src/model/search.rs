@@ -16,7 +16,7 @@ impl StoreModel {
             self.results = Some((query, ids));
         }
         let results = self.results.as_ref();
-        results.map(|(_, ids)| ids.clone()).unwrap_or_default()
+        results.map_or_default(|(_, ids)| ids.clone())
     }
 
     /// The apps in the catalogues that match `query`, best first and

@@ -2,8 +2,8 @@
 //! projects, routines and artifacts.
 
 use derisk_words::t;
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
-use mcsapi_components_gpui::{Badge, BadgeVariant, ToggleGroup};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div};
+use mcsapi_components_gpui::{Badge, BadgeVariant, Measure, ToggleGroup};
 
 use super::{Agent, CenterView, Page};
 
@@ -35,7 +35,7 @@ impl Agent {
         let bar = div()
             .flex()
             .items_center()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .child(toggle)
             .children(
                 (unsaved && self.view == CenterView::Chat)
@@ -56,7 +56,7 @@ impl Agent {
             .size_full()
             .flex()
             .flex_col()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .child(bar)
             .child(div().flex_1().min_h_0().child(page))
             .into_any_element()

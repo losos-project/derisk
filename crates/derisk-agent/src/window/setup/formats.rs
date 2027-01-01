@@ -1,8 +1,8 @@
 //! The package step's parts for Flatpak and WASM apps.
 
 use derisk_words::t;
-use gpui::{AnyElement, App, Context, Div, IntoElement, ParentElement, Styled as _, div, px};
-use mcsapi_components_gpui::{Input, Select, Switch};
+use gpui::{AnyElement, App, Context, Div, IntoElement, ParentElement, Styled as _, div};
+use mcsapi_components_gpui::{Input, Measure, Select, Switch};
 
 use super::SetupField;
 use crate::window::{Agent, nav::Nav};
@@ -51,7 +51,7 @@ impl Agent {
         let permissions = div()
             .flex()
             .flex_col()
-            .gap(px(6.0))
+            .gap(Measure::space(6.0))
             .child(permission(
                 cx,
                 "GPU",
@@ -93,7 +93,7 @@ impl Agent {
                 div()
                     .flex()
                     .flex_wrap()
-                    .gap(px(8.0))
+                    .gap(Measure::space(8.0))
                     .child(runtime)
                     .child(self.field_only(SetupField::RuntimeVersion, 80.0)),
             ),
@@ -115,7 +115,7 @@ impl Agent {
         div()
             .flex()
             .items_center()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .child(Nav::small_note(cx, name))
             .child(self.field_only(field, 90.0))
     }
@@ -162,7 +162,7 @@ impl Agent {
                 .flex()
                 .flex_wrap()
                 .items_center()
-                .gap(px(8.0))
+                .gap(Measure::space(8.0))
                 .child(self.colour(cx, "theme", SetupField::PwaThemeColor))
                 .child(self.colour(cx, "background", SetupField::PwaBackgroundColor)),
         ));

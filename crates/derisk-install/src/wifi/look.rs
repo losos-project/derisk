@@ -12,8 +12,7 @@ impl Status {
         self.online = network::nmcli(&["-f", "STATE", "general"])
             .is_ok_and(|general| network::parse_online(&general));
         let devices = network::nmcli(&["-f", "DEVICE,TYPE,STATE", "device"])
-            .map(|text| network::parse_devices(&text))
-            .unwrap_or_default();
+            .map_or_default(|text| network::parse_devices(&text));
         self.wired = network::wired(&devices);
         let wifi = network::wifi_device(&devices).cloned();
         self.interface = wifi.as_ref().map(|d| d.name.clone());
@@ -50,8 +49,7 @@ impl Ssids {
     /// The saved Wi-Fi connections, with each one's SSID, read once.
     pub(super) fn saved(&mut self) -> Vec<Saved> {
         let connections = network::nmcli(&["-f", "UUID,TYPE,ACTIVE", "connection", "show"])
-            .map(|text| network::parse_connections(&text))
-            .unwrap_or_default();
+            .map_or_default(|text| network::parse_connections(&text));
         self.0
             .retain(|uuid, _| connections.iter().any(|(u, _)| u == uuid));
         connections

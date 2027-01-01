@@ -6,7 +6,7 @@ use gpui::{
     AnyElement, Context, ImageSource, IntoElement, ObjectFit, ParentElement, Styled,
     StyledImage as _, div, img, px,
 };
-use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Spinner};
+use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Measure, Spinner};
 
 use super::Store;
 use derisk_gpui_kit::frame::Frame;
@@ -57,7 +57,7 @@ impl Store {
                 .flex()
                 .items_center()
                 .justify_center()
-                .gap(px(12.0))
+                .gap(Measure::space(12.0))
                 .child(turn(cx, t!("Previous"), at.checked_sub(1)))
                 .child(t!("%{at} of %{count}", at = at + 1, count = all.len()))
                 .child(turn(

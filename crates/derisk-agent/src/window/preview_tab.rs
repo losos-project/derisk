@@ -4,9 +4,9 @@
 use derisk_agent_preview::PreviewStatus;
 use derisk_gpui_kit::frame::Frame;
 use derisk_words::t;
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div};
 use mcsapi_components_gpui::{
-    Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Empty, ScrollArea, Tokens,
+    Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Empty, Measure, ScrollArea, Tokens,
 };
 
 use super::{Agent, nav::Nav};
@@ -19,7 +19,7 @@ impl Agent {
             return div()
                 .flex()
                 .flex_col()
-                .gap(px(8.0))
+                .gap(Measure::space(8.0))
                 .children(error.map(|error| div().text_color(t.destructive).child(error)))
                 .child(Empty::new(t!("Nothing running yet")).icon("▶"))
                 .into_any_element();
@@ -34,7 +34,7 @@ impl Agent {
         let header = div()
             .flex()
             .items_center()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .child(Badge::new(text).variant(variant))
             .child(
                 div()
@@ -79,7 +79,7 @@ impl Agent {
         });
         let page = ScrollArea::down("preview")
             .bar_outside(Frame::BESIDE)
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .child(header)
             .children(line)
             .children(log);

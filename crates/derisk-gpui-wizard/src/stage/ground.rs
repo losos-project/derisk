@@ -2,7 +2,7 @@
 
 use derisk_scene::{Brand, Colour};
 use gpui::{Hsla, px, transparent_black};
-use mcsapi_components_gpui::Tokens;
+use mcsapi_components_gpui::{Measure, Tokens};
 
 use super::paint::Painter;
 
@@ -56,6 +56,7 @@ impl Ground {
             overlay: transparent_black(),
             field,
             radius: px(if self == Self::Paper { 0.0 } else { 8.0 }),
+            density: Measure::density(),
         }
     }
 }

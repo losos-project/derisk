@@ -15,7 +15,10 @@ path = "src/main.rs"
 # The portal backend traits and their D-Bus glue. Only the interfaces derisk
 # serves are switched on; the rest (printing, ...) come from the GTK backend,
 # which derisk-portals.conf puts behind this one.
-ashpd = { version = "0.14.3", default-features = false, features = ["backend", "tokio", "settings", "file_chooser", "screenshot", "wallpaper"] }
+# On async-io, as GPUI takes the same ashpd: it refuses to have both.
+ashpd = { version = "0.14.3", default-features = false, features = ["async-io", "backend", "settings", "file_chooser", "screenshot", "wallpaper"] }
+# The trait ashpd starts its tasks through.
+futures-task = { version = "0.3", default-features = false, features = ["alloc"] }
 # The wallpaper portal writes the same settings file the Settings app does.
 derisk-settings-model.workspace = true
 derisk-words.workspace = true

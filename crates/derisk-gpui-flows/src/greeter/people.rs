@@ -4,15 +4,18 @@ use derisk_nearest::Nearest;
 use derisk_words::t;
 use gpui::{
     AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement as _, ParentElement,
-    StatefulInteractiveElement as _, Styled, div, prelude::FluentBuilder as _, px,
+    Pixels, StatefulInteractiveElement as _, Styled, div, prelude::FluentBuilder as _, px,
 };
-use mcsapi_components_gpui::{ScrollArea, Tokens};
+use mcsapi_components_gpui::{Measure, ScrollArea, Tokens};
 
 use super::Greeter;
 
 impl Greeter {
     /// How high a row is.
-    const ROW: f32 = 52.0;
+    fn row_height() -> Pixels {
+        Measure::control(52.0)
+    }
+
     /// Between two rows.
     const BETWEEN: f32 = 4.0;
     /// Between the list and the field.
@@ -33,34 +36,33 @@ impl Greeter {
             .bar_outside(10.0)
             .gap(px(Self::BETWEEN));
         let two: f32 = self.users.len().min(2).nearest();
-        let least = two * (Self::ROW + Self::BETWEEN);
+        let least = two * (f32::from(Self::row_height()) + Self::BETWEEN);
         for (index, user) in self.users.iter().enumerate() {
             let picked = self.login.username == user.name;
             let initial: String = user
                 .display_name()
                 .chars()
                 .next()
-                .map(|c| c.to_uppercase().collect())
-                .unwrap_or_default();
+                .map_or_default(|c| c.to_uppercase().collect());
             let mut name = div().min_w_0().flex().flex_col().child(
                 div()
                     .truncate()
-                    .text_size(px(16.0))
+                    .text_size(Measure::text(16.0))
                     .child(user.display_name().to_owned()),
             );
             if user.session.is_some() {
-                name = name.child(div().text_size(px(12.0)).child(t!("Signed in")));
+                name = name.child(div().text_size(Measure::text(12.0)).child(t!("Signed in")));
             }
             list = list.child(
                 div()
                     .id(("person", index))
                     .w_full()
                     .flex_none()
-                    .h(px(Self::ROW))
-                    .px(px(12.0))
+                    .h(Self::row_height())
+                    .px(Measure::space(12.0))
                     .flex()
                     .items_center()
-                    .gap(px(12.0))
+                    .gap(Measure::space(12.0))
                     .rounded(px(10.0))
                     .when(picked, |row| row.bg(t.foreground.opacity(0.08)))
                     .hover(|row| row.bg(t.foreground.opacity(0.08)))

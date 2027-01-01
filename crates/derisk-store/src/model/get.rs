@@ -83,7 +83,7 @@ impl StoreModel {
     #[must_use]
     pub fn choices(&self, id: &str) -> Vec<(Source, String)> {
         let entry = self.stores.shelves.as_ref().and_then(|s| s.entry(id));
-        let offers = entry.map(crate::Entry::offers).unwrap_or_default();
+        let offers = entry.map_or_default(crate::Entry::offers);
         offers
             .iter()
             .filter_map(|app| Some((app.source()?, app.id().to_owned())))

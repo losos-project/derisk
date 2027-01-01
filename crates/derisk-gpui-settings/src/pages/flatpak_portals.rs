@@ -3,7 +3,7 @@
 use derisk_settings::flatpak::Portal;
 use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::ToggleGroup;
+use mcsapi_components_gpui::{Measure, ToggleGroup};
 
 use crate::SettingsWindow;
 use derisk_gpui_kit::frame::Frame;
@@ -60,7 +60,7 @@ impl SettingsWindow {
                             .flex()
                             .flex_wrap()
                             .items_center()
-                            .gap(px(12.0))
+                            .gap(Measure::space(12.0))
                             .child(div().w(px(120.0)).child(portal.label()))
                             .child(control)
                             .into_any_element(),

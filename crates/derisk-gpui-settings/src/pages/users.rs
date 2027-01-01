@@ -4,7 +4,7 @@
 use derisk_accounts::users::Person;
 use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Button, ButtonVariant, Spinner, Tokens};
+use mcsapi_components_gpui::{Button, ButtonVariant, Measure, Spinner, Tokens};
 
 use crate::{SettingsWindow, field::Field};
 use derisk_gpui_kit::frame::Frame;
@@ -22,7 +22,7 @@ impl SettingsWindow {
                 div()
                     .flex()
                     .items_center()
-                    .gap(px(8.0))
+                    .gap(Measure::space(8.0))
                     .child(Spinner::new())
                     .child(div().flex_1().min_w_0().child(line.clone()))
                     .into_any_element(),
@@ -44,7 +44,7 @@ impl SettingsWindow {
         div()
             .flex()
             .flex_col()
-            .gap(px(12.0))
+            .gap(Measure::space(12.0))
             .children(parts)
             .into_any_element()
     }
@@ -71,7 +71,7 @@ impl SettingsWindow {
         let mut head = div()
             .flex()
             .items_center()
-            .gap(px(12.0))
+            .gap(Measure::space(12.0))
             .child(
                 div()
                     .size(px(36.0))

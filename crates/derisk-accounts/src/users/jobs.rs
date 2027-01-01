@@ -64,7 +64,7 @@ impl Accounts {
         if !groups.is_empty() {
             argv.push(format!("--member-of={}", groups.join(",")));
         }
-        argv.extend(PASSWORD_AGE.get().map(|args| args()).unwrap_or_default());
+        argv.extend(PASSWORD_AGE.get().map_or_default(|args| args()));
         Job {
             label,
             argv,

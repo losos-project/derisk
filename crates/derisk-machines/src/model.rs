@@ -140,8 +140,7 @@ impl MachinesModel {
         self.templates = setup::templates(&dirs);
         let machines = derisk_settings_model::default_path()
             .and_then(|path| derisk_settings_model::Settings::load(&path).ok())
-            .map(|(settings, _)| settings.machines)
-            .unwrap_or_default();
+            .map_or_default(|(settings, _)| settings.machines);
         self.open_apps_in = machines.open_apps_in;
         self.show = machines.show;
         self.looked = Some(Instant::now());

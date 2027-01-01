@@ -3,13 +3,16 @@
 
 use alacritty_terminal::{
     index::{Column, Point, Side},
-    term::{TermMode, viewport_to_point},
+    term::{TermMode, cell::Cell, viewport_to_point},
 };
 use derisk_nearest::Nearest;
 use winit::dpi::PhysicalPosition;
 
 use super::App;
-use crate::input::{self, Button};
+use crate::{
+    frame::bidi::Order,
+    input::{self, Button},
+};
 
 impl App<'_> {
     /// The cell under the pointer, in grid coordinates, and which half of it.
@@ -21,16 +24,23 @@ impl App<'_> {
         let (right, down) = (self.layout.columns - 1, self.layout.lines - 1);
         let column = right.min((x / f64::from(cell.width)).nearest());
         let line = down.min((y / f64::from(cell.height)).nearest());
-        let side = if x % f64::from(cell.width) < f64::from(cell.width) / 2.0 {
-            Side::Left
-        } else {
-            Side::Right
-        };
+        let left = x % f64::from(cell.width) < f64::from(cell.width) / 2.0;
         let offset = self.term.grid().display_offset();
-        (
-            viewport_to_point(offset, Point::new(line, Column(column))),
-            side,
-        )
+        let mut point = viewport_to_point(offset, Point::new(line, Column(column)));
+        let row = &self.term.grid()[point.line];
+        let cells: Vec<&Cell> = (0..row.len()).map(|at| &row[Column(at)]).collect();
+        // In text read from right to left, a letter starts on its right.
+        let mut reversed = false;
+        if let Some(order) = Order::of(&cells) {
+            point.column = Column(order.cell(column));
+            reversed = order.reversed(point.column.0);
+        }
+        let side = if left == reversed {
+            Side::Right
+        } else {
+            Side::Left
+        };
+        (point, side)
     }
 
     /// The pointer's cell as a mouse report wants it: viewport line and
