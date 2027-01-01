@@ -26,6 +26,8 @@ pub enum Page {
     Network,
     /// The adapter and paired devices.
     Bluetooth,
+    /// The printers, how each prints, and what waits for them.
+    Printers,
     /// Device access, history, trash, and Flatpak app permissions.
     Privacy,
     /// The password, fingerprints, verification codes and security keys.
@@ -52,7 +54,7 @@ pub enum Page {
 
 impl Page {
     /// Every page, in sidebar order.
-    pub const ALL: [Self; 20] = [
+    pub const ALL: [Self; 21] = [
         Self::Appearance,
         Self::Wallpaper,
         Self::TopBar,
@@ -63,6 +65,7 @@ impl Page {
         Self::Shortcuts,
         Self::Network,
         Self::Bluetooth,
+        Self::Printers,
         Self::Privacy,
         Self::SignIn,
         Self::Users,
@@ -86,6 +89,7 @@ impl Page {
             Self::Shortcuts => t!("Shortcuts"),
             Self::Network => t!("Network"),
             Self::Bluetooth => t!("Bluetooth"),
+            Self::Printers => t!("Printers"),
             Self::Privacy => t!("Privacy"),
             Self::SignIn => t!("Sign-in"),
             Self::Users => t!("Users"),
@@ -116,6 +120,7 @@ impl Page {
             Self::Shortcuts => t!("Keys for the desktop's actions, single or in sequence."),
             Self::Network => t!("Wired ports and Wi-Fi networks."),
             Self::Bluetooth => t!("The adapter and the devices paired with it."),
+            Self::Printers => t!("The printers, how they print, and what waits for them."),
             Self::Privacy => {
                 t!("What apps may reach, what is remembered, and the privacy display.")
             }

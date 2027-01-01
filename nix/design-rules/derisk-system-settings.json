@@ -1,4 +1,12 @@
 {
+  "allowed": {
+    "crates/derisk-system-settings/src/printers/nearby.rs": {
+      "hardcoded-path": {
+        "why": "systemd-resolved's Varlink address, the same on every system (systemd-resolved.service(8))",
+        "most": 1
+      }
+    }
+  },
   "old": {
     "crates/derisk-system-settings/src/system.rs": {
       "hardcoded-path": 1
