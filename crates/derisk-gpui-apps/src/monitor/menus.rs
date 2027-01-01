@@ -53,7 +53,7 @@ impl Monitor {
     pub(super) fn menus(&self) -> MenuBar {
         let view = Menu::new(t!("View")).items(self.sorts());
         MenuBar::new([
-            Menu::new(t!("Control")).items([self.end()]),
+            Menu::new(t!("Control")).items(self.sidebar.menu([self.end()])),
             view.disabled(self.app.view != View::Processes),
         ])
     }

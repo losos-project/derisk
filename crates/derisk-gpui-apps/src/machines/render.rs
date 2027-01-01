@@ -26,23 +26,12 @@ impl Render for Machines {
         let page = Page::new().show(phone, content);
         // With no machine to list and none to make yet, the sidebar would
         // be an empty column; the page says why instead.
-        let body = if !self.model.has_sidebar() {
-            div().size_full().flex().child(page)
-        } else if phone {
-            div()
-                .size_full()
-                .flex()
-                .flex_col()
-                .child(self.sidebar(phone, cx))
-                .child(page)
+        let body = if self.model.has_sidebar() {
+            let list = self.sidebar(phone, cx);
+            self.sidebar.beside(&self.glyphs, list, page, window, cx)
         } else {
-            div()
-                .size_full()
-                .flex()
-                .child(self.sidebar(phone, cx))
-                .child(page)
+            div().flex_1().min_h_0().flex().child(page)
         };
-        let body = div().flex_1().min_h_0().child(body);
         self.root(cx)
             .child(self.menus())
             .child(RightClick::on(body, &self.focus, cx))
@@ -85,7 +74,8 @@ impl Machines {
         if self.model.can_create() || creating {
             let icon = self.glyphs.entry("list-add", cx);
             entries.push(
-                Frame::nav_entry(cx, "new-machine", icon, t!("New machine"), creating)
+                self.sidebar
+                    .entry(cx, "new-machine", icon, t!("New machine"), creating)
                     .on_click(cx.listener(|this, _, _, cx| {
                         if this.model.form.is_none() {
                             this.open_form(cx);

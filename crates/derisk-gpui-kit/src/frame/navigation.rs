@@ -1,4 +1,5 @@
-//! The app's pages: a sidebar, or a row of tabs on a phone.
+//! The app's pages, as a sidebar lists them. [`Sidebar`](crate::Sidebar) has
+//! it beside the page, or folded away.
 
 use gpui::{
     AnyElement, App, Div, ElementId, FontWeight, InteractiveElement as _, IntoElement,
@@ -10,9 +11,10 @@ use mcsapi_theme::Density;
 use super::Frame;
 
 impl Frame {
-    /// The pages down the left, or across the top on a phone. `entries` come
-    /// from [`Frame::nav_entry`], and `title` says what the first of them have
-    /// in common. It is never the app's name, which the top bar shows.
+    /// The pages, one under another. `entries` come from
+    /// [`Sidebar::entry`](crate::Sidebar::entry), and `title` says what the
+    /// first of them have in common. It is never the app's name, which the top
+    /// bar shows. On a phone the last of them is at the bottom, near a thumb.
     #[must_use]
     pub fn navigation(
         cx: &App,
@@ -21,22 +23,12 @@ impl Frame {
         entries: Vec<AnyElement>,
     ) -> AnyElement {
         let t = Tokens::get(cx);
-        if phone {
-            return ScrollArea::across("navigation-tabs")
-                .bar_outside(3.0)
-                .gap(Measure::space(4.0))
-                .px(Measure::space(8.0))
-                .py(Measure::space(6.0))
-                .border_b_1()
-                .border_color(t.border)
-                .children(entries)
-                .into_any_element();
-        }
         let list = ScrollArea::down("navigation-list")
             .gap(px(2.0))
             .p(Measure::space(12.0))
             // The scrollbar is in it, as wide at every density.
             .pr(px(12.0))
+            .children(phone.then(|| div().flex_1()))
             .children(title.map(|title| Self::heading_of_pages(cx, title)))
             .children(entries);
         div()
@@ -67,26 +59,14 @@ impl Frame {
         heading.into_any_element()
     }
 
-    /// `entries` apart from those before them in [`Frame::navigation`]: under
-    /// `title`, or behind a line on a phone, whose tabs have no room for one.
-    /// Nothing when there are none.
+    /// `entries` apart from those before them in [`Frame::navigation`], under
+    /// `title`. Nothing when there are none.
     #[must_use]
-    pub fn nav_group(
-        cx: &App,
-        phone: bool,
-        title: &str,
-        mut entries: Vec<AnyElement>,
-    ) -> Vec<AnyElement> {
+    pub fn nav_group(cx: &App, title: &str, mut entries: Vec<AnyElement>) -> Vec<AnyElement> {
         if entries.is_empty() {
             return entries;
         }
-        let start = if phone {
-            let line = div().flex_none().w(px(1.0)).my(Measure::space(4.0));
-            line.bg(Tokens::get(cx).border).into_any_element()
-        } else {
-            Self::nav_heading(cx, title)
-        };
-        entries.insert(0, start);
+        entries.insert(0, Self::nav_heading(cx, title));
         entries
     }
 
@@ -101,27 +81,9 @@ impl Frame {
             .child(title.to_owned())
     }
 
-    /// One page in the navigation, with `icon` from [`Glyphs::entry`], filled
-    /// with the accent's tint while open and the hover colour under the
-    /// pointer. Add `on_click` to it.
-    ///
-    /// [`Glyphs::entry`]: crate::glyph::Glyphs::entry
-    #[must_use]
-    pub fn nav_entry(
-        cx: &App,
-        id: impl Into<ElementId>,
-        icon: AnyElement,
-        label: &str,
-        open: bool,
-    ) -> Stateful<Div> {
-        Self::nav_item(cx, id, open)
-            .child(icon)
-            // A name too long for the sidebar goes on in a second line.
-            .child(div().min_w_0().child(label.to_owned()))
-    }
-
-    /// [`Frame::nav_entry`] without its icon and text, for an entry that draws
-    /// its own, such as a machine with the colour of its label beside it.
+    /// A row of a list to pick from, filled with the accent's tint while
+    /// `open` and the hover colour under the pointer. Add what is in it, and
+    /// `on_click`.
     #[must_use]
     pub fn nav_item(cx: &App, id: impl Into<ElementId>, open: bool) -> Stateful<Div> {
         let t = Tokens::get(cx);

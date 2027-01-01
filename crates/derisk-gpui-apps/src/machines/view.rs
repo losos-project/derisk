@@ -9,7 +9,7 @@ use gpui::{
 };
 use mcsapi_components_gpui::{Button, ButtonVariant, Measure, Spinner, Tokens};
 
-use derisk_gpui_kit::frame::Frame;
+use derisk_gpui_kit::{Sidebar, frame::Frame};
 
 /// A window that shows machines.
 pub(crate) trait MachineView: Sized + 'static {
@@ -19,6 +19,9 @@ pub(crate) trait MachineView: Sized + 'static {
     /// [`MachineView::model`], to act on.
     fn model_mut(&mut self) -> &mut MachinesModel;
 
+    /// What lists them.
+    fn machines_sidebar(&self) -> &Sidebar;
+
     /// `machine` in the list, in its label's colour, with how far it is.
     fn machine_entry(
         &self,
@@ -27,7 +30,8 @@ pub(crate) trait MachineView: Sized + 'static {
         cx: &Context<Self>,
     ) -> Stateful<gpui::Div> {
         let id = SharedString::from(format!("machine-{}", machine.name));
-        Frame::nav_item(cx, id, open)
+        self.machines_sidebar()
+            .item(cx, id, &machine.name, open)
             .child(Frame::dot(Frame::colour(machine.label.rgb()), 10.0))
             .child(div().flex_1().min_w_0().child(machine.name.clone()))
             .child(self.phase(machine, cx))

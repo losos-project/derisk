@@ -137,6 +137,20 @@ impl<V: Render + 'static> Screen<V> {
         })
     }
 
+    /// Presses `key`, such as `escape`, where the keyboard is.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when there is no such key, or no window any more.
+    pub fn strike(&mut self, key: &'static str) -> gpui::Result<()> {
+        let key = Keystroke::parse(key)?;
+        self.lines()?;
+        let window = self.window.into();
+        self.cx.update_window(window, |_, window, cx| {
+            window.dispatch_keystroke(key, cx);
+        })
+    }
+
     /// The words on the screen, those of the window's `title` too.
     ///
     /// # Errors

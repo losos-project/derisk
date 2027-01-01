@@ -24,7 +24,8 @@ impl SettingsWindow {
     }
 
     pub(super) fn menus(&self) -> MenuBar {
-        MenuBar::new([Menu::new(t!("Edit")).items(self.items())])
+        let items = self.sidebar.menu(self.items());
+        MenuBar::new([Menu::new(t!("Edit")).items(items)])
     }
 
     fn items(&self) -> [MenuItem; 2] {
