@@ -42,7 +42,8 @@ impl SetupView {
                 Rows::new("languages", rows, self.state.language, &self.scrolls[0])
                     .on_pick(move |i, _, cx| {
                         let _ = this.update(cx, |this, cx| {
-                            this.state.language = Some(i);
+                            this.state.pick_language(i);
+                            this.type_in_picked_layout();
                             cx.notify();
                         });
                     })
@@ -63,7 +64,7 @@ impl SetupView {
         let shown: Vec<usize> = (0..self.state.layouts.len())
             .filter(|&i| {
                 let l = &self.state.layouts[i];
-                locale::matches(&format!("{} {}", l.description, l.name), &search)
+                locale::matches(&format!("{} {}", l.description, l.code()), &search)
             })
             .collect();
         let selected = self
@@ -75,7 +76,7 @@ impl SetupView {
             .iter()
             .map(|&i| {
                 let l = &self.state.layouts[i];
-                Row::new(l.description.clone(), l.name.clone())
+                Row::new(l.description.clone(), l.code())
             })
             .collect();
         let this = cx.entity().downgrade();
@@ -90,8 +91,7 @@ impl SetupView {
                             let Some(&i) = shown.get(row) else { return };
                             this.state.layout = Some(i);
                             // Live, so "Try it" types in the layout just picked.
-                            let name = this.state.layouts[i].name.clone();
-                            this.keymap.set(&name);
+                            this.type_in_picked_layout();
                             cx.notify();
                         });
                     })

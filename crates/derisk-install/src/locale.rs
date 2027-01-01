@@ -1,5 +1,5 @@
-//! Languages, keyboard layouts and time zones: what the setup screens offer,
-//! and how the choice is saved and read back.
+//! Languages, the keyboard and time zones: what the setup screens offer, and
+//! how the choice is saved and read back.
 //!
 //! Everything is systemd's: `localectl` lists the installed locales and saves
 //! the language and the keyboard layout (systemd-localed writes
@@ -14,17 +14,19 @@
 
 mod keyboard;
 mod language;
+mod region;
 mod time_zone;
 
 use std::process::Command;
 
 pub use keyboard::{
-    Keyboard, Layout, X11_KEYBOARD_CONF, installed_layouts, layouts, parse_x11_keyboard,
-    saved_keyboard, set_keyboard_argv, xkb_environment,
+    Keyboard, X11_KEYBOARD_CONF, parse_x11_keyboard, saved_keyboard, set_keyboard_argv,
+    xkb_environment,
 };
 pub use language::{
     Language, fold_accent, installed_languages, language_name, languages, set_locale_argv,
 };
+pub use region::Region;
 pub use time_zone::{
     current_time_zone, installed_time_zones, set_time_zone_argv, time_zone_label, time_zone_of,
 };
