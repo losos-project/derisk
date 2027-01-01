@@ -32,7 +32,7 @@
 "Starting…" = "Spúšťanie…"
 "Switch user" = "Prepnúť používateľa"
 "The installer's backend stopped. Restart the computer to try again." = "Služba inštalátora sa zastavila. Reštartujte počítač a skúste to znova."
-"Tick several to use them as one system. It needs all of them to start, and if one fails, everyone's files are lost." = "Označte viac diskov, ak ich chcete použiť ako jeden systém. Na spustenie budú potrebné všetky, a ak jeden zlyhá, všetci prídu o svoje súbory."
+"Turn on several to use them as one system. It needs all of them to start, and if one fails, everyone's files are lost." = "Zapnite viac diskov, ak ich chcete použiť ako jeden systém. Na spustenie budú potrebné všetky, a ak jeden zlyhá, všetci prídu o svoje súbory."
 "Try %{name}" = "Vyskúšať %{name}"
 "Try it" = "Vyskúšať"
 "Type here to test the layout" = "Sem píšte a vyskúšajte rozloženie"

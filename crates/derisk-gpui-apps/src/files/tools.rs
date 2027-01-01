@@ -20,7 +20,7 @@ impl Files {
                     icon: &str,
                     enabled: bool,
                     step: fn(&mut Browser) -> std::io::Result<()>| {
-            let icon = self.symbol(icon, cx);
+            let icon = self.glyphs.entry(icon, cx);
             let go = cx.listener(move |this, _, _, cx| {
                 this.app.go(step);
                 this.sync(cx);
@@ -44,7 +44,7 @@ impl Files {
 
     /// Makes a folder to pick, or to save in.
     fn new_folder(&self, cx: &mut Context<Self>) -> AnyElement {
-        let icon = self.symbol("folder-new", cx);
+        let icon = self.glyphs.entry("folder-new", cx);
         let ask = cx.listener(|this, _, window, cx| this.action("folder", window, cx));
         Frame::tool(cx, t!("New folder"), icon, true, ask).into_any_element()
     }

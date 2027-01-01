@@ -90,8 +90,9 @@ impl Machines {
             })
             .collect();
         if self.model.can_create() || creating {
+            let icon = self.glyphs.entry("list-add", cx);
             entries.push(
-                Frame::nav_entry(cx, "new-machine", t!("New machine"), creating)
+                Frame::nav_entry(cx, "new-machine", icon, t!("New machine"), creating)
                     .on_click(cx.listener(|this, _, _, cx| {
                         if this.model.form.is_none() {
                             this.open_form(cx);
@@ -100,6 +101,6 @@ impl Machines {
                     .into_any_element(),
             );
         }
-        Frame::navigation(cx, phone, t!("Your machines"), entries)
+        Frame::navigation(cx, phone, Some(t!("Your machines")), entries)
     }
 }

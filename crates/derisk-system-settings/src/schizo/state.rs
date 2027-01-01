@@ -10,7 +10,7 @@ use super::{
     STATUS_ARGV, Status, Tor,
     exit::Exit,
     set_argv,
-    steps::{State, Step},
+    step::{State, Step},
 };
 use crate::{admin::Program, found::Found};
 
@@ -135,8 +135,8 @@ impl SchizoUi {
         let mut steps = status.steps(&self.exit, late);
         if self.switching.is_some() {
             // Not started yet, rather than stopped.
-            for step in steps.iter_mut().filter(|s| s.state == State::Failed) {
-                (step.state, step.detail) = (State::Waiting, None);
+            for step in steps.iter_mut().filter(|s| s.state() == State::Failed) {
+                step.wait();
             }
         }
         steps
@@ -145,7 +145,9 @@ impl SchizoUi {
     /// Whether something stopped that turning the mode on starts again.
     #[must_use]
     pub fn stopped(&self) -> bool {
-        self.steps().iter().any(|step| step.state == State::Failed)
+        self.steps()
+            .iter()
+            .any(|step| step.state() == State::Failed)
     }
 }
 

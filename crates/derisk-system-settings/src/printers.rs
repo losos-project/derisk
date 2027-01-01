@@ -1,10 +1,8 @@
 //! The Printers page: the printers this computer prints to, how each one
 //! prints, what waits for it, and the printers on the network.
 //!
-//! CUPS owns all of it, so the page applies at once and asks CUPS's own
-//! programs. Which printers there are is the computer's, and [`change`]
-//! has polkit ask an administrator. Which one is used by default and how it
-//! prints are the person's own, and ask nobody.
+//! CUPS owns all of it, so the page applies at once through CUPS's programs.
+//! polkit asks an administrator only about which printers there are.
 
 pub mod change;
 pub mod condition;
@@ -13,6 +11,7 @@ pub mod option;
 pub mod queue;
 pub mod snapshot;
 pub mod state;
+mod test_page;
 
 use std::collections::HashMap;
 
@@ -23,20 +22,50 @@ use option::Setting;
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Printer {
     /// Its queue's name, which CUPS's programs take.
-    pub queue: String,
+    queue: String,
     /// What people call it.
-    pub name: String,
+    name: String,
     /// Where it is, if somebody said.
-    pub place: String,
+    place: String,
     /// The address CUPS reaches it at.
-    pub device: String,
+    device: String,
     /// How it is.
-    pub condition: Condition,
+    condition: Condition,
     /// What can be chosen about how it prints, as this person has it.
-    pub settings: Vec<Setting>,
+    settings: Vec<Setting>,
 }
 
 impl Printer {
+    /// Its queue's name, which CUPS's programs take.
+    #[must_use]
+    pub const fn queue(&self) -> &str {
+        self.queue.as_str()
+    }
+
+    /// What people call it.
+    #[must_use]
+    pub const fn name(&self) -> &str {
+        self.name.as_str()
+    }
+
+    /// Where it is, if somebody said.
+    #[must_use]
+    pub const fn place(&self) -> &str {
+        self.place.as_str()
+    }
+
+    /// How it is.
+    #[must_use]
+    pub const fn condition(&self) -> &Condition {
+        &self.condition
+    }
+
+    /// What can be chosen about how it prints.
+    #[must_use]
+    pub const fn settings(&self) -> &[Setting] {
+        self.settings.as_slice()
+    }
+
     /// The printer of `queue`, from what `lpoptions -p` prints of it.
     #[must_use]
     pub fn read(queue: &str, said: &str) -> Self {
@@ -130,46 +159,4 @@ impl Attributes {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_printer_is_read_from_what_lpoptions_prints() {
-        let said = "copies=1 device-uri=ipp://printer.local:631/ipp/print number-up=1 \
-                    printer-info='Ada's \"big\" printer' printer-is-shared=false printer-location \
-                    printer-make-and-model='Laser - IPP Everywhere' printer-state=3 \
-                    printer-state-reasons=none printer-type=2101332\n";
-        let printer = Printer::read("Office", said);
-        assert_eq!(printer.name, "Ada's \"big\" printer");
-        assert_eq!(printer.place, "");
-        assert_eq!(printer.device, "ipp://printer.local:631/ipp/print");
-        assert_eq!(printer.condition, Condition::default());
-        assert!(!printer.plugged_in());
-        // Without a description it goes by its queue, and a quoted value may
-        // be the last one.
-        let bare = Printer::read("Attic", "printer-info printer-location='Under the roof'\n");
-        assert_eq!((&*bare.name, &*bare.place), ("Attic", "Under the roof"));
-    }
-
-    #[test]
-    fn queues_and_the_default_one_are_read_from_lpstat() {
-        let listed = "device for Office: ipp://printer.local:631/ipp/print\n\
-                      device for USB: ipp://%2Frun%2Fprinter%2Fa/printers/printer\n";
-        assert!(Printer::queues(listed).eq(["Office", "USB"]));
-        assert_eq!(Printer::queues("").count(), 0);
-        assert_eq!(
-            Printer::default_queue("system default destination: Office\n").as_deref(),
-            Some("Office")
-        );
-        assert_eq!(
-            Printer::default_queue("no system default destination\n"),
-            None
-        );
-    }
-
-    #[test]
-    fn a_printer_in_a_machine_of_its_own_goes_with_its_plug() {
-        let said = "device-uri=ipp://%2Frun%2Flosos-peripherals%2Fprinter%2Fa/printers/printer";
-        assert!(Printer::read("USB", said).plugged_in());
-    }
-}
+mod tests;

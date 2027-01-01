@@ -1,6 +1,6 @@
 //! The new-machine form's fields, and what is wrong with them.
 
-use crate::{Label, Machine, setup};
+use crate::{Label, Machine, MachinesModel, setup};
 use derisk_words::t;
 
 /// What memory a machine may have, in MiB.
@@ -25,6 +25,13 @@ pub struct NewMachine {
     pub cpus: u32,
     /// Disk, in GiB.
     pub disk_gib: u32,
+}
+
+impl MachinesModel {
+    /// Opens the new-machine form.
+    pub fn open_form(&mut self) {
+        self.form = Some(NewMachine::new(&self.machines));
+    }
 }
 
 impl NewMachine {

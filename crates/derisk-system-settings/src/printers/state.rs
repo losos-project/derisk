@@ -27,9 +27,6 @@ pub struct PrintersUi {
 }
 
 impl PrintersUi {
-    /// How old what CUPS said may be while the page is open.
-    const FRESH: Duration = Duration::from_secs(3);
-
     /// `work` on a thread of its own, and where its result arrives.
     fn aside<T: Send + 'static>(work: impl FnOnce() -> T + Send + 'static) -> mpsc::Receiver<T> {
         let (tx, rx) = mpsc::channel();
@@ -55,7 +52,7 @@ impl PrintersUi {
         // What is being read may be from before the change.
         self.reading = None;
         if let (Change::Choose(queue, setting, pick), Some(now)) = (&change, &mut self.snapshot) {
-            now.choose(queue, &setting.keyword, *pick);
+            now.choose(queue, setting.keyword(), *pick);
         }
         let (making, turn) = (change.clone(), self.turn.clone());
         let made = Self::aside(move || {
@@ -82,7 +79,9 @@ impl PrintersUi {
             self.looking = None;
             self.nearby = nearby;
         }
-        let fresh = self.read_at.is_some_and(|at| at.elapsed() < Self::FRESH);
+        let fresh = self
+            .read_at
+            .is_some_and(|at| at.elapsed() < Duration::from_secs(3));
         if self.reading.is_none() && self.making.is_none() && !fresh {
             self.read();
         }
@@ -91,10 +90,10 @@ impl PrintersUi {
     /// Shows `snapshot`. The first time, the printer used most is open.
     fn take(&mut self, snapshot: Snapshot) {
         if self.snapshot.is_none() {
-            let first = snapshot.printers.first().map(|first| first.queue.clone());
-            self.open = snapshot.default.clone().or(first);
+            let first = snapshot.printers().first().map(|first| first.queue.clone());
+            self.open = snapshot.default_queue().map(str::to_owned).or(first);
         }
-        if snapshot.running && !self.looked {
+        if snapshot.running() && !self.looked {
             self.look();
         }
         self.snapshot = Some(snapshot);
@@ -105,7 +104,11 @@ impl PrintersUi {
         let Some(snapshot) = &self.snapshot else {
             return;
         };
-        let change = Change::add(printer, &snapshot.printers, snapshot.default.is_none());
+        let change = Change::add(
+            printer,
+            snapshot.printers(),
+            snapshot.default_queue().is_none(),
+        );
         if let Change::Add { queue, .. } = &change {
             self.open = Some(queue.clone());
         }
@@ -145,7 +148,7 @@ impl PrintersUi {
     #[must_use]
     pub fn nearby(&self) -> Vec<Nearby> {
         let added = |found: &Nearby| {
-            let mut printers = self.snapshot.iter().flat_map(|now| &now.printers);
+            let mut printers = self.snapshot.iter().flat_map(Snapshot::printers);
             printers.any(|printer| found.is(printer))
         };
         self.nearby.iter().filter(|f| !added(f)).cloned().collect()
@@ -171,23 +174,4 @@ impl PrintersUi {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_printer_used_most_is_open_at_first() {
-        let printer = |queue| Printer::read(queue, "");
-        let snapshot = Snapshot {
-            printers: vec![printer("Attic"), printer("Office")],
-            default: Some("Office".into()),
-            ..Snapshot::default()
-        };
-        let mut ui = PrintersUi::default();
-        ui.take(snapshot.clone());
-        assert!(ui.is_open(&printer("Office")));
-        // It stays as the person left it when CUPS is asked again.
-        ui.toggle(&printer("Office"));
-        ui.take(snapshot);
-        assert!(!ui.is_open(&printer("Office")));
-    }
-}
+mod tests;

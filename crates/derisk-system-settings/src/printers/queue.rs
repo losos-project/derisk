@@ -4,24 +4,47 @@
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Job {
     /// What CUPS's `cancel` takes: the queue and the number, `Office-12`.
-    pub id: String,
+    id: String,
     /// Whose it is and what it is called. CUPS tells only its owner and
     /// administrators.
-    pub known: Option<Document>,
+    known: Option<Document>,
 }
 
 /// A document as its owner sees it.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct Document {
     /// What the program that printed it called it.
-    pub title: String,
+    title: String,
     /// The user name of who printed it.
-    pub owner: String,
+    owner: String,
+}
+
+impl Document {
+    /// What the program that printed it called it.
+    #[must_use]
+    pub const fn title(&self) -> &str {
+        self.title.as_str()
+    }
+
+    /// The user name of who printed it.
+    #[must_use]
+    pub const fn owner(&self) -> &str {
+        self.owner.as_str()
+    }
 }
 
 impl Job {
-    /// What CUPS says instead of a name that is not for the one who asks.
-    const SECRET: &str = "unknown";
+    /// What CUPS's `cancel` takes: the queue and the number.
+    #[must_use]
+    pub const fn id(&self) -> &str {
+        self.id.as_str()
+    }
+
+    /// Whose it is and what it is called, if CUPS tells.
+    #[must_use]
+    pub const fn known(&self) -> Option<&Document> {
+        self.known.as_ref()
+    }
 
     /// Everything that waits, from `lpstat -o`, which names the queues, and
     /// `lpq -a -l`, which names the documents.
@@ -31,7 +54,8 @@ impl Job {
                 let mut words = line.split_whitespace();
                 let (id, owner) = (words.next()?, words.next()?);
                 let (_, number) = id.rsplit_once('-')?;
-                let known = (owner != Self::SECRET).then(|| Document {
+                // "unknown" stands for a name that is not for the one who asks.
+                let known = (owner != "unknown").then(|| Document {
                     title: Self::title(number, lpq).unwrap_or(id).to_owned(),
                     owner: owner.to_owned(),
                 });
@@ -80,39 +104,4 @@ impl Job {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    const STAT: &str = "Net-ada-1               ada               1024   Fri 01 Jan 2027 09:23:02\n\
-                        Net-ada-12              unknown           1024   Fri 01 Jan 2027 09:23:11\n";
-    const LPQ: &str = "\n\nada: active                            [job 1 localhost]\n        \
-                       Minutes of the meeting                  1024 bytes\n\
-                       \n\nunknown: 1st                               [job 12 localhost]\n        \
-                       unknown                                 1024 bytes\n";
-
-    #[test]
-    fn a_job_has_the_title_lpq_gives_it() {
-        let jobs = Job::read(STAT, LPQ);
-        assert_eq!(jobs.len(), 2);
-        assert_eq!(jobs[0].id, "Net-ada-1");
-        let document = jobs[0].known.as_ref().unwrap();
-        assert_eq!(
-            (&*document.title, &*document.owner),
-            ("Minutes of the meeting", "ada")
-        );
-        assert!(jobs[0].is_for("Net-ada") && !jobs[0].is_for("Net"));
-        assert_eq!(jobs[1].number(), "12");
-    }
-
-    #[test]
-    fn a_job_of_somebody_else_stays_theirs() {
-        assert_eq!(Job::read(STAT, LPQ)[1].known, None);
-    }
-
-    #[test]
-    fn a_job_lpq_does_not_name_goes_by_its_number() {
-        let jobs = Job::read(STAT, "no entries\n");
-        assert_eq!(jobs[0].known.as_ref().unwrap().title, "Net-ada-1");
-        assert_eq!(Job::read("", ""), Vec::new());
-    }
-}
+mod tests;

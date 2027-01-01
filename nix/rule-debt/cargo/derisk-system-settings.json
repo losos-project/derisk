@@ -30,7 +30,6 @@
     "inline-test": 1
   },
   "crates/derisk-system-settings/src/schizo.rs": {
-    "inline-test": 1,
     "open-field": 3
   },
   "crates/derisk-system-settings/src/schizo/state.rs": {
@@ -42,7 +41,7 @@
   },
   "crates/derisk-system-settings/src/system/cadence.rs": {
     "inline-test": 1,
-    "open-field": 3
+    "open-field": 2
   },
   "crates/derisk-system-settings/src/system/secure_boot.rs": {
     "inline-test": 1,
