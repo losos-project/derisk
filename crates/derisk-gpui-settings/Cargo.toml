@@ -23,5 +23,10 @@ image = { version = "0.25.10", default-features = false, features = ["png"] }
 mcsapi-components-gpui = { workspace = true, features = ["gpui"] }
 tracing.workspace = true
 
+# A browser lets no page read Wallhaven's answers.
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+async-channel.workspace = true
+derisk-wallhaven.workspace = true
+
 [lints]
 workspace = true

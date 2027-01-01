@@ -89,6 +89,10 @@ derisk-files = { path = "crates/derisk-files", version = "0.1.0" }
 derisk-index = { path = "crates/derisk-index", version = "0.1.0", default-features = false }
 derisk-editor = { path = "crates/derisk-editor", version = "0.1.0" }
 derisk-monitor = { path = "crates/derisk-monitor", version = "0.1.0" }
+# Finds wallpapers on wallhaven.cc.
+derisk-wallhaven = { path = "crates/derisk-wallhaven", version = "0.1.0" }
+# Decodes pictures from strangers in a process of their own.
+derisk-decode = { path = "crates/derisk-decode", version = "0.1.0" }
 derisk-viewer = { path = "crates/derisk-viewer", version = "0.1.0" }
 derisk-calculator = { path = "crates/derisk-calculator", version = "0.1.0" }
 derisk-apps = { path = "crates/derisk-apps", version = "0.1.0" }
