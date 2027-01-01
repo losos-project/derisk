@@ -26,6 +26,10 @@ fn main() -> miette::Result<()> {
     logging();
     Words::speak_environment();
     let mut args = std::env::args().skip(1).peekable();
+    if args.peek().map(String::as_str) == Some(derisk_decode::Decoder::WORD) {
+        // Settings started this on a picture from the internet.
+        return derisk_decode::Decoder::serve().map_err(|error| miette::miette!("{error}"));
+    }
     if args.peek().map(String::as_str) == Some("ask") {
         let question = derisk_gpui::ask::Question::from_args(args.skip(1)).map_err(AskUsage)?;
         // The answer is the exit status, which is all the portal reads:

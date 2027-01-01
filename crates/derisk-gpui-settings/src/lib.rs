@@ -17,6 +17,8 @@ mod room;
 mod sections;
 mod sidebar;
 mod thumbs;
+#[cfg(not(target_family = "wasm"))]
+mod wallhaven;
 
 use derisk_gpui_kit::{RightClick, menus::Menus};
 use derisk_settings::{Page, SettingsApp};
@@ -45,6 +47,8 @@ pub struct SettingsWindow {
     thumbs: Thumbs,
     #[cfg(not(target_family = "wasm"))]
     network: NetworkState,
+    #[cfg(not(target_family = "wasm"))]
+    wallhaven: wallhaven::Wallhaven,
     bluetooth: BluetoothUi,
     calendars: Calendars,
     printers: PrintersUi,
@@ -111,6 +115,8 @@ impl SettingsWindow {
             thumbs: Thumbs::default(),
             #[cfg(not(target_family = "wasm"))]
             network: NetworkState::default(),
+            #[cfg(not(target_family = "wasm"))]
+            wallhaven: wallhaven::Wallhaven::new(window, cx),
             bluetooth: BluetoothUi::default(),
             calendars: Calendars::default(),
             printers: PrintersUi::default(),
