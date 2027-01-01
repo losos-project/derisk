@@ -7,6 +7,7 @@ use gpui::{
     AnyElement, App, Div, FontWeight, ParentElement, SharedString, Styled, div, px, relative,
 };
 use mcsapi_components_gpui::{Measure, ScrollArea, Tokens};
+use mcsapi_theme::{Scheme, Theme};
 
 use crate::{frame::Frame, theme::DesktopTheme};
 
@@ -41,6 +42,7 @@ impl LoginLook {
         column: impl IntoIterator<Item = AnyElement>,
     ) -> Div {
         let screen = Frame::root(cx)
+            .text_color(Self::on_wallpaper(cx).foreground)
             .relative()
             .items_center()
             .justify_center()
@@ -64,6 +66,16 @@ impl LoginLook {
                     .children(column),
             )
             .child(share().min_h_0())
+    }
+
+    /// The colours of text that stands on the wallpaper itself. That is dark
+    /// in every theme, so a light theme's dark text could not be read on it.
+    #[must_use]
+    pub fn on_wallpaper(cx: &App) -> Tokens {
+        match cx.try_global::<DesktopTheme>() {
+            Some(theme) if theme.0.scheme == Scheme::Light => Tokens::from_spec(&Theme::dark()),
+            _ => Tokens::get(cx),
+        }
     }
 
     /// The time, and the date under it.
@@ -108,7 +120,7 @@ impl LoginLook {
     /// The line under the field, red when it reports a failure.
     #[must_use]
     pub fn status(cx: &App, text: impl Into<SharedString>, error: bool) -> Div {
-        let t = Tokens::get(cx);
+        let t = Self::on_wallpaper(cx);
         let color = if error { t.destructive } else { t.foreground };
         div()
             .flex_none()

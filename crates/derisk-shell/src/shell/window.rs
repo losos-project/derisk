@@ -72,6 +72,10 @@ pub(super) enum Arrival {
 pub(super) enum Layer {
     /// The ones the last focused of is in front.
     Usual,
+    /// Floating ones that had no room for a tile: a tile picked after them
+    /// comes up over them. One the person floats is [`Layer::Usual`] and
+    /// stays over the tiles.
+    Spare,
     /// The ones kept above those, whichever has the keyboard
     /// ([`Action::KeepOnTop`](derisk_actions::action::Action::KeepOnTop)).
     Top,

@@ -1,5 +1,7 @@
 //! Which window has the keyboard, and which ask for it.
 
+use std::collections::BTreeSet;
+
 use mcsapi::WindowId;
 
 use super::{Shell, error::Error};
@@ -71,9 +73,9 @@ impl Shell {
         over
     }
 
-    /// Focuses the next visible window, or the previous one. Only when the
-    /// person picks it (`picked`) may that be one that waits for them.
-    pub(super) fn focus_visible(&mut self, forward: bool, picked: bool) {
+    /// Focuses the next visible window, or the previous one, as the person
+    /// asked: one that waits for them counts too.
+    pub(super) fn focus_visible(&mut self, forward: bool) {
         let count = self.desktop.active().windows().len();
         for _ in 0..count {
             let next = if forward {
@@ -82,8 +84,8 @@ impl Shell {
                 self.desktop.focus_previous()
             };
             let next = next.filter(|w| !self.is_minimized(*w));
-            if let Some(w) = next.filter(|w| picked || !self.is_waiting(*w)) {
-                if let Some(info) = self.windows.get_mut(&w).filter(|_| picked) {
+            if let Some(w) = next {
+                if let Some(info) = self.windows.get_mut(&w) {
                     info.picked();
                 }
                 self.raise(w);
@@ -92,12 +94,26 @@ impl Shell {
         }
     }
 
+    /// Gives the keyboard to the window used last of those that show, when
+    /// the one that had it went away: that one is in front already, so no
+    /// other comes up over what the person sees. Never to one that waits
+    /// for them.
+    pub(super) fn focus_last_used(&mut self) {
+        let here: BTreeSet<WindowId> = self.desktop.active().windows().collect();
+        let shows =
+            |w: &WindowId| here.contains(w) && !self.is_minimized(*w) && !self.is_waiting(*w);
+        let next = self.last_used().find(shows);
+        if let Some(next) = next {
+            let _ = self.desktop.focus(next);
+        }
+    }
+
     /// [`Action::Minimize`](derisk_actions::action::Action::Minimize).
     pub(super) fn minimize(&mut self, window: Option<u64>) -> Result<Vec<Effect>, Error> {
         let w = self.target(window)?;
         self.info_mut(w)?.minimized = true;
         if self.desktop.active().focused() == Some(w) {
-            self.focus_visible(true, false);
+            self.focus_last_used();
         }
         Ok(Vec::new())
     }

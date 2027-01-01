@@ -2,7 +2,11 @@
 
 use mcsapi::{Geometry, WindowId};
 
-use super::{Shell, error::Error, window::Mode};
+use super::{
+    Shell,
+    error::Error,
+    window::{Layer, Mode},
+};
 use derisk_actions::action::{Action, Effect};
 use derisk_geom::{
     geom::centered,
@@ -132,6 +136,9 @@ impl Shell {
             info.before_maximize = None;
         }
         info.mode = mode;
+        if info.layer == Layer::Spare {
+            info.layer = Layer::Usual;
+        }
         Ok(())
     }
 

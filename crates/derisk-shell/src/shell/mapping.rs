@@ -6,7 +6,7 @@ use super::{
     Shell,
     error::Error,
     identity,
-    window::{Arrival, Layer, Mode, WindowInfo},
+    window::{Arrival, WindowInfo},
 };
 
 impl Shell {
@@ -18,21 +18,7 @@ impl Shell {
     pub fn insert_window(&mut self, app_id: &str, title: &str) -> WindowId {
         let id = WindowId::new(self.next_id).expect("IDs start at 1");
         self.next_id += 1;
-        // Tiled windows are drawn under snapped ones, so a new window tiled
-        // beside two halves filled the work area behind them and showed only
-        // as the gaps between them: Settings opened from the palette that
-        // way looked like a sliver. Over snapped windows it floats instead,
-        // drawn on top and centred.
-        let over_snapped = self.desktop.active().windows().any(|w| {
-            !self.is_minimized(w) && matches!(self.windows[&w].mode, Mode::Snapped { .. })
-        });
-        let mode = if over_snapped {
-            Mode::Floating {
-                frame: self.default_float().into(),
-            }
-        } else {
-            Mode::Tiled
-        };
+        let (mode, layer) = self.arriving(id);
         let opened_over = self.focused();
         self.desktop.insert(id).expect("fresh IDs are unique");
         self.windows.insert(
@@ -51,7 +37,7 @@ impl Shell {
                 machine: None,
                 opened_over,
                 arrival: Arrival::Usual,
-                layer: Layer::Usual,
+                layer,
             },
         );
         self.stack.push(id);
@@ -63,6 +49,7 @@ impl Shell {
     /// # Errors
     /// There is no such window.
     pub fn unmap_window(&mut self, window: WindowId) -> Result<(), Error> {
+        let was_focused = self.desktop.active().focused() == Some(window);
         self.desktop.remove(window)?;
         self.windows.remove(&window);
         // Its dialogs outlive it as ordinary windows.
@@ -74,9 +61,8 @@ impl Shell {
         }
         self.stack.retain(|w| *w != window);
         self.menus.unregister(window.get());
-        let next = self.desktop.active().focused();
-        if next.is_some_and(|w| self.is_waiting(w)) {
-            self.focus_visible(true, false);
+        if was_focused {
+            self.focus_last_used();
         }
         self.prune_workspaces();
         if self.drag.is_some_and(|d| d.is_of(window)) {
