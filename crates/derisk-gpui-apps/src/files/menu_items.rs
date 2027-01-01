@@ -3,7 +3,8 @@
 
 use derisk_files::Browser;
 use derisk_words::t;
-use gpui::{Action, MenuItem, actions};
+use gpui::{Action, actions};
+use mcsapi_components_gpui::MenuItem;
 
 use super::Files;
 
@@ -76,7 +77,7 @@ impl<'a> Items<'a> {
 
     pub(super) fn hidden(&self) -> MenuItem {
         self.item(t!("Hidden files"), HiddenFiles, true)
-            .checked(self.browser().is_some_and(|browser| browser.show_hidden))
+            .switch(self.browser().is_some_and(|browser| browser.show_hidden))
     }
 
     const fn browser(&self) -> Option<&Browser> {

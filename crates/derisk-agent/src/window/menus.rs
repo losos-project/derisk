@@ -3,8 +3,8 @@
 use derisk_agent_core::questions::AppSetup;
 use derisk_gpui_kit::{RightClick, RightClicked, frame::Frame, menus::Menus};
 use derisk_words::t;
-use gpui::{App, Context, Div, KeyBinding, Menu, MenuItem, actions, div, prelude::*};
-use mcsapi_components_gpui::MenuBar;
+use gpui::{App, Context, Div, KeyBinding, actions, div, prelude::*};
+use mcsapi_components_gpui::{Menu, MenuBar, MenuItem};
 
 use super::{Agent, Page, Pane};
 

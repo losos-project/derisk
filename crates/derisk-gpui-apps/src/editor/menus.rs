@@ -3,8 +3,8 @@
 use derisk_editor::{Asking, Pending};
 use derisk_gpui_kit::{AddressBox, RightClick, RightClicked, frame::Frame, menus::Menus};
 use derisk_words::t;
-use gpui::{App, Context, Div, KeyBinding, Menu, MenuItem, Window, actions, prelude::*};
-use mcsapi_components_gpui::MenuBar;
+use gpui::{App, Context, Div, KeyBinding, Window, actions, prelude::*};
+use mcsapi_components_gpui::{Menu, MenuBar, MenuItem};
 
 use super::Editor;
 

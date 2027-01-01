@@ -2,8 +2,8 @@
 
 use derisk_gpui_kit::{RightClick, RightClicked, frame::Frame, menus::Menus};
 use derisk_words::t;
-use gpui::{App, Context, Div, KeyBinding, Menu, MenuItem, actions, prelude::*};
-use mcsapi_components_gpui::MenuBar;
+use gpui::{App, Context, Div, KeyBinding, actions, prelude::*};
+use mcsapi_components_gpui::{Menu, MenuBar, MenuItem};
 
 use super::SettingsWindow;
 

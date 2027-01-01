@@ -4,8 +4,8 @@ use derisk_gpui_kit::{RightClick, RightClicked, frame::Frame};
 use derisk_guests::Act;
 use derisk_machines::Act as MachineAct;
 use derisk_words::t;
-use gpui::{Action, App, Context, Div, Menu, MenuItem, prelude::*};
-use mcsapi_components_gpui::MenuBar;
+use gpui::{Action, App, Context, Div, prelude::*};
+use mcsapi_components_gpui::{Menu, MenuBar, MenuItem};
 
 use super::Compatibility;
 use crate::machines::Ask;

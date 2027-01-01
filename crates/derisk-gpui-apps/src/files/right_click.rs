@@ -3,7 +3,8 @@
 use std::path::Path;
 
 use derisk_gpui_kit::{RightClick, RightClicked};
-use gpui::{Context, MenuItem, Pixels, Point, Window};
+use gpui::{Context, Pixels, Point, Window};
+use mcsapi_components_gpui::MenuItem;
 
 use super::{Files, menu_items::Items};
 
