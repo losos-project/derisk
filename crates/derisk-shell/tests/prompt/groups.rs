@@ -149,7 +149,7 @@ fn every_group_is_folded_when_the_palette_opens() {
         open.shell.apply(Action::Palette { visible: None }).unwrap();
         open.prompt.follow(&open.shell);
     }
-    assert!(open.within().is_empty());
+    assert_eq!(open.within(), Vec::<String>::new());
 }
 
 #[test]

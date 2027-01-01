@@ -17,6 +17,12 @@
         "why": "the default wallpaper's own colours",
         "most": 2
       }
+    },
+    "crates/derisk-gpui-kit/src/mark.rs": {
+      "own-frame": {
+        "why": "the edge of a switch, drawn as mcsapi's",
+        "most": 1
+      }
     }
   },
   "old": {

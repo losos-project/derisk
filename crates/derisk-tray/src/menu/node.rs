@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use derisk_bar::MenuEntry;
+use derisk_bar::{MenuEntry, MenuMark};
 use serde::Deserialize;
 use zbus::{OwnedVariant, Type, Variant};
 
@@ -115,9 +115,14 @@ impl Node {
             label,
             shortcut: Self::shortcut(&props),
             enabled,
-            checked: props
-                .text("toggle-type")
-                .map(|_| props.number("toggle-state") == Some(1)),
+            mark: props.text("toggle-type").map(|kind| {
+                let on = props.number("toggle-state") == Some(1);
+                if kind == "radio" {
+                    MenuMark::Choice(on)
+                } else {
+                    MenuMark::Switch(on)
+                }
+            }),
         })
     }
 

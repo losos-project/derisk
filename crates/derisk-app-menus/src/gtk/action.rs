@@ -2,6 +2,7 @@
 
 use std::collections::HashMap;
 
+use derisk_bar::MenuMark;
 use tracing::debug;
 use zbus::{Connection, OwnedVariant, Proxy, Signature, Variant};
 
@@ -83,16 +84,16 @@ impl Actions {
         name.strip_prefix(self.group)?.strip_prefix('.')
     }
 
-    /// Whether what `picked` does can be done now, and whether it is on, if
-    /// it is something that is on or off. `None` when it is none of these.
-    pub(super) fn state(&self, picked: &Picked) -> Option<(bool, Option<bool>)> {
+    /// Whether what `picked` does can be done now, and what it shows, if
+    /// it sets something. `None` when it is none of these.
+    pub(super) fn state(&self, picked: &Picked) -> Option<(bool, Option<MenuMark>)> {
         let (enabled, _, state) = self.known.get(self.own(&picked.name)?)?;
-        let on = match (state.first().map(|state| &**state), &picked.target) {
-            (Some(state), Some(target)) => Some(*state == **target),
-            (Some(Variant::Bool(on)), None) => Some(*on),
+        let mark = match (state.first().map(|state| &**state), &picked.target) {
+            (Some(state), Some(target)) => Some(MenuMark::Choice(*state == **target)),
+            (Some(Variant::Bool(on)), None) => Some(MenuMark::Switch(*on)),
             _ => None,
         };
-        Some((*enabled, on))
+        Some((*enabled, mark))
     }
 
     /// Does what `picked` says, if it is one of these.

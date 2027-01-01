@@ -44,13 +44,13 @@ impl Room {
                     label,
                     shortcut,
                     enabled,
-                    checked,
+                    mark,
                 } => MenuEntry::Item {
                     id,
                     label: Self::cut(label),
                     shortcut: shortcut.map(Self::cut),
                     enabled,
-                    checked,
+                    mark,
                 },
                 MenuEntry::Separator => entry,
             })

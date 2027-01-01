@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeSet, HashMap};
 
-use derisk_bar::MenuEntry;
+use derisk_bar::{MenuEntry, MenuMark};
 use mcsapi_compositor::{BusMenu, GtkMenu};
 use tokio::sync::mpsc;
 use zbus::{OwnedVariant, Signature, Variant, interface, object_server::SignalEmitter};
@@ -133,18 +133,24 @@ async fn a_gtk_window_has_its_menus_with_what_its_actions_say() {
     desk.tell(Order::Named { window: 4, menu });
 
     let menus = desk.changed(4).await;
-    let item = |id: &str, label: &str, shortcut: Option<&str>, enabled, checked| MenuEntry::Item {
+    let item = |id: &str, label: &str, shortcut: Option<&str>, enabled, mark| MenuEntry::Item {
         id: id.into(),
         label: label.into(),
         shortcut: shortcut.map(str::to_owned),
         enabled,
-        checked,
+        mark,
     };
-    let left = item("win.align::\"left\"", "Left", None, true, Some(true));
+    let left = item(
+        "win.align::\"left\"",
+        "Left",
+        None,
+        true,
+        Some(MenuMark::Choice(true)),
+    );
     let entries = Desk::entries(&menus, "File");
     let shown = [
         item("win.save", "Save", Some("Ctrl+S"), false, None),
-        item("win.wrap", "Wrap", None, true, Some(true)),
+        item("win.wrap", "Wrap", None, true, Some(MenuMark::Switch(true))),
         MenuEntry::Separator,
         left.clone(),
     ];

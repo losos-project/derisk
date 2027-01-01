@@ -39,8 +39,7 @@
     },
     "crates/derisk-gpui-wizard/src/rows/row.rs": {
       "fixed-size": 4,
-      "gray-text": 2,
-      "own-frame": 1
+      "gray-text": 2
     }
   }
 }

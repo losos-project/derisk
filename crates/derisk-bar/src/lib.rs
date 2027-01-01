@@ -23,7 +23,7 @@ pub use chip::Chip;
 pub use focused::{Focused, Machine};
 pub use indicator::{Indicator, Page};
 pub use keyboard::Keyboard;
-pub use menu::{Menu, MenuEntry};
+pub use menu::{Menu, MenuEntry, MenuMark};
 pub use pixels::Pixels;
 pub use press::{Drag, Press};
 pub use room::Room;
