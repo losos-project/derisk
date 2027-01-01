@@ -1,0 +1,5 @@
+{
+  "plugins/widgets/programs/src/lib.rs": {
+    "inline-test": 1
+  }
+}

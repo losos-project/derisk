@@ -1,0 +1,30 @@
+{
+  "crates/derisk-install/src/disk.rs": {
+    "open-field": 6
+  },
+  "crates/derisk-install/src/locale/keyboard.rs": {
+    "open-field": 3
+  },
+  "crates/derisk-install/src/locale/language.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-install/src/locale/region.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-install/src/network/connection.rs": {
+    "open-field": 3
+  },
+  "crates/derisk-install/src/network/device.rs": {
+    "open-field": 5
+  },
+  "crates/derisk-install/src/network/scan.rs": {
+    "inline-test": 1,
+    "open-field": 3
+  },
+  "crates/derisk-install/src/wifi.rs": {
+    "open-field": 10
+  },
+  "crates/derisk-install/src/wifi/join.rs": {
+    "open-field": 4
+  }
+}

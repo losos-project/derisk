@@ -1,0 +1,11 @@
+{
+  "crates/derisk-pam/src/converse.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-pam/src/ffi.rs": {
+    "open-field": 6
+  },
+  "crates/derisk-pam/src/transaction.rs": {
+    "open-field": 1
+  }
+}

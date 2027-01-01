@@ -72,9 +72,9 @@ jobs:
           nix develop .#test --command bash -euo pipefail -c '
             export PATH="$HOME/.cargo/bin:$PATH"
             cargo fmt --all -- --check
-            cargo clippy --workspace --all-targets ${{ matrix.features }} -- -D warnings
+            cargo losos-rules --clippy --workspace --all-targets ${{ matrix.features }}
             if [ -z "${{ matrix.features }}" ]; then
-              cargo clippy -p derisk-web --target wasm32-unknown-unknown -- -D warnings
+              cargo losos-rules --clippy -p derisk-web --target wasm32-unknown-unknown
             fi
             cargo test --workspace ${{ matrix.features }}
           '

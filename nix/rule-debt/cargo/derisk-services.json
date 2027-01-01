@@ -1,0 +1,60 @@
+{
+  "crates/derisk-services/src/box_search.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-services/src/box_search/machine.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-services/src/computer/input.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-services/src/computer/registered.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-services/src/computer/role.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-services/src/computer/screenshot.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-services/src/computer/tree.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-services/src/machines/apps.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-services/src/machines/opened.rs": {
+    "inline-test": 1,
+    "open-field": 2
+  },
+  "crates/derisk-services/src/machines/opening.rs": {
+    "inline-test": 1,
+    "open-field": 2
+  },
+  "crates/derisk-services/src/machines/screens.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-services/src/machines/shown.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-services/src/power.rs": {
+    "inline-test": 1,
+    "open-field": 2
+  },
+  "crates/derisk-services/src/ready/freezer.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-services/src/ready/launcher.rs": {
+    "inline-test": 1,
+    "open-field": 1
+  },
+  "crates/derisk-services/src/ready/memory.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-services/src/ready/used.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-services/src/ready/waiting.rs": {
+    "open-field": 4
+  }
+}

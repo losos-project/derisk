@@ -1,0 +1,8 @@
+{
+  "crates/derisk-editor/src/document.rs": {
+    "open-field": 1
+  },
+  "crates/derisk-editor/src/lib.rs": {
+    "open-field": 10
+  }
+}

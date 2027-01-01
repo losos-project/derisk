@@ -1,0 +1,17 @@
+{
+  "crates/derisk-installer/src/disks.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-installer/src/heading.rs": {
+    "open-field": 7
+  },
+  "crates/derisk-installer/src/installer.rs": {
+    "open-field": 15
+  },
+  "crates/derisk-installer/src/pin.rs": {
+    "open-field": 3
+  },
+  "crates/derisk-installer/src/progress.rs": {
+    "open-field": 12
+  }
+}

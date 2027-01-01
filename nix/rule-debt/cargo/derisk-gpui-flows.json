@@ -1,0 +1,14 @@
+{
+  "crates/derisk-gpui-flows/src/greeter/stage.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-gpui-flows/src/installer/story.rs": {
+    "open-field": 1
+  },
+  "crates/derisk-gpui-flows/src/lock/run.rs": {
+    "open-field": 3
+  },
+  "crates/derisk-gpui-flows/src/setup/story.rs": {
+    "open-field": 1
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "crates/derisk-app-menus/src/follow.rs": {
+    "open-field": 5
+  },
+  "crates/derisk-app-menus/src/gtk/entries.rs": {
+    "inline-test": 1,
+    "open-field": 1
+  },
+  "crates/derisk-app-menus/src/gtk/model.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-app-menus/src/registrar.rs": {
+    "inline-test": 1,
+    "open-field": 4
+  },
+  "crates/derisk-app-menus/src/room.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-app-menus/src/serve.rs": {
+    "open-field": 5
+  },
+  "crates/derisk-app-menus/src/x11.rs": {
+    "inline-test": 1,
+    "open-field": 2
+  }
+}

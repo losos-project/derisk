@@ -1,0 +1,3187 @@
+{
+  "exclude": [],
+  "adopting": [
+    "allow-attribute",
+    "no-std"
+  ],
+  "baseline": {
+    "crates/derisk-accounts/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-accounts/src/signin.rs": {
+      "constant": 1,
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-accounts/src/signin/fingerprint.rs": {
+      "constant": 1,
+      "free-function": 5
+    },
+    "crates/derisk-accounts/src/signin/homectl.rs": {
+      "free-function": 3
+    },
+    "crates/derisk-accounts/src/signin/job.rs": {
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-accounts/src/signin/job/questions.rs": {
+      "free-function": 2
+    },
+    "crates/derisk-accounts/src/signin/state.rs": {
+      "free-function": 3
+    },
+    "crates/derisk-accounts/src/totp.rs": {
+      "constant": 3,
+      "free-function": 9,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-accounts/src/users.rs": {
+      "constant": 3,
+      "free-function": 3,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-accounts/src/users/jobs.rs": {
+      "constant": 1
+    },
+    "crates/derisk-accounts/src/users/userdb.rs": {
+      "constant": 1,
+      "free-function": 2
+    },
+    "crates/derisk-accounts/tests/users.rs": {
+      "constant": 1
+    },
+    "crates/derisk-actions/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-actions/src/assistant.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-actions/src/assistant/words.rs": {
+      "constant": 2,
+      "free-function": 3
+    },
+    "crates/derisk-actions/src/conversation.rs": {
+      "constant": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-actions/src/idle.rs": {
+      "constant": 2,
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-actions/src/keys.rs": {
+      "free-function": 3,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-actions/src/keys/actions.rs": {
+      "constant": 6,
+      "free-function": 2
+    },
+    "crates/derisk-actions/src/keys/sequence.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-actions/src/lib.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-actions/src/menu.rs": {
+      "free-function": 2,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-actions/src/menu/window.rs": {
+      "constant": 2,
+      "free-function": 2
+    },
+    "crates/derisk-actions/src/privacy.rs": {
+      "free-function": 4,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-actions/src/report.rs": {
+      "constant": 1,
+      "free-function": 3,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-actions/src/systemd.rs": {
+      "free-function": 2,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-actions/src/systemd/launch.rs": {
+      "constant": 2,
+      "free-function": 6,
+      "short-name": 1
+    },
+    "crates/derisk-actions/src/systemd/logind.rs": {
+      "free-function": 8
+    },
+    "crates/derisk-actions/src/systemd/service_manager.rs": {
+      "free-function": 10
+    },
+    "crates/derisk-actions/src/systemd/session.rs": {
+      "constant": 2,
+      "free-function": 5,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-actions/src/systemd/units.rs": {
+      "constant": 2,
+      "free-function": 4
+    },
+    "crates/derisk-agent-core/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-agent-core/src/agent.rs": {
+      "free-function": 2
+    },
+    "crates/derisk-agent-core/src/agent/command.rs": {
+      "constant": 1,
+      "free-function": 2
+    },
+    "crates/derisk-agent-core/src/agent/stream.rs": {
+      "free-function": 3
+    },
+    "crates/derisk-agent-core/src/forge.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-agent-core/src/forge/pulls.rs": {
+      "free-function": 3
+    },
+    "crates/derisk-agent-core/src/forge/remote.rs": {
+      "free-function": 3
+    },
+    "crates/derisk-agent-core/src/lib.rs": {
+      "free-function": 2,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-agent-core/src/mcp.rs": {
+      "constant": 1
+    },
+    "crates/derisk-agent-core/src/mcp/client.rs": {
+      "constant": 1,
+      "free-function": 5
+    },
+    "crates/derisk-agent-core/src/mcp/config.rs": {
+      "free-function": 3
+    },
+    "crates/derisk-agent-core/src/mcp/server.rs": {
+      "free-function": 2
+    },
+    "crates/derisk-agent-core/src/mcp/servers.rs": {
+      "free-function": 5,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-agent-core/src/questions/form.rs": {
+      "constant": 1
+    },
+    "crates/derisk-agent-core/src/questions/language.rs": {
+      "constant": 1
+    },
+    "crates/derisk-agent-core/src/questions/metadata.rs": {
+      "constant": 3
+    },
+    "crates/derisk-agent-core/src/questions/plugin.rs": {
+      "constant": 1,
+      "free-function": 1
+    },
+    "crates/derisk-agent-core/src/questions/problem.rs": {
+      "constant": 1,
+      "free-function": 2
+    },
+    "crates/derisk-agent-core/src/questions/prompt.rs": {
+      "free-function": 2
+    },
+    "crates/derisk-agent-core/src/routines.rs": {
+      "free-function": 9,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-agent-core/src/skills.rs": {
+      "constant": 2,
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-agent-core/src/store.rs": {
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-agent-core/src/store/files.rs": {
+      "free-function": 4
+    },
+    "crates/derisk-agent-core/src/store/projects.rs": {
+      "constant": 1,
+      "free-function": 1
+    },
+    "crates/derisk-agent-core/src/tools.rs": {
+      "constant": 1,
+      "free-function": 4
+    },
+    "crates/derisk-agent-core/src/tools/app.rs": {
+      "free-function": 2
+    },
+    "crates/derisk-agent-core/src/tools/definitions.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-agent-core/src/tools/sockets.rs": {
+      "free-function": 5
+    },
+    "crates/derisk-agent-core/templates/palette-plugin/lib.rs": {
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-agent-core/templates/widget-plugin/lib.rs": {
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-agent-enhanced-assistance/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-agent-enhanced-assistance/src/endpoint.rs": {
+      "free-function": 3
+    },
+    "crates/derisk-agent-enhanced-assistance/src/events.rs": {
+      "constant": 1
+    },
+    "crates/derisk-agent-enhanced-assistance/src/film.rs": {
+      "constant": 5
+    },
+    "crates/derisk-agent-enhanced-assistance/src/hearing.rs": {
+      "constant": 1
+    },
+    "crates/derisk-agent-enhanced-assistance/src/ipc.rs": {
+      "constant": 1
+    },
+    "crates/derisk-agent-enhanced-assistance/src/pace.rs": {
+      "constant": 2
+    },
+    "crates/derisk-agent-enhanced-assistance/src/parse.rs": {
+      "constant": 1,
+      "free-function": 4
+    },
+    "crates/derisk-agent-enhanced-assistance/src/plan.rs": {
+      "constant": 5
+    },
+    "crates/derisk-agent-enhanced-assistance/src/protocol.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-agent-enhanced-assistance/src/risk.rs": {
+      "constant": 4
+    },
+    "crates/derisk-agent-enhanced-assistance/src/risk/keyboard.rs": {
+      "constant": 3
+    },
+    "crates/derisk-agent-enhanced-assistance/src/runner.rs": {
+      "constant": 1
+    },
+    "crates/derisk-agent-enhanced-assistance/src/runner/hear.rs": {
+      "constant": 1
+    },
+    "crates/derisk-agent-enhanced-assistance/src/screen.rs": {
+      "constant": 1
+    },
+    "crates/derisk-agent-enhanced-assistance/src/stream.rs": {
+      "constant": 1
+    },
+    "crates/derisk-agent-enhanced-assistance/src/vad.rs": {
+      "constant": 2,
+      "free-function": 2
+    },
+    "crates/derisk-agent-enhanced-assistance/src/vlm.rs": {
+      "constant": 1
+    },
+    "crates/derisk-agent-enhanced-assistance/src/voice.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-agent-enhanced-assistance/tests/enhanced_assistance_live.rs": {
+      "constant": 1
+    },
+    "crates/derisk-agent-preview/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-agent-preview/src/lib.rs": {
+      "constant": 1,
+      "free-function": 1,
+      "long-doc-comment": 2
+    },
+    "crates/derisk-agent/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-agent/src/code/mod.rs": {
+      "constant": 2,
+      "free-function": 1
+    },
+    "crates/derisk-agent/src/control.rs": {
+      "constant": 1,
+      "free-function": 2
+    },
+    "crates/derisk-agent/src/lib.rs": {
+      "constant": 1,
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-agent/src/main.rs": {
+      "constant": 1,
+      "free-function": 2,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-agent/src/portal.rs": {
+      "free-function": 3,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-agent/src/window/artifact.rs": {
+      "constant": 1
+    },
+    "crates/derisk-agent/src/window/chat.rs": {
+      "constant": 1
+    },
+    "crates/derisk-agent/src/window/jobs.rs": {
+      "constant": 1
+    },
+    "crates/derisk-agent/src/window/launch.rs": {
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-agent/src/window/mod.rs": {
+      "constant": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-agent/src/window/render.rs": {
+      "constant": 2
+    },
+    "crates/derisk-agent/src/window/setup/fields.rs": {
+      "constant": 1
+    },
+    "crates/derisk-agent/src/window/state.rs": {
+      "constant": 1
+    },
+    "crates/derisk-app-menus/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-app-menus/src/dbusmenu.rs": {
+      "constant": 1
+    },
+    "crates/derisk-app-menus/src/follow.rs": {
+      "constant": 2
+    },
+    "crates/derisk-app-menus/src/gtk.rs": {
+      "constant": 3
+    },
+    "crates/derisk-app-menus/src/gtk/action.rs": {
+      "constant": 1
+    },
+    "crates/derisk-app-menus/src/gtk/model.rs": {
+      "constant": 2
+    },
+    "crates/derisk-app-menus/src/lib.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-app-menus/src/registrar.rs": {
+      "constant": 3,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-app-menus/src/room.rs": {
+      "constant": 3
+    },
+    "crates/derisk-app-menus/src/serve.rs": {
+      "constant": 1
+    },
+    "crates/derisk-app-menus/src/tests.rs": {
+      "constant": 1
+    },
+    "crates/derisk-app-menus/src/tests/gtk.rs": {
+      "constant": 2
+    },
+    "crates/derisk-app-menus/src/tests/qt.rs": {
+      "constant": 1
+    },
+    "crates/derisk-app-menus/src/x11.rs": {
+      "constant": 1
+    },
+    "crates/derisk-apps/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-apps/src/catalog.rs": {
+      "constant": 1
+    },
+    "crates/derisk-apps/src/lib.rs": {
+      "constant": 9,
+      "free-function": 2,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-bar/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-bar/src/lib.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-bar/src/menu.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-bar/src/pixels/colours.rs": {
+      "constant": 3
+    },
+    "crates/derisk-bar/src/pixels/shape.rs": {
+      "constant": 3
+    },
+    "crates/derisk-bar/src/pixels/trim.rs": {
+      "constant": 1
+    },
+    "crates/derisk-calculator/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-calculator/src/lib.rs": {
+      "constant": 1,
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-calculator/src/parser.rs": {
+      "free-function": 2
+    },
+    "crates/derisk-calculator/src/token.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-calendar/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-calendar/src/calendar.rs": {
+      "constant": 1
+    },
+    "crates/derisk-calendar/src/component.rs": {
+      "constant": 1
+    },
+    "crates/derisk-calendar/src/length.rs": {
+      "constant": 2
+    },
+    "crates/derisk-calendar/src/lib.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-calendar/src/shelf.rs": {
+      "constant": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-calendar/src/source.rs": {
+      "constant": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-calendar/src/written.rs": {
+      "constant": 1
+    },
+    "crates/derisk-calendar/tests/shelf.rs": {
+      "constant": 1
+    },
+    "crates/derisk-desktop/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-desktop/src/apps.rs": {
+      "free-function": 3,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-desktop/src/desktop.rs": {
+      "constant": 2,
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-desktop/src/desktop/scan.rs": {
+      "free-function": 3
+    },
+    "crates/derisk-desktop/src/desktop/value.rs": {
+      "free-function": 3,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-desktop/src/lib.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-desktop/src/packed.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-dm/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-dm/src/auth.rs": {
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-dm/src/dm.rs": {
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-dm/src/dm/account.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-dm/src/dm/greet.rs": {
+      "free-function": 5
+    },
+    "crates/derisk-dm/src/dm/round.rs": {
+      "free-function": 2
+    },
+    "crates/derisk-dm/src/dm/runtime_dir.rs": {
+      "constant": 1
+    },
+    "crates/derisk-dm/src/dm/session.rs": {
+      "free-function": 4
+    },
+    "crates/derisk-dm/src/dm/switch.rs": {
+      "constant": 1,
+      "free-function": 4
+    },
+    "crates/derisk-dm/src/dm/ticket.rs": {
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-dm/src/dm/vt.rs": {
+      "constant": 2,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-dm/src/dm/worker.rs": {
+      "free-function": 3
+    },
+    "crates/derisk-dm/src/firstboot.rs": {
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-dm/src/greeter.rs": {
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-dm/src/greeter/bare.rs": {
+      "free-function": 5,
+      "long-doc-comment": 2
+    },
+    "crates/derisk-dm/src/installer.rs": {
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-dm/src/lib.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-dm/src/pam.rs": {
+      "free-function": 3,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-dm/src/pam/check.rs": {
+      "constant": 1,
+      "free-function": 3
+    },
+    "crates/derisk-editor/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-editor/src/document.rs": {
+      "constant": 1
+    },
+    "crates/derisk-editor/src/lib.rs": {
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-editor/src/save.rs": {
+      "constant": 1,
+      "free-function": 2,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-enhanced-assistance/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-enhanced-assistance/src/canvas.rs": {
+      "free-function": 5,
+      "short-name": 1
+    },
+    "crates/derisk-enhanced-assistance/src/drag.rs": {
+      "constant": 1
+    },
+    "crates/derisk-enhanced-assistance/src/pill.rs": {
+      "constant": 2,
+      "free-function": 5
+    },
+    "crates/derisk-enhanced-assistance/src/primitives.rs": {
+      "free-function": 1,
+      "short-name": 8
+    },
+    "crates/derisk-enhanced-assistance/src/shapes.rs": {
+      "free-function": 6,
+      "short-name": 3
+    },
+    "crates/derisk-enhanced-assistance/src/view.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-faces/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-faces/src/camera.rs": {
+      "constant": 3,
+      "free-function": 3
+    },
+    "crates/derisk-faces/src/image.rs": {
+      "free-function": 2
+    },
+    "crates/derisk-faces/src/lib.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-faces/src/main.rs": {
+      "constant": 1,
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-faces/src/picture.rs": {
+      "free-function": 2
+    },
+    "crates/derisk-files/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-files/src/browser.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-files/src/closed.rs": {
+      "long-doc-comment": 2
+    },
+    "crates/derisk-files/src/drives.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-files/src/fs_ops.rs": {
+      "free-function": 3
+    },
+    "crates/derisk-files/src/fs_ops/copy.rs": {
+      "free-function": 5
+    },
+    "crates/derisk-files/src/fs_ops/format.rs": {
+      "constant": 1,
+      "free-function": 2
+    },
+    "crates/derisk-files/src/lib.rs": {
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-files/src/report.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-files/src/systems.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-files/tests/drives.rs": {
+      "constant": 1
+    },
+    "crates/derisk-flatpak/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-flatpak/src/remote.rs": {
+      "constant": 1
+    },
+    "crates/derisk-flatpak/src/setup.rs": {
+      "constant": 1
+    },
+    "crates/derisk-geom/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-geom/src/decorations.rs": {
+      "constant": 1
+    },
+    "crates/derisk-geom/src/geom.rs": {
+      "free-function": 6,
+      "short-name": 8
+    },
+    "crates/derisk-geom/src/lib.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-geom/src/snap.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-gpui-apps/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-gpui-apps/src/calculator.rs": {
+      "constant": 1
+    },
+    "crates/derisk-gpui-apps/src/calculator/history.rs": {
+      "short-name": 1
+    },
+    "crates/derisk-gpui-apps/src/calculator/keypad.rs": {
+      "free-function": 1,
+      "short-name": 2
+    },
+    "crates/derisk-gpui-apps/src/compatibility/mod.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-gpui-apps/src/compatibility/render.rs": {
+      "constant": 2
+    },
+    "crates/derisk-gpui-apps/src/editor/area.rs": {
+      "constant": 1
+    },
+    "crates/derisk-gpui-apps/src/store/explore.rs": {
+      "constant": 2
+    },
+    "crates/derisk-gpui-apps/src/store/installed.rs": {
+      "constant": 1
+    },
+    "crates/derisk-gpui-apps/src/store/layout.rs": {
+      "constant": 2
+    },
+    "crates/derisk-gpui-apps/src/store/tiles.rs": {
+      "constant": 2
+    },
+    "crates/derisk-gpui-apps/src/viewer/picture.rs": {
+      "constant": 1
+    },
+    "crates/derisk-gpui-apps/src/viewer/pointer.rs": {
+      "constant": 1
+    },
+    "crates/derisk-gpui-flows/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-gpui-flows/src/greeter/mod.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-gpui-flows/src/greeter/people.rs": {
+      "constant": 3
+    },
+    "crates/derisk-gpui-flows/src/greeter/run.rs": {
+      "free-function": 2,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-gpui-flows/src/greeter/talk.rs": {
+      "constant": 2
+    },
+    "crates/derisk-gpui-flows/src/installer/mod.rs": {
+      "constant": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-gpui-flows/src/installer/run.rs": {
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-gpui-flows/src/lock/mod.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-gpui-flows/src/lock/picture.rs": {
+      "constant": 1
+    },
+    "crates/derisk-gpui-flows/src/lock/run.rs": {
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-gpui-flows/src/lock/talk.rs": {
+      "constant": 1
+    },
+    "crates/derisk-gpui-flows/src/setup/mod.rs": {
+      "constant": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-gpui-flows/src/setup/run.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-gpui-kit/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-gpui-kit/src/frame/orders.rs": {
+      "constant": 1
+    },
+    "crates/derisk-gpui-kit/src/frame/rows.rs": {
+      "constant": 2
+    },
+    "crates/derisk-gpui-kit/src/lib.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-gpui-kit/src/login/arrival.rs": {
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-gpui-kit/src/login/brush.rs": {
+      "constant": 1
+    },
+    "crates/derisk-gpui-kit/src/login/look.rs": {
+      "constant": 5
+    },
+    "crates/derisk-gpui-kit/src/login/wallpaper.rs": {
+      "constant": 1
+    },
+    "crates/derisk-gpui-kit/src/run.rs": {
+      "free-function": 2
+    },
+    "crates/derisk-gpui-kit/src/theme.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-gpui-kit/src/tint.rs": {
+      "constant": 1
+    },
+    "crates/derisk-gpui-settings/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-gpui-settings/src/controls.rs": {
+      "constant": 1
+    },
+    "crates/derisk-gpui-settings/src/field.rs": {
+      "short-name": 2
+    },
+    "crates/derisk-gpui-settings/src/pages/backups.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-gpui-settings/src/pages/calendars/add.rs": {
+      "constant": 1
+    },
+    "crates/derisk-gpui-settings/src/pages/flatpak.rs": {
+      "constant": 1
+    },
+    "crates/derisk-gpui-settings/src/pages/preview.rs": {
+      "free-function": 1,
+      "short-name": 3
+    },
+    "crates/derisk-gpui-settings/src/pages/privacy_edit.rs": {
+      "constant": 1
+    },
+    "crates/derisk-gpui-settings/src/pages/wallpaper_files.rs": {
+      "constant": 1
+    },
+    "crates/derisk-gpui-settings/src/room.rs": {
+      "constant": 4
+    },
+    "crates/derisk-gpui-shell/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-gpui-shell/src/bar/calendar/month.rs": {
+      "constant": 1
+    },
+    "crates/derisk-gpui-shell/src/bar/calendar/names.rs": {
+      "constant": 3
+    },
+    "crates/derisk-gpui-shell/src/bar/calendar/parts.rs": {
+      "constant": 6
+    },
+    "crates/derisk-gpui-shell/src/bar/left.rs": {
+      "constant": 1
+    },
+    "crates/derisk-gpui-shell/src/bar/look.rs": {
+      "constant": 2
+    },
+    "crates/derisk-gpui-shell/src/bar/menu/measure.rs": {
+      "constant": 8,
+      "free-function": 2
+    },
+    "crates/derisk-gpui-shell/src/bar/menu/open.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-gpui-shell/src/bar/mod.rs": {
+      "free-function": 2,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-gpui-shell/src/bar/parts.rs": {
+      "constant": 1,
+      "free-function": 4
+    },
+    "crates/derisk-gpui-shell/src/bar/render.rs": {
+      "constant": 1
+    },
+    "crates/derisk-gpui-shell/src/bar/right.rs": {
+      "constant": 1
+    },
+    "crates/derisk-gpui-shell/src/bar/spots.rs": {
+      "constant": 2
+    },
+    "crates/derisk-gpui-shell/src/bar/tray.rs": {
+      "constant": 1
+    },
+    "crates/derisk-gpui-shell/src/caption.rs": {
+      "constant": 1
+    },
+    "crates/derisk-gpui-shell/src/cards/render.rs": {
+      "constant": 3,
+      "short-name": 3
+    },
+    "crates/derisk-gpui-shell/src/cards/view.rs": {
+      "constant": 1
+    },
+    "crates/derisk-gpui-shell/src/cover.rs": {
+      "constant": 2
+    },
+    "crates/derisk-gpui-shell/src/guide/help.rs": {
+      "constant": 2
+    },
+    "crates/derisk-gpui-shell/src/guide/hint.rs": {
+      "constant": 2
+    },
+    "crates/derisk-gpui-shell/src/guide/mod.rs": {
+      "constant": 1
+    },
+    "crates/derisk-gpui-shell/src/guide/parts.rs": {
+      "constant": 1
+    },
+    "crates/derisk-gpui-shell/src/guide/view.rs": {
+      "constant": 1
+    },
+    "crates/derisk-gpui-shell/src/lib.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-gpui-shell/src/osk/render.rs": {
+      "constant": 4
+    },
+    "crates/derisk-gpui-shell/src/osk/view.rs": {
+      "constant": 1
+    },
+    "crates/derisk-gpui-shell/src/overlay/mod.rs": {
+      "constant": 2,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-gpui-shell/src/overlay/motion.rs": {
+      "constant": 1
+    },
+    "crates/derisk-gpui-shell/src/overlay/slot.rs": {
+      "short-name": 1
+    },
+    "crates/derisk-gpui-shell/src/palette/chat.rs": {
+      "constant": 2
+    },
+    "crates/derisk-gpui-shell/src/palette/field.rs": {
+      "constant": 1
+    },
+    "crates/derisk-gpui-shell/src/palette/render.rs": {
+      "constant": 1
+    },
+    "crates/derisk-gpui-shell/src/palette/rows.rs": {
+      "constant": 4
+    },
+    "crates/derisk-gpui-shell/src/palette/view.rs": {
+      "constant": 1
+    },
+    "crates/derisk-gpui-shell/src/sheet/mod.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-gpui-shell/src/sheet/parts.rs": {
+      "short-name": 5
+    },
+    "crates/derisk-gpui-shell/src/sheet/render.rs": {
+      "constant": 3,
+      "short-name": 2
+    },
+    "crates/derisk-gpui-shell/src/sheet/view.rs": {
+      "constant": 1
+    },
+    "crates/derisk-gpui-shell/src/sketch/render.rs": {
+      "constant": 1
+    },
+    "crates/derisk-gpui-shell/src/widgets/mod.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-gpui-shell/src/widgets/parts.rs": {
+      "constant": 3
+    },
+    "crates/derisk-gpui-shell/src/widgets/render.rs": {
+      "constant": 2
+    },
+    "crates/derisk-gpui-shell/src/widgets/view.rs": {
+      "constant": 2
+    },
+    "crates/derisk-gpui-wizard/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-gpui-wizard/src/field.rs": {
+      "constant": 2,
+      "short-name": 1
+    },
+    "crates/derisk-gpui-wizard/src/lib.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-gpui-wizard/src/page/draw.rs": {
+      "constant": 4,
+      "short-name": 1
+    },
+    "crates/derisk-gpui-wizard/src/parts.rs": {
+      "free-function": 6,
+      "short-name": 3
+    },
+    "crates/derisk-gpui-wizard/src/press.rs": {
+      "short-name": 3
+    },
+    "crates/derisk-gpui-wizard/src/qr.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-gpui-wizard/src/report.rs": {
+      "constant": 3
+    },
+    "crates/derisk-gpui-wizard/src/rows.rs": {
+      "constant": 3
+    },
+    "crates/derisk-gpui-wizard/src/rows/row.rs": {
+      "short-name": 2
+    },
+    "crates/derisk-gpui-wizard/src/stack.rs": {
+      "constant": 1
+    },
+    "crates/derisk-gpui-wizard/src/stage/mod.rs": {
+      "constant": 3
+    },
+    "crates/derisk-gpui-wizard/src/stage/travel.rs": {
+      "constant": 2
+    },
+    "crates/derisk-gpui/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-gpui/src/ask/dialog.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-gpui/src/bin/derisk-gpui.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-gpui/src/lib.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-gpui/src/open.rs": {
+      "free-function": 2,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-gpui/src/pick.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-gpui/src/pick/answer.rs": {
+      "free-function": 2
+    },
+    "crates/derisk-gpui/src/pick/hint.rs": {
+      "constant": 2,
+      "short-name": 3
+    },
+    "crates/derisk-gpui/src/pick/window.rs": {
+      "free-function": 2,
+      "short-name": 1
+    },
+    "crates/derisk-guests/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-guests/src/guest.rs": {
+      "constant": 1
+    },
+    "crates/derisk-guests/src/lib.rs": {
+      "constant": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-guests/src/worker.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-icons/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-icons/src/apps.rs": {
+      "free-function": 3
+    },
+    "crates/derisk-icons/src/decode.rs": {
+      "constant": 1,
+      "free-function": 4
+    },
+    "crates/derisk-icons/src/files.rs": {
+      "free-function": 6
+    },
+    "crates/derisk-icons/src/lib.rs": {
+      "free-function": 4,
+      "long-doc-comment": 2
+    },
+    "crates/derisk-icons/src/symbolic.rs": {
+      "free-function": 2
+    },
+    "crates/derisk-icons/src/theme.rs": {
+      "constant": 3,
+      "free-function": 5
+    },
+    "crates/derisk-icons/src/types.rs": {
+      "constant": 1
+    },
+    "crates/derisk-index/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-index/src/lib.rs": {
+      "constant": 3,
+      "free-function": 2,
+      "long-doc-comment": 3
+    },
+    "crates/derisk-index/src/main.rs": {
+      "constant": 1,
+      "free-function": 4
+    },
+    "crates/derisk-index/src/service/mod.rs": {
+      "constant": 1,
+      "free-function": 3,
+      "long-doc-comment": 3
+    },
+    "crates/derisk-index/src/service/settings.rs": {
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-index/src/service/store.rs": {
+      "constant": 2,
+      "free-function": 1,
+      "long-doc-comment": 4
+    },
+    "crates/derisk-index/src/service/store/entries.rs": {
+      "long-doc-comment": 2
+    },
+    "crates/derisk-index/src/service/store/schema.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-index/src/service/store/search.rs": {
+      "free-function": 2,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-index/src/service/store/words.rs": {
+      "constant": 2,
+      "free-function": 4
+    },
+    "crates/derisk-index/src/service/text.rs": {
+      "constant": 3,
+      "free-function": 6,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-index/src/service/text/office.rs": {
+      "free-function": 1,
+      "long-doc-comment": 2
+    },
+    "crates/derisk-index/src/service/text/office/xml.rs": {
+      "free-function": 3
+    },
+    "crates/derisk-index/src/service/text/office/zip.rs": {
+      "constant": 5,
+      "free-function": 4,
+      "short-name": 2
+    },
+    "crates/derisk-index/src/service/watch.rs": {
+      "constant": 3,
+      "long-doc-comment": 2
+    },
+    "crates/derisk-index/src/service/watch/events.rs": {
+      "constant": 1,
+      "free-function": 2
+    },
+    "crates/derisk-install/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-install/src/account.rs": {
+      "constant": 4,
+      "free-function": 7,
+      "long-doc-comment": 2
+    },
+    "crates/derisk-install/src/disk.rs": {
+      "constant": 1,
+      "free-function": 1
+    },
+    "crates/derisk-install/src/install.rs": {
+      "free-function": 2,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-install/src/lib.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-install/src/locale.rs": {
+      "free-function": 2,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-install/src/locale/keyboard.rs": {
+      "constant": 1,
+      "free-function": 4
+    },
+    "crates/derisk-install/src/locale/language.rs": {
+      "constant": 3,
+      "free-function": 6,
+      "short-name": 1
+    },
+    "crates/derisk-install/src/locale/time_zone.rs": {
+      "free-function": 5
+    },
+    "crates/derisk-install/src/network.rs": {
+      "constant": 1,
+      "free-function": 4,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-install/src/network/connection.rs": {
+      "constant": 1,
+      "free-function": 4
+    },
+    "crates/derisk-install/src/network/device.rs": {
+      "free-function": 4
+    },
+    "crates/derisk-install/src/network/scan.rs": {
+      "free-function": 2
+    },
+    "crates/derisk-install/src/wifi.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-install/src/wifi/join.rs": {
+      "free-function": 3
+    },
+    "crates/derisk-install/src/wifi/worker.rs": {
+      "constant": 2,
+      "free-function": 1
+    },
+    "crates/derisk-installer/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-installer/src/lib.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-installer/src/pin.rs": {
+      "constant": 1
+    },
+    "crates/derisk-installer/src/progress.rs": {
+      "constant": 1
+    },
+    "crates/derisk-installer/src/step.rs": {
+      "constant": 1
+    },
+    "crates/derisk-ipc/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-ipc/src/ipc.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-ipc/src/ipc/enhanced_assistance.rs": {
+      "constant": 1,
+      "free-function": 9
+    },
+    "crates/derisk-ipc/src/ipc/handle.rs": {
+      "free-function": 5
+    },
+    "crates/derisk-ipc/src/ipc/live.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-ipc/src/ipc/socket.rs": {
+      "constant": 1,
+      "free-function": 3
+    },
+    "crates/derisk-ipc/src/ipc/state.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-ipc/src/ipc/tools.rs": {
+      "constant": 1,
+      "free-function": 1
+    },
+    "crates/derisk-ipc/src/lib.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-ipc/src/mcp.rs": {
+      "constant": 1,
+      "free-function": 4,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-ipc/src/model.rs": {
+      "constant": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-ipc/src/model/converse.rs": {
+      "constant": 2,
+      "free-function": 2
+    },
+    "crates/derisk-ipc/src/model/http.rs": {
+      "free-function": 1,
+      "short-name": 1
+    },
+    "crates/derisk-ipc/src/model/parse.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-ipc/src/model/tool.rs": {
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-ipc/src/model/tools.rs": {
+      "free-function": 7
+    },
+    "crates/derisk-ipc/src/model/tools/windows.rs": {
+      "free-function": 4
+    },
+    "crates/derisk-ipc/src/model/windows.rs": {
+      "constant": 1,
+      "free-function": 1,
+      "short-name": 1
+    },
+    "crates/derisk-keyboard/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-keyboard/src/layout.rs": {
+      "constant": 5,
+      "free-function": 1
+    },
+    "crates/derisk-keyboard/src/lib.rs": {
+      "long-doc-comment": 1,
+      "short-name": 1
+    },
+    "crates/derisk-keyboard/src/predictor.rs": {
+      "constant": 1,
+      "free-function": 2,
+      "short-name": 2
+    },
+    "crates/derisk-keyboard/src/predictor/words.rs": {
+      "constant": 1
+    },
+    "crates/derisk-keyboard/src/touch.rs": {
+      "constant": 3
+    },
+    "crates/derisk-linux/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-linux/src/lib.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-linux/src/process.rs": {
+      "constant": 2,
+      "free-function": 2,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-linux/src/terminal.rs": {
+      "free-function": 2,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-login/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-login/src/backlight/mod.rs": {
+      "constant": 3,
+      "free-function": 7,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-login/src/conversation.rs": {
+      "constant": 3,
+      "free-function": 2
+    },
+    "crates/derisk-login/src/greetd.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-login/src/greetd/ask.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-login/src/greetd/protocol.rs": {
+      "constant": 1,
+      "free-function": 6,
+      "short-name": 6
+    },
+    "crates/derisk-login/src/greetd/tests.rs": {
+      "constant": 1
+    },
+    "crates/derisk-login/src/lib.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-login/src/lock.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-login/src/polkit.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-login/src/polkit/helper.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-login/src/polkit/identity.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-login/src/session.rs": {
+      "constant": 1,
+      "free-function": 2
+    },
+    "crates/derisk-login/src/users.rs": {
+      "free-function": 4
+    },
+    "crates/derisk-login/src/worker.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-machines/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-machines/src/display.rs": {
+      "free-function": 2,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-machines/src/display/gateway.rs": {
+      "constant": 1,
+      "free-function": 2
+    },
+    "crates/derisk-machines/src/display/splice.rs": {
+      "free-function": 1,
+      "short-name": 2
+    },
+    "crates/derisk-machines/src/form.rs": {
+      "constant": 3
+    },
+    "crates/derisk-machines/src/guest.rs": {
+      "constant": 3,
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-machines/src/guest/apps.rs": {
+      "free-function": 3,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-machines/src/guest/file.rs": {
+      "constant": 1
+    },
+    "crates/derisk-machines/src/hypervisor.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-machines/src/hypervisor/program.rs": {
+      "constant": 1
+    },
+    "crates/derisk-machines/src/hypervisor/watch.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-machines/src/label.rs": {
+      "constant": 1,
+      "long-doc-comment": 1,
+      "short-name": 1
+    },
+    "crates/derisk-machines/src/lib.rs": {
+      "constant": 4,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-machines/src/machine/memory.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-machines/src/machine/tests.rs": {
+      "constant": 1
+    },
+    "crates/derisk-machines/src/manager.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-machines/src/model.rs": {
+      "constant": 1
+    },
+    "crates/derisk-machines/src/open_in.rs": {
+      "free-function": 4
+    },
+    "crates/derisk-machines/src/setup.rs": {
+      "constant": 2,
+      "free-function": 3
+    },
+    "crates/derisk-machines/src/worker.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-machines/src/worker/run.rs": {
+      "constant": 1,
+      "free-function": 3
+    },
+    "crates/derisk-machines/src/worker/tool.rs": {
+      "free-function": 2
+    },
+    "crates/derisk-monitor/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-monitor/src/end.rs": {
+      "free-function": 2
+    },
+    "crates/derisk-monitor/src/lib.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-monitor/src/proc.rs": {
+      "free-function": 12
+    },
+    "crates/derisk-monitor/src/sampler.rs": {
+      "constant": 1
+    },
+    "crates/derisk-monitor/src/snapshot.rs": {
+      "constant": 1
+    },
+    "crates/derisk-monitor/tests/monitor.rs": {
+      "constant": 1
+    },
+    "crates/derisk-motion/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-motion/src/curves.rs": {
+      "constant": 9,
+      "free-function": 6,
+      "short-name": 6
+    },
+    "crates/derisk-motion/src/lib.rs": {
+      "free-function": 1,
+      "long-doc-comment": 1,
+      "short-name": 1
+    },
+    "crates/derisk-motion/src/login.rs": {
+      "constant": 2,
+      "free-function": 1,
+      "long-doc-comment": 1,
+      "short-name": 2
+    },
+    "crates/derisk-motion/src/startup.rs": {
+      "constant": 9
+    },
+    "crates/derisk-notifications/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-notifications/src/notifications.rs": {
+      "constant": 2,
+      "free-function": 2,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-notifications/src/notifications/hint.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-notifications/src/notifications/server.rs": {
+      "allow-attribute": 1,
+      "free-function": 2
+    },
+    "crates/derisk-pam/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-pam/src/conversation.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-pam/src/converse.rs": {
+      "free-function": 2,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-pam/src/lib.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-pam/src/transaction.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-plugin/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-plugin/build.rs": {
+      "constant": 3,
+      "free-function": 4,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-plugin/build/bundle.rs": {
+      "constant": 1
+    },
+    "crates/derisk-plugin/src/engine.rs": {
+      "constant": 7,
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-plugin/src/engine/state.rs": {
+      "constant": 2,
+      "free-function": 1
+    },
+    "crates/derisk-plugin/src/installed.rs": {
+      "constant": 1,
+      "free-function": 4
+    },
+    "crates/derisk-plugin/src/lib.rs": {
+      "constant": 5,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-plugin/src/palette.rs": {
+      "constant": 5,
+      "long-doc-comment": 3
+    },
+    "crates/derisk-plugin/src/palette/manifest.rs": {
+      "constant": 1
+    },
+    "crates/derisk-plugin/src/plugin.rs": {
+      "free-function": 3
+    },
+    "crates/derisk-plugin/src/plugins.rs": {
+      "free-function": 2
+    },
+    "crates/derisk-plugin/src/signing/key.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-plugin/src/signing/locations.rs": {
+      "constant": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-plugin/src/signing/mod.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-plugin/src/signing/signature.rs": {
+      "constant": 3,
+      "long-doc-comment": 3
+    },
+    "crates/derisk-plugin/src/signing/trust.rs": {
+      "long-doc-comment": 2
+    },
+    "crates/derisk-plugin/src/widget.rs": {
+      "constant": 10,
+      "long-doc-comment": 3
+    },
+    "crates/derisk-plugin/src/wit.rs": {
+      "allow-attribute": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-polkit/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-polkit/src/attempt.rs": {
+      "constant": 2
+    },
+    "crates/derisk-polkit/src/lib.rs": {
+      "constant": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-polkit/src/register.rs": {
+      "constant": 1,
+      "free-function": 1
+    },
+    "crates/derisk-polkit/src/users.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-portal/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-portal/src/access.rs": {
+      "free-function": 5,
+      "long-doc-comment": 1,
+      "short-name": 2
+    },
+    "crates/derisk-portal/src/access/dialog.rs": {
+      "constant": 1,
+      "free-function": 5,
+      "short-name": 2
+    },
+    "crates/derisk-portal/src/agent.rs": {
+      "free-function": 4,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-portal/src/appearance.rs": {
+      "constant": 5,
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-portal/src/files.rs": {
+      "free-function": 8
+    },
+    "crates/derisk-portal/src/files/uri.rs": {
+      "free-function": 2
+    },
+    "crates/derisk-portal/src/frontend.rs": {
+      "constant": 1
+    },
+    "crates/derisk-portal/src/inhibit.rs": {
+      "constant": 2,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-portal/src/inhibit/monitor.rs": {
+      "constant": 1
+    },
+    "crates/derisk-portal/src/lib.rs": {
+      "constant": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-portal/src/main.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-portal/src/pick.rs": {
+      "free-function": 5,
+      "long-doc-comment": 1,
+      "short-name": 1
+    },
+    "crates/derisk-portal/src/portal.rs": {
+      "constant": 1,
+      "free-function": 2
+    },
+    "crates/derisk-portal/src/portal/background.rs": {
+      "constant": 2
+    },
+    "crates/derisk-portal/src/portal/screenshot.rs": {
+      "free-function": 3
+    },
+    "crates/derisk-portal/src/portal/settings.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-portal/tests/background.rs": {
+      "constant": 1
+    },
+    "crates/derisk-portal/tests/inhibit/main.rs": {
+      "constant": 5
+    },
+    "crates/derisk-portal/tests/inhibit/stand_in.rs": {
+      "constant": 1
+    },
+    "crates/derisk-pwquality/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-pwquality/src/lib.rs": {
+      "constant": 1,
+      "long-doc-comment": 2
+    },
+    "crates/derisk-pwquality/src/library.rs": {
+      "long-doc-comment": 2
+    },
+    "crates/derisk-redact/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-redact/src/lib.rs": {
+      "constant": 1,
+      "free-function": 4,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-redact/src/ocr.rs": {
+      "constant": 3,
+      "free-function": 1,
+      "long-doc-comment": 2
+    },
+    "crates/derisk-redact/src/ocr/picture.rs": {
+      "constant": 1
+    },
+    "crates/derisk-redact/src/ocr/words.rs": {
+      "constant": 4
+    },
+    "crates/derisk-redact/src/patterns.rs": {
+      "constant": 1,
+      "free-function": 4,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-redact/src/patterns/checks.rs": {
+      "free-function": 4,
+      "long-doc-comment": 1,
+      "short-name": 4
+    },
+    "crates/derisk-redact/src/patterns/kind.rs": {
+      "constant": 1
+    },
+    "crates/derisk-redact/src/patterns/regexes.rs": {
+      "constant": 20,
+      "free-function": 1
+    },
+    "crates/derisk-redact/tests/ocr.rs": {
+      "constant": 2,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-report/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-report/src/lib.rs": {
+      "constant": 1,
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-scene/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-scene/src/apart/mod.rs": {
+      "constant": 1
+    },
+    "crates/derisk-scene/src/apart/sheet.rs": {
+      "constant": 4
+    },
+    "crates/derisk-scene/src/colour.rs": {
+      "short-name": 5
+    },
+    "crates/derisk-scene/src/curve.rs": {
+      "short-name": 3
+    },
+    "crates/derisk-scene/src/day/hours.rs": {
+      "constant": 1
+    },
+    "crates/derisk-scene/src/day/mod.rs": {
+      "short-name": 1
+    },
+    "crates/derisk-scene/src/day/screens.rs": {
+      "constant": 1
+    },
+    "crates/derisk-scene/src/day/view.rs": {
+      "constant": 2
+    },
+    "crates/derisk-scene/src/desktop.rs": {
+      "short-name": 2
+    },
+    "crates/derisk-scene/src/ladder/steps.rs": {
+      "constant": 6
+    },
+    "crates/derisk-scene/src/lib.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-scene/src/look.rs": {
+      "constant": 1
+    },
+    "crates/derisk-scene/src/open_water.rs": {
+      "constant": 4,
+      "short-name": 3
+    },
+    "crates/derisk-scene/src/piece.rs": {
+      "short-name": 4
+    },
+    "crates/derisk-scene/src/room.rs": {
+      "constant": 1,
+      "short-name": 6
+    },
+    "crates/derisk-scene/src/salmon.rs": {
+      "constant": 3
+    },
+    "crates/derisk-scene/src/upriver/course.rs": {
+      "short-name": 1
+    },
+    "crates/derisk-scene/src/upriver/map.rs": {
+      "constant": 3
+    },
+    "crates/derisk-scene/src/upriver/mod.rs": {
+      "constant": 1
+    },
+    "crates/derisk-scene/src/upriver/works.rs": {
+      "short-name": 1
+    },
+    "crates/derisk-screensaver/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-screensaver/src/holds.rs": {
+      "constant": 1
+    },
+    "crates/derisk-screensaver/src/lib.rs": {
+      "constant": 2,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-screensaver/src/tests.rs": {
+      "constant": 1
+    },
+    "crates/derisk-services/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-services/src/box_search.rs": {
+      "constant": 2,
+      "free-function": 2,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-services/src/box_search/machine.rs": {
+      "constant": 3
+    },
+    "crates/derisk-services/src/computer.rs": {
+      "free-function": 3,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-services/src/computer/input.rs": {
+      "free-function": 4,
+      "short-name": 1
+    },
+    "crates/derisk-services/src/computer/redaction.rs": {
+      "constant": 1,
+      "free-function": 4,
+      "short-name": 1
+    },
+    "crates/derisk-services/src/computer/registered.rs": {
+      "constant": 3,
+      "free-function": 2
+    },
+    "crates/derisk-services/src/computer/role.rs": {
+      "constant": 1,
+      "free-function": 2
+    },
+    "crates/derisk-services/src/computer/screenshot.rs": {
+      "constant": 2,
+      "free-function": 5
+    },
+    "crates/derisk-services/src/computer/tree.rs": {
+      "free-function": 4,
+      "short-name": 1
+    },
+    "crates/derisk-services/src/file_search.rs": {
+      "constant": 1,
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-services/src/focus.rs": {
+      "constant": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-services/src/hardware.rs": {
+      "free-function": 3,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-services/src/hardware/audio.rs": {
+      "constant": 2,
+      "free-function": 2
+    },
+    "crates/derisk-services/src/hardware/brightness.rs": {
+      "free-function": 3
+    },
+    "crates/derisk-services/src/hardware/display.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-services/src/hardware/kbd.rs": {
+      "constant": 1,
+      "free-function": 4
+    },
+    "crates/derisk-services/src/hardware/media.rs": {
+      "constant": 1,
+      "free-function": 5
+    },
+    "crates/derisk-services/src/hardware/touchpad.rs": {
+      "constant": 2,
+      "free-function": 5
+    },
+    "crates/derisk-services/src/lib.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-services/src/machines.rs": {
+      "constant": 2,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-services/src/machines/apps.rs": {
+      "constant": 2,
+      "free-function": 2
+    },
+    "crates/derisk-services/src/machines/opened.rs": {
+      "constant": 2
+    },
+    "crates/derisk-services/src/machines/opening.rs": {
+      "constant": 1
+    },
+    "crates/derisk-services/src/machines/orders.rs": {
+      "constant": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-services/src/machines/orders/tests.rs": {
+      "constant": 1
+    },
+    "crates/derisk-services/src/machines/screens.rs": {
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-services/src/machines/shown.rs": {
+      "free-function": 2,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-services/src/machines/start.rs": {
+      "constant": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-services/src/power.rs": {
+      "constant": 1,
+      "free-function": 2,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-services/src/ready.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-services/src/ready/tests.rs": {
+      "constant": 2
+    },
+    "crates/derisk-session/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-session/src/agent_line.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-session/src/agent_socket.rs": {
+      "constant": 2,
+      "free-function": 2
+    },
+    "crates/derisk-session/src/apps.rs": {
+      "free-function": 6,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-session/src/ask.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-session/src/ask/desktop.rs": {
+      "constant": 1,
+      "free-function": 1
+    },
+    "crates/derisk-session/src/ask/tools.rs": {
+      "free-function": 3
+    },
+    "crates/derisk-session/src/awake.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-session/src/board/paint.rs": {
+      "constant": 1
+    },
+    "crates/derisk-session/src/caption.rs": {
+      "constant": 3
+    },
+    "crates/derisk-session/src/captures.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-session/src/cards/mod.rs": {
+      "constant": 2
+    },
+    "crates/derisk-session/src/cards/paint.rs": {
+      "constant": 2,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-session/src/chrome_bar/feed.rs": {
+      "constant": 1
+    },
+    "crates/derisk-session/src/chrome_bar/input.rs": {
+      "constant": 1
+    },
+    "crates/derisk-session/src/chrome_bar/mod.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-session/src/cover.rs": {
+      "constant": 3
+    },
+    "crates/derisk-session/src/enhanced_assistance/agent.rs": {
+      "constant": 2
+    },
+    "crates/derisk-session/src/enhanced_assistance/feed.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-session/src/guide/ask.rs": {
+      "constant": 3
+    },
+    "crates/derisk-session/src/guide/paint.rs": {
+      "constant": 2
+    },
+    "crates/derisk-session/src/hardware.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-session/src/hung.rs": {
+      "constant": 1,
+      "free-function": 1
+    },
+    "crates/derisk-session/src/icons.rs": {
+      "constant": 1
+    },
+    "crates/derisk-session/src/idle_watch.rs": {
+      "constant": 1
+    },
+    "crates/derisk-session/src/layout_key.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-session/src/lib.rs": {
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-session/src/lock_watch.rs": {
+      "constant": 2,
+      "free-function": 2
+    },
+    "crates/derisk-session/src/options.rs": {
+      "free-function": 2
+    },
+    "crates/derisk-session/src/overlay/keys.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-session/src/placing.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-session/src/prompt/mod.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-session/src/requests.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-session/src/sandbox/tests.rs": {
+      "constant": 2
+    },
+    "crates/derisk-session/src/sheet/mod.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-session/src/stage/mod.rs": {
+      "constant": 1
+    },
+    "crates/derisk-session/src/stage/part.rs": {
+      "constant": 1
+    },
+    "crates/derisk-session/src/stage/tests.rs": {
+      "constant": 1
+    },
+    "crates/derisk-session/src/stage/tip.rs": {
+      "constant": 2
+    },
+    "crates/derisk-session/src/system.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-session/src/tray.rs": {
+      "constant": 1
+    },
+    "crates/derisk-settings-model/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-settings-model/src/assistant.rs": {
+      "constant": 2,
+      "free-function": 2
+    },
+    "crates/derisk-settings-model/src/candidates.rs": {
+      "constant": 2,
+      "free-function": 3
+    },
+    "crates/derisk-settings-model/src/choice.rs": {
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-settings-model/src/choice/browsers.rs": {
+      "constant": 1,
+      "free-function": 3
+    },
+    "crates/derisk-settings-model/src/choice/flatpak/tests.rs": {
+      "constant": 1
+    },
+    "crates/derisk-settings-model/src/choice/mimeapps.rs": {
+      "constant": 1,
+      "free-function": 3
+    },
+    "crates/derisk-settings-model/src/choice/screen.rs": {
+      "free-function": 2
+    },
+    "crates/derisk-settings-model/src/choice/search_engine.rs": {
+      "constant": 1
+    },
+    "crates/derisk-settings-model/src/enhanced_assistance.rs": {
+      "constant": 4
+    },
+    "crates/derisk-settings-model/src/familiarity.rs": {
+      "constant": 3,
+      "free-function": 6,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-settings-model/src/lib.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-settings-model/src/model.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-settings-model/src/model/appearance.rs": {
+      "constant": 1
+    },
+    "crates/derisk-settings-model/src/model/fit.rs": {
+      "constant": 1
+    },
+    "crates/derisk-settings-model/src/model/privacy.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-settings-model/src/model/programs.rs": {
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-settings-model/src/model/session.rs": {
+      "constant": 1
+    },
+    "crates/derisk-settings-model/src/model/shell.rs": {
+      "constant": 1
+    },
+    "crates/derisk-settings-model/src/model/text.rs": {
+      "free-function": 3
+    },
+    "crates/derisk-settings-model/src/model/text/set.rs": {
+      "free-function": 3
+    },
+    "crates/derisk-settings-model/src/model/text/write.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-settings-model/src/model/theme.rs": {
+      "constant": 2,
+      "long-doc-comment": 2
+    },
+    "crates/derisk-settings-model/src/model/wallpaper.rs": {
+      "constant": 1,
+      "free-function": 1
+    },
+    "crates/derisk-settings-model/src/shortcuts.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-settings-model/src/shortcuts/chord.rs": {
+      "constant": 1
+    },
+    "crates/derisk-settings-model/src/shortcuts/list.rs": {
+      "constant": 1
+    },
+    "crates/derisk-settings-model/src/shortcuts/modifiers.rs": {
+      "constant": 1
+    },
+    "crates/derisk-settings-model/src/shortcuts/text.rs": {
+      "constant": 2
+    },
+    "crates/derisk-settings-model/src/thumbs.rs": {
+      "constant": 1,
+      "free-function": 3
+    },
+    "crates/derisk-settings/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-settings/src/access.rs": {
+      "constant": 1
+    },
+    "crates/derisk-settings/src/flatpak.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-settings/src/flatpak/app.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-settings/src/flatpak/context.rs": {
+      "constant": 1
+    },
+    "crates/derisk-settings/src/flatpak/permissions.rs": {
+      "constant": 1,
+      "free-function": 1,
+      "short-name": 1
+    },
+    "crates/derisk-settings/src/flatpak/portal.rs": {
+      "constant": 1,
+      "free-function": 5,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-settings/src/page.rs": {
+      "constant": 1
+    },
+    "crates/derisk-settings/src/privacy.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-settings/src/saving.rs": {
+      "free-function": 3
+    },
+    "crates/derisk-settings/src/stuck.rs": {
+      "constant": 2,
+      "free-function": 6,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-settings/tests/settings/flatpak.rs": {
+      "constant": 1
+    },
+    "crates/derisk-setup/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-setup/src/apply.rs": {
+      "constant": 1,
+      "free-function": 3
+    },
+    "crates/derisk-setup/src/first_login.rs": {
+      "constant": 2,
+      "free-function": 3,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-setup/src/layout/keys.rs": {
+      "constant": 2
+    },
+    "crates/derisk-setup/src/layout/tests.rs": {
+      "constant": 1
+    },
+    "crates/derisk-setup/src/layout/usual.rs": {
+      "constant": 1
+    },
+    "crates/derisk-setup/src/lib.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-setup/src/password_age.rs": {
+      "constant": 2,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-setup/src/plan.rs": {
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-setup/src/pwquality.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-setup/src/step.rs": {
+      "constant": 1
+    },
+    "crates/derisk-shell-ui/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-shell-ui/src/familiarity.rs": {
+      "constant": 2,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-shell-ui/src/icons.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-shell-ui/src/lib.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-shell-ui/src/motion.rs": {
+      "free-function": 12,
+      "long-doc-comment": 1,
+      "short-name": 2
+    },
+    "crates/derisk-shell-ui/src/motion/glide.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-shell-ui/src/motion/shape.rs": {
+      "free-function": 2,
+      "short-name": 5
+    },
+    "crates/derisk-shell-ui/src/theme.rs": {
+      "constant": 2,
+      "free-function": 5,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-shell-ui/src/theme/apps.rs": {
+      "long-doc-comment": 2
+    },
+    "crates/derisk-shell-ui/src/theme/commands.rs": {
+      "free-function": 3
+    },
+    "crates/derisk-shell-ui/src/tutorial.rs": {
+      "constant": 1,
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-shell-ui/src/ui.rs": {
+      "free-function": 2,
+      "long-doc-comment": 1,
+      "short-name": 1
+    },
+    "crates/derisk-shell-ui/src/ui/background.rs": {
+      "constant": 2,
+      "free-function": 2,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-shell-ui/src/ui/bar.rs": {
+      "constant": 1
+    },
+    "crates/derisk-shell-ui/src/ui/decorations.rs": {
+      "constant": 1,
+      "long-doc-comment": 1,
+      "short-name": 1
+    },
+    "crates/derisk-shell-ui/src/ui/ring.rs": {
+      "constant": 1,
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-shell-ui/src/ui/shutter.rs": {
+      "constant": 1
+    },
+    "crates/derisk-shell-ui/src/ui/startup.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-shell-ui/src/wallpaper.rs": {
+      "free-function": 2,
+      "long-doc-comment": 1,
+      "short-name": 1
+    },
+    "crates/derisk-shell-ui/src/wallpaper/fit.rs": {
+      "constant": 1,
+      "free-function": 3
+    },
+    "crates/derisk-shell-ui/src/wallpaper/moving.rs": {
+      "constant": 1
+    },
+    "crates/derisk-shell-ui/src/wallpaper/paint.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-shell-ui/src/wallpaper/picture.rs": {
+      "constant": 2,
+      "free-function": 3,
+      "short-name": 1
+    },
+    "crates/derisk-shell-ui/src/wallpaper/shades.rs": {
+      "constant": 4
+    },
+    "crates/derisk-shell-ui/src/wallpaper/slideshow.rs": {
+      "free-function": 3,
+      "short-name": 1
+    },
+    "crates/derisk-shell-ui/src/wallpaper/video.rs": {
+      "constant": 1,
+      "free-function": 1
+    },
+    "crates/derisk-shell-ui/src/wallpaper/web.rs": {
+      "constant": 1,
+      "free-function": 3
+    },
+    "crates/derisk-shell/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-shell/src/adaptive.rs": {
+      "constant": 1
+    },
+    "crates/derisk-shell/src/bar.rs": {
+      "constant": 1,
+      "free-function": 1
+    },
+    "crates/derisk-shell/src/effects.rs": {
+      "constant": 2,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-shell/src/effects/tests.rs": {
+      "constant": 3
+    },
+    "crates/derisk-shell/src/lib.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-shell/src/notification_stack.rs": {
+      "constant": 2,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-shell/src/notification_stack/notification.rs": {
+      "constant": 3,
+      "free-function": 3
+    },
+    "crates/derisk-shell/src/overview.rs": {
+      "free-function": 4
+    },
+    "crates/derisk-shell/src/overview/grip.rs": {
+      "constant": 1
+    },
+    "crates/derisk-shell/src/palette.rs": {
+      "constant": 1,
+      "free-function": 6,
+      "long-doc-comment": 2
+    },
+    "crates/derisk-shell/src/palette/apps.rs": {
+      "free-function": 2
+    },
+    "crates/derisk-shell/src/palette/catalog.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-shell/src/palette/desk.rs": {
+      "free-function": 2
+    },
+    "crates/derisk-shell/src/palette/files.rs": {
+      "free-function": 3
+    },
+    "crates/derisk-shell/src/palette/group/owner.rs": {
+      "constant": 2
+    },
+    "crates/derisk-shell/src/palette/listing.rs": {
+      "free-function": 3,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-shell/src/palette/query.rs": {
+      "free-function": 5
+    },
+    "crates/derisk-shell/src/palette/score.rs": {
+      "free-function": 3
+    },
+    "crates/derisk-shell/src/palette/sources.rs": {
+      "constant": 2,
+      "free-function": 1
+    },
+    "crates/derisk-shell/src/plugins.rs": {
+      "free-function": 2
+    },
+    "crates/derisk-shell/src/privacy_display.rs": {
+      "constant": 1,
+      "free-function": 2,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-shell/src/privacy_display/onlooker.rs": {
+      "constant": 2
+    },
+    "crates/derisk-shell/src/prompt/press.rs": {
+      "constant": 1
+    },
+    "crates/derisk-shell/src/prompt/rows.rs": {
+      "constant": 1
+    },
+    "crates/derisk-shell/src/shell/drag.rs": {
+      "constant": 1
+    },
+    "crates/derisk-shell/src/shell/guests.rs": {
+      "short-name": 2
+    },
+    "crates/derisk-shell/src/shell/open.rs": {
+      "constant": 1,
+      "free-function": 3
+    },
+    "crates/derisk-shell/src/shell/overlays.rs": {
+      "constant": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-shell/src/shell/placements.rs": {
+      "constant": 1,
+      "free-function": 1
+    },
+    "crates/derisk-shell/src/shell/requests.rs": {
+      "long-doc-comment": 2
+    },
+    "crates/derisk-shell/src/shell/trust.rs": {
+      "short-name": 1
+    },
+    "crates/derisk-shell/src/shell/workspaces.rs": {
+      "constant": 1
+    },
+    "crates/derisk-shell/src/widgets.rs": {
+      "constant": 2,
+      "free-function": 3,
+      "long-doc-comment": 2
+    },
+    "crates/derisk-shell/src/widgets/custom.rs": {
+      "constant": 2
+    },
+    "crates/derisk-shell/src/widgets/registry.rs": {
+      "constant": 1,
+      "free-function": 1
+    },
+    "crates/derisk-shell/src/window_motion.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-shell/src/window_motion/rect.rs": {
+      "constant": 1,
+      "free-function": 1,
+      "short-name": 3
+    },
+    "crates/derisk-shell/src/window_motion/track.rs": {
+      "constant": 2,
+      "free-function": 1
+    },
+    "crates/derisk-store/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-store/src/appstream.rs": {
+      "constant": 1,
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-store/src/appstream/date.rs": {
+      "free-function": 2
+    },
+    "crates/derisk-store/src/appstream/element.rs": {
+      "free-function": 6
+    },
+    "crates/derisk-store/src/appstream/language.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-store/src/appstream/pictures.rs": {
+      "constant": 2
+    },
+    "crates/derisk-store/src/appstream/xml.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-store/src/category.rs": {
+      "constant": 1,
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-store/src/category/guess.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-store/src/category/section.rs": {
+      "free-function": 2
+    },
+    "crates/derisk-store/src/flatpak.rs": {
+      "constant": 2,
+      "free-function": 4
+    },
+    "crates/derisk-store/src/flatpak/local.rs": {
+      "constant": 2
+    },
+    "crates/derisk-store/src/flatpak/opened.rs": {
+      "constant": 2
+    },
+    "crates/derisk-store/src/flatpak/program.rs": {
+      "constant": 3
+    },
+    "crates/derisk-store/src/flatpak/stop.rs": {
+      "constant": 1
+    },
+    "crates/derisk-store/src/lib.rs": {
+      "constant": 2,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-store/src/model/stores.rs": {
+      "constant": 1
+    },
+    "crates/derisk-store/src/package.rs": {
+      "constant": 1
+    },
+    "crates/derisk-store/src/platform.rs": {
+      "constant": 1
+    },
+    "crates/derisk-store/src/reviews.rs": {
+      "constant": 2,
+      "free-function": 4,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-store/src/reviews/parse.rs": {
+      "free-function": 3
+    },
+    "crates/derisk-store/src/source.rs": {
+      "constant": 1
+    },
+    "crates/derisk-store/src/stores.rs": {
+      "constant": 3,
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-store/src/themed.rs": {
+      "constant": 1
+    },
+    "crates/derisk-store/src/themed/maker.rs": {
+      "constant": 1
+    },
+    "crates/derisk-store/src/trial.rs": {
+      "constant": 1
+    },
+    "crates/derisk-store/src/when.rs": {
+      "constant": 1
+    },
+    "crates/derisk-store/src/worker.rs": {
+      "allow-attribute": 2,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-store/src/worker/threads.rs": {
+      "constant": 1
+    },
+    "crates/derisk-store/src/worker/threads/checks.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-store/src/worker/threads/icons.rs": {
+      "constant": 2,
+      "free-function": 2
+    },
+    "crates/derisk-store/src/worker/threads/listing.rs": {
+      "constant": 1
+    },
+    "crates/derisk-store/src/worker/threads/pages.rs": {
+      "constant": 1
+    },
+    "crates/derisk-store/src/worker/threads/stores.rs": {
+      "constant": 1
+    },
+    "crates/derisk-store/tests/running.rs": {
+      "constant": 1
+    },
+    "crates/derisk-store/tests/store/cancel.rs": {
+      "constant": 1
+    },
+    "crates/derisk-store/tests/store/failures.rs": {
+      "constant": 2
+    },
+    "crates/derisk-store/tests/store/fake.rs": {
+      "constant": 3
+    },
+    "crates/derisk-store/tests/store/ids.rs": {
+      "constant": 1
+    },
+    "crates/derisk-store/tests/store/install.rs": {
+      "constant": 4
+    },
+    "crates/derisk-store/tests/store/los.rs": {
+      "constant": 6
+    },
+    "crates/derisk-store/tests/store/main.rs": {
+      "constant": 1
+    },
+    "crates/derisk-store/tests/store/packages.rs": {
+      "constant": 1
+    },
+    "crates/derisk-store/tests/store/pages.rs": {
+      "constant": 4
+    },
+    "crates/derisk-store/tests/store/reading.rs": {
+      "constant": 2
+    },
+    "crates/derisk-store/tests/store/remotes.rs": {
+      "constant": 2
+    },
+    "crates/derisk-store/tests/store/unlisted.rs": {
+      "constant": 1
+    },
+    "crates/derisk-store/tests/store/updates.rs": {
+      "constant": 3
+    },
+    "crates/derisk-store/tests/unfetched.rs": {
+      "constant": 1
+    },
+    "crates/derisk-sys/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-sys/src/demo/fs.rs": {
+      "free-function": 12
+    },
+    "crates/derisk-sys/src/demo/fs/dir.rs": {
+      "free-function": 5
+    },
+    "crates/derisk-sys/src/demo/fs/file.rs": {
+      "short-name": 1
+    },
+    "crates/derisk-sys/src/demo/fs/metadata.rs": {
+      "free-function": 2
+    },
+    "crates/derisk-sys/src/demo/fs/transfer.rs": {
+      "free-function": 2
+    },
+    "crates/derisk-sys/src/demo/home.rs": {
+      "constant": 3,
+      "free-function": 1
+    },
+    "crates/derisk-sys/src/demo/mod.rs": {
+      "free-function": 7,
+      "short-name": 1
+    },
+    "crates/derisk-sys/src/demo/proc.rs": {
+      "constant": 6,
+      "free-function": 8,
+      "long-doc-comment": 1,
+      "short-name": 9
+    },
+    "crates/derisk-sys/src/demo/processes.rs": {
+      "constant": 1,
+      "free-function": 1
+    },
+    "crates/derisk-sys/src/lib.rs": {
+      "free-function": 9,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-system-settings/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-system-settings/src/admin.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-system-settings/src/backup.rs": {
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-system-settings/src/backup/command.rs": {
+      "free-function": 4
+    },
+    "crates/derisk-system-settings/src/backup/words.rs": {
+      "constant": 2,
+      "free-function": 6
+    },
+    "crates/derisk-system-settings/src/bluetooth.rs": {
+      "constant": 3,
+      "free-function": 10,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-system-settings/src/bluetooth/state.rs": {
+      "free-function": 2
+    },
+    "crates/derisk-system-settings/src/encrypted_dns.rs": {
+      "constant": 1,
+      "free-function": 3,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-system-settings/src/encrypted_dns/state.rs": {
+      "constant": 1
+    },
+    "crates/derisk-system-settings/src/lib.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-system-settings/src/network.rs": {
+      "free-function": 3,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-system-settings/src/profiles.rs": {
+      "free-function": 5,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-system-settings/src/schizo.rs": {
+      "constant": 1,
+      "free-function": 3,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-system-settings/src/schizo/state.rs": {
+      "constant": 1
+    },
+    "crates/derisk-system-settings/src/system.rs": {
+      "constant": 4,
+      "free-function": 3,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-system-settings/src/system/cadence.rs": {
+      "constant": 2,
+      "free-function": 2
+    },
+    "crates/derisk-system-settings/src/system/secure_boot.rs": {
+      "constant": 5,
+      "free-function": 3
+    },
+    "crates/derisk-system-settings/src/system/state.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-terminal-clipboard/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-terminal-clipboard/src/lib.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-terminal-gl/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-terminal-gl/src/lib.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-terminal-gl/src/renderer.rs": {
+      "long-doc-comment": 3
+    },
+    "crates/derisk-terminal-gl/src/renderer/setup.rs": {
+      "constant": 1
+    },
+    "crates/derisk-terminal-gl/src/renderer/upload.rs": {
+      "long-doc-comment": 2
+    },
+    "crates/derisk-terminal-gl/src/shaders.rs": {
+      "constant": 2,
+      "free-function": 1
+    },
+    "crates/derisk-terminal/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-terminal/src/app/pointer.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-terminal/src/app/screen.rs": {
+      "constant": 1
+    },
+    "crates/derisk-terminal/src/app/shell.rs": {
+      "constant": 1
+    },
+    "crates/derisk-terminal/src/app/window.rs": {
+      "free-function": 2
+    },
+    "crates/derisk-terminal/src/atlas.rs": {
+      "constant": 2,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-terminal/src/atlas/glyphs.rs": {
+      "short-name": 2
+    },
+    "crates/derisk-terminal/src/boxdraw.rs": {
+      "constant": 1,
+      "free-function": 1,
+      "long-doc-comment": 1,
+      "short-name": 1
+    },
+    "crates/derisk-terminal/src/boxdraw/arms.rs": {
+      "free-function": 1,
+      "short-name": 2
+    },
+    "crates/derisk-terminal/src/boxdraw/blocks.rs": {
+      "free-function": 1,
+      "short-name": 1
+    },
+    "crates/derisk-terminal/src/boxdraw/canvas.rs": {
+      "short-name": 1
+    },
+    "crates/derisk-terminal/src/boxdraw/lines.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-terminal/src/cpu.rs": {
+      "free-function": 5
+    },
+    "crates/derisk-terminal/src/font.rs": {
+      "free-function": 1,
+      "long-doc-comment": 1,
+      "short-name": 1
+    },
+    "crates/derisk-terminal/src/font/find.rs": {
+      "constant": 1
+    },
+    "crates/derisk-terminal/src/font/lookup.rs": {
+      "short-name": 2
+    },
+    "crates/derisk-terminal/src/frame.rs": {
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-terminal/src/frame/color.rs": {
+      "free-function": 2
+    },
+    "crates/derisk-terminal/src/frame/row.rs": {
+      "free-function": 1,
+      "short-name": 1
+    },
+    "crates/derisk-terminal/src/gpu.rs": {
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-terminal/src/input.rs": {
+      "free-function": 4,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-terminal/src/input/mouse.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-terminal/src/lib.rs": {
+      "constant": 2,
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-terminal/src/main.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-terminal/src/pty.rs": {
+      "free-function": 2,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-terminal/src/pty/threads.rs": {
+      "free-function": 3
+    },
+    "crates/derisk-terminal/src/theme.rs": {
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-terminal/src/theme/palette.rs": {
+      "constant": 2,
+      "free-function": 1
+    },
+    "crates/derisk-terminal/src/theme/watch.rs": {
+      "free-function": 2
+    },
+    "crates/derisk-terminal/tests/input.rs": {
+      "constant": 3
+    },
+    "crates/derisk-time/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-time/src/clock.rs": {
+      "constant": 2,
+      "free-function": 2
+    },
+    "crates/derisk-time/src/cursor.rs": {
+      "short-name": 1
+    },
+    "crates/derisk-time/src/posix.rs": {
+      "free-function": 1,
+      "short-name": 1
+    },
+    "crates/derisk-time/src/zone.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-tray/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-tray/src/icon.rs": {
+      "constant": 2
+    },
+    "crates/derisk-tray/src/item.rs": {
+      "constant": 2
+    },
+    "crates/derisk-tray/src/lib.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-tray/src/menu.rs": {
+      "constant": 2
+    },
+    "crates/derisk-tray/src/origin.rs": {
+      "constant": 1
+    },
+    "crates/derisk-tray/src/sandbox.rs": {
+      "constant": 1
+    },
+    "crates/derisk-tray/src/serve.rs": {
+      "constant": 2
+    },
+    "crates/derisk-tray/src/tests.rs": {
+      "constant": 1
+    },
+    "crates/derisk-tray/src/watcher.rs": {
+      "constant": 3
+    },
+    "crates/derisk-viewer/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-viewer/src/gallery.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk-viewer/src/lib.rs": {
+      "constant": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-viewer/src/zoom.rs": {
+      "constant": 3
+    },
+    "crates/derisk-web/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-web/src/clock.rs": {
+      "constant": 2
+    },
+    "crates/derisk-web/src/desktop.rs": {
+      "constant": 3
+    },
+    "crates/derisk-web/src/hosted.rs": {
+      "constant": 2
+    },
+    "crates/derisk-web/src/lib.rs": {
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-web/src/render.rs": {
+      "constant": 1
+    },
+    "crates/derisk-words/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-words/src/lib.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk/src/cli/agent.rs": {
+      "free-function": 4
+    },
+    "crates/derisk/src/cli/client.rs": {
+      "free-function": 6
+    },
+    "crates/derisk/src/cli/headless.rs": {
+      "free-function": 5
+    },
+    "crates/derisk/src/cli/hosted.rs": {
+      "free-function": 13
+    },
+    "crates/derisk/src/cli/logging.rs": {
+      "free-function": 1
+    },
+    "crates/derisk/src/cli/usage.rs": {
+      "constant": 1,
+      "free-function": 2
+    },
+    "crates/derisk/src/lib.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/derisk/src/main.rs": {
+      "constant": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk/tests/desktop/main.rs": {
+      "constant": 1
+    },
+    "crates/libfacedetection-sys/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/libfacedetection-sys/src/image.rs": {
+      "long-doc-comment": 1
+    },
+    "crates/libfacedetection-sys/src/lib.rs": {
+      "allow-attribute": 1
+    },
+    "crates/libfacedetection-sys/src/search.rs": {
+      "constant": 4
+    },
+    "plugins/palette/agent/Cargo.toml": {
+      "no-std": 1
+    },
+    "plugins/palette/agent/src/lib.rs": {
+      "free-function": 1
+    },
+    "plugins/palette/apps/Cargo.toml": {
+      "no-std": 1
+    },
+    "plugins/palette/apps/src/lib.rs": {
+      "free-function": 1,
+      "long-doc-comment": 1
+    },
+    "plugins/palette/assistant/Cargo.toml": {
+      "no-std": 1
+    },
+    "plugins/palette/assistant/src/lib.rs": {
+      "free-function": 2,
+      "long-doc-comment": 1
+    },
+    "plugins/palette/boxes/Cargo.toml": {
+      "no-std": 1
+    },
+    "plugins/palette/boxes/src/lib.rs": {
+      "constant": 1,
+      "free-function": 3,
+      "long-doc-comment": 1
+    },
+    "plugins/palette/browser/Cargo.toml": {
+      "no-std": 1
+    },
+    "plugins/palette/browser/src/address.rs": {
+      "free-function": 1
+    },
+    "plugins/palette/browser/src/catalog.rs": {
+      "free-function": 1
+    },
+    "plugins/palette/browser/src/lib.rs": {
+      "constant": 1,
+      "free-function": 4,
+      "long-doc-comment": 1
+    },
+    "plugins/palette/commands/Cargo.toml": {
+      "no-std": 1
+    },
+    "plugins/palette/commands/src/lib.rs": {
+      "free-function": 1
+    },
+    "plugins/palette/files/Cargo.toml": {
+      "no-std": 1
+    },
+    "plugins/palette/files/src/lib.rs": {
+      "free-function": 5
+    },
+    "plugins/palette/machines/Cargo.toml": {
+      "no-std": 1
+    },
+    "plugins/palette/machines/src/catalog.rs": {
+      "free-function": 2
+    },
+    "plugins/palette/machines/src/lib.rs": {
+      "constant": 1,
+      "free-function": 2,
+      "long-doc-comment": 1
+    },
+    "plugins/palette/menus/Cargo.toml": {
+      "no-std": 1
+    },
+    "plugins/palette/menus/src/lib.rs": {
+      "free-function": 1
+    },
+    "plugins/palette/power/Cargo.toml": {
+      "no-std": 1
+    },
+    "plugins/palette/power/src/lib.rs": {
+      "constant": 1,
+      "free-function": 2,
+      "long-doc-comment": 1
+    },
+    "plugins/palette/sdk/Cargo.toml": {
+      "no-std": 1
+    },
+    "plugins/palette/sdk/src/lib.rs": {
+      "allow-attribute": 1,
+      "free-function": 2,
+      "long-doc-comment": 1
+    },
+    "plugins/palette/session/Cargo.toml": {
+      "no-std": 1
+    },
+    "plugins/palette/session/src/lib.rs": {
+      "free-function": 1
+    },
+    "plugins/palette/system/Cargo.toml": {
+      "no-std": 1
+    },
+    "plugins/palette/system/src/lib.rs": {
+      "free-function": 1
+    },
+    "plugins/palette/web/Cargo.toml": {
+      "no-std": 1
+    },
+    "plugins/palette/web/src/lib.rs": {
+      "free-function": 1
+    },
+    "plugins/palette/windows/Cargo.toml": {
+      "no-std": 1
+    },
+    "plugins/palette/windows/src/lib.rs": {
+      "free-function": 1
+    },
+    "plugins/palette/workspaces/Cargo.toml": {
+      "no-std": 1
+    },
+    "plugins/palette/workspaces/src/lib.rs": {
+      "free-function": 3
+    },
+    "plugins/widgets/battery/Cargo.toml": {
+      "no-std": 1
+    },
+    "plugins/widgets/battery/src/lib.rs": {
+      "free-function": 1
+    },
+    "plugins/widgets/calendar/Cargo.toml": {
+      "no-std": 1
+    },
+    "plugins/widgets/calendar/src/lib.rs": {
+      "free-function": 1
+    },
+    "plugins/widgets/clock/Cargo.toml": {
+      "no-std": 1
+    },
+    "plugins/widgets/clock/src/lib.rs": {
+      "free-function": 1
+    },
+    "plugins/widgets/notes/Cargo.toml": {
+      "no-std": 1
+    },
+    "plugins/widgets/notes/src/lib.rs": {
+      "free-function": 1
+    },
+    "plugins/widgets/programs/Cargo.toml": {
+      "no-std": 1
+    },
+    "plugins/widgets/programs/src/lib.rs": {
+      "free-function": 2,
+      "long-doc-comment": 1
+    },
+    "plugins/widgets/sdk/Cargo.toml": {
+      "no-std": 1
+    },
+    "plugins/widgets/sdk/src/clock.rs": {
+      "constant": 2
+    },
+    "plugins/widgets/sdk/src/lib.rs": {
+      "allow-attribute": 1,
+      "free-function": 2,
+      "long-doc-comment": 1
+    },
+    "plugins/widgets/services/Cargo.toml": {
+      "no-std": 1
+    },
+    "plugins/widgets/services/src/lib.rs": {
+      "free-function": 1
+    },
+    "plugins/widgets/suggestions/Cargo.toml": {
+      "no-std": 1
+    },
+    "plugins/widgets/suggestions/src/lib.rs": {
+      "constant": 1,
+      "free-function": 1
+    }
+  }
+}

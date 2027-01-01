@@ -1,0 +1,14 @@
+{
+  "crates/derisk-time/src/clock.rs": {
+    "open-field": 6
+  },
+  "crates/derisk-time/src/cursor.rs": {
+    "open-field": 1
+  },
+  "crates/derisk-time/src/header.rs": {
+    "open-field": 6
+  },
+  "crates/derisk-time/src/posix.rs": {
+    "open-field": 2
+  }
+}

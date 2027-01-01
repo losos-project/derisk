@@ -1,0 +1,89 @@
+{
+  "crates/derisk-shell/src/adaptive.rs": {
+    "open-field": 6
+  },
+  "crates/derisk-shell/src/bar.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-shell/src/effects.rs": {
+    "open-field": 21
+  },
+  "crates/derisk-shell/src/notification_stack/hints.rs": {
+    "open-field": 6
+  },
+  "crates/derisk-shell/src/notification_stack/notification.rs": {
+    "open-field": 19
+  },
+  "crates/derisk-shell/src/overview.rs": {
+    "open-field": 6
+  },
+  "crates/derisk-shell/src/overview/tile.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-shell/src/palette/entry.rs": {
+    "open-field": 11
+  },
+  "crates/derisk-shell/src/palette/group.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-shell/src/palette/group/fold.rs": {
+    "open-field": 1
+  },
+  "crates/derisk-shell/src/palette/listing.rs": {
+    "open-field": 4
+  },
+  "crates/derisk-shell/src/privacy_display.rs": {
+    "open-field": 6
+  },
+  "crates/derisk-shell/src/prompt/chat.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-shell/src/prompt/inside.rs": {
+    "open-field": 1
+  },
+  "crates/derisk-shell/src/prompt/mod.rs": {
+    "open-field": 5
+  },
+  "crates/derisk-shell/src/prompt/rows.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-shell/src/shell.rs": {
+    "open-field": 19
+  },
+  "crates/derisk-shell/src/shell/drag.rs": {
+    "open-field": 5
+  },
+  "crates/derisk-shell/src/shell/error.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-shell/src/shell/next.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-shell/src/shell/placements.rs": {
+    "open-field": 5
+  },
+  "crates/derisk-shell/src/shell/requests.rs": {
+    "open-field": 3
+  },
+  "crates/derisk-shell/src/shell/snapping.rs": {
+    "open-field": 3
+  },
+  "crates/derisk-shell/src/shell/window.rs": {
+    "open-field": 16
+  },
+  "crates/derisk-shell/src/widgets/custom.rs": {
+    "open-field": 4
+  },
+  "crates/derisk-shell/src/window_motion.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-shell/src/window_motion/rect.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-shell/src/window_motion/there.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-shell/src/window_motion/track.rs": {
+    "open-field": 6
+  }
+}

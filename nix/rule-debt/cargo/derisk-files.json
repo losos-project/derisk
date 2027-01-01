@@ -1,0 +1,24 @@
+{
+  "crates/derisk-files/src/browser.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-files/src/drives.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-files/src/fs_ops.rs": {
+    "open-field": 6
+  },
+  "crates/derisk-files/src/lib.rs": {
+    "open-field": 10
+  },
+  "crates/derisk-files/src/openers.rs": {
+    "open-field": 3
+  },
+  "crates/derisk-files/src/prompt.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-files/src/tool.rs": {
+    "inline-test": 1,
+    "open-field": 1
+  }
+}

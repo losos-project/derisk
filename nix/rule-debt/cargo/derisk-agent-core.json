@@ -1,0 +1,70 @@
+{
+  "crates/derisk-agent-core/src/agent.rs": {
+    "open-field": 1
+  },
+  "crates/derisk-agent-core/src/agent/stream.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-agent-core/src/forge.rs": {
+    "open-field": 9
+  },
+  "crates/derisk-agent-core/src/forge/pulls.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-agent-core/src/forge/remote.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-agent-core/src/mcp/client.rs": {
+    "inline-test": 1,
+    "open-field": 2
+  },
+  "crates/derisk-agent-core/src/mcp/server.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-agent-core/src/mcp/servers.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-agent-core/src/questions.rs": {
+    "open-field": 8
+  },
+  "crates/derisk-agent-core/src/questions/form.rs": {
+    "open-field": 5
+  },
+  "crates/derisk-agent-core/src/questions/metadata.rs": {
+    "open-field": 22
+  },
+  "crates/derisk-agent-core/src/routines.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-agent-core/src/skills.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-agent-core/src/store.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-agent-core/src/store/artifacts.rs": {
+    "open-field": 6
+  },
+  "crates/derisk-agent-core/src/store/chats.rs": {
+    "open-field": 11
+  },
+  "crates/derisk-agent-core/src/store/projects.rs": {
+    "open-field": 11
+  },
+  "crates/derisk-agent-core/src/store/routines.rs": {
+    "open-field": 7
+  },
+  "crates/derisk-agent-core/src/tools.rs": {
+    "inline-test": 1,
+    "open-field": 5
+  },
+  "crates/derisk-agent-core/src/tools/app.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-agent-core/templates/palette-plugin/lib.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-agent-core/templates/widget-plugin/lib.rs": {
+    "inline-test": 1
+  }
+}

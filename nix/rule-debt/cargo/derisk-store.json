@@ -1,0 +1,57 @@
+{
+  "crates/derisk-store/src/appstream.rs": {
+    "open-field": 24
+  },
+  "crates/derisk-store/src/appstream/draft.rs": {
+    "open-field": 29
+  },
+  "crates/derisk-store/src/appstream/proof.rs": {
+    "open-field": 1
+  },
+  "crates/derisk-store/src/catalog.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-store/src/catalog/app.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-store/src/facts.rs": {
+    "open-field": 5
+  },
+  "crates/derisk-store/src/flatpak.rs": {
+    "open-field": 11
+  },
+  "crates/derisk-store/src/flatpak/ref_file.rs": {
+    "inline-test": 1,
+    "open-field": 3
+  },
+  "crates/derisk-store/src/model/mod.rs": {
+    "open-field": 28
+  },
+  "crates/derisk-store/src/model/packages.rs": {
+    "open-field": 3
+  },
+  "crates/derisk-store/src/model/stores.rs": {
+    "open-field": 7
+  },
+  "crates/derisk-store/src/offer.rs": {
+    "open-field": 7
+  },
+  "crates/derisk-store/src/package.rs": {
+    "open-field": 6
+  },
+  "crates/derisk-store/src/reviews.rs": {
+    "open-field": 9
+  },
+  "crates/derisk-store/src/stores.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-store/src/worker/threads/orders.rs": {
+    "open-field": 10
+  },
+  "crates/derisk-store/src/worker/threads/pages.rs": {
+    "open-field": 6
+  },
+  "crates/derisk-store/src/worker/threads/stores.rs": {
+    "open-field": 5
+  }
+}

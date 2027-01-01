@@ -1,0 +1,14 @@
+{
+  "crates/derisk-polkit/src/agent.rs": {
+    "open-field": 3
+  },
+  "crates/derisk-polkit/src/lib.rs": {
+    "open-field": 3
+  },
+  "crates/derisk-polkit/src/register.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-polkit/src/users.rs": {
+    "inline-test": 1
+  }
+}

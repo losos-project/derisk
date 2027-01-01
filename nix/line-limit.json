@@ -1,0 +1,20 @@
+{
+  "limit": 200,
+  "exclude": [
+    "\\.md$",
+    "\\.json$",
+    "\\.lock$",
+    "\\.patch$",
+    "\\.(png|jpe?g|gif|webp|ico|icns|svg|woff2?|ttf|otf|wasm|flac|gpg)$",
+    "(^|/)LICENSE[^/]*$",
+    "^LICENSES/",
+    "^crates/libfacedetection-sys/vendor/"
+  ],
+  "baseline": {
+    ".github/release": 205,
+    "Cargo.toml": 235,
+    "crates/derisk-actions/src/action.rs": 310,
+    "crates/derisk-plugin/wit/palette/palette.wit": 359,
+    "crates/derisk-plugin/wit/widget/widget.wit": 257
+  }
+}

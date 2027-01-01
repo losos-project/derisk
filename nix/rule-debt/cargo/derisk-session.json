@@ -1,0 +1,107 @@
+{
+  "crates/derisk-session/src/ask/desktop.rs": {
+    "open-field": 5
+  },
+  "crates/derisk-session/src/awake.rs": {
+    "inline-test": 1,
+    "open-field": 1
+  },
+  "crates/derisk-session/src/board/ask.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-session/src/board/mod.rs": {
+    "open-field": 1
+  },
+  "crates/derisk-session/src/caption.rs": {
+    "open-field": 1
+  },
+  "crates/derisk-session/src/cards/mod.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-session/src/chrome_bar/input.rs": {
+    "open-field": 8
+  },
+  "crates/derisk-session/src/cover.rs": {
+    "open-field": 1
+  },
+  "crates/derisk-session/src/dialogs.rs": {
+    "open-field": 3
+  },
+  "crates/derisk-session/src/drawing.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-session/src/enhanced_assistance/agent.rs": {
+    "open-field": 1
+  },
+  "crates/derisk-session/src/enhanced_assistance/feed.rs": {
+    "open-field": 6
+  },
+  "crates/derisk-session/src/enhanced_assistance/shot.rs": {
+    "inline-test": 1,
+    "open-field": 3
+  },
+  "crates/derisk-session/src/enhanced_assistance/tree.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-session/src/guide/mod.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-session/src/hung.rs": {
+    "open-field": 3
+  },
+  "crates/derisk-session/src/idle_watch.rs": {
+    "inline-test": 1,
+    "open-field": 3
+  },
+  "crates/derisk-session/src/lock.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-session/src/options.rs": {
+    "open-field": 6
+  },
+  "crates/derisk-session/src/osk/mod.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-session/src/overlay/keys.rs": {
+    "open-field": 1
+  },
+  "crates/derisk-session/src/painting.rs": {
+    "open-field": 10
+  },
+  "crates/derisk-session/src/pictures.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-session/src/privacy.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-session/src/prompt/mod.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-session/src/prompt/motion.rs": {
+    "open-field": 7
+  },
+  "crates/derisk-session/src/ready.rs": {
+    "open-field": 1
+  },
+  "crates/derisk-session/src/refused.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-session/src/session.rs": {
+    "open-field": 87
+  },
+  "crates/derisk-session/src/sheet/mod.rs": {
+    "open-field": 1
+  },
+  "crates/derisk-session/src/sheet/question.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-session/src/stage/mod.rs": {
+    "open-field": 5
+  },
+  "crates/derisk-session/src/stage/part.rs": {
+    "open-field": 3
+  },
+  "crates/derisk-session/src/tray.rs": {
+    "inline-test": 1
+  }
+}
