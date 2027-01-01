@@ -1,5 +1,7 @@
 //! The Agent's window shows no word twice.
 
+use std::fmt::Write as _;
+
 use derisk_agent::window::Agent;
 use derisk_agent_core::store::Store;
 use derisk_gpui_kit::reading::{Screen, Sealed};
@@ -34,7 +36,7 @@ impl Reader {
             .twice(&["Dandelion", "GTK"]);
         if !twice.is_empty() {
             let lines = self.screen.lines().unwrap();
-            self.found += &format!("{way:?} shows twice:\n{twice}in {lines:#?}\n");
+            writeln!(self.found, "{way:?} shows twice:\n{twice}in {lines:#?}").unwrap();
         }
     }
 }
@@ -52,6 +54,9 @@ fn no_word_is_twice_in_the_agent() {
             &["Dandelion"],
             &["Pull requests"],
             &["MCP"],
+            &["New server"],
+            &["More"],
+            &["Not set up with the wizard."],
             &["Set up", "A Flatpak", "A web page in WASM"],
             &["Next"],
             &["Next"],

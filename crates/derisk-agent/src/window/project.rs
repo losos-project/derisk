@@ -5,7 +5,7 @@ use derisk_gpui_kit::frame::Frame;
 use derisk_words::t;
 use gpui::{AnyElement, Context, Div, IntoElement, ParentElement, Styled as _, div, px};
 use mcsapi_components_gpui::{
-    Button, ButtonSize, ButtonVariant, Input, Measure, ScrollArea, Select, Textarea,
+    Button, ButtonSize, ButtonVariant, Collapsible, Input, Measure, ScrollArea, Select, Textarea,
 };
 
 use super::{Agent, Page, fields::Field, jobs::Job, nav::Nav};
@@ -21,6 +21,10 @@ impl Agent {
             self.page = Page::NewChat;
             return div().into_any_element();
         };
+        let delete = Button::new(t!("Delete"))
+            .variant(ButtonVariant::Destructive)
+            .size(ButtonSize::Sm)
+            .on_click(cx.listener(|this, _, _, cx| this.delete_project(cx)));
         let content = div()
             .flex()
             .flex_col()
@@ -38,14 +42,11 @@ impl Agent {
             .child(Self::app_row(&project, cx))
             .child(Nav::label(cx, t!("Permissions")))
             .child(Self::permission_select(&project, cx))
-            .child(
-                div().flex().mt(Measure::space(16.0)).child(
-                    Button::new(t!("Delete"))
-                        .variant(ButtonVariant::Destructive)
-                        .size(ButtonSize::Sm)
-                        .on_click(cx.listener(|this, _, _, cx| this.delete_project(cx))),
-                ),
-            );
+            .child(div().mt(Measure::space(16.0)).child(Frame::actions(
+                "more",
+                t!("More"),
+                [delete],
+            )));
         ScrollArea::down("project-scroll")
             .bar_outside(Frame::BESIDE)
             .child(content)
@@ -69,12 +70,12 @@ impl Agent {
         )
     }
 
-    /// The project's folders, each with a button that takes it out.
-    fn folder_rows(&self, project: &Project, cx: &mut Context<Self>) -> Vec<Div> {
+    /// The project's folders, each opening to the button that takes it out.
+    fn folder_rows(&self, project: &Project, cx: &mut Context<Self>) -> Vec<Collapsible> {
         let folders = project.folders.iter().enumerate();
         folders
             .map(|(index, folder)| {
-                let path = Nav::code(cx, folder.display().to_string());
+                let path = folder.display().to_string();
                 let remove = Button::new(t!("Remove"))
                     .id(("remove-folder", index))
                     .variant(ButtonVariant::Ghost)
@@ -87,10 +88,10 @@ impl Agent {
                         });
                         cx.notify();
                     }));
-                Self::row()
+                let head = Self::row()
                     .child(Nav::folder_icon(cx, &self.glyphs))
-                    .child(div().min_w_0().child(path))
-                    .child(remove)
+                    .child(div().min_w_0().child(Nav::code(cx, path.clone())));
+                Frame::actions(format!("folder-{path}"), path, [remove]).header(head)
             })
             .collect()
     }
@@ -120,8 +121,8 @@ impl Agent {
             .child(add)
     }
 
-    /// The app the project builds, with a button that opens its setup.
-    fn app_row(project: &Project, cx: &mut Context<Self>) -> Div {
+    /// The app the project builds, which opens to the button for its setup.
+    fn app_row(project: &Project, cx: &mut Context<Self>) -> Collapsible {
         let (summary, label) = match &project.app {
             Some(app) => (
                 t!(
@@ -140,9 +141,7 @@ impl Agent {
             .on_click(cx.listener(move |this, _, _, cx| {
                 this.open_setup(app.clone().unwrap_or_default(), Some(id.clone()), cx);
             }));
-        Self::row()
-            .child(div().min_w_0().child(Nav::note(cx, summary)))
-            .child(setup)
+        Frame::actions("app", summary, [setup])
     }
 
     /// How much the project's agents may do unasked.

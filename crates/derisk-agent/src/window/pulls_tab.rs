@@ -122,8 +122,26 @@ impl Agent {
         );
         let url = pull.url.clone();
         let key = id.0 * 1000 + id.1;
-        Frame::group()
-            .pt(Measure::space(8.0))
+        let review = Button::new(t!("Review"))
+            .id(("review", key))
+            .variant(ButtonVariant::Outline)
+            .size(ButtonSize::Sm)
+            .on_click(cx.listener(move |this, _, _, cx| {
+                Field::put(&this.forms.composer, &prompt, cx);
+                this.page = Page::NewChat;
+                cx.notify();
+            }));
+        let open = Button::new(t!("Open"))
+            .id(("open", key))
+            .variant(ButtonVariant::Ghost)
+            .size(ButtonSize::Sm)
+            .on_click(cx.listener(move |this, _, _, cx| {
+                let result = Agent::open_external(&url);
+                this.report(result);
+                cx.notify();
+            }));
+        let head = Frame::group()
+            .py(Measure::space(4.0))
             .child(
                 div()
                     .flex()
@@ -158,30 +176,10 @@ impl Agent {
                                 cx,
                                 format!("{} · {}", pull.author, pull.branch),
                             )),
-                    )
-                    .child(
-                        Button::new(t!("Review"))
-                            .id(("review", key))
-                            .variant(ButtonVariant::Outline)
-                            .size(ButtonSize::Sm)
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                Field::put(&this.forms.composer, &prompt, cx);
-                                this.page = Page::NewChat;
-                                cx.notify();
-                            })),
-                    )
-                    .child(
-                        Button::new(t!("Open"))
-                            .id(("open", key))
-                            .variant(ButtonVariant::Ghost)
-                            .size(ButtonSize::Sm)
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                let result = Agent::open_external(&url);
-                                this.report(result);
-                                cx.notify();
-                            })),
                     ),
-            )
+            );
+        Frame::actions(("pull", key), pull.title.clone(), [review, open])
+            .header(head)
             .into_any_element()
     }
 }

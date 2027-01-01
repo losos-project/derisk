@@ -1,11 +1,11 @@
 //! The wizard's questions about what kind of app, in what language, what it
 //! does, and the prompt that comes of it.
 
+use derisk_gpui_kit::frame::Frame;
 use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
 use mcsapi_components_gpui::{
-    Alert, AlertVariant, Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Measure,
-    RadioGroup, Switch, Textarea, Tokens,
+    Alert, AlertVariant, Button, ButtonSize, ButtonVariant, Measure, RadioGroup, Switch, Textarea,
 };
 
 use super::{SetupField, SetupState};
@@ -124,32 +124,22 @@ impl Agent {
             return div().into_any_element();
         };
         let edited = state.form.prompt_edited;
-        let _ = Tokens::get(cx);
         div()
             .flex()
             .flex_col()
             .gap(Measure::space(10.0))
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .gap(Measure::space(8.0))
-                    .children(
-                        edited.then(|| Badge::new(t!("Edited")).variant(BadgeVariant::Secondary)),
-                    )
-                    .child(div().flex_1())
-                    .children(edited.then(|| {
-                        Button::new(t!("Rebuild from answers"))
-                            .variant(ButtonVariant::Outline)
-                            .size(ButtonSize::Sm)
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.edit_setup(cx, |form| {
-                                    form.prompt = form.setup.prompt();
-                                    form.prompt_edited = false;
-                                });
-                            }))
-                    })),
-            )
+            .children(edited.then(|| {
+                let rebuild = Button::new(t!("Rebuild from answers"))
+                    .variant(ButtonVariant::Outline)
+                    .size(ButtonSize::Sm)
+                    .on_click(cx.listener(|this, _, _, cx| {
+                        this.edit_setup(cx, |form| {
+                            form.prompt = form.setup.prompt();
+                            form.prompt_edited = false;
+                        });
+                    }));
+                Frame::actions("prompt", t!("Edited"), [rebuild])
+            }))
             .child(Textarea::new(state.fields.input(SetupField::Prompt)).rows(22))
             .into_any_element()
     }

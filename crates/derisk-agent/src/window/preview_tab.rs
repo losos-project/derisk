@@ -31,7 +31,7 @@ impl Agent {
             PreviewStatus::Running => ("running", BadgeVariant::Default),
             PreviewStatus::Exited { .. } => ("stopped", BadgeVariant::Destructive),
         };
-        let header = div()
+        let head = div()
             .flex()
             .items_center()
             .gap(Measure::space(8.0))
@@ -42,29 +42,26 @@ impl Agent {
                     .min_w_0()
                     .overflow_hidden()
                     .text_ellipsis()
-                    .child(Nav::small_note(cx, source)),
-            )
-            .child(
-                Button::new(t!("Restart"))
-                    .variant(ButtonVariant::Outline)
-                    .size(ButtonSize::Sm)
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        if let Some(preview) = &this.preview {
-                            let source = preview.source().clone();
-                            this.run_preview(&source);
-                        }
-                        cx.notify();
-                    })),
-            )
-            .child(
-                Button::new(t!("Stop"))
-                    .variant(ButtonVariant::Ghost)
-                    .size(ButtonSize::Sm)
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        this.preview = None;
-                        cx.notify();
-                    })),
+                    .child(Nav::small_note(cx, source.clone())),
             );
+        let restart = Button::new(t!("Restart"))
+            .variant(ButtonVariant::Outline)
+            .size(ButtonSize::Sm)
+            .on_click(cx.listener(|this, _, _, cx| {
+                if let Some(preview) = &this.preview {
+                    let source = preview.source().clone();
+                    this.run_preview(&source);
+                }
+                cx.notify();
+            }));
+        let stop = Button::new(t!("Stop"))
+            .variant(ButtonVariant::Ghost)
+            .size(ButtonSize::Sm)
+            .on_click(cx.listener(|this, _, _, cx| {
+                this.preview = None;
+                cx.notify();
+            }));
+        let header = Frame::actions("preview", source, [restart, stop]).header(head);
         let line = match &status {
             PreviewStatus::Running => None,
             PreviewStatus::Exited { message } => {

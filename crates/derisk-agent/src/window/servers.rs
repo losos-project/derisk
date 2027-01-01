@@ -1,9 +1,11 @@
-//! The MCP tab's server cards and the row that adds one.
+//! The MCP tab's servers and the row that adds one.
 
+use derisk_gpui_kit::frame::Frame;
 use derisk_words::t;
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, SharedString, Styled as _, div, px};
 use mcsapi_components_gpui::{
-    Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Input, Measure, Switch, Tokens,
+    Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Collapsible, Input, Measure, Switch,
+    Tokens,
 };
 
 use super::{Agent, fields::Field, nav::Nav};
@@ -21,7 +23,7 @@ impl Agent {
     ) -> AnyElement {
         let listing = self.tool_listing(server, cx);
         let switch = Switch::new(("server-on", index), server.enabled)
-            .label(t!("On"))
+            .name(server.name.clone())
             .on_change(cx.listener(move |this, on: &bool, _, cx| {
                 let on = *on;
                 this.update_project(|project| {
@@ -31,36 +33,45 @@ impl Agent {
                 });
                 cx.notify();
             }));
-        Nav::entry(
-            cx,
-            server.name.clone(),
-            Agent::transport_label(&server.transport),
-        )
-        .child(
-            div()
-                .flex()
-                .items_center()
-                .gap(Measure::space(8.0))
-                .child(switch)
-                .child(div().flex_1())
-                .child(Self::tools_button(index, server, cx))
-                .child(
-                    Button::new(t!("Remove"))
-                        .id(("server-remove", index))
-                        .variant(ButtonVariant::Ghost)
-                        .size(ButtonSize::Sm)
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            this.update_project(|project| {
-                                if index < project.mcp_servers.len() {
-                                    project.mcp_servers.remove(index);
-                                }
-                            });
-                            cx.notify();
-                        })),
-                ),
-        )
-        .child(listing)
-        .into_any_element()
+        let remove = Button::new(t!("Remove"))
+            .id(("server-remove", index))
+            .variant(ButtonVariant::Ghost)
+            .size(ButtonSize::Sm)
+            .on_click(cx.listener(move |this, _, _, cx| {
+                this.update_project(|project| {
+                    if index < project.mcp_servers.len() {
+                        project.mcp_servers.remove(index);
+                    }
+                });
+                cx.notify();
+            }));
+        let what = Agent::transport_label(&server.transport);
+        let buttons = vec![
+            Self::tools_button(index, server, cx),
+            remove.into_any_element(),
+        ];
+        let line = Self::server_line(server, what, buttons, cx).child(listing);
+        div()
+            .flex()
+            .items_start()
+            .gap(Measure::space(8.0))
+            .child(div().flex_none().mt(Measure::space(12.0)).child(switch))
+            .child(div().flex_1().min_w_0().child(line))
+            .into_any_element()
+    }
+
+    /// `server`'s name and `what` it is, which open to its `buttons`.
+    pub(super) fn server_line(
+        server: &McpServer,
+        what: impl Into<SharedString>,
+        buttons: Vec<AnyElement>,
+        cx: &Context<Self>,
+    ) -> Collapsible {
+        let head = Nav::entry(cx, server.name.clone(), what)
+            .pt(Measure::space(4.0))
+            .pb(Measure::space(4.0));
+        let id = format!("server-{}", server.name);
+        Frame::actions(id, server.name.clone(), buttons).header(head)
     }
 
     pub(super) fn tools_button(

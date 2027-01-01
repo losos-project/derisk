@@ -5,7 +5,7 @@ use derisk_gpui_kit::frame::Frame;
 use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div};
 use mcsapi_components_gpui::{
-    Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Measure, ScrollArea,
+    Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Collapsible, Measure, ScrollArea,
 };
 
 use super::{Agent, nav::Nav};
@@ -64,8 +64,8 @@ impl Agent {
                     folder.display()
                 );
                 let tools = self.tool_listing(&server, cx);
-                Nav::entry(cx, server.name.clone(), label)
-                    .child(Self::tools_button(index + 1000, &server, cx))
+                let button = Self::tools_button(index + 1000, &server, cx);
+                Self::server_line(&server, label, vec![button], cx)
                     .child(tools)
                     .into_any_element()
             })
@@ -116,8 +116,11 @@ impl Agent {
             )
             .children(servers)
             .children(from_folders)
-            .children(suggestions)
-            .child(self.new_server_row(cx))
+            .child(
+                Collapsible::new("add-server", t!("New server"))
+                    .child(Frame::side_by_side(suggestions))
+                    .child(self.new_server_row(cx)),
+            )
             .into_any_element()
     }
 }
