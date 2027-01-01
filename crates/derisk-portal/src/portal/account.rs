@@ -68,7 +68,7 @@ impl Account {
     ) -> fdo::Result<Reply> {
         let request = Request::from(&header, connection, &self.dialogs).await?;
         let person = self.dialogs.on_runtime(Person::here()).await;
-        let question = Question::new(t!("Tell %{app} who you are?", app = Apps::name(app_id)))
+        let question = Question::new(Self::title(app_id))
             .from_app(app_id, window)
             .because("", options.text("reason"))
             .buttons(t!("Share"), t!("Cancel"))
@@ -92,6 +92,13 @@ impl Account {
     #[must_use]
     pub const fn new(dialogs: Dialogs) -> Self {
         Self { dialogs }
+    }
+
+    fn title(app_id: &str) -> String {
+        if app_id.is_empty() {
+            return t!("Tell an app who you are?").into();
+        }
+        t!("Tell %{app} who you are?", app = Apps::name(app_id))
     }
 }
 

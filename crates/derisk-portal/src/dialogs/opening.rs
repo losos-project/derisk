@@ -77,18 +77,28 @@ impl Opening {
     ) -> io::Result<Option<Said>> {
         let mut input = question.line()?.into_bytes();
         input.push(b'\n');
-        let said = self.run([name], input).await?;
+        let said = self.show([name], input).await?;
         said.filter(|line| !line.trim().is_empty())
             .map(|line| Said::read(&line).map_err(io::Error::from))
             .transpose()
     }
 
-    /// Runs `derisk-gpui` with `args`, given `input`: what it printed, or
-    /// `None` when it did not succeed or the app took its request back.
+    /// Runs `derisk-gpui` with `args`, given all its `input`: what it printed,
+    /// or `None` when it did not succeed or the app took its request back.
     ///
     /// # Errors
     /// When it cannot be started, or what it prints is not UTF-8.
     pub async fn run(
+        mut self,
+        args: impl IntoIterator<Item = impl Into<OsString>>,
+        input: Vec<u8>,
+    ) -> io::Result<Option<String>> {
+        // The picker may read to the end, which this lets it reach.
+        self.told.close();
+        self.show(args, input).await
+    }
+
+    async fn show(
         self,
         args: impl IntoIterator<Item = impl Into<OsString>>,
         input: Vec<u8>,
