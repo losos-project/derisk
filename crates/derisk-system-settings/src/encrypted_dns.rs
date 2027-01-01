@@ -1,10 +1,10 @@
 //! Encrypted DNS, on the Network page: whether this computer looks names up
-//! over DNS over HTTPS and DNS over TLS, and how strictly.
+//! over DNS over HTTPS and DNS over TLS.
 //!
 //! It is LosOS's ad blocker's, not derisk's: `losos-adblock encrypted-dns
 //! status` says where it stands, and starting
-//! `losos-adblock-encrypted-dns@on.service`, `@strict` or `@off` through
-//! `losos-system` sets it, after an administrator authenticates (LosOS's
+//! `losos-adblock-encrypted-dns@on.service` or `@off` through `losos-system`
+//! sets it, after an administrator authenticates (LosOS's
 //! nixos/modules/adblock.nix, docs/adblock.md). A system without the command
 //! has no such setting, and the page shows nothing of it.
 //!
@@ -24,36 +24,26 @@ pub const STATUS_ARGV: [&str; 3] = ["losos-adblock", "encrypted-dns", "status"];
 pub enum Mode {
     /// Names over HTTPS or TLS, except while a captive portal is in the way.
     On,
-    /// Names over HTTPS or TLS, or not at all.
+    /// Names over HTTPS or TLS, or not at all. Set from a terminal: Settings
+    /// shows it as on, and leaves it until it is switched off.
     Strict,
     /// Names to the network's own server in plain text.
     Off,
 }
 
 impl Mode {
-    fn word(self) -> &'static str {
-        match self {
-            Mode::On => "on",
-            Mode::Strict => "strict",
-            Mode::Off => "off",
-        }
-    }
-
-    /// The mode's label in the Settings app.
+    /// Whether names go out encrypted, strictly or not.
     #[must_use]
-    pub fn label(self) -> &'static str {
-        match self {
-            Mode::On => t!("On"),
-            Mode::Strict => t!("Strict"),
-            Mode::Off => t!("Off"),
-        }
+    pub fn is_on(self) -> bool {
+        self != Mode::Off
     }
 }
 
-/// The command that sets it.
+/// The command that turns it on or off.
 #[must_use]
-pub fn set_argv(mode: Mode) -> [String; 3] {
-    Unit::instance("losos-adblock-encrypted-dns", mode.word()).start_argv()
+pub fn set_argv(on: bool) -> [String; 3] {
+    let mode = if on { "on" } else { "off" };
+    Unit::instance("losos-adblock-encrypted-dns", mode).start_argv()
 }
 
 /// Where encrypted DNS stands.
@@ -95,7 +85,7 @@ pub fn parse_status(out: &str) -> Option<Status> {
     })
 }
 
-/// The line under the choice.
+/// The line under the switch.
 #[must_use]
 pub fn describe(status: &Status) -> String {
     let servers = if status.servers.is_empty() {
@@ -148,6 +138,14 @@ mod tests {
     }
 
     #[test]
+    fn strict_shows_as_on() {
+        let on = |out| parse_status(out).unwrap().mode.is_on();
+        assert!(on("on\n"));
+        assert!(on("strict\n"));
+        assert!(!on("off\n"));
+    }
+
+    #[test]
     fn says_where_names_go() {
         let mut status = parse_status("strict\ntls://dns.example at [192.0.2.1:853]").unwrap();
         assert!(describe(&status).contains("tls://dns.example"));
@@ -164,15 +162,15 @@ mod tests {
     #[test]
     fn is_set_through_its_unit() {
         assert_eq!(
-            set_argv(Mode::Strict),
+            set_argv(true),
             [
                 "losos-system",
                 "start",
-                "losos-adblock-encrypted-dns@strict.service"
+                "losos-adblock-encrypted-dns@on.service"
             ]
         );
         assert_eq!(
-            set_argv(Mode::Off),
+            set_argv(false),
             [
                 "losos-system",
                 "start",
