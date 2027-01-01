@@ -11,6 +11,8 @@
 //! - [`adaptive`]: tablet and desktop profiles and learned app suggestions.
 //! - [`effects`]: translucent, blurred panels and low power mode.
 //! - [`privacy_display`]: covering the screen while someone else looks at it.
+//! - [`indicators`]: the icons for what is so now, such as updates that
+//!   download.
 //! - [`window_motion`]: where windows are while they move.
 
 #![deny(missing_docs)]
@@ -18,6 +20,7 @@
 pub mod adaptive;
 pub mod bar;
 pub mod effects;
+pub mod indicators;
 pub mod notification_stack;
 pub mod overview;
 pub mod palette;

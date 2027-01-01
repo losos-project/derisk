@@ -11,6 +11,8 @@ use derisk_bar::{Bar, Chip, Drag, Hours, Press};
 use derisk_machines::Label;
 use serde_json::Value;
 
+mod indicators;
+
 fn bar_over_the_socket(shell: &mut Shell, tray: Option<u64>) -> Bar {
     let (reply, _) = ipc::handle_line(shell, &Bar::request(tray));
     let reply: Value = serde_json::from_str(&reply).unwrap();

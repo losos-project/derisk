@@ -21,6 +21,8 @@ pub enum Owner {
     Window(u64),
     /// A tray item's context menu.
     Tray(String),
+    /// The icon for something that is so now.
+    Indicator(String),
 }
 
 impl Owner {
@@ -35,6 +37,7 @@ impl Owner {
                 id: id.clone(),
                 item: Some(item),
             },
+            Self::Indicator(id) => Press::Indicator { id: id.clone() },
         }
     }
 }

@@ -7,6 +7,7 @@
 mod local;
 #[cfg(not(target_arch = "wasm32"))]
 mod opened;
+mod printed;
 #[cfg(not(target_arch = "wasm32"))]
 pub(crate) mod program;
 mod ref_file;
@@ -15,6 +16,7 @@ mod stop;
 use derisk_words::t;
 #[cfg(not(target_arch = "wasm32"))]
 pub use local::Local;
+pub use printed::{overall, progress, words};
 pub use ref_file::RefFile;
 pub use stop::{Running, Stop, Stops};
 
@@ -135,28 +137,6 @@ pub const LIST: [&str; 3] = [
 
 /// The arguments that list the apps with an update waiting.
 pub const UPDATES: [&str; 4] = ["remote-ls", "--updates", "--app", "--columns=application"];
-
-/// The newest percentage in a line of flatpak's progress (`Installing…
-/// ████▍ 45%  1.2 MB/s`), as a fraction.
-#[must_use]
-pub fn progress(line: &str) -> Option<f32> {
-    line.split_whitespace().rev().find_map(|word| {
-        let number: f32 = word.strip_suffix('%')?.parse().ok()?;
-        (0.0..=100.0).contains(&number).then_some(number / 100.0)
-    })
-}
-
-/// A line of flatpak's progress in words: without the bar it draws, as the
-/// store draws one of its own.
-#[must_use]
-pub fn words(line: &str) -> String {
-    let bar = |word: &str| word.chars().all(|c| ('█'..='▏').contains(&c));
-    if progress(line).is_none() {
-        return line.to_owned();
-    }
-    let words: Vec<&str> = line.split_whitespace().filter(|word| !bar(word)).collect();
-    words.join(" ")
-}
 
 /// What to tell the person of a failed flatpak: its last error line, which
 /// says what went wrong (`error: No remote refs found similar to ‘x’`). An

@@ -49,6 +49,17 @@ fn reads_flatpaks_answers() {
 }
 
 #[test]
+fn several_things_make_one_percentage() {
+    let overall = |line, percent| assert_eq!(flatpak::overall(line), percent, "{line}");
+    overall("Updating…                        45%  0 bytes/s", Some(45));
+    overall("Installing 1/4… ████▍ 50%  1.2 MB/s", Some(12));
+    overall("Updating 3/4…", Some(50));
+    overall("Uninstalling 4/4… 100%", Some(100));
+    overall("Updating appstream data for remote flathub", None);
+    overall("Looking for updates…", None);
+}
+
+#[test]
 fn reads_what_odrs_answers() {
     use derisk_store::reviews::{fetch_body, locale, parse_ratings, parse_reviews};
     let ratings = parse_ratings(
