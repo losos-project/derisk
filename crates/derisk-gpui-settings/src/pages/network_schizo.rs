@@ -3,7 +3,7 @@
 
 use derisk_system_settings::schizo::steps::{State, Step};
 use gpui::{AnyElement, App, Context, Div, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Checkbox, Spinner};
+use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Spinner, Switch};
 
 use crate::SettingsWindow;
 
@@ -19,13 +19,18 @@ impl SettingsWindow {
         let (steps, stopped) = (schizo.steps(), schizo.stopped());
         let mut parts = vec![
             Self::heading("Schizo mode").into_any_element(),
-            Checkbox::new("schizo", on)
-                .label("Send everything through Tor")
-                .enabled(pending.is_none())
-                .on_change(cx.listener(|this, on: &bool, _, cx| {
-                    this.network.schizo.switch(*on);
-                    cx.notify();
-                }))
+            // In a row of its own: a column would stretch it, which centres it.
+            div()
+                .flex()
+                .child(
+                    Switch::new("schizo", on)
+                        .label("Send everything through Tor")
+                        .enabled(pending.is_none())
+                        .on_change(cx.listener(|this, on: &bool, _, cx| {
+                            this.network.schizo.switch(*on);
+                            cx.notify();
+                        })),
+                )
                 .into_any_element(),
         ];
         match pending {
