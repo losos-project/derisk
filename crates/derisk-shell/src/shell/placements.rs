@@ -93,7 +93,7 @@ impl Shell {
         let tile_area = inset_sides(area, area_before, area_after);
         let topmost_tiled = self.stack.iter().rev().find(|w| tiled.contains(w)).copied();
         let layout = ws.layout();
-        let mut out: Vec<WindowPlacement> = match layout.arrange(tile_area, tiled.iter().copied()) {
+        let grid: Vec<WindowPlacement> = match layout.arrange(tile_area, tiled.iter().copied()) {
             Ok(placements) if layout != Layout::Monocle && tiled.len() > 1 => placements
                 .map(|p| place(p.window, inset_sides(p.geometry, tile_before, tile_after)))
                 .collect(),
@@ -102,17 +102,24 @@ impl Shell {
             // from each other, and one tile has nothing to be separated from.
             _ => topmost_tiled.map(|w| place(w, area)).into_iter().collect(),
         };
-
-        for &w in &self.stack {
-            if !members.contains(&w) || !visible(&w) {
-                continue;
-            }
-            match self.windows[&w].mode {
-                Mode::Tiled => {}
-                Mode::Floating { frame } => out.push(place(w, frame.into())),
-                Mode::Snapped { zone } => out.push(place(w, zone.geometry(area, gap))),
-            }
-        }
+        // The others go over the tiles in stacking order, except ones that
+        // make way for the tile used last.
+        let picked = grid.iter().find(|p| Some(p.window) == topmost_tiled);
+        let (under, behind) =
+            picked.map_or_default(|p| self.making_way(p.window, p.frame, &members, area));
+        let loose = |w: WindowId| match self.windows[&w].mode {
+            Mode::Tiled => None,
+            Mode::Floating { frame } => Some(place(w, frame.into())),
+            Mode::Snapped { zone } => Some(place(w, zone.geometry(area, gap))),
+        };
+        let made_way = |w: &WindowId| under.contains(w) || behind.contains(w);
+        let mut out: Vec<_> = under.iter().filter_map(|w| loose(*w)).collect();
+        out.extend(grid.iter().filter(|p| Some(*p) != picked));
+        out.extend(behind.iter().filter_map(|w| loose(*w)));
+        out.extend(picked);
+        let rest = self.stack.iter().filter(|w| members.contains(w));
+        let rest = rest.filter(|w| visible(w) && !made_way(w));
+        out.extend(rest.filter_map(|w| loose(*w)));
         // Windows kept on top go above the rest, in the order they are
         // stacked among themselves, so focusing another window raises it
         // only as far as the first of them.

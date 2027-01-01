@@ -1,4 +1,7 @@
+use std::sync::mpsc;
+
 use mcsapi_compositor::{DisplayIdentity, DisplayMode};
+use serde_json::json;
 
 use super::*;
 use crate::Options;
@@ -113,4 +116,34 @@ fn two_of_a_kind_are_told_apart_by_their_connectors() {
     let answer = session.monitors_asked(None, None);
     assert_eq!(answer["monitors"][1]["name"], "DEL DELL U2720Q 7 DP-1");
     assert_eq!(answer["monitors"][2]["label"], "DELL U2720Q (DP-2)");
+}
+
+/// What came to `heard`, if anything did.
+fn heard(heard: &mpsc::Receiver<String>) -> Option<Value> {
+    let line = heard.try_recv().ok()?;
+    Some(serde_json::from_str::<Value>(&line).unwrap()["result"].take())
+}
+
+#[test]
+fn a_watch_is_answered_when_a_monitor_is_plugged_in() {
+    let mut session = desk();
+    let seen = session.monitors_asked(None, None);
+    let (reply, answers) = mpsc::channel();
+    session.watch_monitors(seen.clone(), reply);
+    session.arrange_monitors();
+    assert_eq!(heard(&answers), None, "nothing changed");
+    let mut displays = session.monitors.displays.clone();
+    displays.push(dell("DP-2"));
+    connect(&mut session, &displays);
+    let answer = heard(&answers).unwrap();
+    assert_eq!(answer["monitors"].as_array().unwrap().len(), 3);
+    assert!(session.monitors.watches.is_empty());
+}
+
+#[test]
+fn a_watch_that_knows_less_is_answered_at_once() {
+    let mut session = desk();
+    let (reply, answers) = mpsc::channel();
+    session.watch_monitors(json!({"settings": "", "monitors": []}), reply);
+    assert_eq!(heard(&answers), Some(session.monitors_asked(None, None)));
 }

@@ -92,7 +92,6 @@ pub fn pick(pick: Pick) -> Option<Answer> {
                 })
             });
             opened.needed("picker", cx);
-            cx.on_window_closed(|cx, _| cx.quit()).detach();
             cx.activate(true);
         });
     answer.get()

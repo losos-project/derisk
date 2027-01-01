@@ -44,8 +44,8 @@ impl Shell {
                 let window = self.target(Some(window))?;
                 self.focus(window)?;
             }
-            Action::FocusNext => self.focus_visible(true, true),
-            Action::FocusPrevious => self.focus_visible(false, true),
+            Action::FocusNext => self.focus_visible(true),
+            Action::FocusPrevious => self.focus_visible(false),
             Action::Minimize { window } => return self.minimize(window),
             Action::KeepOnTop { window, on } => return self.keep_on_top(window, on),
             Action::ActivateMenu { window, item } => return self.activate_menu(window, item),

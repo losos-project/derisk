@@ -21,6 +21,8 @@ pub(super) struct Screens {
     /// answer does not undo what a newer one says.
     asked: u64,
     waiting: bool,
+    /// How often the page still does not ask, after there was no answer.
+    rest: u8,
 }
 
 impl Screens {
@@ -43,12 +45,13 @@ impl Screens {
 }
 
 impl SettingsWindow {
-    /// What the page does every half a second: sees what was plugged in, and
-    /// goes back when nobody kept a change.
+    /// What the page does every half a second: waits to hear what is plugged
+    /// in, and goes back when nobody kept a change.
     pub(super) fn follow_monitors(&mut self, cx: &mut Context<Self>) {
         match self.screens.ui.left() {
             Some(0) => self.monitors_back(cx),
             Some(_) => cx.notify(),
+            None if self.screens.rest > 0 => self.screens.rest -= 1,
             None => {
                 let idle = !self.screens.waiting && self.screens.drag.is_none();
                 if idle && self.app.page == Page::Desktop {
@@ -64,9 +67,10 @@ impl SettingsWindow {
         self.screens.waiting = true;
         let number = self.screens.asked;
         let wanted = change.clone();
+        let now = self.screens.ui.now().clone();
         let answer = cx
             .background_executor()
-            .spawn(async move { Answer::ask(wanted.as_ref()) });
+            .spawn(async move { now.next(wanted.as_ref()) });
         cx.spawn(async move |this, cx| {
             let answer = answer.await;
             this.update(cx, |this, cx| {
@@ -87,9 +91,15 @@ impl SettingsWindow {
     ) {
         self.screens.waiting = false;
         let Some(change) = change else {
-            // Without a session, as in a browser, there is nothing to show.
-            if answer.is_ok_and(|answer| self.screens.ui.answered(answer)) {
-                cx.notify();
+            // Without a session, as in a browser, there is nothing to show,
+            // and a locked one says nothing: asked again after 10 seconds.
+            match answer {
+                Ok(answer) => {
+                    if self.screens.ui.answered(answer) {
+                        cx.notify();
+                    }
+                }
+                Err(_) => self.screens.rest = 20,
             }
             return;
         };

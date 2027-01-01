@@ -4,6 +4,7 @@
 
 mod layout;
 mod naming;
+mod watch;
 
 use std::time::{Duration, Instant};
 
@@ -16,6 +17,7 @@ use serde_json::Value;
 
 use super::session::Session;
 use naming::Names;
+use watch::Watch;
 
 /// The connected monitors.
 #[derive(Default)]
@@ -26,6 +28,8 @@ pub(super) struct Monitors {
     asked: DisplayLayout,
     /// One that is tried, and until when.
     trial: Option<(Prefs, Instant)>,
+    /// Who waits to hear of a change.
+    watches: Vec<Watch>,
     /// The strips runtime panels cover on the main one.
     reserved: Reserved,
 }
@@ -74,6 +78,7 @@ impl Session {
             self.monitors.asked = layout.clone();
             self.commands.push(Command::Displays(layout));
         }
+        self.tell_watches();
     }
 
     /// The settings file was read: what is tried ends when it is what the

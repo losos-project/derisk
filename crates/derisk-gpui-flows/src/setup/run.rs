@@ -37,7 +37,6 @@ pub fn run(dry_run: bool, keymap: Option<&Path>) {
                 cx.new(|cx| SetupView::new(state, keymap, window, cx))
             });
             opened.needed("setup", cx);
-            cx.on_window_closed(|cx, _| cx.quit()).detach();
             cx.activate(true);
         });
 }

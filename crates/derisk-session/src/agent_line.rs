@@ -14,7 +14,7 @@ use derisk_services::computer;
 pub(super) type Answer = Result<Value, String>;
 
 /// Sends `answer` as the response to a request.
-fn respond(reply: &mpsc::Sender<String>, answer: Answer) {
+pub(super) fn respond(reply: &mpsc::Sender<String>, answer: Answer) {
     let line = match answer {
         Ok(result) => json!({"ok": true, "result": result}),
         Err(error) => json!({"ok": false, "error": error}),
@@ -93,9 +93,12 @@ impl Session {
                 });
                 json!({"queued": true})
             }),
-            LiveRequest::Monitors { settings, moved } => {
-                Ok(self.monitors_asked(settings.as_deref(), moved.as_deref()))
-            }
+            LiveRequest::Monitors {
+                seen: Some(seen), ..
+            } => return self.watch_monitors(seen, reply),
+            LiveRequest::Monitors {
+                settings, moved, ..
+            } => Ok(self.monitors_asked(settings.as_deref(), moved.as_deref())),
             LiveRequest::Input { events } => self.agent_input(conn, &events),
             LiveRequest::Press { press } => {
                 let actions = self.shell.press(press);

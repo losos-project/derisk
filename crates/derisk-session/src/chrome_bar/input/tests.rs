@@ -112,3 +112,11 @@ fn an_open_menu_takes_the_whole_screen_for_its_dismissal() {
     assert!(!router.owns(&[bar], Pos2::new(500.0, 300.0)));
     assert!(router.owns(&[bar, menu], Pos2::new(500.0, 300.0)));
 }
+
+#[test]
+fn what_comes_over_the_desktop_closes_menus_and_not_the_bar() {
+    let bar = placed(1, 0.0, 0.0, 800.0, 32.0, false);
+    let menu = placed(2, 100.0, 34.0, 160.0, 90.0, true);
+    let told: Vec<_> = Router::fold(&[bar, menu]).collect();
+    assert_eq!(told, [Tell::Close(WindowId(2))]);
+}
