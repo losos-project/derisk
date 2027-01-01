@@ -49,6 +49,11 @@ pub(super) fn spawn_session(
     for pair in derisk_install::locale::xkb_environment(&keyboard) {
         pam.putenv(&pair)?;
     }
+    // The language, read each time: this program has the one it started in,
+    // and PAM gives a session none.
+    for pair in derisk_install::locale::SavedLocale::read().environment() {
+        pam.putenv(pair)?;
+    }
     let argv: Vec<CString> = shell_argv(cmd)?;
     // A PAM module or a homectl run may have left a thread that is just
     // ending; fork waits for it, and refuses one that stays.
