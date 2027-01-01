@@ -45,15 +45,6 @@ impl SettingsWindow {
             );
             return Self::section(parts).into_any_element();
         };
-        parts.push(
-            Frame::note(
-                cx,
-                t!("Which releases this machine updates to. Changing it asks for an administrator's \
-                 password. A slower choice keeps the version you have until it has a newer one."),
-            )
-            .w_full()
-            .into_any_element(),
-        );
         let ui = self.app.system_ui();
         let pending = ui.switching_to();
         let error = ui.cadence_error().map(str::to_owned);
@@ -66,8 +57,7 @@ impl SettingsWindow {
                 .py(px(8.0))
                 .flex_col()
                 .items_start()
-                .child(Words::of(cadence.name))
-                .child(Frame::note(cx, Words::of(cadence.detail)));
+                .child(Words::of(cadence.name));
             parts.push(if pending.is_none() {
                 row.on_click(cx.listener(move |this, _, _, cx| {
                     this.app.system_ui().switch_to(id);
@@ -130,7 +120,10 @@ impl SettingsWindow {
                             .text_color(colour)
                             .child(format!("{} · {verdict}", check.summary)),
                     )
-                    .child(Frame::note(cx, check.description.clone()).w_full())
+                    .children(
+                        (!check.passed)
+                            .then(|| Frame::note(cx, check.description.clone()).w_full()),
+                    )
                     .into_any_element(),
             );
         }
@@ -162,16 +155,6 @@ impl SettingsWindow {
                 self.app.settings.machines.show,
                 |s, on| s.machines.show = on,
             )
-            .into_any_element(),
-            Frame::note(
-                cx,
-                t!(
-                    "Your apps are kept apart from each other and from the system whether you see \
-                 this or not. On shows the Machines app and a dot in the top bar for each \
-                 machine that is running, for making, starting and stopping them yourself."
-                ),
-            )
-            .w_full()
             .into_any_element(),
         ])
         .into_any_element()

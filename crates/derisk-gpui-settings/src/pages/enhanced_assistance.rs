@@ -16,15 +16,6 @@ impl SettingsWindow {
             div()
                 .font_weight(FontWeight::SEMIBOLD)
                 .child(t!("Enhanced Assistance")),
-            self.note_row(
-                cx,
-                t!(
-                    "Enhanced Assistance sees the screen and works in your apps for you, or \
-                 shows you how. It waits while you use the mouse or the keyboard, and \
-                 asks before it sends or deletes something. Its models run on this \
-                 computer or your LosOS box."
-                ),
-            ),
             self.row(
                 t!("Action speed"),
                 Self::choose(
@@ -39,18 +30,10 @@ impl SettingsWindow {
             ),
             self.text_row(cx, t!("Instructions"), Field::EnhancedAssistanceWishes),
         ];
-        let fits = self.typed_valid(Field::EnhancedAssistanceWishes, cx);
-        rows.push(self.note_row(
-            cx,
-            if fits {
-                t!("What it should always keep to, whatever you ask for.")
-            } else {
-                t!(
-                    "That is too long. It reads this with every look at the screen, so 1000 \
-                 letters is the most."
-                )
-            },
-        ));
+        if !self.typed_valid(Field::EnhancedAssistanceWishes, cx) {
+            let line = t!("That is too long: 1000 letters is the most.");
+            rows.push(self.note_row(cx, line));
+        }
         rows.push(self.enhanced_assistance_shortcut(cx));
         if self.app.settings.enhanced_assistance.pill.is_some() {
             let reset = Button::new(t!("Move back to the bottom"))

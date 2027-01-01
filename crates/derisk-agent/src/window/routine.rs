@@ -37,7 +37,6 @@ impl Agent {
             self.page = Page::NewChat;
             return div().into_any_element();
         };
-        let unit = routines::unit_name(&routine);
         let toggled = routine.id.clone();
         let enabled = Switch::new("routine-enabled", routine.enabled)
             .label(t!("Enabled"))
@@ -78,22 +77,11 @@ impl Agent {
             .gap(px(8.0))
             .max_w(px(720.0))
             .child(Nav::heading(cx, t!("Routine")))
-            .child(Nav::note(
-                cx,
-                t!(
-                    "Runs as the systemd user timer %{unit}.timer and opens a new chat each time.",
-                    unit
-                ),
-            ))
             .child(Nav::label(cx, t!("Name")))
             .child(Input::new(&self.forms.routine_name).width(360.0))
             .child(Nav::label(cx, t!("Prompt")))
             .child(Textarea::new(&self.forms.routine_prompt).rows(6))
             .child(Nav::label(cx, t!("Schedule")))
-            .child(Nav::note(
-                cx,
-                t!("A systemd calendar expression: daily, hourly, Mon..Fri 09:00, *-*-* 18:30."),
-            ))
             .child(Input::new(&self.forms.routine_schedule).width(240.0))
             .child(div().flex().child(enabled))
             .children(routine.last_run.map(|last| {

@@ -75,10 +75,7 @@ impl Monitor {
             .child(Frame::subheading(cx, t!("Memory")))
             .child(Frame::group().gap(px(14.0)).children(meters))
             .child(Frame::subheading(cx, t!("Load")))
-            .child(Frame::group().children(load_rows).child(Frame::note(
-                cx,
-                t!("How many processes, on average, were running or waiting for a core."),
-            )));
+            .child(Frame::group().children(load_rows));
         Page::new().show(phone, content).into_any_element()
     }
 }

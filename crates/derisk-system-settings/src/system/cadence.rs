@@ -10,8 +10,6 @@ pub struct Cadence {
     pub id: &'static str,
     /// What the page calls it.
     pub name: &'static str,
-    /// One line on how often it brings an update.
-    pub detail: &'static str,
 }
 
 /// Every cadence, fastest first.
@@ -19,24 +17,18 @@ pub const CADENCES: [Cadence; 4] = [
     Cadence {
         id: "nightly",
         name: mark!("Nightly"),
-        detail: mark!("Every build that passes its checks, often more than once a day."),
     },
     Cadence {
         id: "weekly",
         name: mark!("Weekly"),
-        detail: mark!("One release each week, out on Monday."),
     },
     Cadence {
         id: "monthly",
         name: mark!("Monthly"),
-        detail: mark!("One release each month, out on the 1st."),
     },
     Cadence {
         id: "yearly",
         name: mark!("Yearly"),
-        detail: mark!(
-            "One release each year, out on 1 January. The release GitHub shows as latest."
-        ),
     },
 ];
 

@@ -58,7 +58,7 @@ impl SettingsWindow {
                 format!("browser-{id}"),
                 selected,
                 &browser.name,
-                &detail,
+                Frame::note(cx, detail),
             );
             parts.push(if enabled {
                 row.on_click(cx.listener(move |this, _, _, cx| {
@@ -99,7 +99,7 @@ impl SettingsWindow {
                     format!("engine-{}", engine.as_str()),
                     selected,
                     engine.name(),
-                    engine.summary(),
+                    Frame::about_app(cx, engine.summary()),
                 )
                 .on_click(cx.listener(move |this, _, _, cx| {
                     this.app.settings.defaults.search = Some(engine);
@@ -118,7 +118,7 @@ impl SettingsWindow {
         id: String,
         selected: bool,
         name: &str,
-        detail: &str,
+        detail: gpui::Div,
     ) -> gpui::Stateful<gpui::Div> {
         Frame::list_row(cx, id, selected)
             .h_auto()
@@ -127,6 +127,6 @@ impl SettingsWindow {
             .flex_col()
             .items_start()
             .child(name.to_owned())
-            .child(Frame::note(cx, detail.to_owned()))
+            .child(detail)
     }
 }

@@ -30,16 +30,9 @@ impl Agent {
             .child(Nav::label(cx, t!("Name")))
             .child(Input::new(&self.forms.project_name).width(360.0))
             .child(Nav::label(cx, t!("Instructions")))
-            .child(Nav::note(cx, t!("Given to every chat in this project.")))
             .child(Textarea::new(&self.forms.project_instructions).rows(6))
             .child(Self::save_project_button(cx))
             .child(Nav::label(cx, t!("Folders")))
-            .child(Nav::note(
-                cx,
-                t!(
-                    "Repositories the agent works in; pull requests come from their origin remotes."
-                ),
-            ))
             .children(self.folder_rows(&project, cx))
             .child(self.folder_adder(&project, cx))
             .child(Nav::label(cx, t!("App")))

@@ -33,11 +33,7 @@ impl PaletteView {
             .opacity(shown)
             .child(Self::above(chat, look, cx));
         if chat.turns.is_empty() {
-            let hint = t!(
-                "Ask in plain words, e.g. \"open calculator and snap it right, \
-                        then go to workspace 2\". Requests from other agents show up here too."
-            );
-            return body.child(div().text_color(look.dim()).reads("hint", hint));
+            return body;
         }
         let mut turns = ScrollArea::down("turns")
             .hug()
@@ -67,7 +63,7 @@ impl PaletteView {
             .items_center()
             .gap(px(8.0))
             .text_size(px(11.0))
-            .text_color(look.dim())
+            .text_color(look.ink)
             .child(t!("Conversation"))
             .children(model.map(|model| div().reads("model", model)))
             .child(div().flex_1())
@@ -110,7 +106,7 @@ impl PaletteView {
         let color = if turn.failed {
             rgb(Self::WRONG).into()
         } else {
-            look.dim()
+            look.ink
         };
         let reply = div()
             .min_h(px(Self::LINE))

@@ -41,7 +41,6 @@ impl SheetView {
                         .truncate()
                         .pt(px(2.0))
                         .text_size(px(12.0))
-                        .text_color(t.foreground.opacity(0.6))
                         .child(detail)
                 }))
                 .on_click(cx.listener(move |this, event: &ClickEvent, _, cx| {

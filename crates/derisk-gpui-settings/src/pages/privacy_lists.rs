@@ -18,13 +18,6 @@ impl SettingsWindow {
             .children(parts)
     }
 
-    /// A line of explanation as an element.
-    pub(super) fn small(cx: &gpui::App, text: &'static str) -> AnyElement {
-        derisk_gpui_kit::frame::Frame::note(cx, text)
-            .w_full()
-            .into_any_element()
-    }
-
     pub(super) fn privacy_display(&mut self, cx: &mut Context<Self>) -> Div {
         let d = self.app.settings.privacy_display.clone();
         let mut parts = vec![
@@ -36,13 +29,6 @@ impl SettingsWindow {
                 |s, v| s.privacy_display.enabled = v,
             )
             .into_any_element(),
-            Self::small(
-                cx,
-                t!(
-                    "While one of the conditions below holds, the camera looks for a second face. \
-                 Pictures stay in memory and are never saved or sent anywhere."
-                ),
-            ),
         ];
         if d.enabled {
             parts.push(
@@ -120,13 +106,6 @@ impl SettingsWindow {
                 },
             )
             .into_any_element(),
-            Self::small(
-                cx,
-                t!(
-                    "The palette searches the names and text of your files, PDFs and office \
-                 documents included. Off deletes the index; files are then not found at all."
-                ),
-            ),
         ];
         if search.index {
             for (i, folder) in search.folders.iter().enumerate() {
@@ -151,7 +130,6 @@ impl SettingsWindow {
                     ok
                 }),
             );
-            parts.push(Self::small(cx, t!("Your home folder is always indexed.")));
         }
         self.row(t!("File search"), Self::stack(parts))
     }

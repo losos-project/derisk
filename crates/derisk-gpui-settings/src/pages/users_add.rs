@@ -28,14 +28,7 @@ impl SettingsWindow {
         let ui = self.app.users_ui();
         let admin = ui.adding().is_some_and(|n| n.admin);
         let problem = ui.problem();
-        let hint = problem.clone().unwrap_or_else(|| {
-            if admin {
-                t!("They can change the system and other people's accounts.").to_owned()
-            } else {
-                t!("They can use apps and change their own settings.").to_owned()
-            }
-        });
-        let parts = vec![
+        let mut parts = vec![
             Self::heading(t!("Add someone")).into_any_element(),
             self.text_row(cx, t!("Full name"), Field::NewReal)
                 .into_any_element(),
@@ -60,7 +53,10 @@ impl SettingsWindow {
                 })),
             )
             .into_any_element(),
-            Frame::note(cx, hint).w_full().into_any_element(),
+        ];
+        let wrong = problem.clone();
+        parts.extend(wrong.map(|line| Frame::note(cx, line).w_full().into_any_element()));
+        parts.push(
             div()
                 .flex()
                 .gap(px(8.0))
@@ -83,7 +79,7 @@ impl SettingsWindow {
                         })),
                 )
                 .into_any_element(),
-        ];
+        );
         Self::section(parts).gap(px(12.0)).into_any_element()
     }
 

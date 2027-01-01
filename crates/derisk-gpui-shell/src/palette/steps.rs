@@ -5,7 +5,7 @@ use derisk_nearest::Nearest;
 use derisk_words::t;
 use gpui::{
     AnyElement, Context, Div, IntoElement, ParentElement, SharedString,
-    StatefulInteractiveElement as _, Styled, div, prelude::FluentBuilder as _, px, rgb,
+    StatefulInteractiveElement as _, Styled, div, px, rgb,
 };
 
 use super::{Mark, PaletteView, Press, Step, Turn};
@@ -36,7 +36,6 @@ impl PaletteView {
         } else {
             1.0
         };
-        let skipped = step.mark == Mark::Skipped;
         let asks = running && step.mark == Mark::Asking;
         let answer = |label, allow, cx: &mut Context<Self>| {
             Self::pressable(label, Press::Allow(allow), cx)
@@ -55,7 +54,6 @@ impl PaletteView {
             .child(self.mark(step.mark, drawn, look))
             .child(
                 div()
-                    .when(skipped, |label| label.text_color(look.dim()))
                     .reads(SharedString::from(key), step.label.clone())
                     .aria_description(step.mark.name()),
             )
@@ -67,12 +65,11 @@ impl PaletteView {
     fn mark(&self, mark: Mark, drawn: f32, look: &Look) -> AnyElement {
         let (icon, color) = match mark {
             Mark::Done => ("object-select", look.accent),
-            Mark::Waiting => ("view-refresh", look.dim()),
+            Mark::Waiting => ("view-refresh", look.ink),
             Mark::Asking => ("dialog-question", look.accent),
             Mark::Failed => ("dialog-error", rgb(Self::WRONG).into()),
             Mark::Skipped => {
-                let dot = div().text_color(look.dim()).child("·");
-                return dot.into_any_element();
+                return div().child("·").into_any_element();
             }
         };
         let icon = self.glyphs.show(icon, 14.0, color);

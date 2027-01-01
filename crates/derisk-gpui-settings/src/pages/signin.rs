@@ -119,17 +119,6 @@ impl SettingsWindow {
             parts.push(Frame::note(cx, t!("No fingerprint reader was found.")).into_any_element());
             return Self::section(parts).into_any_element();
         };
-        parts.push(
-            Frame::note(
-                cx,
-                t!(
-                    "A fingerprint unlocks the lock screen and answers administrator prompts. \
-                 Logging in still takes your password, which is what unlocks your files."
-                ),
-            )
-            .w_full()
-            .into_any_element(),
-        );
         parts.push(if enrolled.is_empty() {
             div().child(t!("No fingerprints yet.")).into_any_element()
         } else {

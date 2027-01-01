@@ -82,13 +82,22 @@ impl Frame {
         (fonts.monospace.into(), fonts.monospace_size)
     }
 
-    /// A note in the muted colour the theme gives descriptions.
+    /// A line smaller than the page's text, in its colour: how something is
+    /// at the moment, or what went wrong. None explains a control, as its
+    /// label does that.
     #[must_use]
     pub fn note(cx: &App, text: impl Into<SharedString>) -> Div {
         div()
             .text_size(px(13.0))
-            .text_color(Tokens::get(cx).muted_foreground)
+            .text_color(Tokens::get(cx).foreground)
             .child(text.into())
+    }
+
+    /// What an app says about itself. No other text is gray, except what is
+    /// disabled and the hint in an empty field.
+    #[must_use]
+    pub fn about_app(cx: &App, text: impl Into<SharedString>) -> Div {
+        Self::note(cx, text).text_color(Tokens::get(cx).muted_foreground)
     }
 
     /// A heading inside a page, over one part of it.
@@ -99,14 +108,15 @@ impl Frame {
             .pt(px(12.0))
             .text_size(px(13.0))
             .font_weight(FontWeight::MEDIUM)
-            .text_color(Tokens::get(cx).muted_foreground)
+            .text_color(Tokens::get(cx).foreground)
             .child(text.into())
     }
 
-    /// What a page shows while it has nothing to: a line saying why, and
-    /// what to do about it.
+    /// What a page shows while it has nothing to: `title`, and under it
+    /// `text` where there is more to say, such as an error.
     #[must_use]
     pub fn empty(cx: &App, title: impl Into<SharedString>, text: impl Into<SharedString>) -> Div {
+        let text = text.into();
         div()
             .flex_1()
             .flex()
@@ -116,6 +126,6 @@ impl Frame {
             .gap(px(4.0))
             .p(px(24.0))
             .child(div().font_weight(FontWeight::SEMIBOLD).child(title.into()))
-            .child(Self::note(cx, text))
+            .children((!text.is_empty()).then(|| Self::note(cx, text)))
     }
 }

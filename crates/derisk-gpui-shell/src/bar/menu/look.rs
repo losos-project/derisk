@@ -12,7 +12,7 @@ pub struct MenuLook {
     pub line: Hsla,
     /// A row's text.
     pub ink: Hsla,
-    /// A row's shortcut, and a disabled row.
+    /// A disabled row.
     pub weak: Hsla,
     /// The row under the pointer.
     pub hover: Hsla,

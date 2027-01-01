@@ -52,22 +52,9 @@ impl Machines {
             .flex()
             .flex_col()
             .gap(px(12.0))
-            .child(Frame::header(
-                cx,
-                phone,
-                t!("Machines"),
-                t!("Computers of their own inside this one."),
-                Vec::new(),
-            ))
+            .child(Frame::header(cx, phone, t!("Machines"), "", Vec::new()))
             .children(self.under_way(cx))
-            .child(Frame::empty(
-                cx,
-                t!("No machines yet"),
-                t!(
-                    "A machine is a computer of its own inside this one. Apps you open in it \
-                 cannot see your files or other machines' windows."
-                ),
-            ))
+            .child(Frame::empty(cx, t!("No machines yet"), ""))
             .child(div().flex().justify_center().child(create))
     }
 

@@ -72,19 +72,6 @@ impl SettingsWindow {
             };
             parts.push(row.into_any_element());
         }
-        parts.push(
-            Frame::note(
-                cx,
-                t!(
-                    "Sign in with LosOS Login, the box's own sign-in, in your browser, with your \
-                 password and your second factor if you have one. This computer gets an app \
-                 password for LosOS cloud and a token for LosOS Git of its own, which the box \
-                 lists under your account; your password is never typed here."
-                ),
-            )
-            .w_full()
-            .into_any_element(),
-        );
         let label = if status.cloud.is_some() || status.git.is_some() {
             t!("Sign in again with LosOS Login")
         } else {
@@ -116,15 +103,6 @@ impl SettingsWindow {
         let ready = free && !name.trim().is_empty() && !secret.is_empty();
         Self::section(vec![
             Self::heading(t!("Sign in with a password instead")).into_any_element(),
-            Frame::note(
-                cx,
-                t!(
-                    "For a box whose LosOS Login cannot sign backups in yet: LosOS cloud only, and \
-                 not for an account with a second factor."
-                ),
-            )
-            .w_full()
-            .into_any_element(),
             self.text_row(cx, t!("Name"), Field::CloudName)
                 .into_any_element(),
             self.text_row(cx, t!("Password"), Field::CloudPassword)
