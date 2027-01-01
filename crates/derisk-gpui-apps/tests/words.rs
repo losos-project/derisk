@@ -1,5 +1,7 @@
 //! No app shows a word twice.
 
+use std::fmt::Write as _;
+
 use derisk_gpui_apps::{
     calculator::Calculator, compatibility::Compatibility, editor::Editor, files::Files,
     machines::Machines, monitor::Monitor, viewer::Viewer,
@@ -29,7 +31,7 @@ impl Found {
         let twice = screen.words(title).unwrap().twice(content);
         if !twice.is_empty() {
             let lines = screen.lines().unwrap();
-            self.0 += &format!("{title} shows twice:\n{twice}in {lines:#?}\n");
+            writeln!(self.0, "{title} shows twice:\n{twice}in {lines:#?}").unwrap();
         }
     }
 
