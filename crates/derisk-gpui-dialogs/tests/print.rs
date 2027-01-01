@@ -68,6 +68,16 @@ fn what_makes_no_sense_is_not_printed() {
         assert!(screen.press("Print").unwrap());
         let printout = said.take().unwrap();
         assert_eq!((printout.queue(), printout.copies()), (Some("Den"), 2));
+        // One whole copy after the other, and nothing else that is unusual.
+        let collated = ("collate".to_owned(), "true".to_owned());
+        assert_eq!(printout.options(), [collated]);
+        let (mut screen, said) = printing(letter.clone());
+        offer(&mut screen);
+        assert!(screen.press("Collate").unwrap() && screen.press("Reverse").unwrap());
+        assert!(screen.press("Print").unwrap());
+        let printout = said.take().unwrap();
+        let options = ["collate", "outputorder", "number-up"].map(|name| printout.option(name));
+        assert_eq!(options, [Some("false"), Some("reverse"), None]);
         let (mut screen, said) = printing(letter);
         offer(&mut screen);
         // The list of printers, and then the copies.

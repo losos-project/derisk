@@ -23,8 +23,11 @@ impl Told {
     /// the app came with.
     pub(crate) fn of(printout: &Printout, settings: Options, setup: Options) -> Self {
         let (mut settings, mut setup) = (settings.into_named(), setup.into_named());
-        // Where it goes is none of the app's business.
-        settings.remove("output-uri");
+        // Where it goes is none of the app's business, and the rest is for
+        // CUPS alone, or the app would do it as well.
+        for name in ["output-uri", "collate", "reverse", "number-up"] {
+            settings.remove(name);
+        }
         let paper = printout.option("PageSize").and_then(Paper::named);
         let turned = if printout.is_sideways() {
             "landscape"
@@ -72,7 +75,7 @@ impl Told {
         words.extend(printer);
         words.extend(numbers.map(|numbers| ("page-ranges", numbers)));
         if let Some(paper) = paper {
-            words.insert("paper-format", paper.name().to_owned());
+            words.insert("paper-format", paper.format());
             words.insert("paper-width", paper.width().to_string());
             words.insert("paper-height", paper.height().to_string());
         }

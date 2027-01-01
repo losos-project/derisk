@@ -122,6 +122,9 @@ impl Print {
         rows.extend(self.orientation(cx));
         let settings = self.printers.settings().iter().enumerate();
         rows.extend(settings.map(|(index, setting)| Self::setting(index, setting, cx)));
+        if matches!(self.printers.chosen(), Target::Printer(_)) {
+            rows.extend(self.sheets(cx));
+        }
         rows.into_iter()
             .map(IntoElement::into_any_element)
             .collect()

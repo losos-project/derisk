@@ -15,7 +15,7 @@ use ashpd::{
 use serde_json::json;
 
 use super::{app_name, failed};
-use crate::{agent, dialogs::Dialogs, files, pick};
+use crate::{agent::Session, dialogs::Dialogs, files, pick};
 use derisk_dialogs::Question;
 
 /// `org.freedesktop.impl.portal.Screenshot`: the whole screen or an area
@@ -133,7 +133,9 @@ impl ScreenshotImpl for Screenshots {
 /// A screenshot of the whole screen from the session, in the runtime
 /// directory where the session keeps its last few.
 async fn capture() -> Result<std::path::PathBuf> {
-    let result = agent::call(json!({"method": "screenshot"}))
+    let session = Session::find().ok_or_else(|| failed("there is no derisk session"))?;
+    let result = session
+        .call(json!({"method": "screenshot"}))
         .await
         .map_err(PortalError::Failed)?;
     result["path"]

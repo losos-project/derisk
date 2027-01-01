@@ -1586,7 +1586,7 @@
       "no-std": 1
     },
     "crates/derisk-portal/src/agent.rs": {
-      "free-function": 4,
+      "free-function": 2,
       "long-doc-comment": 1
     },
     "crates/derisk-portal/src/appearance.rs": {
