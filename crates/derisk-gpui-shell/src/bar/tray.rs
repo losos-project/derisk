@@ -19,6 +19,8 @@ pub struct Icons {
     old: Vec<Arc<RenderImage>>,
     /// The shapes of apps' icon files, by path.
     files: HashMap<String, Pixels>,
+    /// The drawings of indicators that have a picture.
+    drawings: Vec<String>,
 }
 
 impl Icons {
@@ -41,12 +43,13 @@ impl Icons {
     }
 
     /// Draws what is not drawn yet in `ink`: the tray's icons, and those of
-    /// the apps in `chips`.
+    /// the apps and indicators in `chips`.
     pub fn draw(&mut self, ink: Color, chips: &[Chip]) {
         if self.ink != ink {
             self.ink = ink;
             self.old.extend(self.pictures.drain().map(|(_, old)| old));
         }
+        self.indicators(chips);
         for chip in chips {
             if let Chip::Attention {
                 icon: Some(path), ..
@@ -65,6 +68,31 @@ impl Icons {
                 let picture = Self::picture(&item.icon, ink);
                 self.pictures
                     .extend(picture.map(|picture| (item.id.clone(), picture)));
+            }
+        }
+    }
+
+    /// Draws the indicators in `chips`, and lets go of what they no longer
+    /// are: one that counts up has a drawing for every percent.
+    fn indicators(&mut self, chips: &[Chip]) {
+        let now = chips.iter().filter_map(|chip| match chip {
+            Chip::Indicator(told) => Some(told.drawing()),
+            _ => None,
+        });
+        let before = std::mem::replace(&mut self.drawings, now.collect());
+        for gone in before.iter().filter(|svg| !self.drawings.contains(svg)) {
+            self.old.extend(self.pictures.remove(gone));
+        }
+        for svg in &self.drawings {
+            if !self.pictures.contains_key(svg) {
+                let shape = derisk_icons::decode(svg.as_bytes(), true, Self::SIDE);
+                let shape = shape.and_then(|drawn| {
+                    let (width, height) = drawn.dimensions();
+                    Pixels::from_rgba(width, height, drawn.into_raw())
+                });
+                let picture = shape.and_then(|shape| Self::picture(&shape, self.ink));
+                self.pictures
+                    .extend(picture.map(|picture| (svg.clone(), picture)));
             }
         }
     }
@@ -113,47 +141,4 @@ impl Icons {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// The colour the item's picture is drawn in, blue first.
-    fn drawn(icons: &Icons) -> Vec<u8> {
-        icons.get("chat").unwrap().as_bytes(0).unwrap().to_vec()
-    }
-
-    #[test]
-    fn the_icons_follow_the_bars_colour() {
-        let mut icons = Icons::default();
-        let item = |id: &str, icon| TrayIcon {
-            id: id.into(),
-            icon,
-            ..TrayIcon::default()
-        };
-        let red = Pixels::from_rgba(1, 1, vec![220, 30, 30, 255]).unwrap();
-        let items = [item("chat", red), item("none", Pixels::default())];
-        icons.replace(1, &items);
-        icons.draw(Color::rgb(1, 2, 3), &[]);
-        assert_eq!(drawn(&icons), [3, 2, 1, 255]);
-        assert!(icons.get("none").is_none());
-        icons.draw(Color::BLACK, &[]);
-        assert_eq!(drawn(&icons), [0, 0, 0, 255]);
-        assert_eq!(icons.old.len(), 1);
-    }
-
-    #[test]
-    fn only_what_changed_is_drawn_again() {
-        let item = |id: &str, red| TrayIcon {
-            id: id.into(),
-            icon: Pixels::from_rgba(1, 1, vec![red, 0, 0, 255]).unwrap(),
-            ..TrayIcon::default()
-        };
-        let mut icons = Icons::default();
-        icons.replace(1, &[item("chat", 1), item("sync", 1)]);
-        icons.draw(Color::WHITE, &[]);
-        let before = icons.get("chat").unwrap();
-        icons.replace(2, &[item("chat", 1), item("sync", 2)]);
-        assert!(Arc::ptr_eq(&before, &icons.get("chat").unwrap()));
-        assert!(icons.get("sync").is_none());
-        assert_eq!(icons.old.len(), 1);
-    }
-}
+mod tests;

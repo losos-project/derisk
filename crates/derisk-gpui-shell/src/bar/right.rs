@@ -142,7 +142,7 @@ impl Bar {
                 .children(count.map(|count| count.to_string()))
         };
         match chip {
-            Chip::Updating(update) => self.update(id, *update, look, cx),
+            Chip::Indicator(told) => self.indicator(id, index, told, look, cx),
             Chip::Attention { window, icon, .. } => {
                 let window = *window;
                 let side = 18.0;

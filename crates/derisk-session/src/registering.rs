@@ -5,14 +5,14 @@ use std::sync::mpsc;
 
 use derisk_ipc::ipc::{self, TreeNode};
 use derisk_services::computer;
-use derisk_shell::updates::Teller;
+use derisk_shell::indicators::Teller;
 use mcsapi::WindowId;
 use serde_json::{Value, json};
 
 use super::{agent_line::Answer, session::Session};
 
 impl Session {
-    /// Handles a request about menus, widgets, palette data or updates. Here,
+    /// Handles a request about menus, widgets, palette data or indicators. Here,
     /// unlike in a headless agent, the connection that registers them owns
     /// them, and hears of what is picked from them.
     pub(super) fn register_owned(
@@ -42,9 +42,17 @@ impl Session {
                 let sources = &mut self.shell.palette_sources;
                 return Some(sources.remove(&source, owner).map(|()| Value::Null));
             }
-            ipc::Request::RegisterUpdates { percent } => {
-                let update = Some(ipc::app_updates(percent));
-                self.update_told(Teller::Connection(conn), update);
+            ipc::Request::RegisterIndicator { indicator } => {
+                let indicators = &mut self.shell.indicators;
+                let told = indicators.told(Teller::Connection(conn), indicator);
+                return Some(told.map(|news| {
+                    self.redraw |= news;
+                    Value::Null
+                }));
+            }
+            ipc::Request::RemoveIndicator { id } => {
+                let indicators = &mut self.shell.indicators;
+                self.redraw |= indicators.remove(&Teller::Connection(conn), &id);
                 return Some(Ok(Value::Null));
             }
             _ => return None,

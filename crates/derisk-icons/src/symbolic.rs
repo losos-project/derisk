@@ -9,7 +9,7 @@ pub fn glyph(name: &str) -> &'static str {
         "system-search" => "🔍",
         "go-previous" | "edit-clear" => "⬅",
         "go-next" => "➡",
-        "go-up" | "keyboard-shift-filled" | "software-update-available" => "⬆",
+        "go-up" | "keyboard-shift-filled" => "⬆",
         "go-home" | "user-home" => "🏠",
         "view-dual" => "⊟",
         "view-fullscreen" => "▣",

@@ -12,6 +12,8 @@ lib.fileset.toSource {
     ../crates/derisk-apps/data
     # The store's AppStream fixture, which its tests include_str!.
     ../crates/derisk-store/tests/data
+    # Its drawing for the top bar.
+    ../crates/derisk-store/data
     # The Agent's built-in skills, which it include_str!s.
     ../crates/derisk-agent-core/skills
     # The screenshot derisk-redact's OCR test redacts.

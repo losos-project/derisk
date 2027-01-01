@@ -35,9 +35,9 @@ use window::WindowInfo;
 use crate::{
     adaptive::{Habits, Profile},
     effects::Effects,
+    indicators::Indicators,
     overview::Battery,
     palette::Can,
-    updates::Updates,
     widgets::CustomWidgets,
 };
 use derisk_actions::{conversation::Conversation, menu::GlobalMenu, tray::Tray};
@@ -129,8 +129,8 @@ pub struct Shell {
     /// Whether a visible app keeps the session from going idle (a playing
     /// video), set by the host.
     pub kept_awake: bool,
-    /// The updates that are downloading.
-    pub updates: Updates,
+    /// The icons for what is so now.
+    pub indicators: Indicators,
     /// Whether a panel along the top edge is the top bar, so the shell
     /// draws none and its output already excludes the strip, set by the
     /// host.

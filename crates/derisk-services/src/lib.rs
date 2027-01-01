@@ -8,8 +8,8 @@
 //! - [`focus`] and [`power`]: GameMode's focus mode and the power profiles.
 //! - [`hardware`]: volume, brightness, media, the touchpad and the display
 //!   keys on a laptop's F-row.
+//! - [`indicators`]: the units that the top bar has an icon for.
 //! - [`ready`]: the Flatpak apps kept started, for the next click.
-//! - [`updates`]: the system's services that download updates.
 
 #![deny(missing_docs)]
 
@@ -18,10 +18,10 @@ pub mod computer;
 pub mod file_search;
 pub mod focus;
 pub mod hardware;
+pub mod indicators;
 pub mod machines;
 pub mod power;
 pub mod ready;
-pub mod updates;
 
 // The private bus the notification server is tested on.
 #[cfg(test)]

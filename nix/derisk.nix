@@ -24,6 +24,8 @@ craneLib.buildPackage (
       # The OCR models redacted screenshots are read with, where
       # derisk looks: share/derisk/ocr beside its bin.
       install -Dm644 -t $out/share/derisk/ocr ${ocrModels}/*
+      # The top bar's drawing of app updates, for LosOS's own updates of them.
+      install -Dm644 -t $out/share/derisk/indicators crates/derisk-store/data/app-updates.svg
       # Run this build's derisk, not whichever one is on the manager's PATH.
       substituteInPlace $out/share/systemd/user/derisk-agent.service \
         --replace-fail "ExecStart=derisk " "ExecStart=$out/bin/derisk "

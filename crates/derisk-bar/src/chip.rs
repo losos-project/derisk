@@ -2,14 +2,15 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::{Machine, Update};
+use crate::{Indicator, Machine};
 
 /// One indicator in the bar, in the order the bar shows them.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "chip", rename_all = "snake_case")]
 pub enum Chip {
-    /// An update is downloading; a click says of what.
-    Updating(Update),
+    /// Something is so now, such as an update that downloads; a click says
+    /// what.
+    Indicator(Indicator),
     /// A window rang the bell or asked to come forward while the person
     /// was elsewhere; a click focuses it.
     Attention {
@@ -57,7 +58,7 @@ impl Chip {
     #[must_use]
     pub fn label(&self) -> String {
         match self {
-            Self::Updating(update) => update.label(),
+            Self::Indicator(indicator) => indicator.spoken(),
             Self::Attention { app, title, .. } => format!("{app} wants attention: {title}"),
             Self::Machine {
                 machine,

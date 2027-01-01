@@ -55,6 +55,7 @@ mod hung;
 mod icons;
 mod idle;
 mod idle_watch;
+mod indicators;
 mod key;
 mod launch;
 mod layout_key;
@@ -89,7 +90,6 @@ mod theme;
 mod tick;
 mod tour;
 mod tray;
-mod updates;
 mod windows;
 
 use std::sync::atomic::Ordering;

@@ -6,7 +6,7 @@
 
 use std::sync::Arc;
 
-use derisk_bar::{Filled, Menu, MenuEntry, Press, Updated};
+use derisk_bar::{Filled, Menu, MenuEntry, Press};
 use gpui::{
     AnyWindowHandle, App, Bounds, Context, Pixels, Subscription, Window,
     popup::{PopupAnchor, PopupGravity},
@@ -21,8 +21,8 @@ pub enum Owner {
     Window(u64),
     /// A tray item's context menu.
     Tray(String),
-    /// What says that an update is downloading.
-    Update(Updated),
+    /// The icon for something that is so now.
+    Indicator(String),
 }
 
 impl Owner {
@@ -37,7 +37,7 @@ impl Owner {
                 id: id.clone(),
                 item: Some(item),
             },
-            Self::Update(of) => Press::Updates { of: *of },
+            Self::Indicator(id) => Press::Indicator { id: id.clone() },
         }
     }
 }

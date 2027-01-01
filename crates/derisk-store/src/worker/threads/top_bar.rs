@@ -49,7 +49,13 @@ impl TopBar {
         }
         self.told = percent;
         let answered = self.session.as_mut().is_some_and(|session| {
-            let says = json!({"method": "register_updates", "percent": percent});
+            let says = json!({"method": "register_indicator", "indicator": {
+                "id": "app-updates",
+                "label": "Downloading app updates",
+                "svg": include_str!("../../../data/app-updates.svg"),
+                "percent": percent,
+                "opens": {"app": "org.derisk.store", "action": "installed"},
+            }});
             writeln!(session.get_mut(), "{says}").is_ok()
                 && matches!(session.read_line(&mut String::new()), Ok(1..))
         });
@@ -62,6 +68,8 @@ impl TopBar {
 #[cfg(test)]
 mod tests {
     use std::os::unix::net::UnixListener;
+
+    use serde_json::Value;
 
     use super::*;
 
@@ -76,7 +84,9 @@ mod tests {
             lines
                 .map(|line| {
                     writeln!(store, r#"{{"ok":true}}"#).unwrap();
-                    line.unwrap()
+                    let request: Value = serde_json::from_str(&line.unwrap()).unwrap();
+                    assert_eq!(request["method"], "register_indicator");
+                    request["indicator"]["percent"].as_u64()
                 })
                 .collect::<Vec<_>>()
         });
@@ -93,8 +103,7 @@ mod tests {
         }
         drop(bar);
         let heard = session.join().unwrap();
-        let of = |percent| format!(r#"{{"method":"register_updates","percent":{percent}}}"#);
-        assert_eq!(heard, [of(0), of(25), of(100)]);
+        assert_eq!(heard, [Some(0), Some(25), Some(100)]);
         std::fs::remove_file(&socket).unwrap();
         // No session there: nothing to tell, and nothing waits.
         TopBar::at(&socket).printed("Updating… 5%");

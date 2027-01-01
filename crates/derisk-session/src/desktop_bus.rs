@@ -5,8 +5,7 @@ use derisk_actions::systemd;
 use derisk_dm::pam;
 use derisk_notifications::notifications;
 use derisk_screensaver::ScreenSaver;
-use derisk_services::updates::Units;
-use derisk_shell::updates::Teller;
+use derisk_services::indicators::Units;
 use mcsapi_compositor::Remote;
 
 use crate::Session;
@@ -24,11 +23,9 @@ impl Session {
         notifications::start(remote.clone());
         ScreenSaver::start(remote.clone());
         derisk_tray::Host::start(remote.clone());
-        let updates = remote.clone();
-        Units::start(move |unit, update| {
-            updates.run(move |session: &mut Self| {
-                session.update_told(Teller::Unit(unit), update);
-            });
+        let indicators = remote.clone();
+        Units::start(move |unit, id, now| {
+            indicators.run(move |session: &mut Self| session.indicated(unit, &id, now));
         });
         let menus = derisk_app_menus::Host::start(remote.clone());
         remote.run(|session: &mut Self| session.app_menus = Some(menus));

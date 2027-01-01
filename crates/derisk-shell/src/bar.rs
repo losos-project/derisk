@@ -127,9 +127,9 @@ impl Shell {
             starting: *starting,
         });
         let working = self.conversation.turns().any(|turn| !turn.is_settled());
-        let updates = self.updates.shown().map(Chip::Updating);
+        let indicators = self.indicators.shown().cloned().map(Chip::Indicator);
         // Nearest the clock, so that nothing that comes and goes moves them.
-        updates
+        indicators
             .chain(attention)
             .chain(opening)
             .chain(machines)

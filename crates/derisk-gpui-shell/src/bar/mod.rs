@@ -9,6 +9,7 @@
 //! state: it asks for what to show ([`derisk_bar::Bar`]), polls for changes,
 //! and tells the session what was clicked ([`derisk_bar::Press`]).
 
+mod indicators;
 mod left;
 mod link;
 pub(crate) mod look;
@@ -19,7 +20,6 @@ mod right;
 mod spots;
 mod title;
 mod tray;
-mod updates;
 mod wire;
 
 use std::{sync::Arc, time::Duration};

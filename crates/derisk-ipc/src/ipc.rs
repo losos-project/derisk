@@ -12,7 +12,8 @@
 //! {"method":"remove_widget","id":"weather"}
 //! {"method":"register_palette","source":"danube","data":{"tabs":[...]}}
 //! {"method":"remove_palette","source":"danube"}
-//! {"method":"register_updates","percent":45}
+//! {"method":"register_indicator","indicator":{"id":"app-updates","label":"Downloading app updates","svg":"<svg ...>","percent":45}}
+//! {"method":"remove_indicator","id":"app-updates"}
 //! ```
 //!
 //! `register_palette` hands data to the command palette's plugins: the
@@ -20,8 +21,10 @@
 //! rows. On a live session the connection owns it and hears of picks from
 //! those rows as `{"event":"palette","source":"danube","command":{...}}`.
 //!
-//! `register_updates` is for an app store: while app updates download, the
-//! top bar shows how far they are. They go when the connection closes.
+//! `register_indicator` puts an icon in the top bar for something that is so
+//! now ([`derisk_bar::Indicator`]). Registering the same `id` again, with
+//! another drawing, other words or another percentage, is how its state
+//! changes. It goes when the connection closes.
 //!
 //! `register_widget` adds a card to the overview, built from text, progress
 //! and button rows ([`derisk_shell::widgets`]); on a live session the connection
@@ -77,10 +80,11 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use derisk_actions::{action::Action, menu::Menu};
+use derisk_bar::Indicator;
 use derisk_shell::widgets::CustomWidget;
 
 pub use enhanced_assistance::{LiveRequest, live_request};
-pub use handle::{app_updates, handle_line, menu_event, register_menu};
+pub use handle::{handle_line, menu_event, register_menu};
 pub use live::{ElementAction, InputEvent, MouseButton, TreeNode};
 pub use socket::{MAX_REQUEST, check_socket_dir, read_request};
 pub use state::{State, WindowState, state};
@@ -139,13 +143,16 @@ pub enum Request {
         /// Its source name.
         source: String,
     },
-    /// App updates are downloading, which the top bar then shows. An app
-    /// store says so again whenever it got further, and closes the
-    /// connection when it is done.
-    RegisterUpdates {
-        /// How much of them is here, 0 to 100, once that is known.
-        #[serde(default)]
-        percent: Option<u8>,
+    /// Put an icon in the top bar, or change the one with the same `id`. On a
+    /// live session it goes when the connection closes.
+    RegisterIndicator {
+        /// The icon, and what it stands for.
+        indicator: Indicator,
+    },
+    /// Take an icon out of the top bar.
+    RemoveIndicator {
+        /// Its `id`.
+        id: String,
     },
     /// What the top bar shows ([`derisk_bar::Bar`]); the GPUI bar asks.
     Bar {
