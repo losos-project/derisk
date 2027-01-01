@@ -59,11 +59,19 @@ impl SetupView {
             scrolled: None,
             subscriptions: Vec::new(),
         };
+        view.type_in_picked_layout();
         view.watch_edits(cx);
         view.watch_keys(cx);
         Self::start_ticking(window, cx);
         window.set_window_title("derisk setup");
         view
+    }
+
+    /// Has the seat type in the layout picked.
+    fn type_in_picked_layout(&mut self) {
+        if let Some(layout) = self.state.picked_layout() {
+            self.keymap.set(&layout.code());
+        }
     }
 
     /// Redraws on every edit of a field the page reads.
