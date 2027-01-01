@@ -8,7 +8,7 @@
 //! manifest says what the plugin may see and run; derisk drops any card
 //! outside it.
 
-use derisk_widget_sdk::{Card, Guest, Inline, Input, Manifest, Text, Tone, View, export, json};
+use derisk_widget_sdk::{Card, Guest, Inline, Input, Manifest, Text, View, export, json};
 
 struct Plugin;
 
@@ -28,7 +28,7 @@ impl Guest for Plugin {
 pub fn card(view: &View) -> Card {
     Card::new("{{name}}")
         .text(Text::heading("{{display_name}}"))
-        .text(Text::plain(format!("It is {}.", view.clock.time_label())).tone(Tone::Dim))
+        .text(Text::plain(format!("It is {}.", view.clock.time_label())))
         .row([Inline::button(
             "Close the overview",
             &[json!({"action": "overview", "visible": false})],

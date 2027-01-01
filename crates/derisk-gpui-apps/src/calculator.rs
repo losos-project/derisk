@@ -115,7 +115,7 @@ impl Render for Calculator {
                     .text_color(if is_error {
                         t.destructive
                     } else {
-                        t.muted_foreground
+                        t.foreground
                     })
                     .child(
                         div()

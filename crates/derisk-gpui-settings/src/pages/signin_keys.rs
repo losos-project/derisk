@@ -19,15 +19,6 @@ impl SettingsWindow {
             return Self::section(parts).into_any_element();
         }
         parts.push(
-            Frame::note(
-                cx,
-                t!("A FIDO2 security key (a passkey on a key) unlocks your account at login and on \
-                 the lock screen in place of your password: plug it in, enter its PIN and touch it."),
-            )
-            .w_full()
-            .into_any_element(),
-        );
-        parts.push(
             div()
                 .child(match account.keys {
                     0 => t!("No security key is set up.").to_owned(),
@@ -74,14 +65,6 @@ impl SettingsWindow {
             );
         }
         parts.push(row.into_any_element());
-        parts.push(
-            Frame::note(
-                cx,
-                t!("Setting up a key replaces the one set up before. Your password keeps working."),
-            )
-            .w_full()
-            .into_any_element(),
-        );
         Self::section(parts).into_any_element()
     }
 }

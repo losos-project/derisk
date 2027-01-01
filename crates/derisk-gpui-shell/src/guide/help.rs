@@ -8,7 +8,7 @@ use gpui::{
 
 use super::{Group, GuideView, Help, PADDING, Press, parts::Parts};
 use crate::bar::look::Look;
-use derisk_gpui_kit::say::{Named, Reads};
+use derisk_gpui_kit::say::Named;
 
 impl GuideView {
     /// How wide the column with the keys is.
@@ -58,18 +58,6 @@ impl GuideView {
                             .child(t!("Keyboard shortcuts")),
                     )
                     .child(Self::button(t!("Close"), Press::Close, look, cx)),
-            )
-            .child(
-                div()
-                    .pt(px(Parts::GAP))
-                    .text_color(look.ink.opacity(0.6))
-                    .reads(
-                        "how",
-                        t!(
-                            "Keys separated by a space are pressed one after the other. \
-                         Change them in Settings, Shortcuts."
-                        ),
-                    ),
             )
             .child(
                 div()

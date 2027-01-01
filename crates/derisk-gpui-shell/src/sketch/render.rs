@@ -52,7 +52,6 @@ impl SketchView {
     fn ink(ink: Ink, look: &Look) -> Hsla {
         match ink {
             Ink::Normal => look.ink,
-            Ink::Dim => look.dim(),
             Ink::Accent => look.accent,
         }
     }

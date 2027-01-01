@@ -82,7 +82,7 @@ impl CoverView {
                     .text_color(look.strong)
                     .child(title),
             )
-            .child(div().pt(px(7.0)).text_color(look.ink.opacity(0.7)).reads(
+            .child(div().pt(px(7.0)).text_color(look.ink).reads(
                 "why",
                 t!("The camera sees a second face, so the screen is covered until they look away."),
             ))
@@ -103,7 +103,7 @@ impl Render for CoverView {
             Cover::Screen(width) => content.child(Self::card(width, &look, cx)),
             Cover::Notifications => content
                 .whitespace_nowrap()
-                .text_color(look.ink.opacity(0.7))
+                .text_color(look.ink)
                 .child(div().reads("hidden", t!("Hidden while someone else may be looking"))),
         };
         Frame::root(cx)

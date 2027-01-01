@@ -57,13 +57,15 @@ impl SettingsWindow {
             ),
             self.row(
                 t!("Quick apps"),
-                Self::check(cx, "ready", t!("Keep your apps ready"), d.ready_apps, |s, on| {
-                    s.desktop.ready_apps = on;
-                }),
-            ),
-            self.note_row(
-                cx,
-                t!("They open at once instead of in a few seconds. Up to 16 apps from the Store wait out of sight, with no processor time and no network until you open them. They are closed when memory runs short."),
+                Self::check(
+                    cx,
+                    "ready",
+                    t!("Keep your apps ready"),
+                    d.ready_apps,
+                    |s, on| {
+                        s.desktop.ready_apps = on;
+                    },
+                ),
             ),
         ])
     }

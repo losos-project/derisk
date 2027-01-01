@@ -37,7 +37,7 @@ impl Render for Consent {
             content = content.child(typography::p(&t, q.subtitle.clone()));
         }
         if !q.body.is_empty() {
-            content = content.child(typography::muted(&t, q.body.clone()));
+            content = content.child(typography::p(&t, q.body.clone()));
         }
         // Declining comes first and granting is the default, so Enter
         // grants only when the person reaches for it as for any OK.

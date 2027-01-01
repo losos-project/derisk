@@ -17,15 +17,6 @@ impl SettingsWindow {
                 rows.push(self.shortcut_row(shortcut, clashes.contains(&shortcut), cx));
             }
         }
-        rows.push(self.note_row(
-            cx,
-            t!(
-                "Write a chord like Super+Shift+M, or a sequence like Super+W Left: press the \
-             first chord, then the next key. \"none\" turns one off. The first chord needs \
-             Super, Ctrl or Alt, unless it is Print or F1…F12. Super+1…9, Super+arrows, \
-             Super+Ctrl+arrows, Alt+Tab and Alt+F4 are fixed."
-            ),
-        ));
         Self::rows(rows)
     }
 

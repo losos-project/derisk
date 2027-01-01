@@ -113,7 +113,6 @@ impl Agent {
             return div().into_any_element();
         };
         let (current, reachable) = (state.form.step, state.form.reachable());
-        let t = Tokens::get(cx);
         div()
             .flex()
             .flex_wrap()
@@ -133,12 +132,7 @@ impl Agent {
                         this.edit_setup(cx, |form| form.go_to(index));
                     }))
                     .into_any_element();
-                let arrow = (index + 1 < STEPS.len()).then(|| {
-                    div()
-                        .text_color(t.muted_foreground)
-                        .child("›")
-                        .into_any_element()
-                });
+                let arrow = (index + 1 < STEPS.len()).then(|| div().child("›").into_any_element());
                 std::iter::once(button).chain(arrow)
             }))
             .into_any_element()

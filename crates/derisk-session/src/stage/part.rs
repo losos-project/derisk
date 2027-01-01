@@ -87,7 +87,7 @@ impl Card {
         let titled = !label.title.is_empty() && !label.title.eq_ignore_ascii_case(&label.name);
         let title = titled.then(|| {
             let y = below + self.name * 0.875 + 4.0;
-            words(y, self.name * 0.75, label.title, Ink::Dim)
+            words(y, self.name * 0.75, label.title, Ink::Normal)
         });
         let icon = Mark::Icon {
             at: (middle, Self::ROOM + self.icon / 2.0),

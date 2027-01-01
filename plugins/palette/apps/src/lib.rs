@@ -6,7 +6,6 @@
 //! terminal shows up here too. Desktop actions ("New Private Window") only
 //! show once something is typed; the palette core decides that.
 
-use derisk_palette_sdk::t;
 use derisk_palette_sdk::{Category, Entry, Guest, Hook, Input, Manifest, View, export, json};
 
 struct Apps;
@@ -66,7 +65,6 @@ pub fn entries(view: &View) -> Vec<Entry> {
                     id.clone(),
                     &[json!({"action": "launch", "app": id})],
                 )
-                .detail(t!("Suggested"))
                 .keywords(format!("{id} "))
             }),
     );

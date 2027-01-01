@@ -23,12 +23,10 @@ impl Machines {
                 .child(div().flex_1().min_w_0().child(machine.name.clone()))
                 .child(self.phase(machine, cx))
         });
-        let note = t!("LosOS starts and stops these when something needs them.");
         Some(
             Frame::group()
                 .child(Frame::subheading(cx, t!("Run by LosOS")))
                 .children(rows)
-                .child(Frame::note(cx, note))
                 .into_any_element(),
         )
     }

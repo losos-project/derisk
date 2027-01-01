@@ -23,7 +23,7 @@ pub struct Look {
     pub ink: Hsla,
     /// The focused window's title.
     pub strong: Hsla,
-    /// Plain text on a card.
+    /// A scroll bar, and the edge of a field.
     pub quiet: Hsla,
     /// Text on a button.
     pub button: Hsla,
@@ -110,7 +110,8 @@ impl Look {
         Color::rgba(r, g, b, a)
     }
 
-    /// Secondary text: the ink, a fifth of the way to the fill.
+    /// What an app says about itself: the ink, a fifth of the way to the
+    /// fill. No other text is gray, except what is disabled and a field's hint.
     pub fn dim(&self) -> Hsla {
         let (ink, fill) = (Rgba::from(self.ink), Rgba::from(self.fill));
         let toward = |a: f32, b: f32| a + (b - a) * 0.2;

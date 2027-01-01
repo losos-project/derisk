@@ -1,7 +1,7 @@
 //! What the backend printed, with the newest line in view.
 
 use gpui::{App, Div, ParentElement as _, ScrollHandle, Styled as _, div, px};
-use mcsapi_components_gpui::{ScrollArea, Tokens};
+use mcsapi_components_gpui::ScrollArea;
 
 use derisk_gpui_kit::frame::Frame;
 
@@ -25,7 +25,6 @@ impl Log {
                 .track(&self.scroll)
                 .font_family(mono)
                 .text_size(px(12.0))
-                .text_color(Tokens::get(cx).muted_foreground)
                 .children(lines),
         )
     }

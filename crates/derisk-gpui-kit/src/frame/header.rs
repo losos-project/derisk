@@ -24,7 +24,8 @@ impl Frame {
             .child(name_of_it)
     }
 
-    /// The page's title and the line under it, with what acts on the whole
+    /// The page's title and the line under it, which says how the page is at
+    /// the moment and not what it is for, with what acts on the whole
     /// page at its right (below it on a phone).
     #[must_use]
     pub fn header(
@@ -72,7 +73,7 @@ impl Frame {
             .children(under.map(|under| {
                 div()
                     .text_size(px(13.0))
-                    .text_color(t.muted_foreground)
+                    .text_color(t.foreground)
                     .child(under)
             }));
         let buttons = div()

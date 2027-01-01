@@ -19,13 +19,12 @@ impl SettingsWindow {
             let status = self.app.status().filter(|_| self.app.error().is_none());
             status.unwrap_or_default()
         };
-        let line = Frame::facts([page.description().to_owned(), said.to_owned()]);
         let buttons = if dirty {
             Self::buttons(cx).into()
         } else {
             Vec::new()
         };
-        Frame::header(cx, self.phone, page.label(), line, buttons)
+        Frame::header(cx, self.phone, page.label(), said.to_owned(), buttons)
     }
 
     fn buttons(cx: &mut Context<Self>) -> [AnyElement; 2] {

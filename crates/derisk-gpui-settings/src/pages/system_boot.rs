@@ -46,15 +46,6 @@ impl SettingsWindow {
                         ))
                         .into_any_element(),
                 );
-                parts.push(
-                    Frame::note(
-                        cx,
-                        t!("The machine restarts into its firmware's settings. Secure Boot is often \
-                         under Security or Boot."),
-                    )
-                    .w_full()
-                    .into_any_element(),
-                );
                 parts.push(Self::step(
                     cx,
                     t!("Restart into firmware settings"),
@@ -67,18 +58,6 @@ impl SettingsWindow {
             (false, Key::Requested) => parts.extend(Self::requested(status, free, cx)),
             (false, Key::Missing) => {
                 parts.push(div().child(t!("Secure Boot is off.")).into_any_element());
-                parts.push(
-                    Frame::note(
-                        cx,
-                        t!(
-                            "With it on, the firmware refuses to start a system nobody signed. \
-                         Setting it up asks for an administrator's password, then takes one \
-                         restart and a code typed into a blue screen."
-                        ),
-                    )
-                    .w_full()
-                    .into_any_element(),
-                );
                 parts.push(Self::step(cx, t!("Set up Secure Boot…"), free, |ui| {
                     ui.enroll();
                 }));
