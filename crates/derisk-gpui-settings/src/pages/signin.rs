@@ -109,19 +109,22 @@ impl SettingsWindow {
     }
 
     fn fingerprints(&mut self, free: bool, cx: &mut Context<Self>) -> AnyElement {
-        let mut parts = vec![Self::heading(t!("Fingerprints")).into_any_element()];
         let enrolled = if let Some(Reader::Enrolled(fingers)) = self.app.signin_ui().reader() {
             fingers.clone()
         } else {
-            parts.push(Frame::note(cx, t!("No fingerprint reader was found.")).into_any_element());
+            let parts = vec![
+                Self::heading(t!("Fingerprints")).into_any_element(),
+                Frame::note(cx, t!("No fingerprint reader was found.")).into_any_element(),
+            ];
             return Self::section(parts).into_any_element();
         };
         let names: Vec<&str> = enrolled.iter().map(|f| finger_label(f)).collect();
         let has = if names.is_empty() {
             t!("None yet.").to_owned()
         } else {
-            names.join(", ")
+            names.len().to_string()
         };
+        let names = (!names.is_empty()).then(|| div().child(names.join(", ")));
         let finger = self.app.signin_ui().finger();
         let mut row = div()
             .flex()
@@ -162,11 +165,15 @@ impl SettingsWindow {
                     })),
             );
         }
-        parts.push(
-            Collapsible::new("fingers", has)
-                .child(row)
-                .into_any_element(),
-        );
-        Self::section(parts).into_any_element()
+        Collapsible::new("fingers", t!("Fingerprints"))
+            .detail(has)
+            .child(Self::section(
+                names
+                    .into_iter()
+                    .chain([row])
+                    .map(IntoElement::into_any_element)
+                    .collect(),
+            ))
+            .into_any_element()
     }
 }

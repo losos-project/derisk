@@ -33,9 +33,7 @@ impl SettingsWindow {
         let (free, error) = (!ui.securing(), ui.secure_error().map(str::to_owned));
         match (status.on, status.key) {
             (true, _) => {
-                let says =
-                    t!("Secure Boot is on. The firmware starts only what LosOS's key signed.");
-                parts.push(Self::stands(says, None));
+                parts = vec![Self::stands(t!("On"), None)];
             }
             (false, Key::Enrolled) => {
                 let says = t!(
@@ -46,14 +44,15 @@ impl SettingsWindow {
                 let restart = Self::step(cx, label, free, |ui| {
                     ui.firmware_settings();
                 });
-                parts.push(Self::stands(says, Some(restart)));
+                parts = vec![Self::stands(t!("Off"), Some(restart))];
+                parts.push(Frame::note(cx, says).w_full().into_any_element());
             }
-            (false, Key::Requested) => parts.extend(Self::requested(status, free, cx)),
+            (false, Key::Requested) => parts = Self::requested(status, free, cx),
             (false, Key::Missing) => {
                 let set_up = Self::step(cx, t!("Set up…"), free, |ui| {
                     ui.enroll();
                 });
-                parts.push(Self::stands(t!("Secure Boot is off."), Some(set_up)));
+                parts = vec![Self::stands(t!("Off"), Some(set_up))];
             }
         }
         if !free {
@@ -67,12 +66,16 @@ impl SettingsWindow {
         Self::section(parts).into_any_element()
     }
 
-    /// The line `says`, which opens to the `next` step and the documentation.
-    fn stands(says: &'static str, next: Option<Button>) -> AnyElement {
+    /// Whether Secure Boot is on, which opens to the `next` step and the
+    /// documentation.
+    fn stands(state: &'static str, next: Option<Button>) -> AnyElement {
         let docs = Button::new(t!("How it works"))
             .variant(ButtonVariant::Link)
             .on_click(|_, _, _| open_secure_boot_docs());
-        Frame::actions("secure-boot", says, next.into_iter().chain([docs])).into_any_element()
+        let actions = next.into_iter().chain([docs]);
+        Frame::actions("secure-boot", t!("Secure Boot"), actions)
+            .detail(state)
+            .into_any_element()
     }
 
     /// The steps once a request to enroll the key is waiting.
@@ -80,9 +83,13 @@ impl SettingsWindow {
         let Some(code) = &status.code else {
             let says = t!("A request to enroll LosOS's key is waiting, but its code is gone.");
             let over = Self::step(cx, t!("Start over"), free, SystemUi::enroll);
-            return vec![Self::stands(says, Some(over))];
+            return vec![
+                Self::stands(t!("Off"), Some(over)),
+                Frame::note(cx, says).w_full().into_any_element(),
+            ];
         };
         let mut parts = vec![
+            Self::heading(t!("Secure Boot")).into_any_element(),
             div()
                 .child(t!(
                     "LosOS's key is ready to enroll. Write down this code first:"
