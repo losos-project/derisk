@@ -5,7 +5,7 @@
 
 mod press;
 
-use derisk_bar::{Bar, Charge, Chip, Filled, Focused, Hours, Keyboard, Machine, Menu};
+use derisk_bar::{Bar, Charge, Chip, Filled, Focused, Hours, Keyboard, Machine, Menu, Room};
 
 use crate::shell::{Shell, WindowMachine};
 use derisk_actions::menu;
@@ -74,18 +74,23 @@ impl Shell {
             },
             tray_generation: generation,
             tray: (tray != Some(generation)).then(|| self.tray.items().cloned().collect()),
-            room: (self.output().size.h - self.profile().top_bar).nearest(),
-            notch: match (prefs.position, prefs.notch) {
-                (BarPosition::Top, Notch::Width(width)) => width.into(),
-                (BarPosition::Top, Notch::Automatic) => {
-                    let width: f32 = self.output().size.w.nearest();
-                    (self.notch * width).round()
-                }
-                (BarPosition::Bottom, _) => 0.0,
-            },
+            room: self.bar_room(),
             // The host, which paints the wallpaper, knows.
             seen: None,
         }
+    }
+
+    fn bar_room(&self) -> Room {
+        let (prefs, output) = (&self.effects.top_bar, self.output().size);
+        let notch = match (prefs.position, prefs.notch()) {
+            (BarPosition::Top, Notch::Width(width)) => width.into(),
+            (BarPosition::Top, Notch::Automatic) => {
+                let width: f32 = output.w.nearest();
+                (self.notch() * width).round()
+            }
+            (BarPosition::Bottom, _) => 0.0,
+        };
+        Room::new((output.h - self.profile().top_bar).nearest(), notch)
     }
 
     fn bar_window(&self, window: mcsapi::WindowId, show_icon: bool) -> Focused {

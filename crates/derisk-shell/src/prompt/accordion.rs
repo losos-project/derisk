@@ -22,7 +22,7 @@ impl Prompt {
     /// Opens the picked row's group, if it is folded.
     pub(super) fn unfold(&mut self, shell: &Shell) {
         let picked = self.rows(shell).into_iter().nth(self.selected);
-        if let Some(row) = picked.filter(|row| row.place == Place::Folded) {
+        if let Some(row) = picked.filter(|row| row.place() == Place::Folded) {
             self.turn(&row.key(), shell);
         }
     }
@@ -30,12 +30,12 @@ impl Prompt {
     /// Folds the group the picked row opened or is in.
     pub(super) fn fold(&mut self, shell: &Shell) {
         let rows = self.rows(shell);
-        let picked = rows.get(self.selected).map(|row| row.place);
+        let picked = rows.get(self.selected).map(|row| row.place());
         if !matches!(picked, Some(Place::Open | Place::Within)) {
             return;
         }
         let mut above = rows[..=self.selected].iter().rev();
-        if let Some(row) = above.find(|row| row.place == Place::Open) {
+        if let Some(row) = above.find(|row| row.place() == Place::Open) {
             self.turn(&row.key(), shell);
         }
     }

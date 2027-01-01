@@ -99,7 +99,7 @@ fn customization_round_trips() {
     let mut settings = Settings::default();
     settings.top_bar.position = BarPosition::Bottom;
     settings.top_bar.autohide = true;
-    settings.top_bar.notch = Notch::Width(185);
+    settings.top_bar.set_notch(Notch::Width(185));
     settings.top_bar.shows.search = false;
     settings.top_bar.clock.hours_24 = false;
     settings.windows.corner_radius = 0;

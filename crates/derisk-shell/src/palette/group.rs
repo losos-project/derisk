@@ -1,9 +1,7 @@
 //! Accordions: rows that belong together are listed as one, which opens them
-//! under it.
-//!
-//! The apps of another system (Windows, Android) and those of a virtual
-//! machine are a group, and so are an app's desktop actions, the apps that
-//! come with the desktop, and what the desktop and the focused window do.
+//! under it. Such are another system's apps, a virtual machine's, those that
+//! come with the desktop, what the desktop and the focused window do, and an
+//! app's actions.
 
 mod fold;
 mod owner;
@@ -51,8 +49,7 @@ impl Group {
         let mut row = Entry::new(first.category, &first.icon, self.name.clone(), Vec::new())
             .detail(count.to_string());
         row.group = Some(self);
-        row.place = Place::Folded;
-        row
+        row.placed(Place::Folded)
     }
 }
 

@@ -60,14 +60,14 @@ impl Open {
     /// The titles of the rows under the group that is open.
     fn within(&mut self) -> Vec<String> {
         let rows = self.rows().into_iter();
-        let within = rows.filter(|row| row.place == Place::Within);
+        let within = rows.filter(|row| row.place() == Place::Within);
         within.map(|row| row.title).collect()
     }
 
     /// The title of the picked row, and how it stands to the others.
     fn picked(&mut self) -> (String, Place) {
         let row = self.rows().swap_remove(self.prompt.selected());
-        (row.title, row.place)
+        (row.title.clone(), row.place())
     }
 
     /// Opens the group called `name`.
@@ -92,7 +92,7 @@ fn another_systems_apps_are_one_row_that_opens_them() {
     assert_eq!(titles, ["Settings", "Windows", "Notes"]);
     assert_eq!(rows[1].detail, "3");
 
-    assert_eq!(rows[1].place, Place::Folded);
+    assert_eq!(rows[1].place(), Place::Folded);
 
     open.open_group("Windows");
     let titles = open.titles();

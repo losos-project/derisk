@@ -129,7 +129,7 @@ impl TopBar {
             &[
                 ("position", &self.position.as_str()),
                 ("autohide", &self.autohide),
-                ("notch", &self.notch),
+                ("notch", &self.notch()),
                 ("search", &self.shows.search),
                 ("app_name", &self.shows.app_name),
                 ("date", &self.clock.date),

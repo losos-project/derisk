@@ -75,10 +75,13 @@ impl Session {
             _ if entry.category == Category::File => self.icons.document(Self::file_kind(&entry)),
             _ => Icon::Action(entry.icon.clone()),
         };
-        let detail = match entry.place {
-            palette::Place::Within => entry.detail_within(above).to_owned(),
-            _ => entry.detail.clone(),
+        let (place, detail) = match entry.place() {
+            palette::Place::Alone => (Place::Alone, entry.detail.as_str()),
+            palette::Place::Folded => (Place::Folded, entry.detail.as_str()),
+            palette::Place::Open => (Place::Open, entry.detail.as_str()),
+            palette::Place::Within => (Place::Within, entry.detail_within(above)),
         };
+        let detail = detail.to_owned();
         Row {
             key: entry.key(),
             heading: entry.category.heading(),
@@ -89,12 +92,7 @@ impl Session {
                 _ => Detail::State(detail),
             },
             shortcut: entry.shortcut,
-            place: match entry.place {
-                palette::Place::Alone => Place::Alone,
-                palette::Place::Folded => Place::Folded,
-                palette::Place::Open => Place::Open,
-                palette::Place::Within => Place::Within,
-            },
+            place,
         }
     }
 

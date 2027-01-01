@@ -1,10 +1,9 @@
 //! What every setting is until it is changed.
 
 use super::{
-    Accent, Appearance, BarClock, BarItems, BarPosition, ColorScheme, Defaults, DesktopPrefs,
-    DeviceAccess, FileSearch, Graphics, Input, Layout, LowPower, MachinePrefs, Notch,
-    Notifications, PanelOpacity, Power, Privacy, PrivacyDisplay, Profile, Settings, ThemeId,
-    TopBar, Vrr, Wallpaper, WindowStyle,
+    Accent, Appearance, ColorScheme, Defaults, DesktopPrefs, DeviceAccess, FileSearch, Graphics,
+    Input, Layout, LowPower, MachinePrefs, Notifications, PanelOpacity, Power, Privacy,
+    PrivacyDisplay, Profile, Settings, ThemeId, TopBar, Vrr, Wallpaper, WindowStyle,
 };
 
 use crate::{
@@ -28,20 +27,7 @@ impl Default for Settings {
                     snap_assist: 85,
                 },
             },
-            top_bar: TopBar {
-                position: BarPosition::Top,
-                autohide: false,
-                notch: Notch::Automatic,
-                shows: BarItems {
-                    search: true,
-                    app_name: true,
-                    battery: true,
-                },
-                clock: BarClock {
-                    date: true,
-                    hours_24: true,
-                },
-            },
+            top_bar: TopBar::default(),
             windows: WindowStyle {
                 corner_radius: 10,
                 shadows: true,

@@ -23,9 +23,8 @@ impl<'a> Commands<'a> {
     /// The focused window's, then those of every app's window.
     ///
     /// An app's are all that the top bar shows for the window of it that was
-    /// used last. They go to that window first, which is how
-    /// [`Groups`](super::Groups) tells them from the focused window's: they
-    /// are listed in the app's own row only.
+    /// used last. They go to that window first, by which
+    /// [`Groups`](super::Groups) lists them in the app's own row only.
     pub(super) fn of(shell: &'a Shell) -> Vec<MenuCommand> {
         let focused = shell.focused().into_iter().map(|window| {
             let mut commands = Self::in_window(shell, window);
@@ -80,7 +79,7 @@ impl<'a> Commands<'a> {
                         path: format!("{path} › {label}"),
                         app: self.app.clone(),
                         shortcut: shortcut.clone(),
-                        shell: first.is_empty() && menu::is_shells(id),
+                        shell: first.is_empty() && Self::is_shells(id),
                         actions: actions.map(Result::unwrap_or_default).collect(),
                     });
                 }
@@ -92,11 +91,16 @@ impl<'a> Commands<'a> {
         }
     }
 
+    /// Whether the item `id` is the shell's own, and no app's.
+    fn is_shells(id: &str) -> bool {
+        id.starts_with(menu::SHELL_PREFIX)
+    }
+
     /// What picking the item `id` does. Keeping a window on top is refused
     /// for an untrusted machine's, so the palette does not offer it.
     fn action(&self, id: &str) -> Option<Action> {
         let window = self.window.get();
-        if !menu::is_shells(id) {
+        if !Self::is_shells(id) {
             return Some(Action::ActivateMenu {
                 window: Some(window),
                 item: id.to_owned(),
