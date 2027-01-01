@@ -1,6 +1,7 @@
 //! The sidebar's places: home and its folders, the trash, the computer and
 //! the drives, and opening and letting go of a drive.
 
+use derisk_words::t;
 use std::{
     io,
     path::{Path, PathBuf},
@@ -16,30 +17,30 @@ impl FilesApp {
         let home = derisk_sys::env::var_os("HOME").map(PathBuf::from);
         let folders = home.clone().into_iter().flat_map(|home| {
             [
-                ("user-desktop", "Desktop"),
-                ("folder-documents", "Documents"),
-                ("folder-download", "Downloads"),
-                ("folder-music", "Music"),
-                ("folder-pictures", "Pictures"),
-                ("folder-videos", "Videos"),
+                ("user-desktop", t!("Desktop")),
+                ("folder-documents", t!("Documents")),
+                ("folder-download", t!("Downloads")),
+                ("folder-music", t!("Music")),
+                ("folder-pictures", t!("Pictures")),
+                ("folder-videos", t!("Videos")),
             ]
             .into_iter()
             .map(move |(icon, dir)| (icon, dir, home.join(dir)))
             .filter(|(_, _, path)| derisk_sys::fs::is_dir(path))
         });
         let trash = self.browser.as_ref().and_then(Browser::trash);
-        home.map(|home| ("user-home", "Home", home))
+        home.map(|home| ("user-home", t!("Home"), home))
             .into_iter()
             .chain(folders)
-            .chain(trash.map(|trash| ("user-trash", "Trash", trash.files_dir())))
-            .chain([("computer", "Computer", PathBuf::from("/"))])
+            .chain(trash.map(|trash| ("user-trash", t!("Trash"), trash.files_dir())))
+            .chain([("computer", t!("Computer"), PathBuf::from("/"))])
     }
 
     /// The open folder's name as the page's title: the place's name for a
     /// place, so home reads "Home" and `/` "Computer".
     pub fn title_of_cwd(&self) -> String {
         let Some(cwd) = self.browser.as_ref().map(Browser::cwd) else {
-            return "Files".to_owned();
+            return t!("Files").to_owned();
         };
         self.places()
             .find(|(_, _, path)| path == cwd)
@@ -104,7 +105,7 @@ impl FilesApp {
 
     /// Says that `name` did not open.
     pub fn not_opened(&mut self, name: &str, why: String) {
-        let error = Error::plain(io::Error::other(why)).context(format!("Could not open {name}"));
+        let error = Error::plain(io::Error::other(why)).context(t!("Could not open %{name}", name));
         self.fail(error.with_doc(doc()));
     }
 
@@ -113,7 +114,7 @@ impl FilesApp {
     pub fn ejected(&mut self, drive: &Drive, result: Result<(), String>) {
         if let Err(why) = result {
             let error = Error::plain(io::Error::other(why))
-                .context(format!("Could not eject {}", drive.name));
+                .context(t!("Could not eject %{name}", name = drive.name));
             self.fail(error.with_doc(doc()));
             return;
         }

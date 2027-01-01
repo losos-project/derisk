@@ -1,0 +1,10 @@
+{
+  "old": {
+    "crates/derisk-install/src/account.rs": {
+      "hardcoded-path": 1
+    },
+    "crates/derisk-install/src/locale/keyboard.rs": {
+      "hardcoded-path": 1
+    }
+  }
+}

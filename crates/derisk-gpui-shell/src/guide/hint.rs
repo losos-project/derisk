@@ -1,6 +1,7 @@
 //! The keys that may follow a shortcut's first ones, as Emacs' which-key and
 //! Zed show them.
 
+use derisk_words::t;
 use gpui::{
     Context, InteractiveElement as _, IntoElement, ParentElement, Render, Role, Styled, Window,
     div, px,
@@ -57,7 +58,7 @@ impl Render for HintView {
         root.child(
             div()
                 .id("hint")
-                .named(Role::Tooltip, format!("{}, then", hint.typed))
+                .named(Role::Tooltip, t!("%{typed}, then", typed = hint.typed))
                 .relative()
                 .flex_none()
                 .w(px(hint.width - 2.0 * PADDING))
@@ -80,7 +81,7 @@ impl Render for HintView {
                         .pt(px(4.0))
                         .text_size(px(9.0))
                         .text_color(quiet)
-                        .child("Esc to cancel"),
+                        .child(t!("Esc to cancel")),
                 )
                 .child(Fit::around(PADDING, move || Self::title(id))),
         )

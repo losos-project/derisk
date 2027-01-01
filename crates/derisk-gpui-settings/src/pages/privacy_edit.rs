@@ -1,5 +1,6 @@
 //! The Privacy page's lists that can be added to and removed from.
 
+use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Input};
 
@@ -20,7 +21,7 @@ impl SettingsWindow {
             .gap(px(8.0))
             .child(div().min_w_0().child(text))
             .child(
-                Button::new("Remove")
+                Button::new(t!("Remove"))
                     .id(id)
                     .variant(ButtonVariant::Ghost)
                     .size(ButtonSize::Sm)
@@ -51,7 +52,7 @@ impl SettingsWindow {
             .gap(px(8.0))
             .child(Input::new(&input).width(self.room.fit(width + ADD) - ADD))
             .child(
-                Button::new("Add")
+                Button::new(t!("Add"))
                     .id(id)
                     .size(ButtonSize::Sm)
                     .on_click(cx.listener(move |this, _, _, cx| {

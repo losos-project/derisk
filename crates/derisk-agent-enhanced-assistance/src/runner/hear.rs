@@ -1,5 +1,6 @@
 //! What the person does and says while Enhanced Assistance runs.
 
+use derisk_words::t;
 use std::time::{Duration, Instant};
 
 use derisk_enhanced_assistance::EnhancedAssistanceMode;
@@ -69,7 +70,7 @@ impl<D: DesktopClient, V: VlmClient> EnhancedAssistanceRunner<'_, D, V> {
         self.hear()?;
         if self.paused && self.config.mode == EnhancedAssistanceMode::Act {
             self.desktop
-                .status("Paused while you use the computer", None)?;
+                .status(t!("Paused while you use the computer"), None)?;
             while self.paused {
                 self.rest(Self::TICK)?;
             }
@@ -80,7 +81,7 @@ impl<D: DesktopClient, V: VlmClient> EnhancedAssistanceRunner<'_, D, V> {
     /// Asks the person whether to go on with `what`.
     pub(super) fn may(&mut self, what: &str) -> Result<bool, Halt> {
         self.answer = None;
-        self.desktop.status("Waiting for you", None)?;
+        self.desktop.status(t!("Waiting for you"), None)?;
         self.desktop.review(Some(what))?;
         loop {
             let heard = self.rest(Self::TICK);

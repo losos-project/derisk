@@ -7,6 +7,7 @@
 #[cfg(all(feature = "gpui", not(target_family = "wasm")))]
 mod dialog;
 
+use derisk_words::t;
 use mcsapi_ui::dialog::ParentWindow;
 
 /// What the dialog asks, as the portal's `Access` dialog takes it.
@@ -36,8 +37,8 @@ impl Question {
     /// An option is unknown or has no value, or there is no title.
     pub fn from_args(args: impl IntoIterator<Item = String>) -> Result<Self, String> {
         let mut question = Self {
-            grant: "Allow".into(),
-            deny: "Deny".into(),
+            grant: t!("Allow").into(),
+            deny: t!("Deny").into(),
             ..Self::default()
         };
         let mut args = args.into_iter();

@@ -1,5 +1,6 @@
 //! What can be done to one app: Install, or Open, Update and Remove.
 
+use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, Window, div, px};
 use mcsapi_components_gpui::{Button, ButtonVariant, Dialog};
 
@@ -32,13 +33,13 @@ impl Store {
     /// What can be done to app `id`, in words, the main thing first.
     pub(super) fn deeds(&self, id: &str) -> Vec<(String, Deed)> {
         let model = &self.model;
-        let open = ("Open".to_owned(), Deed::Open);
+        let open = (t!("Open").to_owned(), Deed::Open);
         if let Some(installed) = model.installed.get(id) {
             let update = model.updates.iter().any(|waiting| waiting == id);
             let remove = !installed.comes_with_the_system();
             let mut deeds = vec![open];
-            deeds.extend(update.then(|| ("Update".to_owned(), Deed::Update)));
-            deeds.extend(remove.then(|| ("Remove".to_owned(), Deed::Remove)));
+            deeds.extend(update.then(|| (t!("Update").to_owned(), Deed::Update)));
+            deeds.extend(remove.then(|| (t!("Remove").to_owned(), Deed::Remove)));
             return deeds;
         }
         if model.on_phone(id) {
@@ -81,10 +82,10 @@ impl Store {
     /// The question before Remove.
     pub(super) fn removal(&self, window: &mut Window, cx: &mut Context<Self>) -> Option<Dialog> {
         let app = self.model.confirm.clone()?;
-        let title = format!("Remove {}?", self.model.name(&app));
-        let loss = "Its data stays until you remove that too.";
+        let title = t!("Remove %{name}?", name = self.model.name(&app));
+        let loss = t!("Its data stays until you remove that too.");
         let yes = move |this: &mut Self, _: &mut Context<Self>| this.model.remove(&app);
         let no = |this: &mut Self, _: &mut Context<Self>| this.model.confirm = None;
-        Some(Question::new(title, loss, "Remove").dialog(window, cx, yes, no))
+        Some(Question::new(title, loss, t!("Remove")).dialog(window, cx, yes, no))
     }
 }

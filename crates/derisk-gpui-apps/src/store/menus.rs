@@ -2,6 +2,7 @@
 
 use derisk_gpui_kit::{RightClick, RightClicked, frame::Frame, menus::Menus};
 use derisk_store::Page;
+use derisk_words::t;
 use gpui::{Action, App, Context, Div, KeyBinding, Menu, MenuItem, actions, prelude::*};
 use mcsapi_components_gpui::MenuBar;
 
@@ -46,17 +47,18 @@ impl Store {
         let model = &self.model;
         let idle = model.idle();
         let store = [
-            MenuItem::action("Back", Back).disabled(model.history.is_empty()),
-            MenuItem::action("Refresh", Refresh).disabled(!idle),
+            MenuItem::action(t!("Back"), Back).disabled(model.history.is_empty()),
+            MenuItem::action(t!("Refresh"), Refresh).disabled(!idle),
             MenuItem::separator(),
-            MenuItem::action("Update all", UpdateAll).disabled(!idle || model.updates.is_empty()),
-            MenuItem::action("Cancel", Cancel).disabled(!model.stoppable),
+            MenuItem::action(t!("Update all"), UpdateAll)
+                .disabled(!idle || model.updates.is_empty()),
+            MenuItem::action(t!("Cancel"), Cancel).disabled(!model.stoppable),
         ];
         let app = self.app_items();
-        let app = (!app.is_empty()).then(|| Menu::new("App").items(app));
+        let app = (!app.is_empty()).then(|| Menu::new(t!("App")).items(app));
         let search = self.search_items();
-        let search = (!search.is_empty()).then(|| Menu::new("Search").items(search));
-        let store = Menu::new("Store").items(store);
+        let search = (!search.is_empty()).then(|| Menu::new(t!("Search")).items(search));
+        let store = Menu::new(t!("Store")).items(store);
         MenuBar::new([store].into_iter().chain(app).chain(search))
     }
 
@@ -79,8 +81,8 @@ impl Store {
             items.push(MenuItem::separator());
         }
         let page = [
-            MenuItem::action("Back", Back).disabled(self.model.history.is_empty()),
-            MenuItem::action("Refresh", Refresh).disabled(!self.model.idle()),
+            MenuItem::action(t!("Back"), Back).disabled(self.model.history.is_empty()),
+            MenuItem::action(t!("Refresh"), Refresh).disabled(!self.model.idle()),
         ];
         items.into_iter().chain(page).collect()
     }

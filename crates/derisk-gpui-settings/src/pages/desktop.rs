@@ -1,6 +1,7 @@
 //! The Desktop page.
 
 use derisk_settings_model::{Layout, Profile, Vrr};
+use derisk_words::t;
 use gpui::{AnyElement, Context};
 
 use crate::{SettingsWindow, dial::Dial};
@@ -11,25 +12,25 @@ impl SettingsWindow {
         let vrr: Vec<(Vrr, &str)> = Vrr::ALL.into_iter().map(|vrr| (vrr, vrr.label())).collect();
         Self::rows(vec![
             self.row(
-                "Default layout",
+                t!("Default layout"),
                 Self::choose(
                     cx,
                     "layout",
-                    &[(Layout::Tall, "Tall"), (Layout::Monocle, "Monocle")],
+                    &[(Layout::Tall, t!("Tall")), (Layout::Monocle, t!("Monocle"))],
                     d.layout,
                     |s, layout| s.desktop.layout = layout,
                 ),
             ),
             self.row(
-                "Window gaps",
+                t!("Window gaps"),
                 self.dial(
                     cx,
-                    Dial::new("gaps", f32::from(d.gaps), 0.0, 64.0).suffix(" px"),
+                    Dial::new("gaps", f32::from(d.gaps), 0.0, 64.0).suffix(t!("px")),
                     |s, v| s.desktop.gaps = Dial::whole(v),
                 ),
             ),
             self.row(
-                "Workspaces",
+                t!("Workspaces"),
                 self.dial(
                     cx,
                     Dial::new("workspaces", f32::from(d.workspaces), 1.0, 9.0),
@@ -37,32 +38,32 @@ impl SettingsWindow {
                 ),
             ),
             self.row(
-                "Profile",
+                t!("Profile"),
                 Self::pick(
                     cx,
                     "profile",
                     &[
-                        (Profile::Automatic, "Automatic"),
-                        (Profile::Tablet, "Tablet"),
-                        (Profile::Desktop, "Desktop"),
+                        (Profile::Automatic, t!("Automatic")),
+                        (Profile::Tablet, t!("Tablet")),
+                        (Profile::Desktop, t!("Desktop")),
                     ],
                     d.profile,
                     |s, profile| s.desktop.profile = profile,
                 ),
             ),
             self.row(
-                "Variable refresh rate",
+                t!("Variable refresh rate"),
                 Self::choose(cx, "vrr", &vrr, d.vrr, |s, vrr| s.desktop.vrr = vrr),
             ),
             self.row(
-                "Quick apps",
-                Self::check(cx, "ready", "Keep your apps ready", d.ready_apps, |s, on| {
+                t!("Quick apps"),
+                Self::check(cx, "ready", t!("Keep your apps ready"), d.ready_apps, |s, on| {
                     s.desktop.ready_apps = on;
                 }),
             ),
             self.note_row(
                 cx,
-                "They open at once instead of in a few seconds. Up to 16 apps from the Store wait out of sight, with no processor time and no network until you open them. They are closed when memory runs short.",
+                t!("They open at once instead of in a few seconds. Up to 16 apps from the Store wait out of sight, with no processor time and no network until you open them. They are closed when memory runs short."),
             ),
         ])
     }

@@ -1,0 +1,29 @@
+[package]
+name = "derisk-calendar"
+description = "iCalendar files and links: their events on a day, and the calendars a person added"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+chrono = { version = "0.4.46", default-features = false, features = ["std"] }
+derisk-sys.workspace = true
+derisk-time.workspace = true
+derisk-words.workspace = true
+percent-encoding = "2.3.2"
+# RFC 5545's repeat rules. It is only ever given wall clock times: the time
+# zones come from the system's files and from the calendars themselves.
+rrule = { version = "0.14.0", default-features = false }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+# Blocking, which suits the thread that fetches, and it trusts the system's
+# certificates, for a server with a company's own.
+ureq = { version = "3.6.0", default-features = false, features = ["rustls", "platform-verifier"] }
+
+[lints]
+workspace = true

@@ -292,6 +292,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4b46cbb362ab8752921c97e041f5e366ee6297bd428a31275b9fcf1e380f7299"
 
 [[package]]
+name = "annotate-snippets"
+version = "0.12.18"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0258346f92c78dbc5b336b9a5b27c64447aa10643bc64e651db2edb145361564"
+dependencies = [
+ "anstyle",
+ "memchr",
+ "unicode-width 0.2.3",
+]
+
+[[package]]
 name = "anstyle"
 version = "1.0.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -352,6 +363,12 @@ dependencies = [
  "quote",
  "syn 2.0.119",
 ]
+
+[[package]]
+name = "arraydeque"
+version = "0.5.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7d902e3d592a523def97af8f317b08ce16b7ab854c1985a0c671e6f15cebc236"
 
 [[package]]
 name = "arrayref"
@@ -737,6 +754,12 @@ checksum = "537beee3be4a18fb023b570f80e3ae28003db9167a751266b259926e25539d50"
 dependencies = [
  "backtrace",
 ]
+
+[[package]]
+name = "base62"
+version = "2.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "84e9c8874692250393ab7171cda29ebd106778dfaeda25eb8adcdf8e0281b2f9"
 
 [[package]]
 name = "base64"
@@ -1198,6 +1221,16 @@ dependencies = [
  "serde",
  "wasm-bindgen",
  "windows-link 0.2.1",
+]
+
+[[package]]
+name = "chrono-tz"
+version = "0.10.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a6139a8597ed92cf816dfb33f5dd6cf0bb93a6adc938f11039f371bc5bcd26c3"
+dependencies = [
+ "chrono",
+ "phf 0.12.1",
 ]
 
 [[package]]
@@ -2060,6 +2093,7 @@ dependencies = [
  "derisk-shell",
  "derisk-shell-ui",
  "derisk-time",
+ "derisk-words",
  "listenfd",
  "mcsapi",
  "mcsapi-canvas",
@@ -2079,6 +2113,7 @@ version = "0.1.0"
 dependencies = [
  "derisk-install",
  "derisk-sys",
+ "derisk-words",
  "hmac 0.13.0",
  "qrcode",
  "serde_json",
@@ -2094,6 +2129,7 @@ dependencies = [
  "derisk-machines",
  "derisk-report",
  "derisk-settings-model",
+ "derisk-words",
  "miette",
  "serde",
  "serde_json",
@@ -2111,7 +2147,9 @@ dependencies = [
  "derisk-agent-enhanced-assistance",
  "derisk-agent-preview",
  "derisk-gpui-kit",
+ "derisk-icons",
  "derisk-nearest",
+ "derisk-words",
  "gpui",
  "mcsapi-components-gpui",
  "miette",
@@ -2128,6 +2166,7 @@ version = "0.1.0"
 dependencies = [
  "chrono",
  "derisk-agent-preview",
+ "derisk-words",
  "dirs 7.0.0",
  "miette",
  "serde",
@@ -2144,6 +2183,7 @@ version = "0.1.0"
 dependencies = [
  "derisk-enhanced-assistance",
  "derisk-nearest",
+ "derisk-words",
  "serde",
  "serde_json",
  "tempfile",
@@ -2181,12 +2221,14 @@ dependencies = [
  "derisk-machines",
  "derisk-store",
  "derisk-viewer",
+ "derisk-words",
 ]
 
 [[package]]
 name = "derisk-bar"
 version = "0.1.0"
 dependencies = [
+ "derisk-words",
  "serde",
  "serde_json",
 ]
@@ -2198,6 +2240,22 @@ dependencies = [
  "derisk-nearest",
  "miette",
  "thiserror 2.0.27",
+]
+
+[[package]]
+name = "derisk-calendar"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "derisk-sys",
+ "derisk-time",
+ "derisk-words",
+ "percent-encoding",
+ "rrule",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.27",
+ "ureq 3.6.1",
 ]
 
 [[package]]
@@ -2214,6 +2272,7 @@ dependencies = [
  "derisk-login",
  "derisk-pam",
  "derisk-setup",
+ "derisk-words",
  "libc",
  "mcsapi",
  "mcsapi-compositor",
@@ -2228,6 +2287,7 @@ name = "derisk-editor"
 version = "0.1.0"
 dependencies = [
  "derisk-sys",
+ "derisk-words",
  "mcsapi-ui",
 ]
 
@@ -2238,6 +2298,7 @@ dependencies = [
  "derisk-geom",
  "derisk-nearest",
  "derisk-settings-model",
+ "derisk-words",
  "gpui",
  "mcsapi-components-gpui",
  "serde",
@@ -2264,6 +2325,7 @@ dependencies = [
  "derisk-icons",
  "derisk-nearest",
  "derisk-sys",
+ "derisk-words",
  "libc",
  "mcsapi-ui",
 ]
@@ -2295,6 +2357,7 @@ dependencies = [
  "derisk-nearest",
  "derisk-settings",
  "derisk-viewer",
+ "derisk-words",
  "gpui",
  "gpui_platform",
  "image",
@@ -2322,6 +2385,7 @@ dependencies = [
  "derisk-store",
  "derisk-sys",
  "derisk-viewer",
+ "derisk-words",
  "gpui",
  "image",
  "mcsapi-components-gpui",
@@ -2341,6 +2405,7 @@ dependencies = [
  "derisk-settings-model",
  "derisk-setup",
  "derisk-time",
+ "derisk-words",
  "gpui",
  "gpui_platform",
  "mcsapi-components-gpui",
@@ -2357,6 +2422,7 @@ dependencies = [
  "derisk-settings-model",
  "derisk-sys",
  "derisk-time",
+ "derisk-words",
  "gpui",
  "gpui_platform",
  "mcsapi-components-gpui",
@@ -2369,6 +2435,7 @@ name = "derisk-gpui-settings"
 version = "0.1.0"
 dependencies = [
  "derisk-accounts",
+ "derisk-calendar",
  "derisk-gpui-kit",
  "derisk-install",
  "derisk-nearest",
@@ -2376,6 +2443,7 @@ dependencies = [
  "derisk-settings-model",
  "derisk-sys",
  "derisk-system-settings",
+ "derisk-words",
  "gpui",
  "image",
  "mcsapi-components-gpui",
@@ -2388,12 +2456,15 @@ version = "0.1.0"
 dependencies = [
  "async-channel",
  "derisk-bar",
+ "derisk-calendar",
  "derisk-gpui-kit",
  "derisk-gpui-wizard",
  "derisk-icons",
  "derisk-motion",
  "derisk-nearest",
  "derisk-report",
+ "derisk-time",
+ "derisk-words",
  "gpui",
  "gpui_platform",
  "image",
@@ -2414,6 +2485,7 @@ dependencies = [
  "derisk-report",
  "derisk-scene",
  "derisk-time",
+ "derisk-words",
  "gpui",
  "image",
  "mcsapi-components-gpui",
@@ -2428,6 +2500,7 @@ dependencies = [
  "crossbeam-channel",
  "derisk-desktop",
  "derisk-sys",
+ "derisk-words",
  "serde",
  "serde_json",
  "tracing",
@@ -2467,6 +2540,7 @@ name = "derisk-install"
 version = "0.1.0"
 dependencies = [
  "derisk-nearest",
+ "derisk-words",
  "serde",
  "serde_json",
 ]
@@ -2477,6 +2551,7 @@ version = "0.1.0"
 dependencies = [
  "derisk-install",
  "derisk-report",
+ "derisk-words",
  "qrcode",
  "tracing",
 ]
@@ -2495,6 +2570,7 @@ dependencies = [
  "derisk-settings-model",
  "derisk-shell",
  "derisk-time",
+ "derisk-words",
  "mcsapi",
  "serde",
  "serde_json",
@@ -2508,6 +2584,7 @@ version = "0.1.0"
 dependencies = [
  "derisk-geom",
  "derisk-nearest",
+ "derisk-words",
  "mcsapi",
 ]
 
@@ -2523,6 +2600,7 @@ dependencies = [
 name = "derisk-login"
 version = "0.1.0"
 dependencies = [
+ "derisk-words",
  "serde",
  "serde_json",
 ]
@@ -2535,6 +2613,7 @@ dependencies = [
  "crossbeam-channel",
  "derisk-settings-model",
  "derisk-sys",
+ "derisk-words",
  "losos-machines",
  "miette",
  "roxmltree",
@@ -2550,6 +2629,7 @@ version = "0.1.0"
 dependencies = [
  "derisk-nearest",
  "derisk-sys",
+ "derisk-words",
 ]
 
 [[package]]
@@ -2572,6 +2652,7 @@ version = "0.1.0"
 dependencies = [
  "derisk-shell",
  "derisk-shell-ui",
+ "derisk-words",
  "mcsapi-compositor",
  "tokio",
  "tracing",
@@ -2600,6 +2681,7 @@ name = "derisk-plugin"
 version = "0.1.0"
 dependencies = [
  "crossbeam-channel",
+ "derisk-words",
  "miette",
  "ring",
  "serde_json",
@@ -2626,6 +2708,7 @@ version = "0.1.0"
 dependencies = [
  "ashpd 0.14.3",
  "derisk-settings-model",
+ "derisk-words",
  "image",
  "miette",
  "serde_json",
@@ -2646,6 +2729,7 @@ name = "derisk-redact"
 version = "0.1.0"
 dependencies = [
  "derisk-nearest",
+ "derisk-words",
  "ocrs",
  "png 0.18.1",
  "regex",
@@ -2670,6 +2754,7 @@ name = "derisk-scene"
 version = "0.1.0"
 dependencies = [
  "derisk-nearest",
+ "derisk-words",
  "image",
 ]
 
@@ -2697,6 +2782,7 @@ dependencies = [
  "derisk-redact",
  "derisk-shell",
  "derisk-system-settings",
+ "derisk-words",
  "mcsapi",
  "mcsapi-compositor",
  "png 0.18.1",
@@ -2740,6 +2826,7 @@ dependencies = [
  "derisk-shell-ui",
  "derisk-time",
  "derisk-tray",
+ "derisk-words",
  "image",
  "mcsapi",
  "mcsapi-compositor",
@@ -2760,6 +2847,7 @@ dependencies = [
  "derisk-settings-model",
  "derisk-sys",
  "derisk-system-settings",
+ "derisk-words",
  "mcsapi-theme",
  "mcsapi-ui",
  "serde_json",
@@ -2772,6 +2860,7 @@ dependencies = [
  "derisk-flatpak",
  "derisk-nearest",
  "derisk-sys",
+ "derisk-words",
  "image",
  "mcsapi-canvas",
  "mcsapi-theme",
@@ -2783,6 +2872,7 @@ version = "0.1.0"
 dependencies = [
  "derisk-install",
  "derisk-pwquality",
+ "derisk-words",
  "libc",
  "roxmltree",
  "serde_json",
@@ -2807,6 +2897,7 @@ dependencies = [
  "derisk-plugin",
  "derisk-settings-model",
  "derisk-time",
+ "derisk-words",
  "mcsapi",
  "miette",
  "serde",
@@ -2829,6 +2920,7 @@ dependencies = [
  "derisk-nearest",
  "derisk-settings-model",
  "derisk-shell",
+ "derisk-words",
  "image",
  "mcsapi",
  "mcsapi-canvas",
@@ -2847,6 +2939,7 @@ dependencies = [
  "derisk-icons",
  "derisk-nearest",
  "derisk-sys",
+ "derisk-words",
  "flate2",
  "image",
  "quick-xml 0.43.0",
@@ -2873,6 +2966,7 @@ dependencies = [
  "derisk-install",
  "derisk-nearest",
  "derisk-sys",
+ "derisk-words",
  "mcsapi-ui",
  "serde_json",
 ]
@@ -2886,6 +2980,7 @@ dependencies = [
  "derisk-nearest",
  "derisk-terminal-clipboard",
  "derisk-terminal-gl",
+ "derisk-words",
  "fontdb 0.24.0",
  "mcsapi-global-menu",
  "mcsapi-theme",
@@ -2926,6 +3021,7 @@ dependencies = [
 name = "derisk-time"
 version = "0.1.0"
 dependencies = [
+ "derisk-words",
  "serde",
 ]
 
@@ -2976,6 +3072,13 @@ version = "0.1.0"
 dependencies = [
  "serde_json",
  "wit-bindgen 0.64.1",
+]
+
+[[package]]
+name = "derisk-words"
+version = "0.1.0"
+dependencies = [
+ "rust-i18n",
 ]
 
 [[package]]
@@ -3268,6 +3371,15 @@ dependencies = [
  "rustversion",
  "scopeguard",
  "simdutf8",
+]
+
+[[package]]
+name = "encoding_rs_io"
+version = "0.1.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fba3fe847045ecff794b9c138293a80db914678c453ad63fbf0c6a9eb6e00b22"
+dependencies = [
+ "encoding_rs",
 ]
 
 [[package]]
@@ -3929,6 +4041,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "globwalk"
+version = "0.8.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "93e3af942408868f6934a7b85134a3230832b9977cf66125df2f9edcfce4ddcc"
+dependencies = [
+ "bitflags 1.3.2",
+ "ignore",
+ "walkdir",
+]
+
+[[package]]
 name = "glow"
 version = "0.17.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4358,6 +4481,16 @@ dependencies = [
  "windows-core 0.62.2",
  "windows-numerics 0.3.1",
  "windows-registry",
+]
+
+[[package]]
+name = "granit-parser"
+version = "1.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e20f99e46474f56bd905c56e817ebddcf377a611f94c53ac4649e4d3fa3c0cd0"
+dependencies = [
+ "arraydeque",
+ "smallvec",
 ]
 
 [[package]]
@@ -4964,6 +5097,15 @@ name = "is_ci"
 version = "1.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7655c9839580ee829dfacba1d1278c2b7883e50a277ff7541299489d6bdfdc45"
+
+[[package]]
+name = "itertools"
+version = "0.11.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b1c173a5686ce8bfa551b3563d0c2170bf24ca44da99c7ca4bfdab5418c3fe57"
+dependencies = [
+ "either",
+]
 
 [[package]]
 name = "itertools"
@@ -6053,6 +6195,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "nohash-hasher"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2bf50223579dc7cdcfb3bfcacf7069ff68243f8c363f62ffa99cf000a6b9c451"
+
+[[package]]
 name = "nom"
 version = "7.1.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6076,6 +6224,15 @@ name = "noop_proc_macro"
 version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0676bb32a98c1a483ce53e500a81ad9c3d5b3f7c920c28c24e9cb0980d0b5bc8"
+
+[[package]]
+name = "normpath"
+version = "1.5.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b11ce00d2594068e8a27c9146fdc5cf9f3ac38eb42c7cd34d05fea618873ac9f"
+dependencies = [
+ "windows-sys 0.61.2",
+]
 
 [[package]]
 name = "notify-rust"
@@ -7134,6 +7291,15 @@ dependencies = [
 
 [[package]]
 name = "phf"
+version = "0.12.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "913273894cec178f401a31ec4b656318d95473527be05c0752cc41cdc32be8b7"
+dependencies = [
+ "phf_shared 0.12.1",
+]
+
+[[package]]
+name = "phf"
 version = "0.13.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c1562dc717473dbaa4c1f85a36410e03c047b2e7df7f45ee938fbef64ae7fadf"
@@ -7198,6 +7364,15 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "phf_shared"
+version = "0.12.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "06005508882fb681fd97892ecff4b7fd0fee13ef1aa569f8695dae7ab9099981"
+dependencies = [
+ "siphasher",
 ]
 
 [[package]]
@@ -7948,6 +8123,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "rrule"
+version = "0.14.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "720acfb4980b9d8a6a430f6d7a11933e701ebbeba5eee39cc9d8c5f932aaff74"
+dependencies = [
+ "chrono",
+ "chrono-tz",
+ "log",
+ "regex",
+ "thiserror 2.0.27",
+]
+
+[[package]]
 name = "rten"
 version = "0.28.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -8060,6 +8248,54 @@ checksum = "37594106d3db45458fabb6f62c2b23b8591b2d3dc733cf7b3aded16c1626d802"
 dependencies = [
  "rten-base",
  "rten-simd",
+]
+
+[[package]]
+name = "rust-i18n"
+version = "4.2.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8502e73e6461c738659455c5d2cf95bc132760a6f203c717e66ee72b78906d7f"
+dependencies = [
+ "globwalk",
+ "regex",
+ "rust-i18n-macro",
+ "rust-i18n-support",
+ "smallvec",
+]
+
+[[package]]
+name = "rust-i18n-macro"
+version = "4.2.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d54a28dd9d46108d56b9f0c85b220908844233e561c03087890325104f90f2c6"
+dependencies = [
+ "glob",
+ "proc-macro2",
+ "quote",
+ "rust-i18n-support",
+ "serde",
+ "serde_json",
+ "syn 2.0.119",
+]
+
+[[package]]
+name = "rust-i18n-support"
+version = "4.2.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e806c2a9701cbd6043992cd935c30cb1fdb128fa15e7b506f3b46f97045737c0"
+dependencies = [
+ "arc-swap",
+ "base62",
+ "foldhash 0.2.0",
+ "globwalk",
+ "itertools 0.11.0",
+ "normpath",
+ "serde",
+ "serde-saphyr",
+ "serde_json",
+ "siphasher",
+ "toml 0.8.23",
+ "triomphe",
 ]
 
 [[package]]
@@ -8377,6 +8613,23 @@ checksum = "8437a8b4601ee770ce0c773480d21c760ee62f8fd64acfa662c4ab70a984f7a9"
 dependencies = [
  "serde_core",
  "serde_derive",
+]
+
+[[package]]
+name = "serde-saphyr"
+version = "1.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b8050abb251097357e24aff63ba2c52a6309ecb7d23a5474023df960a02694d8"
+dependencies = [
+ "annotate-snippets",
+ "base64 0.23.1",
+ "encoding_rs_io",
+ "granit-parser",
+ "nohash-hasher",
+ "num-traits",
+ "serde_core",
+ "smallvec",
+ "zmij",
 ]
 
 [[package]]
@@ -9778,6 +10031,17 @@ dependencies = [
  "tracing",
  "tracing-core",
  "tracing-log",
+]
+
+[[package]]
+name = "triomphe"
+version = "0.1.17"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0d15f4f5898bcfc5d8a8e45ed30b2f108d710c1a2e5489dbf80e078f707181bc"
+dependencies = [
+ "arc-swap",
+ "serde",
+ "stable_deref_trait",
 ]
 
 [[package]]

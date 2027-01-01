@@ -1,5 +1,6 @@
 //! The web search engines the screen offers and the palette can use.
 
+use derisk_words::t;
 use std::fmt::Write as _;
 
 /// A web search engine the palette can send a query to.
@@ -74,16 +75,16 @@ impl SearchEngine {
 
     /// One line about it, in the same plain register for every engine.
     #[must_use]
-    pub const fn summary(self) -> &'static str {
+    pub fn summary(self) -> &'static str {
         match self {
-            Self::DuckDuckGo => "Private search without a profile of you",
-            Self::Google => "Search from Google",
-            Self::Bing => "Search from Microsoft",
-            Self::Startpage => "Google results without tracking",
-            Self::Brave => "An independent index from Brave",
-            Self::Ecosia => "Uses its profits to plant trees",
-            Self::Qwant => "A European search engine",
-            Self::Mojeek => "An independent index from the UK",
+            Self::DuckDuckGo => t!("Private search without a profile of you"),
+            Self::Google => t!("Search from Google"),
+            Self::Bing => t!("Search from Microsoft"),
+            Self::Startpage => t!("Google results without tracking"),
+            Self::Brave => t!("An independent index from Brave"),
+            Self::Ecosia => t!("Uses its profits to plant trees"),
+            Self::Qwant => t!("A European search engine"),
+            Self::Mojeek => t!("An independent index from the UK"),
         }
     }
 

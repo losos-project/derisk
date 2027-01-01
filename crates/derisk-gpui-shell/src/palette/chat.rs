@@ -5,6 +5,7 @@
 //! is done, and the reply fades in once every step has finished.
 
 use derisk_motion::{ease, f};
+use derisk_words::t;
 use gpui::{
     ClickEvent, Context, Div, InteractiveElement as _, ParentElement, Role, Stateful,
     StatefulInteractiveElement as _, Styled, div, px, rgb,
@@ -32,14 +33,16 @@ impl PaletteView {
             .opacity(shown)
             .child(Self::above(chat, look, cx));
         if chat.turns.is_empty() {
-            let hint = "Ask in plain words, e.g. \"open calculator and snap it right, \
-                        then go to workspace 2\". Requests from other agents show up here too.";
+            let hint = t!(
+                "Ask in plain words, e.g. \"open calculator and snap it right, \
+                        then go to workspace 2\". Requests from other agents show up here too."
+            );
             return body.child(div().text_color(look.dim()).reads("hint", hint));
         }
         let mut turns = ScrollArea::down("turns")
             .hug()
             .track(&self.list)
-            .named(Role::Log, "Conversation")
+            .named(Role::Log, t!("Conversation"))
             .w_full()
             .gap(px(3.0));
         for turn in &chat.turns {
@@ -55,8 +58,8 @@ impl PaletteView {
             Self::pressable(label, press, cx).text_color(look.strong)
         };
         let running = chat.running && !chat.turns.is_empty();
-        let stop = running.then(|| press("Stop", Press::Stop, cx));
-        let clear = (!chat.turns.is_empty()).then(|| press("New", Press::Clear, cx));
+        let stop = running.then(|| press(t!("Stop"), Press::Stop, cx));
+        let clear = (!chat.turns.is_empty()).then(|| press(t!("New"), Press::Clear, cx));
         div()
             .flex_none()
             .h(px(Self::LINE))
@@ -65,7 +68,7 @@ impl PaletteView {
             .gap(px(8.0))
             .text_size(px(11.0))
             .text_color(look.dim())
-            .child("Conversation")
+            .child(t!("Conversation"))
             .children(model.map(|model| div().reads("model", model)))
             .child(div().flex_1())
             .children(stop)

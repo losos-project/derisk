@@ -1,6 +1,7 @@
 //! Choosing the app that opens a file.
 
 use derisk_files::{OpenWith, OpeningApp};
+use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, ButtonVariant, Checkbox, Dialog};
 
@@ -41,14 +42,14 @@ impl Files {
         });
         let apps: Vec<_> = apps.collect();
         let always = Checkbox::new("always", open_with.always)
-            .label("Always open such files with it")
+            .label(t!("Always open such files with it"))
             .on_change(cx.listener(|this, always: &bool, _, cx| {
                 if let Some(open_with) = &mut this.app.open_with {
                     open_with.always = *always;
                 }
                 cx.notify();
             }));
-        let cancel = Button::new("Cancel")
+        let cancel = Button::new(t!("Cancel"))
             .variant(ButtonVariant::Ghost)
             .on_click(cx.listener(|this, _, _, cx| {
                 this.app.open_with = None;
@@ -56,7 +57,7 @@ impl Files {
             }));
         let row = || div().flex().flex_wrap().items_center().gap(px(8.0));
         let this = cx.weak_entity();
-        let dialog = Dialog::new(true, format!("Open “{}” with", name.display()))
+        let dialog = Dialog::new(true, t!("Open “%{name}” with", name = name.display()))
             .on_close(move |_, cx| {
                 this.update(cx, |this, cx| {
                     this.app.open_with = None;

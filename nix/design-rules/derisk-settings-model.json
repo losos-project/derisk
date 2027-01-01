@@ -1,0 +1,10 @@
+{
+  "old": {
+    "crates/derisk-settings-model/src/assistant.rs": {
+      "hardcoded-address": 1
+    },
+    "crates/derisk-settings-model/src/choice/search_engine.rs": {
+      "hardcoded-address": 8
+    }
+  }
+}

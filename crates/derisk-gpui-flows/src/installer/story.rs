@@ -2,6 +2,7 @@
 
 use derisk_installer::{Installer, Step};
 use derisk_nearest::Nearest;
+use derisk_words::t;
 
 use derisk_gpui_wizard::Sentence;
 
@@ -35,29 +36,36 @@ impl Story<'_> {
     pub fn sentence(self, worked: f32) -> Sentence {
         let state = self.0;
         let page = state.step.index().unwrap_or(Step::PAGES.len());
-        let disk = state.disks.summary().unwrap_or_else(|| "a disk".into());
+        let disk = state.disks.summary();
+        let disk = disk.unwrap_or_else(|| t!("a disk").into());
         let rest = if state.disks.chosen().count() > 1 {
-            "everything else on them"
+            t!("everything else on them")
         } else {
-            "everything else on it"
+            t!("everything else on it")
         };
-        let mut sentence = Sentence::new(page, worked)
-            .say("Fetch ")
-            .gap(0, &state.name)
-            .say(" from ");
-        sentence = if state.release.is_some() {
-            sentence.gap(1, "the release disk")
+        let source = if state.release.is_some() {
+            t!("the release disk")
         } else {
-            sentence.gap(1, "the network")
+            t!("the network")
         };
-        sentence = sentence.say(", put it on ").gap(2, &disk);
-        if state.encryption {
-            let asked = if state.pin.wanted { "a PIN" } else { "nothing" };
-            sentence = sentence
-                .say(", ask for ")
-                .gap(3, asked)
-                .say(" at every start");
-        }
-        sentence.say(" and erase ").gap(4, rest).say(".")
+        let asked = if state.pin.wanted {
+            t!("a PIN")
+        } else {
+            t!("nothing")
+        };
+        let words = if state.encryption {
+            t!(
+                "Fetch %{system} from %{source}, put it on %{disk}, ask for %{pin} at every start and erase %{rest}."
+            )
+        } else {
+            t!("Fetch %{system} from %{source}, put it on %{disk} and erase %{rest}.")
+        };
+        Sentence::new(page, worked).tell(words, |sentence, gap| match gap {
+            "system" => sentence.gap(0, &state.name),
+            "source" => sentence.gap(1, source),
+            "disk" => sentence.gap(2, &disk),
+            "pin" => sentence.gap(3, asked),
+            _ => sentence.gap(4, rest),
+        })
     }
 }

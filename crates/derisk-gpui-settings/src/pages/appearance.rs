@@ -1,6 +1,7 @@
 //! The Appearance page: the theme, its colours and the text size.
 
 use derisk_settings_model::{Accent, ColorScheme, ThemeId};
+use derisk_words::t;
 use gpui::{
     AnyElement, Context, Div, Hsla, InteractiveElement as _, ParentElement, Rgba,
     StatefulInteractiveElement as _, Styled, div, prelude::FluentBuilder as _, px,
@@ -14,7 +15,7 @@ impl SettingsWindow {
         let a = self.app.settings.appearance;
         // A named theme brings its own colors.
         let automatic = a.theme.is_automatic();
-        let mut themes = vec![(ThemeId::AUTOMATIC, "Automatic".to_owned())];
+        let mut themes = vec![(ThemeId::AUTOMATIC, t!("Automatic").to_owned())];
         themes.extend(
             self.app
                 .themes()
@@ -23,25 +24,28 @@ impl SettingsWindow {
         );
         let mut rows = vec![
             self.row(
-                "Theme",
+                t!("Theme"),
                 Self::pick(cx, "theme", &themes, a.theme, |s, theme| {
                     s.appearance.theme = theme;
                 }),
             ),
             self.row(
-                "Style",
+                t!("Style"),
                 Self::choose(
                     cx,
                     "scheme",
-                    &[(ColorScheme::Dark, "Dark"), (ColorScheme::Light, "Light")],
+                    &[
+                        (ColorScheme::Dark, t!("Dark")),
+                        (ColorScheme::Light, t!("Light")),
+                    ],
                     a.scheme,
                     |s, scheme| s.appearance.scheme = scheme,
                 )
                 .enabled(automatic),
             ),
-            self.row("Accent", Self::swatches(cx, a.accent, automatic)),
+            self.row(t!("Accent"), Self::swatches(cx, a.accent, automatic)),
             self.row(
-                "Text size",
+                t!("Text size"),
                 self.dial(
                     cx,
                     Dial::new("text-size", a.text_scale, 0.75, 2.0).step(0.05),

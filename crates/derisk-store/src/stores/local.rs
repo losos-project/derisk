@@ -5,6 +5,8 @@ use std::{
     process::{Command, Stdio},
 };
 
+use derisk_words::t;
+
 use super::{Ended, Programs};
 use crate::{
     Themed,
@@ -24,7 +26,7 @@ impl Programs for Local {
         line: &mut dyn FnMut(&str),
     ) -> Result<String, Ended> {
         let Some(_running) = stop.running() else {
-            return Err(Ended::from("Cancelled".to_owned()));
+            return Err(Ended::from(t!("Cancelled").to_owned()));
         };
         Program::start(OsStr::new(program), args)?.finish(stop, line)
     }
@@ -36,7 +38,7 @@ impl Programs for Local {
             .stdout(Stdio::null())
             .stderr(Stdio::null())
             .spawn()
-            .map_err(|e| format!("Could not run {program}: {e}"))?;
+            .map_err(|e| t!("Could not run %{program}: %{error}", program, error = e))?;
         // Waited for, so that it does not stay behind as a zombie.
         std::thread::Builder::new()
             .name("derisk-store-started".into())

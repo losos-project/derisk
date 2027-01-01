@@ -42,10 +42,18 @@ impl Sentence {
         }
     }
 
-    /// Words between the gaps.
+    /// The words of `template`, each `%{name}` in it filled by `gap`: a
+    /// translation may have the gaps in another order.
     #[must_use]
-    pub fn say(mut self, words: &str) -> Self {
-        self.text += words;
+    pub fn tell(mut self, template: &str, gap: impl Fn(Self, &str) -> Self) -> Self {
+        let mut rest = template;
+        while let Some((words, after)) = rest.split_once("%{") {
+            let (name, after) = after.split_once('}').unwrap_or((after, ""));
+            self.text += words;
+            self = gap(self, name);
+            rest = after;
+        }
+        self.text += rest;
         self
     }
 
@@ -128,15 +136,18 @@ mod tests {
 
     #[test]
     fn gaps_show_up_to_the_page_and_the_black_ends_between_letters() {
-        let sentence = Sentence::new(1, 0.5)
-            .say("I read ")
-            .gap(0, "slovenčinu")
-            .say(", type in ")
-            .gap(1, "Slovak")
-            .secret(2, "hush");
+        let sentence = Sentence::new(1, 0.5).tell(
+            "I read %{language}, type in %{layout}%{password}",
+            |it, name| match name {
+                "language" => it.gap(0, "slovenčinu"),
+                "layout" => it.gap(1, "Slovak"),
+                _ => it.secret(2, "hush"),
+            },
+        );
+        assert_eq!(sentence.text, "I read slovenčinu, type in Slovakhush");
         let gaps: Vec<Gap> = sentence.gaps.iter().map(|(_, gap)| *gap).collect();
         assert_eq!(gaps, [Gap::Said, Gap::Asked, Gap::Later]);
         assert!(sentence.text.is_char_boundary(sentence.black()));
-        assert_eq!(Sentence::new(1, 1.0).say("ab").black(), 2);
+        assert_eq!(Sentence::new(1, 1.0).tell("ab", |it, _| it).black(), 2);
     }
 }

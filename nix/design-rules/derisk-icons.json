@@ -1,0 +1,9 @@
+{
+  "allowed": {
+    "crates/derisk-icons/src/": {
+      "hardcoded-name": {
+        "why": "where icon themes and the icons of file types are looked up"
+      }
+    }
+  }
+}

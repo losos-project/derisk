@@ -11,6 +11,7 @@ repository.workspace = true
 derisk-install.workspace = true
 # systemd-homed's password check is asked through it.
 derisk-pwquality.workspace = true
+derisk-words.workspace = true
 # The O_NOFOLLOW flag for the first login's ticket.
 libc = "0.2"
 # Reads xkeyboard-config's registry of layouts.

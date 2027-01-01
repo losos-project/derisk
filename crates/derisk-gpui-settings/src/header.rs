@@ -1,6 +1,7 @@
 //! The page's header, with Save and Revert while there is something to save,
 //! and the dialog for an error.
 
+use derisk_words::t;
 use gpui::{AnyElement, Context, Div, IntoElement};
 use mcsapi_components_gpui::{Button, ButtonVariant, ErrorDialog};
 
@@ -12,7 +13,7 @@ impl SettingsWindow {
         let page = self.app.page;
         let dirty = self.app.is_dirty();
         let said = if dirty {
-            "Unsaved changes"
+            t!("Unsaved changes")
         } else {
             // An error has its own dialog, so the line does not repeat it.
             let status = self.app.status().filter(|_| self.app.error().is_none());
@@ -28,10 +29,10 @@ impl SettingsWindow {
     }
 
     fn buttons(cx: &mut Context<Self>) -> [AnyElement; 2] {
-        let revert = Button::new("Revert")
+        let revert = Button::new(t!("Revert"))
             .variant(ButtonVariant::Outline)
             .on_click(cx.listener(|this, _, _, cx| this.revert(cx)));
-        let save = Button::new("Save").on_click(cx.listener(|this, _, _, cx| this.save(cx)));
+        let save = Button::new(t!("Save")).on_click(cx.listener(|this, _, _, cx| this.save(cx)));
         [revert.into_any_element(), save.into_any_element()]
     }
 
@@ -43,7 +44,7 @@ impl SettingsWindow {
         };
         let this = cx.weak_entity();
         let dialog = ErrorDialog::new(error)
-            .title("Settings")
+            .title(t!("Settings"))
             .on_close(move |cx| {
                 this.update(cx, |this, cx| {
                     this.app.dismiss_error();

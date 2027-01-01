@@ -1,8 +1,13 @@
 //! Symbolic icons: Papirus's files, tinted with the text colour, or a glyph
 //! where no icon theme has one. And the theme's pictures, in their colours.
 
-use std::{cell::RefCell, collections::HashMap, path::PathBuf};
+use std::{
+    cell::{OnceCell, RefCell},
+    collections::HashMap,
+    path::PathBuf,
+};
 
+use derisk_icons::{FileKind, FileTypes};
 use gpui::{AnyElement, Hsla, IntoElement, ParentElement, SharedString, Styled, div, img, px, svg};
 
 /// The icon files found so far, until the icon theme changes.
@@ -11,12 +16,14 @@ pub struct Glyphs {
     generation: RefCell<u64>,
     files: RefCell<HashMap<String, Option<SharedString>>>,
     pictures: RefCell<HashMap<String, Option<PathBuf>>>,
+    /// Read when the first file is drawn.
+    types: OnceCell<FileTypes>,
 }
 
 impl Glyphs {
     /// Symbolic icon `name`, `size` pixels square in `color`.
     pub fn show(&self, name: &str, size: f32, color: Hsla) -> AnyElement {
-        match self.file(name) {
+        match self.symbol(name) {
             Some(path) if path.ends_with(".svg") => svg()
                 .external_path(path)
                 .flex_none()
@@ -40,8 +47,17 @@ impl Glyphs {
         }
     }
 
-    /// The theme's picture `name`, such as a system's logo or the icon of a
-    /// type of file, `size` pixels square and in its own colours.
+    /// The theme's picture for a file of `kind`, `size` pixels square, or a
+    /// symbolic icon in `color` where it has none.
+    pub fn file(&self, kind: FileKind<'_>, size: f32, color: Hsla) -> AnyElement {
+        let types = self.types.get_or_init(FileTypes::installed);
+        let mut icons = types.icons(kind).into_iter();
+        icons
+            .find_map(|icon| self.picture(&icon, size))
+            .unwrap_or_else(|| self.show(kind.symbol(), size, color))
+    }
+
+    /// The theme's picture `name`, such as a system's logo, `size` pixels square and in its own colours.
     pub fn picture(&self, name: &str, size: f32) -> Option<AnyElement> {
         self.forget_old();
         let mut pictures = self.pictures.borrow_mut();
@@ -61,7 +77,7 @@ impl Glyphs {
         }
     }
 
-    fn file(&self, name: &str) -> Option<SharedString> {
+    fn symbol(&self, name: &str) -> Option<SharedString> {
         self.forget_old();
         self.files
             .borrow_mut()

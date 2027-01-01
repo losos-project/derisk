@@ -3,6 +3,7 @@
 
 use derisk_editor::Asking;
 use derisk_gpui_kit::Question;
+use derisk_words::t;
 use gpui::{Context, ParentElement as _, Styled as _, Window, div};
 use mcsapi_components_gpui::{Button, ButtonVariant, Dialog, Input, Tokens};
 
@@ -12,21 +13,30 @@ impl Editor {
     /// The open dialog, if any.
     pub(super) fn dialog(&self, window: &mut Window, cx: &mut Context<Self>) -> Option<Dialog> {
         if let Some(pending) = self.app.confirm_discard.clone() {
-            let title = format!("Discard changes to {}?", self.app.document.name());
-            let loss = "What you changed since it was last saved is lost.";
+            let title = t!(
+                "Discard changes to %{name}?",
+                name = self.app.document.name()
+            );
+            let loss = t!("What you changed since it was last saved is lost.");
             let discard = move |this: &mut Self, cx: &mut Context<Self>| {
                 this.request(pending.clone(), cx);
             };
             let keep = |this: &mut Self, _: &mut Context<Self>| this.app.confirm_discard = None;
-            return Some(Question::new(title, loss, "Discard").dialog(window, cx, discard, keep));
+            return Some(
+                Question::new(title, loss, t!("Discard")).dialog(window, cx, discard, keep),
+            );
         }
         let asking = self.app.asking?;
         let (title, verb, fields) = match asking {
-            Asking::Target => ("Save as", "Save", vec![&self.target]),
-            Asking::Replacement => ("Replace", "Replace all", vec![&self.find, &self.replace]),
+            Asking::Target => (t!("Save as"), t!("Save"), vec![&self.target]),
+            Asking::Replacement => (
+                t!("Replace"),
+                t!("Replace all"),
+                vec![&self.find, &self.replace],
+            ),
         };
         let ready = asking == Asking::Target || !self.app.find.is_empty();
-        let cancel = Button::new("Cancel")
+        let cancel = Button::new(t!("Cancel"))
             .variant(ButtonVariant::Outline)
             .on_click(cx.listener(|this, _, _, cx| this.stop_asking(cx)));
         let go_on = Button::new(verb)

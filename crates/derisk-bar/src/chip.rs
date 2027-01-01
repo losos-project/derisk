@@ -1,5 +1,6 @@
 //! The small indicators beside the clock.
 
+use derisk_words::t;
 use serde::{Deserialize, Serialize};
 
 use crate::Machine;
@@ -55,21 +56,21 @@ impl Chip {
     #[must_use]
     pub fn label(&self) -> String {
         match self {
-            Self::Attention { app, title, .. } => format!("{app} wants attention: {title}"),
+            Self::Attention { app, title, .. } => {
+                t!("%{app} wants attention: %{title}", app, title)
+            }
             Self::Machine {
                 machine,
                 starting: true,
-            } => format!("{} is starting", machine.name),
-            Self::Machine { machine, .. } => format!("{} is running", machine.name),
-            Self::Opening { app } => format!("{app} is starting"),
-            Self::KeptAwake => "An app is keeping the screen on".to_owned(),
-            Self::Failed { count } => {
-                let noun = if *count == 1 { "service" } else { "services" };
-                format!("{count} failed {noun}")
-            }
-            Self::Agent { working: true, .. } => "derisk is working on a request".to_owned(),
+            } => t!("%{name} is starting", name = machine.name),
+            Self::Machine { machine, .. } => t!("%{name} is running", name = machine.name),
+            Self::Opening { app } => t!("%{app} is starting", app),
+            Self::KeptAwake => t!("An app is keeping the screen on").to_owned(),
+            Self::Failed { count: 1 } => t!("1 failed service").to_owned(),
+            Self::Failed { count } => t!("%{count} failed services", count),
+            Self::Agent { working: true, .. } => t!("derisk is working on a request").to_owned(),
             Self::Agent { working: false, .. } => {
-                "Agent activity: open the conversation".to_owned()
+                t!("Agent activity: open the conversation").to_owned()
             }
         }
     }

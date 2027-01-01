@@ -68,7 +68,8 @@ $ cargo test --workspace
 
 With Nix, `nix develop` opens a shell that has all of them, `nix build` builds
 derisk, and `nix flake check` runs rustfmt, clippy and the tests. No source file
-may pass 200 lines.
+may pass 200 lines. [Design rules](https://losos-project.github.io/desktop/design-rules)
+says what an interface may not do, and how to check it.
 
 ## License
 

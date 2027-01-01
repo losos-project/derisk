@@ -1,5 +1,6 @@
 //! The disks to install onto, and the last look before they are erased.
 
+use derisk_words::t;
 use gpui::{Context, Div, FontWeight, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{ScrollArea, Tokens};
 
@@ -15,12 +16,12 @@ impl InstallerView {
         }
         let choice = &self.state.disks;
         let Some(disks) = &choice.listed else {
-            return filled(page.child(busy("Looking for disks…")));
+            return filled(page.child(busy(t!("Looking for disks…"))));
         };
         if disks.is_empty() {
             return filled(page.child(alarm(
                 &t,
-                "No disk was found to install onto. The one this installer started from is not offered.")));
+                t!("No disk was found to install onto. The one this installer started from is not offered."))));
         }
         let several = choice.tickable();
         let rows = disks
@@ -29,9 +30,10 @@ impl InstallerView {
                 Row::new(
                     d.title(),
                     format!(
-                        "{}{} · {}",
+                        "{}{}{} · {}",
                         d.size_text(),
-                        if d.removable { " · removable" } else { "" },
+                        if d.removable { " · " } else { "" },
+                        if d.removable { t!("removable") } else { "" },
                         d.path
                     ),
                 )
@@ -54,7 +56,7 @@ impl InstallerView {
         if several {
             page = page.child(notice(
                 &t,
-                "Tick several to use them as one system. It needs all of them to start, and if one fails, everyone's files are lost."));
+                t!("Tick several to use them as one system. It needs all of them to start, and if one fails, everyone's files are lost.")));
         }
         filled(page)
     }
@@ -78,15 +80,19 @@ impl InstallerView {
                 .space(4.0);
         }
         let everything = if self.state.disks.chosen().count() > 1 {
-            "Everything on these disks will be erased: every partition, every file and any other system on them."
+            t!(
+                "Everything on these disks will be erased: every partition, every file and any other system on them."
+            )
         } else {
-            "Everything on this disk will be erased: every partition, every file and any other system on it."
+            t!(
+                "Everything on this disk will be erased: every partition, every file and any other system on it."
+            )
         };
         page = page.space(8.0).item(alarm(&t, everything));
         if self.state.pin.chosen().is_some() {
             page = page.space(8.0).item(notice(
                 &t,
-                "The system's data will be encrypted, and the computer will ask for the PIN at every start."));
+                t!("The system's data will be encrypted, and the computer will ask for the PIN at every start.")));
         }
         scrolling("confirm", page.into_div())
     }

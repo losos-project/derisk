@@ -35,6 +35,7 @@ mod transcript;
 mod turns;
 mod workspace;
 
+use derisk_words::t;
 use std::{
     collections::HashMap,
     path::PathBuf,
@@ -88,10 +89,10 @@ enum RightTab {
 impl RightTab {
     const ALL: [Self; 3] = [Self::Preview, Self::PullRequests, Self::Mcp];
 
-    const fn title(self) -> &'static str {
+    fn title(self) -> &'static str {
         match self {
-            Self::Preview => "Preview",
-            Self::PullRequests => "Pull requests",
+            Self::Preview => t!("Preview"),
+            Self::PullRequests => t!("Pull requests"),
             Self::Mcp => "MCP",
         }
     }
@@ -152,5 +153,6 @@ pub struct Agent {
     /// The keyboard, while it is in no field.
     focus: gpui::FocusHandle,
     right_click: derisk_gpui_kit::RightClick,
+    glyphs: derisk_gpui_kit::glyph::Glyphs,
     subscriptions: Vec<gpui::Subscription>,
 }

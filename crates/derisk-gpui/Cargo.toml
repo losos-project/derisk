@@ -16,6 +16,7 @@ derisk-guests.workspace = true
 derisk-nearest.workspace = true
 derisk-settings.workspace = true
 derisk-viewer.workspace = true
+derisk-words.workspace = true
 gpui = { workspace = true, optional = true }
 # The picker reads the color under the pointer from the screenshot.
 image = { version = "0.25.10", default-features = false, features = ["png"], optional = true }

@@ -1,6 +1,7 @@
 //! The installed apps, and the updates waiting for them.
 
 use derisk_store::Page;
+use derisk_words::{Words, mark, t};
 use gpui::{AnyElement, App, Context, FontWeight, IntoElement, ParentElement, Styled, div, px};
 
 use super::Store;
@@ -14,21 +15,21 @@ impl Store {
         apps.sort_by_cached_key(|item| self.model.name(&item.id).to_lowercase());
         let count = match apps.len() {
             0 => String::new(),
-            1 => "1 app".to_owned(),
-            n => format!("{n} apps"),
+            1 => t!("1 app").to_owned(),
+            n => t!("%{n} apps", n),
         };
         let mut page = Self::scroller("installed").children(self.unknown(cx));
         if !self.model.updates.is_empty() {
             page = page
                 .child(self.updates_section(cx))
-                .child(Frame::subheading(cx, "Your apps"));
+                .child(Frame::subheading(cx, t!("Your apps")));
         }
         let mut list = Frame::group().gap(px(2.0));
         if apps.is_empty() {
             list = list.child(match &self.model.installed_error {
-                _ if self.model.doing.is_some() => Frame::empty(cx, "Looking…", ""),
-                Some(why) => Frame::empty(cx, Self::UNLISTED, why.clone()),
-                None => Frame::empty(cx, "No apps yet", "Explore finds some."),
+                _ if self.model.doing.is_some() => Frame::empty(cx, t!("Looking…"), ""),
+                Some(why) => Frame::empty(cx, Words::of(Self::UNLISTED), why.clone()),
+                None => Frame::empty(cx, t!("No apps yet"), t!("Explore finds some.")),
             });
         }
         for item in apps {
@@ -57,10 +58,10 @@ impl Store {
             );
         }
         let body = page.child(list).into_any_element();
-        self.shell(phone, "Installed", &count, None, body, cx)
+        self.shell(phone, t!("Installed"), &count, None, body, cx)
     }
 
-    const UNLISTED: &str = "The installed apps could not be listed";
+    const UNLISTED: &str = mark!("The installed apps could not be listed");
 
     /// What could not be found out about the apps below, and why.
     fn unknown(&self, cx: &App) -> Option<AnyElement> {
@@ -69,8 +70,8 @@ impl Store {
         let unlisted = unlisted.filter(|_| !self.model.installed.is_empty());
         let unchecked = self.model.updates_error.as_ref();
         let lines: Vec<_> = [
-            (Self::UNLISTED, unlisted),
-            ("Updates could not be checked", unchecked),
+            (Words::of(Self::UNLISTED), unlisted),
+            (t!("Updates could not be checked"), unchecked),
         ]
         .into_iter()
         .filter_map(|(what, why)| Some(Frame::note(cx, format!("{what}. {}", why?))))

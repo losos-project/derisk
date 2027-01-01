@@ -1,6 +1,7 @@
 //! The Disk page's choice.
 
 use derisk_install::install::{Disk, human_size};
+use derisk_words::t;
 
 /// The disks offered, and the ones picked to be erased and installed onto.
 #[derive(Clone, Debug, Default)]
@@ -83,7 +84,11 @@ impl DiskChoice {
             1 => format!("{} ({})", first.title(), first.size_text()),
             count => {
                 let size = self.chosen().map(|disk| disk.size).sum();
-                format!("{count} disks ({} together)", human_size(size))
+                t!(
+                    "%{count} disks (%{size} together)",
+                    count,
+                    size = human_size(size)
+                )
             }
         })
     }

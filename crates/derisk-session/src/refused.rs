@@ -1,6 +1,7 @@
 //! Saying so when the computer does not restart, shut down or sleep, or
 //! the person is not logged out, after they asked for it.
 
+use derisk_words::t;
 use std::{io, process::Output, time::Instant};
 
 use derisk_actions::systemd::SessionOp;
@@ -16,13 +17,13 @@ impl Refused {
     /// that ran it; `None` when it worked. The screen locks whatever
     /// logind answers, so locking has nothing to say.
     fn card(op: SessionOp, ran: io::Result<Output>) -> Option<Incoming> {
-        let what = match op {
+        let summary = match op {
             SessionOp::Lock | SessionOp::SwitchUser => return None,
-            SessionOp::Suspend => "suspend",
-            SessionOp::Hibernate => "hibernate",
-            SessionOp::Logout => "log out",
-            SessionOp::Reboot => "restart",
-            SessionOp::PowerOff => "shut down",
+            SessionOp::Suspend => t!("Could not suspend"),
+            SessionOp::Hibernate => t!("Could not hibernate"),
+            SessionOp::Logout => t!("Could not log out"),
+            SessionOp::Reboot => t!("Could not restart"),
+            SessionOp::PowerOff => t!("Could not shut down"),
         };
         let why = match ran {
             Ok(out) if out.status.success() => return None,
@@ -31,7 +32,7 @@ impl Refused {
         };
         Some(Incoming {
             app_name: "derisk".into(),
-            summary: format!("Could not {what}"),
+            summary: summary.into(),
             body: why,
             expire_timeout: -1,
             ..Incoming::default()
@@ -45,11 +46,13 @@ impl Refused {
             .lines()
             .map(str::trim)
             .find(|line| !line.is_empty())
-            .unwrap_or("The system did not say why.");
+            .unwrap_or(t!("The system did not say why."));
         if line.contains("block inhibitor") {
-            return "Something is running that must not be interrupted, such as a firmware \
+            return t!(
+                "Something is running that must not be interrupted, such as a firmware \
                     update. Try again once it is done."
-                .into();
+            )
+            .into();
         }
         let why = line.split_once(": ").map_or(line, |(_, why)| why);
         why.to_owned()

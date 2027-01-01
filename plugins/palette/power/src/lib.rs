@@ -16,6 +16,7 @@
 //! Without power-profiles-daemon nothing is registered and there are no
 //! rows.
 
+use derisk_palette_sdk::t;
 use derisk_palette_sdk::{
     Category, Entry, Guest, Hook, Input, Manifest, Value, View, export, json,
 };
@@ -77,13 +78,13 @@ pub fn entries(view: &View) -> Vec<Entry> {
                 Entry::new(
                     Category::Command,
                     icon(id),
-                    format!("Power Mode: {name}"),
+                    t!("Power Mode: %{name}", name),
                     &[json!({"action": "palette_command", "source": SOURCE, "command": command})],
                 )
                 .detail(if id == active {
-                    "Current power mode"
+                    t!("Current power mode")
                 } else {
-                    "Switch the whole machine to it"
+                    t!("Switch the whole machine to it")
                 })
                 .keywords(format!("power profile mode battery energy {id}")),
             )

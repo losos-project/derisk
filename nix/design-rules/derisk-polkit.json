@@ -1,0 +1,7 @@
+{
+  "old": {
+    "crates/derisk-polkit/src/attempt.rs": {
+      "hardcoded-path": 1
+    }
+  }
+}

@@ -1,6 +1,7 @@
 //! The pages down the left, grouped, or across the top on a phone.
 
 use derisk_settings::Page;
+use derisk_words::{Words, t};
 use gpui::{
     AnyElement, Context, IntoElement, ParentElement, StatefulInteractiveElement as _, Styled, div,
     px,
@@ -32,7 +33,7 @@ impl SettingsWindow {
                         .pb(px(2.0))
                         .text_size(px(11.0))
                         .text_color(muted)
-                        .child(title)
+                        .child(Words::of(title))
                         .into_any_element(),
                 );
             }
@@ -45,6 +46,6 @@ impl SettingsWindow {
                     .into_any_element()
             }));
         }
-        Frame::navigation(cx, self.phone, "Settings", entries)
+        Frame::navigation(cx, self.phone, t!("Settings"), entries)
     }
 }

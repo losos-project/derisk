@@ -48,6 +48,7 @@ derisk-time.workspace = true
 derisk-app-menus.workspace = true
 # Apps' icons in the tray.
 derisk-tray.workspace = true
+derisk-words.workspace = true
 # Wallpapers in the formats the Settings app offers.
 image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp"] }
 # The display manager starts the session on the bare seat, with no compositor

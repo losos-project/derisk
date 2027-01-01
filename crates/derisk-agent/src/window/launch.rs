@@ -1,5 +1,6 @@
 //! Opening the window.
 
+use derisk_words::t;
 use miette::Result;
 
 use super::Agent;
@@ -15,7 +16,7 @@ pub fn run(ask: Option<String>) -> Result<()> {
     let store = Store::open_default()?;
     derisk_gpui_kit::run_view(
         crate::APP_ID,
-        "Agent",
+        t!("Agent"),
         (1440.0, 900.0),
         move |window, cx| Agent::new(store, ask, window, cx),
     );

@@ -1,5 +1,6 @@
 //! An app being opened: `flatpak run`, waited for as long as the app runs.
 
+use derisk_words::t;
 use std::{
     ffi::OsStr,
     process::{Child, Command, Stdio},
@@ -34,7 +35,7 @@ impl Opened {
             .stdout(Stdio::null())
             .stderr(stderr.map_or_else(Stdio::null, Stdio::from))
             .spawn()
-            .map_err(|e| format!("Could not run flatpak: {e}"))?;
+            .map_err(|e| t!("Could not run flatpak: %{error}", error = e))?;
         Ok(Self {
             child,
             errors: errors.map(|mut tail| {
@@ -69,7 +70,7 @@ impl Opened {
         {
             let said = self.said();
             failed(if said.trim().is_empty() {
-                format!("it ended at once, with {status}")
+                t!("it ended at once, with %{status}", status)
             } else {
                 failure(&said, "")
             });
