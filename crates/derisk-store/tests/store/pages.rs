@@ -70,6 +70,15 @@ fn reads_what_flatpak_says_of_an_app() {
 }
 
 #[test]
+fn reads_the_sizes_under_both_names_flatpak_gives_them() {
+    let newer = INFO
+        .replace("  Download:", " Download Size:")
+        .replace(" Installed:", "Installed Size:");
+    assert_ne!(newer, INFO);
+    assert_eq!(Facts::parse(&newer, METADATA), Facts::parse(INFO, METADATA));
+}
+
+#[test]
 fn the_most_an_app_may_do_covers_the_rest() {
     let all = |context: &str| Permission::all(&format!("[Context]\n{context}\n"));
     let files = "filesystems=xdg-download;home:ro;host;";

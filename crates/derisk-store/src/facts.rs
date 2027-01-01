@@ -32,7 +32,11 @@ impl Facts {
             let (_, value) = lines.find(|(name, _)| name.trim() == label)?;
             Some(value.trim().to_owned())
         };
-        let size = |label| line(label).map(|size| Self::size(&size));
+        // flatpak 1.18 says "Download Size", those before it "Download".
+        let size = |label: &str| {
+            let size = line(&format!("{label} Size")).or_else(|| line(label))?;
+            Some(Self::size(&size))
+        };
         Self {
             download: size("Download").unwrap_or_default(),
             installed: size("Installed").unwrap_or_default(),
