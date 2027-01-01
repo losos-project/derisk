@@ -1,6 +1,9 @@
 //! A page's header.
 
-use gpui::{AnyElement, App, Div, FontWeight, ParentElement, SharedString, Styled, div, px};
+use gpui::{
+    AnyElement, App, Div, FontWeight, IntoElement as _, ParentElement, SharedString, Styled, div,
+    px,
+};
 use mcsapi_components_gpui::Tokens;
 
 use super::Frame;
@@ -16,8 +19,27 @@ impl Frame {
         description: impl Into<SharedString>,
         actions: Vec<AnyElement>,
     ) -> Div {
-        let t = Tokens::get(cx);
         let description = description.into();
+        let under = (!description.is_empty()).then(|| {
+            div()
+                .overflow_hidden()
+                .child(description)
+                .into_any_element()
+        });
+        Self::header_over(cx, phone, title, under, actions)
+    }
+
+    /// [`Frame::header`] over a line that is more than its words, such as a
+    /// name with a mark beside it.
+    #[must_use]
+    pub fn header_over(
+        cx: &App,
+        phone: bool,
+        title: impl Into<SharedString>,
+        under: Option<AnyElement>,
+        actions: Vec<AnyElement>,
+    ) -> Div {
+        let t = Tokens::get(cx);
         // Narrower than this beside the title, the buttons go under it.
         let text = div()
             .flex_1()
@@ -32,12 +54,11 @@ impl Frame {
                     .overflow_hidden()
                     .child(title.into()),
             )
-            .children((!description.is_empty()).then(|| {
+            .children(under.map(|under| {
                 div()
                     .text_size(px(13.0))
                     .text_color(t.muted_foreground)
-                    .overflow_hidden()
-                    .child(description)
+                    .child(under)
             }));
         let buttons = div()
             .flex()

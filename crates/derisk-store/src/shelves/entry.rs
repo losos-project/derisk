@@ -1,6 +1,6 @@
 //! One app of another system.
 
-use crate::{App, Source};
+use crate::App;
 
 /// One app, from each store that has it.
 #[derive(Clone, Debug)]
@@ -25,13 +25,6 @@ impl Entry {
     #[must_use]
     pub fn offers(&self) -> &[App] {
         &self.offers
-    }
-
-    /// The names of the stores that have it.
-    #[must_use]
-    pub fn stores(&self) -> String {
-        let names = self.offers.iter().filter_map(App::source);
-        names.map(Source::name).collect::<Vec<_>>().join(", ")
     }
 
     /// Puts `app` where its store goes, in place of what that store had.
