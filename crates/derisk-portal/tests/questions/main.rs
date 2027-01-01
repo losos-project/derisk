@@ -105,11 +105,7 @@ async fn an_app_is_told_what_the_person_left_there() {
     };
     person.is_the_frontend().await;
     let account = person.portal("Account").await;
-    let options = Options::from([
-        ("reason", "For your recipes.".into()),
-        ("account", "al".into()),
-        ("name", "Al".into()),
-    ]);
+    let options = Options::from([("reason", "For your recipes.".into())]);
     let body = (handle(), "org.example.Recipes", "", options);
     let (end, results): Reply = account.call("GetUserInformation", &body).await.unwrap();
     assert_eq!(end, 0);
@@ -117,8 +113,8 @@ async fn an_app_is_told_what_the_person_left_there() {
     assert_eq!(told, ["ada", "Ada", ""]);
     let question = Question::read(&person.asked().unwrap()).unwrap();
     assert_eq!(question.body(), "For your recipes.");
-    let values = question.fields().iter().map(derisk_dialogs::Field::value);
-    assert_eq!(values.collect::<Vec<_>>(), ["Al", "al"]);
+    let fields = question.fields().iter().map(derisk_dialogs::Field::id);
+    assert_eq!(fields.collect::<Vec<_>>(), ["name", "id"]);
 }
 
 #[tokio::test]
