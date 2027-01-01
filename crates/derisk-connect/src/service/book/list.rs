@@ -22,7 +22,7 @@ impl Book {
                 Some(Call::Refused) => Standing::Refused,
                 Some(Call::Connected(_)) | None => Standing::Near,
             };
-            Phone::new(id.clone(), near.name.clone(), standing)
+            Phone::new(id.clone(), near.name().to_owned(), standing)
         });
         let mut phones: Vec<Phone> = known.chain(others).collect();
         phones.sort_by_cached_key(|phone| (!phone.paired(), phone.name().to_lowercase()));
