@@ -75,6 +75,7 @@ impl Change {
                 // CUPS makes a queue that is stopped.
                 Self::ask("PrinterSetEnabled", "sb", &[queue, "true"])?;
                 Self::ask("PrinterSetAcceptJobs", "sbs", &[queue, "true", ""])?;
+                Self::keep(queue)?;
                 if *first {
                     Self::spool(&["lpoptions", "-d", queue])?;
                 }
@@ -146,8 +147,19 @@ impl Change {
         }
     }
 
+    /// Has CUPS keep `queue`, which it may have made for a print dialog and
+    /// would remove. Being shared for a moment is what makes it stay.
+    fn keep(queue: &str) -> Result<(), String> {
+        if Printer::added(&Program::off_the_bus(&["lpoptions", "-p", queue])?) {
+            return Ok(());
+        }
+        Self::ask("PrinterSetShared", "sb", &[queue, "true"])?;
+        Self::ask("PrinterSetShared", "sb", &[queue, "false"])
+    }
+
+    /// Has CUPS's programs change what is this person's.
     fn spool(argv: &[&str]) -> Result<(), String> {
-        Program::english(argv, &[]).map(drop)
+        Program::off_the_bus(argv).map(drop)
     }
 }
 

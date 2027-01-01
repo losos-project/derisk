@@ -88,6 +88,12 @@ impl Printer {
         }
     }
 
+    /// Whether somebody added the printer `lpoptions -p` prints `said` of. CUPS
+    /// makes a queue for one picked in a print dialog, and removes it.
+    fn added(said: &str) -> bool {
+        Attributes::read(said).take("printer-is-temporary") != "true"
+    }
+
     /// The queues `lpstat -v` lists, one on a line: `device for Office:
     /// ipp://…`. A queue's name has neither a space nor a colon in it.
     pub fn queues(listed: &str) -> impl Iterator<Item = &str> {

@@ -43,6 +43,14 @@ impl Program {
         Self::finish(Self::command(argv)?.env("LC_ALL", "C.UTF-8"), input)
     }
 
+    /// The same without the system bus, for a program that would ask others
+    /// there and mix what they say into what it prints.
+    pub(crate) fn off_the_bus<S: AsRef<str>>(argv: &[S]) -> Result<String, String> {
+        let mut command = Self::command(argv)?;
+        command.env("DBUS_SYSTEM_BUS_ADDRESS", "unix:path=/dev/null");
+        Self::finish(command.env("LC_ALL", "C.UTF-8"), &[])
+    }
+
     /// What `argv` prints in `seconds`, for a program that never ends.
     pub(crate) fn overheard<S: AsRef<str>>(seconds: u8, argv: &[S]) -> String {
         Command::new("timeout")
