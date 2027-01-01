@@ -22,6 +22,8 @@ mod network;
 #[cfg(target_family = "wasm")]
 mod network_browser;
 #[cfg(not(target_family = "wasm"))]
+mod network_schizo;
+#[cfg(not(target_family = "wasm"))]
 mod network_sections;
 mod notifications;
 mod power;
