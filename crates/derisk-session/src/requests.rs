@@ -76,7 +76,10 @@ impl Session {
                 label: item.label.clone(),
                 shortcut: item.shortcut.clone(),
                 enabled: !item.disabled,
-                mark: item.checked.map(MenuMark::Switch),
+                mark: item.mark.map(|mark| match mark {
+                    sent::Mark::Switch(on) => MenuMark::Switch(on),
+                    sent::Mark::Choice(on) => MenuMark::Choice(on),
+                }),
             },
         }
     }

@@ -73,7 +73,7 @@ impl Now {
             label: label.to_owned(),
             shortcut: Some(keys.to_owned()),
             disabled,
-            checked: None,
+            mark: None,
         })
     }
 
