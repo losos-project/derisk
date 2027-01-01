@@ -11,7 +11,7 @@ mod page;
 mod render;
 mod setup;
 
-use derisk_gpui_kit::{RightClick, glyph::Glyphs, menus::Menus};
+use derisk_gpui_kit::{RightClick, Sidebar, glyph::Glyphs, menus::Menus};
 use derisk_guests::{Guest, Systems};
 use derisk_machines::MachinesModel;
 use derisk_words::t;
@@ -28,6 +28,7 @@ pub struct Compatibility {
     /// The keyboard, while it is not in the search.
     focus: FocusHandle,
     right_click: RightClick,
+    sidebar: Sidebar,
     _subscriptions: [Subscription; 2],
 }
 
@@ -36,6 +37,7 @@ impl Compatibility {
     pub fn new(system: Option<Guest>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let search = cx.new(|cx| TextInput::new(cx).placeholder(t!("Search")));
         let focus = cx.focus_handle();
+        let sidebar = Sidebar::new(&focus, cx);
         let kept = Menus::keep_keyboard(focus.clone(), window, cx);
         let searched = cx.observe(&search, |this: &mut Self, input, cx| {
             let text = input.read(cx).text();
@@ -68,6 +70,7 @@ impl Compatibility {
             search,
             focus,
             right_click: RightClick::default(),
+            sidebar,
             _subscriptions: [searched, kept],
         }
     }

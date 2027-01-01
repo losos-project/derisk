@@ -9,7 +9,8 @@ impl Shell {
     /// Updates the monitors, the main one first, which `touch` says is a
     /// touchscreen. One that is new shows the workspace it had last, or
     /// another that is not showing. The windows of one that is gone stay on
-    /// their workspace, and the one in use comes to the main monitor.
+    /// their workspace, and the one in use comes to the main monitor, as
+    /// does one without windows when another monitor becomes the main one.
     pub fn set_monitors(&mut self, monitors: Vec<Monitor>, touch: bool) {
         let Some(main) = monitors.first().map(|m| m.area) else {
             return;
@@ -21,6 +22,8 @@ impl Shell {
             let own = guest.map_or(gone.workspace, |guest| guest.instead_of);
             self.last_shown.insert(name, own);
         }
+        let was_main = before.first().map(|s| s.monitor.name());
+        let same_main = was_main == monitors.first().map(Monitor::name);
         self.adapt(main, touch);
         let workspaces = self.workspaces_for(&monitors, &before);
         self.monitors.clear();
@@ -33,7 +36,11 @@ impl Shell {
                 guest: guest.filter(|guest| guest.workspace == workspace),
             });
         }
-        self.keep_in_sight();
+        if same_main {
+            self.keep_in_sight();
+        } else {
+            self.use_main();
+        }
         for workspace in self.open.clone() {
             let on = self.monitors.iter().find(|s| s.workspace == workspace);
             let area = on.map_or(main, Showing::area);
@@ -77,6 +84,16 @@ impl Shell {
         })
     }
 
+    /// Uses the main monitor from now on, unless a window is in use.
+    fn use_main(&mut self) {
+        if self.windows_on(self.desktop.active().id()).is_empty() {
+            let first = self.monitors[0].workspace;
+            self.desktop.switch_to(first).expect("existing workspace");
+        } else {
+            self.keep_in_sight();
+        }
+    }
+
     /// Has the main monitor show the active workspace when no monitor does,
     /// so that the window in use stays in sight.
     fn keep_in_sight(&mut self) {
@@ -84,13 +101,11 @@ impl Shell {
         if self.is_shown(active) {
             return;
         }
-        let empty = self.windows_on(active).is_empty();
-        let main = &mut self.monitors[0];
-        if empty {
-            let first = main.workspace;
-            self.desktop.switch_to(first).expect("existing workspace");
+        if self.windows_on(active).is_empty() {
+            self.use_main();
             return;
         }
+        let main = &mut self.monitors[0];
         main.guest = Some(Guest {
             workspace: active,
             instead_of: main.workspace,

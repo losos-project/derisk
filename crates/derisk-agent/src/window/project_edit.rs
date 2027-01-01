@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use gpui::Context;
 
-use super::{Agent, Page, Pane, fields::Field};
+use super::{Agent, Page, fields::Field};
 
 impl Agent {
     /// Opens `id`'s page, with its name and instructions in the fields.
@@ -18,7 +18,7 @@ impl Agent {
         Field::put(&self.forms.project_instructions, &instructions, cx);
         self.project_id = Some(id.to_owned());
         self.page = Page::Project(id.to_owned());
-        self.pane = Pane::Center;
+        self.show_center();
     }
 
     pub(super) fn add_typed_folder(&mut self, cx: &mut Context<Self>) {

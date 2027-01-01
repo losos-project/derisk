@@ -98,10 +98,9 @@ impl RightTab {
     }
 }
 
-/// Which of the three columns a phone shows.
+/// Which of the two columns beside the left one a phone shows.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Pane {
-    Left,
     Center,
     Right,
 }
@@ -153,6 +152,7 @@ pub struct Agent {
     /// The keyboard, while it is in no field.
     focus: gpui::FocusHandle,
     right_click: derisk_gpui_kit::RightClick,
+    sidebar: derisk_gpui_kit::Sidebar,
     glyphs: derisk_gpui_kit::glyph::Glyphs,
     subscriptions: Vec<gpui::Subscription>,
 }

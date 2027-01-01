@@ -24,7 +24,6 @@ impl Render for Compatibility {
             .map(|page| self.entry(page, machine.is_none(), cx))
             .collect();
         entries.extend(self.machine_entries(cx));
-        let navigation = Frame::navigation(cx, phone, None, entries);
         let content = match (&machine, self.systems.shown()) {
             (Some(machine), _) => self.machine_page(machine, phone, cx),
             (None, None) => Self::unavailable(Words::of(Self::NONE).to_owned(), cx),
@@ -34,13 +33,12 @@ impl Render for Compatibility {
             },
         };
         let page = FramePage::new().show(phone, content);
-        let body = if phone {
-            div().size_full().flex().flex_col()
+        let body = if entries.is_empty() {
+            div().flex_1().min_h_0().flex().child(page)
         } else {
-            div().size_full().flex()
+            let list = Frame::navigation(cx, phone, None, entries);
+            self.sidebar.beside(&self.glyphs, list, page, window, cx)
         };
-        let body = body.child(navigation).child(page);
-        let body = div().flex_1().min_h_0().child(body);
         self.root(cx)
             .child(self.menus())
             .child(RightClick::on(body, &self.focus, cx))
@@ -72,7 +70,9 @@ impl Compatibility {
                 .text_color(colour)
                 .child(mark)
         });
-        Frame::nav_item(cx, system.key(), open && self.systems.is_shown(page))
+        let open = open && self.systems.is_shown(page);
+        self.sidebar
+            .item(cx, system.key(), system.name(), open)
             .child(self.glyphs.entry(system.symbol(), cx))
             .child(div().flex_1().min_w_0().child(system.name()))
             .children(mark)

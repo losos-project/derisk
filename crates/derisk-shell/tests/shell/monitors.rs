@@ -172,3 +172,17 @@ fn empty_workspaces_on_a_monitor_stay_open() {
     shell.set_monitors(vec![two().remove(0)], false);
     assert_eq!(shell.workspaces().len(), 1);
 }
+
+#[test]
+fn a_desktop_without_windows_is_used_from_the_main_monitor() {
+    let (one, other) = (two().remove(0), two().remove(1));
+    let mut shell = desktop();
+    // The main one is found last, as it can be at sign-in.
+    shell.set_monitors(vec![other.clone()], false);
+    shell.set_monitors(vec![one.clone(), other.clone()], false);
+    assert_eq!(shell.monitor_in_use(), rect(0, 0, 1920, 1080));
+    // With a window open, the monitor it is on stays in use.
+    shell.map_window("editor", "left");
+    shell.set_monitors(vec![other, one], false);
+    assert_eq!(shell.monitor_in_use(), rect(0, 0, 1920, 1080));
+}
