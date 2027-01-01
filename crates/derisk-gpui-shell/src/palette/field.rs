@@ -3,14 +3,12 @@
 use derisk_motion::f;
 use derisk_words::t;
 use gpui::{
-    ClickEvent, Context, Div, InteractiveElement as _, IntoElement, ParentElement, Role,
-    SharedString, Stateful, StatefulInteractiveElement as _, Styled, TextAlign, TextRun, canvas,
+    Context, Div, IntoElement, ParentElement, SharedString, Styled, TextAlign, TextRun, canvas,
     div, fill, point, px, size,
 };
 
-use super::{Body, Did, Palette, PaletteView, Press};
+use super::{Body, Palette, PaletteView};
 use crate::bar::look::Look;
-use derisk_gpui_kit::say::Named;
 
 impl PaletteView {
     /// The size of what is typed.
@@ -19,11 +17,10 @@ impl PaletteView {
     pub(super) fn field(&mut self, palette: &Palette, look: &Look, cx: &mut Context<Self>) -> Div {
         let chat = matches!(palette.body, Body::Chat(_));
         let empty = self.input.read(cx).text().is_empty();
-        let inside = palette.inside.as_ref().filter(|_| !chat);
-        let hint: SharedString = match inside {
-            _ if chat => t!("Ask derisk to do something…").into(),
-            Some(group) => t!("Search %{group}", group).into(),
-            None => t!("Search apps, windows, commands, files… or ask derisk").into(),
+        let hint = if chat {
+            t!("Ask derisk to do something…")
+        } else {
+            t!("Search apps, windows, commands, files… or ask derisk")
         };
         let hint = div()
             .absolute()
@@ -57,30 +54,7 @@ impl PaletteView {
             .items_center()
             .gap(px(8.0))
             .children(magic)
-            .children(inside.map(|group| self.way_out(group, look, cx)))
             .child(field)
-    }
-
-    /// The name of the open group, which goes back to every row.
-    fn way_out(&self, group: &str, look: &Look, cx: &mut Context<Self>) -> Stateful<Div> {
-        let accent = look.accent;
-        div()
-            .id("inside")
-            .named(Role::Button, t!("Back from %{group}", group))
-            .flex_none()
-            .h(px(26.0))
-            .px(px(8.0))
-            .flex()
-            .items_center()
-            .gap(px(6.0))
-            .rounded(px(8.0))
-            .bg(accent.opacity(0.22))
-            .hover(move |chip| chip.bg(accent.opacity(0.35)))
-            .child(self.glyphs.show("go-previous", 14.0, look.ink))
-            .child(group.to_owned())
-            .on_click(cx.listener(|this, _: &ClickEvent, _, _| {
-                this.reply(Did::Pressed(Press::Back));
-            }))
     }
 
     /// The characters just typed, in the accent: each flashes for 4 frames,

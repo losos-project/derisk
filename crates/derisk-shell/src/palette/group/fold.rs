@@ -3,7 +3,7 @@
 use derisk_actions::action::Action;
 use derisk_plugin::palette::Category;
 
-use super::{Group, Groups, Member, Owner};
+use super::{Group, Groups, Member, Owner, Place};
 use crate::palette::{
     entry::Entry,
     history::History,
@@ -56,12 +56,12 @@ impl Groups {
                 .copied()
                 .filter(|&hit| meant != Some(hit) && history.boost(&entries[hit]) == 0);
             let folded: Vec<_> = folded.collect();
-            if folded.is_empty() || member.lists(matching.len()) {
+            if folded.is_empty() || member.lists(folded.len()) {
                 continue;
             }
             let is_app = |hit: &usize| entries[*hit].category == Category::App;
             let first = folded.iter().copied().find(is_app).unwrap_or(folded[0]);
-            for hit in folded {
+            for &hit in &folded {
                 gone[hit] = hit != first;
             }
             let best = &entries[first];
@@ -76,8 +76,12 @@ impl Groups {
                         .clone(),
                 },
             };
-            let apps = matching.iter().filter(|hit| is_app(hit)).count();
-            rows.push((first, group.row(best, apps, matching.len() - apps)));
+            let apps = folded.iter().filter(|hit| is_app(hit)).count();
+            rows.push(Accordion {
+                row: group.row(best, apps, folded.len() - apps),
+                at: first,
+                within: folded,
+            });
         }
         Folded {
             hits: hits.iter().copied().filter(|&hit| !gone[hit]).collect(),
@@ -117,25 +121,55 @@ impl Groups {
     }
 }
 
+/// A group's row and those it opens.
+struct Accordion {
+    row: Entry,
+    /// The entry whose place it takes.
+    at: usize,
+    within: Vec<usize>,
+}
+
+impl Accordion {
+    /// Its row, and under it the rows it has if it is `open`.
+    fn listed(&self, entries: &[Entry], open: &[String]) -> Vec<Entry> {
+        let mut row = self.row.clone();
+        if !open.contains(&row.key()) {
+            return vec![row];
+        }
+        row.place = Place::Open;
+        let within = self.within.iter().map(|hit| Entry {
+            place: Place::Within,
+            ..entries[*hit].clone()
+        });
+        std::iter::once(row).chain(within).collect()
+    }
+}
+
 /// What is listed once every group is one row.
 pub(crate) struct Folded {
     /// The entries, and the best one of each group in its place.
     pub(crate) hits: Vec<usize>,
-    /// The groups' rows, by the entry whose place each takes.
-    rows: Vec<(usize, Entry)>,
+    rows: Vec<Accordion>,
 }
 
 impl Folded {
     /// `listed`, some of `entries` and rows of no catalog, with the groups'
-    /// rows in their places.
-    pub(crate) fn show(&self, entries: &[Entry], listed: Vec<&Entry>) -> Vec<Entry> {
-        let row = |entry: &Entry| {
+    /// rows in their places. Those of the groups whose keys are in `open`
+    /// follow their group's row.
+    pub(crate) fn show(
+        &self,
+        entries: &[Entry],
+        listed: Vec<&Entry>,
+        open: &[String],
+    ) -> Vec<Entry> {
+        let accordion = |entry: &Entry| {
             let mut rows = self.rows.iter();
-            rows.find(|(at, _)| std::ptr::eq(&raw const entries[*at], entry))
+            rows.find(|group| std::ptr::eq(&raw const entries[group.at], entry))
         };
-        let shown = listed
-            .into_iter()
-            .map(|entry| row(entry).map_or(entry, |(_, row)| row));
-        shown.cloned().collect()
+        let shown = listed.into_iter().flat_map(|entry| {
+            accordion(entry)
+                .map_or_else(|| vec![entry.clone()], |group| group.listed(entries, open))
+        });
+        shown.collect()
     }
 }

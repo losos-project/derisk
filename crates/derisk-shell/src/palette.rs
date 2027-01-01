@@ -72,7 +72,7 @@ pub use derisk_plugin::palette::{
 pub use desk::view;
 pub use entry::{Can, Entry};
 pub use files::{file, file_match, index_files};
-pub use group::{Group, Groups, Owner, Part};
+pub use group::{Group, Groups, Owner, Part, Place};
 pub use history::History;
 pub use listing::{Rows, list};
 pub use query::{Scope, prefer_assistant, scope, search};
