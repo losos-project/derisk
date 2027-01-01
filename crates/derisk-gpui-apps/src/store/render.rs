@@ -1,7 +1,7 @@
 //! Drawing the Store: the pages beside the sidebar, under the menus.
 
 use derisk_store::Page;
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Render, Styled, Window, div};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Render, Window};
 
 use super::Store;
 use derisk_gpui_kit::{RightClick, frame::Frame};
@@ -33,18 +33,8 @@ impl Render for Store {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let phone = Frame::is_phone(window);
         let page = self.current(phone, window, cx);
-        let sidebar = self.sidebar(phone, cx);
-        let body = if phone {
-            div()
-                .size_full()
-                .flex()
-                .flex_col()
-                .child(sidebar)
-                .child(page)
-        } else {
-            div().size_full().flex().child(sidebar).child(page)
-        };
-        let body = div().flex_1().min_h_0().child(body);
+        let list = self.sidebar(phone, cx);
+        let body = self.sidebar.beside(&self.glyphs, list, page, window, cx);
         self.root(cx)
             .child(self.menus())
             .child(RightClick::on(body, &self.focus, cx))

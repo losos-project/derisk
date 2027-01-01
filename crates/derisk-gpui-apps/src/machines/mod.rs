@@ -11,7 +11,7 @@ mod render;
 mod services;
 mod view;
 
-use derisk_gpui_kit::{RightClick, glyph::Glyphs, menus::Menus};
+use derisk_gpui_kit::{RightClick, Sidebar, glyph::Glyphs, menus::Menus};
 use derisk_machines::MachinesModel;
 use derisk_words::t;
 use gpui::{AppContext as _, Context, Entity, FocusHandle, Subscription, Window};
@@ -31,6 +31,7 @@ pub struct Machines {
     /// The keyboard, while it is in no field.
     focus: FocusHandle,
     right_click: RightClick,
+    sidebar: Sidebar,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -41,6 +42,7 @@ impl Machines {
         let (name, memory, cpus, disk) = (field(cx), field(cx), field(cx), field(cx));
         Self::bind_keys(cx);
         let focus = cx.focus_handle();
+        let sidebar = Sidebar::new(&focus, cx);
         let subscriptions = vec![
             Menus::keep_keyboard(focus.clone(), window, cx),
             cx.observe(&name, |this: &mut Self, input, cx| {
@@ -87,6 +89,7 @@ impl Machines {
             disk,
             focus,
             right_click: RightClick::default(),
+            sidebar,
             _subscriptions: subscriptions,
         }
     }
@@ -106,5 +109,9 @@ impl MachineView for Machines {
 
     fn model_mut(&mut self) -> &mut MachinesModel {
         &mut self.model
+    }
+
+    fn machines_sidebar(&self) -> &Sidebar {
+        &self.sidebar
     }
 }

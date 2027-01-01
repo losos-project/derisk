@@ -6,7 +6,7 @@ use derisk_words::t;
 use gpui::{App, Context, Div, KeyBinding, actions, div, prelude::*};
 use mcsapi_components_gpui::{Menu, MenuBar, MenuItem};
 
-use super::{Agent, Page, Pane};
+use super::{Agent, Page};
 
 actions!(
     agent,
@@ -37,7 +37,7 @@ impl Agent {
             MenuItem::action(t!("New routine"), NewRoutine),
         ];
         MenuBar::new([
-            Menu::new(t!("File")).items(file),
+            Menu::new(t!("File")).items(self.sidebar.menu(file)),
             Menu::new(t!("Edit")).items(Menus::text_items(cx)),
             Menu::new(t!("Control")).items(self.chat_items()),
         ])
@@ -78,7 +78,7 @@ impl Agent {
     /// Opens the page a chat starts on.
     pub(super) fn new_chat(&mut self, cx: &mut Context<Self>) {
         self.page = Page::NewChat;
-        self.pane = Pane::Center;
+        self.show_center();
         cx.notify();
     }
 

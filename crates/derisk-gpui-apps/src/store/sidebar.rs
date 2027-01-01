@@ -37,10 +37,7 @@ impl Store {
             .map(|(icon, label, page)| self.page_entry(icon, &label, page, searching, cx))
             .collect();
         if self.model.stores.shelves.is_some() {
-            // The tabs along the top of a phone have no room for a heading.
-            if !phone {
-                entries.push(Frame::nav_heading(cx, t!("Other systems")));
-            }
+            entries.push(Frame::nav_heading(cx, t!("Other systems")));
             for platform in Platform::ALL {
                 let page = Page::Platform(platform, None);
                 entries.push(self.page_entry(
@@ -70,7 +67,8 @@ impl Store {
             (shown, page) => shown == page && !searching,
         };
         let icon = self.glyphs.entry(icon, cx);
-        Frame::nav_entry(cx, label.to_owned(), icon, label, on)
+        self.sidebar
+            .entry(cx, label.to_owned(), icon, label, on)
             .on_click(cx.listener(move |this, _, _, cx| this.go(page.clone(), cx)))
             .into_any_element()
     }

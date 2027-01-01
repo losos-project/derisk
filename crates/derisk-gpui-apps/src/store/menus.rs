@@ -58,7 +58,7 @@ impl Store {
         let app = (!app.is_empty()).then(|| Menu::new(t!("App")).items(app));
         let search = self.search_items();
         let search = (!search.is_empty()).then(|| Menu::new(t!("Search")).items(search));
-        let store = Menu::new(t!("Store")).items(store);
+        let store = Menu::new(t!("Store")).items(self.sidebar.menu(store));
         MenuBar::new([store].into_iter().chain(app).chain(search))
     }
 

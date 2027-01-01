@@ -21,7 +21,7 @@ mod thumbs;
 #[cfg(not(target_family = "wasm"))]
 mod wallhaven;
 
-use derisk_gpui_kit::{RightClick, glyph::Glyphs, menus::Menus};
+use derisk_gpui_kit::{RightClick, Sidebar, glyph::Glyphs, menus::Menus};
 use derisk_settings::{Page, SettingsApp};
 use derisk_settings_model::WallpaperKind;
 use derisk_words::t;
@@ -69,6 +69,7 @@ pub struct SettingsWindow {
     /// The keyboard, while it is in no field.
     focus: FocusHandle,
     right_click: RightClick,
+    sidebar: Sidebar,
     _keyboard: Subscription,
 }
 
@@ -83,6 +84,7 @@ impl SettingsWindow {
         }
         Self::bind_keys(cx);
         let focus = cx.focus_handle();
+        let sidebar = Sidebar::new(&focus, cx);
         let keyboard = Menus::keep_keyboard(focus.clone(), window, cx);
         window.set_window_title(t!("Settings"));
         // The file may have been unreadable: say so once the window is up.
@@ -143,6 +145,7 @@ impl SettingsWindow {
             found: None,
             focus,
             right_click: RightClick::default(),
+            sidebar,
             _keyboard: keyboard,
         };
         if let Some(calendar) = action.filter(|action| Page::from_action(action).is_none()) {

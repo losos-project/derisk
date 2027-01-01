@@ -1,4 +1,4 @@
-//! The pages down the left, grouped, or across the top on a phone.
+//! The pages down the left, grouped.
 
 use derisk_settings::Page;
 use derisk_words::Words;
@@ -24,23 +24,22 @@ impl SettingsWindow {
             if listed.is_empty() {
                 continue;
             }
-            // A phone's tabs run in one row, without room for titles.
-            if !self.phone {
-                entries.push(
-                    div()
-                        .px(Measure::space(10.0))
-                        .pt(Measure::space(10.0))
-                        .pb(px(2.0))
-                        .text_size(Measure::text(11.0))
-                        .text_color(ink)
-                        .child(Words::of(title))
-                        .into_any_element(),
-                );
-            }
+            entries.push(
+                div()
+                    .flex_none()
+                    .px(Measure::space(10.0))
+                    .pt(Measure::space(10.0))
+                    .pb(px(2.0))
+                    .text_size(Measure::text(11.0))
+                    .text_color(ink)
+                    .child(Words::of(title))
+                    .into_any_element(),
+            );
             entries.extend(listed.into_iter().map(|page| {
                 let icon = self.glyphs.entry(page.icon(), cx);
                 let open = self.app.page == page;
-                Frame::nav_entry(cx, page.action(), icon, page.label(), open)
+                self.sidebar
+                    .entry(cx, page.action(), icon, page.label(), open)
                     .on_click(cx.listener(move |this, _, _, cx| {
                         this.app.page = page;
                         cx.notify();
