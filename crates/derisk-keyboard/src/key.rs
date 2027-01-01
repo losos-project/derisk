@@ -2,6 +2,7 @@
 //! type.
 
 use super::Keyboard;
+use derisk_words::t;
 
 /// A key on the keyboard.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
@@ -54,10 +55,10 @@ impl Key {
         match self {
             Self::Char(c) => c.to_string(),
             Self::Shift => "Shift".into(),
-            Self::Backspace => "Backspace".into(),
-            Self::Page => "Switch letters and symbols".into(),
-            Self::Space => "Space".into(),
-            Self::Enter => "Enter".into(),
+            Self::Backspace => t!("Backspace").into(),
+            Self::Page => t!("Switch letters and symbols").into(),
+            Self::Space => t!("Space").into(),
+            Self::Enter => t!("Enter").into(),
         }
     }
 }

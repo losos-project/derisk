@@ -1,6 +1,7 @@
 //! Suggested: the apps the person usually opens around this hour, each
 //! by its icon and name, which derisk fills in from the app's ID.
 
+use derisk_widget_sdk::t;
 use derisk_widget_sdk::{Card, Guest, Inline, Input, Manifest, Text, Tone, View, export, json};
 
 struct Suggestions;
@@ -23,9 +24,9 @@ const SHOWN: usize = 5;
 /// The card, apart from the export so tests can call it.
 #[must_use]
 pub fn card(view: &View) -> Card {
-    let card = Card::new("suggestions").text(Text::heading("Suggested"));
+    let card = Card::new("suggestions").text(Text::heading(t!("Suggested")));
     if view.suggested.is_empty() {
-        return card.text(Text::plain("Apps you use will appear here.").tone(Tone::Dim));
+        return card.text(Text::plain(t!("Apps you use will appear here.")).tone(Tone::Dim));
     }
     card.flow(view.suggested.iter().take(SHOWN).map(|app| {
         Inline::app(

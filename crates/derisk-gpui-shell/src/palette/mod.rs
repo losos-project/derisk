@@ -13,6 +13,7 @@ mod rows;
 mod steps;
 mod view;
 
+use derisk_words::t;
 pub use view::PaletteView;
 
 use crate::{
@@ -129,11 +130,11 @@ impl Mark {
     /// What its icon says.
     fn name(self) -> &'static str {
         match self {
-            Self::Done => "Done",
-            Self::Waiting => "Waiting for its window",
-            Self::Asking => "Waiting for your answer",
-            Self::Failed => "Failed",
-            Self::Skipped => "Not tried",
+            Self::Done => t!("Done"),
+            Self::Waiting => t!("Waiting for its window"),
+            Self::Asking => t!("Waiting for your answer"),
+            Self::Failed => t!("Failed"),
+            Self::Skipped => t!("Not tried"),
         }
     }
 }

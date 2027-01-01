@@ -1,6 +1,7 @@
 //! What is on the chosen day.
 
 use derisk_gpui_kit::{say::Named as _, tint::Tint};
+use derisk_words::t;
 use gpui::{
     AnyElement, App, FontWeight, InteractiveElement as _, IntoElement as _, ParentElement as _,
     Role, Styled as _, div, px,
@@ -25,8 +26,8 @@ impl CalendarView {
             .map(|(index, on)| self.event(index, on, cx))
             .collect();
         if list.is_empty() {
-            let none = div().id("none").named(Role::Label, "No events");
-            list.push(none.pl(px(5.0)).child("No events").into_any_element());
+            let none = div().id("none").named(Role::Label, t!("No events"));
+            list.push(none.pl(px(5.0)).child(t!("No events")).into_any_element());
         }
         std::iter::once(name.into_any_element())
             .chain(list)
@@ -42,7 +43,7 @@ impl CalendarView {
             hours: self.hours,
         };
         let title = match on.what.title.as_str() {
-            "" => "Without a title",
+            "" => t!("Without a title"),
             title => title,
         };
         // A place may have a line for each part of an address.

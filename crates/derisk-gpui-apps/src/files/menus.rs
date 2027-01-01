@@ -1,5 +1,6 @@
 //! Files' menus, the keys that do the same, and what they do.
 
+use derisk_words::t;
 use std::iter::once;
 
 use derisk_files::ClipboardOp;
@@ -44,9 +45,9 @@ impl Files {
         let file = items.create().into_iter().chain(line());
         let file = file.chain(items.change()).chain(line());
         MenuBar::new([
-            Menu::new("File").items(file.chain(once(items.trash()))),
-            Menu::new("Edit").items(items.take().into_iter().chain(once(items.paste()))),
-            Menu::new("View").items([items.hidden()]),
+            Menu::new(t!("File")).items(file.chain(once(items.trash()))),
+            Menu::new(t!("Edit")).items(items.take().into_iter().chain(once(items.paste()))),
+            Menu::new(t!("View")).items([items.hidden()]),
         ])
     }
 

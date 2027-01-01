@@ -1,8 +1,9 @@
 //! What the session's dialogs ask.
 
-use derisk_actions::{report::Reported, systemd::SessionOp};
-use derisk_gpui_shell::sheet::{ActionRole, DialogAction, Field, Paper, Row, Sheet, Style};
+use derisk_actions::report::Reported;
+use derisk_gpui_shell::sheet::{ActionRole, DialogAction, Field, Paper, Row, Sheet};
 use derisk_nearest::Nearest;
+use derisk_words::t;
 
 use super::{Act, Asker, Question};
 use crate::Session;
@@ -24,9 +25,9 @@ impl Question {
     }
 
     /// The Cancel every dialog but a hung window's has, and what accepts it.
-    fn accept(asker: Asker, title: impl Into<String>, label: &str) -> Self {
+    pub(super) fn accept(asker: Asker, title: impl Into<String>, label: &str) -> Self {
         let buttons = [
-            ("Cancel", ActionRole::Cancel, Act::Cancel),
+            (t!("Cancel"), ActionRole::Cancel, Act::Cancel),
             (label, ActionRole::Default, Act::Accept),
         ];
         Self::new(asker, title, &buttons)
@@ -57,7 +58,8 @@ impl Session {
         let prompt = self.polkit.first()?;
         let dialog = &prompt.dialog;
         let asker = Asker::Polkit(prompt.cookie.clone());
-        let mut question = Question::accept(asker, "Authentication required", "Authenticate");
+        let mut question =
+            Question::accept(asker, t!("Authentication required"), t!("Authenticate"));
         let (status, error) = dialog.status();
         question.sheet = Sheet {
             width: 400.0,
@@ -79,7 +81,7 @@ impl Session {
     /// A choice an app asked the person to make, such as the screen to share.
     fn choice_question(&self) -> Option<Question> {
         let choice = self.choices.first()?;
-        let mut question = Question::accept(Asker::Choice, &choice.title, "Share");
+        let mut question = Question::accept(Asker::Choice, &choice.title, t!("Share"));
         question.sheet.width = 420.0;
         question.sheet.rows = choice.options.iter().map(|o| Self::choice_row(o)).collect();
         Some(question)
@@ -90,11 +92,11 @@ impl Session {
     fn report_question(&self) -> Option<Question> {
         let Reported { summary, reporter } = self.report.as_ref()?;
         let report = &reporter.report;
-        let cancel = ("Cancel", ActionRole::Cancel, Act::Cancel);
+        let cancel = (t!("Cancel"), ActionRole::Cancel, Act::Cancel);
         let buttons = if report.sent() {
-            vec![("Done", ActionRole::Default, Act::Cancel)]
+            vec![(t!("Done"), ActionRole::Default, Act::Cancel)]
         } else if report.can_send() {
-            vec![cancel, ("Send", ActionRole::Default, Act::Accept)]
+            vec![cancel, (t!("Send"), ActionRole::Default, Act::Accept)]
         } else {
             vec![cancel]
         };
@@ -113,44 +115,23 @@ impl Session {
         let can_quit = self.pids.contains_key(&window);
         let mut buttons = Vec::new();
         if self.shell.can.report {
-            buttons.push(("Report", ActionRole::Other, Act::Report));
+            buttons.push((t!("Report"), ActionRole::Other, Act::Report));
         }
         if can_quit {
-            buttons.push(("Force Quit", ActionRole::Other, Act::ForceQuit));
+            buttons.push((t!("Force Quit"), ActionRole::Other, Act::ForceQuit));
         }
-        buttons.push(("Wait", ActionRole::Default, Act::Cancel));
-        let title = format!("{name} isn\u{2019}t responding");
+        buttons.push((t!("Wait"), ActionRole::Default, Act::Cancel));
+        let title = t!("%{name} isn\u{2019}t responding", name);
         let mut question = Question::new(Asker::Hung(window), title, &buttons);
         question.sheet.width = 420.0;
         let text = if can_quit {
-            "It has stopped answering. It may still be busy with something and come back; forcing it to quit loses anything it has not saved."
+            t!(
+                "It has stopped answering. It may still be busy with something and come back; forcing it to quit loses anything it has not saved."
+            )
         } else {
-            "It has stopped answering. It may still be busy with something and come back."
+            t!("It has stopped answering. It may still be busy with something and come back.")
         };
         text.clone_into(&mut question.sheet.text);
-        Some(question)
-    }
-
-    /// Whether to go on with an operation that loses unsaved work.
-    fn session_question(&self) -> Option<Question> {
-        let (verb, button) = match self.shell.pending_confirmation()? {
-            SessionOp::Logout => ("log out", "Log out"),
-            SessionOp::Reboot => ("restart the computer", "Restart"),
-            SessionOp::PowerOff => ("power off the computer", "Power off"),
-            SessionOp::Lock | SessionOp::SwitchUser | SessionOp::Suspend | SessionOp::Hibernate => {
-                ("change the session", "Continue")
-            }
-        };
-        let title = if self.shell.confirmation_from_agent() {
-            format!("An agent asked to {verb}")
-        } else {
-            format!("Do you want to {verb}?")
-        };
-        let mut question = Question::accept(Asker::Session, title, button);
-        question.sheet.style = Style::Card;
-        question.sheet.width = 574.0;
-        "Unsaved work may be lost. Only you can allow this, with your own keyboard or mouse; clicks and keys from agents do not count."
-            .clone_into(&mut question.sheet.text);
         Some(question)
     }
 
@@ -163,11 +144,11 @@ impl Session {
             detail: detail.map(str::to_owned),
         };
         if let Some(screen) = option.strip_prefix("Monitor: ") {
-            return row("Entire screen", Some(screen));
+            return row(t!("Entire screen"), Some(screen));
         }
         if let Some(window) = option.strip_prefix("Window: ") {
             let title = window.rsplit_once(" (").map_or(window, |(title, _)| title);
-            return row(title, Some("Window"));
+            return row(title, Some(t!("Window")));
         }
         row(option, None)
     }

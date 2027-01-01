@@ -1,5 +1,6 @@
 //! Writing down what is said while it is being said.
 
+use derisk_words::t;
 use std::{
     io::Read,
     sync::{
@@ -45,7 +46,7 @@ impl<T: VoiceTranscriber + Sync> Hearing<'_, T> {
             self.listen(sound, config, &say);
             drop(say);
             let ended = writer.join();
-            ended.unwrap_or_else(|_| Err("Speech recognition broke".to_owned()))
+            ended.unwrap_or_else(|_| Err(t!("Speech recognition broke").to_owned()))
         })
     }
 

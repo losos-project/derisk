@@ -14,6 +14,7 @@
 pub mod state;
 
 use crate::admin::Unit;
+use derisk_words::t;
 
 /// The command that says where schizo mode stands.
 pub const STATUS_ARGV: [&str; 2] = ["losos-schizo", "status"];
@@ -75,13 +76,13 @@ pub fn parse_status(out: &str) -> Option<Status> {
 #[must_use]
 pub fn describe(status: &Status) -> &'static str {
     if !status.on {
-        "Off. Connections go straight to the network."
+        t!("Off. Connections go straight to the network.")
     } else if status.gateway != "running" {
-        "On, but the Tor gateway is not running, so nothing can go out."
+        t!("On, but the Tor gateway is not running, so nothing can go out.")
     } else {
         match status.tor {
-            Tor::Connected => "On. Every connection goes through Tor.",
-            _ => "On. Connecting to Tor; nothing goes out until it is through.",
+            Tor::Connected => t!("On. Every connection goes through Tor."),
+            _ => t!("On. Connecting to Tor; nothing goes out until it is through."),
         }
     }
 }

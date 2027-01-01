@@ -1,6 +1,7 @@
 //! What the app knows of one system and does with it, whichever toolkit draws
 //! it: the state, the apps and the orders under way.
 
+use derisk_words::t;
 use std::time::Duration;
 
 use crate::{Act, Guest, GuestApp, State, Status};
@@ -50,10 +51,10 @@ impl GuestModel {
             #[cfg(not(target_arch = "wasm32"))]
             unavailable: None,
             #[cfg(target_arch = "wasm32")]
-            unavailable: Some(format!(
-                "{} runs in a virtual machine on the computer itself, which this demo in a \
+            unavailable: Some(t!(
+                "%{name} runs in a virtual machine on the computer itself, which this demo in a \
                  browser does not have.",
-                guest.name()
+                name = guest.name()
             )),
             apps: Vec::new(),
             search: String::new(),
@@ -121,7 +122,10 @@ impl GuestModel {
     /// Opens `app` in a window of its own.
     pub fn open(&mut self, app: &GuestApp) {
         #[cfg(not(target_arch = "wasm32"))]
-        self.order(format!("Opening {}", app.name), Order::Open(app.id.clone()));
+        self.order(
+            t!("Opening %{name}", name = app.name),
+            Order::Open(app.id.clone()),
+        );
         #[cfg(target_arch = "wasm32")]
         let _ = app;
     }
@@ -132,7 +136,10 @@ impl GuestModel {
             self.busy = Some(doing);
             self.said = None;
         } else {
-            self.said = Some(Err(format!("{} is not answering", self.guest.name())));
+            self.said = Some(Err(t!(
+                "%{name} is not answering",
+                name = self.guest.name()
+            )));
         }
     }
 }

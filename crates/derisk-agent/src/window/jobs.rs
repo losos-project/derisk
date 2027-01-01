@@ -1,5 +1,6 @@
 //! Work that runs off the window's thread, and the poll that collects it.
 
+use derisk_words::t;
 use std::{path::PathBuf, sync::atomic::Ordering, time::Instant};
 
 use gpui::Context;
@@ -60,7 +61,7 @@ impl Agent {
             }
         }
         for message in std::mem::take(&mut self.errors) {
-            toast(cx, "Something went wrong", Some(message.into()));
+            toast(cx, t!("Something went wrong"), Some(message.into()));
             changed = true;
         }
         if changed {

@@ -1,5 +1,6 @@
 //! The palette's state between frames.
 
+use derisk_words::t;
 use gpui::{AnyWindowHandle, AppContext as _, Context, Entity, ScrollHandle, Subscription, Window};
 use mcsapi_components_gpui::TextInput;
 
@@ -34,7 +35,11 @@ impl Overlay for PaletteView {
     const NAME: &'static str = "palette";
 
     fn new(answers: Answers<Reply>, cx: &mut Context<Self>) -> Self {
-        let input = cx.new(|cx| TextInput::new(cx).label("Search").text_size(Self::QUERY));
+        let input = cx.new(|cx| {
+            TextInput::new(cx)
+                .label(t!("Search"))
+                .text_size(Self::QUERY)
+        });
         Self {
             palette: None,
             typed: Vec::new(),

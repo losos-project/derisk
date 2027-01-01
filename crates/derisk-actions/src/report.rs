@@ -15,6 +15,7 @@
 
 mod problem;
 
+use derisk_words::t;
 use std::{
     io::{self, BufRead, BufReader, Write},
     process::{Child, ChildStdin, Command, Stdio},
@@ -102,7 +103,7 @@ impl Reporter {
             .and_then(|()| self.stdin.flush())
         {
             warn!("cannot reach the reporter: {e}");
-            let state = Reporting::Failed(format!("The reporter stopped: {e}"));
+            let state = Reporting::Failed(t!("The reporter stopped: %{error}", error = e));
             self.change(|report| report.state = state);
         }
     }

@@ -1,6 +1,7 @@
 //! Session: lock, switch user, suspend, hibernate, log out, restart and shut down. The
 //! ones that lose work ask for a second Enter.
 
+use derisk_palette_sdk::t;
 use derisk_palette_sdk::{Category, Entry, Guest, Hook, Manifest, View, export, json};
 
 struct Session;
@@ -30,49 +31,49 @@ impl Guest for Session {
 pub fn entries() -> Vec<Entry> {
     [
         (
-            "Lock Screen",
+            t!("Lock Screen"),
             "system-lock-screen",
             "lock",
             "lock away system session",
             false,
         ),
         (
-            "Switch User",
+            t!("Switch User"),
             "system-switch-user",
             "switch_user",
             "switch user account log in someone else login screen",
             false,
         ),
         (
-            "Suspend",
+            t!("Suspend"),
             "system-suspend",
             "suspend",
             "sleep system power",
             false,
         ),
         (
-            "Hibernate",
+            t!("Hibernate"),
             "system-hibernate",
             "hibernate",
             "sleep disk system power",
             false,
         ),
         (
-            "Log Out",
+            t!("Log Out"),
             "system-log-out",
             "logout",
             "sign out logout exit system session",
             true,
         ),
         (
-            "Restart",
+            t!("Restart"),
             "system-reboot",
             "reboot",
             "reboot system power",
             true,
         ),
         (
-            "Shut Down",
+            t!("Shut Down"),
             "system-shutdown",
             "power_off",
             "power off poweroff shutdown system",

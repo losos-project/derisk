@@ -1,6 +1,7 @@
 //! Portal permissions, and the `flatpak` commands that read and change them
 //! in the permission store.
 
+use derisk_words::t;
 use std::{collections::BTreeMap, fmt, process::Command};
 
 /// A portal permission in the permission store.
@@ -46,14 +47,14 @@ impl Portal {
 
     /// What it means, for the Settings app.
     #[must_use]
-    pub const fn label(self) -> &'static str {
+    pub fn label(self) -> &'static str {
         match self {
-            Self::Background => "Run in the background",
-            Self::Notifications => "Notifications",
-            Self::Camera => "Camera",
-            Self::Microphone => "Microphone",
-            Self::Location => "Location",
-            Self::Screenshot => "Screenshots without asking",
+            Self::Background => t!("Run in the background"),
+            Self::Notifications => t!("Notifications"),
+            Self::Camera => t!("Camera"),
+            Self::Microphone => t!("Microphone"),
+            Self::Location => t!("Location"),
+            Self::Screenshot => t!("Screenshots without asking"),
         }
     }
 

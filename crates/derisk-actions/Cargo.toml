@@ -15,6 +15,7 @@ derisk-geom.workspace = true
 derisk-machines.workspace = true
 derisk-report.workspace = true
 derisk-settings-model.workspace = true
+derisk-words.workspace = true
 miette.workspace = true
 serde.workspace = true
 serde_json.workspace = true

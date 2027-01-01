@@ -1,5 +1,6 @@
 //! The state between frames of the window with the tour and the shortcuts.
 
+use derisk_words::t;
 use gpui::{
     Context, InteractiveElement as _, IntoElement, ParentElement, Render, Role, ScrollHandle,
     Styled, Window, div, px,
@@ -75,7 +76,7 @@ impl Render for GuideView {
         let drawn = guide.drawn;
         let (title, page) = match &guide.page {
             Page::Tour(tour) => (tour.title, Self::tour(tour, drawn, &look, cx)),
-            Page::Help(help) => ("Keyboard shortcuts", self.help(help, &look, cx)),
+            Page::Help(help) => (t!("Keyboard shortcuts"), self.help(help, &look, cx)),
         };
         root.child(
             div()

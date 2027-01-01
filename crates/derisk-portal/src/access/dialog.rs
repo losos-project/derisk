@@ -7,6 +7,8 @@ use std::{
     sync::Mutex,
 };
 
+use derisk_words::t;
+
 use super::Question;
 
 /// derisk's dialog program: `$DERISK_PORTAL_DIALOG`, else `derisk-gpui`
@@ -66,7 +68,7 @@ pub(super) async fn ask_derisk(
     q: &Question<'_>,
 ) -> std::io::Result<bool> {
     let mut command = tokio::process::Command::new(program);
-    command.args(dialog_args(q, "Cancel"));
+    command.args(dialog_args(q, t!("Cancel")));
     Ok(run_closable(token, command)
         .await?
         .is_some_and(|(granted, _)| granted))

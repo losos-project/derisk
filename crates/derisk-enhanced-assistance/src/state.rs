@@ -2,6 +2,7 @@
 
 use derisk_geom::geom::Rect;
 use derisk_nearest::Nearest;
+use derisk_words::t;
 use serde::{Deserialize, Serialize};
 
 use crate::{EnhancedAssistanceMode, OverlayPrimitive, PillPlace};
@@ -69,7 +70,7 @@ impl Default for EnhancedAssistanceUiState {
         Self {
             active: false,
             mode: EnhancedAssistanceMode::Act,
-            status: "Ready".to_owned(),
+            status: t!("Ready").to_owned(),
             mic_listening: false,
             review: None,
             pill: None,

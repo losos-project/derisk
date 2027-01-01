@@ -1,6 +1,7 @@
 //! greetd's side of the login screen: what it answers, what is sent, and
 //! the clock that drives both.
 
+use derisk_words::t;
 use std::{
     process::{Command, Stdio},
     sync::mpsc,
@@ -117,7 +118,8 @@ impl Greeter {
                 Ok(()) => cx.quit(),
                 Err(e) => {
                     error!("cannot switch to the session: {e}");
-                    self.login.tell("Could not switch to that session", true);
+                    self.login
+                        .tell(t!("Could not switch to that session"), true);
                 }
             }
         }

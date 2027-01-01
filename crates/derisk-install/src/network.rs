@@ -18,6 +18,7 @@ mod device;
 mod scan;
 mod security;
 
+use derisk_words::t;
 use std::{
     io,
     process::{Command, Stdio},
@@ -55,7 +56,7 @@ pub fn nmcli_error(stderr: &str) -> io::Error {
     let line = stderr
         .lines()
         .find(|l| !l.trim().is_empty())
-        .unwrap_or("nmcli failed")
+        .unwrap_or(t!("nmcli failed"))
         .trim();
     let line = line.strip_prefix("Error: ").unwrap_or(line);
     let lower = line.to_lowercase();

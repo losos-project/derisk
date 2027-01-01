@@ -2,6 +2,7 @@
 //! and the answers kept by the portals.
 
 use derisk_settings::flatpak::{Context as Overrides, Grant, Key, PERMISSIONS};
+use derisk_words::{Words, t};
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Checkbox};
 
@@ -21,9 +22,13 @@ impl SettingsWindow {
             Frame::note(
                 cx,
                 format!(
-                    "{} · installed {}",
+                    "{} · {}",
                     app.id,
-                    if app.user { "for you" } else { "system-wide" }
+                    if app.user {
+                        t!("installed for you")
+                    } else {
+                        t!("installed for everyone")
+                    }
                 ),
             )
             .into_any_element(),
@@ -40,12 +45,12 @@ impl SettingsWindow {
                 .get(perm.key, perm.value)
                 .is_some_and(|g| g != Grant::No);
             let label = match effective {
-                Some(Grant::ReadOnly) => format!("{} (read-only)", perm.label),
-                _ => perm.label.to_owned(),
+                Some(Grant::ReadOnly) => t!("%{perm} (read-only)", perm = Words::of(perm.label)),
+                _ => Words::of(perm.label).to_owned(),
             };
             let note = match (requested, app.overrides.get(perm.key, perm.value)) {
-                (_, Some(_)) => "changed by you",
-                (true, None) => "asked for by the app",
+                (_, Some(_)) => t!("changed by you"),
+                (true, None) => t!("asked for by the app"),
                 (false, None) => "",
             };
             parts.push(Self::permission(
@@ -63,7 +68,7 @@ impl SettingsWindow {
                 cx,
                 index,
                 (Key::Filesystems, value.clone()),
-                format!("Folder {value}"),
+                t!("Folder %{value}", value),
                 on,
                 "",
             ));
@@ -73,14 +78,18 @@ impl SettingsWindow {
             parts.push(
                 Frame::note(
                     cx,
-                    format!("May talk to {} D-Bus names: {names}", app.bus_names.len()),
+                    t!(
+                        "May talk to %{count} D-Bus names: %{names}",
+                        count = app.bus_names.len(),
+                        names
+                    ),
                 )
                 .w_full()
                 .into_any_element(),
             );
         }
         parts.push(
-            Button::new("Reset to app defaults")
+            Button::new(t!("Reset to app defaults"))
                 .variant(ButtonVariant::Outline)
                 .size(ButtonSize::Sm)
                 .enabled(!app.overrides.is_empty())

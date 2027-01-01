@@ -1,5 +1,6 @@
 //! What went wrong, in the reporter's words and in a person's.
 
+use derisk_words::t;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -51,10 +52,14 @@ impl Problem {
     #[must_use]
     pub fn summary(&self, name: &str) -> String {
         match self {
-            Self::NotResponding { .. } => format!("{name} stopped responding"),
-            Self::Failed { unit, .. } => format!("{unit} failed"),
+            Self::NotResponding { .. } => t!("%{name} stopped responding", name),
+            Self::Failed { unit, .. } => t!("%{unit} failed", unit),
             Self::Stuck { action, .. } => {
-                format!("{name}: \u{201c}{action}\u{201d} never finished")
+                t!(
+                    "%{name}: \u{201c}%{action}\u{201d} never finished",
+                    name,
+                    action
+                )
             }
         }
     }

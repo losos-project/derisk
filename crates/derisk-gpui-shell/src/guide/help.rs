@@ -1,5 +1,6 @@
 //! The list of shortcuts.
 
+use derisk_words::t;
 use gpui::{
     Context, Div, InteractiveElement as _, ParentElement, Role, Stateful,
     StatefulInteractiveElement as _, Styled, div, linear_color_stop, linear_gradient, px,
@@ -18,7 +19,7 @@ impl GuideView {
     pub(super) fn help(&self, help: &Help, look: &Look, cx: &mut Context<Self>) -> Div {
         let list = div()
             .id("shortcuts")
-            .named(Role::List, "Shortcuts")
+            .named(Role::List, t!("Shortcuts"))
             .size_full()
             .overflow_y_scroll()
             .track_scroll(&self.list)
@@ -54,9 +55,9 @@ impl GuideView {
                             .flex_1()
                             .text_size(px(18.0))
                             .text_color(look.strong)
-                            .child("Keyboard shortcuts"),
+                            .child(t!("Keyboard shortcuts")),
                     )
-                    .child(Self::button("Close", Press::Close, look, cx)),
+                    .child(Self::button(t!("Close"), Press::Close, look, cx)),
             )
             .child(
                 div()
@@ -64,8 +65,10 @@ impl GuideView {
                     .text_color(look.ink.opacity(0.6))
                     .reads(
                         "how",
-                        "Keys separated by a space are pressed one after the other. \
-                         Change them in Settings, Shortcuts.",
+                        t!(
+                            "Keys separated by a space are pressed one after the other. \
+                         Change them in Settings, Shortcuts."
+                        ),
                     ),
             )
             .child(

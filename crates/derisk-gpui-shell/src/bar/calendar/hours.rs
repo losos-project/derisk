@@ -2,6 +2,7 @@
 
 use derisk_bar::Hours;
 use derisk_calendar::{NaiveDate, NaiveDateTime, NaiveTime, Occurrence};
+use derisk_words::t;
 
 /// An event on one day, for somebody whose clock counts `hours`.
 pub(super) struct When<'a> {
@@ -29,12 +30,16 @@ impl When<'_> {
         // One that ends at midnight is over with the day.
         let ends = what.end <= next;
         match (starts, ends) {
-            _ if what.whole_days => "All day".to_owned(),
+            _ if what.whole_days => t!("All day").to_owned(),
             (true, _) if what.start == what.end => self.show(what.start),
-            (true, true) => format!("{} to {}", self.show(what.start), self.show(what.end)),
-            (true, false) => format!("From {}", self.show(what.start)),
-            (false, true) => format!("Until {}", self.show(what.end)),
-            (false, false) => "All day".to_owned(),
+            (true, true) => t!(
+                "%{start} to %{end}",
+                start = self.show(what.start),
+                end = self.show(what.end)
+            ),
+            (true, false) => t!("From %{start}", start = self.show(what.start)),
+            (false, true) => t!("Until %{end}", end = self.show(what.end)),
+            (false, false) => t!("All day").to_owned(),
         }
     }
 }

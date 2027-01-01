@@ -1,6 +1,7 @@
 //! Adding a calendar: the field, its button, and what they do.
 
 use derisk_calendar::{Problem, Shelf, Source};
+use derisk_words::t;
 use gpui::{
     AnyElement, Context, Entity, Focusable as _, IntoElement, ParentElement, Styled, Subscription,
     div, px,
@@ -25,7 +26,7 @@ impl SettingsWindow {
             self.calendars.enter = Some(Self::add_on_enter(&input, cx));
         }
         let width = if self.phone { 180.0 } else { 400.0 };
-        let add = Button::new("Add")
+        let add = Button::new(t!("Add"))
             .id("calendar-add")
             .size(ButtonSize::Sm)
             .enabled(!self.calendars.adding)

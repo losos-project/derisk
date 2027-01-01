@@ -9,6 +9,7 @@ mod picture;
 mod pointer;
 mod render;
 
+use derisk_words::t;
 use std::{io, path::PathBuf};
 
 use derisk_gpui_kit::{RightClick, menus::Menus};
@@ -88,7 +89,7 @@ impl Viewer {
     /// stays until then, so that turning does not flash.
     fn load(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(path) = self.gallery().map(|gallery| gallery.current().to_owned()) else {
-            window.set_window_title("Image Viewer");
+            window.set_window_title(t!("Image Viewer"));
             return;
         };
         let name = path.file_name().unwrap_or_default().to_string_lossy();

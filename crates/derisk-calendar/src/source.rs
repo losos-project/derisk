@@ -6,6 +6,7 @@ use std::{
 };
 
 use derisk_sys::{env, fs};
+use derisk_words::t;
 use percent_encoding::percent_decode_str;
 use serde::{Deserialize, Serialize};
 
@@ -23,22 +24,22 @@ pub enum Source {
 #[derive(Debug, thiserror::Error)]
 pub enum Problem {
     /// What was typed is neither a link nor a whole path.
-    #[error("Type a link, or a path that starts with /.")]
+    #[error("{}", t!("Type a link, or a path that starts with /."))]
     Unknown,
     /// It is there already.
-    #[error("This calendar is already added.")]
+    #[error("{}", t!("This calendar is already added."))]
     Twice,
     /// It has no calendar in it.
-    #[error("There is no iCal calendar there.")]
+    #[error("{}", t!("There is no iCal calendar there."))]
     NotCalendar,
     /// It is more than a calendar would be.
-    #[error("The calendar is larger than 16 MB.")]
+    #[error("{}", t!("The calendar is larger than 16 MB."))]
     TooLarge,
     /// The server said no.
-    #[error("The server answered with error {0}.")]
+    #[error("{}", t!("The server answered with error %{code}.", code = .0))]
     Refused(u16),
     /// The server could not be asked.
-    #[error("The link cannot be reached: {0}")]
+    #[error("{}", t!("The link cannot be reached: %{why}", why = .0))]
     Unreachable(String),
     /// A file could not be read or written.
     #[error("{0}")]
@@ -150,7 +151,9 @@ impl Source {
 
     #[cfg(target_family = "wasm")]
     fn get(_: &str) -> Result<Vec<u8>, Problem> {
-        Err(Problem::Unreachable("there is no network here".to_owned()))
+        Err(Problem::Unreachable(
+            t!("there is no network here").to_owned(),
+        ))
     }
 }
 

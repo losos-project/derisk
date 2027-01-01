@@ -1,6 +1,7 @@
 //! The Top bar page.
 
 use derisk_settings_model::BarPosition;
+use derisk_words::t;
 use gpui::{AnyElement, Context, ParentElement, Styled, div, px};
 
 use crate::SettingsWindow;
@@ -15,7 +16,7 @@ impl SettingsWindow {
             .child(Self::check(
                 cx,
                 "search",
-                "Search button",
+                t!("Search button"),
                 bar.shows.search,
                 |s, on| {
                     s.top_bar.shows.search = on;
@@ -24,19 +25,25 @@ impl SettingsWindow {
             .child(Self::check(
                 cx,
                 "app-name",
-                "Focused app's name",
+                t!("Focused app's name"),
                 bar.shows.app_name,
                 |s, on| {
                     s.top_bar.shows.app_name = on;
                 },
             ))
-            .child(Self::check(cx, "date", "Date", bar.clock.date, |s, on| {
-                s.top_bar.clock.date = on;
-            }))
+            .child(Self::check(
+                cx,
+                "date",
+                t!("Date"),
+                bar.clock.date,
+                |s, on| {
+                    s.top_bar.clock.date = on;
+                },
+            ))
             .child(Self::check(
                 cx,
                 "battery",
-                "Battery",
+                t!("Battery"),
                 bar.shows.battery,
                 |s, on| {
                     s.top_bar.shows.battery = on;
@@ -44,28 +51,31 @@ impl SettingsWindow {
             ));
         Self::rows(vec![
             self.row(
-                "Position",
+                t!("Position"),
                 Self::choose(
                     cx,
                     "position",
-                    &[(BarPosition::Top, "Top"), (BarPosition::Bottom, "Bottom")],
+                    &[
+                        (BarPosition::Top, t!("Top")),
+                        (BarPosition::Bottom, t!("Bottom")),
+                    ],
                     bar.position,
                     |s, position| s.top_bar.position = position,
                 ),
             ),
             self.row(
-                "Auto-hide",
+                t!("Auto-hide"),
                 Self::check(
                     cx,
                     "autohide",
-                    "Hide until the pointer touches the edge",
+                    t!("Hide until the pointer touches the edge"),
                     bar.autohide,
                     |s, on| s.top_bar.autohide = on,
                 ),
             ),
-            self.row("Show", shown),
+            self.row(t!("Show"), shown),
             self.row(
-                "Clock",
+                t!("Clock"),
                 Self::choose(
                     cx,
                     "clock",
@@ -76,7 +86,7 @@ impl SettingsWindow {
             ),
             self.note_row(
                 cx,
-                "The overview button, menus, tray and warnings always show.",
+                t!("The overview button, menus, tray and warnings always show."),
             ),
         ])
     }

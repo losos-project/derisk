@@ -1,5 +1,6 @@
 //! The text fields the window keeps, and how they are read and written.
 
+use derisk_words::t;
 use gpui::{AppContext as _, Context, Entity, SharedString};
 use mcsapi_components_gpui::TextInput;
 
@@ -22,14 +23,14 @@ pub(super) struct Forms {
 impl Forms {
     pub(super) fn new(cx: &mut Context<Agent>) -> Self {
         Self {
-            composer: Field::multi(cx, "Ask the agent to build, fix or explain something…"),
+            composer: Field::multi(cx, t!("Ask the agent to build, fix or explain something…")),
             project_name: Field::single(cx, ""),
             project_instructions: Field::multi(cx, ""),
             new_folder: Field::single(cx, "/home/you/src/repo"),
             routine_name: Field::single(cx, ""),
             routine_prompt: Field::multi(
                 cx,
-                "Review yesterday's pull requests and summarize what needs me.",
+                t!("Review yesterday's pull requests and summarize what needs me."),
             ),
             routine_schedule: Field::single(cx, ""),
             server_name: Field::single(cx, "name"),

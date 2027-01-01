@@ -1,5 +1,6 @@
 //! Steps on the keyboard, which act on whatever has the focus.
 
+use derisk_words::t;
 use serde_json::Value;
 
 use super::Risk;
@@ -42,7 +43,7 @@ impl Risk {
             .split_once('\t')
             .is_some_and(|(_, then)| then.contains([' ', '\n', '\r']));
         let key = |c: char| c.is_control() && !['\t', '\n', '\r'].contains(&c);
-        (blind || text.contains(key)).then(|| format!("Type “{}”?", text.escape_debug()))
+        (blind || text.contains(key)).then(|| t!("Type “%{text}”?", text = text.escape_debug()))
     }
 
     pub(super) fn enter(
@@ -57,7 +58,7 @@ impl Risk {
         let Some(target) = target.filter(|e| e["role"] != "window") else {
             // The app does not say what the text went into.
             let typed = typed.trim();
-            return (!typed.is_empty()).then(|| format!("Press Enter after “{typed}”?"));
+            return (!typed.is_empty()).then(|| t!("Press Enter after “%{typed}”?", typed));
         };
         if Self::is_control(target) {
             return Self::press(Some(target), note, now);
@@ -67,7 +68,7 @@ impl Risk {
         about
             .iter()
             .any(sends)
-            .then(|| format!("Send “{}”?", typed.trim()))
+            .then(|| t!("Send “%{typed}”?", typed = typed.trim()))
     }
 
     /// The question before a line of `typed` runs that is such a command.
@@ -77,6 +78,6 @@ impl Risk {
             words.any(|w| Self::COMMANDS.contains(&w)) || line.contains("git push")
         };
         let line = typed.split(Self::LINE_ENDS).find(runs)?;
-        Some(format!("Run “{}”?", line.trim()))
+        Some(t!("Run “%{line}”?", line = line.trim()))
     }
 }

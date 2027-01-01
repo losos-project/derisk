@@ -10,6 +10,7 @@ repository.workspace = true
 [dependencies]
 derisk-nearest.workspace = true
 derisk-enhanced-assistance.workspace = true
+derisk-words.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tracing.workspace = true

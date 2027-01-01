@@ -1,6 +1,7 @@
 //! How a background fills a screen of a different shape.
 
 use derisk_nearest::Nearest;
+use derisk_words::t;
 use mcsapi_canvas::{Pos2, Rect, Vec2};
 
 /// How a picture or video fills a screen of a different shape.
@@ -73,13 +74,13 @@ impl Fit {
 
     /// The mode's label in the Settings app.
     #[must_use]
-    pub const fn label(self) -> &'static str {
+    pub fn label(self) -> &'static str {
         match self {
-            Self::Fill => "Fill",
-            Self::Fit => "Fit",
-            Self::Stretch => "Stretch",
-            Self::Center => "Center",
-            Self::Tile => "Tile",
+            Self::Fill => t!("Fill"),
+            Self::Fit => t!("Fit"),
+            Self::Stretch => t!("Stretch"),
+            Self::Center => t!("Center"),
+            Self::Tile => t!("Tile"),
         }
     }
 }

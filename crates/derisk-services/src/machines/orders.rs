@@ -3,6 +3,7 @@
 
 use crossbeam_channel::{Receiver, Sender};
 use derisk_machines::{Hypervisor, Manager};
+use derisk_words::t;
 use tracing::{debug, info, warn};
 
 use super::{
@@ -118,9 +119,9 @@ impl Order {
     pub(super) fn failed(self, why: String) -> Option<Heard> {
         let summary = match self {
             Self::Open { machine, app } => return Some(Heard::Failed { machine, app, why }),
-            Self::Start(machine) => format!("{machine} could not start"),
-            Self::ShutDown(machine) => format!("{machine} could not be shut down"),
-            Self::Show(machine) => format!("{machine}'s screen could not be shown"),
+            Self::Start(machine) => t!("%{machine} could not start", machine),
+            Self::ShutDown(machine) => t!("%{machine} could not be shut down", machine),
+            Self::Show(machine) => t!("%{machine}'s screen could not be shown", machine),
             Self::Tidy(_) | Self::Apps(_) | Self::Screen(_) => return None,
         };
         Some(Heard::Refused(Failure { summary, why }))
@@ -131,7 +132,7 @@ impl MachineDisplays {
     pub(super) fn send(&mut self, order: Order) {
         if let Err(refused) = self.orders.try_send(order) {
             warn!("too much asked of machines at once; dropped");
-            let why = "Too much was asked for at once".to_owned();
+            let why = t!("Too much was asked for at once").to_owned();
             if let Some(failed) = refused.into_inner().failed(why) {
                 self.hear(failed);
             }

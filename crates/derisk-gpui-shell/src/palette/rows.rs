@@ -1,6 +1,7 @@
 //! What the palette found.
 
 use derisk_motion::{ease, f};
+use derisk_words::t;
 use gpui::{AnyElement, Context, Div, IntoElement, ParentElement, Role, Styled, div, px};
 use mcsapi_components_gpui::ScrollArea;
 
@@ -44,13 +45,13 @@ impl PaletteView {
             return div()
                 .flex_none()
                 .text_color(look.dim())
-                .reads("hint", "Type to search, or ask in plain words.")
+                .reads("hint", t!("Type to search, or ask in plain words."))
                 .into_any_element();
         }
         let mut list = ScrollArea::down("rows")
             .hug()
             .track(&self.list)
-            .named(Role::ListBox, "Results")
+            .named(Role::ListBox, t!("Results"))
             .w_full()
             .gap(px(Self::GAP));
         let mut top = 0.0;

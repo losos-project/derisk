@@ -14,6 +14,7 @@ mod receive;
 mod search;
 mod stores;
 
+use derisk_words::t;
 use std::{
     collections::{HashMap, HashSet},
     sync::Arc,
@@ -110,9 +111,11 @@ impl StoreModel {
         if cfg!(target_arch = "wasm32") {
             model.doing = None;
             model.catalog_error = Some(
-                "The Store installs apps with flatpak on the computer itself, which this demo \
+                t!(
+                    "The Store installs apps with flatpak on the computer itself, which this demo \
                  in a browser does not have."
-                    .into(),
+                )
+                .into(),
             );
         }
         model
@@ -149,7 +152,7 @@ impl StoreModel {
             updates: Vec::new(),
             updates_error: None,
             updates_asked: 0,
-            doing: Some("Reading the catalogue".into()),
+            doing: Some(t!("Reading the catalogue").into()),
             stoppable: false,
             progress: None,
             line: String::new(),

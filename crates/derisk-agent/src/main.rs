@@ -6,6 +6,7 @@
 //! `derisk-agent routine run <id>` (a routine's systemd service), and
 //! `derisk-agent enhanced-assistance` is what derisk starts with its Enhanced Assistance overlay.
 
+use derisk_words::Words;
 use std::io::IsTerminal;
 
 use derisk_agent_core::{routines, store::Store, tools::ToolContext};
@@ -22,6 +23,7 @@ const USAGE: &str = "usage: derisk-agent [--ask TEXT | derisk-agent:ask?prompt=T
 
 fn main() -> Result<()> {
     logging();
+    Words::speak_environment();
     let args: Vec<String> = std::env::args().skip(1).collect();
     let flag = |name: &str| {
         args.iter()

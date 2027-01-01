@@ -1,6 +1,7 @@
 //! Projects: their folders, how much their agents may do unasked, and their
 //! MCP servers.
 
+use derisk_words::t;
 use std::path::PathBuf;
 
 use chrono::{DateTime, Utc};
@@ -64,10 +65,10 @@ impl PermissionMode {
     #[must_use]
     pub fn label(self) -> &'static str {
         match self {
-            Self::Default => "Ask for every tool",
-            Self::AcceptEdits => "Accept file edits",
-            Self::Plan => "Plan only",
-            Self::BypassPermissions => "Run everything",
+            Self::Default => t!("Ask for every tool"),
+            Self::AcceptEdits => t!("Accept file edits"),
+            Self::Plan => t!("Plan only"),
+            Self::BypassPermissions => t!("Run everything"),
         }
     }
 }

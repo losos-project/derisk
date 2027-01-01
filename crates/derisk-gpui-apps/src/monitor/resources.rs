@@ -1,6 +1,7 @@
 //! The Resources page: CPU history, memory, swap and load.
 
 use derisk_monitor::proc::format_duration;
+use derisk_words::t;
 use gpui::{AnyElement, Context, FontWeight, IntoElement, ParentElement, Styled, div, px};
 
 use super::{
@@ -15,32 +16,36 @@ impl Monitor {
         let history: Vec<f32> = self.app.sampler.history.iter().copied().collect();
         let graph = CpuGraph::new(history, cx).element();
         let m = &s.memory;
-        let load_rows = ["Last minute", "Last 5 minutes", "Last 15 minutes"]
-            .into_iter()
-            .zip(s.load)
-            .map(|(label, load)| {
-                div()
-                    .flex()
-                    .child(div().flex_1().child(label))
-                    .child(div().child(format!("{load:.2}")))
-            });
+        let load_rows = [
+            t!("Last minute"),
+            t!("Last 5 minutes"),
+            t!("Last 15 minutes"),
+        ]
+        .into_iter()
+        .zip(s.load)
+        .map(|(label, load)| {
+            div()
+                .flex()
+                .child(div().flex_1().child(label))
+                .child(div().child(format!("{load:.2}")))
+        });
         let meters = [
-            Meter::new("Memory", m.used(), m.total).element(cx),
-            Meter::new("Swap", m.swap_used(), m.swap_total).element(cx),
+            Meter::new(t!("Memory"), m.used(), m.total).element(cx),
+            Meter::new(t!("Swap"), m.swap_used(), m.swap_total).element(cx),
         ];
         let content = Frame::column("resources")
             .child(Frame::header(
                 cx,
                 phone,
-                "Resources",
-                format!(
-                    "Up {} · {} processes",
-                    format_duration(s.uptime),
-                    s.processes.len()
+                t!("Resources"),
+                t!(
+                    "Up %{uptime} · %{count} processes",
+                    uptime = format_duration(s.uptime),
+                    count = s.processes.len()
                 ),
                 Vec::new(),
             ))
-            .child(Frame::subheading(cx, "Processor"))
+            .child(Frame::subheading(cx, t!("Processor")))
             .child(
                 Frame::group()
                     .child(
@@ -56,21 +61,23 @@ impl Monitor {
                             )
                             .child(Frame::note(
                                 cx,
-                                format!(
-                                    "busy across {} {}, over the last minute",
-                                    s.cpus,
-                                    if s.cpus == 1 { "core" } else { "cores" }
-                                ),
+                                match s.cpus {
+                                    1 => t!("busy across 1 core, over the last minute").to_owned(),
+                                    count => t!(
+                                        "busy across %{count} cores, over the last minute",
+                                        count
+                                    ),
+                                },
                             )),
                     )
                     .child(graph),
             )
-            .child(Frame::subheading(cx, "Memory"))
+            .child(Frame::subheading(cx, t!("Memory")))
             .child(Frame::group().gap(px(14.0)).children(meters))
-            .child(Frame::subheading(cx, "Load"))
+            .child(Frame::subheading(cx, t!("Load")))
             .child(Frame::group().children(load_rows).child(Frame::note(
                 cx,
-                "How many processes, on average, were running or waiting for a core.",
+                t!("How many processes, on average, were running or waiting for a core."),
             )));
         Page::new().show(phone, content).into_any_element()
     }

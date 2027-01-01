@@ -3,6 +3,7 @@
 
 use derisk_calendar::{Entry, Shelf};
 use derisk_gpui_kit::tint::Tint;
+use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, Subscription, div, px};
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Checkbox};
 
@@ -61,7 +62,10 @@ impl SettingsWindow {
             .collect();
         parts.push(self.calendar_adder(cx));
         if self.calendars.adding {
-            parts.push(self.working("Adding the calendar…", cx).into_any_element());
+            parts.push(
+                self.working(t!("Adding the calendar…"), cx)
+                    .into_any_element(),
+            );
         } else {
             self.idle();
         }
@@ -85,7 +89,7 @@ impl SettingsWindow {
                 this.calendars.change(|shelf| shelf.show(&shown, *on));
                 cx.notify();
             }));
-        let remove = Button::new("Remove")
+        let remove = Button::new(t!("Remove"))
             .id(("calendar-remove", index))
             .variant(ButtonVariant::Ghost)
             .size(ButtonSize::Sm)

@@ -1,6 +1,7 @@
 //! The static permissions the Privacy page has a switch for.
 
 use super::Key;
+use derisk_words::mark;
 
 /// A switchable static permission.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -26,59 +27,124 @@ const fn p(key: Key, value: &'static str, label: &'static str, group: &'static s
 
 /// The static permissions the Privacy page lists for every app.
 pub const PERMISSIONS: [Permission; 20] = [
-    p(Key::Shared, "network", "Network", "Connections"),
-    p(Key::Features, "bluetooth", "Bluetooth", "Connections"),
-    p(Key::Sockets, "cups", "Printing", "Connections"),
-    p(Key::Sockets, "ssh-auth", "SSH agent", "Connections"),
-    p(Key::Sockets, "pcsc", "Smart cards", "Connections"),
+    p(
+        Key::Shared,
+        "network",
+        mark!("Network"),
+        mark!("Connections"),
+    ),
+    p(
+        Key::Features,
+        "bluetooth",
+        mark!("Bluetooth"),
+        mark!("Connections"),
+    ),
+    p(
+        Key::Sockets,
+        "cups",
+        mark!("Printing"),
+        mark!("Connections"),
+    ),
+    p(
+        Key::Sockets,
+        "ssh-auth",
+        mark!("SSH agent"),
+        mark!("Connections"),
+    ),
+    p(
+        Key::Sockets,
+        "pcsc",
+        mark!("Smart cards"),
+        mark!("Connections"),
+    ),
     p(
         Key::Sockets,
         "wayland",
-        "Wayland display",
-        "Display & sound",
+        mark!("Wayland display"),
+        mark!("Display & sound"),
     ),
-    p(Key::Sockets, "x11", "X11 display", "Display & sound"),
+    p(
+        Key::Sockets,
+        "x11",
+        mark!("X11 display"),
+        mark!("Display & sound"),
+    ),
     p(
         Key::Sockets,
         "fallback-x11",
-        "X11 when Wayland is missing",
-        "Display & sound",
+        mark!("X11 when Wayland is missing"),
+        mark!("Display & sound"),
     ),
     p(
         Key::Shared,
         "ipc",
-        "Shared memory with X11",
-        "Display & sound",
+        mark!("Shared memory with X11"),
+        mark!("Display & sound"),
     ),
     p(
         Key::Sockets,
         "pulseaudio",
-        "Sound and microphone (PulseAudio)",
-        "Display & sound",
+        mark!("Sound and microphone (PulseAudio)"),
+        mark!("Display & sound"),
     ),
-    p(Key::Devices, "dri", "GPU acceleration", "Devices"),
+    p(
+        Key::Devices,
+        "dri",
+        mark!("GPU acceleration"),
+        mark!("Devices"),
+    ),
     p(
         Key::Devices,
         "all",
-        "All devices (cameras, controllers, USB)",
-        "Devices",
+        mark!("All devices (cameras, controllers, USB)"),
+        mark!("Devices"),
     ),
     p(
         Key::Filesystems,
         "host",
-        "All files on the computer",
-        "Files",
+        mark!("All files on the computer"),
+        mark!("Files"),
     ),
-    p(Key::Filesystems, "home", "Home folder", "Files"),
-    p(Key::Filesystems, "xdg-download", "Downloads", "Files"),
-    p(Key::Filesystems, "xdg-documents", "Documents", "Files"),
-    p(Key::Filesystems, "xdg-pictures", "Pictures", "Files"),
-    p(Key::Filesystems, "xdg-videos", "Videos", "Files"),
-    p(Key::Filesystems, "xdg-music", "Music", "Files"),
+    p(
+        Key::Filesystems,
+        "home",
+        mark!("Home folder"),
+        mark!("Files"),
+    ),
+    p(
+        Key::Filesystems,
+        "xdg-download",
+        mark!("Downloads"),
+        mark!("Files"),
+    ),
+    p(
+        Key::Filesystems,
+        "xdg-documents",
+        mark!("Documents"),
+        mark!("Files"),
+    ),
+    p(
+        Key::Filesystems,
+        "xdg-pictures",
+        mark!("Pictures"),
+        mark!("Files"),
+    ),
+    p(
+        Key::Filesystems,
+        "xdg-videos",
+        mark!("Videos"),
+        mark!("Files"),
+    ),
+    p(
+        Key::Filesystems,
+        "xdg-music",
+        mark!("Music"),
+        mark!("Files"),
+    ),
     p(
         Key::Sockets,
         "session-bus",
-        "Full session bus (escapes portals)",
-        "Advanced",
+        mark!("Full session bus (escapes portals)"),
+        mark!("Advanced"),
     ),
 ];

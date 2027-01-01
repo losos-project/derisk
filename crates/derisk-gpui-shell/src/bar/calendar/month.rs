@@ -3,6 +3,7 @@
 use derisk_calendar::{Datelike as _, NaiveDate};
 use derisk_gpui_kit::{say::Named as _, tint::Tint};
 use derisk_nearest::Nearest as _;
+use derisk_words::t;
 use gpui::{
     AnyElement, Context, FontWeight, Hsla, InteractiveElement as _, IntoElement as _,
     ParentElement as _, Role, StatefulInteractiveElement as _, Styled as _, div,
@@ -30,7 +31,7 @@ impl CalendarView {
 
     /// The names of the days, and the days under them.
     pub(super) fn weeks(&self, cx: &mut Context<Self>) -> AnyElement {
-        let names = Name::SHORT.map(|name| {
+        let names = Name::columns().map(|name| {
             div()
                 .w(px(Self::DAY))
                 .h(px(Self::LINE))
@@ -71,8 +72,8 @@ impl CalendarView {
         calendars.dedup();
         let name = match on.count() {
             0 => Name::day(day),
-            1 => format!("{}, 1 event", Name::day(day)),
-            count => format!("{}, {count} events", Name::day(day)),
+            1 => t!("%{day}, 1 event", day = Name::day(day)),
+            count => t!("%{day}, %{count} events", day = Name::day(day), count),
         };
         let today = day == self.today;
         let ink = if today {

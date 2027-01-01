@@ -2,6 +2,7 @@
 //! the keys: the window has no room but for the grid.
 
 use alacritty_terminal::term::TermMode;
+use derisk_words::t;
 use mcsapi_global_menu::{Connection, Entry, Item, Menu};
 use winit::event_loop::EventLoopProxy;
 
@@ -36,18 +37,18 @@ impl Act {
 
     /// What the person reads, and the keys. The desktop knows the item by
     /// the first as well.
-    const fn words(self) -> [&'static str; 2] {
+    fn words(self) -> [&'static str; 2] {
         match self {
-            Self::Copy => ["Copy", "Ctrl+Shift+C"],
-            Self::Paste => ["Paste", "Ctrl+Shift+V"],
-            Self::PasteSelected => ["Paste selection", "Shift+Insert"],
-            Self::Larger => ["Larger text", "Ctrl++"],
-            Self::Smaller => ["Smaller text", "Ctrl+-"],
-            Self::NormalSize => ["Normal size", "Ctrl+0"],
-            Self::PageUp => ["Page up", "Shift+Page Up"],
-            Self::PageDown => ["Page down", "Shift+Page Down"],
-            Self::Top => ["Top", "Shift+Home"],
-            Self::Bottom => ["Bottom", "Shift+End"],
+            Self::Copy => [t!("Copy"), "Ctrl+Shift+C"],
+            Self::Paste => [t!("Paste"), "Ctrl+Shift+V"],
+            Self::PasteSelected => [t!("Paste selection"), "Shift+Insert"],
+            Self::Larger => [t!("Larger text"), "Ctrl++"],
+            Self::Smaller => [t!("Smaller text"), "Ctrl+-"],
+            Self::NormalSize => [t!("Normal size"), "Ctrl+0"],
+            Self::PageUp => [t!("Page up"), "Shift+Page Up"],
+            Self::PageDown => [t!("Page down"), "Shift+Page Down"],
+            Self::Top => [t!("Top"), "Shift+Home"],
+            Self::Bottom => [t!("Bottom"), "Shift+End"],
         }
     }
 
@@ -82,7 +83,7 @@ impl Now {
         let mut view = items(&Act::size());
         view.push(Entry::Separator);
         view.extend(items(&Act::scrolling()));
-        let menus = [("Edit", items(&Act::edit())), ("View", view)];
+        let menus = [(t!("Edit"), items(&Act::edit())), (t!("View"), view)];
         menus
             .map(|(label, entries)| Menu {
                 label: label.to_owned(),
