@@ -98,7 +98,7 @@ impl<'menus> Entries<'menus> {
         if hidden {
             return None;
         }
-        let (enabled, checked) = state.unwrap_or_default();
+        let (enabled, mark) = state.unwrap_or_default();
         let id = picked.id();
         self.picks.insert(id.clone(), picked);
         Some(MenuEntry::Item {
@@ -106,7 +106,7 @@ impl<'menus> Entries<'menus> {
             label,
             shortcut: Model::text(line, "accel").and_then(Self::shortcut),
             enabled,
-            checked,
+            mark,
         })
     }
 

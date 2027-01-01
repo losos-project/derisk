@@ -20,6 +20,7 @@ mod address;
 pub mod frame;
 pub mod glyph;
 pub mod login;
+pub mod mark;
 pub mod menus;
 mod question;
 #[cfg(all(feature = "reading", not(target_family = "wasm")))]
