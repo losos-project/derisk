@@ -8,6 +8,7 @@
 
 mod answer;
 mod keys;
+mod leave;
 mod paint;
 mod question;
 

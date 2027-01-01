@@ -1,0 +1,14 @@
+[package]
+name = "derisk-words"
+description = "derisk's text in the language of the computer"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+rust-i18n = "4.2.4"
+
+[lints]
+workspace = true

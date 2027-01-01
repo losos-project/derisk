@@ -2,6 +2,7 @@
 //! it have for it.
 
 use super::{Login, Phase};
+use derisk_words::t;
 
 /// What a PAM prompt asks for, read from its text, so the field's hint and
 /// the line under it can say it in words rather than echo the module.
@@ -51,13 +52,13 @@ impl Login {
     /// code or a new password in the round the message names both.
     pub(super) fn wrong(&self) -> &'static str {
         if self.asked.contains(&Ask::NewPassword) {
-            "The new password was not accepted, try again"
+            t!("The new password was not accepted, try again")
         } else if self.asked.contains(&Ask::Code) {
-            "Wrong password or code, try again"
+            t!("Wrong password or code, try again")
         } else if self.asked.contains(&Ask::Pin) && !self.asked.contains(&Ask::Password) {
-            "Wrong PIN, try again"
+            t!("Wrong PIN, try again")
         } else {
-            "Wrong password, try again"
+            t!("Wrong password, try again")
         }
     }
 
@@ -65,13 +66,13 @@ impl Login {
     #[must_use]
     pub fn hint(&self) -> &str {
         match (&self.phase, self.ask()) {
-            (Phase::Prompt { .. }, Some(Ask::Code)) => "Verification code",
-            (Phase::Prompt { .. }, Some(Ask::Pin)) => "Security key PIN",
+            (Phase::Prompt { .. }, Some(Ask::Code)) => t!("Verification code"),
+            (Phase::Prompt { .. }, Some(Ask::Pin)) => t!("Security key PIN"),
             (Phase::Prompt { text, .. }, _) if !text.is_empty() => text.trim_end_matches(':'),
-            (Phase::Prompt { secret: true, .. }, _) => "Password",
-            (Phase::Prompt { .. }, _) => "Answer",
-            (Phase::User, _) if self.unlock => "Press Enter to try again",
-            _ => "User name",
+            (Phase::Prompt { secret: true, .. }, _) => t!("Password"),
+            (Phase::Prompt { .. }, _) => t!("Answer"),
+            (Phase::User, _) if self.unlock => t!("Press Enter to try again"),
+            _ => t!("User name"),
         }
     }
 
@@ -79,20 +80,22 @@ impl Login {
     #[must_use]
     pub fn status(&self) -> &'static str {
         match (&self.phase, self.ask()) {
-            (Phase::User, _) if self.unlock => "Press Enter to try again",
-            (Phase::User, _) => "Enter your user name",
-            (Phase::Waiting | Phase::Cancelling { .. }, _) => "Checking…",
-            (Phase::Prompt { .. }, Some(Ask::NewPassword)) => "Choose a new password",
-            (Phase::Prompt { .. }, Some(Ask::Code)) => "Enter the code from your authenticator app",
-            (Phase::Prompt { .. }, Some(Ask::Pin)) => "Enter your security key's PIN",
-            (Phase::Prompt { secret: true, .. }, _) if self.unlock => {
-                "Enter your password to unlock"
+            (Phase::User, _) if self.unlock => t!("Press Enter to try again"),
+            (Phase::User, _) => t!("Enter your user name"),
+            (Phase::Waiting | Phase::Cancelling { .. }, _) => t!("Checking…"),
+            (Phase::Prompt { .. }, Some(Ask::NewPassword)) => t!("Choose a new password"),
+            (Phase::Prompt { .. }, Some(Ask::Code)) => {
+                t!("Enter the code from your authenticator app")
             }
-            (Phase::Prompt { secret: true, .. }, _) => "Enter your password to log in",
-            (Phase::Prompt { .. }, _) if self.unlock => "Answer to unlock",
-            (Phase::Prompt { .. }, _) => "Press Escape to log in as someone else",
-            (Phase::Starting | Phase::Started, _) if self.unlock => "Unlocking…",
-            (Phase::Starting | Phase::Started, _) => "Starting your session…",
+            (Phase::Prompt { .. }, Some(Ask::Pin)) => t!("Enter your security key's PIN"),
+            (Phase::Prompt { secret: true, .. }, _) if self.unlock => {
+                t!("Enter your password to unlock")
+            }
+            (Phase::Prompt { secret: true, .. }, _) => t!("Enter your password to log in"),
+            (Phase::Prompt { .. }, _) if self.unlock => t!("Answer to unlock"),
+            (Phase::Prompt { .. }, _) => t!("Press Escape to log in as someone else"),
+            (Phase::Starting | Phase::Started, _) if self.unlock => t!("Unlocking…"),
+            (Phase::Starting | Phase::Started, _) => t!("Starting your session…"),
         }
     }
 }

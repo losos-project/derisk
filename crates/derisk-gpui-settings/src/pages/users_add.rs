@@ -1,5 +1,6 @@
 //! The Users page's form that adds someone.
 
+use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, ButtonVariant, ToggleGroup};
 
@@ -13,7 +14,7 @@ impl SettingsWindow {
             return div()
                 .flex()
                 .child(
-                    Button::new("Add someone…")
+                    Button::new(t!("Add someone…"))
                         .variant(ButtonVariant::Outline)
                         .enabled(free)
                         .on_click(cx.listener(|this, _, _, cx| {
@@ -29,26 +30,26 @@ impl SettingsWindow {
         let problem = ui.problem();
         let hint = problem.clone().unwrap_or_else(|| {
             if admin {
-                "They can change the system and other people's accounts.".to_owned()
+                t!("They can change the system and other people's accounts.").to_owned()
             } else {
-                "They can use apps and change their own settings.".to_owned()
+                t!("They can use apps and change their own settings.").to_owned()
             }
         });
         let parts = vec![
-            Self::heading("Add someone").into_any_element(),
-            self.text_row(cx, "Full name", Field::NewReal)
+            Self::heading(t!("Add someone")).into_any_element(),
+            self.text_row(cx, t!("Full name"), Field::NewReal)
                 .into_any_element(),
-            self.text_row(cx, "User name", Field::NewUser)
+            self.text_row(cx, t!("User name"), Field::NewUser)
                 .into_any_element(),
-            self.text_row(cx, "Password", Field::NewPass)
+            self.text_row(cx, t!("Password"), Field::NewPass)
                 .into_any_element(),
-            self.text_row(cx, "Confirm", Field::NewAgain)
+            self.text_row(cx, t!("Confirm"), Field::NewAgain)
                 .into_any_element(),
             self.row(
-                "Account type",
+                t!("Account type"),
                 ToggleGroup::new(
                     "new-role",
-                    ["Standard", "Administrator"],
+                    [t!("Standard"), t!("Administrator")],
                     Some(usize::from(admin)),
                 )
                 .on_select(cx.listener(|this, pick: &Option<usize>, _, cx| {
@@ -64,7 +65,7 @@ impl SettingsWindow {
                 .flex()
                 .gap(px(8.0))
                 .child(
-                    Button::new("Add")
+                    Button::new(t!("Add"))
                         .enabled(problem.is_none() && free)
                         .on_click(cx.listener(|this, _, _, cx| {
                             this.app.users_ui().add();
@@ -73,7 +74,7 @@ impl SettingsWindow {
                         })),
                 )
                 .child(
-                    Button::new("Cancel")
+                    Button::new(t!("Cancel"))
                         .variant(ButtonVariant::Outline)
                         .on_click(cx.listener(|this, _, _, cx| {
                             this.app.users_ui().cancel_adding();

@@ -2,6 +2,7 @@
 //! lock screen.
 
 use derisk_settings_model::{WallpaperKind, candidates, wallpaper_dirs};
+use derisk_words::t;
 use gpui::{Context, Div, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, ButtonVariant};
 
@@ -14,15 +15,15 @@ impl SettingsWindow {
     pub(super) fn file_rows(&mut self, cx: &mut Context<Self>) -> Vec<Div> {
         let w = self.app.settings.wallpaper.clone();
         let label = if w.kind == WallpaperKind::Slideshow {
-            "Folder"
+            t!("Folder")
         } else {
-            "File"
+            t!("File")
         };
         let mut rows = vec![self.text_row(cx, label, Field::Path)];
         if !self.typed_valid(Field::Path, cx) {
-            rows.push(self.note_row(cx, "Type a full path, starting with /."));
+            rows.push(self.note_row(cx, t!("Type a full path, starting with /.")));
         } else if !w.path.as_os_str().is_empty() && !derisk_sys::fs::exists(&w.path) {
-            rows.push(self.note_row(cx, "Nothing is there yet; the default shows instead."));
+            rows.push(self.note_row(cx, t!("Nothing is there yet; the default shows instead.")));
         }
         if self.found.as_ref().is_none_or(|(kind, _)| *kind != w.kind) {
             self.found = Some((w.kind, candidates(w.kind, &wallpaper_dirs())));
@@ -33,7 +34,7 @@ impl SettingsWindow {
             .map(|(_, found)| found.clone())
             .unwrap_or_default();
         if found.is_empty() {
-            rows.push(self.note_row(cx, "Nothing found in Pictures, Videos or backgrounds."));
+            rows.push(self.note_row(cx, t!("Nothing found in Pictures, Videos or backgrounds.")));
         } else {
             let tiles = found.iter().map(|path| self.tile(&w, path, cx));
             let tiles = div()
@@ -41,7 +42,7 @@ impl SettingsWindow {
                 .flex_wrap()
                 .gap(px(8.0))
                 .children(tiles.collect::<Vec<_>>());
-            rows.push(self.row("Found", tiles));
+            rows.push(self.row(t!("Found"), tiles));
         }
         rows
     }
@@ -52,18 +53,18 @@ impl SettingsWindow {
         if w.kind == WallpaperKind::Slideshow {
             // Minutes run from one to a day, so the slider moves on a log scale.
             let at = f32::from(w.interval_min).max(1.0).ln() / LONGEST.ln() * 100.0;
-            let dial =
-                Dial::new("interval", at, 0.0, 100.0).shown(format!("{} min", w.interval_min));
+            let dial = Dial::new("interval", at, 0.0, 100.0)
+                .shown(t!("%{interval_min} min", interval_min = w.interval_min));
             rows.push(self.row(
-                "Change every",
+                t!("Change every"),
                 self.dial(cx, dial, |s, at| {
                     let minutes = (at / 100.0 * LONGEST.ln()).exp().round();
                     s.wallpaper.interval_min = Dial::whole(minutes.clamp(1.0, LONGEST));
                 }),
             ));
             rows.push(self.row(
-                "Order",
-                Self::check(cx, "shuffle", "Shuffle", w.shuffle, |s, on| {
+                t!("Order"),
+                Self::check(cx, "shuffle", t!("Shuffle"), w.shuffle, |s, on| {
                     s.wallpaper.shuffle = on;
                 }),
             ));
@@ -76,23 +77,23 @@ impl SettingsWindow {
                 .child(Self::check(
                     cx,
                     "covered",
-                    "While a window fills the screen",
+                    t!("While a window fills the screen"),
                     w.pause_when_covered,
                     |s, on| s.wallpaper.pause_when_covered = on,
                 ))
                 .child(Self::check(
                     cx,
                     "low-power",
-                    "In low power mode",
+                    t!("In low power mode"),
                     w.pause_in_low_power,
                     |s, on| s.wallpaper.pause_in_low_power = on,
                 ));
-            rows.push(self.row("Pause", pauses));
+            rows.push(self.row(t!("Pause"), pauses));
         }
         if w.kind == WallpaperKind::Video {
             rows.push(self.note_row(
                 cx,
-                "Videos loop without sound. They are decoded by ffmpeg at up to 30 fps.",
+                t!("Videos loop without sound. They are decoded by ffmpeg at up to 30 fps."),
             ));
         }
         rows
@@ -107,7 +108,7 @@ impl SettingsWindow {
         if desktop && w.lock_screen != w.path {
             any = true;
             buttons = buttons.child(
-                Button::new("Use the background")
+                Button::new(t!("Use the background"))
                     .variant(ButtonVariant::Outline)
                     .on_click(cx.listener(|this, _, _, cx| {
                         let path = this.app.settings.wallpaper.path.clone();
@@ -119,7 +120,7 @@ impl SettingsWindow {
         if !w.lock_screen.as_os_str().is_empty() {
             any = true;
             buttons = buttons.child(
-                Button::new("Gradient")
+                Button::new(t!("Gradient"))
                     .variant(ButtonVariant::Outline)
                     .on_click(cx.listener(|this, _, _, cx| {
                         this.app.settings.wallpaper.lock_screen = std::path::PathBuf::new();
@@ -128,13 +129,13 @@ impl SettingsWindow {
             );
         }
         let note = if !self.typed_valid(Field::LockPath, cx) {
-            "Type a full path, starting with /."
+            t!("Type a full path, starting with /.")
         } else if !w.lock_screen.as_os_str().is_empty() && !derisk_sys::fs::exists(&w.lock_screen) {
-            "Nothing is there yet; the gradient shows instead."
+            t!("Nothing is there yet; the gradient shows instead.")
         } else {
-            "A picture fills the screen, darkened so the clock stays readable."
+            t!("A picture fills the screen, darkened so the clock stays readable.")
         };
-        let mut rows = vec![self.text_row(cx, "Lock screen", Field::LockPath)];
+        let mut rows = vec![self.text_row(cx, t!("Lock screen"), Field::LockPath)];
         if any {
             rows.push(self.row("", buttons));
         }

@@ -1,5 +1,6 @@
 //! Requests on the agent protocol.
 
+use derisk_words::t;
 use std::sync::mpsc;
 
 use derisk_ipc::ipc::{self, InputEvent, LiveRequest, TreeNode};
@@ -111,7 +112,7 @@ impl Session {
                 if !options.is_empty() {
                     self.shell.pointer_up();
                     self.choices.push(Choice {
-                        title: title.unwrap_or_else(|| "Share your screen".to_owned()),
+                        title: title.unwrap_or_else(|| t!("Share your screen").to_owned()),
                         options,
                         reply,
                     });

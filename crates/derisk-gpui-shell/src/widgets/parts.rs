@@ -1,6 +1,7 @@
 //! The parts of the cards.
 
 use derisk_motion::{ease, f};
+use derisk_words::t;
 use gpui::{
     AnyElement, ClickEvent, Context, Div, Hsla, InteractiveElement as _, IntoElement,
     ParentElement, Role, Stateful, StatefulInteractiveElement as _, Styled, div,
@@ -81,7 +82,7 @@ impl WidgetsView {
             .w(relative(value.clamp(0.0, 1.0)))
             .min_w(px(Self::LINE))
             .bg(look.filled);
-        let name = label.unwrap_or("Progress").to_owned();
+        let name = label.unwrap_or(t!("Progress")).to_owned();
         let label = label.map(|label| {
             let text = div().absolute().left(px(8.0)).top_0().h_full().flex();
             text.items_center()

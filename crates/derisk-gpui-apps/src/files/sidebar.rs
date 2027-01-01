@@ -1,6 +1,7 @@
 //! The sidebar: the folders the person pinned, the places, the drives, the
 //! network shares, and the files of apps and other systems, each apart.
 
+use derisk_words::t;
 use std::path::Path;
 
 use gpui::{
@@ -24,11 +25,11 @@ pub(super) struct Folder<'a> {
 impl Files {
     pub(super) fn sidebar(&self, phone: bool, cx: &mut Context<Self>) -> AnyElement {
         let mut groups = vec![
-            ("Pinned", self.pinned(phone, cx)),
-            ("Places", self.places(phone, cx)),
-            ("Drives", self.drives(phone, cx)),
-            ("Network", self.shares(phone, cx)),
-            ("Apps and systems", self.systems(phone, cx)),
+            (t!("Pinned"), self.pinned(phone, cx)),
+            (t!("Places"), self.places(phone, cx)),
+            (t!("Drives"), self.drives(phone, cx)),
+            (t!("Network"), self.shares(phone, cx)),
+            (t!("Apps and systems"), self.systems(phone, cx)),
         ];
         groups.retain(|(_, entries)| !entries.is_empty());
         let mut groups = groups.into_iter();

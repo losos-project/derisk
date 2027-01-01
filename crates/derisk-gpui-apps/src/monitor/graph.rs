@@ -1,6 +1,7 @@
 //! The CPU history line and the meters under it.
 
 use derisk_monitor::{HISTORY, proc::format_kib};
+use derisk_words::t;
 use gpui::{
     AnyElement, App, Bounds, FontWeight, IntoElement, ParentElement, PathBuilder, Pixels, Point,
     Styled, Window, canvas, div, point, px,
@@ -108,9 +109,13 @@ impl Meter {
     #[must_use]
     pub fn element(self, cx: &App) -> AnyElement {
         let figures = if self.total == 0 {
-            "None".to_owned()
+            t!("None").to_owned()
         } else {
-            format!("{} of {}", format_kib(self.used), format_kib(self.total))
+            t!(
+                "%{used} of %{total}",
+                used = format_kib(self.used),
+                total = format_kib(self.total)
+            )
         };
         div()
             .flex()

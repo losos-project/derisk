@@ -2,6 +2,7 @@
 //! Agent's own tools.
 
 use derisk_gpui_kit::frame::Frame;
+use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
 use mcsapi_components_gpui::{Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, ScrollArea};
 
@@ -26,7 +27,8 @@ impl Agent {
 
     pub(super) fn mcp_tab(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let Some(project) = self.project().cloned() else {
-            return Nav::note(cx, "Pick a project to manage its MCP servers.").into_any_element();
+            return Nav::note(cx, t!("Pick a project to manage its MCP servers."))
+                .into_any_element();
         };
         let builtin: Vec<AnyElement> = tools::definitions()
             .as_array()
@@ -76,10 +78,10 @@ impl Agent {
             })
             .enumerate()
             .map(|(index, suggested)| {
-                let label = format!(
-                    "Add {} ({})",
-                    suggested.name,
-                    Self::transport_label(&suggested.transport)
+                let label = t!(
+                    "Add %{name} (%{transport})",
+                    name = suggested.name,
+                    transport = Self::transport_label(&suggested.transport)
                 );
                 Button::new(label)
                     .id(("suggested", index))
@@ -102,15 +104,15 @@ impl Agent {
             .gap(px(8.0))
             .child(Nav::note(
                 cx,
-                "Every chat in this project gets the Agent's tools plus the servers switched on here.",
+                t!("Every chat in this project gets the Agent's tools plus the servers switched on here."),
             ))
             .child(
-                Nav::entry(cx, "desktop", "Built in: preview, pm, Nix, derisk, forge, artifacts")
+                Nav::entry(cx, "desktop", t!("Built in: preview, pm, Nix, derisk, forge, artifacts"))
                     .child(div().flex().flex_wrap().gap(px(4.0)).children(builtin)),
             )
             .children(servers)
             .children(from_folders)
-            .child(Nav::label(cx, "Add a server"))
+            .child(Nav::label(cx, t!("Add a server")))
             .children(suggestions)
             .child(self.new_server_row(cx))
             .into_any_element()

@@ -5,6 +5,7 @@ use derisk_plugin::palette::{
 };
 
 use derisk_nearest::Nearest;
+use derisk_words::t;
 
 use crate::shell::Shell;
 use derisk_actions::{
@@ -74,19 +75,23 @@ pub fn view(shell: &Shell, apps: &[App]) -> View {
         // Keeping a window on top is refused for an untrusted machine's, so
         // the palette does not offer it.
         let untrusted = shell.is_untrusted(w);
-        flatten(&window_menu.entries, "Window", &mut |id, path, shortcut| {
-            if untrusted
-                && matches!(
-                    menu::shell_action(id, w.get()),
-                    Some(Action::KeepOnTop { .. })
-                )
-            {
-                return;
-            }
-            if let Some(action) = menu::shell_action(id, w.get()) {
-                menus.push(command(path, shortcut, true, action));
-            }
-        });
+        flatten(
+            &window_menu.entries,
+            t!("Window"),
+            &mut |id, path, shortcut| {
+                if untrusted
+                    && matches!(
+                        menu::shell_action(id, w.get()),
+                        Some(Action::KeepOnTop { .. })
+                    )
+                {
+                    return;
+                }
+                if let Some(action) = menu::shell_action(id, w.get()) {
+                    menus.push(command(path, shortcut, true, action));
+                }
+            },
+        );
     }
 
     View {

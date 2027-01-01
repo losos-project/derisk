@@ -4,6 +4,7 @@
 //! this only draws.
 
 use derisk_calculator::{CalculatorApp, evaluate, format_number};
+use derisk_words::t;
 use gpui::{
     Context, Entity, Focusable as _, IntoElement, ParentElement, Render, Styled, Subscription,
     Window, div, prelude::*, px,
@@ -52,7 +53,7 @@ impl Calculator {
         });
         let keyboard = Menus::keep_keyboard(input.focus_handle(cx), window, cx);
         // Wayland's xdg_toplevel title, which the shell shows in its top bar.
-        window.set_window_title("Calculator");
+        window.set_window_title(t!("Calculator"));
         Self {
             app: CalculatorApp::default(),
             input,

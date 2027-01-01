@@ -104,9 +104,11 @@ impl MachinesModel {
             unavailable: None,
             #[cfg(target_arch = "wasm32")]
             unavailable: Some(
-                "Machines run on the computer itself, which this demo in a \
+                derisk_words::t!(
+                    "Machines run on the computer itself, which this demo in a \
                  browser does not have."
-                    .into(),
+                )
+                .into(),
             ),
             selected: None,
             busy: None,

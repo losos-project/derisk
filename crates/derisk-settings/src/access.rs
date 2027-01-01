@@ -1,5 +1,6 @@
 //! What the view reads from the app and changes in it.
 
+use derisk_words::{mark, t};
 use std::time::Duration;
 
 use crate::{Page, SettingsApp};
@@ -27,7 +28,7 @@ impl SettingsApp {
         if let Some(path) = familiarity::default_path()
             && let Err(error) = familiarity::reset(&path)
         {
-            self.status = Some(format!("Could not start over: {error}"));
+            self.status = Some(t!("Could not start over: %{error}", error));
         }
         self.familiar = Some(Duration::ZERO);
     }
@@ -50,7 +51,7 @@ impl Page {
     /// section left empty.
     pub const SECTIONS: [(&'static str, &'static [Self]); 4] = [
         (
-            "Personalize",
+            mark!("Personalize"),
             &[
                 Self::Appearance,
                 Self::Wallpaper,
@@ -60,12 +61,15 @@ impl Page {
             ],
         ),
         (
-            "Devices",
+            mark!("Devices"),
             &[Self::Input, Self::Shortcuts, Self::Network, Self::Bluetooth],
         ),
-        ("Security", &[Self::Privacy, Self::SignIn, Self::Users]),
         (
-            "System",
+            mark!("Security"),
+            &[Self::Privacy, Self::SignIn, Self::Users],
+        ),
+        (
+            mark!("System"),
             &[
                 Self::Notifications,
                 Self::Power,

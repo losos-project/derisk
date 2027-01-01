@@ -2,6 +2,7 @@
 //! the open window through its control socket.
 
 use derisk_agent_preview::{Preview, PreviewSource, PreviewStatus};
+use derisk_words::t;
 use gpui::Context;
 use serde_json::{Value, json};
 
@@ -58,7 +59,7 @@ impl Agent {
         };
         let status = match preview.status() {
             PreviewStatus::Running => "running".to_owned(),
-            PreviewStatus::Exited { message } => format!("exited: {message}"),
+            PreviewStatus::Exited { message } => t!("exited: %{message}", message),
         };
         json!({"ok": true, "source": preview.source().label(), "status": status,
             "seconds_running": preview.uptime().as_secs(), "stderr": preview.stderr()})
@@ -73,7 +74,11 @@ impl Agent {
                 self.preview_error = None;
             }
             Err(error) => {
-                self.preview_error = Some(format!("could not start {}: {error}", source.label()));
+                self.preview_error = Some(t!(
+                    "could not start %{source}: %{error}",
+                    source = source.label(),
+                    error
+                ));
             }
         }
     }

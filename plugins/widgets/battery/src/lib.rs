@@ -1,6 +1,7 @@
 //! Battery: the charge as a bar, and whether it is charging. Nothing on a
 //! device without a battery.
 
+use derisk_widget_sdk::t;
 use derisk_widget_sdk::{Card, Guest, Input, Manifest, Text, View, export};
 
 struct Battery;
@@ -22,9 +23,9 @@ pub fn card(view: &View) -> Option<Card> {
     Some(
         Card::new("battery")
             .text(Text::plain(if battery.charging {
-                "Battery · charging"
+                t!("Battery · charging")
             } else {
-                "Battery"
+                t!("Battery")
             }))
             .progress(
                 f32::from(battery.percent) / 100.0,

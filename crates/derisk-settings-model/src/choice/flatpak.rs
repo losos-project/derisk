@@ -1,5 +1,6 @@
 //! Running flatpak: which browsers it can install, and installing one.
 
+use derisk_words::t;
 use std::{
     ffi::OsString,
     process::{Command, Stdio},
@@ -82,14 +83,14 @@ impl Flatpak {
             .args(args)
             .stdin(Stdio::null())
             .output()
-            .map_err(|e| format!("cannot run flatpak: {e}"))?;
+            .map_err(|e| t!("cannot run flatpak: %{error}", error = e))?;
         if out.status.success() {
             return Ok(String::from_utf8_lossy(&out.stdout).into_owned());
         }
         let said = String::from_utf8_lossy(&out.stderr);
         let last = said.lines().rev().map(str::trim).find(|l| !l.is_empty());
         Err(last.map_or_else(
-            || format!("flatpak ended with {}", out.status),
+            || t!("flatpak ended with %{status}", status = out.status),
             |line| line.trim_start_matches("error: ").to_owned(),
         ))
     }

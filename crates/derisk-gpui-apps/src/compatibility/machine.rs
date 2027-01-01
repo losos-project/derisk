@@ -1,6 +1,7 @@
 //! The page of a virtual machine the person made.
 
 use derisk_machines::{Machine, MachinesModel};
+use derisk_words::t;
 use gpui::{
     AnyElement, Context, InteractiveElement as _, IntoElement, MouseButton, ParentElement,
     StatefulInteractiveElement as _,
@@ -75,7 +76,7 @@ impl Compatibility {
             .child(Self::facts(machine, cx));
         if machine.from_pm() {
             let tiles = self.app_tiles(machine, apps, cx);
-            column = column.child(Frame::subheading(cx, "Apps")).child(tiles);
+            column = column.child(Frame::subheading(cx, t!("Apps"))).child(tiles);
         }
         column.into_any_element()
     }

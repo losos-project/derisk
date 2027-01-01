@@ -2,6 +2,7 @@
 //! shortcut that opens it and where its pill is.
 
 use derisk_settings_model::{ActionSpeed, EnhancedAssistancePrefs};
+use derisk_words::t;
 use gpui::{Context, Div, FontWeight, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Input, Tokens};
 
@@ -14,16 +15,18 @@ impl SettingsWindow {
         let mut rows = vec![
             div()
                 .font_weight(FontWeight::SEMIBOLD)
-                .child("Enhanced Assistance"),
+                .child(t!("Enhanced Assistance")),
             self.note_row(
                 cx,
-                "Enhanced Assistance sees the screen and works in your apps for you, or \
+                t!(
+                    "Enhanced Assistance sees the screen and works in your apps for you, or \
                  shows you how. It waits while you use the mouse or the keyboard, and \
                  asks before it sends or deletes something. Its models run on this \
-                 computer or your LosOS box.",
+                 computer or your LosOS box."
+                ),
             ),
             self.row(
-                "Action speed",
+                t!("Action speed"),
                 Self::choose(
                     cx,
                     "enhanced-assistance-speed",
@@ -34,28 +37,30 @@ impl SettingsWindow {
                     },
                 ),
             ),
-            self.text_row(cx, "Instructions", Field::EnhancedAssistanceWishes),
+            self.text_row(cx, t!("Instructions"), Field::EnhancedAssistanceWishes),
         ];
         let fits = self.typed_valid(Field::EnhancedAssistanceWishes, cx);
         rows.push(self.note_row(
             cx,
             if fits {
-                "What it should always keep to, whatever you ask for."
+                t!("What it should always keep to, whatever you ask for.")
             } else {
-                "That is too long. It reads this with every look at the screen, so 1000 \
+                t!(
+                    "That is too long. It reads this with every look at the screen, so 1000 \
                  letters is the most."
+                )
             },
         ));
         rows.push(self.enhanced_assistance_shortcut(cx));
         if self.app.settings.enhanced_assistance.pill.is_some() {
-            let reset = Button::new("Move back to the bottom")
+            let reset = Button::new(t!("Move back to the bottom"))
                 .id("enhanced-assistance-pill")
                 .variant(ButtonVariant::Outline)
                 .on_click(cx.listener(|this, _, _, cx| {
                     this.app.settings.enhanced_assistance.pill = None;
                     cx.notify();
                 }));
-            rows.push(self.row("Control pill", reset));
+            rows.push(self.row(t!("Control pill"), reset));
         }
         rows
     }
@@ -73,15 +78,15 @@ impl SettingsWindow {
             .gap(px(8.0))
             .child(Input::new(&input).width(if self.phone { 150.0 } else { 200.0 }));
         if !self.typed_valid(Field::EnhancedAssistanceChord, cx) {
-            control = control.child(div().text_color(t.primary).child("Not a shortcut"));
+            control = control.child(div().text_color(t.primary).child(t!("Not a shortcut")));
         } else if let Some(taken) = taken {
-            let clash = format!("Clashes with {}", taken.label());
+            let clash = t!("Clashes with %{taken}", taken = taken.label());
             let clash = div().min_w_0().max_w_full().child(clash);
             control = control.child(clash.text_color(t.primary));
         }
         if chord != Some(EnhancedAssistancePrefs::DEFAULT_SHORTCUT) {
             control = control.child(
-                Button::new("Reset")
+                Button::new(t!("Reset"))
                     .id("enhanced-assistance-shortcut")
                     .variant(ButtonVariant::Ghost)
                     .size(ButtonSize::Sm)
@@ -92,6 +97,6 @@ impl SettingsWindow {
                     })),
             );
         }
-        self.row("Start and stop", control)
+        self.row(t!("Start and stop"), control)
     }
 }

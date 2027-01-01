@@ -1,5 +1,6 @@
 //! The file model: a text file's contents, and what was last saved of them.
 
+use derisk_words::t;
 use std::{
     io::{self, Write},
     path::{Path, PathBuf},
@@ -33,11 +34,14 @@ impl Document {
         if size > MAX_FILE_SIZE {
             return Err(io::Error::new(
                 io::ErrorKind::FileTooLarge,
-                format!("file is larger than {} MiB", MAX_FILE_SIZE / 1024 / 1024),
+                t!(
+                    "file is larger than %{size} MiB",
+                    size = MAX_FILE_SIZE / 1024 / 1024
+                ),
             ));
         }
         let text = String::from_utf8(fs::read(path)?)
-            .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "not a UTF-8 text file"))?;
+            .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, t!("not a UTF-8 text file")))?;
         Ok(Self {
             path: Some(path.to_owned()),
             is_new: false,
@@ -70,10 +74,10 @@ impl Document {
 
     /// The file name, or "Untitled".
     pub fn name(&self) -> String {
-        self.path
-            .as_deref()
-            .and_then(Path::file_name)
-            .map_or_else(|| "Untitled".into(), |n| n.to_string_lossy().into_owned())
+        self.path.as_deref().and_then(Path::file_name).map_or_else(
+            || t!("Untitled").into(),
+            |n| n.to_string_lossy().into_owned(),
+        )
     }
 
     /// Whether the text differs from what was last opened or saved.

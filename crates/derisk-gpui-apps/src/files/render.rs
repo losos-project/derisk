@@ -1,6 +1,7 @@
 //! Drawing Files: the page beside its places, under its menus.
 
 use derisk_files::ClipboardOp;
+use derisk_words::t;
 use gpui::{Context, IntoElement, ParentElement, Render, Styled, Window, div};
 
 use super::Files;
@@ -14,20 +15,20 @@ impl Render for Files {
         self.take_keyboard_back(window, cx);
         let phone = Frame::is_phone(window);
         let summary = self.app.browser.as_ref().map(|b| {
-            let clip = match b.clipboard() {
-                Some((ClipboardOp::Copy, p)) => format!(" · {} to copy", p.len()),
-                Some((ClipboardOp::Cut, p)) => format!(" · {} to move", p.len()),
-                None => String::new(),
-            };
+            let clip = b.clipboard().map(|(op, p)| match op {
+                ClipboardOp::Copy => t!("%{count} to copy", count = p.len()),
+                ClipboardOp::Cut => t!("%{count} to move", count = p.len()),
+            });
             // What the last action did, unless it failed.
             let done = self.app.status.as_ref();
             let done = done.filter(|_| self.app.error.is_none());
-            let done = done.map_or_else(String::new, |done| format!(" · {done}"));
-            format!(
-                "{} items · {} selected{clip}{done}",
-                b.visible().count(),
-                b.selection().len()
-            )
+            let counts = t!(
+                "%{count} items · %{selected} selected",
+                count = b.visible().count(),
+                selected = b.selection().len()
+            );
+            let parts = [Some(counts), clip, done.map(ToString::to_string)];
+            parts.into_iter().flatten().collect::<Vec<_>>().join(" · ")
         });
         // The dialog of an open prompt says it instead.
         let error = match self.app.prompt {

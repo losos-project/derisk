@@ -7,6 +7,7 @@ use super::{
     state::{Qr, Setup, SigninUi, start_codes, turn_codes_on},
 };
 use crate::totp;
+use derisk_words::t;
 
 impl SigninUi {
     /// Reads where everything stands once, then takes what running jobs
@@ -112,8 +113,8 @@ impl SigninUi {
     /// Turns codes off by deleting their file.
     pub fn turn_off(&mut self) {
         self.status = Some(match totp::file_path().map(|p| totp::remove_file(&p)) {
-            Some(Ok(())) => ("Verification codes are off".into(), false),
-            Some(Err(e)) => (format!("Could not turn codes off: {e}"), true),
+            Some(Ok(())) => (t!("Verification codes are off").into(), false),
+            Some(Err(e)) => (t!("Could not turn codes off: %{error}", error = e), true),
             None => ("HOME is not set".into(), true),
         });
         self.codes_on = totp::file_path().is_some_and(derisk_sys::fs::exists);

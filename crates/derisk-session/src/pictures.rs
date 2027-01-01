@@ -1,5 +1,6 @@
 //! The screenshots a person took: saying where each landed, and opening it.
 
+use derisk_words::t;
 use std::{fmt::Write as _, path::Path, sync::mpsc, time::Instant};
 
 use derisk_actions::action::Effect;
@@ -57,11 +58,11 @@ impl Session {
         };
         match result {
             Ok((path, report)) => card(
-                "Screenshot saved",
+                t!("Screenshot saved"),
                 Self::picture_note(path, report.as_ref()),
-                &[DEFAULT_ACTION, "Open", "open", "Open"],
+                &[DEFAULT_ACTION, t!("Open"), "open", t!("Open")],
             ),
-            Err(error) => card("Couldn't save the screenshot", error.clone(), &[]),
+            Err(error) => card(t!("Couldn't save the screenshot"), error.clone(), &[]),
         }
     }
 
@@ -70,19 +71,20 @@ impl Session {
     /// knew about was.
     fn picture_note(path: &Path, report: Option<&derisk_redact::Report>) -> String {
         let name = path.file_name().unwrap_or_default().to_string_lossy();
-        let mut note = format!("In Pictures/Screenshots as {name}.");
+        let mut note = t!("In Pictures/Screenshots as %{name}.", name);
         let Some(report) = report else {
             return note;
         };
         if let Some(summary) = report.summary() {
             // Writing to a String cannot fail.
-            let _ = write!(note, " Blacked out {summary}.");
+            let _ = write!(note, " {}", t!("Blacked out %{summary}.", summary));
         }
         if report.unread.is_some() {
-            note.push_str(
-                " Its text couldn't be read, so only password fields and password managers \
-                 were blacked out: check it before you share it.",
-            );
+            note.push(' ');
+            note.push_str(t!(
+                "Its text couldn't be read, so only password fields and password managers \
+                 were blacked out: check it before you share it."
+            ));
         }
         note
     }

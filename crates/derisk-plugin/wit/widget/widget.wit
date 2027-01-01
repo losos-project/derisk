@@ -13,10 +13,9 @@
 // boundary, so restyling derisk restyles every widget, and no plugin can
 // paint over the desktop or pass itself off as something else.
 //
-// The sandbox is the palette's (`palette.wit`): no WASI, a one-way log, a
-// fuel budget, capped memory, a fresh instance for every call, and a
-// manifest the host holds the plugin to. derisk asks again only when a part
-// of the view the plugin reads has changed.
+// The sandbox is the palette's (`palette.wit`): no WASI, a one-way log, a fuel
+// budget, capped memory, a fresh instance for every call, and a manifest. derisk
+// asks again only when a part of the view the plugin reads has changed.
 package derisk:widget@0.1.0;
 
 /// The values that cross the boundary.
@@ -248,6 +247,7 @@ world widget-plugin {
     use types.{manifest, view, card};
 
     import host;
+    import words;
 
     /// Who the plugin is and what it may see and do. Called once, at load.
     export describe: func() -> manifest;

@@ -7,6 +7,7 @@
 
 mod obey;
 
+use derisk_words::t;
 use std::{
     process::{Command, Stdio},
     time::Duration,
@@ -133,8 +134,14 @@ impl Asker {
             .stdin(Stdio::null())
             .stderr(Stdio::null())
             .output()
-            .map_err(|error| format!("{name} app support is not part of this system ({error})."))?;
+            .map_err(|error| {
+                t!(
+                    "%{name} app support is not part of this system (%{error}).",
+                    name,
+                    error
+                )
+            })?;
         let line = String::from_utf8_lossy(&output.stdout);
-        Status::parse(&line).ok_or_else(|| format!("{name} app support gave no answer."))
+        Status::parse(&line).ok_or_else(|| t!("%{name} app support gave no answer.", name))
     }
 }

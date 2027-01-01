@@ -1,6 +1,7 @@
 //! The sortable listing of the open folder.
 
 use derisk_files::{Entry, Kind, SortKey, fs_ops};
+use derisk_words::t;
 use gpui::{
     AnyElement, ClickEvent, Context, Hsla, InteractiveElement as _, IntoElement, MouseButton,
     MouseDownEvent, ParentElement, StatefulInteractiveElement as _, Styled, div, px,
@@ -13,7 +14,7 @@ use derisk_gpui_kit::frame::Frame;
 impl Files {
     pub(super) fn listing(&self, phone: bool, cx: &mut Context<Self>) -> AnyElement {
         let Some(browser) = &self.app.browser else {
-            return Frame::empty(cx, "No folder open", "Choose a place on the left.")
+            return Frame::empty(cx, t!("No folder open"), t!("Choose a place on the left."))
                 .into_any_element();
         };
         // Each folder keeps its own place.
@@ -56,9 +57,9 @@ impl Files {
             .text_size(px(12.0))
             .text_color(t.muted_foreground);
         for (label, column) in [
-            ("Name", SortKey::Name),
-            ("Size", SortKey::Size),
-            ("Modified", SortKey::Modified),
+            (t!("Name"), SortKey::Name),
+            (t!("Size"), SortKey::Size),
+            (t!("Modified"), SortKey::Modified),
         ] {
             if phone && column == SortKey::Size {
                 continue;

@@ -10,6 +10,7 @@ repository.workspace = true
 [dependencies]
 chrono = { version = "0.4.42", default-features = false, features = ["clock", "serde", "std"] }
 derisk-agent-preview.workspace = true
+derisk-words.workspace = true
 dirs = "7.0.0"
 miette.workspace = true
 serde.workspace = true

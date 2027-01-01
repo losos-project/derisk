@@ -19,6 +19,7 @@
 mod helper;
 mod identity;
 
+use derisk_words::t;
 pub use helper::{HelperLine, compress};
 pub use identity::{Identity, pick};
 
@@ -95,10 +96,10 @@ impl AuthDialog {
     /// wrong since, such as that the password expired.
     pub fn failed(&mut self) {
         let text = match self.ask() {
-            Some(Ask::NewPassword) => "The new password was not accepted, try again",
-            Some(Ask::Code) => "Wrong password or code, try again",
-            Some(Ask::Pin) => "Wrong PIN, try again",
-            _ => "Wrong password, try again",
+            Some(Ask::NewPassword) => t!("The new password was not accepted, try again"),
+            Some(Ask::Code) => t!("Wrong password or code, try again"),
+            Some(Ask::Pin) => t!("Wrong PIN, try again"),
+            _ => t!("Wrong password, try again"),
         };
         if !self.notice.as_ref().is_some_and(|notice| notice.error) {
             self.notice = Some(Notice {
@@ -157,10 +158,10 @@ impl AuthDialog {
     #[must_use]
     pub fn hint(&self) -> &str {
         match (&self.prompt, self.ask()) {
-            (Some(_), Some(Ask::Code)) => "Verification code",
-            (Some(_), Some(Ask::Pin)) => "Security key PIN",
-            (Some(_), Some(Ask::NewPassword)) => "New password",
-            (Some((_, false)), _) => "Password",
+            (Some(_), Some(Ask::Code)) => t!("Verification code"),
+            (Some(_), Some(Ask::Pin)) => t!("Security key PIN"),
+            (Some(_), Some(Ask::NewPassword)) => t!("New password"),
+            (Some((_, false)), _) => t!("Password"),
             (Some((text, true)), _) => text.trim().trim_end_matches(':'),
             (None, _) => "",
         }
@@ -173,12 +174,12 @@ impl AuthDialog {
             return (&notice.text, notice.error);
         }
         let text = match (&self.prompt, self.ask()) {
-            _ if self.waiting => "Checking…",
-            (None, _) => "Starting…",
-            (Some(_), Some(Ask::NewPassword)) => "Your password expired; choose a new one",
-            (Some(_), Some(Ask::Code)) => "Enter the code from your authenticator app",
-            (Some(_), Some(Ask::Pin)) => "Enter your security key's PIN",
-            (Some(_), _) => "Enter the password to allow this",
+            _ if self.waiting => t!("Checking…"),
+            (None, _) => t!("Starting…"),
+            (Some(_), Some(Ask::NewPassword)) => t!("Your password expired; choose a new one"),
+            (Some(_), Some(Ask::Code)) => t!("Enter the code from your authenticator app"),
+            (Some(_), Some(Ask::Pin)) => t!("Enter your security key's PIN"),
+            (Some(_), _) => t!("Enter the password to allow this"),
         };
         (text, false)
     }

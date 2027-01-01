@@ -1,6 +1,7 @@
 //! Drawing the app: the systems and machines beside a page, under the menu.
 
 use derisk_guests::{Guest, GuestModel, State};
+use derisk_words::{Words, mark, t};
 use gpui::{
     AnyElement, Context, InteractiveElement as _, IntoElement, MouseButton, ParentElement, Render,
     StatefulInteractiveElement as _, Styled, Window, div, px,
@@ -23,10 +24,15 @@ impl Render for Compatibility {
             .map(|page| self.entry(page, machine.is_none(), cx))
             .collect();
         entries.extend(self.machine_entries(cx));
-        let navigation = Frame::navigation(cx, phone, Self::NAME, entries);
+        let navigation = Frame::navigation(cx, phone, Words::of(Self::NAME), entries);
         let content = match (&machine, self.systems.shown()) {
             (Some(machine), _) => self.machine_page(machine, phone, cx),
-            (None, None) => Self::unavailable(phone, Self::NAME, Self::NONE.to_owned(), cx),
+            (None, None) => Self::unavailable(
+                phone,
+                Words::of(Self::NAME),
+                Words::of(Self::NONE).to_owned(),
+                cx,
+            ),
             (None, Some(page)) => match &page.unavailable {
                 Some(why) => Self::unavailable(phone, page.guest.name(), why.clone(), cx),
                 None => self.page(page, phone, cx),
@@ -49,9 +55,9 @@ impl Render for Compatibility {
 
 impl Compatibility {
     /// The app's name.
-    const NAME: &'static str = "Compatibility";
+    const NAME: &'static str = mark!("Compatibility");
     /// Why there is no page.
-    const NONE: &'static str = "This system has no support for the apps of other systems.";
+    const NONE: &'static str = mark!("This system has no support for the apps of other systems.");
 
     /// `page`'s system in the list, with a word for what it is doing. Its
     /// page can only be `open` while no machine's is.
@@ -90,6 +96,7 @@ impl Compatibility {
         why: String,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        Frame::unavailable(cx, phone, name, "App support is not available", why).into_any_element()
+        Frame::unavailable(cx, phone, name, t!("App support is not available"), why)
+            .into_any_element()
     }
 }

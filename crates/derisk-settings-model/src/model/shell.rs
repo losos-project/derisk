@@ -1,5 +1,7 @@
 //! The top bar, window frames, and how windows are laid out.
 
+use derisk_words::t;
+
 /// Which screen edge the top bar sits on.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum BarPosition {
@@ -95,11 +97,11 @@ impl Vrr {
 
     /// The mode's label in the Settings app.
     #[must_use]
-    pub const fn label(self) -> &'static str {
+    pub fn label(self) -> &'static str {
         match self {
-            Self::Automatic => "Automatic",
-            Self::On => "On",
-            Self::Off => "Off",
+            Self::Automatic => t!("Automatic"),
+            Self::On => t!("On"),
+            Self::Off => t!("Off"),
         }
     }
 
