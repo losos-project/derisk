@@ -13,6 +13,7 @@ mod view;
 
 use derisk_gpui_kit::{RightClick, menus::Menus};
 use derisk_machines::MachinesModel;
+use derisk_words::t;
 use gpui::{AppContext as _, Context, Entity, FocusHandle, Subscription, Window};
 use mcsapi_components_gpui::TextInput;
 
@@ -62,7 +63,7 @@ impl Machines {
                 cx.notify();
             }),
         ];
-        window.set_window_title("Machines");
+        window.set_window_title(t!("Machines"));
         cx.spawn(async move |this, cx| {
             loop {
                 let wait = this.update(cx, |this, cx| {

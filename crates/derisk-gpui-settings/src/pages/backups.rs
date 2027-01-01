@@ -2,6 +2,7 @@
 //! accounts on it.
 
 use derisk_system_settings::backup::{EVERY, ago, every_label, summary};
+use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, Checkbox, Select, Spinner};
 
@@ -20,7 +21,7 @@ impl SettingsWindow {
         let ui = self.app.backup_ui();
         ui.update();
         if ui.missing() {
-            return Frame::note(cx, "This system has no backups to a LosOS box.")
+            return Frame::note(cx, t!("This system has no backups to a LosOS box."))
                 .into_any_element();
         }
         let Some(status) = ui.current().cloned() else {
@@ -64,14 +65,15 @@ impl SettingsWindow {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let ready = !status.box_name.is_empty() && (status.cloud.is_some() || status.git.is_some());
-        let mut parts = vec![
-            Self::heading("Backups").into_any_element(),
+        let mut parts =
+            vec![
+            Self::heading(t!("Backups")).into_any_element(),
             Frame::note(
                 cx,
-                "Repositories in your home go to LosOS Git, each as a private repository of \
+                t!("Repositories in your home go to LosOS Git, each as a private repository of \
                  yours, and so do your configs, the files in ~/.config and your dotfiles, as one \
                  private repository with their history. Everything else goes to LosOS cloud, in \
-                 Backups, under this computer's name. Caches and the trash stay out.",
+                 Backups, under this computer's name. Caches and the trash stay out."),
             )
             .w_full()
             .into_any_element(),
@@ -85,7 +87,7 @@ impl SettingsWindow {
                 .gap(px(12.0))
                 .child(
                     Checkbox::new("backup-auto", status.enabled)
-                        .label("Back up automatically")
+                        .label(t!("Back up automatically"))
                         .enabled(ready && free)
                         .on_change(cx.listener(|this, on: &bool, _, cx| {
                             this.app.backup_ui().automatic(*on);
@@ -106,7 +108,8 @@ impl SettingsWindow {
         );
         if !ready {
             parts.push(
-                Frame::note(cx, "Choose a box and sign in to it below first.").into_any_element(),
+                Frame::note(cx, t!("Choose a box and sign in to it below first."))
+                    .into_any_element(),
             );
             return Self::section(parts).into_any_element();
         }
@@ -115,7 +118,7 @@ impl SettingsWindow {
             div()
                 .flex()
                 .child(
-                    Button::new("Back up now")
+                    Button::new(t!("Back up now"))
                         .enabled(free && !status.running)
                         .on_click(cx.listener(|this, _, _, cx| {
                             this.app.backup_ui().back_up_now();
@@ -140,29 +143,33 @@ impl SettingsWindow {
                 .items_center()
                 .gap(px(8.0))
                 .child(Spinner::new())
-                .child("Backing up…")
+                .child(t!("Backing up…"))
         } else if status.last_done > 0 {
-            div().child(format!(
-                "Last backup {} to {}.",
-                ago(now, status.last_done),
-                status.box_name
+            div().child(t!(
+                "Last backup %{ago} to %{box}.",
+                ago = ago(now, status.last_done),
+                box = status.box_name
             ))
         } else {
-            div().child("Not backed up yet.")
+            div().child(t!("Not backed up yet."))
         });
         if let Some(run) = &status.last {
             lines.push(match run.outcome.as_str() {
                 "done" => div().child(summary(run)),
                 "skipped" => Frame::note(
                     cx,
-                    format!("Tried {}: {}", ago(now, run.finished), run.message),
+                    t!(
+                        "Tried %{ago}: %{message}",
+                        ago = ago(now, run.finished),
+                        message = run.message
+                    ),
                 ),
                 _ => Self::failure(
                     cx,
-                    format!(
-                        "The backup {} stopped: {}",
-                        ago(now, run.finished),
-                        run.message
+                    t!(
+                        "The backup %{ago} stopped: %{message}",
+                        ago = ago(now, run.finished),
+                        message = run.message
                     ),
                 ),
             });
@@ -170,11 +177,10 @@ impl SettingsWindow {
             if !problems.is_empty() {
                 lines.push(Self::failure(
                     cx,
-                    format!(
-                        "{} item{} could not be backed up",
-                        problems.len(),
-                        if problems.len() == 1 { "" } else { "s" }
-                    ),
+                    match problems.len() {
+                        1 => t!("1 item could not be backed up").to_owned(),
+                        count => t!("%{count} items could not be backed up", count),
+                    },
                 ));
                 lines.extend(problems.into_iter().map(|p| Frame::note(cx, p.clone())));
             }

@@ -3,6 +3,7 @@
 //! agent CLI it runs, derisk's MCP tools and its skills. It only opens the
 //! request in a new chat, for the person to send.
 
+use derisk_palette_sdk::t;
 use derisk_palette_sdk::{
     Category, Entry, Guest, Hook, Manifest, Position, View, export, interpret, json,
 };
@@ -38,10 +39,10 @@ pub fn query(text: &str, understood: impl Fn(&str) -> bool) -> Option<Entry> {
         Entry::new(
             Category::Agent,
             "tool-magic",
-            format!("Ask the agent: {text}"),
+            t!("Ask the agent: %{text}", text),
             &[json!({"action": "ask_agent", "text": text})],
         )
-        .detail("Opens a new chat in Agent, for you to send")
+        .detail(t!("Opens a new chat in Agent, for you to send"))
         .at(Position::Bottom),
     )
 }

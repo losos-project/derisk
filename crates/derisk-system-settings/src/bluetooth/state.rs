@@ -1,6 +1,7 @@
 //! The Bluetooth page's state, apart from how it is drawn: what BlueZ last
 //! said and the job running now, read and run on worker threads.
 
+use derisk_words::t;
 use std::{
     process::{Command, Stdio},
     sync::mpsc,
@@ -22,7 +23,7 @@ pub(crate) fn output(argv: &[String]) -> Result<String, String> {
         .args(&argv[1..])
         .stdin(Stdio::null())
         .output()
-        .map_err(|e| format!("cannot run {}: {e}", argv[0]))?;
+        .map_err(|e| t!("cannot run %{argv}: %{error}", argv = argv[0], error = e))?;
     let text = String::from_utf8_lossy(&out.stdout).into_owned();
     if out.status.success() {
         Ok(text)
@@ -33,7 +34,7 @@ pub(crate) fn output(argv: &[String]) -> Result<String, String> {
         let stderr = String::from_utf8_lossy(&out.stderr);
         Err(said
             .or_else(|| BluetoothUi::complaint(&stderr))
-            .map_or_else(|| format!("{} failed", argv[0]), str::to_owned))
+            .map_or_else(|| t!("%{argv} failed", argv = argv[0]), str::to_owned))
     }
 }
 
@@ -47,8 +48,8 @@ pub(crate) fn read() -> Snapshot {
         adapter,
         devices: merge(
             &list(&["devices"]),
-            &list(&["devices", "Paired"]),
-            &list(&["devices", "Connected"]),
+            &list(&["devices", t!("Paired")]),
+            &list(&["devices", t!("Connected")]),
         ),
     }
 }

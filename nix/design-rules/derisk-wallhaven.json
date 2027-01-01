@@ -1,0 +1,13 @@
+{
+  "old": {
+    "crates/derisk-wallhaven/src/answer.rs": {
+      "hardcoded-address": 2
+    },
+    "crates/derisk-wallhaven/src/client.rs": {
+      "hardcoded-address": 1
+    },
+    "crates/derisk-wallhaven/src/picture.rs": {
+      "hardcoded-address": 1
+    }
+  }
+}

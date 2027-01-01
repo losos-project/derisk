@@ -1,5 +1,6 @@
 //! The left column's rows of the open project's chats.
 
+use derisk_words::t;
 use gpui::{
     AnyElement, Context, InteractiveElement as _, IntoElement, MouseButton, ParentElement as _,
     Styled as _, div,
@@ -22,7 +23,9 @@ impl Agent {
             .filter(|chat| Some(&chat.project_id) == self.project_id.as_ref())
             .collect();
         if chats.is_empty() {
-            return vec![Nav::small_note(cx, "No chats in this project yet.").into_any_element()];
+            return vec![
+                Nav::small_note(cx, t!("No chats in this project yet.")).into_any_element(),
+            ];
         }
         chats
             .into_iter()

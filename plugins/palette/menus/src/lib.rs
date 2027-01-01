@@ -5,6 +5,7 @@
 //! The host flattens the menus and says what each item does; this plugin
 //! only words the rows.
 
+use derisk_palette_sdk::t;
 use derisk_palette_sdk::{Category, Entry, Guest, Hook, Input, Manifest, View, export};
 
 struct Menus;
@@ -47,13 +48,13 @@ pub fn entries(view: &View) -> Vec<Entry> {
         .iter()
         .map(|item| {
             let entry = if item.shell {
-                let title = if item.path.contains("Snap") {
-                    format!("Snap {}", item.label)
+                let title = if item.path.contains(&t!("Snap")) {
+                    t!("Snap %{item}", item = item.label)
                 } else {
                     item.label.clone()
                 };
                 Entry::new(Category::Command, "window-maximize", title, &[])
-                    .detail(format!("Window · {}", item.app))
+                    .detail(t!("Window · %{item}", item = item.app))
                     .keywords("window")
             } else {
                 Entry::new(Category::AppCommand, "open-menu", item.label.clone(), &[])

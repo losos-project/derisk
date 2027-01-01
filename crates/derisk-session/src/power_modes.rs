@@ -1,5 +1,6 @@
 //! The power modes in the command palette, and what came of picking one.
 
+use derisk_words::t;
 use std::time::Instant;
 
 use derisk_shell::notification_stack::Incoming;
@@ -18,7 +19,7 @@ impl Session {
         if let Some(why) = read.failed {
             let card = Incoming {
                 app_name: "derisk".into(),
-                summary: "Could not change the power mode".into(),
+                summary: t!("Could not change the power mode").into(),
                 body: why,
                 expire_timeout: -1,
                 ..Incoming::default()

@@ -1,0 +1,10 @@
+{
+  "old": {
+    "crates/derisk-dm/src/dm.rs": {
+      "hardcoded-path": 1
+    },
+    "crates/derisk-dm/src/greeter/bare.rs": {
+      "hardcoded-path": 1
+    }
+  }
+}

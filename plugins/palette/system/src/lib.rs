@@ -2,6 +2,7 @@
 //! restart it, one to dismiss it and one to report it. derisk leaves the
 //! report rows out where nothing sends reports.
 
+use derisk_palette_sdk::t;
 use derisk_palette_sdk::{Category, Entry, Guest, Hook, Input, Manifest, View, export, json};
 
 struct System;
@@ -39,7 +40,7 @@ pub fn entries(view: &View) -> Vec<Entry> {
             item.title.clone(),
             &[json!({"action": "activate_tray", "id": item.id})],
         )
-        .detail("Tray")
+        .detail(t!("Tray"))
         .keywords(item.id.clone())
     });
     let units = view.failed_units.iter().flat_map(|unit| {
@@ -47,26 +48,26 @@ pub fn entries(view: &View) -> Vec<Entry> {
             Entry::new(
                 Category::System,
                 "dialog-warning",
-                format!("Restart {unit}"),
+                t!("Restart %{unit}", unit),
                 &[json!({"action": "restart_unit", "unit": unit})],
             )
-            .detail("Failed service")
+            .detail(t!("Failed service"))
             .keywords("unit service systemd"),
             Entry::new(
                 Category::System,
                 "dialog-warning",
-                format!("Dismiss {unit}"),
+                t!("Dismiss %{unit}", unit),
                 &[json!({"action": "reset_failed", "unit": unit})],
             )
-            .detail("Failed service")
+            .detail(t!("Failed service"))
             .keywords("unit service systemd reset"),
             Entry::new(
                 Category::System,
                 "dialog-warning",
-                format!("Report {unit}"),
+                t!("Report %{unit}", unit),
                 &[json!({"action": "report_unit", "unit": unit})],
             )
-            .detail("Failed service")
+            .detail(t!("Failed service"))
             .keywords("unit service systemd bug issue problem"),
         ]
     });

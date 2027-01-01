@@ -1,6 +1,7 @@
 //! One machine's page: its state, what it is, its apps and removing it.
 
 use derisk_machines::{Act, Machine, remove_note};
+use derisk_words::t;
 use gpui::{AnyElement, Context, FontWeight, IntoElement, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, ButtonVariant};
 
@@ -32,11 +33,11 @@ impl Machines {
             .child(Self::facts(&machine, cx));
         if machine.from_pm() {
             column = column
-                .child(Frame::subheading(cx, "Apps"))
+                .child(Frame::subheading(cx, t!("Apps")))
                 .child(self.app_tiles(&machine, apps, cx));
         }
         column
-            .child(Frame::subheading(cx, "Remove"))
+            .child(Frame::subheading(cx, t!("Remove")))
             .child(self.removal(&machine, cx))
             .children(self.services(cx))
             .into_any_element()
@@ -44,7 +45,7 @@ impl Machines {
 
     /// What the page says while there is no machine to show.
     fn no_machines(&self, phone: bool, cx: &mut Context<Self>) -> gpui::Div {
-        let create = Button::new("Create a machine")
+        let create = Button::new(t!("Create a machine"))
             .enabled(self.model.can_create())
             .on_click(cx.listener(|this, _, _, cx| this.open_form(cx)));
         div()
@@ -54,16 +55,18 @@ impl Machines {
             .child(Frame::header(
                 cx,
                 phone,
-                "Machines",
-                "Computers of their own inside this one.",
+                t!("Machines"),
+                t!("Computers of their own inside this one."),
                 Vec::new(),
             ))
             .children(self.under_way(cx))
             .child(Frame::empty(
                 cx,
-                "No machines yet",
-                "A machine is a computer of its own inside this one. Apps you open in it \
-                 cannot see your files or other machines' windows.",
+                t!("No machines yet"),
+                t!(
+                    "A machine is a computer of its own inside this one. Apps you open in it \
+                 cannot see your files or other machines' windows."
+                ),
             ))
             .child(div().flex().justify_center().child(create))
     }
@@ -73,18 +76,18 @@ impl Machines {
         let mut buttons = vec![self.power(machine, cx)];
         if machine.state.is_active() {
             let outline = ButtonVariant::Outline;
-            buttons.push(self.order(machine, "Force off", Act::ForceOff, outline, cx));
+            buttons.push(self.order(machine, t!("Force off"), Act::ForceOff, outline, cx));
         }
         buttons
     }
 
     fn removal(&self, machine: &Machine, cx: &mut Context<Self>) -> gpui::Div {
         let destructive = ButtonVariant::Destructive;
-        let remove = self.order(machine, "Remove", Act::Remove, destructive, cx);
+        let remove = self.order(machine, t!("Remove"), Act::Remove, destructive, cx);
         let words = div().flex_1().min_w_0().child(
             div()
                 .font_weight(FontWeight::MEDIUM)
-                .child(format!("Remove {} and its disk", machine.name)),
+                .child(t!("Remove %{name} and its disk", name = machine.name)),
         );
         div()
             .flex()

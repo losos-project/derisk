@@ -51,45 +51,26 @@ let
   merge = lib.foldl' lib.recursiveUpdate { };
 
   # A core app that stays in its sandbox.
-  core =
-    name: permissions:
+  core = coreWith { };
+  coreWith =
+    extra: name: permissions:
     mkApp {
       appId = "org.derisk.${name}";
       slug = "derisk-${name}";
       script = ''exec ${derisk-gpui}/bin/derisk-gpui org.derisk.${name} "$@"'';
       roots = [ derisk-gpui ];
       desktopFile = "${src}/crates/derisk-apps/data/org.derisk.${name}.desktop";
-      files = fonts;
+      files = fonts // extra;
       permissions = merge permissions;
     };
 
-  papirus = "${pkgs.papirus-icon-theme}/share/icons/Papirus";
-  # The icons the Store draws for the apps of other systems.
-  icons."share/icons/Papirus/64x64/apps" = pkgs.runCommand "papirus-apps" { } ''
-    cp -rL ${papirus}/64x64/apps $out
-  '';
-  # The other systems' logos.
-  logos."share/icons/Papirus/64x64/apps" = pkgs.runCommand "papirus-logos" { } ''
-    mkdir $out
-    cp -L ${papirus}/64x64/apps/distributor-logo-* $out
-  '';
-  # What Files draws beside places, drives, network shares and folders of apps,
-  # and on its tools.
-  symbols."share/icons/Papirus/16x16/symbolic" = pkgs.runCommand "papirus-symbols" { } ''
-    mkdir -p $out/categories $out/apps
-    cd ${papirus}/16x16/symbolic
-    cp -rL places devices actions $out
-    cp -L categories/applications-all-symbolic.svg $out/categories
-    cp -L apps/utilities-terminal-symbolic.svg $out/apps
-  '';
-  # The icons of files, and which files have which.
-  types."share/icons/Papirus/16x16/mimetypes" = pkgs.runCommand "papirus-types" { } ''
-    cp -rL ${papirus}/16x16/mimetypes $out
-  '';
-  types."share/mime" = pkgs.runCommand "mime-types" { } ''
-    mkdir $out
-    cp ${pkgs.shared-mime-info}/share/mime/{globs2,icons,generic-icons} $out
-  '';
+  inherit (import ./icons.nix { inherit pkgs; })
+    icons
+    logos
+    symbols
+    types
+    mimeTypes
+    ;
 
   # A core app that works with the computer's own tools (host.nix).
   system = systemWith { };
@@ -119,6 +100,7 @@ in
       derisk-agent
       src
       keeper
+      mimeTypes
       ;
     fonts = fonts // monospace;
     permissions = merge [
@@ -129,8 +111,8 @@ in
   };
 
   derisk-calculator = core "calculator" [ ];
-  derisk-editor = core "editor" [ files ];
-  derisk-viewer = core "viewer" [ files ];
+  derisk-editor = coreWith types "editor" [ files ];
+  derisk-viewer = coreWith types "viewer" [ files ];
   # A sandbox has its own processes, and only those are listed.
   derisk-monitor = core "monitor" [ ];
 
@@ -146,7 +128,7 @@ in
       "org.freedesktop.timedate1"
     ])
   ];
-  derisk-store = systemWith icons "store" [
+  derisk-store = systemWith (icons // types) "store" [
     network
     {
       Context.filesystems = lib.concatStrings [
@@ -187,7 +169,7 @@ in
     '';
     roots = [ derisk-agent ];
     desktopFile = "${src}/crates/derisk-agent/data/org.derisk.agent.desktop";
-    files = fonts // host.files;
+    files = fonts // host.files // types;
     permissions = merge [
       host.permissions
       files

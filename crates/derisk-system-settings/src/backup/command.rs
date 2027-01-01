@@ -1,5 +1,6 @@
 //! Running `losos-backup`, and the sign-in it prints a link and a code for.
 
+use derisk_words::t;
 use std::{
     io::{BufRead, BufReader, Write},
     process::{Command, Stdio},
@@ -21,13 +22,13 @@ pub(super) fn run(argv: &[String], stdin: Option<String>) -> Result<String, Stri
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .map_err(|e| format!("Cannot run {}: {e}", argv[0]))?;
+        .map_err(|e| t!("Cannot run %{argv}: %{error}", argv = argv[0], error = e))?;
     if let (Some(text), Some(mut pipe)) = (stdin, child.stdin.take()) {
         let _ = pipe.write_all(text.as_bytes());
     }
     let out = child
         .wait_with_output()
-        .map_err(|e| format!("{} failed: {e}", argv[0]))?;
+        .map_err(|e| t!("%{argv} failed: %{error}", argv = argv[0], error = e))?;
     if out.status.success() {
         return Ok(String::from_utf8_lossy(&out.stdout).into_owned());
     }
@@ -37,7 +38,7 @@ pub(super) fn run(argv: &[String], stdin: Option<String>) -> Result<String, Stri
         .lines()
         .map(|l| l.trim().trim_start_matches('×').trim())
         .rfind(|l| !l.is_empty())
-        .map_or_else(|| format!("{} failed", argv[0]), str::to_owned))
+        .map_or_else(|| t!("%{argv} failed", argv = argv[0]), str::to_owned))
 }
 
 /// LosOS Login's step of `losos-backup sign-in box`: the page to open and
@@ -77,7 +78,7 @@ pub(super) fn run_sign_in(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .map_err(|e| format!("Cannot run {}: {e}", argv[0]))?;
+        .map_err(|e| t!("Cannot run %{argv}: %{error}", argv = argv[0], error = e))?;
     let mut last = String::new();
     if let Some(out) = child.stdout.take() {
         for line in BufReader::new(out).lines().map_while(Result::ok) {
@@ -90,7 +91,7 @@ pub(super) fn run_sign_in(
     }
     let out = child
         .wait_with_output()
-        .map_err(|e| format!("{} failed: {e}", argv[0]))?;
+        .map_err(|e| t!("%{argv} failed: %{error}", argv = argv[0], error = e))?;
     if out.status.success() {
         return Ok(last);
     }
@@ -99,7 +100,7 @@ pub(super) fn run_sign_in(
         .lines()
         .map(|l| l.trim().trim_start_matches('×').trim())
         .rfind(|l| !l.is_empty())
-        .map_or_else(|| format!("{} failed", argv[0]), str::to_owned))
+        .map_or_else(|| t!("%{argv} failed", argv = argv[0]), str::to_owned))
 }
 
 pub(super) fn backup(args: &[&str]) -> Vec<String> {

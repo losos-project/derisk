@@ -1,5 +1,28 @@
 {
   "nodes": {
+    "common": {
+      "inputs": {
+        "disko": [],
+        "impermanence": [],
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798794555,
+        "narHash": "sha256-lcTOSVnPRn8AlYTj1rpkPbjVVuT8+IBoY8Js5utrD8o=",
+        "ref": "claude/project-thread-yo23dn",
+        "rev": "7f85edd783083475bc13db029182f7d7eb22a617",
+        "shallow": true,
+        "type": "git",
+        "url": "https://github.com/losos-project/common"
+      },
+      "original": {
+        "shallow": true,
+        "type": "git",
+        "url": "https://github.com/losos-project/common"
+      }
+    },
     "crane": {
       "locked": {
         "lastModified": 1796168165,
@@ -33,6 +56,7 @@
     },
     "root": {
       "inputs": {
+        "common": "common",
         "crane": "crane",
         "nixpkgs": "nixpkgs"
       }

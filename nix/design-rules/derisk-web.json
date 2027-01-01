@@ -1,0 +1,15 @@
+{
+  "old": {
+    "crates/derisk-web/src/bar.rs": {
+      "fixed-size": 6,
+      "gray-text": 1
+    },
+    "crates/derisk-web/src/chrome.rs": {
+      "fixed-size": 3,
+      "own-frame": 1
+    },
+    "crates/derisk-web/src/render.rs": {
+      "gray-text": 1
+    }
+  }
+}

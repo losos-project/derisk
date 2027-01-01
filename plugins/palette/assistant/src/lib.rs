@@ -6,6 +6,7 @@
 //! word, otherwise after the others, and a request it does not understand
 //! only shows when nothing else matched, to say why.
 
+use derisk_palette_sdk::t;
 use derisk_palette_sdk::{Category, Entry, Guest, Hook, Manifest, Value, View, export, interpret};
 
 struct Assistant;
@@ -55,7 +56,7 @@ impl Guest for Assistant {
 /// Session operations count as confirmed, because the person typed them;
 /// the ones that lose work still need the palette's second Enter.
 pub fn ask(text: &str, interpret: impl Fn(&str) -> Result<Vec<String>, String>) -> Vec<Entry> {
-    let title = format!("Ask derisk: {text}");
+    let title = t!("Ask derisk: %{text}", text);
     let entry = match interpret(text) {
         Ok(actions) => {
             let mut actions: Vec<Value> = actions
@@ -75,9 +76,9 @@ pub fn ask(text: &str, interpret: impl Fn(&str) -> Result<Vec<String>, String>) 
             let steps = actions.len();
             Entry::new(Category::Ask, "tool-magic", title, &actions)
                 .detail(if steps == 1 {
-                    "1 step".to_owned()
+                    t!("1 step").to_owned()
                 } else {
-                    format!("{steps} steps")
+                    t!("%{steps} steps", steps)
                 })
                 .confirm(confirm)
         }

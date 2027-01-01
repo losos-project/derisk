@@ -40,7 +40,7 @@ impl Owner {
 }
 
 mod child;
-mod look;
+pub(super) mod look;
 mod measure;
 mod open;
 mod view;

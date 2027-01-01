@@ -1,6 +1,7 @@
 //! What a system's page says and shows of it.
 
 use crate::Guest;
+use derisk_words::t;
 
 impl Guest {
     /// What the page's header calls it.
@@ -80,11 +81,11 @@ impl Guest {
 
     /// The button that shows the machine's own screen.
     #[must_use]
-    pub const fn screen_label(self) -> &'static str {
+    pub fn screen_label(self) -> &'static str {
         match self {
-            Self::Android => "Show phone",
-            Self::Ubuntu | Self::Fedora => "Open terminal",
-            _ => "Show screen",
+            Self::Android => t!("Show phone"),
+            Self::Ubuntu | Self::Fedora => t!("Open terminal"),
+            _ => t!("Show screen"),
         }
     }
 

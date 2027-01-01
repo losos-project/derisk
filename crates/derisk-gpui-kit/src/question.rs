@@ -1,5 +1,6 @@
 //! The dialog that asks before something is lost.
 
+use derisk_words::t;
 use gpui::{
     Context, Div, FocusHandle, InteractiveElement as _, KeyDownEvent, ParentElement as _,
     SharedString, Styled as _, Window, div, px,
@@ -37,7 +38,7 @@ impl Question {
         yes: impl Fn(&mut V, &mut Context<V>) + 'static,
         no: fn(&mut V, &mut Context<V>),
     ) -> Dialog {
-        let cancel = Button::new("Cancel")
+        let cancel = Button::new(t!("Cancel"))
             .variant(ButtonVariant::Outline)
             .on_click(cx.listener(move |this, _, _, cx| {
                 no(this, cx);

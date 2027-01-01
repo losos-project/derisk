@@ -1,5 +1,7 @@
 //! Keyboard and pointer, notifications, and power.
 
+use derisk_words::t;
+
 /// Keyboard and pointer preferences.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Input {
@@ -55,11 +57,11 @@ impl LowPower {
 
     /// The mode's label in the Settings app.
     #[must_use]
-    pub const fn label(self) -> &'static str {
+    pub fn label(self) -> &'static str {
         match self {
-            Self::Off => "Off",
-            Self::OnBattery => "On battery",
-            Self::On => "Always",
+            Self::Off => t!("Off"),
+            Self::OnBattery => t!("On battery"),
+            Self::On => t!("Always"),
         }
     }
 

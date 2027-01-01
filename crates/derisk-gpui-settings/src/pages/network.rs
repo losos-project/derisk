@@ -7,6 +7,7 @@ use derisk_system_settings::{
     network::{detail, headline},
     schizo::state::SchizoUi,
 };
+use derisk_words::t;
 use gpui::{
     AnyElement, Context, IntoElement, ParentElement, StatefulInteractiveElement, Styled, div, px,
 };
@@ -43,7 +44,11 @@ impl SettingsWindow {
         parts.extend(self.schizo_section(cx));
         parts.push(Self::heading(headline(&status)).into_any_element());
         for port in &status.wired {
-            let line = format!("Cable ({}): {}", port.name, port.state.label());
+            let line = t!(
+                "Cable (%{name}): %{state}",
+                name = port.name,
+                state = port.state.label()
+            );
             parts.push(if port.state == WiredState::Online {
                 div().child(line).into_any_element()
             } else {
@@ -56,7 +61,7 @@ impl SettingsWindow {
         // Above Wi-Fi, which stops here on a computer without it.
         parts.extend(self.dns_section(cx));
         if status.interface.is_none() {
-            parts.push(Frame::note(cx, "No Wi-Fi adapter was found.").into_any_element());
+            parts.push(Frame::note(cx, t!("No Wi-Fi adapter was found.")).into_any_element());
         } else if !status.wifi_ready {
             parts.push(
                 div()
@@ -64,7 +69,7 @@ impl SettingsWindow {
                     .items_center()
                     .gap(px(8.0))
                     .child(Spinner::new())
-                    .child("Starting Wi-Fi…")
+                    .child(t!("Starting Wi-Fi…"))
                     .into_any_element(),
             );
         } else {
@@ -98,7 +103,7 @@ impl SettingsWindow {
         let scan = if status.scanning {
             Spinner::new().into_any_element()
         } else {
-            Button::new("Scan again")
+            Button::new(t!("Scan again"))
                 .variant(ButtonVariant::Outline)
                 .size(ButtonSize::Sm)
                 .on_click(cx.listener(|this, _, _, cx| {
@@ -114,12 +119,12 @@ impl SettingsWindow {
                 .flex()
                 .items_center()
                 .gap(px(8.0))
-                .child(Self::heading("Wi-Fi networks"))
+                .child(Self::heading(t!("Wi-Fi networks")))
                 .child(scan)
                 .into_any_element(),
         ];
         if status.networks.is_empty() && !status.scanning {
-            list.push(Frame::note(cx, "No networks in range.").into_any_element());
+            list.push(Frame::note(cx, t!("No networks in range.")).into_any_element());
         }
         for network in &status.networks {
             let selected = picked.as_ref().is_some_and(|p| p.ssid == network.ssid);

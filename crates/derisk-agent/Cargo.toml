@@ -20,7 +20,9 @@ derisk-agent-core.workspace = true
 derisk-agent-preview.workspace = true
 derisk-agent-enhanced-assistance.workspace = true
 derisk-gpui-kit.workspace = true
+derisk-icons.workspace = true
 derisk-nearest.workspace = true
+derisk-words.workspace = true
 gpui.workspace = true
 mcsapi-components-gpui.workspace = true
 miette = { workspace = true, features = ["fancy"] }

@@ -2,6 +2,7 @@
 //! click.
 
 use derisk_files::Browser;
+use derisk_words::t;
 use gpui::{Action, MenuItem, actions};
 
 use super::Files;
@@ -42,38 +43,38 @@ impl<'a> Items<'a> {
 
     pub(super) fn create(&self) -> [MenuItem; 2] {
         [
-            self.item("New folder", NewFolder, true),
-            self.item("New file", NewFile, true),
+            self.item(t!("New folder"), NewFolder, true),
+            self.item(t!("New file"), NewFile, true),
         ]
     }
 
     pub(super) fn change(&self) -> [MenuItem; 2] {
         let has_file = self.files.app.chosen_file().is_some();
         [
-            self.item("Open with", OpenWith, has_file),
-            self.item("Rename", Rename, self.selected() == 1),
+            self.item(t!("Open with"), OpenWith, has_file),
+            self.item(t!("Rename"), Rename, self.selected() == 1),
         ]
     }
 
     pub(super) fn take(&self) -> [MenuItem; 2] {
         [
-            self.item("Cut", Cut, self.selected() > 0),
-            self.item("Copy", Copy, self.selected() > 0),
+            self.item(t!("Cut"), Cut, self.selected() > 0),
+            self.item(t!("Copy"), Copy, self.selected() > 0),
         ]
     }
 
     pub(super) fn paste(&self) -> MenuItem {
         let copied = self.browser().and_then(Browser::clipboard);
-        self.item("Paste", Paste, copied.is_some())
+        self.item(t!("Paste"), Paste, copied.is_some())
     }
 
     pub(super) fn trash(&self) -> MenuItem {
         let has_trash = self.browser().and_then(Browser::trash).is_some();
-        self.item("Move to trash", Trash, self.selected() > 0 && has_trash)
+        self.item(t!("Move to trash"), Trash, self.selected() > 0 && has_trash)
     }
 
     pub(super) fn hidden(&self) -> MenuItem {
-        self.item("Hidden files", HiddenFiles, true)
+        self.item(t!("Hidden files"), HiddenFiles, true)
             .checked(self.browser().is_some_and(|browser| browser.show_hidden))
     }
 

@@ -1,6 +1,7 @@
 //! The apps that open a file, in whichever system they are, and opening it
 //! with one of them.
 
+use derisk_words::t;
 use std::{
     ffi::{OsStr, OsString},
     path::{Path, PathBuf},
@@ -118,7 +119,8 @@ impl FilesApp {
     pub fn choose_app(&mut self, file: &Path, found: Result<OpenWith, String>) {
         match found {
             Ok(open_with) if open_with.apps.is_empty() => {
-                self.status = Some("No app here opens this file. The Store may have one.".into());
+                self.status =
+                    Some(t!("No app here opens this file. The Store may have one.").into());
             }
             Ok(open_with) => {
                 self.status = None;

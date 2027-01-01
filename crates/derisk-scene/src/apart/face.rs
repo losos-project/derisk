@@ -1,6 +1,7 @@
 //! What is written on each sheet.
 
 use derisk_nearest::Nearest;
+use derisk_words::t;
 
 use crate::{
     Brand, Colour,
@@ -30,15 +31,15 @@ impl Sheet {
 
     fn hardware(svg: &mut String, mark: Mark) {
         let parts = [
-            ("Wi-Fi card", [40.0, 40.0, 440.0, 160.0], Mark::Network),
-            ("USB ports", [520.0, 40.0, 440.0, 160.0], Mark::None),
-            ("Graphics", [40.0, 232.0, 280.0, 160.0], Mark::None),
+            (t!("Wi-Fi card"), [40.0, 40.0, 440.0, 160.0], Mark::Network),
+            (t!("USB ports"), [520.0, 40.0, 440.0, 160.0], Mark::None),
+            (t!("Graphics"), [40.0, 232.0, 280.0, 160.0], Mark::None),
             (
-                "Processor and memory",
+                t!("Processor and memory"),
                 [352.0, 232.0, 608.0, 160.0],
                 Mark::None,
             ),
-            ("Disk", [40.0, 424.0, 920.0, 160.0], Mark::Disk),
+            (t!("Disk"), [40.0, 424.0, 920.0, 160.0], Mark::Disk),
         ];
         for (title, at, part) in parts {
             let (fill, ink) = match (part, mark) {
@@ -49,7 +50,7 @@ impl Sheet {
                 _ => (Brand::Sunk.to(Brand::Line, 0.7), Brand::Ink),
             };
             let text = match (part, mark) {
-                (Mark::Disk, Mark::Erase) => "Everything on it goes",
+                (Mark::Disk, Mark::Erase) => t!("Everything on it goes"),
                 _ => "",
             };
             Tile {
@@ -89,47 +90,63 @@ impl Sheet {
             Self::Hardware(mark) => Self::hardware(&mut svg, mark),
             Self::Host => Self::plain(
                 &mut svg,
-                "The host",
-                "Linux with KVM and the desktop.\nIt is read-only, and every block of it\nis checked as it is read.",
+                t!("The host"),
+                t!(
+                    "Linux with KVM and the desktop.\nIt is read-only, and every block of it\nis checked as it is read."
+                ),
             ),
             Self::Guards => Self::row(
                 &mut svg,
                 [
-                    ("Network", "Holds the\nnetwork cards", [232.0, 150.0, 62.0]),
-                    ("USB", "Holds the\nUSB ports", [226.0, 200.0, 76.0]),
                     (
-                        "Files",
-                        "Mounts drives,\nhas no network",
+                        t!("Network"),
+                        t!("Holds the\nnetwork cards"),
+                        [232.0, 150.0, 62.0],
+                    ),
+                    ("USB", t!("Holds the\nUSB ports"), [226.0, 200.0, 76.0]),
+                    (
+                        t!("Files"),
+                        t!("Mounts drives,\nhas no network"),
                         [98.0, 180.0, 116.0],
                     ),
-                    ("Tor", "The way out in\nschizo mode", [150.0, 118.0, 206.0]),
+                    (
+                        t!("Tor"),
+                        t!("The way out in\nschizo mode"),
+                        [150.0, 118.0, 206.0],
+                    ),
                 ],
             ),
             Self::Apps => Self::row(
                 &mut svg,
                 [
                     (
-                        "Flathub",
-                        "One machine\nfor all its apps",
+                        t!("Flathub"),
+                        t!("One machine\nfor all its apps"),
                         [76.0, 134.0, 214.0],
                     ),
-                    ("The Agent", "Works on\na copy", [148.0, 162.0, 176.0]),
                     (
-                        "Untrusted",
-                        "One you made\nand labelled",
+                        t!("The Agent"),
+                        t!("Works on\na copy"),
+                        [148.0, 162.0, 176.0],
+                    ),
+                    (
+                        t!("Untrusted"),
+                        t!("One you made\nand labelled"),
                         [208.0, 72.0, 76.0],
                     ),
                     (
-                        "Windows",
-                        "Its apps open\nbeside yours",
+                        t!("Windows"),
+                        t!("Its apps open\nbeside yours"),
                         [232.0, 150.0, 62.0],
                     ),
                 ],
             ),
             Self::Home => Self::plain(
                 &mut svg,
-                "Your home",
-                "An encrypted volume of its own.\nYour password opens it,\nand nobody else’s does.",
+                t!("Your home"),
+                t!(
+                    "An encrypted volume of its own.\nYour password opens it,\nand nobody else’s does."
+                ),
             ),
             Self::Desktop => svg += &Desktop::body(w, h),
         }

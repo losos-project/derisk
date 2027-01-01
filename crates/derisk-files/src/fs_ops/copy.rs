@@ -1,5 +1,6 @@
 //! Copying and moving whole trees, safe in a folder that others can write.
 
+use derisk_words::t;
 use std::{io, path::Path};
 
 use derisk_sys::{fs, unix::PermissionsExt};
@@ -13,7 +14,7 @@ pub fn copy_recursive(from: &Path, to: &Path) -> io::Result<()> {
     if to.starts_with(from) {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
-            "cannot copy a folder into itself",
+            t!("cannot copy a folder into itself"),
         ));
     }
     copy_into(from, to)
@@ -99,7 +100,7 @@ pub fn move_path(from: &Path, to: &Path) -> io::Result<()> {
     if to.starts_with(from) {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
-            "cannot move a folder into itself",
+            t!("cannot move a folder into itself"),
         ));
     }
     match fs::rename(from, to) {

@@ -6,6 +6,7 @@
 //! instead (its docs/system-control.md), after polkit has an administrator
 //! authenticate in the session's dialog.
 
+use derisk_words::t;
 use std::process::{Command, Stdio};
 
 /// A system unit of LosOS's that changes a setting when it is started.
@@ -30,13 +31,13 @@ pub(crate) struct Program;
 impl Program {
     /// What `argv` printed, or why it failed.
     pub(crate) fn stdout<S: AsRef<str>>(argv: &[S]) -> Result<String, String> {
-        let (program, rest) = argv.split_first().ok_or("nothing to run")?;
+        let (program, rest) = argv.split_first().ok_or(t!("nothing to run"))?;
         let program = program.as_ref();
         let out = Command::new(program)
             .args(rest.iter().map(AsRef::as_ref))
             .stdin(Stdio::null())
             .output()
-            .map_err(|e| format!("cannot run {program}: {e}"))?;
+            .map_err(|e| t!("cannot run %{program}: %{error}", program, error = e))?;
         if out.status.success() {
             Ok(String::from_utf8_lossy(&out.stdout).into_owned())
         } else {
@@ -51,10 +52,10 @@ impl Program {
     fn reason(program: &str, stderr: &str) -> String {
         match stderr.lines().map(str::trim).find(|line| !line.is_empty()) {
             Some(line) if line.contains("org.losos1.system.") => {
-                "Nothing changed: an administrator has to authenticate first.".into()
+                t!("Nothing changed: an administrator has to authenticate first.").into()
             }
             Some(line) => line.to_owned(),
-            None => format!("{program} failed"),
+            None => t!("%{program} failed", program),
         }
     }
 }

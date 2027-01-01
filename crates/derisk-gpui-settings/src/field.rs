@@ -1,6 +1,7 @@
 //! Text fields whose typing edits a setting once it parses, so a half-typed
 //! path or chord never reaches the settings file.
 
+use derisk_words::t;
 use std::path::PathBuf;
 
 use derisk_settings_model::{
@@ -28,6 +29,8 @@ pub(super) enum Field {
     NewApp,
     /// What is typed to be added to the indexed folders.
     NewFolder,
+    /// The link or the file of a calendar being added.
+    NewCalendar,
     /// What is typed to narrow a list of apps.
     Filter,
     /// The password being changed, the new one and its repeat.
@@ -76,29 +79,30 @@ impl Field {
     }
 
     /// What the empty field suggests.
-    pub(super) const fn hint(self) -> &'static str {
+    pub(super) fn hint(self) -> &'static str {
         match self {
             Self::ModelUrl => AssistantPrefs::DEFAULT_URL,
             Self::Model => AssistantPrefs::DEFAULT_MODEL,
             Self::WebUrl => "https://example.org/ or /home/you/page/index.html",
             Self::Path => "/home/you/Pictures/wallpaper.jpg",
-            Self::LockPath => "Empty for derisk's gradient",
+            Self::LockPath => t!("Empty for derisk's gradient"),
             Self::Color | Self::Color2 => "#1f2937",
             Self::Chord(_) | Self::EnhancedAssistanceChord => "none",
-            Self::EnhancedAssistanceWishes => "Such as: use Danube for the web",
+            Self::EnhancedAssistanceWishes => t!("Such as: use Danube for the web"),
             #[cfg(not(target_family = "wasm"))]
-            Self::Passphrase => "Passphrase",
-            Self::NewApp => "App ID, such as org.mozilla.firefox",
-            Self::NewFolder => "Another folder, such as /mnt/data",
-            Self::Filter => "Filter apps",
-            Self::KeyPin => "If it has one",
-            Self::Code => "Code from the app",
-            Self::Rename | Self::NewReal => "Full name",
-            Self::NewUser => "User name",
+            Self::Passphrase => t!("Passphrase"),
+            Self::NewApp => t!("App ID, such as org.mozilla.firefox"),
+            Self::NewFolder => t!("Another folder, such as /mnt/data"),
+            Self::NewCalendar => t!("iCal link, or a file such as /home/you/work.ics"),
+            Self::Filter => t!("Filter apps"),
+            Self::KeyPin => t!("If it has one"),
+            Self::Code => t!("Code from the app"),
+            Self::Rename | Self::NewReal => t!("Full name"),
+            Self::NewUser => t!("User name"),
             Self::NewPass | Self::NewAgain => "",
             Self::BoxName => "mattbox.local",
-            Self::CloudName => "Name",
-            Self::CloudPassword => "Password",
+            Self::CloudName => t!("Name"),
+            Self::CloudPassword => t!("Password"),
             Self::Current | Self::New | Self::Again | Self::KeyPassword => "",
         }
     }

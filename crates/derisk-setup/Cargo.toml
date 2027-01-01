@@ -11,10 +11,15 @@ repository.workspace = true
 derisk-install.workspace = true
 # systemd-homed's password check is asked through it.
 derisk-pwquality.workspace = true
+derisk-words.workspace = true
 # The O_NOFOLLOW flag for the first login's ticket.
 libc = "0.2"
+# Reads xkeyboard-config's registry of layouts.
+roxmltree = "0.21"
 serde_json.workspace = true
 tracing.workspace = true
+# Compiles a layout, to see where its keys are. The version Smithay uses.
+xkbcommon = { version = "0.8", default-features = false }
 
 [lints]
 workspace = true

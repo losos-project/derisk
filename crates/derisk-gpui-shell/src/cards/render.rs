@@ -1,5 +1,6 @@
 //! What a notification looks like.
 
+use derisk_words::t;
 use gpui::{
     ClickEvent, Context, Div, FontWeight, InteractiveElement as _, IntoElement, ParentElement,
     Render, Role, Stateful, StatefulInteractiveElement as _, Styled, Window, div,
@@ -66,7 +67,7 @@ impl CardsView {
         let id = card.id;
         let close = div()
             .id("dismiss")
-            .named(Role::Button, "Dismiss")
+            .named(Role::Button, t!("Dismiss"))
             .flex_none()
             .h_full()
             .flex()
@@ -97,7 +98,7 @@ impl CardsView {
         let done = relative(f32::from(percent.min(100)) / 100.0);
         div()
             .id("progress")
-            .named(Role::ProgressIndicator, "Progress")
+            .named(Role::ProgressIndicator, t!("Progress"))
             .aria_numeric_value(percent.min(100).into())
             .aria_max_numeric_value(100.0)
             .pt(px(4.0))

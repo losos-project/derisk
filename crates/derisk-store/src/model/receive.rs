@@ -1,5 +1,6 @@
 //! What the threads tell the store, taken in between frames.
 
+use derisk_words::t;
 use std::sync::Arc;
 
 use image::RgbaImage;
@@ -73,7 +74,7 @@ impl StoreModel {
                 }
                 Event::Unopened { id, error } => {
                     let name = self.name(&id);
-                    self.status = Some(Err(format!("{name} did not open: {error}")));
+                    self.status = Some(Err(t!("%{name} did not open: %{error}", name, error)));
                 }
                 Event::Icon { file, image } => {
                     self.wanted.remove(&file);

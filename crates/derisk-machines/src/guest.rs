@@ -17,6 +17,8 @@ mod file;
 
 use std::time::{Duration, Instant};
 
+use derisk_words::Tag;
+
 use crate::{Error, Exit, Hypervisor, Program, Result};
 pub use apps::{GuestApp, list_apps, parse_apps, template_apps};
 
@@ -47,7 +49,12 @@ fn guest_run(args: &[&str]) -> Program {
     Program {
         path: "/bin/sh".into(),
         args: all,
-        env: Vec::new(),
+        // For the apps that LosOS makes. LANG is not set, as Danube would then
+        // tell every site which language the person reads.
+        env: Tag::environment()
+            .map(|locale| format!("LOSOS_LANG={locale}"))
+            .into_iter()
+            .collect(),
         capture_output: true,
         input: Vec::new(),
     }

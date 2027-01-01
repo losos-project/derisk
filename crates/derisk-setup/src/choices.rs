@@ -1,6 +1,7 @@
 //! What the setup asks for: the first account, and everything chosen.
 
 use derisk_install::account::{user_name_for, user_name_problem};
+use derisk_words::t;
 
 use crate::password_age::PasswordAge;
 
@@ -39,16 +40,16 @@ impl Account {
     #[must_use]
     pub fn problem(&self) -> Option<&str> {
         if self.real_name.trim().is_empty() {
-            return Some("Enter your name.");
+            return Some(t!("Enter your name."));
         }
         if self.real_name.contains([':', '\n']) {
-            return Some("Your name cannot contain a colon or a line break.");
+            return Some(t!("Your name cannot contain a colon or a line break."));
         }
         if let Some(problem) = user_name_problem(&self.user_name) {
             return Some(problem);
         }
         if self.password.is_empty() {
-            return Some("Choose a password.");
+            return Some(t!("Choose a password."));
         }
         // Before the confirmation, so a weak password is said while it is
         // typed the first time.
@@ -56,7 +57,7 @@ impl Account {
             return Some(weakness);
         }
         if self.password != self.confirm {
-            return Some("The passwords do not match.");
+            return Some(t!("The passwords do not match."));
         }
         None
     }
@@ -69,6 +70,8 @@ pub struct Choices {
     pub locale: String,
     /// The XKB layout, such as `de`.
     pub layout: String,
+    /// The layout's XKB variant, such as `qwerty`; empty for none.
+    pub variant: String,
     /// The time zone, such as `Europe/Berlin`.
     pub time_zone: String,
     /// The first account.

@@ -1,6 +1,7 @@
 //! The network devices, and what the wired and Wi-Fi ones are doing.
 
 use super::fields;
+use derisk_words::t;
 
 /// A network device, from `nmcli -t -f DEVICE,TYPE,STATE device`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -42,8 +43,8 @@ impl WiredState {
     #[must_use]
     pub fn label(self) -> &'static str {
         match self {
-            WiredState::NoCable => "no cable",
-            WiredState::Configuring => "cable in, getting an address",
+            WiredState::NoCable => t!("no cable"),
+            WiredState::Configuring => t!("cable in, getting an address"),
             WiredState::Online => "online",
         }
     }

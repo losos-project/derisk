@@ -1,0 +1,26 @@
+{
+  "old": {
+    "crates/derisk-agent-core/src/forge/pulls.rs": {
+      "hardcoded-address": 1
+    },
+    "crates/derisk-agent-core/src/lib.rs": {
+      "hardcoded-path": 2
+    },
+    "crates/derisk-agent-core/src/mcp/servers.rs": {
+      "hardcoded-address": 1
+    },
+    "crates/derisk-agent-core/src/questions/language.rs": {
+      "hardcoded-address": 2
+    },
+    "crates/derisk-agent-core/src/questions/metadata.rs": {
+      "fixed-color": 2
+    },
+    "crates/derisk-agent-core/src/questions/prompt.rs": {
+      "hardcoded-address": 1,
+      "hardcoded-name": 1
+    },
+    "crates/derisk-agent-core/templates/app/main.rs": {
+      "fixed-size": 1
+    }
+  }
+}

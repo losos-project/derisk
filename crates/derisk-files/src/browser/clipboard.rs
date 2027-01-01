@@ -1,5 +1,6 @@
 //! Copying, cutting and pasting entries.
 
+use derisk_words::t;
 use std::{ffi::OsString, io, path::PathBuf};
 
 use super::{Browser, ClipboardOp, invalid};
@@ -35,7 +36,7 @@ impl Browser {
         let result = paths.iter().try_for_each(|from| {
             let name: OsString = from
                 .file_name()
-                .ok_or_else(|| invalid("no file name"))?
+                .ok_or_else(|| invalid(t!("no file name")))?
                 .into();
             if op == ClipboardOp::Cut && from.parent() == Some(self.cwd.as_path()) {
                 pasted.push(from.clone());

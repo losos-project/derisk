@@ -1,6 +1,7 @@
 //! Workspaces: go to another workspace, or send the focused window there or
 //! to a new one. Workspaces are dynamic, so they are named by position.
 
+use derisk_palette_sdk::t;
 use derisk_palette_sdk::{Category, Entry, Guest, Hook, Input, Manifest, View, export, json};
 
 struct Workspaces;
@@ -53,13 +54,13 @@ pub fn entries(view: &View) -> Vec<Entry> {
             Entry::new(
                 Category::Workspace,
                 "video-display",
-                format!("Go to Workspace {n}"),
+                t!("Go to Workspace %{n}", n),
                 &[json!({"action": "switch_workspace", "workspace": n})],
             )
             .detail(match ws.windows {
-                0 => "Empty".to_owned(),
-                1 => "1 window".to_owned(),
-                c => format!("{c} windows"),
+                0 => t!("Empty").to_owned(),
+                1 => t!("1 window").to_owned(),
+                c => t!("%{c} windows", c),
             })
             .keywords("switch desktop")
             .shortcut(shortcut("Super+", n)),
@@ -67,7 +68,7 @@ pub fn entries(view: &View) -> Vec<Entry> {
         if desk.window_focused {
             out.push(move_window(
                 n,
-                format!("Move Window to Workspace {n}"),
+                t!("Move Window to Workspace %{n}", n),
                 "send throw desktop",
             ));
         }
@@ -77,7 +78,7 @@ pub fn entries(view: &View) -> Vec<Entry> {
         let n = count.saturating_add(1);
         out.push(move_window(
             n,
-            "Move Window to New Workspace".to_owned(),
+            t!("Move Window to New Workspace").to_owned(),
             "send throw desktop space add",
         ));
     }

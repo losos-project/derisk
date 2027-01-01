@@ -1,15 +1,15 @@
 //! Icons for the shell and the core apps, from the icon theme the person has
 //! set: their files, and their pictures decoded.
 //!
-//! Two kinds. App icons ([`find`], [`load`]) keep their colors. Everything
-//! else, the buttons, places, file types and status the chrome and apps
-//! show, is a symbolic icon named by its freedesktop name ([`find_action`])
+//! Two kinds. The icons of apps and of files ([`find`], [`load`]) keep their
+//! colors. Everything else, the buttons, places and status the chrome and
+//! apps show, is a symbolic icon named by its freedesktop name ([`find_action`])
 //! and drawn as a greyscale mask in the theme's text color, the way GNOME and
 //! KDE draw symbolic icons. When no theme has one it falls back to a glyph
 //! ([`glyph`]), so every icon still shows something.
 //!
 //! What a file's type is, and so the names of its icons, [`FileTypes`] knows
-//! from the shared MIME database.
+//! from the shared MIME database, for each [`FileKind`].
 //!
 //! Both follow the [icon theme spec]'s lookup without its size tables: the
 //! theme set with [`set_theme`] (the session passes the one its theme file
@@ -24,6 +24,7 @@
 mod apps;
 mod decode;
 mod files;
+mod kind;
 mod symbolic;
 mod theme;
 mod types;
@@ -36,6 +37,7 @@ pub use apps::{app_icons, app_icons_in};
 pub use decode::{decode, load, shrink};
 use files::{in_theme, roots};
 pub use image::RgbaImage;
+pub use kind::FileKind;
 pub use symbolic::{battery, glyph};
 pub use theme::{current_theme, generation, set_theme, theme_chain};
 pub use types::FileTypes;

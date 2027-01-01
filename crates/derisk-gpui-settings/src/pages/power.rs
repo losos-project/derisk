@@ -2,6 +2,7 @@
 
 use derisk_settings_model::LowPower;
 use derisk_system_settings::profiles;
+use derisk_words::t;
 use gpui::{AnyElement, Context, Div};
 use mcsapi_components_gpui::{Select, ToggleGroup};
 
@@ -39,24 +40,24 @@ impl SettingsWindow {
             .map(|mode| (mode, mode.label()))
             .collect();
         let mut rows = vec![
-            self.minutes(cx, "Dim screen after", p.dim_after_min, |s, v| {
+            self.minutes(cx, t!("Dim screen after"), p.dim_after_min, |s, v| {
                 s.power.dim_after_min = Dial::whole(v);
             }),
-            self.minutes(cx, "Lock after", p.lock_after_min, |s, v| {
+            self.minutes(cx, t!("Lock after"), p.lock_after_min, |s, v| {
                 s.power.lock_after_min = Dial::whole(v);
             }),
-            self.minutes(cx, "Suspend after", p.suspend_after_min, |s, v| {
+            self.minutes(cx, t!("Suspend after"), p.suspend_after_min, |s, v| {
                 s.power.suspend_after_min = Dial::whole(v);
             }),
             self.row(
-                "Low power mode",
+                t!("Low power mode"),
                 Self::choose(cx, "low-power", &modes, p.low_power, |s, mode| {
                     s.power.low_power = mode;
                 }),
             ),
             self.note_row(
                 cx,
-                "Turns off blur, shadows and animations. Frames stay at 60 per second or more.",
+                t!("Turns off blur, shadows and animations. Frames stay at 60 per second or more."),
             ),
         ];
         // Without power-profiles-daemon there is nothing to choose, and the
@@ -64,10 +65,10 @@ impl SettingsWindow {
         if let Modes::Read((profiles, active)) = &self.power_modes.read {
             rows.push(self.power_mode_row(profiles, active.as_deref(), cx));
             if let Some(error) = &self.power_modes.error {
-                let line = format!("Could not change the power mode: {error}");
+                let line = t!("Could not change the power mode: %{error}", error);
                 rows.push(self.row("", Self::failure(cx, line)));
             }
-            rows.push(self.note_row(cx, "Applies at once, to the whole machine."));
+            rows.push(self.note_row(cx, t!("Applies at once, to the whole machine.")));
         }
         Self::rows(rows)
     }
@@ -81,8 +82,8 @@ impl SettingsWindow {
         apply: fn(&mut derisk_settings_model::Settings, f32),
     ) -> Div {
         let dial = Dial::new(label, f32::from(value), 0.0, 240.0)
-            .suffix(" min")
-            .zero("Never");
+            .suffix(t!("min"))
+            .zero(t!("Never"));
         self.row(label, self.dial(cx, dial, apply))
     }
 
@@ -108,10 +109,10 @@ impl SettingsWindow {
         // The three side by side are wider than a small window's control.
         if self.room.control < 304.0 {
             let list = Select::new("power-mode", labels, selected).enabled(free);
-            return self.row("Power mode", list.on_change(switch));
+            return self.row(t!("Power mode"), list.on_change(switch));
         }
         let group = ToggleGroup::new("power-mode", labels, selected).enabled(free);
-        self.row("Power mode", group.on_select(switch))
+        self.row(t!("Power mode"), group.on_select(switch))
     }
 
     /// Reads the profiles, after switching to `set` if given, off the

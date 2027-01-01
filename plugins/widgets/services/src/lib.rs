@@ -1,6 +1,7 @@
 //! Services: each failed systemd user unit, with a button to restart it
 //! and one to dismiss it, or a line saying all are running.
 
+use derisk_widget_sdk::t;
 use derisk_widget_sdk::{Card, Guest, Inline, Input, Manifest, Text, Tone, View, export, json};
 
 struct Services;
@@ -20,10 +21,10 @@ impl Guest for Services {
 /// The card, apart from the export so tests can call it.
 #[must_use]
 pub fn card(view: &View) -> Card {
-    let card = Card::new("services").text(Text::heading("Services"));
+    let card = Card::new("services").text(Text::heading(t!("Services")));
     if view.failed_units.is_empty() {
         return card.row([
-            Inline::Text(Text::plain("All user services running").tone(Tone::Dim)),
+            Inline::Text(Text::plain(t!("All user services running")).tone(Tone::Dim)),
             Inline::Icon("object-select".into()),
         ]);
     }
@@ -31,11 +32,11 @@ pub fn card(view: &View) -> Card {
         card.row([
             Inline::Text(Text::plain(unit.clone()).tone(Tone::Danger)),
             Inline::button(
-                "Restart",
+                t!("Restart"),
                 &[json!({"action": "restart_unit", "unit": unit})],
             ),
             Inline::button(
-                "Dismiss",
+                t!("Dismiss"),
                 &[json!({"action": "reset_failed", "unit": unit})],
             ),
         ])

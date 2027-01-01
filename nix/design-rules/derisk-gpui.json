@@ -1,0 +1,15 @@
+{
+  "old": {
+    "crates/derisk-gpui/src/ask/dialog.rs": {
+      "fixed-size": 2,
+      "gray-text": 1
+    },
+    "crates/derisk-gpui/src/pick/hint.rs": {
+      "fixed-size": 5,
+      "own-frame": 2
+    },
+    "crates/derisk-gpui/src/pick/render.rs": {
+      "own-frame": 1
+    }
+  }
+}

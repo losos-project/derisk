@@ -31,6 +31,15 @@ impl Forge {
         }
     }
 
+    /// What the forge writes before a proposal's number.
+    #[must_use]
+    pub fn sigil(self) -> &'static str {
+        match self {
+            Self::GitHub | Self::Forgejo => "#",
+            Self::GitLab => "!",
+        }
+    }
+
     #[must_use]
     pub fn name(self) -> &'static str {
         match self {

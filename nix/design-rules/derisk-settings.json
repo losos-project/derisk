@@ -1,0 +1,7 @@
+{
+  "old": {
+    "crates/derisk-settings/src/flatpak.rs": {
+      "hardcoded-path": 1
+    }
+  }
+}

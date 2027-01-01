@@ -1,0 +1,10 @@
+{
+  "old": {
+    "crates/derisk-files/src/closed.rs": {
+      "hardcoded-path": 1
+    },
+    "crates/derisk-files/src/drives.rs": {
+      "hardcoded-path": 1
+    }
+  }
+}

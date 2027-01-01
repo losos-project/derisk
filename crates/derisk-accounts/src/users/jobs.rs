@@ -6,6 +6,7 @@
 
 use super::{ADMIN_GROUP, NewPerson, PASSWORD_AGE, Person};
 use crate::signin::Job;
+use derisk_words::t;
 
 /// Who makes the changes homed wants an administrator for.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -36,7 +37,7 @@ impl Accounts {
     /// homectl reads instead of asking.
     #[must_use]
     pub fn create(self, new: &NewPerson, extra: &[String]) -> Job {
-        let label = "Adding the account";
+        let label = t!("Adding the account");
         let real_name = new.real_name.trim();
         if self == Self::Losos {
             return Job {
@@ -76,7 +77,7 @@ impl Accounts {
     /// their own, so that is homectl's everywhere.
     #[must_use]
     pub fn rename(self, user: &str, me: &str, real_name: &str) -> Job {
-        let label = "Changing the name";
+        let label = t!("Changing the name");
         let real_name = real_name.trim();
         if self == Self::Losos && user != me {
             return Job {
@@ -93,9 +94,9 @@ impl Accounts {
     #[must_use]
     pub fn set_admin(self, person: &Person, me: &str, admin: bool) -> Job {
         let label = if admin {
-            "Making them an administrator"
+            t!("Making them an administrator")
         } else {
-            "Making them a standard user"
+            t!("Making them a standard user")
         };
         if self == Self::Losos {
             return Job {
@@ -149,7 +150,7 @@ impl Accounts {
     #[must_use]
     pub fn remove(user: &str) -> Job {
         Job {
-            label: "Removing the account",
+            label: t!("Removing the account"),
             argv: vec!["homectl".into(), "remove".into(), user.into()],
             ..Job::default()
         }
@@ -160,7 +161,7 @@ impl Accounts {
     #[must_use]
     pub fn sign_out(user: &str) -> Job {
         Job {
-            label: "Signing them out",
+            label: t!("Signing them out"),
             argv: vec!["loginctl".into(), "terminate-user".into(), user.into()],
             env: vec![("SYSTEMD_BUS_TIMEOUT".into(), "2min".into())],
             ..Job::default()

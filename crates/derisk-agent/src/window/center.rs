@@ -1,6 +1,7 @@
 //! The middle of the window: the chat or the code, and the pages for
 //! projects, routines and artifacts.
 
+use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
 use mcsapi_components_gpui::{Badge, BadgeVariant, ToggleGroup};
 
@@ -18,7 +19,7 @@ impl Agent {
         let unsaved = self.code.has_unsaved_changes();
         let toggle = ToggleGroup::new(
             "center-view",
-            ["Chat", "Code"],
+            [t!("Chat"), t!("Code")],
             Some(usize::from(self.view == CenterView::Code)),
         )
         .on_select(cx.listener(|this, selected: &Option<usize>, _, cx| {
@@ -38,7 +39,7 @@ impl Agent {
             .child(toggle)
             .children(
                 (unsaved && self.view == CenterView::Chat)
-                    .then(|| Badge::new("Unsaved code").variant(BadgeVariant::Secondary)),
+                    .then(|| Badge::new(t!("Unsaved code")).variant(BadgeVariant::Secondary)),
             );
         let page = if self.view == CenterView::Code {
             self.code_page(cx)

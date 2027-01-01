@@ -1,6 +1,7 @@
 //! The page shown, its buttons, and Enter.
 
 use derisk_installer::{Nav, Step};
+use derisk_words::t;
 use gpui::{Context, Div, IntoElement, ParentElement, Render, Styled, Subscription, Window, div};
 use mcsapi_components_gpui::Tokens;
 
@@ -76,12 +77,12 @@ impl Render for InstallerView {
         let worked = self.stage.told().worked();
         let first = self.state.step == Step::Welcome;
         let title = if first {
-            format!("Install {}", self.state.name)
+            t!("Install %{name}", name = self.state.name)
         } else {
             heading.title.to_owned()
         };
         let subtitle = if first {
-            "It goes onto the disk you choose and replaces everything on it."
+            t!("It goes onto the disk you choose and replaces everything on it.")
         } else {
             heading.subtitle
         };

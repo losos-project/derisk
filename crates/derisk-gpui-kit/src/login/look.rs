@@ -1,6 +1,6 @@
 //! The lock screen and the login screen draw the same thing: the theme's
-//! background over the whole output, the clock and the date, and a centred
-//! column below them that the screen fills.
+//! background over the whole output, the clock and the date at the top, and
+//! a centred column that the screen fills.
 
 use derisk_time::Clock;
 use gpui::{
@@ -17,7 +17,7 @@ use super::Wallpaper;
 pub struct LoginLook;
 
 impl LoginLook {
-    /// How wide the column under the clock is.
+    /// How wide the column in the middle is.
     const COLUMN: f32 = 320.0;
     /// The room around it, which the bars that scroll are in.
     const MARGIN: f32 = 12.0;
@@ -25,10 +25,14 @@ impl LoginLook {
     pub const LEADING: f32 = 1.21;
     /// Between any two things.
     const GAP: f32 = 3.0;
+    /// Above the clock, which keeps it below a display's notch: those are
+    /// under 40 px tall.
+    const TOP: f32 = 56.0;
 
-    /// The whole screen: the clock, the date and what is in `column` under
-    /// them, over the default wallpaper and `picture` when there is one. What
-    /// may shrink of it does on a short screen, and then the rest scrolls.
+    /// The whole screen: the clock and the date at the top and `column` in
+    /// the middle, over the default wallpaper and `picture` when there is
+    /// one. On a short screen `column` moves down to stay clear of the
+    /// clock, and scrolls once it has no more room.
     #[must_use]
     pub fn screen(
         cx: &App,
@@ -45,29 +49,43 @@ impl LoginLook {
             Some(theme) => screen.child(Wallpaper::element(&theme.0)),
             None => screen,
         };
-        screen.children(picture).child(
-            ScrollArea::down("login")
-                .hug()
-                .w(px(Self::COLUMN + 2.0 * Self::MARGIN))
-                .p(px(Self::MARGIN))
-                .items_center()
-                .child(
-                    div()
-                        .flex_none()
-                        .text_size(px(64.0))
-                        .font_weight(FontWeight::NORMAL)
-                        .child(clock.time_label()),
-                )
-                .child(
-                    div()
-                        .flex_none()
-                        .pt(px(Self::GAP))
-                        .text_size(px(18.0))
-                        .child(clock.date_label()),
-                )
-                .child(div().flex_none().h(px(32.0 + Self::GAP)))
-                .children(column),
-        )
+        // The same share of the height above and below keeps the column in the
+        // middle, until the clock needs more than its share.
+        let share = || div().flex_1().flex().flex_col().items_center();
+        screen
+            .children(picture)
+            .child(share().child(Self::clock(clock)))
+            .child(
+                ScrollArea::down("login")
+                    .hug()
+                    .w(px(Self::COLUMN + 2.0 * Self::MARGIN))
+                    .p(px(Self::MARGIN))
+                    .items_center()
+                    .children(column),
+            )
+            .child(share().min_h_0())
+    }
+
+    /// The time, and the date under it.
+    fn clock(clock: &Clock) -> Div {
+        div()
+            .flex_none()
+            .flex()
+            .flex_col()
+            .items_center()
+            .pt(px(Self::TOP))
+            .child(
+                div()
+                    .text_size(px(64.0))
+                    .font_weight(FontWeight::NORMAL)
+                    .child(clock.time_label()),
+            )
+            .child(
+                div()
+                    .pt(px(Self::GAP))
+                    .text_size(px(18.0))
+                    .child(clock.date_label()),
+            )
     }
 
     /// The width a field in the column takes.
