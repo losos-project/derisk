@@ -30,7 +30,7 @@ fn reads_flatpaks_answers() {
         ),
         "No remote refs found for ‘x’"
     );
-    assert_eq!(flatpak::failure("", ""), "flatpak failed");
+    assert_eq!(flatpak::failure("", ""), "It failed without saying why");
     // An update sums up what it said, and a hint is not the reason.
     assert_eq!(
         flatpak::failure(
@@ -46,6 +46,17 @@ fn reads_flatpaks_answers() {
         ),
         "Remote \"flathub\" not found"
     );
+}
+
+#[test]
+fn several_things_make_one_percentage() {
+    let overall = |line, percent| assert_eq!(flatpak::overall(line), percent, "{line}");
+    overall("Updating…                        45%  0 bytes/s", Some(45));
+    overall("Installing 1/4… ████▍ 50%  1.2 MB/s", Some(12));
+    overall("Updating 3/4…", Some(50));
+    overall("Uninstalling 4/4… 100%", Some(100));
+    overall("Updating appstream data for remote flathub", None);
+    overall("Looking for updates…", None);
 }
 
 #[test]

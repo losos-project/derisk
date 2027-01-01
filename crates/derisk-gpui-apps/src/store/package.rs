@@ -19,19 +19,13 @@ impl Store {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let name = path.file_name().unwrap_or_default().to_string_lossy();
-        let (system, body) = match self.model.file_at(path) {
-            None => ("", Self::message(cx, t!("Looking into it…"), String::new())),
-            Some(Err(why)) => (
-                "",
-                Self::message(cx, t!("It does not open here"), why.clone()),
-            ),
-            Some(Ok(package)) => {
-                let body = self.package_about(path.to_owned(), package, cx);
-                (package.system.as_str(), body)
-            }
+        let body = match self.model.file_at(path) {
+            None => Self::message(cx, t!("Looking into it…"), String::new()),
+            Some(Err(why)) => Self::message(cx, t!("It does not open here"), why.clone()),
+            Some(Ok(package)) => self.package_about(path.to_owned(), package, cx),
         };
         let title = Frame::file_title(cx, &self.glyphs, &name);
-        self.shell(phone, title, system, None, body, cx)
+        self.shell(phone, title, "", None, body, cx)
     }
 
     fn package_about(

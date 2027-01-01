@@ -131,6 +131,13 @@ impl App {
         self.component.releases.first()
     }
 
+    /// Its newest release that is for everyone, which What's new shows.
+    #[must_use]
+    pub fn newest(&self) -> Option<&Release> {
+        let mut releases = self.component.releases.iter();
+        releases.find(|release| !release.development)
+    }
+
     /// How well it matches `query` (lower case), higher being better, or
     /// `None` when it does not. Every word of the query must be found.
     #[must_use]

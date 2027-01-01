@@ -93,6 +93,12 @@ fn an_untrusted_machines_new_window_waits_for_the_person() {
     assert_eq!(shell.mode(second), Some(Mode::Tiled));
     assert_eq!(shell.focused(), Some(a));
 
+    // Nor as the dialog of no window.
+    let loose = opens(&mut shell, Label::Red, false);
+    shell.set_modal(loose, true).unwrap();
+    assert_eq!(shell.mode(loose), Some(Mode::Tiled));
+    assert_eq!(shell.focused(), Some(a));
+
     // Picked, it is a window like any other.
     let window = red.get();
     shell.set_parent(second, None).unwrap();

@@ -12,12 +12,19 @@
 //! {"method":"remove_widget","id":"weather"}
 //! {"method":"register_palette","source":"danube","data":{"tabs":[...]}}
 //! {"method":"remove_palette","source":"danube"}
+//! {"method":"register_indicator","indicator":{"id":"app-updates","label":"Downloading app updates","svg":"<svg ...>","percent":45}}
+//! {"method":"remove_indicator","id":"app-updates"}
 //! ```
 //!
 //! `register_palette` hands data to the command palette's plugins: the
 //! bundled browser plugin turns Danube's tabs and extensions into palette
 //! rows. On a live session the connection owns it and hears of picks from
 //! those rows as `{"event":"palette","source":"danube","command":{...}}`.
+//!
+//! `register_indicator` puts an icon in the top bar for something that is so
+//! now ([`derisk_bar::Indicator`]). Registering the same `id` again, with
+//! another drawing, other words or another percentage, is how its state
+//! changes. It goes when the connection closes.
 //!
 //! `register_widget` adds a card to the overview, built from text, progress
 //! and button rows ([`derisk_shell::widgets`]); on a live session the connection
@@ -73,6 +80,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use derisk_actions::{action::Action, menu::Menu};
+use derisk_bar::Indicator;
 use derisk_shell::widgets::CustomWidget;
 
 pub use enhanced_assistance::{LiveRequest, live_request};
@@ -134,6 +142,17 @@ pub enum Request {
     RemovePalette {
         /// Its source name.
         source: String,
+    },
+    /// Put an icon in the top bar, or change the one with the same `id`. On a
+    /// live session it goes when the connection closes.
+    RegisterIndicator {
+        /// The icon, and what it stands for.
+        indicator: Indicator,
+    },
+    /// Take an icon out of the top bar.
+    RemoveIndicator {
+        /// Its `id`.
+        id: String,
     },
     /// What the top bar shows ([`derisk_bar::Bar`]); the GPUI bar asks.
     Bar {

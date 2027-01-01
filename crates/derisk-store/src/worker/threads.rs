@@ -10,6 +10,7 @@ mod listing;
 mod orders;
 mod pages;
 mod stores;
+mod top_bar;
 mod update;
 
 use std::{cell::Cell, sync::Arc, time::Duration};
