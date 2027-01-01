@@ -21,6 +21,7 @@ use std::io::{BufRead, BufReader, Read};
 
 pub use date::parse_date;
 pub use language::{Language, session_locale};
+pub use proof::VerifiedBy;
 use xml::parse_xml;
 
 use crate::Offer;
@@ -101,7 +102,7 @@ pub struct Component {
     /// Whether Flathub has verified that its developer publishes it.
     pub verified: bool,
     /// The website or account that proved it, which it may not say.
-    pub verified_by: String,
+    pub verified_by: VerifiedBy,
     /// The addresses of its screenshots.
     pub screenshots: Vec<String>,
     /// From which age it suits people, 0 for all; `None` when it does not say.

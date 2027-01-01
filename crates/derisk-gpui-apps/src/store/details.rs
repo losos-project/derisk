@@ -102,7 +102,7 @@ impl Store {
             age => t!("%{age} and over", age),
         });
         rows.push((t!("Age"), age.unwrap_or_default()));
-        rows.push((t!("Verified as"), app.component.verified_by.clone()));
+        rows.push((t!("Verified as"), app.component.verified_by.to_string()));
         rows
     }
 }

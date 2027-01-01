@@ -52,18 +52,23 @@ pub(super) fn decode(bytes: &[u8], edge: u32) -> Option<RgbaImage> {
     limits.max_image_width = Some(MOST);
     limits.max_image_height = Some(MOST);
     reader.limits(limits);
-    let mut image = reader
-        .with_guessed_format()
-        .ok()?
-        .decode()
-        .ok()?
-        .into_rgba8();
-    let longest = image.width().max(image.height());
-    if longest > edge {
+    let image = reader.with_guessed_format().ok()?.decode().ok()?;
+    Some(Picture::at_most(edge, image.into_rgba8()))
+}
+
+/// What is done to one before it is kept.
+pub(super) struct Picture;
+
+impl Picture {
+    /// `image`, with its longest side `edge` pixels at most.
+    pub(super) fn at_most(edge: u32, image: RgbaImage) -> RgbaImage {
+        let longest = image.width().max(image.height());
+        if longest <= edge {
+            return image;
+        }
         // The other side shrinks as much, and never to nothing.
         let side = |side: u32| (side * edge / longest).max(1);
         let (width, height) = (side(image.width()), side(image.height()));
-        image = image::imageops::thumbnail(&image, width, height);
+        image::imageops::thumbnail(&image, width, height)
     }
-    Some(image)
 }

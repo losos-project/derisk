@@ -1,0 +1,16 @@
+{
+  "allowed": {
+    "crates/derisk-profiles/src/account.rs": {
+      "hardcoded-address": {
+        "why": "Bluesky's and Medium's feeds, which every account of theirs has at this address",
+        "most": 2
+      }
+    },
+    "crates/derisk-profiles/src/forge.rs": {
+      "hardcoded-address": {
+        "why": "GitHub's API, which is at no other address",
+        "most": 1
+      }
+    }
+  }
+}

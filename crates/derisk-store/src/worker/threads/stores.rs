@@ -158,7 +158,7 @@ impl Asker {
         Ok(self.parse(answer.as_bytes()))
     }
 
-    fn run(&self, args: &[&str]) -> Result<String, Ended> {
+    pub(super) fn run(&self, args: &[&str]) -> Result<String, Ended> {
         self.running(CATALOGUES, args)
     }
 
