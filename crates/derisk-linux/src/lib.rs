@@ -6,6 +6,8 @@
 //! - [`VirtualTerminals`]: which virtual terminal is on the screen, and
 //!   switching to another.
 
+#![deny(missing_docs, unsafe_op_in_unsafe_fn)]
+
 mod process;
 mod terminal;
 

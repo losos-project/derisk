@@ -6,6 +6,8 @@
 //! writes. What a refusal or an expired password means is the caller's to
 //! decide; this crate only makes the calls.
 
+#![deny(missing_docs, unsafe_op_in_unsafe_fn)]
+
 mod conversation;
 mod converse;
 mod error;

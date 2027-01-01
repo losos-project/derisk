@@ -36,7 +36,7 @@ impl GuideView {
                     .pt(px(Parts::GAP))
                     .text_size(px(18.0))
                     .text_color(look.strong)
-                    .child(tour.title),
+                    .child(tour.title.clone()),
             )
             .child(
                 div()

@@ -17,7 +17,7 @@ impl Default for Settings {
             appearance: Appearance {
                 theme: ThemeId::AUTOMATIC,
                 scheme: ColorScheme::Dark,
-                accent: Accent::Teal,
+                accent: Accent::System,
                 text_scale: 1.0,
                 reduce_motion: false,
                 settle_motion: true,

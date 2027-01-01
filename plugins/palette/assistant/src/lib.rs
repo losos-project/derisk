@@ -7,7 +7,9 @@
 //! only shows when nothing else matched, to say why.
 
 use derisk_palette_sdk::t;
-use derisk_palette_sdk::{Category, Entry, Guest, Hook, Manifest, Value, View, export, interpret};
+use derisk_palette_sdk::{
+    Category, Entry, Guest, Hook, Manifest, Value, View, export, interpret, name,
+};
 
 struct Assistant;
 
@@ -47,16 +49,21 @@ impl Guest for Assistant {
     }
 
     fn query(_: View, text: String) -> Vec<Entry> {
-        ask(&text, interpret)
+        ask(&name(), &text, interpret)
     }
 }
 
-/// The row for `text`, with `interpret` standing in for the assistant.
+/// The row for `text`, asked of `name`, with `interpret` standing in for the
+/// assistant.
 ///
 /// Session operations count as confirmed, because the person typed them;
 /// the ones that lose work still need the palette's second Enter.
-pub fn ask(text: &str, interpret: impl Fn(&str) -> Result<Vec<String>, String>) -> Vec<Entry> {
-    let title = t!("Ask derisk: %{text}", text);
+pub fn ask(
+    name: &str,
+    text: &str,
+    interpret: impl Fn(&str) -> Result<Vec<String>, String>,
+) -> Vec<Entry> {
+    let title = t!("Ask %{name}: %{text}", name, text);
     let entry = match interpret(text) {
         Ok(actions) => {
             let mut actions: Vec<Value> = actions
@@ -99,7 +106,7 @@ mod tests {
 
     #[test]
     fn typed_session_requests_are_confirmed_but_still_ask_twice() {
-        let rows = ask("restart", |_| {
+        let rows = ask("derisk", "restart", |_| {
             Ok(vec![r#"{"action":"session","op":"reboot"}"#.to_owned()])
         });
         assert!(rows[0].confirm);
@@ -109,9 +116,10 @@ mod tests {
 
     #[test]
     fn a_request_it_does_not_follow_says_why() {
-        let rows = ask("frobnicate", |t| {
+        let rows = ask("Example OS", "frobnicate", |t| {
             Err(format!("I don't know how to \"{t}\""))
         });
+        assert_eq!(rows[0].title, "Ask Example OS: frobnicate");
         assert_eq!(rows[0].actions.len(), 0);
         assert_eq!(rows[0].detail, "I don't know how to \"frobnicate\"");
     }

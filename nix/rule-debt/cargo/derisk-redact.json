@@ -1,0 +1,23 @@
+{
+  "crates/derisk-redact/src/lib.rs": {
+    "open-field": 3
+  },
+  "crates/derisk-redact/src/ocr.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-redact/src/ocr/picture.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-redact/src/ocr/words.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-redact/src/patterns.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-redact/src/rect.rs": {
+    "open-field": 4
+  },
+  "crates/derisk-redact/src/report.rs": {
+    "open-field": 2
+  }
+}

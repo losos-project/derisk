@@ -1,5 +1,6 @@
 //! The palette's field.
 
+use derisk_branding::Branding;
 use derisk_motion::f;
 use derisk_words::t;
 use gpui::{
@@ -17,10 +18,11 @@ impl PaletteView {
     pub(super) fn field(&mut self, palette: &Palette, look: &Look, cx: &mut Context<Self>) -> Div {
         let chat = matches!(palette.body, Body::Chat(_));
         let empty = self.input.read(cx).text().is_empty();
-        let hint = if chat {
-            t!("Ask derisk to do something…")
+        let name = Branding::system().name();
+        let hint: SharedString = if chat {
+            t!("Ask %{name} to do something…", name).into()
         } else {
-            t!("Search apps, windows, commands, files… or ask derisk")
+            t!("Search apps, windows, commands, files… or ask %{name}", name).into()
         };
         let hint = div()
             .absolute()

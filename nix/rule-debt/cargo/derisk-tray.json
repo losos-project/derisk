@@ -1,0 +1,25 @@
+{
+  "crates/derisk-tray/src/icon.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-tray/src/item.rs": {
+    "open-field": 6
+  },
+  "crates/derisk-tray/src/lib.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-tray/src/origin.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-tray/src/props.rs": {
+    "inline-test": 1,
+    "open-field": 1
+  },
+  "crates/derisk-tray/src/sandbox.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-tray/src/watcher.rs": {
+    "inline-test": 1,
+    "open-field": 2
+  }
+}

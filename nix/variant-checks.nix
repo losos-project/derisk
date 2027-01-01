@@ -5,6 +5,7 @@
   commonArgs,
   runtimeLibs,
   testEnvironment,
+  lososRules,
   variants,
   depsFor,
 }:
@@ -29,10 +30,15 @@ lib.concatMapAttrs (
     };
   in
   {
-    "clippy-${name}" = craneLib.cargoClippy (
+    "clippy-${name}" = craneLib.mkCargoDerivation (
       args
       // {
-        cargoClippyExtraArgs = "--all-targets -- -D warnings";
+        pnameSuffix = "-clippy";
+        nativeBuildInputs = args.nativeBuildInputs ++ [
+          pkgs.clippy
+          lososRules
+        ];
+        buildPhaseCargoCommand = "cargo losos-rules --clippy --profile dev --locked --workspace ${features} --all-targets";
       }
     );
     "test-${name}" = craneLib.cargoTest (

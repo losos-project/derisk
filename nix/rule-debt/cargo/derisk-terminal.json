@@ -1,0 +1,69 @@
+{
+  "crates/derisk-terminal/src/app/act.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-terminal/src/app/menus.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-terminal/src/app/pointer.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-terminal/src/app/shell.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-terminal/src/atlas.rs": {
+    "inline-test": 1,
+    "open-field": 6
+  },
+  "crates/derisk-terminal/src/atlas/glyphs.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-terminal/src/boxdraw.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-terminal/src/boxdraw/canvas.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-terminal/src/cpu.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-terminal/src/font.rs": {
+    "inline-test": 1,
+    "open-field": 10
+  },
+  "crates/derisk-terminal/src/font/face.rs": {
+    "open-field": 4
+  },
+  "crates/derisk-terminal/src/frame.rs": {
+    "inline-test": 1,
+    "open-field": 19
+  },
+  "crates/derisk-terminal/src/frame/color.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-terminal/src/frame/grid.rs": {
+    "open-field": 7
+  },
+  "crates/derisk-terminal/src/frame/row.rs": {
+    "open-field": 6
+  },
+  "crates/derisk-terminal/src/gpu.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-terminal/src/lib.rs": {
+    "open-field": 6
+  },
+  "crates/derisk-terminal/src/pty.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-terminal/src/theme.rs": {
+    "inline-test": 1,
+    "open-field": 8
+  },
+  "crates/derisk-terminal/src/theme/palette.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-terminal/src/theme/watch.rs": {
+    "inline-test": 1
+  }
+}

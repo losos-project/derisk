@@ -7,6 +7,9 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 
+[package.metadata.losos]
+unsafe = "OpenGL"
+
 [dependencies]
 derisk-nearest.workspace = true
 # OpenGL ES 3 (or desktop GL 3.3) through EGL, found at run time.
@@ -16,14 +19,3 @@ glutin-winit = { version = "0.5.0", default-features = false, features = ["egl",
 raw-window-handle = "0.6.2"
 thiserror.workspace = true
 winit = { version = "0.30.13", default-features = false, features = ["rwh_06", "wayland", "wayland-dlopen", "x11"] }
-
-[lints.rust]
-missing_docs = "deny"
-unsafe_op_in_unsafe_fn = "deny"
-
-# The workspace's lints, repeated: a crate that adds its own cannot inherit.
-[lints.clippy]
-all = { level = "deny", priority = -1 }
-pedantic = { level = "deny", priority = -1 }
-perf = { level = "deny", priority = -1 }
-too_many_lines = "deny"

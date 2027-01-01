@@ -1,0 +1,28 @@
+{
+  "crates/derisk-setup/src/applying.rs": {
+    "open-field": 5
+  },
+  "crates/derisk-setup/src/choices.rs": {
+    "open-field": 13
+  },
+  "crates/derisk-setup/src/first_login.rs": {
+    "inline-test": 1,
+    "open-field": 1
+  },
+  "crates/derisk-setup/src/flow.rs": {
+    "open-field": 13
+  },
+  "crates/derisk-setup/src/layout.rs": {
+    "open-field": 5
+  },
+  "crates/derisk-setup/src/nav.rs": {
+    "open-field": 3
+  },
+  "crates/derisk-setup/src/password_age.rs": {
+    "inline-test": 1,
+    "open-field": 2
+  },
+  "crates/derisk-setup/src/plan.rs": {
+    "open-field": 3
+  }
+}

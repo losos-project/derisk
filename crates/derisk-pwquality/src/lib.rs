@@ -4,6 +4,8 @@
 //! starts without it. Every unsafe call to it is in this crate; which
 //! settings to check with is the caller's choice.
 
+#![deny(missing_docs, unsafe_op_in_unsafe_fn)]
+
 mod library;
 #[cfg(test)]
 mod tests;

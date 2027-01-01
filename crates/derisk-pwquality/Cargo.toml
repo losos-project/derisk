@@ -7,17 +7,9 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 
+[package.metadata.losos]
+unsafe = "libpwquality"
+
 [dependencies]
 # dlopen, dlsym and dlclose: nix and rustix have no safe function for them.
 libc = "0.2"
-
-[lints.rust]
-missing_docs = "deny"
-unsafe_op_in_unsafe_fn = "deny"
-
-# The workspace's lints, repeated: a crate that adds its own cannot inherit.
-[lints.clippy]
-all = { level = "deny", priority = -1 }
-pedantic = { level = "deny", priority = -1 }
-perf = { level = "deny", priority = -1 }
-too_many_lines = "deny"

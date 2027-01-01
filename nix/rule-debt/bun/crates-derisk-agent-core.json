@@ -1,0 +1,8 @@
+{
+  "crates/derisk-agent-core/skills/create-skill/SKILL.md": {
+    "em-dash": 1
+  },
+  "crates/derisk-agent-core/src/tools.rs": {
+    "em-dash": 2
+  }
+}

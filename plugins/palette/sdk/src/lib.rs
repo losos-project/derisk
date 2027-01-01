@@ -69,6 +69,12 @@ pub fn interpret(text: &str) -> Result<Vec<String>, String> {
     bindings::derisk::palette::assistant::interpret(text)
 }
 
+/// Who the person asks: the system's name, or derisk's.
+#[must_use]
+pub fn name() -> String {
+    bindings::derisk::palette::assistant::name()
+}
+
 impl Default for View {
     fn default() -> Self {
         Self {

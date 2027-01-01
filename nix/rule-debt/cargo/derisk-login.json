@@ -1,0 +1,34 @@
+{
+  "crates/derisk-login/src/backlight/dim.rs": {
+    "open-field": 3
+  },
+  "crates/derisk-login/src/backlight/mod.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-login/src/greetd.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-login/src/greetd/phase.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-login/src/lock.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-login/src/polkit.rs": {
+    "open-field": 5
+  },
+  "crates/derisk-login/src/polkit/helper.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-login/src/polkit/identity.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-login/src/session.rs": {
+    "inline-test": 1,
+    "open-field": 3
+  },
+  "crates/derisk-login/src/users.rs": {
+    "inline-test": 1,
+    "open-field": 3
+  }
+}

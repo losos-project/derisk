@@ -22,14 +22,16 @@ impl WallpaperPainter {
         if self.loaded_for != Some(pixels) {
             self.loaded_for = Some(pixels);
             self.load(painter, pixels);
+            self.logo = Self::load_logo(painter);
         }
         let c = self.config.clone();
+        let logo = self.logo.as_ref();
         let fallback = |painter: &Painter| match c.kind {
             WallpaperKind::Color => {
                 painter.rect_filled(screen, 0, c.color.color());
             }
             WallpaperKind::Gradient => gradient(painter, screen, c.color.color(), c.color2.color()),
-            _ => paint_wallpaper(painter, screen, theme),
+            _ => paint_wallpaper(painter, screen, theme, logo),
         };
         let error = match &mut self.source {
             Source::Plain | Source::Failed => {

@@ -1,0 +1,12 @@
+{
+  "crates/derisk-gpui-settings/src/pages/network.rs": {
+    "open-field": 4
+  },
+  "crates/derisk-gpui-settings/src/room.rs": {
+    "inline-test": 1,
+    "open-field": 3
+  },
+  "crates/derisk-gpui-settings/src/sections.rs": {
+    "inline-test": 1
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "exclude": [
+    "^crates/libfacedetection-sys/vendor/"
+  ],
+  "baseline": {}
+}

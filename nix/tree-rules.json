@@ -1,0 +1,245 @@
+{
+  "why": {},
+  "exclude": [
+    "^crates/libfacedetection-sys/vendor/"
+  ],
+  "baseline": {
+    "cargo:alacritty_terminal": {
+      "dependency": 1
+    },
+    "cargo:ashpd": {
+      "dependency": 1
+    },
+    "cargo:async-channel": {
+      "dependency": 1
+    },
+    "cargo:base64": {
+      "dependency": 1
+    },
+    "cargo:bindgen": {
+      "dependency": 1
+    },
+    "cargo:cc": {
+      "dependency": 1
+    },
+    "cargo:chrono": {
+      "dependency": 1
+    },
+    "cargo:crossbeam-channel": {
+      "dependency": 1
+    },
+    "cargo:dirs": {
+      "dependency": 1
+    },
+    "cargo:flate2": {
+      "dependency": 1
+    },
+    "cargo:fontdb": {
+      "dependency": 1
+    },
+    "cargo:futures-task": {
+      "dependency": 1
+    },
+    "cargo:glob": {
+      "dependency": 1
+    },
+    "cargo:glow": {
+      "dependency": 1
+    },
+    "cargo:glutin": {
+      "dependency": 1
+    },
+    "cargo:glutin-winit": {
+      "dependency": 1
+    },
+    "cargo:gpui": {
+      "dependency": 1
+    },
+    "cargo:gpui_platform": {
+      "dependency": 1
+    },
+    "cargo:gpui_platform_web": {
+      "dependency": 1
+    },
+    "cargo:gpui_web": {
+      "dependency": 1
+    },
+    "cargo:hmac": {
+      "dependency": 1
+    },
+    "cargo:ignore": {
+      "dependency": 1
+    },
+    "cargo:image": {
+      "dependency": 1
+    },
+    "cargo:inotify": {
+      "dependency": 1
+    },
+    "cargo:js-sys": {
+      "dependency": 1
+    },
+    "cargo:libc": {
+      "dependency": 1
+    },
+    "cargo:listenfd": {
+      "dependency": 1
+    },
+    "cargo:log": {
+      "dependency": 1
+    },
+    "cargo:miette": {
+      "dependency": 1
+    },
+    "cargo:nix": {
+      "dependency": 1
+    },
+    "cargo:num-traits": {
+      "dependency": 1
+    },
+    "cargo:ocrs": {
+      "dependency": 1
+    },
+    "cargo:percent-encoding": {
+      "dependency": 1
+    },
+    "cargo:png": {
+      "dependency": 1
+    },
+    "cargo:qrcode": {
+      "dependency": 1
+    },
+    "cargo:quick-xml": {
+      "dependency": 1
+    },
+    "cargo:raw-window-handle": {
+      "dependency": 1
+    },
+    "cargo:regex": {
+      "dependency": 1
+    },
+    "cargo:resvg": {
+      "dependency": 1
+    },
+    "cargo:ring": {
+      "dependency": 1
+    },
+    "cargo:roxmltree": {
+      "dependency": 1
+    },
+    "cargo:rrule": {
+      "dependency": 1
+    },
+    "cargo:rten": {
+      "dependency": 1
+    },
+    "cargo:rten-imageproc": {
+      "dependency": 1
+    },
+    "cargo:rten-tensor": {
+      "dependency": 1
+    },
+    "cargo:rust-i18n": {
+      "dependency": 1
+    },
+    "cargo:rustix": {
+      "dependency": 1
+    },
+    "cargo:seccompiler": {
+      "dependency": 1
+    },
+    "cargo:serde": {
+      "dependency": 1
+    },
+    "cargo:serde_json": {
+      "dependency": 1
+    },
+    "cargo:sha1": {
+      "dependency": 1
+    },
+    "cargo:smithay-clipboard": {
+      "dependency": 1
+    },
+    "cargo:softbuffer": {
+      "dependency": 1
+    },
+    "cargo:swash": {
+      "dependency": 1
+    },
+    "cargo:tantivy": {
+      "dependency": 1
+    },
+    "cargo:tempfile": {
+      "dependency": 1
+    },
+    "cargo:thiserror": {
+      "dependency": 1
+    },
+    "cargo:tinycode": {
+      "dependency": 1
+    },
+    "cargo:tokio": {
+      "dependency": 1
+    },
+    "cargo:tracing": {
+      "dependency": 1
+    },
+    "cargo:tracing-journald": {
+      "dependency": 1
+    },
+    "cargo:tracing-subscriber": {
+      "dependency": 1
+    },
+    "cargo:unicode-bidi": {
+      "dependency": 1
+    },
+    "cargo:unicode-segmentation": {
+      "dependency": 1
+    },
+    "cargo:ureq": {
+      "dependency": 1
+    },
+    "cargo:uuid": {
+      "dependency": 1
+    },
+    "cargo:v4l": {
+      "dependency": 1
+    },
+    "cargo:vsock": {
+      "dependency": 1
+    },
+    "cargo:wasm-bindgen": {
+      "dependency": 1
+    },
+    "cargo:wasmtime": {
+      "dependency": 1
+    },
+    "cargo:web-sys": {
+      "dependency": 1
+    },
+    "cargo:web-time": {
+      "dependency": 1
+    },
+    "cargo:winit": {
+      "dependency": 1
+    },
+    "cargo:wit-bindgen": {
+      "dependency": 1
+    },
+    "cargo:wit-component": {
+      "dependency": 1
+    },
+    "cargo:x11rb": {
+      "dependency": 1
+    },
+    "cargo:xkbcommon": {
+      "dependency": 1
+    },
+    "cargo:zbus": {
+      "dependency": 1
+    },
+    "cargo:zeroize": {
+      "dependency": 1
+    }
+  }
+}

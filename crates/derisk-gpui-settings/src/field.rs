@@ -42,6 +42,8 @@ pub(super) enum Field {
     KeyPin,
     /// A code from the authenticator app.
     Code,
+    /// Where a printer is that is added by hand.
+    PrinterAddress,
     /// The LosOS box to back up to.
     BoxName,
     /// The name and password for LosOS cloud.
@@ -100,6 +102,7 @@ impl Field {
             Self::Rename | Self::NewReal => t!("Full name"),
             Self::NewUser => t!("User name"),
             Self::NewPass | Self::NewAgain => "",
+            Self::PrinterAddress => t!("Address, such as 192.168.1.20"),
             Self::BoxName => "mattbox.local",
             Self::CloudName => t!("Name"),
             Self::CloudPassword => t!("Password"),

@@ -1,5 +1,7 @@
 //! What the typed text searches, and what it finds.
 
+use std::cmp::Reverse;
+
 use derisk_plugin::palette::Category;
 
 use super::{entry::Entry, history::History, score::score};
@@ -81,8 +83,17 @@ pub fn search(entries: &[Entry], query: &str, history: &History) -> Vec<usize> {
         })
         .filter_map(|(i, e)| score(e, query).map(|s| (s + history.boost(e), i)))
         .collect();
-    // Higher score first; ties keep catalog order (apps, windows, commands, ...).
-    hits.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
+    // Higher score first. A tie prefers a machine's app over a host app listed
+    // earlier: both titles can start with the same word ("Terminal" and
+    // "Terminal in flatpak"), and catalog order would hide the machine.
+    // Anything still tied keeps catalog order.
+    let of_machine = |i: usize| {
+        entries[i]
+            .keywords
+            .split_whitespace()
+            .any(|k| k == "machine")
+    };
+    hits.sort_by_key(|&(score, i)| (Reverse(score), !of_machine(i), i));
     hits.into_iter().map(|(_, i)| i).collect()
 }
 

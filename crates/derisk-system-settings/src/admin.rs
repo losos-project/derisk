@@ -7,7 +7,10 @@
 //! authenticate in the session's dialog.
 
 use derisk_words::t;
-use std::process::{Command, Stdio};
+use std::{
+    io::{self, Write as _},
+    process::{Command, Output, Stdio},
+};
 
 /// A system unit of LosOS's that changes a setting when it is started.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -31,18 +34,62 @@ pub(crate) struct Program;
 impl Program {
     /// What `argv` printed, or why it failed.
     pub(crate) fn stdout<S: AsRef<str>>(argv: &[S]) -> Result<String, String> {
-        let (program, rest) = argv.split_first().ok_or(t!("nothing to run"))?;
-        let program = program.as_ref();
-        let out = Command::new(program)
-            .args(rest.iter().map(AsRef::as_ref))
+        Self::finish(&mut Self::command(argv)?, &[])
+    }
+
+    /// What `argv` printed in English, whatever language the computer is
+    /// in, for a program whose text is read here. It is given `input`.
+    pub(crate) fn english<S: AsRef<str>>(argv: &[S], input: &[u8]) -> Result<String, String> {
+        Self::finish(Self::command(argv)?.env("LC_ALL", "C.UTF-8"), input)
+    }
+
+    /// What `argv` prints in `seconds`, for a program that never ends.
+    pub(crate) fn overheard<S: AsRef<str>>(seconds: u8, argv: &[S]) -> String {
+        Command::new("timeout")
+            .arg(seconds.to_string())
+            .args(argv.iter().map(AsRef::as_ref))
             .stdin(Stdio::null())
+            .stderr(Stdio::null())
             .output()
+            .map(|out| String::from_utf8_lossy(&out.stdout).into_owned())
+            .unwrap_or_default()
+    }
+
+    fn command<S: AsRef<str>>(argv: &[S]) -> Result<Command, String> {
+        let (program, rest) = argv.split_first().ok_or(t!("nothing to run"))?;
+        let mut command = Command::new(program.as_ref());
+        command.args(rest.iter().map(AsRef::as_ref));
+        Ok(command)
+    }
+
+    fn finish(command: &mut Command, input: &[u8]) -> Result<String, String> {
+        let program = command.get_program().to_string_lossy().into_owned();
+        let out = Self::output(command, input)
             .map_err(|e| t!("cannot run %{program}: %{error}", program, error = e))?;
         if out.status.success() {
             Ok(String::from_utf8_lossy(&out.stdout).into_owned())
         } else {
-            Err(Self::reason(program, &String::from_utf8_lossy(&out.stderr)))
+            Err(Self::reason(
+                &program,
+                &String::from_utf8_lossy(&out.stderr),
+            ))
         }
+    }
+
+    fn output(command: &mut Command, input: &[u8]) -> io::Result<Output> {
+        if input.is_empty() {
+            return command.stdin(Stdio::null()).output();
+        }
+        let mut child = command
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()?;
+        if let Some(mut stdin) = child.stdin.take() {
+            // A program that ends before it has read it all says why itself.
+            let _ = stdin.write_all(input);
+        }
+        child.wait_with_output()
     }
 
     /// The line of `stderr` that says why `program` failed: the first. What
@@ -51,7 +98,9 @@ impl Program {
     /// which means nothing to a person.
     fn reason(program: &str, stderr: &str) -> String {
         match stderr.lines().map(str::trim).find(|line| !line.is_empty()) {
-            Some(line) if line.contains("org.losos1.system.") => {
+            Some(line)
+                if line.contains("org.losos1.system.") || line.contains("Not Authorized") =>
+            {
                 t!("Nothing changed: an administrator has to authenticate first.").into()
             }
             Some(line) => line.to_owned(),
@@ -98,6 +147,8 @@ mod tests {
                        help: an administrator has to authenticate; polkit asks\n";
         assert!(Program::reason("losos-system", refused).contains("an administrator"));
         assert!(!Program::reason("losos-system", refused).contains("org.losos1"));
+        let printers = "Call failed: Not Authorized for action: org.opensuse.cupspkhelper\n";
+        assert!(Program::reason("busctl", printers).contains("an administrator"));
     }
 
     #[test]
@@ -106,5 +157,13 @@ mod tests {
         assert_eq!(Program::stdout(&argv), Err("why".into()));
         assert_eq!(Program::stdout(&["echo", "on"]), Ok("on\n".into()));
         assert!(Program::stdout::<&str>(&[]).is_err());
+    }
+
+    #[test]
+    fn a_program_can_be_given_something_and_cut_short() {
+        let echo = ["sh", "-c", "cat; echo $LC_ALL"];
+        assert_eq!(Program::english(&echo, b"on "), Ok("on C.UTF-8\n".into()));
+        let endless = ["sh", "-c", "echo first; exec sleep 60"];
+        assert_eq!(Program::overheard(1, &endless), "first\n");
     }
 }

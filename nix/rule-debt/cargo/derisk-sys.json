@@ -1,0 +1,17 @@
+{
+  "crates/derisk-sys/src/demo/fs/file.rs": {
+    "open-field": 3
+  },
+  "crates/derisk-sys/src/demo/fs/metadata.rs": {
+    "open-field": 1
+  },
+  "crates/derisk-sys/src/demo/fs/open.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-sys/src/demo/mod.rs": {
+    "open-field": 3
+  },
+  "crates/derisk-sys/src/demo/processes.rs": {
+    "open-field": 6
+  }
+}

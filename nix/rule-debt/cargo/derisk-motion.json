@@ -1,0 +1,14 @@
+{
+  "crates/derisk-motion/src/clock.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-motion/src/curves.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-motion/src/login.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-motion/src/startup.rs": {
+    "open-field": 12
+  }
+}

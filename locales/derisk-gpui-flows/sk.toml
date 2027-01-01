@@ -38,7 +38,7 @@
 "The system's data is encrypted, and this computer's security chip unlocks it only once the PIN is typed. Someone who takes the computer or its disk cannot read it without the PIN. Each person's own files are encrypted with their password either way." = "Dáta systému sú šifrované a bezpečnostný čip tohto počítača ich odomkne až po zadaní PIN-u. Kto by počítač alebo jeho disk odcudzil, bez PIN-u ich neprečíta. Súbory každého používateľa sú v každom prípade šifrované jeho heslom."
 "The system's data will be encrypted, and the computer will ask for the PIN at every start." = "Dáta systému budú šifrované a počítač si pri každom spustení vypýta PIN."
 "Tick several to use them as one system. It needs all of them to start, and if one fails, everyone's files are lost." = "Označte viac diskov, ak ich chcete použiť ako jeden systém. Na spustenie budú potrebné všetky, a ak jeden zlyhá, všetci prídu o svoje súbory."
-"Try LosOS Desktop" = "Vyskúšať LosOS Desktop"
+"Try %{name}" = "Vyskúšať %{name}"
 "Try it" = "Vyskúšať"
 "Type here to test the layout" = "Sem píšte a vyskúšajte rozloženie"
 "User name" = "Používateľské meno"
