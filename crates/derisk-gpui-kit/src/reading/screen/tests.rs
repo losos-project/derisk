@@ -2,7 +2,7 @@
 
 use gpui::{
     AppContext as _, Context, Entity, FocusHandle, InteractiveElement as _, IntoElement,
-    ParentElement, Render, Window,
+    ParentElement, Render, Styled as _, Window, div, px,
 };
 use mcsapi_components_gpui::{Input, TextInput};
 
@@ -37,4 +37,18 @@ fn what_is_pressed_gets_what_is_typed() {
     assert!(screen.press("Name").unwrap());
     screen.write("Ann").unwrap();
     assert_eq!(screen.lines().unwrap(), ["Ann", "Hello Ann"]);
+}
+
+struct Path;
+
+impl Render for Path {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div().w(px(100.0)).child("/home/somebody/settings/file")
+    }
+}
+
+#[test]
+fn a_wrapped_path_is_read_as_one() {
+    let mut screen = Screen::open(500.0, |_, cx| cx.new(|_| Path)).unwrap();
+    assert_eq!(screen.lines().unwrap(), ["/home/somebody/settings/file"]);
 }

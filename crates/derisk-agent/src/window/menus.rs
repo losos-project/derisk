@@ -39,7 +39,7 @@ impl Agent {
         MenuBar::new([
             Menu::new(t!("File")).items(file),
             Menu::new(t!("Edit")).items(Menus::text_items(cx)),
-            Menu::new(t!("Chat")).items(self.chat_items()),
+            Menu::new(t!("Control")).items(self.chat_items()),
         ])
     }
 

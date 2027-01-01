@@ -68,17 +68,13 @@ impl Installer {
                 true,
             ),
             Step::Pin => (
-                t!("PIN at startup"),
+                t!("Startup"),
                 t!("Choose whether the computer asks for a PIN when it starts."),
                 Next::new(t!("Next"), self.pin.problem().is_none()),
                 true,
             ),
             Step::Confirm => (
-                if self.disks.chosen().count() > 1 {
-                    t!("Erase these disks?")
-                } else {
-                    t!("Erase this disk?")
-                },
+                t!("Are you sure?"),
                 t!("This cannot be undone."),
                 Next {
                     label: t!("Erase and install"),

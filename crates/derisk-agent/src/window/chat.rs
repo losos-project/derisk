@@ -12,10 +12,10 @@ use derisk_agent_core::questions::AppSetup;
 
 /// What a new chat suggests asking.
 const IDEAS: [&str; 4] = [
-    mark!("Build a todo app with filters in the preview"),
-    mark!("Write a pm build file for ripgrep and explain it"),
+    mark!("Make a todo list with filters"),
+    mark!("Package ripgrep for pm and explain how"),
     mark!("Snap my terminal left and this window right"),
-    mark!("Review the open pull requests"),
+    mark!("Review the changes waiting for me"),
 ];
 
 impl Agent {
@@ -55,7 +55,7 @@ impl Agent {
             .child(Nav::heading(cx, t!("What should we build?")))
             .child(Nav::note(cx, hint))
             .child(
-                Button::new(t!("Set up a new app"))
+                Button::new(t!("Set up an app"))
                     .variant(ButtonVariant::Outline)
                     .size(ButtonSize::Sm)
                     .on_click(cx.listener(|this, _, _, cx| {
@@ -105,7 +105,7 @@ impl Agent {
                 Badge::new(format!("{name}: {status}")).variant(variant)
             })
             .collect();
-        // Under the title: there can be more of them than a line holds.
+        // There can be more of them than a line holds.
         let servers = (!servers.is_empty()).then(|| {
             div()
                 .flex()
@@ -119,15 +119,7 @@ impl Agent {
             .flex()
             .items_center()
             .gap(Measure::space(8.0))
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .overflow_hidden()
-                    .whitespace_nowrap()
-                    .text_ellipsis()
-                    .child(Nav::title(cx, chat.title.clone())),
-            )
+            .justify_end()
             .children((!busy).then(|| {
                 Button::new(t!("Delete"))
                     .variant(ButtonVariant::Ghost)

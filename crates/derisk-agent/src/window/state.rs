@@ -24,7 +24,8 @@ use derisk_agent_core::store::{Chat, Project, Store};
 const POLL: Duration = Duration::from_millis(100);
 
 impl Agent {
-    pub(super) fn new(
+    /// The window over `store`, on a new chat with `ask` typed in.
+    pub fn new(
         store: Store,
         ask: Option<String>,
         window: &mut Window,

@@ -1,9 +1,9 @@
-//! The left column: new chat, then the open project's chats, routines and
-//! artifacts, over the list of projects.
+//! The left column: the projects, and the open one's chats, routines and
+//! artifacts.
 
 use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
-use mcsapi_components_gpui::{Button, Measure, ScrollArea, Tokens};
+use mcsapi_components_gpui::{Measure, ScrollArea, Tokens};
 
 use super::{Agent, nav::Nav};
 use derisk_agent_core::questions::AppSetup;
@@ -46,12 +46,6 @@ impl Agent {
             .p(Measure::space(12.0))
             .border_r_1()
             .border_color(t.border)
-            .child(
-                div().w_full().child(
-                    Button::new(t!("New chat"))
-                        .on_click(cx.listener(|this, _, _, cx| this.new_chat(cx))),
-                ),
-            )
             .child(list)
             .into_any_element()
     }

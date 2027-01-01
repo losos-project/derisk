@@ -56,9 +56,9 @@ impl GuideView {
                             .flex_1()
                             .text_size(Measure::text(18.0))
                             .text_color(look.strong)
-                            .child(t!("Keyboard shortcuts")),
+                            .child(t!("Shortcuts")),
                     )
-                    .child(Self::button(t!("Close"), Press::Close, look, cx)),
+                    .child(Self::button(t!("Done"), Press::Close, look, cx)),
             )
             .child(
                 div()

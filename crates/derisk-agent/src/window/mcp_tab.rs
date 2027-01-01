@@ -81,7 +81,7 @@ impl Agent {
             .enumerate()
             .map(|(index, suggested)| {
                 let label = t!(
-                    "Add %{name} (%{transport})",
+                    "Use %{name} (%{transport})",
                     name = suggested.name,
                     transport = Self::transport_label(&suggested.transport)
                 );
@@ -116,7 +116,6 @@ impl Agent {
             )
             .children(servers)
             .children(from_folders)
-            .child(Nav::label(cx, t!("Add a server")))
             .children(suggestions)
             .child(self.new_server_row(cx))
             .into_any_element()

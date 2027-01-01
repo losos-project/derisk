@@ -67,7 +67,7 @@ impl Login {
     pub fn hint(&self) -> &str {
         match (&self.phase, self.ask()) {
             (Phase::Prompt { .. }, Some(Ask::Code)) => t!("Verification code"),
-            (Phase::Prompt { .. }, Some(Ask::Pin)) => t!("Security key PIN"),
+            (Phase::Prompt { .. }, Some(Ask::Pin)) => t!("PIN"),
             (Phase::Prompt { text, .. }, _) if !text.is_empty() => text.trim_end_matches(':'),
             (Phase::Prompt { secret: true, .. }, _) => t!("Password"),
             (Phase::Prompt { .. }, _) => t!("Answer"),
@@ -81,17 +81,17 @@ impl Login {
     pub fn status(&self) -> &'static str {
         match (&self.phase, self.ask()) {
             (Phase::User, _) if self.unlock => t!("Press Enter to try again"),
-            (Phase::User, _) => t!("Enter your user name"),
+            (Phase::User, _) => t!("Enter yours to log in"),
             (Phase::Waiting | Phase::Cancelling { .. }, _) => t!("Checking…"),
-            (Phase::Prompt { .. }, Some(Ask::NewPassword)) => t!("Choose a new password"),
+            (Phase::Prompt { .. }, Some(Ask::NewPassword)) => t!("Choose it now"),
             (Phase::Prompt { .. }, Some(Ask::Code)) => {
-                t!("Enter the code from your authenticator app")
+                t!("Your authenticator app has it")
             }
-            (Phase::Prompt { .. }, Some(Ask::Pin)) => t!("Enter your security key's PIN"),
+            (Phase::Prompt { .. }, Some(Ask::Pin)) => t!("Enter it and touch the key"),
             (Phase::Prompt { secret: true, .. }, _) if self.unlock => {
-                t!("Enter your password to unlock")
+                t!("Enter it to unlock")
             }
-            (Phase::Prompt { secret: true, .. }, _) => t!("Enter your password to log in"),
+            (Phase::Prompt { secret: true, .. }, _) => t!("Enter it to log in"),
             (Phase::Prompt { .. }, _) if self.unlock => t!("Answer to unlock"),
             (Phase::Prompt { .. }, _) => t!("Press Escape to log in as someone else"),
             (Phase::Starting | Phase::Started, _) if self.unlock => t!("Unlocking…"),

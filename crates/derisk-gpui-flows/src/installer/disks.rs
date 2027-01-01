@@ -16,7 +16,7 @@ impl InstallerView {
         }
         let choice = &self.state.disks;
         let Some(disks) = &choice.listed else {
-            return filled(page.child(busy(t!("Looking for disks…"))));
+            return filled(page.child(busy(t!("Looking…"))));
         };
         if disks.is_empty() {
             return filled(page.child(alarm(

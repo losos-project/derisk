@@ -48,14 +48,14 @@ impl SetupField {
 
     fn placeholder(self) -> &'static str {
         match self {
-            Self::Name => "todo-app",
-            Self::DisplayName => t!("Todo App"),
-            Self::Summary => t!("One line for app stores"),
+            Self::Name => "todo",
+            Self::DisplayName => t!("Things to do"),
+            Self::Summary => t!("One line for stores"),
             Self::License => t!("SPDX expression"),
             Self::Homepage => "https://…",
-            Self::Folder => t!("Where the app's folder goes"),
-            Self::FlatpakId => "org.example.TodoApp",
-            Self::PwaShortName => t!("Todo"),
+            Self::Folder => t!("Where it goes"),
+            Self::FlatpakId => "org.example.App",
+            Self::PwaShortName => t!("Tasks"),
             Self::Description => {
                 t!("A todo list with due dates, filtered by done, today and overdue…")
             }

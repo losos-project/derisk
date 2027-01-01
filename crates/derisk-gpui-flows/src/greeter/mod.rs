@@ -11,6 +11,8 @@ mod render;
 mod run;
 pub(crate) mod stage;
 mod talk;
+#[cfg(test)]
+mod tests;
 
 use std::{sync::mpsc, time::Instant};
 

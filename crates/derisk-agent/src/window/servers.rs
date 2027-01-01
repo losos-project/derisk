@@ -112,7 +112,7 @@ impl Agent {
             )
             .child(div().flex_1().child(Input::new(&self.forms.server_target)))
             .child(
-                Button::new(t!("Add"))
+                Button::new(t!("Connect"))
                     .size(ButtonSize::Sm)
                     .on_click(cx.listener(|this, _, _, cx| this.add_typed_server(cx))),
             )

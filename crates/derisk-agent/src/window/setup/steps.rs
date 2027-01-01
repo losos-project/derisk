@@ -9,7 +9,7 @@ use mcsapi_components_gpui::{
 };
 
 use super::{SetupField, SetupState};
-use crate::window::{Agent, nav::Nav};
+use crate::window::Agent;
 use derisk_agent_core::questions::Language;
 
 impl Agent {
@@ -49,18 +49,18 @@ impl Agent {
             Self::kind_option(cx, t!("A Flatpak"), setup.flatpak, |setup, on| {
                 setup.flatpak = on;
             }),
-            Self::kind_option(cx, t!("A WASM app"), setup.wasm, |setup, on| {
+            Self::kind_option(cx, t!("A web page in WASM"), setup.wasm, |setup, on| {
                 setup.wasm = on;
             }),
             Self::kind_option(
                 cx,
-                t!("A derisk palette plugin"),
+                t!("A plugin for the search"),
                 setup.picked.palette,
                 |setup, on| setup.picked.palette = on,
             ),
             Self::kind_option(
                 cx,
-                t!("A derisk overview widget"),
+                t!("A widget for the overview"),
                 setup.picked.widget,
                 |setup, on| setup.picked.widget = on,
             ),
@@ -69,7 +69,6 @@ impl Agent {
             .flex()
             .flex_col()
             .gap(Measure::space(10.0))
-            .child(Nav::title(cx, t!("What kind of app is it?")))
             .children(options)
             .into_any_element()
     }
@@ -103,16 +102,12 @@ impl Agent {
             .flex()
             .flex_col()
             .gap(Measure::space(10.0))
-            .child(Nav::title(
-                cx,
-                t!("Which language should the agent write it in?"),
-            ))
             .child(radio)
             .children(verdict)
             .into_any_element()
     }
 
-    pub(super) fn description_step(&self, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn description_step(&self) -> AnyElement {
         let Some(state) = self.setup_state() else {
             return div().into_any_element();
         };
@@ -120,7 +115,6 @@ impl Agent {
             .flex()
             .flex_col()
             .gap(Measure::space(10.0))
-            .child(Nav::title(cx, t!("What should the app do?")))
             .child(Textarea::new(state.fields.input(SetupField::Description)).rows(10))
             .into_any_element()
     }
@@ -140,7 +134,6 @@ impl Agent {
                     .flex()
                     .items_center()
                     .gap(Measure::space(8.0))
-                    .child(Nav::title(cx, t!("The prompt")))
                     .children(
                         edited.then(|| Badge::new(t!("Edited")).variant(BadgeVariant::Secondary)),
                     )
