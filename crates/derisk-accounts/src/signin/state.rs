@@ -138,7 +138,8 @@ pub(crate) fn start_codes(state: &mut SigninUi) {
             let host = derisk_sys::fs::read_to_string("/etc/hostname")
                 .map(|h| h.trim().to_owned())
                 .unwrap_or_default();
-            let name = Branding::system().name();
+            let branding = Branding::system();
+            let name = branding.name();
             let issuer = if host.is_empty() {
                 name.to_owned()
             } else {

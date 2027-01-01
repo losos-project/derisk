@@ -21,7 +21,8 @@ impl PaletteView {
         let chat = matches!(palette.body, Body::Chat(_));
         let empty = self.input.read(cx).text().is_empty();
         let inside = palette.inside.as_ref().filter(|_| !chat);
-        let name = Branding::system().name();
+        let branding = Branding::system();
+        let name = branding.name();
         let hint: SharedString = match inside {
             _ if chat => t!("Ask %{name} to do something…", name).into(),
             Some(group) => t!("Search %{group}", group).into(),
