@@ -9,7 +9,7 @@ use gpui::{
 
 use super::Compatibility;
 use crate::machines::MachineView;
-use derisk_gpui_kit::frame::Frame;
+use derisk_gpui_kit::{Sidebar, frame::Frame};
 
 impl MachineView for Compatibility {
     fn model(&self) -> &MachinesModel {
@@ -18,6 +18,10 @@ impl MachineView for Compatibility {
 
     fn model_mut(&mut self) -> &mut MachinesModel {
         &mut self.machines
+    }
+
+    fn machines_sidebar(&self) -> &Sidebar {
+        &self.sidebar
     }
 }
 

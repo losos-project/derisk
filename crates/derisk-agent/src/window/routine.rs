@@ -7,7 +7,7 @@ use mcsapi_components_gpui::{
     Button, ButtonVariant, Input, Measure, ScrollArea, Switch, Textarea, toast,
 };
 
-use super::{Agent, Page, Pane, fields::Field, jobs::Job, nav::Nav};
+use super::{Agent, Page, fields::Field, jobs::Job, nav::Nav};
 use derisk_agent_core::routines;
 
 impl Agent {
@@ -25,7 +25,7 @@ impl Agent {
         Field::put(&self.forms.routine_prompt, &prompt, cx);
         Field::put(&self.forms.routine_schedule, &schedule, cx);
         self.page = Page::Routine(id.to_owned());
-        self.pane = Pane::Center;
+        self.show_center();
         cx.notify();
     }
 

@@ -2,7 +2,7 @@
 
 use derisk_files::ClipboardOp;
 use derisk_words::t;
-use gpui::{Context, IntoElement, ParentElement, Render, Styled, Window, div};
+use gpui::{Context, IntoElement, ParentElement, Render, Window};
 
 use super::Files;
 use derisk_gpui_kit::{
@@ -45,20 +45,11 @@ impl Render for Files {
             .child(Frame::list(self.listing(phone, cx)))
             .children(self.picker_bar(cx));
         let page = Page::new().show(phone, content);
-        let sidebar = self.sidebar(phone, cx);
-        let body = if phone {
-            div()
-                .size_full()
-                .flex()
-                .flex_col()
-                .child(sidebar)
-                .child(page)
-        } else {
-            div().size_full().flex().child(sidebar).child(page)
-        };
+        let list = self.sidebar(phone, cx);
+        let body = self.sidebar.beside(&self.glyphs, list, page, window, cx);
         self.with_actions(Frame::root(cx), cx)
             .child(self.menus())
-            .child(div().flex_1().min_h_0().child(body))
+            .child(body)
             .children(self.prompt_dialog(cx))
             .children(self.open_with_dialog(cx))
             .children(self.replace_dialog(window, cx))

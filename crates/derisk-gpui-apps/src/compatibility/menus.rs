@@ -17,7 +17,7 @@ struct Order(Act);
 
 impl Compatibility {
     pub(super) fn menus(&self) -> MenuBar {
-        let items = self.items();
+        let items = self.sidebar.menu(self.items());
         // A system that can be asked for nothing has no menu.
         MenuBar::new((!items.is_empty()).then(|| Menu::new(t!("Control")).items(items)))
     }
