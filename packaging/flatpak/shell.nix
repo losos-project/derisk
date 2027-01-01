@@ -7,8 +7,16 @@
 # socket has to be where both sides see it: the folder of the app under
 # XDG_RUNTIME_DIR, which Flatpak shares at one path.
 #
-# Locking the screen is left to the desktop around it, as there is no PAM in
-# a sandbox that could unlock it (crates/derisk-session/src/idle.rs).
+# In a window, locking the screen is left to the desktop around it, as there
+# is no PAM in a sandbox that could unlock it
+# (crates/derisk-session/src/idle.rs).
+#
+# An operating system can also start derisk from the installed files as its
+# own desktop, outside the sandbox, as LosOS Desktop does: with the folder
+# `files` mounted at /app, the programs in /app/system/bin are its login
+# screen, session, lock screen and portal backend. They use the computer's
+# PAM modules and graphics drivers, which need a C library no older than the
+# one they were built with; /app/system/glibc says which version is here.
 {
   pkgs,
   mkApp,
@@ -37,6 +45,15 @@ let
     ln -s ${derisk-agent}/bin/derisk-agent $out/derisk-agent
     ln -s ${pkgs.poppler-utils}/bin/pdftotext $out/pdftotext
     ln -s ${pkgs.waypipe}/bin/waypipe $out/waypipe
+  '';
+  # The links lead where the store is in the Flatpak (relocate.nix).
+  system = pkgs.runCommand "derisk-system-programs" { } ''
+    mkdir -p $out/bin
+    for program in derisk derisk-gpui xdg-desktop-portal-derisk; do
+      [ -x ${derisk}/bin/$program ]
+      ln -s ${lib.replaceStrings [ "/nix/store/" ] [ "/app/store/" ] "${derisk}"}/bin/$program $out/bin/
+    done
+    echo ${pkgs.glibc.version} > $out/glibc
   '';
 in
 mkApp {
@@ -85,6 +102,7 @@ mkApp {
     fonts
     // host.files
     // {
+      inherit system;
       "share/applications/org.derisk.terminal.desktop" = ./org.derisk.terminal.desktop;
       "share/applications/org.derisk.agent.desktop" =
         "${src}/crates/derisk-agent/data/org.derisk.agent.desktop";

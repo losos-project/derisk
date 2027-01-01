@@ -73,6 +73,10 @@ pub struct MachinesModel {
     pub show: bool,
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) asked: std::collections::HashMap<String, (Instant, Option<crate::orders::AppList>)>,
+    /// The machine that is being started, until its app list is there, and
+    /// whether its start has returned.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) pending_start: Option<(String, bool)>,
 }
 
 impl std::fmt::Debug for MachinesModel {
@@ -122,6 +126,8 @@ impl MachinesModel {
             show: false,
             #[cfg(not(target_arch = "wasm32"))]
             asked: std::collections::HashMap::new(),
+            #[cfg(not(target_arch = "wasm32"))]
+            pending_start: None,
         };
         model.look();
         model
