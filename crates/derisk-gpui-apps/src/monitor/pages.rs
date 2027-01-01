@@ -1,61 +1,36 @@
 //! The Processes page and its End process question.
 
 use derisk_monitor::{proc::format_kib, terminate};
-use gpui::{
-    AnyElement, Context, Div, FontWeight, IntoElement, ParentElement, Styled, Window, div, px,
-};
-use mcsapi_components_gpui::{Button, ButtonVariant, Input, Tokens};
+use gpui::{AnyElement, Context, Div, IntoElement, ParentElement, Window, px};
+use mcsapi_components_gpui::{Button, ButtonVariant, Dialog, Input};
 
 use super::Monitor;
-use derisk_gpui_kit::frame::{Frame, Page};
+use derisk_gpui_kit::{
+    Question,
+    frame::{Frame, Page},
+};
 
 impl Monitor {
-    pub(super) fn confirmation(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+    /// The question before End process.
+    pub(super) fn confirmation(
+        &self,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) -> Option<Dialog> {
         let pid = self.app.confirm?;
-        let t = Tokens::get(cx);
-        let name = self.app.name_of(pid);
-        let body = div()
-            .flex()
-            .flex_col()
-            .gap(px(8.0))
-            .p(px(16.0))
-            .child(
-                div()
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .child(format!("End {name}?")),
-            )
-            .child(Frame::note(
-                cx,
-                "It is asked to close, so it can save its work first. Anything unsaved \
-                 that it does not save is lost.",
-            ))
-            .child(
-                div()
-                    .flex()
-                    .gap(px(8.0))
-                    .child(
-                        Button::new("Confirm end")
-                            .variant(ButtonVariant::Destructive)
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                let name = this.app.name_of(pid);
-                                this.app.status = Some(match terminate(pid) {
-                                    Ok(()) => Ok(format!("Asked {name} to end")),
-                                    Err(error) => Err(format!("Could not end {name}: {error}")),
-                                });
-                                this.app.confirm = None;
-                                cx.notify();
-                            })),
-                    )
-                    .child(
-                        Button::new("Cancel")
-                            .variant(ButtonVariant::Outline)
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.app.confirm = None;
-                                cx.notify();
-                            })),
-                    ),
-            );
-        Some(Frame::striped_card(cx, t.destructive, body).into_any_element())
+        let title = format!("End {}?", self.app.name_of(pid));
+        let loss = "It is asked to close, so it can save its work first. Anything unsaved that \
+                    it does not save is lost.";
+        let yes = move |this: &mut Self, _: &mut Context<Self>| {
+            let name = this.app.name_of(pid);
+            this.app.status = Some(match terminate(pid) {
+                Ok(()) => Ok(format!("Asked {name} to end")),
+                Err(error) => Err(format!("Could not end {name}: {error}")),
+            });
+            this.app.confirm = None;
+        };
+        let no = |this: &mut Self, _: &mut Context<Self>| this.app.confirm = None;
+        Some(Question::new(title, loss, "End process").dialog(window, cx, yes, no))
     }
 
     pub(super) fn processes(
@@ -74,27 +49,17 @@ impl Monitor {
         );
         let [selected, done] = self.selection();
         let description = Frame::facts([shown, selected, done]);
-        let filter = div()
-            .w(px(if phone { 280.0 } else { 220.0 }))
-            .child(Input::new(&self.filter));
         let content = Frame::column("processes-page")
             .child(Frame::header(
                 cx,
                 phone,
                 "Processes",
                 description,
-                vec![filter.into_any_element()],
+                Vec::new(),
             ))
-            .children(self.confirmation(cx))
+            .child(Input::new(&self.filter))
             .children(self.failure(cx))
-            .child(Frame::list(
-                Frame::card(cx)
-                    .flex_1()
-                    .min_h_0()
-                    .flex()
-                    .flex_col()
-                    .child(self.table(narrow, cx)),
-            ));
+            .child(Frame::list(self.table(narrow, cx)));
         Page::new().wide().show(phone, content).into_any_element()
     }
 

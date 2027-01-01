@@ -3,14 +3,17 @@
 //! The file model, find and replace, and the errors come from
 //! `derisk-editor`; this draws them in the shared frame.
 
-use std::path::PathBuf;
-
+mod area;
+mod dialogs;
+mod header;
+mod keys;
 mod menus;
-mod parts;
 mod render;
 
-use derisk_editor::{EditorApp, Pending};
-use derisk_gpui_kit::menus::Menus;
+use std::path::PathBuf;
+
+use derisk_editor::EditorApp;
+use derisk_gpui_kit::{RightClick, menus::Menus};
 use gpui::{AppContext as _, Context, Entity, Focusable as _, Subscription, Window};
 use mcsapi_components_gpui::TextInput;
 
@@ -18,9 +21,12 @@ use mcsapi_components_gpui::TextInput;
 pub struct Editor {
     app: EditorApp,
     text: Entity<TextInput>,
+    /// The box over the text, for a path or what to find.
     location: Entity<TextInput>,
     find: Entity<TextInput>,
     replace: Entity<TextInput>,
+    target: Entity<TextInput>,
+    right_click: RightClick,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -31,18 +37,23 @@ impl Editor {
         let text = cx.new(|cx| {
             TextInput::new(cx)
                 .multiline(true)
+                .text_size(Self::SIZE)
+                .label("Text")
                 .with_text(app.document.text.as_str())
         });
         let location = cx.new(|cx| {
             TextInput::new(cx)
-                .placeholder("/path/to/file.txt")
+                .placeholder("Path or text to find")
                 .with_text(app.location.as_str())
         });
-        let find = cx.new(|cx| TextInput::new(cx).placeholder("Find"));
-        let replace = cx.new(|cx| TextInput::new(cx).placeholder("Replace with"));
+        let field =
+            |cx: &mut Context<Self>, holds| cx.new(|cx| TextInput::new(cx).placeholder(holds));
+        let find = field(cx, "Find");
+        let replace = field(cx, "Replace with");
+        let target = field(cx, "/path/to/file.txt");
         let mut subscriptions = vec![
             // Typing goes to the field; the document follows it, with the
-            // cursor the status line reports.
+            // cursor the header reports.
             cx.observe(&text, |this: &mut Self, text, cx| {
                 let field = text.read(cx);
                 if field.text() != this.app.document.text {
@@ -53,17 +64,27 @@ impl Editor {
                 cx.notify();
             }),
             cx.observe(&location, |this: &mut Self, input, cx| {
-                input.read(cx).text().clone_into(&mut this.app.location);
+                let text = input.read(cx).text();
+                if text != this.app.location {
+                    this.app.typed(text);
+                }
                 cx.notify();
             }),
             cx.observe(&find, |this: &mut Self, input, cx| {
-                input.read(cx).text().clone_into(&mut this.app.find);
-                cx.notify();
+                let text = input.read(cx).text();
+                if text != this.app.find {
+                    text.clone_into(&mut this.app.find);
+                    text.clone_into(&mut this.app.location);
+                    this.sync(cx);
+                }
             }),
             cx.observe(&replace, |this: &mut Self, input, cx| {
                 input.read(cx).text().clone_into(&mut this.app.replace);
-                cx.notify();
             }),
+            cx.observe(&target, |this: &mut Self, input, cx| {
+                input.read(cx).text().clone_into(&mut this.app.target);
+            }),
+            Self::watch_keys(cx),
         ];
         Self::bind_keys(cx);
         subscriptions.push(Menus::keep_keyboard(text.focus_handle(cx), window, cx));
@@ -76,54 +97,28 @@ impl Editor {
             location,
             find,
             replace,
+            target,
+            right_click: RightClick::default(),
             _subscriptions: subscriptions,
         }
     }
 
-    /// Puts the document's text and location in their fields, after a
-    /// change that did not come from typing (open, new, revert).
+    /// Puts the app's texts in their fields, after a change that did not
+    /// come from typing there.
     pub(super) fn sync(&mut self, cx: &mut Context<Self>) {
-        let (text, location) = (self.app.document.text.clone(), self.app.location.clone());
-        self.text.update(cx, |input, cx| {
-            if input.text() != text {
-                input.set_text(text, cx);
-            }
-        });
-        self.location.update(cx, |input, cx| {
-            if input.text() != location {
-                input.set_text(location, cx);
-            }
-        });
+        let fields = [
+            (&self.text, &self.app.document.text),
+            (&self.location, &self.app.location),
+            (&self.find, &self.app.find),
+            (&self.target, &self.app.target),
+        ];
+        for (field, text) in fields {
+            field.update(cx, |input, cx| {
+                if input.text() != text {
+                    input.set_text(text.as_str(), cx);
+                }
+            });
+        }
         cx.notify();
-    }
-
-    pub(super) fn request(&mut self, pending: Pending, cx: &mut Context<Self>) {
-        self.app.request(pending);
-        self.sync(cx);
-    }
-
-    pub(super) fn save(&mut self, cx: &mut Context<Self>) {
-        self.app.save();
-        self.sync(cx);
-    }
-
-    /// Opens the fields to find and replace text, with the keyboard in the
-    /// first, or closes them.
-    fn toggle_find(&mut self, window: &mut Window, cx: &mut Context<Self>) {
-        self.app.show_find = !self.app.show_find;
-        let to = if self.app.show_find {
-            &self.find
-        } else {
-            &self.text
-        };
-        window.focus(&to.focus_handle(cx), cx);
-        cx.notify();
-    }
-
-    fn replace_all(&mut self, cx: &mut Context<Self>) {
-        let (find, replace) = (self.app.find.clone(), self.app.replace.clone());
-        let count = self.app.document.replace_all(&find, &replace);
-        self.app.status = Some(format!("Replaced {count} match(es)"));
-        self.sync(cx);
     }
 }

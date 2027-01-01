@@ -34,7 +34,7 @@ pub use category::Category;
 pub use derisk_flatpak::Remote;
 pub use facts::{Facts, Permission};
 pub use link::Link;
-pub use model::{Answer, Apps, Next, Page, Said, StoreModel};
+pub use model::{Answer, Apps, Handing, Next, Page, Said, StoreModel};
 pub use offer::Offer;
 pub use package::Package;
 pub use platform::Platform;

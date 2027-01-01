@@ -4,7 +4,7 @@ use gpui::{Context, IntoElement, ParentElement, Render, Styled, Window, div, px}
 use mcsapi_components_gpui::ScrollArea;
 
 use super::Viewer;
-use derisk_gpui_kit::frame::Frame;
+use derisk_gpui_kit::{RightClick, frame::Frame};
 
 impl Render for Viewer {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -23,6 +23,10 @@ impl Render for Viewer {
                     .min_h(px(120.0))
                     .child(stage.child(self.stage(window, cx))),
             );
-        self.root(cx).child(self.menus(window)).child(page)
+        let page = div().flex_1().min_h_0().flex().flex_col().child(page);
+        self.root(cx)
+            .child(self.menus())
+            .child(RightClick::on(page, &self.focus, cx))
+            .children(self.right_click.menu())
     }
 }

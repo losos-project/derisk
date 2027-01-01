@@ -16,6 +16,8 @@ pub const MAX_FILE_SIZE: u64 = 8 * 1024 * 1024;
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Document {
     path: Option<PathBuf>,
+    /// Whether the file is only made by the next save.
+    is_new: bool,
     saved: String,
     /// The current contents.
     pub text: String,
@@ -38,9 +40,26 @@ impl Document {
             .map_err(|_| io::Error::new(io::ErrorKind::InvalidData, "not a UTF-8 text file"))?;
         Ok(Self {
             path: Some(path.to_owned()),
+            is_new: false,
             saved: text.clone(),
             text,
         })
+    }
+
+    /// An empty document for a file at `path`, which the first save makes.
+    #[must_use]
+    pub fn new_at(path: &Path) -> Self {
+        Self {
+            path: Some(path.to_owned()),
+            is_new: true,
+            ..Self::default()
+        }
+    }
+
+    /// Whether the file is not there yet, and a save makes it.
+    #[must_use]
+    pub const fn is_new(&self) -> bool {
+        self.is_new
     }
 
     /// The file this document is saved to, if any.
@@ -95,6 +114,7 @@ impl Document {
                 let _ = fs::remove_file(&temporary);
             })?;
         self.path = Some(path.to_owned());
+        self.is_new = false;
         self.saved.clone_from(&self.text);
         Ok(())
     }

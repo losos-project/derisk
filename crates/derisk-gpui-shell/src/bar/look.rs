@@ -5,7 +5,8 @@ use gpui::{
     App, Div, Hsla, InteractiveElement as _, ParentElement as _, Rgba, Role, SharedString,
     Stateful, Styled as _, div, px,
 };
-use mcsapi_theme::{Color, Scheme};
+use mcsapi_components_gpui::Tokens;
+use mcsapi_theme::Color;
 
 use derisk_gpui_kit::{say::Named, theme::DesktopTheme};
 use derisk_nearest::Nearest as _;
@@ -28,9 +29,9 @@ pub struct Look {
     pub button: Hsla,
     /// The accent: the agent's chip, the keyboard button, rings.
     pub accent: Hsla,
-    /// A menu's button.
+    /// A card's button.
     pub menu: Hsla,
-    /// A menu's button under the pointer.
+    /// A button under the pointer, or one whose menu is open.
     pub hover: Hsla,
     /// How far a bar is filled.
     pub filled: Hsla,
@@ -56,11 +57,7 @@ impl Look {
             .map(|theme| theme.0.clone())
             .unwrap_or_default();
         let palette = theme.palette;
-        let (strong, button, quiet, menu, hover, filled) = match theme.scheme {
-            Scheme::Dark => (255, 180, 140, 60, 70, Color::rgb(0, 92, 128)),
-            Scheme::Light => (0, 60, 80, 230, 220, Color::rgb(144, 209, 255)),
-        };
-        let grey = |level: u8| Self::hsla(Color::rgb(level, level, level));
+        let t = Tokens::get(cx);
         let fill = if focused {
             palette.surface
         } else {
@@ -69,13 +66,13 @@ impl Look {
         Self {
             fill: Self::hsla(fill),
             ink: Self::readable(Self::hsla(palette.foreground), fill),
-            strong: grey(strong),
-            quiet: grey(quiet),
-            button: grey(button),
+            strong: t.foreground,
+            quiet: t.muted_foreground,
+            button: t.foreground,
             accent: Self::hsla(palette.accent),
-            menu: grey(menu),
-            hover: grey(hover),
-            filled: Self::hsla(filled),
+            menu: t.secondary,
+            hover: t.hover,
+            filled: t.primary.opacity(0.45),
             font: theme.fonts.sans.into(),
             size: theme.fonts.size,
             height,

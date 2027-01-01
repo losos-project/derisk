@@ -11,13 +11,14 @@ mod fields;
 mod header;
 mod menus;
 mod pages;
+mod questions;
 mod render;
 mod room;
 mod sections;
 mod sidebar;
 mod thumbs;
 
-use derisk_gpui_kit::menus::Menus;
+use derisk_gpui_kit::{RightClick, menus::Menus};
 use derisk_settings::{Page, SettingsApp};
 use derisk_settings_model::WallpaperKind;
 use gpui::{Context, FocusHandle, Subscription, Window};
@@ -50,6 +51,7 @@ pub struct SettingsWindow {
     found: Option<(WallpaperKind, Vec<std::path::PathBuf>)>,
     /// The keyboard, while it is in no field.
     focus: FocusHandle,
+    right_click: RightClick,
     _keyboard: Subscription,
 }
 
@@ -108,6 +110,7 @@ impl SettingsWindow {
             work: Work::default(),
             found: None,
             focus,
+            right_click: RightClick::default(),
             _keyboard: keyboard,
         }
     }

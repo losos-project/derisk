@@ -97,7 +97,8 @@ impl Bar {
         let menus = self.content.menus.iter().enumerate().map(|(index, menu)| {
             let pressed = menu.clone();
             let keyed = menu.clone();
-            let focused = look.hover;
+            let marked = look.hover;
+            let open = matches!(self.open, Some((spot, _)) if spot == index);
             div()
                 .id(SharedString::from(format!("menu-{index}")))
                 .named(Role::MenuItem, menu.title.clone())
@@ -109,28 +110,26 @@ impl Bar {
                 .flex()
                 .items_center()
                 .rounded(px(2.0))
-                .bg(look.menu)
+                .when(open, |title| title.bg(marked))
+                .aria_expanded(open)
                 .cursor_pointer()
                 .tab_index(0)
-                .focus_visible(move |style| style.bg(focused))
-                .hover({
-                    let hover = look.hover;
-                    move |style| style.bg(hover)
-                })
+                .focus_visible(move |style| style.bg(marked))
+                .hover(move |style| style.bg(marked))
                 .child(self.spots.track(index))
                 .child(menu.title.clone())
                 .on_mouse_down(
                     MouseButton::Left,
                     cx.listener(move |this, _: &MouseDownEvent, window_, cx| {
                         let at = this.spots.bounds(index);
-                        this.open_own(window, &pressed, at, window_, cx);
+                        this.open_own(window, (index, &pressed), at, window_, cx);
                     }),
                 )
                 .on_click(cx.listener(move |this, event: &ClickEvent, window_, cx| {
                     // The mouse opened it as it went down.
                     if event.is_keyboard() {
                         let at = this.spots.bounds(index);
-                        this.open_own(window, &keyed, at, window_, cx);
+                        this.open_own(window, (index, &keyed), at, window_, cx);
                     }
                 }))
         });

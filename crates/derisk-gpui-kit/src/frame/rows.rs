@@ -17,13 +17,6 @@ impl Frame {
     /// The least height of a page's list.
     const LIST: f32 = 180.0;
 
-    /// A card's padded body: what a page puts in a [`Frame::card`] besides a
-    /// list.
-    #[must_use]
-    pub fn body() -> Div {
-        div().flex().flex_col().gap(px(8.0)).p(px(16.0))
-    }
-
     /// Rows of a muted label and its value, as Settings lists what a thing
     /// is.
     #[must_use]
@@ -43,7 +36,7 @@ impl Frame {
                 )
                 .child(div().flex_1().min_w_0().child(value))
         });
-        Self::body().gap(px(10.0)).children(rows)
+        Self::group().gap(px(10.0)).children(rows)
     }
 
     /// A filled circle of `colour`, as a machine's label marks it.
@@ -113,7 +106,7 @@ impl Frame {
             )
     }
 
-    /// The page's column of cards, scrolling when they do not fit.
+    /// The page's column, scrolling when it does not fit.
     pub fn column(id: impl Into<ElementId>) -> ScrollArea {
         ScrollArea::down(id).bar_outside(Self::BESIDE).gap(px(12.0))
     }
@@ -138,6 +131,6 @@ impl Frame {
     ) -> ScrollArea {
         Self::column(app)
             .child(Self::header(cx, phone, app, "", Vec::new()))
-            .child(Self::card(cx).child(Self::empty(cx, title, why)))
+            .child(Self::empty(cx, title, why))
     }
 }

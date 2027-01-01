@@ -140,11 +140,8 @@ impl Machines {
                  files or other machines' windows.",
                 Vec::new(),
             ))
-            .child(
-                Frame::card(cx)
-                    .child(rows)
-                    .child(Frame::body().child(buttons)),
-            )
+            .child(rows)
+            .child(buttons)
             .into_any_element()
     }
 }

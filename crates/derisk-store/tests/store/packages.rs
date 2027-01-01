@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use derisk_store::{Page, StoreModel};
+use derisk_store::{Handing, Page, StoreModel};
 
 use super::{fake::Fake, los::Los};
 
@@ -15,6 +15,12 @@ fn known(store: &mut StoreModel, path: &str) {
     });
 }
 
+fn handed(store: &mut StoreModel, path: &str) {
+    Fake::until(store, "what came of it", |s| {
+        matches!(s.handing(Path::new(path)), Handing::Done(_))
+    });
+}
+
 #[test]
 fn a_package_waits_for_the_person_and_then_goes_to_its_system() {
     let (los, mut store) = Los::default().store();
@@ -24,10 +30,11 @@ fn a_package_waits_for_the_person_and_then_goes_to_its_system() {
     assert_eq!(package.verb(), "Open in Windows");
     assert_eq!(los.times("losos-packages install"), 0);
     store.take_package(Path::new(OFFICE));
-    Fake::settle(&mut store);
+    handed(&mut store, OFFICE);
     assert!(los.has_run(&format!("losos-packages install {OFFICE}")));
     let done = "Opened office.iso in Windows".to_owned();
-    assert_eq!(store.status, Some(Ok(done)));
+    assert_eq!(store.handing(Path::new(OFFICE)), Handing::Done(Ok(done)));
+    assert!(store.takes_package(Path::new(OFFICE)), "open it once more");
 }
 
 #[test]
@@ -35,11 +42,38 @@ fn a_system_that_is_not_set_up_is_not_waited_for() {
     let (los, mut store) = Los::default().store();
     let path = "/home/ann/tool.deb";
     known(&mut store, path);
+    let package = store.file_at(Path::new(path)).unwrap().clone().unwrap();
+    assert_eq!(package.verb(), "Set up Ubuntu");
     store.take_package(Path::new(path));
-    Fake::settle(&mut store);
-    assert!(los.has_run(&format!("losos-packages install {path}")));
+    store.take_package(Path::new(path));
+    handed(&mut store, path);
+    store.take_package(Path::new(path));
+    assert_eq!(los.times(&format!("losos-packages install {path}")), 1);
     let done = "tool.deb is installed once Ubuntu is set up".to_owned();
-    assert_eq!(store.status, Some(Ok(done)));
+    assert_eq!(store.handing(Path::new(path)), Handing::Done(Ok(done)));
+}
+
+#[test]
+fn a_package_of_another_system_does_not_wait_for_flatpak() {
+    let (los, mut store) = Los::default().store();
+    known(&mut store, OFFICE);
+    store.doing = Some("Fetching the catalogue".into());
+    assert!(!store.idle() && store.takes_package(Path::new(OFFICE)));
+    store.take_package(Path::new(OFFICE));
+    handed(&mut store, OFFICE);
+    assert!(los.has_run(&format!("losos-packages install {OFFICE}")));
+}
+
+#[test]
+fn a_package_that_its_system_refuses_can_be_tried_again() {
+    let run = "losos-packages install /home/ann/Downloads/office.iso";
+    let (_los, mut store) = Los::failing([(run, (1, "Windows is off."))]).store();
+    known(&mut store, OFFICE);
+    store.take_package(Path::new(OFFICE));
+    handed(&mut store, OFFICE);
+    let why = Handing::Done(Err("Windows is off.".to_owned()));
+    assert_eq!(store.handing(Path::new(OFFICE)), why);
+    assert!(store.takes_package(Path::new(OFFICE)));
 }
 
 #[test]

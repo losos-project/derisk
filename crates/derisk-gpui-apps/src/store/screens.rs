@@ -5,7 +5,7 @@ use gpui::{
     AnyElement, Context, ImageSource, IntoElement, ObjectFit, ParentElement, Styled,
     StyledImage as _, div, img, px,
 };
-use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Spinner, Tokens};
+use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Spinner};
 
 use super::Store;
 use derisk_gpui_kit::frame::Frame;
@@ -39,7 +39,6 @@ impl Store {
             .flex()
             .items_center()
             .justify_center()
-            .bg(Tokens::get(cx).field)
             .child(shown);
         let turn = |cx: &mut Context<Self>, label: &'static str, to: Option<usize>| {
             Button::new(label)
@@ -58,12 +57,11 @@ impl Store {
                 .items_center()
                 .justify_center()
                 .gap(px(12.0))
-                .p(px(8.0))
                 .child(turn(cx, "Previous", at.checked_sub(1)))
                 .child(format!("{} of {}", at + 1, all.len()))
                 .child(turn(cx, "Next", Some(at + 1).filter(|to| *to < all.len())))
         });
-        let card = Frame::card(cx).child(stage).children(others);
-        Some(card.into_any_element())
+        let screens = Frame::group().child(stage).children(others);
+        Some(screens.into_any_element())
     }
 }

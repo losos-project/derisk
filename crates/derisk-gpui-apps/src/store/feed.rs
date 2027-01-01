@@ -1,4 +1,4 @@
-//! The feed's cards: a release, and the updates waiting.
+//! The feed: a release, and the updates waiting.
 
 use derisk_store::{App, Page, When};
 use gpui::{
@@ -11,7 +11,7 @@ use super::Store;
 use derisk_gpui_kit::frame::Frame;
 
 impl Store {
-    /// One release in the feed, as a card: the app, its version and when,
+    /// One release in the feed: the app, its version and when,
     /// and its notes. A click opens the app's page.
     pub(super) fn news(
         &mut self,
@@ -60,14 +60,14 @@ impl Store {
             .flex()
             .flex_col()
             .gap(px(8.0))
-            .p(px(14.0))
+            .p(px(10.0))
             .child(head)
             .child(Self::notes(cx, &release.notes, 4))
             .into_any_element(),
         )
     }
 
-    /// The updates waiting, in a card with Update all over it.
+    /// The updates waiting, under Update all.
     pub(super) fn updates_section(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let known = self.model.apps();
         let ids = self.model.updates.clone();
@@ -76,30 +76,25 @@ impl Store {
             1 => "1 app has an update waiting".to_owned(),
             n => format!("{n} apps have an update waiting"),
         };
-        let mut card = Frame::card(cx)
-            .flex()
-            .flex_col()
-            .gap(px(10.0))
-            .p(px(14.0))
-            .child(
-                div()
-                    .flex()
-                    .items_center()
-                    .child(div().flex_1().child(Frame::note(cx, waiting)))
-                    .child(
-                        Button::new("Update all")
-                            .enabled(idle)
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.model.update(None);
-                                cx.notify();
-                            })),
-                    ),
-            );
+        let mut list = Frame::group().gap(px(10.0)).child(
+            div()
+                .flex()
+                .items_center()
+                .child(div().flex_1().child(Frame::note(cx, waiting)))
+                .child(
+                    Button::new("Update all")
+                        .enabled(idle)
+                        .on_click(cx.listener(|this, _, _, cx| {
+                            this.model.update(None);
+                            cx.notify();
+                        })),
+                ),
+        );
         for id in ids {
             let name = self.model.name(&id);
             let icon = known.get(&id).map(|app| self.icon(app, 32.0, cx));
             let (open, update) = (id.clone(), id.clone());
-            card = card.child(
+            list = list.child(
                 div()
                     .flex()
                     .items_center()
@@ -129,7 +124,7 @@ impl Store {
             .flex_col()
             .gap(px(8.0))
             .child(Frame::subheading(cx, "Updates"))
-            .child(card)
+            .child(list)
             .into_any_element()
     }
 }

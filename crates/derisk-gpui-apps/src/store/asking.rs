@@ -2,63 +2,71 @@
 //! they are reached. A store learns the words only when the person chose it.
 
 use derisk_store::{Answer, Source};
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Spinner, Switch, Tokens};
+use gpui::{Action, AnyElement, Context, IntoElement, MenuItem, ParentElement, Styled, div, px};
+use mcsapi_components_gpui::{Spinner, Tokens};
 
 use super::Store;
+use derisk_gpui_kit::frame::Frame;
+
+/// Has searches ask a store too, or no longer.
+#[derive(Clone, Debug, PartialEq, Action)]
+#[action(namespace = store, no_json)]
+pub(super) struct AskToo(Source);
+
+/// Reaches the stores through Tor, or no longer.
+#[derive(Clone, Debug, PartialEq, Action)]
+#[action(namespace = store, no_json)]
+pub(super) struct ThroughTor(bool);
 
 impl Store {
-    /// The row of stores to search, or nothing on a computer that has
-    /// flatpak's remotes alone.
-    pub(super) fn asking(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
-        let sources: Vec<Source> = self.model.askable().collect();
-        if sources.is_empty() {
-            return None;
+    /// The stores to search too and how to reach them, for the menu. There
+    /// are none on a computer that has flatpak's remotes alone.
+    pub(super) fn search_items(&self) -> Vec<MenuItem> {
+        let sources = self.model.askable().map(|source| {
+            let item = MenuItem::action(format!("Also search {}", source.name()), AskToo(source));
+            item.checked(self.model.asks(source))
+        });
+        let mut items: Vec<_> = sources.collect();
+        if let Some(on) = self.model.tor().filter(|_| !items.is_empty()) {
+            let tor = MenuItem::action("Through Tor", ThroughTor(!on)).checked(on);
+            items.push(MenuItem::separator());
+            items.push(tor.disabled(!self.model.idle()));
         }
-        let mut row = div()
-            .flex_none()
-            .flex()
-            .flex_wrap()
-            .items_center()
-            .gap(px(6.0))
-            .child("Also search");
-        let mut refused = Vec::new();
-        for source in sources {
-            let on = self.model.asks(source);
-            row = row.child(
-                Button::new(source.name())
-                    .id(Self::key(&["ask", source.key()]))
-                    .size(ButtonSize::Sm)
-                    .variant(if on {
-                        ButtonVariant::Secondary
-                    } else {
-                        ButtonVariant::Outline
-                    })
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.model.ask_too(source, !on);
-                        cx.notify();
-                    })),
-            );
-            match self.model.answer(source) {
-                Answer::Waiting if on => row = row.child(Spinner::new()),
-                Answer::Failed(why) if on => refused.push(why.to_owned()),
-                _ => {}
-            }
-        }
-        row = row.children(self.model.tor().map(|on| {
-            Switch::new("store-tor", on)
-                .label("Through Tor")
-                .enabled(self.model.idle())
-                .on_change(cx.listener(|this, on: &bool, _, cx| {
-                    this.model.set_tor(*on);
-                    cx.notify();
-                }))
-        }));
+        items
+    }
+
+    pub(super) fn ask_too(&mut self, AskToo(source): &AskToo, cx: &mut Context<Self>) {
+        let on = self.model.asks(*source);
+        self.model.ask_too(*source, !on);
+        cx.notify();
+    }
+
+    pub(super) fn through_tor(&mut self, ThroughTor(on): &ThroughTor, cx: &mut Context<Self>) {
+        self.model.set_tor(*on);
+        cx.notify();
+    }
+
+    /// Which stores have still to answer, and what the others refused with.
+    pub(super) fn asking(&self, cx: &Context<Self>) -> Option<AnyElement> {
+        let asked = self.model.askable();
+        let asked: Vec<Source> = asked.filter(|&source| self.model.asks(source)).collect();
         let red = Tokens::get(cx).destructive;
-        let refused = refused
-            .into_iter()
-            .map(|why| div().text_color(red).child(why));
-        let all = div().flex_none().flex().flex_col().gap(px(4.0));
-        Some(all.child(row).children(refused).into_any_element())
+        let said = asked.into_iter().filter_map(|source| {
+            let name = source.name();
+            match self.model.answer(source) {
+                Answer::Waiting => {
+                    let row = div()
+                        .flex()
+                        .items_center()
+                        .gap(px(8.0))
+                        .child(Spinner::new());
+                    Some(row.child(Frame::note(cx, format!("Asking {name}"))))
+                }
+                Answer::Failed(why) => Some(div().text_color(red).child(why.to_owned())),
+                Answer::Here => None,
+            }
+        });
+        let said: Vec<_> = said.collect();
+        (!said.is_empty()).then(|| Frame::group().children(said).into_any_element())
     }
 }

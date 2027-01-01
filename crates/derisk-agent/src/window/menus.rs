@@ -1,7 +1,7 @@
 //! The Agent's menus, the key that does the same, and what they do.
 
 use derisk_agent_core::questions::AppSetup;
-use derisk_gpui_kit::{frame::Frame, menus::Menus};
+use derisk_gpui_kit::{RightClick, RightClicked, frame::Frame, menus::Menus};
 use gpui::{App, Context, Div, KeyBinding, Menu, MenuItem, actions, div, prelude::*};
 use mcsapi_components_gpui::MenuBar;
 
@@ -35,20 +35,23 @@ impl Agent {
             MenuItem::action("New project", NewProject),
             MenuItem::action("New routine", NewRoutine),
         ];
-        let chat = match &self.page {
-            Page::Chat(id) => Some(self.turns.contains_key(id)),
-            _ => None,
-        };
-        let chat = [
-            MenuItem::action("Stop", Stop).disabled(chat != Some(true)),
-            MenuItem::separator(),
-            MenuItem::action("Delete", DeleteChat).disabled(chat != Some(false)),
-        ];
         MenuBar::new([
             Menu::new("File").items(file),
             Menu::new("Edit").items(Menus::text_items(cx)),
-            Menu::new("Chat").items(chat),
+            Menu::new("Chat").items(self.chat_items()),
         ])
+    }
+
+    fn chat_items(&self) -> [MenuItem; 3] {
+        let runs = match &self.page {
+            Page::Chat(id) => Some(self.turns.contains_key(id)),
+            _ => None,
+        };
+        [
+            MenuItem::action("Stop", Stop).disabled(runs != Some(true)),
+            MenuItem::separator(),
+            MenuItem::action("Delete", DeleteChat).disabled(runs != Some(false)),
+        ]
     }
 
     /// The window's root, which does what the menus and their key say.
@@ -94,5 +97,16 @@ impl Agent {
         self.reload();
         self.page = Page::NewChat;
         cx.notify();
+    }
+}
+
+impl RightClicked for Agent {
+    fn right_click(&mut self) -> &mut RightClick {
+        &mut self.right_click
+    }
+
+    fn right_click_items(&mut self, _: &App) -> Vec<MenuItem> {
+        let new = [MenuItem::action("New chat", NewChat), MenuItem::separator()];
+        new.into_iter().chain(self.chat_items()).collect()
     }
 }

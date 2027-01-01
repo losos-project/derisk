@@ -4,7 +4,7 @@ use derisk_store::Page;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Render, Styled, Window, div};
 
 use super::Store;
-use derisk_gpui_kit::frame::Frame;
+use derisk_gpui_kit::{RightClick, frame::Frame};
 
 impl Store {
     /// The page shown: what the search found while the field holds
@@ -43,8 +43,11 @@ impl Render for Store {
         } else {
             div().size_full().flex().child(sidebar).child(page)
         };
+        let body = div().flex_1().min_h_0().child(body);
         self.root(cx)
             .child(self.menus())
-            .child(div().flex_1().min_h_0().child(body))
+            .child(RightClick::on(body, &self.focus, cx))
+            .children(self.removal(window, cx))
+            .children(self.right_click.menu())
     }
 }

@@ -11,16 +11,16 @@ use super::Store;
 use derisk_gpui_kit::frame::Frame;
 
 impl Store {
-    /// App `id`'s ratings and reviews, in a card.
-    pub(super) fn reviews_card(&self, id: &str, cx: &App) -> Div {
-        let card = Frame::card(cx).flex().flex_col().gap(px(8.0)).p(px(14.0));
+    /// App `id`'s ratings and reviews.
+    pub(super) fn reviews(&self, id: &str, cx: &App) -> Div {
+        let part = Frame::group();
         match self.model.said.get(id) {
-            None if cfg!(target_arch = "wasm32") => card.child(Frame::note(
+            None if cfg!(target_arch = "wasm32") => part.child(Frame::note(
                 cx,
                 "Reviews are read from the Open Desktop Ratings Service, which a browser \
                  cannot reach from here.",
             )),
-            None | Some(Said::Asked) => card.child(
+            None | Some(Said::Asked) => part.child(
                 div()
                     .flex()
                     .items_center()
@@ -28,20 +28,20 @@ impl Store {
                     .child(Spinner::new())
                     .child(Frame::note(cx, "Reading what people say…")),
             ),
-            Some(Said::Failed(_)) => card.child(Frame::note(
+            Some(Said::Failed(_)) => part.child(Frame::note(
                 cx,
                 "Ratings and reviews could not be read just now.",
             )),
             Some(Said::Ready(said)) => {
-                let mut card = card.child(match &said.ratings {
+                let mut part = part.child(match &said.ratings {
                     Some(ratings) => Self::ratings(cx, ratings),
                     None => Frame::note(cx, "Nobody has rated it yet."),
                 });
                 let now = When::now();
                 for review in &said.reviews {
-                    card = card.child(Self::review(cx, review, now));
+                    part = part.child(Self::review(cx, review, now));
                 }
-                card
+                part
             }
         }
     }

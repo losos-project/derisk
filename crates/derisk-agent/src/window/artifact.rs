@@ -2,7 +2,7 @@
 
 use derisk_gpui_kit::frame::Frame;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
-use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Card, ScrollArea};
+use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, ScrollArea};
 
 use super::{Agent, Page, RightTab, nav::Nav};
 use derisk_agent_core::store::ArtifactKind;
@@ -91,7 +91,7 @@ impl Agent {
     fn file_contents(path: &std::path::Path, cx: &Context<Self>) -> AnyElement {
         match std::fs::read(path) {
             Ok(bytes) if bytes.len() <= SHOWN_BYTES => match String::from_utf8(bytes) {
-                Ok(text) => Card::new().child(Nav::code(cx, text)).into_any_element(),
+                Ok(text) => Nav::code(cx, text).into_any_element(),
                 Err(_) => Nav::note(cx, "Not text; open it to view.").into_any_element(),
             },
             Ok(_) => Nav::note(cx, "Too large to show here; open it to view.").into_any_element(),

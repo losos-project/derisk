@@ -1,8 +1,8 @@
 //! The Machines app's menu, and what its items do. Compatibility has the
 //! same items for a machine it shows.
 
-use derisk_gpui_kit::{frame::Frame, menus::Menus};
-use derisk_machines::Act;
+use derisk_gpui_kit::{RightClick, RightClicked, frame::Frame, menus::Menus};
+use derisk_machines::{Act, Machine};
 use gpui::{Action, App, Context, Div, KeyBinding, Menu, MenuItem, actions, prelude::*};
 use mcsapi_components_gpui::MenuBar;
 
@@ -13,6 +13,8 @@ actions!(
     [
         /// Opens the form for a new machine.
         NewMachine,
+        /// Has apps from the desktop open in the machine shown, or not.
+        OpenAppsHere,
     ]
 );
 
@@ -45,16 +47,29 @@ impl Machines {
     }
 
     pub(super) fn menus(&self) -> MenuBar {
-        let machine = Menu::new("Machine").items([
+        MenuBar::new([Menu::new("Machine").items(self.items())])
+    }
+
+    /// What can be asked for now, from the menu and a right click.
+    pub(super) fn items(&self) -> Vec<MenuItem> {
+        let idle = self.model.confirm.is_none() && self.model.form.is_none();
+        let target = self.model.shown().filter(Machine::from_pm);
+        let here = target
+            .as_ref()
+            .is_some_and(|machine| self.model.open_apps_in == machine.name);
+        vec![
             MenuItem::action("New machine", NewMachine).disabled(!self.can_create()),
             MenuItem::separator(),
             Ask::item(self, "Start", Act::Start),
             Ask::item(self, "Shut down", Act::ShutDown),
             Ask::item(self, "Force off", Act::ForceOff),
             MenuItem::separator(),
+            MenuItem::action("Open apps from the desktop here", OpenAppsHere)
+                .checked(here)
+                .disabled(!idle || target.is_none()),
+            MenuItem::separator(),
             Ask::item(self, "Remove", Act::Remove),
-        ]);
-        MenuBar::new([machine])
+        ]
     }
 
     /// The window's root, which does what the menu and its key say.
@@ -67,9 +82,26 @@ impl Machines {
                     this.open_form(cx);
                 }
             }))
+            .on_action(cx.listener(|this, _: &OpenAppsHere, _, cx| {
+                if let Some(machine) = this.model.shown() {
+                    let here = this.model.open_apps_in == machine.name;
+                    this.model.set_open_apps_in(&machine, !here);
+                    cx.notify();
+                }
+            }))
             .on_action(cx.listener(|this, Ask(act): &Ask, _, cx| {
                 this.model.ask(*act);
                 cx.notify();
             }))
+    }
+}
+
+impl RightClicked for Machines {
+    fn right_click(&mut self) -> &mut RightClick {
+        &mut self.right_click
+    }
+
+    fn right_click_items(&mut self, _: &App) -> Vec<MenuItem> {
+        self.items()
     }
 }

@@ -70,11 +70,7 @@ impl Store {
                     .on_click(move |_, _, _| Link::open(&url))
             })
             .collect();
-        Frame::card(cx)
-            .flex()
-            .flex_col()
-            .gap(px(8.0))
-            .p(px(14.0))
+        Frame::group()
             .children(rows)
             .children((!links.is_empty()).then(|| {
                 div()

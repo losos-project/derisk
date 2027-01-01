@@ -1,4 +1,4 @@
-//! What waits on the answer to "Discard changes?".
+//! What the editor asks, and what waits on the answer.
 
 use std::path::PathBuf;
 
@@ -9,4 +9,13 @@ pub enum Pending {
     New,
     /// Open this file.
     Open(PathBuf),
+}
+
+/// What an open dialog asks for.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Asking {
+    /// Where to save the document.
+    Target,
+    /// What to put in place of what.
+    Replacement,
 }

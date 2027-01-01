@@ -44,45 +44,6 @@ impl Agent {
             .collect()
     }
 
-    pub(super) fn chat_rows(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        let chats: Vec<_> = self
-            .chats
-            .iter()
-            .filter(|chat| Some(&chat.project_id) == self.project_id.as_ref())
-            .collect();
-        if chats.is_empty() {
-            return vec![Nav::small_note(cx, "No chats in this project yet.").into_any_element()];
-        }
-        chats
-            .into_iter()
-            .enumerate()
-            .map(|(index, chat)| {
-                let id = chat.id.clone();
-                let selected = self.page == Page::Chat(id.clone());
-                let running = self.turns.contains_key(&id).then_some("●");
-                let icon = if chat.routine_id.is_some() {
-                    "⟳"
-                } else {
-                    "💬"
-                };
-                Nav::item(
-                    cx,
-                    ("chat", index),
-                    selected,
-                    icon,
-                    &chat.title,
-                    running,
-                    cx.listener(move |this, _, _, cx| {
-                        this.page = Page::Chat(id.clone());
-                        this.pane = super::Pane::Center;
-                        this.scroll_to_end();
-                        cx.notify();
-                    }),
-                )
-            })
-            .collect()
-    }
-
     pub(super) fn routine_rows(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let routines: Vec<_> = self
             .routines

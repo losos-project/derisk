@@ -11,7 +11,7 @@ mod render;
 
 use std::{io, path::PathBuf};
 
-use derisk_gpui_kit::menus::Menus;
+use derisk_gpui_kit::{RightClick, menus::Menus};
 use derisk_viewer::{Gallery, Step, Zoom};
 use gpui::{AppContext as _, Context, FocusHandle, ScrollHandle, Subscription, Task, Window};
 
@@ -36,6 +36,7 @@ pub struct Viewer {
     scroll: ScrollHandle,
     grab: Option<Grab>,
     focus: FocusHandle,
+    right_click: RightClick,
     loading: Task<()>,
     _keyboard: Subscription,
 }
@@ -61,6 +62,7 @@ impl Viewer {
             scroll: ScrollHandle::new(),
             grab: None,
             focus,
+            right_click: RightClick::default(),
             loading: Task::ready(()),
             _keyboard: keyboard,
         };

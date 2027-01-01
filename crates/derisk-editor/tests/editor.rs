@@ -1,6 +1,6 @@
 use std::{fs, os::unix::fs::PermissionsExt, path::PathBuf};
 
-use derisk_editor::{Document, EditorApp, MAX_FILE_SIZE};
+use derisk_editor::{Asking, Document, EditorApp, MAX_FILE_SIZE};
 
 fn temp_dir(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("derisk-editor-{name}-{}", std::process::id()));
@@ -92,23 +92,89 @@ fn finds_replaces_and_reports_positions() {
 }
 
 #[test]
-fn app_saves_to_the_location_field() {
-    let dir = temp_dir("app");
+fn a_file_that_is_not_there_is_made_by_the_first_save() {
+    let dir = temp_dir("new");
     let path = dir.join("new.txt");
     let mut app = EditorApp::open(&path);
     assert!(app.status().unwrap().starts_with("New file"));
+    assert!(app.can_save(), "even while it is empty");
     app.document.text = "draft".into();
     app.save();
     assert_eq!(fs::read_to_string(&path).unwrap(), "draft");
-    assert_eq!(app.document.path(), Some(path.as_path()));
-    let mut untitled = EditorApp::new();
-    untitled.save();
-    assert!(untitled.status().unwrap().starts_with("Could not save"));
-    let error = untitled.error().unwrap();
-    assert_eq!(
-        error.causes().next().unwrap().to_string(),
-        "type a file path to save to"
-    );
-    assert_eq!(error.doc().unwrap().page(), "troubleshooting");
+    assert!(!app.can_save());
     fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn a_document_without_a_file_asks_where_to_save() {
+    let dir = temp_dir("target");
+    let path = dir.join("notes.txt");
+    let mut app = EditorApp::new();
+    app.document.text = "draft".into();
+    app.save();
+    assert_eq!(app.asking, Some(Asking::Target));
+    app.target = "notes.txt".into();
+    app.save_as();
+    let error = app.error().unwrap();
+    assert_eq!(error.to_string(), "Could not save");
+    assert_eq!(error.doc().unwrap().page(), "troubleshooting");
+    assert_eq!(app.asking, Some(Asking::Target), "to try another");
+    app.target = path.display().to_string();
+    app.save_as();
+    assert!(app.error().is_none() && app.asking.is_none());
+    assert_eq!(fs::read_to_string(&path).unwrap(), "draft");
+    assert_eq!(app.location, path.display().to_string());
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn the_box_opens_a_path_and_finds_anything_else() {
+    let dir = temp_dir("box");
+    let (one, two) = (dir.join("one.txt"), dir.join("two.txt"));
+    fs::write(&one, "tea and tea").unwrap();
+    fs::write(&two, "coffee").unwrap();
+    let mut app = EditorApp::open(&one);
+    assert_eq!(app.location, one.display().to_string());
+    assert_eq!(app.matches(), None);
+    app.typed("tea");
+    assert_eq!(app.matches(), Some(2));
+    app.go_to_typed();
+    assert_eq!(app.document.path(), Some(one.as_path()));
+    app.typed(&two.display().to_string());
+    assert_eq!(app.matches(), None, "a path is not looked for");
+    app.go_to_typed();
+    assert_eq!(app.document.text, "coffee");
+    app.typed("tea");
+    app.stop_finding();
+    assert_eq!(app.location, two.display().to_string());
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn opening_another_file_asks_before_changes_are_lost() {
+    let dir = temp_dir("discard");
+    let path = dir.join("one.txt");
+    fs::write(&path, "one").unwrap();
+    let mut app = EditorApp::new();
+    app.document.text = "draft".into();
+    app.typed(&path.display().to_string());
+    app.go_to_typed();
+    assert_eq!(app.document.text, "draft");
+    let pending = app.confirm_discard.clone().unwrap();
+    app.request(pending);
+    assert_eq!(app.document.text, "one");
+    fs::remove_dir_all(dir).unwrap();
+}
+
+#[test]
+fn replacing_says_in_how_many_places() {
+    let mut app = EditorApp::new();
+    app.document.text = "tea, tea".into();
+    app.typed("tea");
+    app.replace = "coffee".into();
+    app.ask(Asking::Replacement);
+    app.replace_all();
+    assert_eq!(app.document.text, "coffee, coffee");
+    assert_eq!(app.status(), Some("Replaced in 2 places"));
+    assert_eq!(app.asking, None);
 }

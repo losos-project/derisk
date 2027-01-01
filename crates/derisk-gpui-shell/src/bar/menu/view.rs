@@ -50,7 +50,7 @@ impl MenuView {
             .relative()
             .h(px(ROW))
             .px(px(PAD))
-            .rounded(px(2.0))
+            .rounded(colours.corners[0])
             .flex()
             .items_center()
             .justify_between()
@@ -158,7 +158,7 @@ impl Render for MenuView {
             .text_size(px(self.look.size))
             .border_1()
             .border_color(colours.line)
-            .rounded(px(6.0))
+            .rounded(colours.corners[1])
             .flex()
             .flex_col()
             .child(

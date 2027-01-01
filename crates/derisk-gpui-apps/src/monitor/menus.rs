@@ -1,6 +1,6 @@
 //! The System Monitor's menus, the key that does the same, and what they do.
 
-use derisk_gpui_kit::{frame::Frame, menus::Menus};
+use derisk_gpui_kit::{RightClick, RightClicked, frame::Frame, menus::Menus};
 use derisk_monitor::View;
 use gpui::{Action, App, Context, Div, KeyBinding, Menu, MenuItem, actions, prelude::*};
 use mcsapi_components_gpui::MenuBar;
@@ -34,18 +34,34 @@ impl Monitor {
             && selected.is_some_and(|process| process.owner.note().is_none())
     }
 
-    pub(super) fn menus(&self) -> MenuBar {
-        let end = MenuItem::action("End process", EndProcess).disabled(!self.can_end());
-        let sorts = Column::all().into_iter().filter_map(|column| {
+    fn end(&self) -> MenuItem {
+        MenuItem::action("End process", EndProcess).disabled(!self.can_end())
+    }
+
+    fn sorts(&self) -> impl Iterator<Item = MenuItem> {
+        Column::all().into_iter().filter_map(|column| {
             let key = column.sort_key()?;
             let sort = MenuItem::action(format!("Sort by {}", column.label()), SortBy(key));
             Some(sort.checked(self.app.sort == key))
-        });
-        let view = Menu::new("View").items(sorts);
+        })
+    }
+
+    pub(super) fn menus(&self) -> MenuBar {
+        let view = Menu::new("View").items(self.sorts());
         MenuBar::new([
-            Menu::new("Process").items([end]),
+            Menu::new("Process").items([self.end()]),
             view.disabled(self.app.view != View::Processes),
         ])
+    }
+
+    /// What a right click offers: the menus' items, where there are
+    /// processes.
+    pub(super) fn items(&self) -> Vec<MenuItem> {
+        if self.app.view != View::Processes {
+            return Vec::new();
+        }
+        let end = [self.end(), MenuItem::separator()];
+        end.into_iter().chain(self.sorts()).collect()
     }
 
     /// The window's root, which does what the menus and their key say.
@@ -63,5 +79,15 @@ impl Monitor {
                 this.app.sort = *key;
                 cx.notify();
             }))
+    }
+}
+
+impl RightClicked for Monitor {
+    fn right_click(&mut self) -> &mut RightClick {
+        &mut self.right_click
+    }
+
+    fn right_click_items(&mut self, _: &App) -> Vec<MenuItem> {
+        self.items()
     }
 }

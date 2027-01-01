@@ -56,7 +56,7 @@ pub use form::NewMachine;
 pub use label::{Label, UnknownLabel};
 pub use machine::{Machine, TemplateRef};
 pub use model::{Act, Confirm, MachinesModel};
-pub use open_in::{made_from, open_apps_note, removable, remove_note};
+pub use open_in::{made_from, removable, remove_note};
 #[cfg(not(target_arch = "wasm32"))]
 pub use orders::Apps;
 pub use state::{Agent, Phase, State};

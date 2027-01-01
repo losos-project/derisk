@@ -1,9 +1,7 @@
-//! What a menu is drawn with: plain popup colours for the theme's scheme.
+//! What a menu is drawn with: the desktop theme's popup colours.
 
-use gpui::{App, Hsla, Rgba};
-use mcsapi_theme::Scheme;
-
-use derisk_gpui_kit::theme::DesktopTheme;
+use gpui::{App, Hsla, Pixels};
+use mcsapi_components_gpui::Tokens;
 
 /// A menu's colours.
 #[derive(Clone, Copy)]
@@ -20,46 +18,22 @@ pub struct MenuLook {
     pub hover: Hsla,
     /// The text of the row under the pointer.
     pub hover_ink: Hsla,
+    /// The corners of its rows, and of the popup.
+    pub corners: [Pixels; 2],
 }
 
 impl MenuLook {
-    /// The colours for the desktop theme's scheme.
+    /// The colours of the desktop theme, as the menus inside apps have them.
     pub fn of(cx: &App) -> Self {
-        Self::new(
-            cx.try_global::<DesktopTheme>()
-                .map_or(Scheme::Dark, |theme| theme.0.scheme),
-        )
-    }
-
-    /// The colours for `scheme`.
-    pub fn new(scheme: Scheme) -> Self {
-        let grey = |level: u8| -> Hsla {
-            let value = f32::from(level) / 255.0;
-            Rgba {
-                r: value,
-                g: value,
-                b: value,
-                a: 1.0,
-            }
-            .into()
-        };
-        match scheme {
-            Scheme::Dark => Self {
-                fill: grey(27),
-                line: grey(60),
-                ink: grey(180),
-                weak: grey(110),
-                hover: grey(70),
-                hover_ink: grey(255),
-            },
-            Scheme::Light => Self {
-                fill: grey(248),
-                line: grey(190),
-                ink: grey(60),
-                weak: grey(130),
-                hover: grey(220),
-                hover_ink: grey(0),
-            },
+        let t = Tokens::get(cx);
+        Self {
+            fill: t.card,
+            line: t.border,
+            ink: t.foreground,
+            weak: t.muted_foreground,
+            hover: t.hover,
+            hover_ink: t.foreground,
+            corners: [t.radius, t.card_radius()],
         }
     }
 }
