@@ -46,6 +46,7 @@ async-channel = "2.5"
 mcsapi = { git = "https://github.com/losos-project/mcsapi" }
 mcsapi-ui = { git = "https://github.com/losos-project/mcsapi" }
 mcsapi-theme = { git = "https://github.com/losos-project/mcsapi" }
+x2mcsapi = { git = "https://github.com/losos-project/mcsapi", default-features = false }
 mcsapi-canvas = { git = "https://github.com/losos-project/mcsapi" }
 mcsapi-components-gpui = { git = "https://github.com/losos-project/mcsapi" }
 mcsapi-compositor = { git = "https://github.com/losos-project/mcsapi" }
