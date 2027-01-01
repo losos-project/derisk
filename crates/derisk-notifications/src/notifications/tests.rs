@@ -3,7 +3,10 @@
 use std::{
     collections::HashMap,
     pin::Pin,
-    sync::{Arc, Mutex},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicUsize, Ordering},
+    },
     time::{Duration, Instant},
 };
 
@@ -18,6 +21,8 @@ use super::{
     server::{Job, Run, Server},
     test_bus::Bus,
 };
+
+mod leaving;
 
 /// The next item of `stream`, failing the test after ten seconds
 /// rather than hanging it.
@@ -62,7 +67,13 @@ async fn notify_download(proxy: &zbus::Proxy<'_>, replaces: u32, value: i32) -> 
 
 /// Runs what comes in on `center`.
 fn run(center: Arc<Mutex<Center>>) -> Run {
+    counted(center, Arc::default())
+}
+
+/// Runs what comes in on `center`, counting it in `jobs`.
+fn counted(center: Arc<Mutex<Center>>, jobs: Arc<AtomicUsize>) -> Run {
     Arc::new(move |job: Job| {
+        jobs.fetch_add(1, Ordering::SeqCst);
         job(&mut center.lock().unwrap());
         true
     })
@@ -72,11 +83,11 @@ fn run(center: Arc<Mutex<Center>>) -> Run {
 async fn start(bus: &Bus) -> Arc<Mutex<Center>> {
     let shared = Arc::new(Mutex::new(Center::default()));
     let runs = run(shared.clone());
-    let (connection, events) = serve(bus.builder(), runs.clone())
+    let (connection, events) = serve(bus.builder(), runs)
         .await
         .unwrap()
         .expect("the name was free");
-    tokio::spawn(async move { Server::relay(&connection, events, &runs).await });
+    tokio::spawn(async move { Server::relay(&connection, events).await });
     shared
 }
 
@@ -160,30 +171,4 @@ async fn serves_the_spec_on_a_bus() {
     // A second server finds the name taken and leaves it.
     let other = Arc::new(Mutex::new(Center::default()));
     assert!(serve(bus.builder(), run(other)).await.unwrap().is_none());
-}
-
-#[tokio::test]
-async fn nobody_hears_of_an_action_once_the_app_left() {
-    let Some(bus) = Bus::start() else {
-        eprintln!("skipped: dbus-daemon did not start");
-        return;
-    };
-    let shared = start(&bus).await;
-    let client = bus.builder().build().await.unwrap();
-    let proxy = zbus::Proxy::new(&client, NAME, PATH, NAME).await.unwrap();
-    let id = notify_download(&proxy, 0, 0).await;
-    let actions = || {
-        let center = shared.lock().unwrap();
-        center.stack().get(id).unwrap().actions.len()
-    };
-    assert_eq!(actions(), 1);
-    drop(proxy);
-    client.close().await.unwrap();
-    for _ in 0..100 {
-        if actions() == 0 {
-            break;
-        }
-        tokio::time::sleep(Duration::from_millis(50)).await;
-    }
-    assert_eq!(actions(), 0);
 }
