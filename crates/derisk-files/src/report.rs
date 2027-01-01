@@ -1,5 +1,6 @@
 //! What Files says about the last action.
 
+use derisk_words::t;
 use std::io;
 
 use mcsapi_ui::{Context as _, DocLink, Error};
@@ -35,7 +36,7 @@ impl FilesApp {
     /// Shows how a change to the files went.
     pub(crate) fn report(&mut self, result: io::Result<Option<String>>) {
         self.error = None;
-        match result.context("Could not change the files").doc(doc()) {
+        match result.context(t!("Could not change the files")).doc(doc()) {
             Ok(Some(message)) => self.status = Some(message),
             Ok(None) => self.status = None,
             Err(error) => self.fail(error),

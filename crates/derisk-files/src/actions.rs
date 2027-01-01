@@ -1,6 +1,7 @@
 //! The actions that menus and keys name, and the prompt some of them open.
 
 use crate::{ClosedDrive, FilesApp, Prompt, PromptKind};
+use derisk_words::t;
 
 impl FilesApp {
     /// Runs a named action (`folder`, `file`, `rename`, `paste`, `trash`).
@@ -12,7 +13,7 @@ impl FilesApp {
             Some("folder") => {
                 self.prompt = Some(Prompt {
                     kind: PromptKind::NewFolder,
-                    text: "New folder".into(),
+                    text: t!("New folder").into(),
                 });
             }
             Some("file") => {
@@ -34,15 +35,17 @@ impl FilesApp {
                 }
             }
             Some("paste") => {
-                let result = browser
-                    .paste()
-                    .map(|p| Some(format!("Pasted {} item(s)", p.len())));
+                let result = browser.paste().map(|pasted| match pasted.len() {
+                    1 => Some(t!("Pasted 1 item").to_owned()),
+                    count => Some(t!("Pasted %{count} items", count)),
+                });
                 self.report(result);
             }
             Some("trash") => {
-                let result = browser
-                    .trash_selection()
-                    .map(|n| Some(format!("Moved {n} item(s) to the trash")));
+                let result = browser.trash_selection().map(|trashed| match trashed {
+                    1 => Some(t!("Moved 1 item to the trash").to_owned()),
+                    count => Some(t!("Moved %{count} items to the trash", count)),
+                });
                 self.report(result);
             }
             _ => {}

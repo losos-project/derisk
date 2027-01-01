@@ -1,5 +1,6 @@
 //! What the setup's buttons do.
 
+use derisk_words::t;
 use std::path::Path;
 
 use tracing::{info, warn};
@@ -42,19 +43,19 @@ impl Setup {
         let step = self.step;
         let online = self.wifi.status().online;
         let (label, enabled, back) = match step {
-            Step::Network => (if online { "Next" } else { "Skip" }, true, true),
-            Step::Account => ("Set up", self.account.problem().is_none(), true),
+            Step::Network => (if online { t!("Next") } else { t!("Skip") }, true, true),
+            Step::Account => (t!("Set up"), self.account.problem().is_none(), true),
             Step::Applying => {
                 let applying = self.applying.as_ref();
                 let done = applying.is_some_and(|a| a.done);
-                ("Continue", done, applying.is_some_and(|a| a.failed))
+                (t!("Continue"), done, applying.is_some_and(|a| a.failed))
             }
             Step::Language => (
-                "Next",
+                t!("Next"),
                 self.language.is_some() || self.languages.is_empty(),
                 false,
             ),
-            _ => ("Next", true, step.back().is_some()),
+            _ => (t!("Next"), true, step.back().is_some()),
         };
         Buttons {
             label,

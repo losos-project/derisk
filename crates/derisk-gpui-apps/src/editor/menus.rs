@@ -2,6 +2,7 @@
 
 use derisk_editor::{Asking, Pending};
 use derisk_gpui_kit::{AddressBox, RightClick, RightClicked, frame::Frame, menus::Menus};
+use derisk_words::t;
 use gpui::{App, Context, Div, KeyBinding, Menu, MenuItem, Window, actions, prelude::*};
 use mcsapi_components_gpui::MenuBar;
 
@@ -54,15 +55,15 @@ impl Editor {
     pub(super) fn menus(&self, cx: &App) -> MenuBar {
         let busy = !self.is_idle();
         let file = [
-            MenuItem::action("New", New).disabled(busy),
-            MenuItem::action("Open", Open).disabled(busy),
+            MenuItem::action(t!("New"), New).disabled(busy),
+            MenuItem::action(t!("Open"), Open).disabled(busy),
             MenuItem::separator(),
-            MenuItem::action("Save", Save).disabled(busy || !self.app.can_save()),
-            MenuItem::action("Save as", SaveAs).disabled(busy),
-            MenuItem::action("Revert", Revert).disabled(busy || !self.can_revert()),
+            MenuItem::action(t!("Save"), Save).disabled(busy || !self.app.can_save()),
+            MenuItem::action(t!("Save as"), SaveAs).disabled(busy),
+            MenuItem::action(t!("Revert"), Revert).disabled(busy || !self.can_revert()),
         ];
-        let edit = Menu::new("Edit").items(self.text_items(cx));
-        MenuBar::new([Menu::new("File").items(file), edit])
+        let edit = Menu::new(t!("Edit")).items(self.text_items(cx));
+        MenuBar::new([Menu::new(t!("File")).items(file), edit])
     }
 
     /// What can be done with the text, from the menu and a right click.
@@ -71,8 +72,8 @@ impl Editor {
         let mut items = Menus::text_items(cx);
         items.extend([
             MenuItem::separator(),
-            MenuItem::action("Find", Find).disabled(busy),
-            MenuItem::action("Replace", Replace).disabled(busy),
+            MenuItem::action(t!("Find"), Find).disabled(busy),
+            MenuItem::action(t!("Replace"), Replace).disabled(busy),
         ]);
         items
     }
@@ -99,7 +100,7 @@ impl Editor {
             .on_action(cx.listener(|this, _: &Revert, _, cx| {
                 if this.can_revert() {
                     this.app.document.revert();
-                    this.app.status = Some(format!("Reverted {}", this.app.document.name()));
+                    this.app.status = Some(t!("Reverted %{name}", name = this.app.document.name()));
                     this.sync(cx);
                 }
             }))

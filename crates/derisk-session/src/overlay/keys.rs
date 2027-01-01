@@ -24,6 +24,8 @@ impl Key<'_> {
             Keysym::Down | Keysym::KP_Down => "down",
             Keysym::Home | Keysym::KP_Home => "home",
             Keysym::End | Keysym::KP_End => "end",
+            Keysym::Prior | Keysym::KP_Prior => "pageup",
+            Keysym::Next | Keysym::KP_Next => "pagedown",
             Keysym::space => "space",
             sym => return sym.key_char().map(|c| c.to_lowercase().collect()),
         };

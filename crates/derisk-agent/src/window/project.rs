@@ -2,6 +2,7 @@
 
 use derisk_agent_core::store::{PermissionMode, Project};
 use derisk_gpui_kit::frame::Frame;
+use derisk_words::t;
 use gpui::{AnyElement, Context, Div, IntoElement, ParentElement, Styled as _, div, px};
 use mcsapi_components_gpui::{
     Button, ButtonSize, ButtonVariant, Input, ScrollArea, Select, Textarea,
@@ -25,27 +26,29 @@ impl Agent {
             .flex_col()
             .gap(px(8.0))
             .max_w(px(720.0))
-            .child(Nav::heading(cx, "Project"))
-            .child(Nav::label(cx, "Name"))
+            .child(Nav::heading(cx, t!("Project")))
+            .child(Nav::label(cx, t!("Name")))
             .child(Input::new(&self.forms.project_name).width(360.0))
-            .child(Nav::label(cx, "Instructions"))
-            .child(Nav::note(cx, "Given to every chat in this project."))
+            .child(Nav::label(cx, t!("Instructions")))
+            .child(Nav::note(cx, t!("Given to every chat in this project.")))
             .child(Textarea::new(&self.forms.project_instructions).rows(6))
             .child(Self::save_project_button(cx))
-            .child(Nav::label(cx, "Folders"))
+            .child(Nav::label(cx, t!("Folders")))
             .child(Nav::note(
                 cx,
-                "Repositories the agent works in; pull requests come from their origin remotes.",
+                t!(
+                    "Repositories the agent works in; pull requests come from their origin remotes."
+                ),
             ))
-            .children(Self::folder_rows(&project, cx))
+            .children(self.folder_rows(&project, cx))
             .child(self.folder_adder(&project, cx))
-            .child(Nav::label(cx, "App"))
+            .child(Nav::label(cx, t!("App")))
             .child(Self::app_row(&project, cx))
-            .child(Nav::label(cx, "Permissions"))
+            .child(Nav::label(cx, t!("Permissions")))
             .child(Self::permission_select(&project, cx))
             .child(
                 div().flex().mt(px(16.0)).child(
-                    Button::new("Delete project")
+                    Button::new(t!("Delete project"))
                         .variant(ButtonVariant::Destructive)
                         .size(ButtonSize::Sm)
                         .on_click(cx.listener(|this, _, _, cx| this.delete_project(cx))),
@@ -60,7 +63,7 @@ impl Agent {
     /// Saves the name and the instructions as they were typed.
     fn save_project_button(cx: &mut Context<Self>) -> Div {
         div().flex().child(
-            Button::new("Save")
+            Button::new(t!("Save"))
                 .size(ButtonSize::Sm)
                 .on_click(cx.listener(|this, _, _, cx| {
                     let name = Field::get(&this.forms.project_name, cx);
@@ -75,12 +78,12 @@ impl Agent {
     }
 
     /// The project's folders, each with a button that takes it out.
-    fn folder_rows(project: &Project, cx: &mut Context<Self>) -> Vec<Div> {
+    fn folder_rows(&self, project: &Project, cx: &mut Context<Self>) -> Vec<Div> {
         let folders = project.folders.iter().enumerate();
         folders
             .map(|(index, folder)| {
                 let path = Nav::code(cx, folder.display().to_string());
-                let remove = Button::new("Remove")
+                let remove = Button::new(t!("Remove"))
                     .id(("remove-folder", index))
                     .variant(ButtonVariant::Ghost)
                     .size(ButtonSize::Sm)
@@ -92,7 +95,10 @@ impl Agent {
                         });
                         cx.notify();
                     }));
-                Self::row().child(div().min_w_0().child(path)).child(remove)
+                Self::row()
+                    .child(Nav::folder_icon(cx, &self.glyphs))
+                    .child(div().min_w_0().child(path))
+                    .child(remove)
             })
             .collect()
     }
@@ -100,7 +106,7 @@ impl Agent {
     /// Adds a folder, from the desktop's dialog or typed.
     fn folder_adder(&self, project: &Project, cx: &mut Context<Self>) -> Div {
         let project_id = project.id.clone();
-        let choose = Button::new("Choose folder…")
+        let choose = Button::new(t!("Choose folder…"))
             .variant(ButtonVariant::Secondary)
             .size(ButtonSize::Sm)
             .on_click(cx.listener(move |this, _, _, _| {
@@ -109,10 +115,10 @@ impl Agent {
                 let project = project_id.clone();
                 this.spawn_job(move || Job::Folder {
                     project,
-                    result: crate::portal::choose_folder("Add a folder to the project"),
+                    result: crate::portal::choose_folder(t!("Add a folder to the project")),
                 });
             }));
-        let add = Button::new("Add folder")
+        let add = Button::new(t!("Add folder"))
             .variant(ButtonVariant::Secondary)
             .size(ButtonSize::Sm)
             .on_click(cx.listener(|this, _, _, cx| this.add_typed_folder(cx)));
@@ -126,10 +132,14 @@ impl Agent {
     fn app_row(project: &Project, cx: &mut Context<Self>) -> Div {
         let (summary, label) = match &project.app {
             Some(app) => (
-                format!("{} in {}", app.display_name(), app.folder().display()),
-                "Edit setup",
+                t!(
+                    "%{display_name} in %{folder}",
+                    display_name = app.display_name(),
+                    folder = app.folder().display()
+                ),
+                t!("Edit setup"),
             ),
-            None => ("Not set up with the wizard.".to_owned(), "Set up"),
+            None => (t!("Not set up with the wizard.").to_owned(), t!("Set up")),
         };
         let (app, id) = (project.app.clone(), project.id.clone());
         let setup = Button::new(label)

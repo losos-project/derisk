@@ -1,6 +1,7 @@
 //! The process table.
 
 use derisk_monitor::{SortKey, proc::format_kib};
+use derisk_words::t;
 use gpui::{
     AnyElement, Context, InteractiveElement as _, IntoElement, MouseButton, ParentElement,
     StatefulInteractiveElement as _, Styled, div, px,
@@ -63,7 +64,7 @@ impl Monitor {
     pub(super) fn table(&self, narrow: bool, cx: &mut Context<Self>) -> AnyElement {
         let rows = self.app.rows();
         if rows.is_empty() {
-            return Frame::empty(cx, "No processes match", "Try another name or PID.")
+            return Frame::empty(cx, t!("No processes match"), t!("Try another name or PID."))
                 .into_any_element();
         }
         let mut list = ScrollArea::down("processes").gap(px(2.0));

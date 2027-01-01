@@ -6,6 +6,7 @@ use crate::{
     shell::Shell,
 };
 use derisk_actions::action::Action;
+use derisk_words::t;
 
 /// Something pressed in the palette.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -89,7 +90,10 @@ impl Prompt {
             self.message = Some(entry.detail);
             return Vec::new();
         }
-        let again = format!("Press Enter again to {}.", entry.title.to_lowercase());
+        let again = t!(
+            "Press Enter again to %{title}.",
+            title = entry.title.to_lowercase()
+        );
         if entry.confirm && !self.confirmed(entry.key(), again) {
             return Vec::new();
         }

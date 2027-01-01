@@ -6,8 +6,9 @@
 //! derisk's own process, the desktop shell, so the WebAssembly sandbox is
 //! the whole boundary:
 //!
-//! - **Imports:** `host.log`, one-way, and for a palette plugin
-//!   `assistant.interpret`, a pure function. No WASI is linked, so a
+//! - **Imports:** `host.log`, one-way, `words.of`, which looks up a
+//!   translation, and for a palette plugin `assistant.interpret`, a pure
+//!   function. No WASI is linked, so a
 //!   component importing anything else fails to instantiate rather than
 //!   being handed it.
 //! - **Time:** every call is metered with [`FUEL`]; running out is a trap,

@@ -1,6 +1,7 @@
 //! The header every page has, and what a page shows before the catalogue is
 //! here.
 
+use derisk_words::t;
 use gpui::{AnyElement, App, Context, IntoElement, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, Input, ScrollArea, Spinner, Tokens};
 
@@ -14,7 +15,7 @@ impl Store {
     pub(super) fn shell(
         &self,
         phone: bool,
-        title: &str,
+        title: impl IntoElement,
         description: &str,
         above: Option<AnyElement>,
         body: AnyElement,
@@ -24,11 +25,11 @@ impl Store {
         let icon = self.glyphs.show("go-previous", 16.0, ink);
         let can = !self.model.history.is_empty();
         let go = cx.listener(|this, _, _, cx| this.back(cx));
-        let back = Frame::tool(cx, "Back", icon, can, go).into_any_element();
+        let back = Frame::tool(cx, t!("Back"), icon, can, go).into_any_element();
         let header = Frame::header(
             cx,
             phone,
-            title.to_owned(),
+            title,
             Frame::facts([description.to_owned(), self.done()]),
             vec![back],
         );
@@ -70,10 +71,10 @@ impl Store {
             if self.model.doing.is_some() {
                 return div().into_any_element();
             }
-            return Self::busy("Reading the catalogue".to_owned());
+            return Self::busy(t!("Reading the catalogue").to_owned());
         };
-        let title = "The catalogue could not be read";
-        let again = Button::new("Try again")
+        let title = t!("The catalogue could not be read");
+        let again = Button::new(t!("Try again"))
             .enabled(self.model.doing.is_none())
             .on_click(cx.listener(|this, _, _, cx| {
                 this.model.refresh();

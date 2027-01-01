@@ -2,6 +2,7 @@
 //! project's folders, from their origin remotes.
 
 use derisk_gpui_kit::frame::Frame;
+use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
 use mcsapi_components_gpui::{
     Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Empty, ScrollArea, Spinner, Tokens,
@@ -19,7 +20,7 @@ impl Agent {
             div().child(Spinner::new())
         } else {
             div().child(
-                Button::new("Refresh")
+                Button::new(t!("Refresh"))
                     .variant(ButtonVariant::Outline)
                     .size(ButtonSize::Sm)
                     .on_click(cx.listener(|this, _, _, cx| {
@@ -32,19 +33,18 @@ impl Agent {
             .flex()
             .items_center()
             .justify_between()
-            .child(
-                div()
-                    .min_w_0()
-                    .child(Nav::note(cx, "From each project folder's origin remote.")),
-            )
+            .child(div().min_w_0().child(Nav::note(
+                cx,
+                t!("From each project folder's origin remote."),
+            )))
             .child(refresh);
         let body = match &self.pulls {
             None => div().into_any_element(),
-            Some(pulls) if pulls.is_empty() => Empty::new("No folders")
+            Some(pulls) if pulls.is_empty() => Empty::new(t!("No folders"))
                 .icon("⑂")
-                .description(
-                    "Add a repository folder to the project to see its pull or merge requests.",
-                )
+                .description(t!(
+                    "Add a repository folder to the project to see its pull or merge requests."
+                ))
                 .into_any_element(),
             Some(pulls) => {
                 let folders: Vec<AnyElement> = pulls
@@ -102,10 +102,15 @@ impl Agent {
                                     .child(format!("{}/{}", repo.host, repo.path)),
                             ),
                     )
-                    .children(
-                        (items.is_empty())
-                            .then(|| Nav::note(cx, format!("No open {}s.", repo.forge.noun()))),
-                    )
+                    .children((items.is_empty()).then(|| {
+                        Nav::note(
+                            cx,
+                            match repo.forge {
+                                Forge::GitLab => t!("No open merge requests."),
+                                Forge::GitHub | Forge::Forgejo => t!("No open pull requests."),
+                            },
+                        )
+                    }))
                     .children(rows)
                     .into_any_element()
             }
@@ -118,11 +123,7 @@ impl Agent {
         pull: &PullRequest,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let sigil = if repo.forge == Forge::GitLab {
-            "!"
-        } else {
-            "#"
-        };
+        let sigil = repo.forge.sigil();
         let prompt = format!(
             "Review {} {sigil}{} \"{}\" ({}). Check out its branch {}, read the diff, run what tests you can, and tell me what needs to change before it merges.",
             repo.forge.noun(),
@@ -157,7 +158,7 @@ impl Agent {
                     .gap(px(6.0))
                     .children(
                         pull.draft
-                            .then(|| Badge::new("draft").variant(BadgeVariant::Outline)),
+                            .then(|| Badge::new(t!("draft")).variant(BadgeVariant::Outline)),
                     )
                     .child(
                         div()
@@ -171,7 +172,7 @@ impl Agent {
                             )),
                     )
                     .child(
-                        Button::new("Review")
+                        Button::new(t!("Review"))
                             .id(("review", key))
                             .variant(ButtonVariant::Outline)
                             .size(ButtonSize::Sm)
@@ -182,7 +183,7 @@ impl Agent {
                             })),
                     )
                     .child(
-                        Button::new("Open")
+                        Button::new(t!("Open"))
                             .id(("open", key))
                             .variant(ButtonVariant::Ghost)
                             .size(ButtonSize::Sm)

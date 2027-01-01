@@ -1,5 +1,6 @@
 //! Screenshots and picked colors, from the session's compositor.
 
+use derisk_words::t;
 use std::path::Path;
 
 use ashpd::{
@@ -91,10 +92,10 @@ impl ScreenshotImpl for Screenshots {
                     app_id: &id,
                     app: &app,
                     parent_window: &parent,
-                    title: "Take a screenshot?",
-                    subtitle: &format!("{app} wants a picture of the whole screen."),
-                    body: "Everything on screen will be in it.",
-                    grant_label: "Take Screenshot",
+                    title: t!("Take a screenshot?"),
+                    subtitle: &t!("%{app} wants a picture of the whole screen.", app),
+                    body: t!("Everything on screen will be in it."),
+                    grant_label: t!("Take Screenshot"),
                 },
             )
             .await

@@ -1,5 +1,6 @@
 //! What an app asks for, and what holds it.
 
+use derisk_words::t;
 use std::collections::HashMap;
 
 use ashpd::zbus::{
@@ -33,7 +34,11 @@ impl Wish {
             .and_then(|reason| <&str>::try_from(reason).ok())
             .unwrap_or_default();
         Self {
-            app: if app.is_empty() { "An app".into() } else { app },
+            app: if app.is_empty() {
+                t!("An app").into()
+            } else {
+                app
+            },
             reason: reason.to_owned(),
             flags,
         }

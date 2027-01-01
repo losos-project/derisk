@@ -2,6 +2,7 @@
 //! apps), the last row of every query searches the web for it, for what
 //! nothing on the computer matches.
 
+use derisk_palette_sdk::t;
 use derisk_palette_sdk::{
     Category, Entry, Guest, Hook, Input, Manifest, Position, View, export, json,
 };
@@ -34,7 +35,7 @@ pub fn query(view: &View, text: &str) -> Option<Entry> {
         Entry::new(
             Category::Web,
             "system-search",
-            format!("Search the web for “{text}”"),
+            t!("Search the web for “%{text}”", text),
             &[json!({"action": "search_web", "query": text})],
         )
         .detail(engine.clone())

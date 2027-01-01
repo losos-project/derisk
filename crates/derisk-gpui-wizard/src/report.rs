@@ -2,6 +2,7 @@
 //! person's own words, and then shows the sign-in code and the issue.
 
 use derisk_report::{Report, Reporting};
+use derisk_words::t;
 use gpui::{App, Hsla, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Alert, AlertVariant, ScrollArea, Tokens};
 
@@ -33,16 +34,19 @@ impl ReportPage {
             .gap(px(Self::GAP))
             .text_size(px(Self::TEXT));
         match &report.state {
-            Reporting::Writing => return page.child(busy("Writing the report…")),
-            Reporting::Starting => return page.child(busy("Asking GitHub for a sign-in code…")),
+            Reporting::Writing => return page.child(busy(t!("Writing the report…"))),
+            Reporting::Starting => {
+                return page.child(busy(t!("Asking GitHub for a sign-in code…")));
+            }
             Reporting::SignIn {
                 uri,
                 code,
                 qr: code_qr,
             } => {
                 page = page
-                    .child(div().text_size(px(Self::BODY)).child(format!(
-                        "On a phone or another computer, open {uri} and enter this code:"
+                    .child(div().text_size(px(Self::BODY)).child(t!(
+                        "On a phone or another computer, open %{uri} and enter this code:",
+                        uri
                     )))
                     .child(
                         div()
@@ -54,7 +58,9 @@ impl ReportPage {
                 if let Some(code_qr) = code_qr {
                     page = page.child(qr(code_qr, 200.0));
                 }
-                return page.child(busy("The report is sent as soon as you approve it there."));
+                return page.child(busy(t!(
+                    "The report is sent as soon as you approve it there."
+                )));
             }
             Reporting::Sent {
                 url,
@@ -62,9 +68,9 @@ impl ReportPage {
                 qr: url_qr,
             } => {
                 let said = if *existing {
-                    "Someone already reported this problem, so the report was added to theirs."
+                    t!("Someone already reported this problem, so the report was added to theirs.")
                 } else {
-                    "Reported. Thank you: the developers can see what went wrong."
+                    t!("Reported. Thank you: the developers can see what went wrong.")
                 };
                 page = page
                     .child(
@@ -95,9 +101,7 @@ impl ReportPage {
         };
         page.child(div().text_size(px(Self::BODY)).child(notice(
             &t,
-            format!(
-                "This opens an issue in {repository} on GitHub with the text below. It is public, so MAC and IP addresses are left out. Nothing is sent until you sign in to GitHub and approve it."
-            ),
+            t!("This opens an issue in %{repository} on GitHub with the text below. It is public, so MAC and IP addresses are left out. Nothing is sent until you sign in to GitHub and approve it.", repository),
         )))
         .child(note.element(&t))
         .child(

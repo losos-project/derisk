@@ -1,5 +1,7 @@
 //! The setup's pages, in order.
 
+use derisk_words::t;
+
 /// One page of the setup, in order.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
 pub enum Step {
@@ -31,12 +33,12 @@ impl Step {
     #[must_use]
     pub fn title(self) -> &'static str {
         match self {
-            Step::Language => "Welcome",
-            Step::Keyboard => "Keyboard",
-            Step::TimeZone => "Time zone",
-            Step::Network => "Network",
-            Step::Account => "Your account",
-            Step::Applying => "Setting up",
+            Step::Language => t!("Welcome"),
+            Step::Keyboard => t!("Keyboard"),
+            Step::TimeZone => t!("Time zone"),
+            Step::Network => t!("Network"),
+            Step::Account => t!("Your account"),
+            Step::Applying => t!("Setting up"),
         }
     }
 
@@ -44,12 +46,12 @@ impl Step {
     #[must_use]
     pub fn subtitle(self) -> &'static str {
         match self {
-            Step::Language => "Choose your language.",
-            Step::Keyboard => "Choose a keyboard layout, and try it below.",
-            Step::TimeZone => "Search for your city or region.",
-            Step::Network => "Connect now, or later from the desktop.",
-            Step::Account => "This account can install apps and change system settings.",
-            Step::Applying => "Saving your choices and creating your account.",
+            Step::Language => t!("Choose your language."),
+            Step::Keyboard => t!("Choose a keyboard layout, and try it below."),
+            Step::TimeZone => t!("Search for your city or region."),
+            Step::Network => t!("Connect now, or later from the desktop."),
+            Step::Account => t!("This account can install apps and change system settings."),
+            Step::Applying => t!("Saving your choices and creating your account."),
         }
     }
 

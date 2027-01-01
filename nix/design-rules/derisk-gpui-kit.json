@@ -1,0 +1,66 @@
+{
+  "allowed": {
+    "crates/derisk-gpui-kit/src/frame/cards.rs": {
+      "own-frame": {
+        "why": "a warning, the one thing on a page with a frame",
+        "most": 1
+      }
+    },
+    "crates/derisk-gpui-kit/src/frame/mod.rs": {
+      "gray-text": {
+        "why": "what an app says about itself",
+        "most": 1
+      }
+    },
+    "crates/derisk-gpui-kit/src/login/wallpaper.rs": {
+      "fixed-color": {
+        "why": "the default wallpaper's own colours",
+        "most": 2
+      },
+      "gray-text": {
+        "why": "a letter in the default wallpaper's picture",
+        "most": 1
+      }
+    }
+  },
+  "old": {
+    "crates/derisk-gpui-kit/src/frame/cards.rs": {
+      "fixed-size": 3
+    },
+    "crates/derisk-gpui-kit/src/frame/header.rs": {
+      "fixed-size": 6,
+      "gray-text": 1
+    },
+    "crates/derisk-gpui-kit/src/frame/mod.rs": {
+      "fixed-size": 5,
+      "gray-text": 1
+    },
+    "crates/derisk-gpui-kit/src/frame/navigation.rs": {
+      "fixed-size": 13,
+      "gray-text": 1
+    },
+    "crates/derisk-gpui-kit/src/frame/orders.rs": {
+      "fixed-size": 6
+    },
+    "crates/derisk-gpui-kit/src/frame/page.rs": {
+      "fixed-size": 1
+    },
+    "crates/derisk-gpui-kit/src/frame/rows.rs": {
+      "fixed-size": 8,
+      "gray-text": 2
+    },
+    "crates/derisk-gpui-kit/src/frame/tool.rs": {
+      "own-frame": 1
+    },
+    "crates/derisk-gpui-kit/src/login/look.rs": {
+      "fixed-size": 4,
+      "gray-text": 1
+    },
+    "crates/derisk-gpui-kit/src/login/wallpaper.rs": {
+      "fixed-size": 1
+    },
+    "crates/derisk-gpui-kit/src/question.rs": {
+      "fixed-size": 2
+    }
+  }
+}

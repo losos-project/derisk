@@ -2,6 +2,7 @@
 //! bus until the bus goes away. D-Bus activates it the first time
 //! xdg-desktop-portal asks for `org.freedesktop.impl.portal.desktop.derisk`.
 
+use derisk_words::Words;
 use std::{
     io::IsTerminal,
     sync::{Arc, RwLock},
@@ -19,6 +20,7 @@ use tracing_subscriber::EnvFilter;
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> miette::Result<()> {
     logging();
+    Words::speak_environment();
     let connection = zbus::connection::Builder::session()
         .build()
         .await

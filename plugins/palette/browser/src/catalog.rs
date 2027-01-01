@@ -1,5 +1,6 @@
 //! The browser's catalog rows: its tabs, a new tab, and its extensions.
 
+use derisk_palette_sdk::t;
 use derisk_palette_sdk::{Category, Entry, View, json};
 
 use crate::{command, registered, text};
@@ -26,7 +27,7 @@ pub fn entries(view: &View) -> Vec<Entry> {
         }
         let mut detail = url.to_owned();
         if tab["active"].as_bool() == Some(true) {
-            detail.push_str(" · current tab");
+            detail = format!("{detail} · {}", t!("current tab"));
         }
         out.push(
             Entry::new(
@@ -42,7 +43,7 @@ pub fn entries(view: &View) -> Vec<Entry> {
             Entry::new(
                 Category::Tab,
                 "window-close",
-                format!("Close Tab: {title}"),
+                t!("Close Tab: %{title}", title),
                 &[command(&json!({"op": "close_tab", "id": id}))],
             )
             .detail(url)
@@ -53,7 +54,7 @@ pub fn entries(view: &View) -> Vec<Entry> {
         Entry::new(
             Category::Command,
             "tab-new",
-            "New Tab",
+            t!("New Tab"),
             &[command(&json!({"op": "new_tab"}))],
         )
         .detail("Danube")
@@ -67,9 +68,9 @@ pub fn entries(view: &View) -> Vec<Entry> {
         }
         let enabled = extension["enabled"].as_bool() == Some(true);
         let (verb, op) = if enabled {
-            ("Disable", "disable_extension")
+            (t!("Disable"), "disable_extension")
         } else {
-            ("Enable", "enable_extension")
+            (t!("Enable"), "enable_extension")
         };
         out.push(
             Entry::new(
@@ -78,7 +79,7 @@ pub fn entries(view: &View) -> Vec<Entry> {
                 format!("{verb} {name}"),
                 &[command(&json!({"op": op, "id": id}))],
             )
-            .detail("Danube extension")
+            .detail(t!("Danube extension"))
             .keywords(format!("extension addon {id}")),
         );
         if extension["options"].as_bool() == Some(true) {
@@ -86,10 +87,10 @@ pub fn entries(view: &View) -> Vec<Entry> {
                 Entry::new(
                     Category::Extension,
                     "preferences-system",
-                    format!("{name} Options"),
+                    t!("%{name} Options", name),
                     &[command(&json!({"op": "extension_options", "id": id}))],
                 )
-                .detail("Danube extension")
+                .detail(t!("Danube extension"))
                 .keywords(format!("extension addon settings preferences {id}")),
             );
         }

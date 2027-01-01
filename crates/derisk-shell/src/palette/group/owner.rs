@@ -2,6 +2,7 @@
 
 use derisk_actions::action::Action;
 use derisk_plugin::palette::Category;
+use derisk_words::t;
 
 use super::{Group, Groups};
 use crate::palette::entry::Entry;
@@ -41,9 +42,9 @@ impl Part {
     #[must_use]
     pub fn group(self) -> Group {
         let name = match self {
-            Self::Apps => "System apps",
-            Self::Actions => "System actions",
-            Self::Window => "Window",
+            Self::Apps => t!("System apps"),
+            Self::Actions => t!("System actions"),
+            Self::Window => t!("Window"),
         };
         Group {
             of: Owner::Desktop(self),

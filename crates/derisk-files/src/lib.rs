@@ -38,6 +38,7 @@ mod report;
 mod systems;
 mod tool;
 
+use derisk_words::t;
 use std::{
     io,
     path::{Path, PathBuf},
@@ -125,7 +126,7 @@ impl FilesApp {
                 None,
                 Some(
                     Error::plain(error)
-                        .context("Could not open folder")
+                        .context(t!("Could not open folder"))
                         .with_doc(doc()),
                 ),
             ),
@@ -155,7 +156,7 @@ impl FilesApp {
         if derisk_sys::fs::is_dir(&real) {
             self.go(|b| b.navigate(real));
         } else if let Err(error) = (self.opener)(&real)
-            .context(format!("Could not open {}", path.display()))
+            .context(t!("Could not open %{path}", path = path.display()))
             .doc(doc())
         {
             self.fail(error);
@@ -166,7 +167,10 @@ impl FilesApp {
     pub fn go(&mut self, step: impl FnOnce(&mut Browser) -> io::Result<()>) {
         let result = match &mut self.browser {
             Some(browser) => step(browser),
-            None => Err(io::Error::new(io::ErrorKind::NotFound, "no folder open")),
+            None => Err(io::Error::new(
+                io::ErrorKind::NotFound,
+                t!("no folder open"),
+            )),
         };
         self.report(result.map(|()| None));
         self.sync_location();

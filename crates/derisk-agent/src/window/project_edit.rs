@@ -1,5 +1,6 @@
 //! Opening, extending and deleting a project.
 
+use derisk_words::t;
 use std::path::PathBuf;
 
 use gpui::Context;
@@ -26,7 +27,7 @@ impl Agent {
             self.update_project(|project| project.folders.push(folder));
             Field::put(&self.forms.new_folder, "", cx);
         } else {
-            self.fail(&format!("{} is not a folder", folder.display()));
+            self.fail(&t!("%{folder} is not a folder", folder = folder.display()));
         }
         cx.notify();
     }

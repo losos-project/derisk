@@ -9,9 +9,10 @@ mod picture;
 mod pointer;
 mod render;
 
+use derisk_words::t;
 use std::{io, path::PathBuf};
 
-use derisk_gpui_kit::{RightClick, menus::Menus};
+use derisk_gpui_kit::{RightClick, glyph::Glyphs, menus::Menus};
 use derisk_viewer::{Gallery, Step, Zoom};
 use gpui::{AppContext as _, Context, FocusHandle, ScrollHandle, Subscription, Task, Window};
 
@@ -37,6 +38,7 @@ pub struct Viewer {
     grab: Option<Grab>,
     focus: FocusHandle,
     right_click: RightClick,
+    glyphs: Glyphs,
     loading: Task<()>,
     _keyboard: Subscription,
 }
@@ -63,6 +65,7 @@ impl Viewer {
             grab: None,
             focus,
             right_click: RightClick::default(),
+            glyphs: Glyphs::default(),
             loading: Task::ready(()),
             _keyboard: keyboard,
         };
@@ -88,7 +91,7 @@ impl Viewer {
     /// stays until then, so that turning does not flash.
     fn load(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let Some(path) = self.gallery().map(|gallery| gallery.current().to_owned()) else {
-            window.set_window_title("Image Viewer");
+            window.set_window_title(t!("Image Viewer"));
             return;
         };
         let name = path.file_name().unwrap_or_default().to_string_lossy();

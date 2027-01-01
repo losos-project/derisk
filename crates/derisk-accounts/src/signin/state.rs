@@ -1,6 +1,7 @@
 //! The Sign-in page's state: what the account has set up, the job
 //! running, and the verification code being set up.
 
+use derisk_words::t;
 use std::process::{Command, Stdio};
 
 use super::{Account, Job, Reader, Running, parse_fprintd_list, spawn};
@@ -122,9 +123,9 @@ pub(crate) fn turn_codes_on(state: &mut SigninUi, secret: &Secret) {
     match result {
         Ok(recovery) => {
             state.recovery = Some(recovery);
-            state.status = Some(("Verification codes are on".into(), false));
+            state.status = Some((t!("Verification codes are on").into(), false));
         }
-        Err(e) => state.status = Some((format!("Could not turn codes on: {e}"), true)),
+        Err(e) => state.status = Some((t!("Could not turn codes on: %{error}", error = e), true)),
     }
     state.code_setup = None;
     state.codes_on = totp::file_path().is_some_and(derisk_sys::fs::exists);

@@ -2,9 +2,16 @@
 //! the user go.
 
 use super::AppSetup;
+use derisk_words::mark;
 
 /// The wizard's steps, in order.
-pub const STEPS: [&str; 5] = ["App kind", "Language", "Package", "What it does", "Prompt"];
+pub const STEPS: [&str; 5] = [
+    mark!("App kind"),
+    mark!("Language"),
+    mark!("Package"),
+    mark!("What it does"),
+    mark!("Prompt"),
+];
 
 /// The wizard while it is open.
 pub struct SetupForm {

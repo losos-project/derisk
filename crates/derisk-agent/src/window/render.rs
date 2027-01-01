@@ -1,6 +1,7 @@
 //! The window itself: three columns, or one on a phone, and the keys.
 
 use derisk_gpui_kit::{RightClick, frame::Frame};
+use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Render, Styled as _, Window, div, px};
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, ScrollArea, Toaster};
 
@@ -84,9 +85,9 @@ impl Agent {
             .flex()
             .gap(px(4.0))
             .p(px(6.0))
-            .child(button("Projects", Pane::Left, cx))
-            .child(button("Chat", Pane::Center, cx))
-            .child(button("Preview", Pane::Right, cx))
+            .child(button(t!("Projects"), Pane::Left, cx))
+            .child(button(t!("Chat"), Pane::Center, cx))
+            .child(button(t!("Preview"), Pane::Right, cx))
             .into_any_element()
     }
 }

@@ -3,7 +3,7 @@
 use derisk_bar::{Drag, Press};
 
 use crate::shell::Shell;
-use derisk_actions::action::Action;
+use derisk_actions::{action::Action, keys::SETTINGS};
 
 impl Shell {
     /// Carries out the part of `press` that is not an [`Action`] (dragging
@@ -20,6 +20,10 @@ impl Shell {
             Press::Minimize { window: id } => Action::Minimize { window: Some(id) },
             Press::Maximize { window: id } => Action::ToggleMaximize { window: Some(id) },
             Press::Focus { window } => Action::Focus { window },
+            Press::Calendars => Action::LaunchAction {
+                app: SETTINGS.to_owned(),
+                id: "calendars".to_owned(),
+            },
             Press::Machines => Action::Launch {
                 app: derisk_machines::APP_ID.to_owned(),
             },

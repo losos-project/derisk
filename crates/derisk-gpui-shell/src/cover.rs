@@ -1,6 +1,7 @@
 //! What the privacy display says on its cover, drawn by GPUI inside the
 //! compositor. The session paints the cover itself, which never waits.
 
+use derisk_words::t;
 use gpui::{
     Context, IntoElement, ParentElement, Render, Role, Styled, Window, div, prelude::*, px,
 };
@@ -64,11 +65,11 @@ impl CoverView {
 
     fn card(width: u16, look: &Look, cx: &mut Context<Self>) -> impl IntoElement {
         let hover = look.hover;
-        let anyway = Look::press("Show anyway", look.menu)
+        let anyway = Look::press(t!("Show anyway"), look.menu)
             .text_color(look.button)
             .hover(move |button| button.bg(hover))
             .on_click(cx.listener(|this, _, _, _| (this.answers)(ShowAnyway)));
-        let title = "Someone else may be looking";
+        let title = t!("Someone else may be looking");
         div()
             .id("cover")
             .named(Role::AlertDialog, title)
@@ -83,10 +84,7 @@ impl CoverView {
             )
             .child(div().pt(px(7.0)).text_color(look.ink.opacity(0.7)).reads(
                 "why",
-                concat!(
-                    "The camera sees a second face, so the screen is ",
-                    "covered until they look away."
-                ),
+                t!("The camera sees a second face, so the screen is covered until they look away."),
             ))
             .child(div().pt(px(15.0)).flex().justify_end().child(anyway))
     }
@@ -106,7 +104,7 @@ impl Render for CoverView {
             Cover::Notifications => content
                 .whitespace_nowrap()
                 .text_color(look.ink.opacity(0.7))
-                .child(div().reads("hidden", "Hidden while someone else may be looking")),
+                .child(div().reads("hidden", t!("Hidden while someone else may be looking"))),
         };
         Frame::root(cx)
             .items_start()

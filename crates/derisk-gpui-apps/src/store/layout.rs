@@ -1,6 +1,7 @@
 //! How pages are laid out: columns of tiles, the column a page scrolls in,
 //! and the names that open things.
 
+use derisk_words::t;
 use gpui::{
     App as Cx, Div, ElementId, FontWeight, InteractiveElement as _, ParentElement, SharedString,
     Stateful, Styled, Window, div,
@@ -14,8 +15,8 @@ impl Store {
     /// `count` apps, in words.
     pub(super) fn apps(count: usize) -> String {
         match count {
-            1 => "1 app".to_owned(),
-            n => format!("{n} apps"),
+            1 => t!("1 app").to_owned(),
+            n => t!("%{n} apps", n),
         }
     }
 

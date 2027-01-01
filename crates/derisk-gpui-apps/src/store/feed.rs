@@ -1,6 +1,7 @@
 //! The feed: a release, and the updates waiting.
 
 use derisk_store::{App, Page, When};
+use derisk_words::t;
 use gpui::{
     AnyElement, Context, FontWeight, IntoElement, ParentElement, StatefulInteractiveElement as _,
     Styled, div, px,
@@ -29,9 +30,9 @@ impl Store {
             .map(|at| When::ago(When::now(), at))
             .unwrap_or_default();
         let version = if release.version.is_empty() {
-            "New release".to_owned()
+            t!("New release").to_owned()
         } else {
-            format!("Version {}", release.version)
+            t!("Version %{version}", version = release.version)
         };
         let line = if when.is_empty() {
             version
@@ -73,8 +74,8 @@ impl Store {
         let ids = self.model.updates.clone();
         let idle = self.model.doing.is_none();
         let waiting = match ids.len() {
-            1 => "1 app has an update waiting".to_owned(),
-            n => format!("{n} apps have an update waiting"),
+            1 => t!("1 app has an update waiting").to_owned(),
+            n => t!("%{n} apps have an update waiting", n),
         };
         let mut list = Frame::group().gap(px(10.0)).child(
             div()
@@ -82,7 +83,7 @@ impl Store {
                 .items_center()
                 .child(div().flex_1().child(Frame::note(cx, waiting)))
                 .child(
-                    Button::new("Update all")
+                    Button::new(t!("Update all"))
                         .enabled(idle)
                         .on_click(cx.listener(|this, _, _, cx| {
                             this.model.update(None);
@@ -108,7 +109,7 @@ impl Store {
                         )),
                     ))
                     .child(
-                        Button::new("Update")
+                        Button::new(t!("Update"))
                             .id(Self::key(&["update", &id]))
                             .variant(ButtonVariant::Outline)
                             .enabled(idle)
@@ -123,7 +124,7 @@ impl Store {
             .flex()
             .flex_col()
             .gap(px(8.0))
-            .child(Frame::subheading(cx, "Updates"))
+            .child(Frame::subheading(cx, t!("Updates")))
             .child(list)
             .into_any_element()
     }

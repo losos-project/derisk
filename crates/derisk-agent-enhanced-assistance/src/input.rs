@@ -1,6 +1,7 @@
 //! What a step does to the desktop, in derisk's own words, and in a
 //! person's.
 
+use derisk_words::t;
 use serde_json::{Value, json};
 
 use crate::protocol::EnhancedAssistanceStep;
@@ -37,14 +38,16 @@ impl EnhancedAssistanceStep {
     pub fn said(&self) -> String {
         match self {
             Self::Click { x, y, note, .. } => {
-                Self::noted(note.as_deref(), || format!("Clicking at {x},{y}"))
+                Self::noted(note.as_deref(), || t!("Clicking at %{x},%{y}", x, y))
             }
-            Self::Type { text, note } => Self::noted(note.as_deref(), || format!("Typing {text}")),
+            Self::Type { text, note } => {
+                Self::noted(note.as_deref(), || t!("Typing %{text}", text))
+            }
             Self::Scroll { dy, note, .. } => Self::noted(note.as_deref(), || {
                 if *dy < 0 {
-                    "Scrolling up"
+                    t!("Scrolling up")
                 } else {
-                    "Scrolling down"
+                    t!("Scrolling down")
                 }
                 .to_owned()
             }),
@@ -53,18 +56,20 @@ impl EnhancedAssistanceStep {
                 modifiers,
                 note,
             } => Self::noted(note.as_deref(), || {
-                format!("Pressing {}", Self::chord(modifiers, name))
+                t!("Pressing %{name}", name = Self::chord(modifiers, name))
             }),
             Self::Act {
                 element,
                 action,
                 note,
                 ..
-            } => Self::noted(note.as_deref(), || format!("{action} on #{element}")),
+            } => Self::noted(note.as_deref(), || {
+                t!("%{action} on #%{element}", action, element)
+            }),
             Self::OverlaySet { status, .. } => {
-                Self::noted(status.as_deref(), || "Showing you where".to_owned())
+                Self::noted(status.as_deref(), || t!("Showing you where").to_owned())
             }
-            Self::OverlayClear => "Clearing the drawings".to_owned(),
+            Self::OverlayClear => t!("Clearing the drawings").to_owned(),
             Self::Done { summary, .. } => summary.clone(),
         }
     }

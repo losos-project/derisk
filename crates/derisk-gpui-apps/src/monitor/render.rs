@@ -1,6 +1,7 @@
 //! Drawing the monitor: pages beside the sidebar, under its menus.
 
 use derisk_monitor::View;
+use derisk_words::t;
 use gpui::{
     Context, IntoElement, ParentElement, Render, StatefulInteractiveElement as _, Styled, Window,
     div,
@@ -13,8 +14,8 @@ impl Render for Monitor {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let phone = Frame::is_phone(window);
         let entries = [
-            (View::Processes, "Processes"),
-            (View::Resources, "Resources"),
+            (View::Processes, t!("Processes")),
+            (View::Resources, t!("Resources")),
         ]
         .into_iter()
         .map(|(view, label)| {
@@ -26,7 +27,7 @@ impl Render for Monitor {
                 .into_any_element()
         })
         .collect();
-        let navigation = Frame::navigation(cx, phone, "System Monitor", entries);
+        let navigation = Frame::navigation(cx, phone, t!("System Monitor"), entries);
         let page = match self.app.view {
             View::Processes => self.processes(phone, window, cx),
             View::Resources => self.resources(phone, cx),

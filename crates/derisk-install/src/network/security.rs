@@ -1,5 +1,6 @@
 //! How a network asks to be joined, and what NetworkManager is told for it.
 
+use derisk_words::t;
 use std::io;
 
 /// `nmcli connection add`'s property-value pairs.
@@ -89,9 +90,9 @@ impl Security {
             )),
             Security::Passphrase { psk, .. } => {
                 if passphrase.chars().any(char::is_control) {
-                    return Err(io::Error::other(
-                        "The passphrase cannot hold control characters.",
-                    ));
+                    return Err(io::Error::other(t!(
+                        "The passphrase cannot hold control characters."
+                    )));
                 }
                 if psk {
                     // WPA2's passphrase is 8 to 63 printable ASCII characters,
@@ -101,12 +102,12 @@ impl Security {
                     let ascii = passphrase.bytes().all(|b| (0x20..0x7f).contains(&b));
                     let quoted = ascii && (8..=63).contains(&passphrase.len());
                     if !(raw || quoted) {
-                        return Err(io::Error::other(
-                            "A WPA2 passphrase is 8 to 63 ASCII characters long.",
-                        ));
+                        return Err(io::Error::other(t!(
+                            "A WPA2 passphrase is 8 to 63 ASCII characters long."
+                        )));
                     }
                 } else if passphrase.is_empty() {
-                    return Err(io::Error::other("The passphrase is empty."));
+                    return Err(io::Error::other(t!("The passphrase is empty.")));
                 }
                 // A transition network is joined as WPA2, which every card
                 // can do; WPA3 alone requires protected management frames.
@@ -124,8 +125,9 @@ impl Security {
                     Some(format!("802-11-wireless-security.psk:{passphrase}")),
                 ))
             }
-            Security::Unsupported(what) => Err(io::Error::other(format!(
-                "{what} networks cannot be joined from here; use nmcli in a terminal."
+            Security::Unsupported(what) => Err(io::Error::other(t!(
+                "%{what} networks cannot be joined from here; use nmcli in a terminal.",
+                what
             ))),
         }
     }

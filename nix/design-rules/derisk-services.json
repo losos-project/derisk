@@ -1,0 +1,21 @@
+{
+  "allowed": {
+    "crates/derisk-services/src/computer/role.rs": {
+      "tick-box": {
+        "why": "translates other apps' roles",
+        "most": 1
+      }
+    }
+  },
+  "old": {
+    "crates/derisk-services/src/box_search/machine.rs": {
+      "hardcoded-path": 1
+    },
+    "crates/derisk-services/src/indicators.rs": {
+      "hardcoded-path": 1
+    },
+    "crates/derisk-services/src/ready/launcher.rs": {
+      "hardcoded-path": 1
+    }
+  }
+}

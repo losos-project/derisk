@@ -2,12 +2,13 @@
 Type=Application
 Name=Settings
 GenericName=System Settings
-Comment=Appearance, wallpaper, top bar, desktop, assistant, input, shortcuts, network, Bluetooth, privacy, sign-in, users, notifications, power, graphics card, backups, and updates
-Keywords=preferences;theme;accent;keyboard;power;graphics card;gpu;wallpaper;background;shortcuts;panel;privacy;flatpak;permissions;camera;location;backup;losos;users;accounts;administrator;assistant;ollama;model;network;wifi;bluetooth;password;fingerprint;security key;update;updates;release;channel;nightly;weekly;monthly;yearly;security report;reset;
+Comment=Appearance, wallpaper, top bar, calendars, desktop, assistant, input, shortcuts, network, Bluetooth, privacy, sign-in, users, notifications, power, graphics card, backups, and updates
+Keywords=preferences;theme;accent;keyboard;power;graphics card;gpu;wallpaper;background;shortcuts;panel;privacy;flatpak;permissions;camera;location;backup;losos;users;accounts;administrator;assistant;ollama;model;network;wifi;bluetooth;password;fingerprint;security key;update;updates;release;channel;nightly;weekly;monthly;yearly;security report;reset;calendar;ical;ics;events;
 Icon=preferences-system
-Exec=derisk launch org.derisk.settings
+Exec=derisk launch org.derisk.settings %U
+MimeType=text/calendar;x-scheme-handler/webcal;x-scheme-handler/webcals;
 Categories=Settings;
-Actions=appearance;wallpaper;top-bar;desktop;assistant;input;shortcuts;network;bluetooth;privacy;sign-in;users;notifications;power;graphics;backups;system;about;
+Actions=appearance;wallpaper;top-bar;calendars;desktop;assistant;input;shortcuts;network;bluetooth;privacy;sign-in;users;notifications;power;graphics;backups;system;about;
 
 [Desktop Action appearance]
 Name=Appearance
@@ -20,6 +21,10 @@ Exec=derisk launch org.derisk.settings --action wallpaper
 [Desktop Action top-bar]
 Name=Top Bar
 Exec=derisk launch org.derisk.settings --action top-bar
+
+[Desktop Action calendars]
+Name=Calendars
+Exec=derisk launch org.derisk.settings --action calendars
 
 [Desktop Action desktop]
 Name=Desktop

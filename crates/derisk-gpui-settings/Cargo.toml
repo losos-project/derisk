@@ -8,6 +8,7 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+derisk-calendar.workspace = true
 derisk-gpui-kit.workspace = true
 derisk-install.workspace = true
 derisk-nearest.workspace = true
@@ -16,6 +17,7 @@ derisk-settings.workspace = true
 derisk-settings-model.workspace = true
 derisk-system-settings.workspace = true
 derisk-sys.workspace = true
+derisk-words.workspace = true
 gpui.workspace = true
 image = { version = "0.25.10", default-features = false, features = ["png"] }
 mcsapi-components-gpui = { workspace = true, features = ["gpui"] }

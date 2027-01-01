@@ -1,0 +1,16 @@
+{
+  "old": {
+    "crates/derisk-store/src/appstream/proof.rs": {
+      "hardcoded-name": 1
+    },
+    "crates/derisk-store/src/facts/permission.rs": {
+      "hardcoded-path": 5
+    },
+    "crates/derisk-store/src/reviews.rs": {
+      "hardcoded-address": 1
+    },
+    "crates/derisk-store/src/stores.rs": {
+      "hardcoded-path": 1
+    }
+  }
+}

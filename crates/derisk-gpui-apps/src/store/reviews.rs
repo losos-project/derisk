@@ -4,6 +4,7 @@ use derisk_store::{
     Said, When,
     reviews::{Ratings, Review, stars},
 };
+use derisk_words::t;
 use gpui::{App, Div, FontWeight, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Spinner, Tokens};
 
@@ -17,8 +18,10 @@ impl Store {
         match self.model.said.get(id) {
             None if cfg!(target_arch = "wasm32") => part.child(Frame::note(
                 cx,
-                "Reviews are read from the Open Desktop Ratings Service, which a browser \
-                 cannot reach from here.",
+                t!(
+                    "Reviews are read from the Open Desktop Ratings Service, which a browser \
+                 cannot reach from here."
+                ),
             )),
             None | Some(Said::Asked) => part.child(
                 div()
@@ -26,16 +29,16 @@ impl Store {
                     .items_center()
                     .gap(px(8.0))
                     .child(Spinner::new())
-                    .child(Frame::note(cx, "Reading what people say…")),
+                    .child(Frame::note(cx, t!("Reading what people say…"))),
             ),
             Some(Said::Failed(_)) => part.child(Frame::note(
                 cx,
-                "Ratings and reviews could not be read just now.",
+                t!("Ratings and reviews could not be read just now."),
             )),
             Some(Said::Ready(said)) => {
                 let mut part = part.child(match &said.ratings {
                     Some(ratings) => Self::ratings(cx, ratings),
-                    None => Frame::note(cx, "Nobody has rated it yet."),
+                    None => Frame::note(cx, t!("Nobody has rated it yet.")),
                 });
                 let now = When::now();
                 for review in &said.reviews {
@@ -54,9 +57,9 @@ impl Store {
             return div();
         };
         let count = if total == 1 {
-            "1 rating".to_owned()
+            t!("1 rating").to_owned()
         } else {
-            format!("{total} ratings")
+            t!("%{total} ratings", total)
         };
         let summary = div()
             .flex()
@@ -105,13 +108,13 @@ impl Store {
     /// they wrote, under a rule from the one before.
     fn review(cx: &App, review: &Review, now: i64) -> Div {
         let who = if review.author.is_empty() {
-            "Someone"
+            t!("Someone")
         } else {
             &review.author
         };
         let mut by = vec![who.to_owned(), When::ago(now, review.date)];
         if !review.version.is_empty() {
-            by.push(format!("version {}", review.version));
+            by.push(t!("version %{version}", version = review.version));
         }
         let head = div()
             .flex()

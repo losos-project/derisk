@@ -1,6 +1,7 @@
 //! What was calculated, beside the keys or under them.
 
 use derisk_calculator::format_number;
+use derisk_words::t;
 use gpui::{Context, Div, FontWeight, ParentElement, Styled, div, prelude::*, px};
 use mcsapi_components_gpui::{ScrollArea, Tokens};
 
@@ -52,12 +53,16 @@ impl Calculator {
                     .flex_col()
                     .items_center()
                     .py(px(24.0))
-                    .child(div().font_weight(FontWeight::SEMIBOLD).child("Nothing yet"))
+                    .child(
+                        div()
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .child(t!("Nothing yet")),
+                    )
                     .child(
                         div()
                             .text_size(px(12.0))
                             .text_color(t.muted_foreground)
-                            .child("Results show up here."),
+                            .child(t!("Results show up here.")),
                     ),
             );
         }
@@ -65,7 +70,7 @@ impl Calculator {
             .pl(px(10.0))
             .text_size(px(16.0))
             .font_weight(FontWeight::SEMIBOLD)
-            .child("History");
+            .child(t!("History"));
         div()
             .flex()
             .flex_col()
