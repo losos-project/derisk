@@ -7,6 +7,7 @@ mod backups;
 mod backups_accounts;
 mod backups_box;
 mod bluetooth;
+mod calendars;
 mod default_apps;
 mod desktop;
 mod enhanced_assistance;
@@ -45,6 +46,7 @@ mod wallpaper_files;
 use derisk_settings::Page;
 use gpui::{AnyElement, Context};
 
+pub(super) use calendars::Calendars;
 #[cfg(not(target_family = "wasm"))]
 pub(super) use network::NetworkState;
 pub(super) use power::PowerModes;
@@ -57,6 +59,7 @@ impl SettingsWindow {
         match self.app.page {
             Page::Appearance => self.appearance(cx),
             Page::TopBar => self.top_bar(cx),
+            Page::Calendars => self.calendars(cx),
             Page::Desktop => self.desktop(cx),
             Page::Input => self.input(cx),
             Page::Notifications => self.notifications(cx),

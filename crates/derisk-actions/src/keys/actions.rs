@@ -19,10 +19,12 @@ pub const TERMINAL: &str = "org.derisk.terminal.desktop";
 // The core apps' IDs, as `derisk_apps` names them; that crate is only built
 // with the host, and these keys are the library's.
 const FILES: &str = "org.derisk.files";
-const SETTINGS: &str = "org.derisk.settings";
 const EDITOR: &str = "org.derisk.editor";
 const MONITOR: &str = "org.derisk.monitor";
 const CALCULATOR: &str = "org.derisk.calculator";
+
+/// Settings, which the top bar opens on a page too.
+pub const SETTINGS: &str = "org.derisk.settings";
 
 /// The action a shortcut performs.
 #[must_use]
