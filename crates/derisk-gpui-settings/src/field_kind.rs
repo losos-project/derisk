@@ -3,6 +3,19 @@
 use super::field::Field;
 
 impl Field {
+    /// Whether it finds a keyboard layout, of which a browser has none.
+    const fn is_layout(self) -> bool {
+        #[cfg(not(target_family = "wasm"))]
+        {
+            matches!(self, Self::NewLayout)
+        }
+        #[cfg(target_family = "wasm")]
+        {
+            let _ = self;
+            false
+        }
+    }
+
     /// Whether this is the Wi-Fi passphrase, which a browser never asks for.
     const fn is_passphrase(self) -> bool {
         #[cfg(not(target_family = "wasm"))]
@@ -33,6 +46,7 @@ impl Field {
     pub(super) const fn scratch(self) -> bool {
         self.is_passphrase()
             || self.is_wallhaven()
+            || self.is_layout()
             || matches!(
                 self,
                 Self::NewApp

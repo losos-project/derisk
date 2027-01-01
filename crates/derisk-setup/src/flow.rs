@@ -6,7 +6,7 @@ use crate::{
     Account, Applying, Choices, Layout, Step, Usual, password_age::PasswordAge, pwquality,
 };
 use derisk_install::{
-    locale::{self, Language, Region},
+    locale::{self, Keyboard, Language, Region},
     wifi::Wifi,
 };
 
@@ -54,6 +54,7 @@ impl Setup {
             .or_else(|| languages.iter().position(|l| l.locale.starts_with("en_US")));
         let layouts = Layout::installed();
         let saved = locale::saved_keyboard(Path::new(locale::X11_KEYBOARD_CONF));
+        let first = saved.groups().into_iter().next();
         let zones = locale::installed_time_zones();
         let zone_now = locale::current_time_zone();
         let zone = zones.iter().position(|z| *z == zone_now);
@@ -64,7 +65,7 @@ impl Setup {
             language,
             layout: layouts
                 .iter()
-                .position(|l| l.name == saved.layout && l.variant == saved.variant),
+                .position(|layout| Some(layout.group()) == first),
             layouts,
             zones,
             zone,
@@ -92,12 +93,14 @@ impl Setup {
     }
 
     fn pick_usual_layout(&mut self) {
-        let region = self
-            .language
+        self.layout = Usual::among(&self.layouts).of(&self.region());
+    }
+
+    fn region(&self) -> Region {
+        self.language
             .and_then(|i| self.languages.get(i))
             .map(|l| Region::of(&l.locale))
-            .unwrap_or_default();
-        self.layout = Usual::among(&self.layouts).of(&region);
+            .unwrap_or_default()
     }
 
     /// The layout picked.
@@ -107,15 +110,21 @@ impl Setup {
     }
 
     pub(crate) fn choices(&self) -> Choices {
-        let layout = self.picked_layout().cloned().unwrap_or_default();
+        let usual = Usual::among(&self.layouts);
+        let groups: Vec<_> = self
+            .picked_layout()
+            .map(|picked| usual.typed(&self.region(), picked))
+            .into_iter()
+            .flatten()
+            .map(Layout::group)
+            .collect();
         Choices {
             locale: self
                 .language
                 .and_then(|i| self.languages.get(i))
                 .map(|l| l.locale.clone())
                 .unwrap_or_default(),
-            layout: layout.name,
-            variant: layout.variant,
+            keyboard: Keyboard::default().with_groups(&groups),
             time_zone: self
                 .zone
                 .and_then(|i| self.zones.get(i))

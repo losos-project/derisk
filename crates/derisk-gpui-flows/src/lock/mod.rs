@@ -17,12 +17,12 @@ use std::{path::PathBuf, time::Instant};
 
 use derisk_login::{backlight::PasswordDim, conversation::Conversation, lock::LockScreen};
 use derisk_time::Clock;
-use gpui::{Context, Entity, Subscription, Window};
+use gpui::{AppContext as _, Context, Entity, Subscription, Window};
 use mcsapi_components_gpui::TextInput;
 
 pub use run::{Options, run};
 
-use crate::greeter::stage::Shown;
+use crate::{greeter::stage::Shown, typed_layout::TypedLayout};
 
 /// The lock screen's root view.
 pub struct LockView {
@@ -39,6 +39,7 @@ pub struct LockView {
     shown: Shown,
     field_edits: Option<Subscription>,
     keys: Option<Subscription>,
+    typed: Entity<TypedLayout>,
     clock: Clock,
     clock_read: Instant,
     dim: PasswordDim,
@@ -63,6 +64,7 @@ impl LockView {
             shown,
             field_edits: None,
             keys: None,
+            typed: cx.new(TypedLayout::new),
             clock: Clock::now_local(),
             clock_read: Instant::now(),
             dim: PasswordDim::system(),

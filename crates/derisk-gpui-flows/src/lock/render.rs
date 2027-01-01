@@ -4,7 +4,7 @@ use derisk_words::t;
 use gpui::{
     AnyElement, Context, IntoElement, ParentElement, Render, Styled, Subscription, Window, div, px,
 };
-use mcsapi_components_gpui::{Button, ButtonVariant, Input};
+use mcsapi_components_gpui::{Button, ButtonVariant, Input, OsdHost};
 
 use super::LockView;
 use derisk_gpui_kit::login::LoginLook;
@@ -41,6 +41,7 @@ impl LockView {
         let mut column = vec![
             LoginLook::who(self.user.clone()).into_any_element(),
             div().flex_none().w_full().child(field).into_any_element(),
+            self.typed.clone().into_any_element(),
             LoginLook::status(cx, text.to_owned(), error).into_any_element(),
         ];
         if self.switch {
@@ -58,6 +59,6 @@ impl LockView {
 impl Render for LockView {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let column = self.column(cx);
-        LoginLook::screen(cx, &self.clock, Self::picture(), column)
+        LoginLook::screen(cx, &self.clock, Self::picture(), column).child(OsdHost)
     }
 }

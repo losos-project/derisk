@@ -7,6 +7,7 @@
 
 mod audio;
 mod brightness;
+mod change;
 mod display;
 mod kbd;
 mod media;
@@ -14,6 +15,7 @@ mod touchpad;
 
 pub use audio::volume_argv;
 pub use brightness::step_level;
+pub use change::{Change, Keys};
 pub use kbd::LEDS_DIR;
 pub use media::{mpris_call_argv, mpris_names, pick_player};
 pub use touchpad::{CLASS_INPUT, DEVICES, set_touchpad, touchpad_event};
@@ -81,45 +83,35 @@ impl Media {
     }
 }
 
-/// Carries out `action` on a thread of its own, so a key does not wait
-/// for `wpctl` or logind. Missing devices and tools are a no-op.
-pub fn run(action: Hardware) {
-    let _ = std::thread::Builder::new()
-        .name("hardware".into())
-        .spawn(move || {
-            if let Err(error) = apply(action) {
-                tracing::debug!(?action, %error, "hardware key");
-            }
-        });
-}
-
-/// Carries out `action` on this thread.
+/// Carries out `action` on this thread, and says what it changed. Missing
+/// devices change nothing.
 ///
 /// # Errors
 /// The tool refused, or could not be started.
-pub fn apply(action: Hardware) -> Result<(), String> {
+pub fn apply(action: Hardware) -> Result<Option<Change>, String> {
     match action {
         Hardware::Volume { .. } | Hardware::Mute | Hardware::MicMute => audio::apply(action),
         Hardware::Brightness { down } => brightness::apply(down),
         Hardware::KbdBrightness { down } => kbd::apply(Some(down)),
         Hardware::KbdToggle => kbd::apply(None),
-        Hardware::Media(media) => media::apply(media),
+        Hardware::Media(media) => media::apply(media).map(|()| None),
         Hardware::Touchpad { on } => touchpad::apply(on),
         Hardware::Display => {
             display::cycle();
-            Ok(())
+            Ok(None)
         }
     }
 }
 
-fn run_argv(argv: &[String]) -> Result<(), String> {
+/// What `argv` printed.
+fn run_argv(argv: &[String]) -> Result<String, String> {
     let (program, arguments) = argv.split_first().ok_or("empty command")?;
     let output = std::process::Command::new(program)
         .args(arguments)
         .output()
         .map_err(|e| e.to_string())?;
     if output.status.success() {
-        Ok(())
+        Ok(String::from_utf8_lossy(&output.stdout).into_owned())
     } else {
         Err(String::from_utf8_lossy(&output.stderr).trim().to_owned())
     }

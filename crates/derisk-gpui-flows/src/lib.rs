@@ -9,3 +9,4 @@ pub mod greeter;
 pub mod installer;
 pub mod lock;
 pub mod setup;
+mod typed_layout;

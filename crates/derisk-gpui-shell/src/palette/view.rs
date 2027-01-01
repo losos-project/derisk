@@ -32,7 +32,10 @@ pub struct PaletteView {
 impl Overlay for PaletteView {
     type Ask = Palette;
     type Reply = Reply;
-    const NAME: &'static str = "palette";
+
+    fn name() -> &'static str {
+        "palette"
+    }
 
     fn new(answers: Answers<Reply>, cx: &mut Context<Self>) -> Self {
         let input = cx.new(|cx| {

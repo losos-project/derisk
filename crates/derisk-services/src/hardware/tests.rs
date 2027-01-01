@@ -47,12 +47,30 @@ fn brightness_steps_five_percent_and_stops_at_the_ends() {
 }
 
 #[test]
+fn what_changed_is_read_back() {
+    assert_eq!(Change::percent(1, 3), 33);
+    assert_eq!(Change::percent(7, 7), 100);
+    let loud = |percent, muted| Some(Change::Volume { percent, muted });
+    let up = Hardware::Volume { down: false };
+    assert_eq!(Change::heard(up, "Volume: 0.45\n"), loud(45, false));
+    assert_eq!(
+        Change::heard(Hardware::Mute, "Volume: 1.00 [MUTED]\n"),
+        loud(100, true)
+    );
+    assert_eq!(
+        Change::heard(Hardware::MicMute, "Volume: 0.80 [MUTED]\n"),
+        Some(Change::Microphone(false))
+    );
+    assert_eq!(Change::heard(up, "no such object"), None);
+}
+
+#[test]
 fn keyboard_light_steps_toggles_and_is_absent() {
     let class = temp("kbd");
     led(&class, "tpacpi::kbd_backlight", 2, 0);
     led(&class, "input3::capslock", 1, 0);
-    let (name, on) = kbd::next(&class, None).unwrap();
-    assert_eq!((name.as_str(), on), ("tpacpi::kbd_backlight", 2));
+    let (name, on, max) = kbd::next(&class, None).unwrap();
+    assert_eq!((name.as_str(), on, max), ("tpacpi::kbd_backlight", 2, 2));
     std::fs::write(class.join(name).join("brightness"), "2").unwrap();
     assert_eq!(kbd::next(&class, None).unwrap().1, 0);
     assert_eq!(kbd::next(&class, Some(true)).unwrap().1, 1);
@@ -105,5 +123,5 @@ H: Handlers=sysrq kbd event0
 #[test]
 fn display_cycle_is_a_no_op() {
     display::cycle();
-    assert_eq!(apply(Hardware::Display), Ok(()));
+    assert_eq!(apply(Hardware::Display), Ok(None));
 }

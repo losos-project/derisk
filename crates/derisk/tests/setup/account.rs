@@ -1,6 +1,7 @@
 //! The account form and the commands that create the account.
 
 use derisk::{
+    locale::Keyboard,
     password_age::PasswordAge,
     setup::{self, Account, Choices},
 };
@@ -53,8 +54,7 @@ fn account_problems_in_order() {
 fn the_plan_saves_everything_and_creates_the_account_last() {
     let choices = Choices {
         locale: "sk_SK.UTF-8".into(),
-        layout: "sk".into(),
-        variant: "qwerty".into(),
+        keyboard: Keyboard::default().with_groups(&[("sk".into(), "qwerty".into())]),
         time_zone: "Europe/Bratislava".into(),
         account: Account {
             real_name: "Matúš Novák ".into(),

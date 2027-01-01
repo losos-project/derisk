@@ -35,7 +35,10 @@ impl Overlay for SheetView {
     type Ask = Sheet;
     /// The number of the sheet it was done to comes first.
     type Reply = (u64, Reply);
-    const NAME: &'static str = "sheet";
+
+    fn name() -> &'static str {
+        "sheet"
+    }
 
     fn new(answers: Answers<Self::Reply>, cx: &mut Context<Self>) -> Self {
         let (input, typed) = Self::field(&Field::default(), cx);

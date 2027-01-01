@@ -41,7 +41,7 @@ pub fn mpris_call_argv(dest: &str, method: &str) -> Vec<String> {
 }
 
 pub(super) fn apply(media: Media) -> Result<(), String> {
-    let listed = run_argv_output(&[
+    let list = [
         "busctl",
         "--user",
         "call",
@@ -49,23 +49,11 @@ pub(super) fn apply(media: Media) -> Result<(), String> {
         "/org/freedesktop/DBus",
         "org.freedesktop.DBus",
         "ListNames",
-    ])?;
+    ];
+    let listed = run_argv(&list.map(str::to_owned))?;
     let names = mpris_names(&listed);
     let Some(dest) = pick_player(&names) else {
         return Ok(());
     };
-    run_argv(&mpris_call_argv(dest, media.method()))
-}
-
-fn run_argv_output(argv: &[&str]) -> Result<String, String> {
-    let (program, arguments) = argv.split_first().ok_or("empty command")?;
-    let output = std::process::Command::new(program)
-        .args(arguments)
-        .output()
-        .map_err(|e| e.to_string())?;
-    if output.status.success() {
-        Ok(String::from_utf8_lossy(&output.stdout).into_owned())
-    } else {
-        Err(String::from_utf8_lossy(&output.stderr).trim().to_owned())
-    }
+    run_argv(&mpris_call_argv(dest, media.method())).map(drop)
 }

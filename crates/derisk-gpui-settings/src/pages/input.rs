@@ -6,9 +6,13 @@ use gpui::{AnyElement, Context};
 use crate::{SettingsWindow, dial::Dial};
 
 impl SettingsWindow {
-    pub(super) fn input(&self, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn input(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        #[cfg(not(target_family = "wasm"))]
+        let mut rows = self.layout_rows(cx);
+        #[cfg(target_family = "wasm")]
+        let mut rows = Vec::new();
         let i = self.app.settings.input;
-        Self::rows(vec![
+        rows.extend([
             self.row(
                 t!("Scrolling"),
                 Self::check(
@@ -44,6 +48,7 @@ impl SettingsWindow {
                     |s, v| s.input.repeat_rate = Dial::whole(v),
                 ),
             ),
-        ])
+        ]);
+        Self::rows(rows)
     }
 }

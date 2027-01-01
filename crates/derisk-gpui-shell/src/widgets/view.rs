@@ -30,7 +30,10 @@ pub struct WidgetsView {
 impl Overlay for WidgetsView {
     type Ask = Board;
     type Reply = Reply;
-    const NAME: &'static str = "widgets";
+
+    fn name() -> &'static str {
+        "widgets"
+    }
 
     fn new(answers: Answers<Reply>, cx: &mut Context<Self>) -> Self {
         Self {
