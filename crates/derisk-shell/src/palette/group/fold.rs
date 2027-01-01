@@ -135,16 +135,15 @@ struct Accordion {
 impl Accordion {
     /// Its row, and under it the rows it has if it is `open`.
     fn listed(&self, entries: &[Entry], open: &[String]) -> Vec<Entry> {
-        let mut row = self.row.clone();
+        let row = self.row.clone();
         if !open.contains(&row.key()) {
             return vec![row];
         }
-        row.place = Place::Open;
-        let within = self.within.iter().map(|hit| Entry {
-            place: Place::Within,
-            ..entries[*hit].clone()
-        });
-        std::iter::once(row).chain(within).collect()
+        let within = self.within.iter();
+        let within = within.map(|hit| entries[*hit].clone().placed(Place::Within));
+        std::iter::once(row.placed(Place::Open))
+            .chain(within)
+            .collect()
     }
 }
 

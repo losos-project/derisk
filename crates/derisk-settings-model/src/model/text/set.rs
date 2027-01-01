@@ -137,7 +137,9 @@ impl TopBar {
         match name {
             "position" => put(&mut self.position, BarPosition::parse(value)),
             "autohide" => put(&mut self.autohide, parse_bool(value)),
-            "notch" => put(&mut self.notch, Notch::parse(value)),
+            "notch" => Notch::parse(value)
+                .map(|notch| self.set_notch(notch))
+                .is_some(),
             "search" => put(&mut self.shows.search, parse_bool(value)),
             "app_name" => put(&mut self.shows.app_name, parse_bool(value)),
             "date" => put(&mut self.clock.date, parse_bool(value)),

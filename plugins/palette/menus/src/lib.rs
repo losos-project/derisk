@@ -1,6 +1,5 @@
-//! Menus: the focused app's own menu items, so an app gets palette commands
-//! just by registering its menus, then the shell's Window menu for it, and
-//! then the same of every open app, for the row of the app's actions.
+//! Menus: the focused app's own menu items and the shell's Window menu for
+//! it, then the same of every open app, for the row of its actions.
 //!
 //! The host flattens the menus and says what each item does; this plugin
 //! only words the rows.

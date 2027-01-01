@@ -98,13 +98,13 @@ impl SettingsWindow {
                 cx,
                 "notch-automatic",
                 t!("Automatic"),
-                self.app.settings.top_bar.notch == Notch::Automatic,
+                self.app.settings.top_bar.notch() == Notch::Automatic,
                 |s, on| {
-                    s.top_bar.notch = if on {
+                    s.top_bar.set_notch(if on {
                         Notch::Automatic
                     } else {
-                        s.top_bar.notch.by_hand()
-                    };
+                        s.top_bar.notch().by_hand()
+                    });
                 },
             ))
             .children(self.notch_width(cx))
@@ -112,14 +112,14 @@ impl SettingsWindow {
 
     /// The slider of a notch set by hand.
     fn notch_width(&self, cx: &mut Context<Self>) -> Option<impl IntoElement + use<>> {
-        let Notch::Width(width) = self.app.settings.top_bar.notch else {
+        let Notch::Width(width) = self.app.settings.top_bar.notch() else {
             return None;
         };
         let dial = Dial::new("notch", width.into(), 0.0, 400.0)
             .suffix(" px")
             .zero(t!("None"));
         Some(self.dial(cx, dial, |s, v| {
-            s.top_bar.notch = Notch::Width(Dial::whole(v));
+            s.top_bar.set_notch(Notch::Width(Dial::whole(v)));
         }))
     }
 }

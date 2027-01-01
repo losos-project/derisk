@@ -42,7 +42,7 @@ impl Bar {
 
     /// Follows the keys through the menus.
     pub(super) fn follow_halves(&mut self, window: &Window, cx: &Context<Self>) {
-        let halves = Self::halves(self.content.menus.len(), self.content.notch);
+        let halves = Self::halves(self.content.menus.len(), self.content.room.notch());
         for (stops, half) in self.menus.iter_mut().zip(halves) {
             stops.follow(half.len(), window, cx);
         }
@@ -60,7 +60,7 @@ impl Bar {
         let shown = self.pointed || self.open.is_some() || keys;
         let side = || div().flex_1().h_full().flex().items_center();
         let (title, status) = (self.left(look, width, cx), self.right(look, cx));
-        if self.content.notch > 0.0 {
+        if self.content.room.notch() > 0.0 {
             // Both sides are as wide, whatever they hold: that is where the
             // notch is.
             let [before, after] = [0, 1].map(|half| self.titles(half, shown, look, cx));
@@ -72,7 +72,7 @@ impl Bar {
                     .into_any_element(),
                 div()
                     .flex_none()
-                    .w(px(self.content.notch))
+                    .w(px(self.content.room.notch()))
                     .into_any_element(),
                 side()
                     .min_w_0()
@@ -106,7 +106,7 @@ impl Bar {
     /// `shown`: a screen reader and the keys find them all the same.
     fn titles(&self, half: usize, shown: bool, look: &Look, cx: &mut Context<Self>) -> AnyElement {
         let stops = &self.menus[half];
-        let [left, right] = Self::halves(self.content.menus.len(), self.content.notch);
+        let [left, right] = Self::halves(self.content.menus.len(), self.content.room.notch());
         let titles = if half == 0 { left } else { right }.enumerate();
         let titles = titles.filter_map(|(place, index)| {
             let entry = self.entry(index, look, cx)?;

@@ -33,6 +33,38 @@ impl Notch {
     }
 }
 
+impl Default for TopBar {
+    fn default() -> Self {
+        Self {
+            position: BarPosition::Top,
+            autohide: false,
+            notch: Notch::Automatic,
+            shows: BarItems {
+                search: true,
+                app_name: true,
+                battery: true,
+            },
+            clock: BarClock {
+                date: true,
+                hours_24: true,
+            },
+        }
+    }
+}
+
+impl TopBar {
+    /// The display's notch, which the bar's menus make way for.
+    #[must_use]
+    pub const fn notch(&self) -> Notch {
+        self.notch
+    }
+
+    /// Sets what is known of the display's notch.
+    pub const fn set_notch(&mut self, notch: Notch) {
+        self.notch = notch;
+    }
+}
+
 /// The top bar's place and what it shows.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct TopBar {
@@ -42,7 +74,7 @@ pub struct TopBar {
     /// the whole screen.
     pub autohide: bool,
     /// The display's notch, which the bar's menus make way for.
-    pub notch: Notch,
+    notch: Notch,
     /// What it shows beside the clock.
     pub shows: BarItems,
     /// The clock.

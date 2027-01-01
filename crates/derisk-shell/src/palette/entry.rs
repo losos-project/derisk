@@ -28,8 +28,7 @@ pub struct Entry {
     pub confirm: bool,
     /// The rows it opens, for one that stands for several.
     pub group: Option<Group>,
-    /// How it stands to the rows around it.
-    pub place: Place,
+    place: Place,
 }
 
 impl Entry {
@@ -115,6 +114,17 @@ impl Entry {
             return group.key();
         }
         format!("{:?}:{}:{}", self.category, self.title, self.detail)
+    }
+
+    /// The same one, standing to the rows around it like this.
+    pub(super) fn placed(self, place: Place) -> Self {
+        Self { place, ..self }
+    }
+
+    /// How it stands to the rows around it.
+    #[must_use]
+    pub const fn place(&self) -> Place {
+        self.place
     }
 
     /// What there is to say about it under the row of the group called

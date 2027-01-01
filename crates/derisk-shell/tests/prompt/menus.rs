@@ -58,7 +58,7 @@ impl Open {
         let key = row.expect(name).key();
         self.press(Press::Row(key));
         let rows = self.prompt.rows(&self.shell).into_iter();
-        let within = rows.filter(|row| row.place == Place::Within);
+        let within = rows.filter(|row| row.place() == Place::Within);
         within.map(|row| row.title).collect()
     }
 
@@ -84,7 +84,7 @@ fn an_apps_row_has_what_the_top_bar_has_for_it() {
 
     // Under the app's row, its name and the item's are not said again.
     let rows = open.prompt.rows(&open.shell).into_iter();
-    let under = rows.filter(|row| row.place == Place::Within);
+    let under = rows.filter(|row| row.place() == Place::Within);
     let said = |row: Entry| row.detail_within("Editor").to_owned();
     let details: Vec<_> = under.map(said).collect();
     assert_eq!(

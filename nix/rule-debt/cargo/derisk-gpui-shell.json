@@ -52,7 +52,7 @@
     "open-field": 3
   },
   "crates/derisk-gpui-shell/src/palette/mod.rs": {
-    "open-field": 31
+    "open-field": 30
   },
   "crates/derisk-gpui-shell/src/palette/rows.rs": {
     "inline-test": 1

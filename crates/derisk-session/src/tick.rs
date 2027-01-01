@@ -55,7 +55,7 @@ impl Session {
         self.tick_ready();
         self.shell.clock = Clock::now_local();
         self.shell.battery = Battery::read(Path::new("/sys/class/power_supply"));
-        self.shell.notch = Notch::share();
+        self.shell.set_notch(Notch::share());
         self.take_settings();
         self.sweep();
         self.sync_idle();

@@ -65,7 +65,7 @@ impl Search {
 
     /// `above` is the name of the last group listed before it.
     fn row(entry: Entry, above: &str) -> Row {
-        let (place, detail) = match entry.place {
+        let (place, detail) = match entry.place() {
             palette::Place::Alone => (Place::Alone, entry.detail.as_str()),
             palette::Place::Folded => (Place::Folded, entry.detail.as_str()),
             palette::Place::Open => (Place::Open, entry.detail.as_str()),
