@@ -11,16 +11,18 @@
 //!   user, whose waypipe server (`waypipe --vsock -s 2:7350 server`) is the
 //!   app's display, so its windows come to the desktop through
 //!   [`crate::display`], and returns once it has started.
+//!
+//! It is told of the desktop what [`Surroundings`] has.
 
 mod apps;
 mod file;
+mod surroundings;
 
 use std::time::{Duration, Instant};
 
-use derisk_words::Tag;
-
 use crate::{Error, Exit, Hypervisor, Program, Result};
 pub use apps::{GuestApp, list_apps, parse_apps, template_apps};
+use surroundings::Surroundings;
 
 /// Where `losos-guest-run` is: the guest template's system profile, then
 /// where the Linux tools CD puts it in another distribution. The agent's own
@@ -49,12 +51,7 @@ fn guest_run(args: &[&str]) -> Program {
     Program {
         path: "/bin/sh".into(),
         args: all,
-        // For the apps that LosOS makes. LANG is not set, as Danube would then
-        // tell every site which language the person reads.
-        env: Tag::environment()
-            .map(|locale| format!("LOSOS_LANG={locale}"))
-            .into_iter()
-            .collect(),
+        env: Surroundings::of_session().environment(),
         capture_output: true,
         input: Vec::new(),
     }
