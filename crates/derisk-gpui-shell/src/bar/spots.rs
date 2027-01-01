@@ -8,6 +8,9 @@ use gpui::{AnyElement, Bounds, IntoElement, Pixels, Styled, Window, canvas};
 /// The place of the title, which is not one of the menus.
 pub const TITLE: usize = usize::MAX;
 
+/// The place of the clock.
+pub const CLOCK: usize = TITLE - 1;
+
 /// The bounds each tracked element was last drawn at, by key.
 #[derive(Default)]
 pub struct Spots(RefCell<HashMap<usize, Rc<Cell<Bounds<Pixels>>>>>);

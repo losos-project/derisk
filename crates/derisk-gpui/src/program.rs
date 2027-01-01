@@ -92,12 +92,13 @@ impl Program {
         )
     }
 
-    /// Whether the program takes a file or folder on its command line.
+    /// Whether the program takes a file or folder on its command line;
+    /// Settings takes calendars, and links to them too.
     #[must_use]
     pub const fn opens_files(self) -> bool {
         matches!(
             self,
-            Self::Editor | Self::Files | Self::Store | Self::Viewer
+            Self::Editor | Self::Files | Self::Settings | Self::Store | Self::Viewer
         )
     }
 

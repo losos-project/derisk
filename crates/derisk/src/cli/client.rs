@@ -36,7 +36,12 @@ pub fn launch(args: &[String]) -> Result {
             files
                 .iter()
                 .map(|file| {
-                    let path = cwd.join(file);
+                    // A link (`webcal://…`) is no file to look for here.
+                    let path = if file.contains("://") {
+                        PathBuf::from(file)
+                    } else {
+                        cwd.join(file)
+                    };
                     serde_json::json!({"action": "open_in", "app": app, "path": path})
                 })
                 .collect()
