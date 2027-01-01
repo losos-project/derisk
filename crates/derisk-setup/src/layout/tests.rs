@@ -65,7 +65,7 @@ fn variants_are_listed_beside_their_layouts() {
             row("Slovak (QWERTY)", "sk qwerty", "slk", "SK"),
         ]
     );
-    assert!(Layout::list("not a registry").is_empty());
+    assert_eq!(Layout::list("not a registry"), Vec::new());
 }
 
 /// Every language LosOS installs, with the layouts of the system running
