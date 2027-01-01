@@ -55,6 +55,7 @@ impl Session {
                 Effect::Session { .. }
                 | Effect::RestartUnit { .. }
                 | Effect::ResetFailed { .. } => self.run_on_system(&effect),
+                Effect::Back { .. } => self.press_back(),
                 Effect::TutorialSeen => self.tour.remember(),
                 Effect::Screenshot => {
                     let request = self.capture();

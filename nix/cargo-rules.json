@@ -704,7 +704,7 @@
       "long-doc-comment": 1
     },
     "crates/derisk-gpui-apps/src/compatibility/render.rs": {
-      "constant": 2
+      "constant": 1
     },
     "crates/derisk-gpui-apps/src/editor/area.rs": {
       "constant": 1
@@ -716,7 +716,7 @@
       "constant": 1
     },
     "crates/derisk-gpui-apps/src/store/layout.rs": {
-      "constant": 2
+      "constant": 1
     },
     "crates/derisk-gpui-apps/src/store/tiles.rs": {
       "constant": 2
@@ -734,7 +734,7 @@
       "long-doc-comment": 1
     },
     "crates/derisk-gpui-flows/src/greeter/people.rs": {
-      "constant": 3
+      "constant": 2
     },
     "crates/derisk-gpui-flows/src/greeter/run.rs": {
       "free-function": 2,
@@ -852,7 +852,6 @@
       "constant": 2
     },
     "crates/derisk-gpui-shell/src/bar/menu/measure.rs": {
-      "constant": 7,
       "free-function": 1
     },
     "crates/derisk-gpui-shell/src/bar/menu/open.rs": {
@@ -919,11 +918,8 @@
     "crates/derisk-gpui-shell/src/palette/field.rs": {
       "constant": 1
     },
-    "crates/derisk-gpui-shell/src/palette/render.rs": {
-      "constant": 1
-    },
     "crates/derisk-gpui-shell/src/palette/rows.rs": {
-      "constant": 4
+      "constant": 2
     },
     "crates/derisk-gpui-shell/src/sheet/mod.rs": {
       "long-doc-comment": 1
@@ -975,7 +971,7 @@
       "constant": 3
     },
     "crates/derisk-gpui-wizard/src/rows.rs": {
-      "constant": 3
+      "constant": 2
     },
     "crates/derisk-gpui-wizard/src/rows/row.rs": {
       "short-name": 1
@@ -1488,7 +1484,7 @@
     },
     "crates/derisk-notifications/src/notifications/server.rs": {
       "allow-attribute": 1,
-      "free-function": 2
+      "free-function": 1
     },
     "crates/derisk-pam/Cargo.toml": {
       "no-std": 1
@@ -2166,9 +2162,6 @@
     "crates/derisk-settings/src/flatpak.rs": {
       "long-doc-comment": 1
     },
-    "crates/derisk-settings/src/flatpak/app.rs": {
-      "free-function": 1
-    },
     "crates/derisk-settings/src/flatpak/context.rs": {
       "constant": 1
     },
@@ -2799,9 +2792,6 @@
       "constant": 2,
       "long-doc-comment": 1
     },
-    "crates/derisk-terminal/src/atlas/glyphs.rs": {
-      "short-name": 2
-    },
     "crates/derisk-terminal/src/boxdraw.rs": {
       "constant": 1,
       "free-function": 1,
@@ -2954,7 +2944,7 @@
       "constant": 2
     },
     "crates/derisk-web/src/desktop.rs": {
-      "constant": 3
+      "constant": 2
     },
     "crates/derisk-web/src/hosted.rs": {
       "constant": 2

@@ -80,6 +80,8 @@ impl Session {
             reduce_motion: !look.animate,
         };
         drop(areas);
+        let buttons = self.shell.dock().map(|dock| to_rect(dock.area()));
+        self.wallpaper.stay_clear_of(buttons);
         self.wallpaper
             .paint(painter, &screens, &self.ui.theme, seen);
     }
@@ -105,6 +107,7 @@ impl Session {
         self.widgets_chrome(canvas);
         self.bar_chrome(canvas);
         self.palette_chrome(canvas);
+        self.dock_chrome(canvas);
         self.guide_chrome(canvas);
         self.cards_chrome(canvas);
         self.sheet_chrome(canvas);

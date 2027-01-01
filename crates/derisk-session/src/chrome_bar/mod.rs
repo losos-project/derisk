@@ -10,6 +10,7 @@ mod feed;
 pub(super) mod input;
 mod keys;
 mod paint;
+mod pointer;
 
 use std::sync::Arc;
 

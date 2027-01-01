@@ -23,9 +23,9 @@ use mcsapi_compositor::{Command, a11y::Subtree};
 
 use super::{
     access::TreeQuery, apps::Index, ask, awake::Awake, board, caption, captures::Saving, cards,
-    chrome_bar, cover, dialogs::Choice, enhanced_assistance, guide, hung::Hung, icons, idle_watch,
-    keyboard, lock, monitors::Monitors, osd, osk, painting::Polled, privacy::FacesWatch, prompt,
-    ready::ReadyApps, sheet, stage, tour::Tour, tray::Tray,
+    chrome_bar, cover, dialogs::Choice, dock, enhanced_assistance, guide, hung::Hung, icons,
+    idle_watch, keyboard, lock, login::Login, monitors::Monitors, osd, osk, painting::Polled,
+    privacy::FacesWatch, prompt, ready::ReadyApps, sheet, stage, tour::Tour, tray::Tray,
 };
 use derisk_notifications::notifications;
 use derisk_services::{
@@ -130,6 +130,7 @@ pub struct Session {
     pub(super) guide: guide::Layer,
     pub(super) osk: osk::Layer,
     pub(super) osd: osd::Layer,
+    pub(super) dock: dock::Layer,
     pub(super) board: board::Layer,
     pub(super) icons: icons::Icons,
     pub(super) stage: stage::Layer,
@@ -146,10 +147,7 @@ pub struct Session {
     /// Choices apps asked the person to make (`derisk choose`), the first
     /// one shown.
     pub(super) choices: Vec<Choice>,
-    /// This logind session, from `XDG_SESSION_ID`.
-    pub(super) logind_id: Option<String>,
-    /// Its logind object path, for the lock signal and the locked hint.
-    pub(super) logind_path: Option<String>,
+    pub(super) login: Login,
     /// swayidle, telling the session when nobody uses it (see
     /// [`derisk_actions::idle`]), with the Power settings it was started for.
     pub(super) idle: Option<idle_watch::IdleWatch>,

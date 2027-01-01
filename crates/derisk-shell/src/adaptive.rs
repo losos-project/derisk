@@ -41,6 +41,19 @@ pub struct Profile {
 }
 
 impl Profile {
+    /// Narrower than this, in logical pixels, the top bar has no room for an
+    /// app's menus beside its name.
+    const fn least_width() -> i32 {
+        600
+    }
+
+    /// Whether the screen is too narrow for the menus and for two windows
+    /// side by side: the actions are then in a bar at the bottom.
+    #[must_use]
+    pub fn is_tight(&self) -> bool {
+        self.layout == Layout::Monocle
+    }
+
     /// Picks metrics for an output of `width`×`height` logical pixels.
     #[must_use]
     pub fn detect(width: i32, height: i32, touch: bool) -> Self {
@@ -53,10 +66,15 @@ impl Profile {
         } else {
             FormFactor::Desktop
         };
+        let layout = if width < Self::least_width() {
+            Layout::Monocle
+        } else {
+            Layout::Spiral
+        };
         match form_factor {
             FormFactor::Tablet => Self {
                 form_factor,
-                layout: Layout::Spiral,
+                layout,
                 gap: DEFAULT_GAP,
                 top_bar: 32,
                 snap: SnapConfig {
@@ -67,7 +85,7 @@ impl Profile {
             },
             FormFactor::Desktop => Self {
                 form_factor,
-                layout: Layout::Spiral,
+                layout,
                 gap: DEFAULT_GAP,
                 // A bar for a pointer is as high as what is in it.
                 top_bar: if touch { 28 } else { 24 },

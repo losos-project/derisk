@@ -41,12 +41,18 @@ impl Shell {
             clock.time_label_12h()
         };
         let generation = self.tray.generation();
-        let menus = self.bar_menus();
+        let tight = self.profile().is_tight();
+        // A narrow screen has them in its dock.
+        let menus = if tight {
+            (Vec::new(), None)
+        } else {
+            self.bar_menus()
+        };
         Bar {
             overview: self.overview_visible(),
             palette: self.palette_visible(),
             search: prefs.shows.search,
-            focused: focused.map(|window| self.bar_window(window, prefs.shows.app_name)),
+            focused: focused.map(|window| self.bar_window(window, prefs.shows.app_name, tight)),
             menus: menus.0,
             app_menu: menus.1,
             filled: match focused {
@@ -59,7 +65,7 @@ impl Shell {
             } else {
                 Hours::HalfDay
             },
-            date: prefs.clock.date.then(|| clock.date_label()),
+            date: (prefs.clock.date && !tight).then(|| clock.date_label()),
             battery: self
                 .battery
                 .filter(|_| prefs.shows.battery)
@@ -82,7 +88,7 @@ impl Shell {
 
     fn bar_room(&self) -> Room {
         let (prefs, output) = (&self.effects.top_bar, self.output().size);
-        let notch = match (prefs.position, prefs.notch()) {
+        let notch = match (self.bar_position(), prefs.notch()) {
             (BarPosition::Top, Notch::Width(width)) => width.into(),
             (BarPosition::Top, Notch::Automatic) => {
                 let width: f32 = output.w.nearest();
@@ -90,20 +96,24 @@ impl Shell {
             }
             (BarPosition::Bottom, _) => 0.0,
         };
-        Room::new((output.h - self.profile().top_bar).nearest(), notch)
+        let room = Room::new((output.h - self.profile().top_bar).nearest(), notch);
+        room.tight(self.profile().is_tight())
     }
 
-    fn bar_window(&self, window: mcsapi::WindowId, show_icon: bool) -> Focused {
+    /// What is said of `window`: only its app's name on a `tight` bar.
+    fn bar_window(&self, window: mcsapi::WindowId, show_icon: bool, tight: bool) -> Focused {
         let (app, title) = self.window_label(window).unwrap_or_default();
         let look = self.apps.look(app);
         Focused {
             window: window.get(),
-            title: if title.is_empty() {
+            title: if title.is_empty() || tight {
                 look.name.to_string()
             } else {
                 title.to_owned()
             },
-            icon: show_icon.then(|| icon_file(look.icon)).flatten(),
+            icon: (show_icon && !tight)
+                .then(|| icon_file(look.icon))
+                .flatten(),
             machine: self.window_machine(window).map(|machine| Machine {
                 name: machine.name.clone(),
                 rgb: machine.label.rgb(),

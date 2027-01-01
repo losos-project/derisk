@@ -98,10 +98,8 @@ pub enum Action {
         #[serde(default)]
         window: Option<u64>,
     },
-    /// Keep a window above every window that is not kept on top, even
-    /// while another has the keyboard: `on` sets it, and without it the
-    /// window's setting flips. Refused for a window from an untrusted
-    /// machine ([`derisk_machines::Label::is_untrusted`]).
+    /// Keep a window above every window that is not kept on top. Refused for
+    /// one from an untrusted machine ([`derisk_machines::Label::is_untrusted`]).
     KeepOnTop {
         /// Target window.
         #[serde(default)]
@@ -139,6 +137,8 @@ pub enum Action {
         /// Layout.
         layout: LayoutKind,
     },
+    /// Close what covers the windows, or go back in the focused app.
+    Back,
     /// Show, hide (`Some`) or toggle (`None`) the overview.
     Overview {
         /// Desired visibility.

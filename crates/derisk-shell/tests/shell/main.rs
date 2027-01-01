@@ -1,9 +1,11 @@
 //! The shell without a screen: what it does with windows and requests.
 
+mod back;
 mod dragging;
 mod floating;
 mod launching;
 mod monitors;
+mod narrow;
 mod on_top;
 mod room;
 mod session;
