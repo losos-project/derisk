@@ -87,11 +87,14 @@
               ;
           };
 
-          # Binaries find the GL, Wayland and X11 libraries they dlopen. A link
-          # leads to another package, whose own build has done this.
+          # Binaries find the GL, Wayland and X11 libraries they dlopen, and
+          # libpwquality, which says whether a new password is good enough. A
+          # link leads to another package, whose own build has done this.
           withRuntimeRpath = ''
             for bin in $out/bin/*; do
-              [ -L "$bin" ] || patchelf --add-rpath ${lib.makeLibraryPath runtimeLibs} "$bin"
+              [ -L "$bin" ] || patchelf --add-rpath ${
+                lib.makeLibraryPath (runtimeLibs ++ [ pkgs.libpwquality ])
+              } "$bin"
             done
           '';
 

@@ -84,7 +84,7 @@ pub fn entries(view: &View) -> Vec<Entry> {
                 .detail(if id == active {
                     t!("Current power mode")
                 } else {
-                    t!("Switch the whole machine to it")
+                    t!("Switch the whole computer to it")
                 })
                 .keywords(format!("power profile mode battery energy {id}")),
             )
