@@ -28,6 +28,10 @@ mod network_schizo;
 #[cfg(not(target_family = "wasm"))]
 mod network_sections;
 mod notifications;
+#[cfg(not(target_family = "wasm"))]
+mod phones;
+#[cfg(target_family = "wasm")]
+mod phones_browser;
 mod power;
 mod preview;
 mod printers;
@@ -82,6 +86,10 @@ impl SettingsWindow {
             #[cfg(target_family = "wasm")]
             Page::Network => Self::network(cx),
             Page::Bluetooth => self.bluetooth(cx),
+            #[cfg(not(target_family = "wasm"))]
+            Page::Phones => self.phones(cx),
+            #[cfg(target_family = "wasm")]
+            Page::Phones => Self::phones(cx),
             Page::Printers => self.printers(cx),
             Page::Shortcuts => self.shortcuts(cx),
             Page::About => self.about(cx),

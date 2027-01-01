@@ -1,0 +1,10 @@
+{
+  "allowed": {
+    "crates/derisk-connect/src/service/resolved.rs": {
+      "hardcoded-path": {
+        "why": "systemd-resolved's Varlink address, the same on every system (systemd-resolved.service(8))",
+        "most": 1
+      }
+    }
+  }
+}
