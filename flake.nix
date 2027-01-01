@@ -22,6 +22,14 @@
     # mcsapi is not an input: Cargo.lock pins its git revision and crane
     # vendors it from there.
     crane.url = "github:ipetkov/crane";
+    # The check of the design rules (nix/design-rules.json). Its modules are
+    # not used, so nor are the inputs they have.
+    common = {
+      url = "git+https://github.com/losos-project/common?shallow=1";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.disko.follows = "";
+      inputs.impermanence.follows = "";
+    };
   };
 
   outputs =
@@ -29,6 +37,7 @@
       self,
       nixpkgs,
       crane,
+      common,
     }:
     let
       inherit (nixpkgs) lib;
@@ -134,6 +143,8 @@
             packages = with pkgs; [
               rust-analyzer
               bun # tools/check-lines
+              # cargo losos-rules --design
+              common.packages.${pkgs.stdenv.hostPlatform.system}.cargo-losos-rules
               python3 # scripts/showcase.py
               # Nested sessions launch these; the DRM/udev backend links the rest.
               foot
@@ -153,6 +164,11 @@
             // {
               # No source file passes 200 lines (tools/check-lines).
               line-limit = import ./tools/check-lines { inherit pkgs self; };
+              # How the interface is drawn, and what no code may hardcode.
+              design-rules = common.lib.designCheck {
+                inherit pkgs;
+                src = self;
+              };
               fmt = craneLib.cargoFmt {
                 inherit (commonArgs) src pname version;
                 cargoExtraArgs = "--all";

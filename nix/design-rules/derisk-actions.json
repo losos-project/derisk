@@ -1,0 +1,7 @@
+{
+  "old": {
+    "crates/derisk-actions/src/systemd/session.rs": {
+      "hardcoded-path": 1
+    }
+  }
+}

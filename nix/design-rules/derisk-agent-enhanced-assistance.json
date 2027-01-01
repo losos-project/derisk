@@ -1,0 +1,10 @@
+{
+  "old": {
+    "crates/derisk-agent-enhanced-assistance/src/endpoint.rs": {
+      "hardcoded-address": 1
+    },
+    "crates/derisk-agent-enhanced-assistance/src/voice.rs": {
+      "hardcoded-address": 1
+    }
+  }
+}
