@@ -6,12 +6,12 @@ use gpui::{
     Styled as _, div,
 };
 
-use super::{Agent, Page, Pane, nav::Nav};
+use super::{Agent, Page, nav::Nav};
 
 impl Agent {
     fn open_chat(&mut self, id: &str, cx: &mut Context<Self>) {
         self.page = Page::Chat(id.to_owned());
-        self.pane = Pane::Center;
+        self.show_center();
         self.scroll_to_end();
         cx.notify();
     }

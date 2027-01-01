@@ -9,7 +9,6 @@ use derisk_guests::Guest;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, StatefulInteractiveElement as _};
 
 use super::Files;
-use derisk_gpui_kit::frame::Frame;
 
 impl Files {
     /// Looks for systems that were set up or removed for as long as the
@@ -35,15 +34,16 @@ impl Files {
     }
 
     /// One entry of the sidebar for each.
-    pub(super) fn systems(&self, phone: bool, cx: &mut Context<Self>) -> Vec<AnyElement> {
+    pub(super) fn systems(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let cwd = self.app.browser.as_ref().map(|b| b.cwd().to_owned());
         let entries = self.app.systems.iter().enumerate().map(|(index, system)| {
             let is_open = cwd.as_ref().is_some_and(|cwd| system.holds(cwd));
             let target = system.clone();
-            Frame::nav_item(cx, ("system", index), is_open)
+            self.sidebar
+                .item(cx, ("system", index), system.name(), is_open)
                 .on_click(cx.listener(move |this, _, _, cx| this.open_system(target.clone(), cx)))
                 .child(self.system_icon(system, cx))
-                .child(Self::named(system.name(), phone))
+                .child(Self::named(system.name()))
                 .into_any_element()
         });
         entries.collect()

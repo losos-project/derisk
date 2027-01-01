@@ -2,7 +2,9 @@
 
 use derisk_gpui_kit::{RightClick, frame::Frame};
 use derisk_words::t;
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Render, Styled as _, Window, div, px};
+use gpui::{
+    AnyElement, Context, Div, IntoElement, ParentElement, Render, Styled as _, Window, div, px,
+};
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Measure, ScrollArea, Toaster};
 
 use super::{Agent, Pane};
@@ -67,28 +69,83 @@ impl Agent {
         self.subscriptions.push(subscription);
     }
 
-    fn phone_bar(&self, cx: &mut Context<Self>) -> AnyElement {
-        let button = |label: &'static str, pane: Pane, cx: &mut Context<Self>| {
+    /// Shows the middle column on a phone, over the left one if it is open.
+    pub(super) fn show_center(&mut self) {
+        self.pane = Pane::Center;
+        self.sidebar.fold();
+    }
+
+    /// What switches between the columns of a phone.
+    fn switches(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let panes = [(t!("Chat"), Pane::Center), (t!("Preview"), Pane::Right)];
+        let switches = panes.map(|(label, pane)| {
+            let variant = if self.pane == pane {
+                ButtonVariant::Secondary
+            } else {
+                ButtonVariant::Ghost
+            };
             Button::new(label)
-                .variant(if self.pane == pane {
-                    ButtonVariant::Secondary
-                } else {
-                    ButtonVariant::Ghost
-                })
+                .variant(variant)
                 .size(ButtonSize::Sm)
                 .on_click(cx.listener(move |this, _, _, cx| {
                     this.pane = pane;
                     cx.notify();
                 }))
+                .into_any_element()
+        });
+        switches.into()
+    }
+
+    /// The window of a phone: one column, and the left one as its sidebar.
+    fn narrow(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Div {
+        let pane = match self.pane {
+            Pane::Center => div()
+                .size_full()
+                .p(Measure::space(12.0))
+                .child(self.center(cx))
+                .into_any_element(),
+            Pane::Right => self.right_side(cx),
         };
-        div()
+        let left = self.left_column(true, cx);
+        let left = div().w(px(LEFT_WIDTH)).h_full().child(left);
+        let switches = self.switches(cx);
+        self.sidebar.at(t!("Projects"));
+        let left = left.into_any_element();
+        self.sidebar
+            .under(&self.glyphs, left, pane, switches, window, cx)
+    }
+
+    /// The three columns of a wide window.
+    fn wide(&mut self, width: f32, cx: &mut Context<Self>) -> Div {
+        let right = (width * 0.42).clamp(300.0, 720.0);
+        let columns = div()
+            .size_full()
+            .min_w(px(LEFT_WIDTH + LEAST_MIDDLE + right))
             .flex()
-            .gap(Measure::space(4.0))
-            .p(Measure::space(6.0))
-            .child(button(t!("Projects"), Pane::Left, cx))
-            .child(button(t!("Chat"), Pane::Center, cx))
-            .child(button(t!("Preview"), Pane::Right, cx))
-            .into_any_element()
+            .child(
+                div()
+                    .w(px(LEFT_WIDTH))
+                    .flex_none()
+                    .h_full()
+                    .child(self.left_column(false, cx)),
+            )
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .h_full()
+                    .p(Measure::space(12.0))
+                    .child(self.center(cx)),
+            )
+            .child(
+                div()
+                    .w(px(right))
+                    .flex_none()
+                    .h_full()
+                    .child(self.right_side(cx)),
+            );
+        let columns = ScrollArea::both("agent-columns").child(columns);
+        div().flex_1().min_h_0().child(columns)
     }
 }
 
@@ -100,58 +157,12 @@ impl Render for Agent {
             self.page_scroll.scroll_to_bottom();
             cx.notify();
         }
-        let phone = Frame::is_phone(window);
-        let width = f32::from(window.viewport_size().width);
-        let body = if phone {
-            let pane = match self.pane {
-                Pane::Left => self.left_column(cx),
-                Pane::Center => div()
-                    .size_full()
-                    .p(Measure::space(12.0))
-                    .child(self.center(cx))
-                    .into_any_element(),
-                Pane::Right => self.right_side(cx),
-            };
-            div()
-                .size_full()
-                .flex()
-                .flex_col()
-                .child(self.phone_bar(cx))
-                .child(div().flex_1().min_h_0().child(pane))
-                .into_any_element()
+        let body = if Frame::is_phone(window) {
+            self.narrow(window, cx)
         } else {
-            let right = (width * 0.42).clamp(300.0, 720.0);
-            let columns = div()
-                .size_full()
-                .min_w(px(LEFT_WIDTH + LEAST_MIDDLE + right))
-                .flex()
-                .child(
-                    div()
-                        .w(px(LEFT_WIDTH))
-                        .flex_none()
-                        .h_full()
-                        .child(self.left_column(cx)),
-                )
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .h_full()
-                        .p(Measure::space(12.0))
-                        .child(self.center(cx)),
-                )
-                .child(
-                    div()
-                        .w(px(right))
-                        .flex_none()
-                        .h_full()
-                        .child(self.right_side(cx)),
-                );
-            ScrollArea::both("agent-columns")
-                .child(columns)
-                .into_any_element()
+            self.sidebar.fold();
+            self.wide(f32::from(window.viewport_size().width), cx)
         };
-        let body = div().flex_1().min_h_0().child(body);
         self.root(cx)
             .child(self.menus(cx))
             .child(RightClick::on(body, &self.focus, cx))

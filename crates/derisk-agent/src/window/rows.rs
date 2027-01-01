@@ -105,7 +105,7 @@ impl Agent {
                             this.right_tab = RightTab::Preview;
                         }
                         this.page = Page::Artifact(id.clone());
-                        this.pane = super::Pane::Center;
+                        this.show_center();
                         cx.notify();
                     }),
                 )

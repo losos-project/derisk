@@ -44,13 +44,15 @@ impl Files {
         let items = Items::of(self);
         let view = Menu::new(t!("View")).items([items.back(), items.hidden()]);
         if self.picker.is_some() {
-            return MenuBar::new([Menu::new(t!("File")).items([items.folder()]), view]);
+            let file = self.sidebar.menu([items.folder()]);
+            return MenuBar::new([Menu::new(t!("File")).items(file), view]);
         }
         let line = || once(MenuItem::separator());
         let file = items.create().into_iter().chain(line());
         let file = file.chain(items.change()).chain(line());
+        let file = file.chain(once(items.trash()));
         MenuBar::new([
-            Menu::new(t!("File")).items(file.chain(once(items.trash()))),
+            Menu::new(t!("File")).items(self.sidebar.menu(file)),
             Menu::new(t!("Edit")).items(items.take().into_iter().chain(once(items.paste()))),
             view,
         ])

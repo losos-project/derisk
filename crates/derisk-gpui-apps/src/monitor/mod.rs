@@ -11,7 +11,7 @@ mod render;
 mod resources;
 mod table;
 
-use derisk_gpui_kit::{RightClick, glyph::Glyphs, menus::Menus};
+use derisk_gpui_kit::{RightClick, Sidebar, glyph::Glyphs, menus::Menus};
 use derisk_monitor::MonitorApp;
 use derisk_words::t;
 use gpui::{AppContext as _, Context, Entity, FocusHandle, Subscription, Window};
@@ -25,6 +25,7 @@ pub struct Monitor {
     /// The keyboard, while it is not in the filter.
     focus: FocusHandle,
     right_click: RightClick,
+    sidebar: Sidebar,
     _subscriptions: [Subscription; 2],
 }
 
@@ -40,6 +41,7 @@ impl Monitor {
         });
         Self::bind_keys(cx);
         let focus = cx.focus_handle();
+        let sidebar = Sidebar::new(&focus, cx);
         let kept = Menus::keep_keyboard(focus.clone(), window, cx);
         window.set_window_title(t!("System Monitor"));
         let interval = app.interval;
@@ -64,6 +66,7 @@ impl Monitor {
             filter,
             focus,
             right_click: RightClick::default(),
+            sidebar,
             _subscriptions: [filtered, kept],
         }
     }

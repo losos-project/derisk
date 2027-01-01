@@ -8,12 +8,11 @@ use std::time::Duration;
 use derisk_files::{Browser, ClosedDrive, Devices, Drive};
 use gpui::{
     AnyElement, Context, IntoElement, ParentElement, StatefulInteractiveElement as _, Styled,
-    Window, div, prelude::FluentBuilder as _,
+    Window, div,
 };
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant};
 
 use super::{Files, sidebar::Folder};
-use derisk_gpui_kit::frame::Frame;
 
 impl Files {
     /// Looks for drives plugged in or pulled out for as long as the window
@@ -48,13 +47,14 @@ impl Files {
         .detach();
     }
 
-    /// One entry of the sidebar for each drive, the open ones first. On a
-    /// phone the entries are tabs, as wide as their names.
-    pub(super) fn drives(&self, phone: bool, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        let mut entries = self.mounted(false, phone, cx);
+    /// One entry of the sidebar for each drive, the open ones first.
+    pub(super) fn drives(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let mut entries = self.mounted(false, cx);
         for (index, drive) in self.app.closed.iter().enumerate() {
             let target = drive.clone();
-            let entry = Frame::nav_item(cx, ("closed-drive", index), false)
+            let entry = self
+                .sidebar
+                .item(cx, ("closed-drive", index), drive.name(), false)
                 .on_click(cx.listener(move |this, _, window, cx| {
                     if target.is_encrypted() {
                         this.app.error = None;
@@ -65,19 +65,19 @@ impl Files {
                     }
                 }))
                 .child(self.glyphs.entry(drive.icon(), cx))
-                .child(Self::named(drive.name(), phone));
+                .child(Self::named(drive.name()));
             entries.push(entry.into_any_element());
         }
         entries
     }
 
     /// One entry for each folder that another computer shares.
-    pub(super) fn shares(&self, phone: bool, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        self.mounted(true, phone, cx)
+    pub(super) fn shares(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        self.mounted(true, cx)
     }
 
     /// The network shares that are mounted, or the drives.
-    fn mounted(&self, shares: bool, phone: bool, cx: &mut Context<Self>) -> Vec<AnyElement> {
+    fn mounted(&self, shares: bool, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let mut entries = Vec::new();
         for (index, drive) in self.app.drives.iter().enumerate() {
             if drive.is_share() != shares {
@@ -89,12 +89,12 @@ impl Files {
                 name: &drive.name,
                 path: &drive.path,
             };
-            let entry = self.folder(folder, phone, cx).into_any_element();
+            let entry = self.folder(folder, cx).into_any_element();
             let cwd = self.app.browser.as_ref().map(Browser::cwd);
             let open = cwd.is_some_and(|cwd| cwd.starts_with(&drive.path));
             let eject = (open && drive.eject_argv().is_some())
                 .then(|| div().flex().child(self.eject_button(drive.clone(), cx)));
-            let unfolded = div().flex_none().flex().when(!phone, Styled::flex_col);
+            let unfolded = div().flex_none().flex().flex_col();
             entries.push(unfolded.child(entry).children(eject).into_any_element());
         }
         entries
