@@ -46,6 +46,8 @@ pub enum Press {
         /// The window.
         window: u64,
     },
+    /// Open Settings on the person's calendars.
+    Calendars,
     /// Open the Machines app.
     Machines,
     /// Open the palette on the failed services.
