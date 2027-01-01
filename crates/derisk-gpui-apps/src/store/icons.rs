@@ -67,10 +67,13 @@ impl Store {
                     .into_any_element();
             }
         }
+        Self::initial(&app.component.name, size, cx)
+    }
+
+    /// The first letter of `name` on a tile, in place of a picture.
+    pub(super) fn initial(name: &str, size: f32, cx: &gpui::App) -> AnyElement {
         let t = Tokens::get(cx);
-        let initial: String = app
-            .component
-            .name
+        let initial: String = name
             .chars()
             .next()
             .map_or_default(|c| c.to_uppercase().collect());

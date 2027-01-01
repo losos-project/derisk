@@ -14,6 +14,8 @@ pub enum Page {
     Category(Category, Option<String>),
     /// An app, by its ID.
     App(String),
+    /// Who makes an app, by the app's ID.
+    Developer(String),
     /// A package file, by its path.
     Package(PathBuf),
     /// Another system's apps, or those of one category.

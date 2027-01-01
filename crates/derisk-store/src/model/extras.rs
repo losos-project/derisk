@@ -1,7 +1,7 @@
 //! What an app's page shows beyond the catalogue, asked for as it opens.
 
 use super::{Said, StoreModel};
-use crate::{App, Facts, worker::Wanted};
+use crate::{App, Developer, Facts, worker::Wanted};
 
 impl StoreModel {
     /// Asks for app `id`'s ratings and reviews the first time, and again
@@ -53,6 +53,8 @@ impl StoreModel {
     /// large to keep for every page.
     pub(super) fn forget_failed(&mut self) {
         self.said.retain(|_, said| !matches!(said, Said::Failed(_)));
+        self.developers
+            .retain(|_, developer| !matches!(developer, Developer::Failed(_)));
         let wanted = &self.wanted;
         self.facts
             .retain(|whole, facts| facts.is_some() || wanted.contains(whole));

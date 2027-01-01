@@ -57,6 +57,17 @@ impl Pages {
                     let image = self.screenshot(source, &file);
                     Event::Icon { file, image }
                 }
+                Wanted::Developer(id, lead) => {
+                    let found = self.stores.developer(&lead);
+                    Event::Developer { id, found }
+                }
+                Wanted::Picture(file) => {
+                    let image = self.stores.picture(&file);
+                    let image = image
+                        .inspect_err(|error| tracing::warn!(%file, %error, "cannot get a picture"))
+                        .ok();
+                    Event::Icon { file, image }
+                }
             };
             if self.events.send(event).is_err() {
                 return;

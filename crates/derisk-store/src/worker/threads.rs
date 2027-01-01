@@ -3,6 +3,7 @@
 mod catalogue;
 mod checks;
 mod computer;
+mod developers;
 mod guests;
 mod icons;
 mod install;

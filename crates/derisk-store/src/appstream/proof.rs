@@ -1,5 +1,61 @@
 //! Who Flathub says an app is from.
 
+use std::fmt;
+
+/// What proved that an app is its developer's.
+#[derive(Clone, Debug, Default, Eq, PartialEq)]
+pub enum VerifiedBy {
+    /// Nothing did, or it is not said.
+    #[default]
+    Unsaid,
+    /// Their website, by its host.
+    Website(String),
+    /// Their account.
+    Account {
+        /// What it is called.
+        name: String,
+        /// Where it is, as Flathub writes it: `github`.
+        provider: String,
+    },
+}
+
+impl VerifiedBy {
+    /// The page of their account.
+    pub(crate) fn page(&self) -> Option<String> {
+        let Self::Account { name, provider } = self else {
+            return None;
+        };
+        let host = match provider.as_str() {
+            "github" => "github.com",
+            "gitlab" => "gitlab.com",
+            "gnome" => "gitlab.gnome.org",
+            "kde" => "invent.kde.org",
+            _ => return None,
+        };
+        Some(format!("https://{host}/{name}"))
+    }
+}
+
+/// As `example.org` or `sam on GitHub`.
+impl fmt::Display for VerifiedBy {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Unsaid => Ok(()),
+            Self::Website(host) => f.write_str(host),
+            Self::Account { name, provider } => {
+                let provider = match provider.as_str() {
+                    "github" => "GitHub",
+                    "gitlab" => "GitLab",
+                    "gnome" => "GNOME",
+                    "kde" => "KDE",
+                    other => other,
+                };
+                write!(f, "{name} on {provider}")
+            }
+        }
+    }
+}
+
 /// One thing Flathub says of it, in `<custom>`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(super) enum Proof {
@@ -41,21 +97,18 @@ impl Verification {
     }
 
     /// The website or the account its developer proved to be theirs.
-    pub(super) fn by(self) -> String {
-        if !self.verified || self.login.is_empty() {
-            return if self.verified {
-                self.website
-            } else {
-                String::new()
-            };
+    pub(super) fn by(self) -> VerifiedBy {
+        if !self.verified {
+            VerifiedBy::Unsaid
+        } else if !self.login.is_empty() {
+            VerifiedBy::Account {
+                name: self.login,
+                provider: self.provider,
+            }
+        } else if !self.website.is_empty() {
+            VerifiedBy::Website(self.website)
+        } else {
+            VerifiedBy::Unsaid
         }
-        let provider = match self.provider.as_str() {
-            "github" => "GitHub",
-            "gitlab" => "GitLab",
-            "gnome" => "GNOME",
-            "kde" => "KDE",
-            other => other,
-        };
-        format!("{} on {provider}", self.login)
     }
 }
