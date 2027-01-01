@@ -1,5 +1,7 @@
 //! The pages of the Settings app, as its sidebar lists them.
 
+use derisk_words::t;
+
 /// A page of the Settings app.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum Page {
@@ -72,55 +74,59 @@ impl Page {
 
     /// The page's sidebar label.
     #[must_use]
-    pub const fn label(self) -> &'static str {
+    pub fn label(self) -> &'static str {
         match self {
-            Self::Appearance => "Appearance",
-            Self::Wallpaper => "Wallpaper",
-            Self::TopBar => "Top bar",
-            Self::Shortcuts => "Shortcuts",
-            Self::Network => "Network",
-            Self::Bluetooth => "Bluetooth",
-            Self::Privacy => "Privacy",
-            Self::SignIn => "Sign-in",
-            Self::Users => "Users",
-            Self::Desktop => "Desktop",
-            Self::Assistant => "Assistant",
-            Self::Input => "Keyboard & pointer",
-            Self::Notifications => "Notifications",
-            Self::Power => "Power",
-            Self::Graphics => "Graphics card",
-            Self::Backups => "Backups",
-            Self::DefaultApps => "Default apps",
-            Self::System => "System",
-            Self::About => "About",
+            Self::Appearance => t!("Appearance"),
+            Self::Wallpaper => t!("Wallpaper"),
+            Self::TopBar => t!("Top bar"),
+            Self::Shortcuts => t!("Shortcuts"),
+            Self::Network => t!("Network"),
+            Self::Bluetooth => t!("Bluetooth"),
+            Self::Privacy => t!("Privacy"),
+            Self::SignIn => t!("Sign-in"),
+            Self::Users => t!("Users"),
+            Self::Desktop => t!("Desktop"),
+            Self::Assistant => t!("Assistant"),
+            Self::Input => t!("Keyboard & pointer"),
+            Self::Notifications => t!("Notifications"),
+            Self::Power => t!("Power"),
+            Self::Graphics => t!("Graphics card"),
+            Self::Backups => t!("Backups"),
+            Self::DefaultApps => t!("Default apps"),
+            Self::System => t!("System"),
+            Self::About => t!("About"),
         }
     }
 
     /// The line under the page's title, saying what it holds.
     #[must_use]
-    pub const fn description(self) -> &'static str {
+    pub fn description(self) -> &'static str {
         match self {
-            Self::Appearance => "Theme, accent colour, text size, blur and motion.",
-            Self::Wallpaper => "What the desktop and the lock screen show behind windows.",
-            Self::TopBar => "Where the top bar sits and what it shows.",
-            Self::Desktop => "How windows are laid out, and on which workspaces.",
-            Self::Assistant => "The language model behind Ask derisk, and Enhanced Assistance.",
-            Self::Input => "Scrolling, the touchpad and key repeat.",
-            Self::Shortcuts => "Keys for the desktop's actions, single or in sequence.",
-            Self::Network => "Wired ports and Wi-Fi networks.",
-            Self::Bluetooth => "The adapter and the devices paired with it.",
-            Self::Privacy => "What apps may reach, what is remembered, and the privacy display.",
-            Self::SignIn => "Your password and the other ways you can sign in.",
-            Self::Users => "Everyone who can log in to this computer, and who administers it.",
-            Self::Notifications => "Banners, sounds and what the lock screen shows.",
-            Self::Power => "When the screen dims and locks, and when the computer sleeps.",
-            Self::Graphics => "The apps that draw with it.",
-            Self::Backups => "Copies of your files and repositories on a LosOS box.",
-            Self::DefaultApps => "The browser and search engine the desktop opens.",
-            Self::System => {
-                "Where updates come from, the security report, Secure Boot and resetting this computer."
+            Self::Appearance => t!("Theme, accent colour, text size, blur and motion."),
+            Self::Wallpaper => t!("What the desktop and the lock screen show behind windows."),
+            Self::TopBar => t!("Where the top bar sits and what it shows."),
+            Self::Desktop => t!("How windows are laid out, and on which workspaces."),
+            Self::Assistant => t!("The language model behind Ask derisk, and Enhanced Assistance."),
+            Self::Input => t!("Scrolling, the touchpad and key repeat."),
+            Self::Shortcuts => t!("Keys for the desktop's actions, single or in sequence."),
+            Self::Network => t!("Wired ports and Wi-Fi networks."),
+            Self::Bluetooth => t!("The adapter and the devices paired with it."),
+            Self::Privacy => {
+                t!("What apps may reach, what is remembered, and the privacy display.")
             }
-            Self::About => "This version of Settings and where it keeps them.",
+            Self::SignIn => t!("Your password and the other ways you can sign in."),
+            Self::Users => t!("Everyone who can log in to this computer, and who administers it."),
+            Self::Notifications => t!("Banners, sounds and what the lock screen shows."),
+            Self::Power => t!("When the screen dims and locks, and when the computer sleeps."),
+            Self::Graphics => t!("The apps that draw with it."),
+            Self::Backups => t!("Copies of your files and repositories on a LosOS box."),
+            Self::DefaultApps => t!("The browser and search engine the desktop opens."),
+            Self::System => {
+                t!(
+                    "Where updates come from, the security report, Secure Boot and resetting this computer."
+                )
+            }
+            Self::About => t!("This version of Settings and where it keeps them."),
         }
     }
 }

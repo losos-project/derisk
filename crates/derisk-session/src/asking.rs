@@ -5,6 +5,7 @@ use derisk_actions::{
     conversation::{Source, StepRef},
 };
 use derisk_ipc::model;
+use derisk_words::t;
 
 use super::session::Session;
 
@@ -15,11 +16,11 @@ impl Session {
             self.shell.conversation.not_understood(
                 Source::User,
                 text,
-                "The language model's thread did not start",
+                t!("The language model's thread did not start"),
             );
             return;
         };
-        let turn = self.shell.conversation.start_model(text, "Thinking…");
+        let turn = self.shell.conversation.start_model(text, t!("Thinking…"));
         self.shell.model_running = Some(turn);
         if let Err(e) = asking.ask(turn, text, config) {
             self.shell.conversation.finish(turn, Err(e.to_owned()));

@@ -14,6 +14,7 @@ derisk-nearest.workspace = true
 derisk-report.workspace = true
 derisk-scene.workspace = true
 derisk-time.workspace = true
+derisk-words.workspace = true
 gpui.workspace = true
 image = { version = "0.25.10", default-features = false, features = ["png"] }
 mcsapi-components-gpui = { workspace = true, features = ["gpui"] }

@@ -1,6 +1,7 @@
 //! What the portals remember for a Flatpak app: ask, allow or deny each.
 
 use derisk_settings::flatpak::Portal;
+use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::ToggleGroup;
 
@@ -15,11 +16,14 @@ impl SettingsWindow {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let m = self.app.settings.privacy;
-        let mut parts = vec![Frame::subheading(cx, "Asked through portals").into_any_element()];
+        let mut parts = vec![Frame::subheading(cx, t!("Asked through portals")).into_any_element()];
         match self.app.privacy_ui().portal_answers(&app.id) {
             (_, Err(e)) => parts.push(
-                Frame::note(cx, format!("Portal permissions can't be read: {e}"))
-                    .into_any_element(),
+                Frame::note(
+                    cx,
+                    t!("Portal permissions can't be read: %{error}", error = e),
+                )
+                .into_any_element(),
             ),
             (_, Ok(answers)) => {
                 for portal in Portal::ALL {
@@ -30,7 +34,8 @@ impl SettingsWindow {
                         _ => false,
                     };
                     let control = if blocked {
-                        Frame::note(cx, "Off for every app (see Devices above)").into_any_element()
+                        Frame::note(cx, t!("Off for every app (see Devices above)"))
+                            .into_any_element()
                     } else {
                         let choices = [None, Some(true), Some(false)];
                         let now = choices
@@ -39,7 +44,7 @@ impl SettingsWindow {
                         let app = app.clone();
                         ToggleGroup::new(
                             format!("portal-{}", portal.label()),
-                            ["Ask", "Allow", "Deny"],
+                            [t!("Ask"), t!("Allow"), t!("Deny")],
                             now,
                         )
                         .on_select(cx.listener(move |this, pick: &Option<usize>, _, cx| {

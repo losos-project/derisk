@@ -23,6 +23,7 @@ mod catalog;
 
 pub use address::address;
 pub use catalog::entries;
+use derisk_palette_sdk::t;
 use derisk_palette_sdk::{
     Category, Entry, Guest, Hook, Input, Manifest, Position, Value, View, export, json,
 };
@@ -78,15 +79,21 @@ pub fn query(view: &View, text: &str) -> Option<Entry> {
     let url = address(text)?;
     let plain = text.contains("://") || text.to_ascii_lowercase().starts_with("localhost");
     let (action, detail) = if registered(view).is_some() {
-        (command(&json!({"op": "open", "url": url})), "Danube")
+        (
+            command(&json!({"op": "open", "url": url})),
+            "Danube".to_owned(),
+        )
     } else {
-        (json!({"action": "open_url", "url": url}), "Default browser")
+        (
+            json!({"action": "open_url", "url": url}),
+            t!("Default browser"),
+        )
     };
     Some(
         Entry::new(
             Category::Web,
             "web-browser",
-            format!("Open {url}"),
+            t!("Open %{url}", url),
             &[action],
         )
         .detail(detail)

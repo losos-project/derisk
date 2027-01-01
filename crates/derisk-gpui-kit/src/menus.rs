@@ -1,6 +1,7 @@
 //! What an app with menus needs besides them: their keys, the keyboard for
 //! whoever does what they say, and the items every text field has.
 
+use derisk_words::t;
 use gpui::{App, Context, FocusHandle, KeyBinding, MenuItem, Subscription, Window};
 
 /// Namespace of what apps with a `MenuBar` share.
@@ -45,10 +46,10 @@ impl Menus {
     #[must_use]
     pub fn text_items(cx: &App) -> Vec<MenuItem> {
         let items = [
-            ("Cut", "mcsapi_text_input::Cut"),
-            ("Copy", "mcsapi_text_input::Copy"),
-            ("Paste", "mcsapi_text_input::Paste"),
-            ("Select all", "mcsapi_text_input::SelectAll"),
+            (t!("Cut"), "mcsapi_text_input::Cut"),
+            (t!("Copy"), "mcsapi_text_input::Copy"),
+            (t!("Paste"), "mcsapi_text_input::Paste"),
+            (t!("Select all"), "mcsapi_text_input::SelectAll"),
         ];
         let items = items.into_iter().filter_map(|(name, action)| {
             let action = cx.build_action(action, None).ok()?;

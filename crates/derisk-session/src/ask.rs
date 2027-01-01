@@ -13,6 +13,7 @@
 mod desktop;
 mod tools;
 
+use derisk_words::t;
 use std::sync::{
     Arc,
     atomic::{AtomicBool, Ordering},
@@ -90,7 +91,9 @@ impl Asking {
     /// while another request runs.
     pub fn ask(&mut self, turn: u64, text: &str, config: Config) -> Result<(), &'static str> {
         if self.running.is_some() {
-            return Err("Still working on the last request. Stop it first, or wait for it.");
+            return Err(t!(
+                "Still working on the last request. Stop it first, or wait for it."
+            ));
         }
         let (answers, answers_rx) = bounded(1);
         let stop = Arc::new(AtomicBool::new(false));
@@ -110,8 +113,8 @@ impl Asking {
                 });
                 Ok(())
             }
-            Err(TrySendError::Full(_)) => Err("Still finishing the last request."),
-            Err(TrySendError::Disconnected(_)) => Err("The language model's thread stopped."),
+            Err(TrySendError::Full(_)) => Err(t!("Still finishing the last request.")),
+            Err(TrySendError::Disconnected(_)) => Err(t!("The language model's thread stopped.")),
         }
     }
 

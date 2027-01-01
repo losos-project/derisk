@@ -1,5 +1,6 @@
 //! What the palette and the overview show of the machines.
 
+use derisk_words::t;
 use std::{collections::HashMap, fmt::Write};
 
 use derisk_machines::{GuestApp, Machine, Phase};
@@ -68,19 +69,23 @@ fn card(machines: &[Machine]) -> Option<CustomWidget> {
         return None;
     }
     let running = machines.iter().filter(|m| m.state.is_active()).count();
-    let mut text = format!("{running} of {} running", machines.len());
+    let mut text = t!(
+        "%{running} of %{count} running",
+        running,
+        count = machines.len()
+    );
     for m in machines.iter().filter(|m| m.phase() == Phase::Starting) {
         // Writing to a String cannot fail.
-        let _ = write!(text, ", {} is starting", m.name);
+        let _ = write!(text, "{}", t!(", %{name} is starting", name = m.name));
     }
     let mut rows = vec![WidgetRow::Text { text, dim: true }];
     // A button each, as many as fit beside the count and the Machines
     // button; the app lists every one.
     for m in machines.iter().take(MAX_ROWS - 2) {
         let (label, op) = if m.state.is_active() {
-            (format!("Shut down {}", m.name), "shut_down")
+            (t!("Shut down %{name}", name = m.name), "shut_down")
         } else {
-            (format!("Start {}", m.name), "start")
+            (t!("Start %{name}", name = m.name), "start")
         };
         rows.push(WidgetRow::Button {
             label,
@@ -88,12 +93,12 @@ fn card(machines: &[Machine]) -> Option<CustomWidget> {
         });
     }
     rows.push(WidgetRow::Button {
-        label: "Machines…".into(),
+        label: t!("Machines…").into(),
         item: MANAGE.into(),
     });
     Some(CustomWidget {
         id: SOURCE.into(),
-        title: "Machines".into(),
+        title: t!("Machines").into(),
         icon: Some("computer".into()),
         rows,
     })

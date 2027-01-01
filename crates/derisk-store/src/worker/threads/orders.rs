@@ -1,5 +1,6 @@
 //! The order thread: installs, updates and removals, one at a time.
 
+use derisk_words::t;
 use std::cell::Cell;
 
 use crossbeam_channel::{Receiver, Sender};
@@ -47,7 +48,7 @@ impl Orders<'_> {
             let done = self.order(order);
             let cancelled = done.is_err() && self.stop.asked();
             let done = if cancelled {
-                Ok("Cancelled".into())
+                Ok(t!("Cancelled").into())
             } else {
                 done
             };
@@ -81,10 +82,10 @@ impl Orders<'_> {
                 name,
                 installation,
             } => {
-                self.doing(&format!("Removing {name}"));
+                self.doing(&t!("Removing %{name}", name));
                 let flag = format!("--{installation}");
                 self.run(&["uninstall", &flag, "-y", &id], &self.never)
-                    .map(|_| format!("Removed {name}"))
+                    .map(|_| t!("Removed %{name}", name))
             }
             Order::Update(app) => self.update(app.as_ref()),
             Order::Open(id) => self.open(&id),

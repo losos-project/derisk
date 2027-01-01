@@ -1,6 +1,7 @@
 //! Settings' menu, the key that does the same, and what they do.
 
 use derisk_gpui_kit::{RightClick, RightClicked, frame::Frame, menus::Menus};
+use derisk_words::t;
 use gpui::{App, Context, Div, KeyBinding, Menu, MenuItem, actions, prelude::*};
 use mcsapi_components_gpui::MenuBar;
 
@@ -23,14 +24,14 @@ impl SettingsWindow {
     }
 
     pub(super) fn menus(&self) -> MenuBar {
-        MenuBar::new([Menu::new("File").items(self.items())])
+        MenuBar::new([Menu::new(t!("File")).items(self.items())])
     }
 
     fn items(&self) -> [MenuItem; 2] {
         let dirty = self.app.is_dirty();
         [
-            MenuItem::action("Save", Save).disabled(!dirty),
-            MenuItem::action("Revert", Revert).disabled(!dirty),
+            MenuItem::action(t!("Save"), Save).disabled(!dirty),
+            MenuItem::action(t!("Revert"), Revert).disabled(!dirty),
         ]
     }
 

@@ -1,6 +1,7 @@
 //! The pages for talking to the agent: a new chat, and a chat so far.
 
 use derisk_gpui_kit::frame::Frame;
+use derisk_words::{Words, mark, t};
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
 use mcsapi_components_gpui::{
     Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, ScrollArea, Spinner,
@@ -11,26 +12,30 @@ use derisk_agent_core::questions::AppSetup;
 
 /// What a new chat suggests asking.
 const IDEAS: [&str; 4] = [
-    "Build a todo app with filters in the preview",
-    "Write a pm build file for ripgrep and explain it",
-    "Snap my terminal left and this window right",
-    "Review the open pull requests",
+    mark!("Build a todo app with filters in the preview"),
+    mark!("Write a pm build file for ripgrep and explain it"),
+    mark!("Snap my terminal left and this window right"),
+    mark!("Review the open pull requests"),
 ];
 
 impl Agent {
     pub(super) fn new_chat_page(&self, cx: &mut Context<Self>) -> AnyElement {
         let hint = match self.project() {
-            Some(project) if project.folders.is_empty() => format!(
-                "{} has no folders yet; the agent will work in the Agent's data folder.",
-                project.name
+            Some(project) if project.folders.is_empty() => t!(
+                "%{name} has no folders yet; the agent will work in the Agent's data folder.",
+                name = project.name
             ),
-            Some(project) => format!("Working in {}", project.folders[0].display()),
-            None => "Set up a project to start.".to_owned(),
+            Some(project) => t!(
+                "Working in %{folders}",
+                folders = project.folders[0].display()
+            ),
+            None => t!("Set up a project to start.").to_owned(),
         };
         let ideas: Vec<_> = IDEAS
             .iter()
             .map(|idea| {
-                Button::new(*idea)
+                let idea = Words::of(idea);
+                Button::new(idea)
                     .variant(ButtonVariant::Outline)
                     .size(ButtonSize::Sm)
                     .on_click(cx.listener(move |this, _, _, cx| {
@@ -47,10 +52,10 @@ impl Agent {
             .flex_col()
             .items_center()
             .gap(px(8.0))
-            .child(Nav::heading(cx, "What should we build?"))
+            .child(Nav::heading(cx, t!("What should we build?")))
             .child(Nav::note(cx, hint))
             .child(
-                Button::new("Set up a new app")
+                Button::new(t!("Set up a new app"))
                     .variant(ButtonVariant::Outline)
                     .size(ButtonSize::Sm)
                     .on_click(cx.listener(|this, _, _, cx| {
@@ -113,7 +118,7 @@ impl Agent {
                     .child(Nav::title(cx, chat.title.clone())),
             )
             .children((!busy).then(|| {
-                Button::new("Delete")
+                Button::new(t!("Delete"))
                     .variant(ButtonVariant::Ghost)
                     .size(ButtonSize::Sm)
                     .on_click(cx.listener(move |this, _, _, cx| {
@@ -142,7 +147,7 @@ impl Agent {
                             .items_center()
                             .gap(px(8.0))
                             .child(Spinner::new().size(14.0))
-                            .child(Nav::note(cx, "Working…"))
+                            .child(Nav::note(cx, t!("Working…")))
                     })),
             );
         div()

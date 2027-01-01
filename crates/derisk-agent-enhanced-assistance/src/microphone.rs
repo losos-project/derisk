@@ -1,6 +1,7 @@
 //! The microphone while the person has it on: `pw-record`, cut into
 //! utterances and transcribed on this computer.
 
+use derisk_words::t;
 use std::{
     io::Read,
     process::{Child, Command, Stdio},
@@ -73,8 +74,8 @@ impl Microphone {
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
             .spawn()
-            .map_err(|e| format!("The microphone needs pw-record: {e}"))?;
-        let sound = child.stdout.take().ok_or("pw-record says nothing")?;
+            .map_err(|e| t!("The microphone needs pw-record: %{error}", error = e))?;
+        let sound = child.stdout.take().ok_or(t!("pw-record says nothing"))?;
         let wanted = Arc::new(AtomicBool::new(true));
         let (events, still) = (self.events.clone(), Arc::clone(&wanted));
         std::thread::spawn(move || {
@@ -82,7 +83,7 @@ impl Microphone {
             let message = match heard {
                 Err(message) => message,
                 Ok(()) if still.load(Ordering::SeqCst) => {
-                    "The microphone stopped working".to_owned()
+                    t!("The microphone stopped working").to_owned()
                 }
                 Ok(()) => return,
             };

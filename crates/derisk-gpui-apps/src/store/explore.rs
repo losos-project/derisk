@@ -2,6 +2,7 @@
 //! just released.
 
 use derisk_store::{Catalog, Category};
+use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, Window, div, px};
 
 use super::Store;
@@ -22,7 +23,7 @@ impl Store {
             Some(catalog) => self.front(&catalog, phone, window, cx),
             None => self.pending(cx),
         };
-        self.shell(phone, "Explore", "", None, body, cx)
+        self.shell(phone, t!("Explore"), "", None, body, cx)
     }
 
     fn front(
@@ -47,7 +48,7 @@ impl Store {
             .cloned()
             .collect();
         if !yours.is_empty() {
-            page = page.child(Frame::subheading(cx, "What's new in your apps"));
+            page = page.child(Frame::subheading(cx, t!("What's new in your apps")));
             for id in &yours {
                 if let Some(app) = catalog.get(id) {
                     page = page.children(self.news(app, "yours", cx));
@@ -55,12 +56,12 @@ impl Store {
             }
         }
         page = page
-            .child(Frame::subheading(cx, "Categories"))
+            .child(Frame::subheading(cx, t!("Categories")))
             .child(self.category_tiles(catalog, phone, window, cx))
-            .child(Frame::subheading(cx, "Just released"));
+            .child(Frame::subheading(cx, t!("Just released")));
         let ids: Vec<String> = self.model.feed.iter().take(Self::FEED).cloned().collect();
         if ids.is_empty() {
-            page = page.child("No app in the catalogue has release notes yet.");
+            page = page.child(t!("No app in the catalogue has release notes yet."));
         }
         for id in &ids {
             if let Some(app) = catalog.get(id) {

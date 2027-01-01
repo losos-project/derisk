@@ -1,5 +1,6 @@
 //! The dialog that asks for a name or a drive's password.
 
+use derisk_words::t;
 use gpui::{
     AnyElement, Context, Div, Focusable as _, IntoElement, ParentElement, Styled, Window, div,
 };
@@ -15,7 +16,7 @@ impl Files {
         let this = cx.weak_entity();
         let buttons = Question::buttons()
             .child(
-                Button::new("Cancel")
+                Button::new(t!("Cancel"))
                     .variant(ButtonVariant::Outline)
                     .on_click(cx.listener(|this, _, _, cx| this.cancel_prompt(cx))),
             )

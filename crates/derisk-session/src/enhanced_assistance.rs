@@ -8,6 +8,7 @@ mod shot;
 mod tests;
 mod tree;
 
+use derisk_words::{Words, t};
 pub(crate) use feed::Layer;
 pub(super) use shot::Shot;
 
@@ -50,7 +51,9 @@ impl Session {
                 self.enhanced_assistance_stop(StopReason::Api);
                 Ok(json!({"active": false}))
             }
-            _ if self.enhanced_assistance_stopped_for(conn) => Err(Self::STOPPED.to_owned()),
+            _ if self.enhanced_assistance_stopped_for(conn) => {
+                Err(Words::of(Self::STOPPED).to_owned())
+            }
             LiveRequest::EnhancedAssistanceStatus { text, listening } => {
                 self.enhanced_assistance.state.status = text;
                 if let Some(listening) = listening {
@@ -133,7 +136,7 @@ impl Session {
             match Process::start(self.enhanced_assistance.socket.as_deref()) {
                 Ok(process) => {
                     self.enhanced_assistance.agent.process = Some(process);
-                    "Ask for something".to_owned()
+                    t!("Ask for something").to_owned()
                 }
                 Err(error) => error,
             };
@@ -151,7 +154,7 @@ impl Session {
         state.mic_listening = false;
         state.review = None;
         state.primitives.clear();
-        "Stopped".clone_into(&mut state.status);
+        t!("Stopped").clone_into(&mut state.status);
         self.sync_enhanced_assistance();
         self.enhanced_assistance_tell(&enhanced_assistance_stopped_event(stop_reason_name(reason)));
     }
@@ -163,7 +166,7 @@ impl Session {
             x: self.output.0 / 2,
             y: self.output.1 / 2,
             clicking: false,
-            label: acts.then(|| "Enhanced Assistance".to_owned()),
+            label: acts.then(|| t!("Enhanced Assistance").to_owned()),
         });
     }
 

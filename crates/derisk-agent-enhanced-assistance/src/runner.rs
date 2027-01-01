@@ -4,6 +4,7 @@ mod approach;
 mod hear;
 mod step;
 
+use derisk_words::t;
 use std::time::{Duration, Instant};
 
 use derisk_enhanced_assistance::{EnhancedAssistanceMode, OverlayPrimitive};
@@ -139,7 +140,7 @@ impl<'a, D: DesktopClient, V: VlmClient> EnhancedAssistanceRunner<'a, D, V> {
     fn turn(&mut self) -> Result<Option<String>, Halt> {
         self.wait_for_the_person()?;
         let (seen, tree) = self.observe()?;
-        self.desktop.status("Thinking…", None)?;
+        self.desktop.status(t!("Thinking…"), None)?;
         let begun = Instant::now();
         let thought = self.vlm.think(&seen);
         let mut reply = Reply {

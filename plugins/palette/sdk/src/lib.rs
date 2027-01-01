@@ -27,8 +27,10 @@
 
 mod entry;
 mod manifest;
+mod words;
 
 pub use serde_json::{self, Value, json};
+pub use words::Words;
 
 #[allow(missing_docs, clippy::all, clippy::pedantic)]
 pub mod bindings {

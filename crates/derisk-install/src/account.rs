@@ -8,6 +8,7 @@
 //! each keep a copy of.
 
 use crate::locale;
+use derisk_words::t;
 
 /// Names a user may not take: system accounts that exist or that systemd
 /// reserves.
@@ -53,21 +54,23 @@ pub fn user_name_for(real_name: &str) -> String {
 #[must_use]
 pub fn user_name_problem(name: &str) -> Option<&'static str> {
     if name.is_empty() {
-        return Some("Choose a user name.");
+        return Some(t!("Choose a user name."));
     }
     if name.len() > 31 {
-        return Some("A user name is at most 31 characters.");
+        return Some(t!("A user name is at most 31 characters."));
     }
     let mut chars = name.chars();
     let first = chars.next()?;
     if !(first.is_ascii_lowercase() || first == '_') {
-        return Some("A user name starts with a lowercase letter.");
+        return Some(t!("A user name starts with a lowercase letter."));
     }
     if !chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == '_') {
-        return Some("A user name holds only lowercase letters, digits, - and _.");
+        return Some(t!(
+            "A user name holds only lowercase letters, digits, - and _."
+        ));
     }
     if RESERVED.contains(&name) {
-        return Some("That user name belongs to the system. Choose another.");
+        return Some(t!("That user name belongs to the system. Choose another."));
     }
     None
 }

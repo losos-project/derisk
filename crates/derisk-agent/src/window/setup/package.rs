@@ -1,6 +1,7 @@
 //! The wizard's package step: the metadata every format shares, and what
 //! each chosen format adds.
 
+use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
 use mcsapi_components_gpui::Input;
 
@@ -54,19 +55,19 @@ impl Agent {
         };
         let setup = &state.form.setup;
         let mut rows = vec![
-            Nav::title(cx, "Package metadata").into_any_element(),
+            Nav::title(cx, t!("Package metadata")).into_any_element(),
             Nav::note(
                 cx,
-                "Shared by every package below; the agent copies it into each format.",
+                t!("Shared by every package below; the agent copies it into each format."),
             )
             .into_any_element(),
-            self.text_row(cx, "Package name", SetupField::Name, 320.0),
-            self.text_row(cx, "Display name", SetupField::DisplayName, 320.0),
-            self.text_row(cx, "Summary", SetupField::Summary, 480.0),
-            self.text_row(cx, "Version", SetupField::Version, 120.0),
-            self.text_row(cx, "Licence", SetupField::License, 240.0),
-            self.text_row(cx, "Homepage", SetupField::Homepage, 480.0),
-            self.text_row(cx, "Folder", SetupField::Folder, 480.0),
+            self.text_row(cx, t!("Package name"), SetupField::Name, 320.0),
+            self.text_row(cx, t!("Display name"), SetupField::DisplayName, 320.0),
+            self.text_row(cx, t!("Summary"), SetupField::Summary, 480.0),
+            self.text_row(cx, t!("Version"), SetupField::Version, 120.0),
+            self.text_row(cx, t!("Licence"), SetupField::License, 240.0),
+            self.text_row(cx, t!("Homepage"), SetupField::Homepage, 480.0),
+            self.text_row(cx, t!("Folder"), SetupField::Folder, 480.0),
         ];
         if setup.flatpak {
             rows.extend(self.flatpak_rows(cx));

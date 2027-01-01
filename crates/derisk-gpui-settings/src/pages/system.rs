@@ -2,6 +2,7 @@
 //! machines and the factory reset. None is derisk's own setting.
 
 use derisk_system_settings::system::{CADENCES, Check};
+use derisk_words::{Words, t};
 use gpui::{
     AnyElement, Context, IntoElement, ParentElement, StatefulInteractiveElement, Styled, div, px,
 };
@@ -33,12 +34,12 @@ impl SettingsWindow {
     }
 
     fn updates(&mut self, cadence: Option<&'static str>, cx: &mut Context<Self>) -> AnyElement {
-        let mut parts = vec![Self::heading("Updates").into_any_element()];
+        let mut parts = vec![Self::heading(t!("Updates")).into_any_element()];
         let Some(current) = cadence else {
             parts.push(
                 Frame::note(
                     cx,
-                    "This system does not offer a choice of releases to update to.",
+                    t!("This system does not offer a choice of releases to update to."),
                 )
                 .into_any_element(),
             );
@@ -47,8 +48,8 @@ impl SettingsWindow {
         parts.push(
             Frame::note(
                 cx,
-                "Which releases this machine updates to. Changing it asks for an administrator's \
-                 password. A slower choice keeps the version you have until it has a newer one.",
+                t!("Which releases this machine updates to. Changing it asks for an administrator's \
+                 password. A slower choice keeps the version you have until it has a newer one."),
             )
             .w_full()
             .into_any_element(),
@@ -65,8 +66,8 @@ impl SettingsWindow {
                 .py(px(8.0))
                 .flex_col()
                 .items_start()
-                .child(cadence.name)
-                .child(Frame::note(cx, cadence.detail));
+                .child(Words::of(cadence.name))
+                .child(Frame::note(cx, Words::of(cadence.detail)));
             parts.push(if pending.is_none() {
                 row.on_click(cx.listener(move |this, _, _, cx| {
                     this.app.system_ui().switch_to(id);
@@ -79,7 +80,7 @@ impl SettingsWindow {
         }
         if pending.is_some() {
             parts.push(
-                self.working("Changing which releases this machine updates to…", cx)
+                self.working(t!("Changing which releases this machine updates to…"), cx)
                     .into_any_element(),
             );
         } else if let Some(error) = error {
@@ -89,18 +90,24 @@ impl SettingsWindow {
     }
 
     fn report(&mut self, report: Option<&[Check]>, cx: &mut Context<Self>) -> AnyElement {
-        let mut parts = vec![Self::heading("Security report").into_any_element()];
+        let mut parts = vec![Self::heading(t!("Security report")).into_any_element()];
         let Some(checks) = report else {
-            parts.push(Frame::note(cx, "This system has no security report.").into_any_element());
+            parts.push(
+                Frame::note(cx, t!("This system has no security report.")).into_any_element(),
+            );
             return Self::section(parts).into_any_element();
         };
         let failed = checks.iter().filter(|c| !c.passed).count();
         parts.push(
             div()
                 .child(if failed == 0 {
-                    format!("All {} checks passed.", checks.len())
+                    t!("All %{count} checks passed.", count = checks.len())
                 } else {
-                    format!("{failed} of {} checks did not pass.", checks.len())
+                    t!(
+                        "%{failed} of %{count} checks did not pass.",
+                        failed,
+                        count = checks.len()
+                    )
                 })
                 .into_any_element(),
         );
@@ -112,7 +119,7 @@ impl SettingsWindow {
             let (verdict, colour) = if check.passed {
                 ("passed", t.primary)
             } else {
-                ("did not pass", t.destructive)
+                (t!("did not pass"), t.destructive)
             };
             parts.push(
                 div()
@@ -132,7 +139,7 @@ impl SettingsWindow {
             div()
                 .flex()
                 .child(
-                    Button::new("Check again")
+                    Button::new(t!("Check again"))
                         .variant(ButtonVariant::Outline)
                         .enabled(!reading)
                         .on_click(cx.listener(|this, _, _, cx| {
@@ -147,20 +154,22 @@ impl SettingsWindow {
 
     fn machines(&mut self, cx: &mut Context<Self>) -> AnyElement {
         Self::section(vec![
-            Self::heading("Virtual machines").into_any_element(),
+            Self::heading(t!("Virtual machines")).into_any_element(),
             Self::check(
                 cx,
                 "machines-show",
-                "Show virtual machines",
+                t!("Show virtual machines"),
                 self.app.settings.machines.show,
                 |s, on| s.machines.show = on,
             )
             .into_any_element(),
             Frame::note(
                 cx,
-                "Your apps are kept apart from each other and from the system whether you see \
+                t!(
+                    "Your apps are kept apart from each other and from the system whether you see \
                  this or not. On shows the Machines app and a dot in the top bar for each \
-                 machine that is running, for making, starting and stopping them yourself.",
+                 machine that is running, for making, starting and stopping them yourself."
+                ),
             )
             .w_full()
             .into_any_element(),

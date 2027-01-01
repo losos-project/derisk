@@ -16,6 +16,7 @@ derisk-icons.workspace = true
 derisk-motion.workspace = true
 derisk-nearest.workspace = true
 derisk-report.workspace = true
+derisk-words.workspace = true
 gpui.workspace = true
 gpui_platform.workspace = true
 image = { version = "0.25.10", default-features = false }

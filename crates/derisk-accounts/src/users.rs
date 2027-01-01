@@ -26,6 +26,7 @@ mod new_person;
 pub mod state;
 mod userdb;
 
+use derisk_words::t;
 pub use jobs::Accounts;
 pub use new_person::NewPerson;
 pub use userdb::{group_members, parse_people};
@@ -124,6 +125,7 @@ impl Person {
 #[must_use]
 pub fn last_admin(people: &[Person], person: &Person) -> Option<&'static str> {
     let admins = people.iter().filter(|p| p.admin).count();
-    (person.admin && admins <= 1)
-        .then_some("This is the only administrator. Make someone else one first.")
+    (person.admin && admins <= 1).then_some(t!(
+        "This is the only administrator. Make someone else one first."
+    ))
 }

@@ -14,6 +14,7 @@ derisk-linux.workspace = true
 derisk-login.workspace = true
 derisk-pam.workspace = true
 derisk-setup.workspace = true
+derisk-words.workspace = true
 # The kernel's own types and flags: IDs of users and processes, O_NOCTTY.
 libc = "0.2"
 # The login screen has the bare seat to itself.

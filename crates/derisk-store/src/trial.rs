@@ -4,6 +4,7 @@
 //! LosOS's own remote, so flatpak checks its signature, keeps it for when
 //! there is no network, and asks nobody about a single app.
 
+use derisk_words::t;
 use std::collections::HashMap;
 
 use serde::Deserialize;
@@ -27,8 +28,8 @@ impl Trial {
     #[must_use]
     pub fn mark(&self) -> Option<&'static str> {
         match self {
-            Self::Works => Some("Works"),
-            Self::Problem(_) => Some("Has problems"),
+            Self::Works => Some(t!("Works")),
+            Self::Problem(_) => Some(t!("Has problems")),
             Self::NotTested => None,
         }
     }
@@ -37,10 +38,10 @@ impl Trial {
     #[must_use]
     pub fn told(&self) -> String {
         match self {
-            Self::Works => "Works".to_owned(),
-            Self::Problem(why) if why.is_empty() => "Has problems".to_owned(),
-            Self::Problem(why) => format!("Has problems: {why}"),
-            Self::NotTested => "Not tested yet".to_owned(),
+            Self::Works => t!("Works").to_owned(),
+            Self::Problem(why) if why.is_empty() => t!("Has problems").to_owned(),
+            Self::Problem(why) => t!("Has problems: %{why}", why),
+            Self::NotTested => t!("Not tested yet").to_owned(),
         }
     }
 }

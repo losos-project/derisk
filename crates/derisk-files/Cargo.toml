@@ -11,6 +11,7 @@ repository.workspace = true
 derisk-icons.workspace = true
 derisk-nearest.workspace = true
 derisk-sys.workspace = true
+derisk-words.workspace = true
 mcsapi-ui.workspace = true
 
 # Only for the O_NOFOLLOW and O_DIRECTORY values, which differ by

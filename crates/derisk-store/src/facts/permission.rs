@@ -1,5 +1,7 @@
 //! What an app may do outside its sandbox, from its Flatpak metadata.
 
+use derisk_words::t;
+
 /// One such thing. What nearly every app has, such as drawing windows or
 /// using the graphics card, is not among them.
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
@@ -39,23 +41,23 @@ pub enum Permission {
 impl Permission {
     /// What it is, in words.
     #[must_use]
-    pub const fn words(self) -> &'static str {
+    pub fn words(self) -> &'static str {
         match self {
-            Self::Escape => "Run programs outside its sandbox",
-            Self::AllFiles => "Read and change all your files",
-            Self::ReadAllFiles => "Read all your files",
-            Self::SomeFiles => "Use some of your folders",
-            Self::X11 => "See and control other X11 apps",
-            Self::Devices => "Use all devices, such as cameras and controllers",
-            Self::Input => "Use input devices, such as controllers",
-            Self::Machines => "Run virtual machines",
-            Self::SessionBus => "Talk to all your running apps",
-            Self::SystemBus => "Talk to all system services",
-            Self::Passwords => "Use your saved passwords",
-            Self::Keys => "Use your SSH keys, GPG keys or smart cards",
-            Self::Network => "Use the network",
-            Self::Sound => "Play and record sound",
-            Self::Printing => "Print",
+            Self::Escape => t!("Run programs outside its sandbox"),
+            Self::AllFiles => t!("Read and change all your files"),
+            Self::ReadAllFiles => t!("Read all your files"),
+            Self::SomeFiles => t!("Use some of your folders"),
+            Self::X11 => t!("See and control other X11 apps"),
+            Self::Devices => t!("Use all devices, such as cameras and controllers"),
+            Self::Input => t!("Use input devices, such as controllers"),
+            Self::Machines => t!("Run virtual machines"),
+            Self::SessionBus => t!("Talk to all your running apps"),
+            Self::SystemBus => t!("Talk to all system services"),
+            Self::Passwords => t!("Use your saved passwords"),
+            Self::Keys => t!("Use your SSH keys, GPG keys or smart cards"),
+            Self::Network => t!("Use the network"),
+            Self::Sound => t!("Play and record sound"),
+            Self::Printing => t!("Print"),
         }
     }
 

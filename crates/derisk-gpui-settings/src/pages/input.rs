@@ -1,5 +1,6 @@
 //! The Keyboard & pointer page.
 
+use derisk_words::t;
 use gpui::{AnyElement, Context};
 
 use crate::{SettingsWindow, dial::Dial};
@@ -9,11 +10,11 @@ impl SettingsWindow {
         let i = self.app.settings.input;
         Self::rows(vec![
             self.row(
-                "Scrolling",
+                t!("Scrolling"),
                 Self::check(
                     cx,
                     "natural",
-                    "Natural scrolling",
+                    t!("Natural scrolling"),
                     i.natural_scroll,
                     |s, on| {
                         s.input.natural_scroll = on;
@@ -21,24 +22,25 @@ impl SettingsWindow {
                 ),
             ),
             self.row(
-                "Touchpad",
-                Self::check(cx, "tap", "Tap to click", i.tap_to_click, |s, on| {
+                t!("Touchpad"),
+                Self::check(cx, "tap", t!("Tap to click"), i.tap_to_click, |s, on| {
                     s.input.tap_to_click = on;
                 }),
             ),
             self.row(
-                "Repeat delay",
+                t!("Repeat delay"),
                 self.dial(
                     cx,
-                    Dial::new("delay", f32::from(i.repeat_delay_ms), 100.0, 1000.0).suffix(" ms"),
+                    Dial::new("delay", f32::from(i.repeat_delay_ms), 100.0, 1000.0)
+                        .suffix(t!("ms")),
                     |s, v| s.input.repeat_delay_ms = Dial::whole(v),
                 ),
             ),
             self.row(
-                "Repeat rate",
+                t!("Repeat rate"),
                 self.dial(
                     cx,
-                    Dial::new("rate", f32::from(i.repeat_rate), 1.0, 60.0).suffix(" /s"),
+                    Dial::new("rate", f32::from(i.repeat_rate), 1.0, 60.0).suffix("/s"),
                     |s, v| s.input.repeat_rate = Dial::whole(v),
                 ),
             ),

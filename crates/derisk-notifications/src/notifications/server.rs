@@ -1,5 +1,6 @@
 //! The notification spec's interface on the bus.
 
+use derisk_words::t;
 use std::{collections::HashMap, time::Instant};
 
 use derisk_shell::notification_stack::{Hint, Hints, Incoming};
@@ -68,7 +69,7 @@ impl Server {
 }
 
 fn ended() -> fdo::Error {
-    fdo::Error::Failed("the session has ended".into())
+    fdo::Error::Failed(t!("the session has ended").into())
 }
 
 #[interface(name = "org.freedesktop.Notifications")]
