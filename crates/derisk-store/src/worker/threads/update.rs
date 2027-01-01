@@ -27,7 +27,7 @@ impl Orders<'_> {
         let left = self.checks.wait(&self.stop)?;
         match app {
             _ if left.iter().any(|left| id.is_none_or(|id| left == id)) => {
-                Err(t!("flatpak updated nothing, though there is an update").into())
+                Err(t!("Nothing was updated, though there is an update").into())
             }
             Some((_, name)) => Ok(t!("%{name} is up to date", name)),
             None => Ok(t!("Every app is up to date").into()),

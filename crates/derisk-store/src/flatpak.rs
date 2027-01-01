@@ -172,7 +172,7 @@ pub fn failure(stderr: &str, stdout: &str) -> String {
             .map(str::to_owned)
     };
     last(stderr).or_else(|| last(stdout)).map_or_else(
-        || t!("flatpak failed").into(),
+        || t!("It failed without saying why").into(),
         |l| {
             let said = l.strip_prefix("error: ").or(l.strip_prefix("Error: "));
             said.map(str::to_owned).unwrap_or(l)

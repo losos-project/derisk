@@ -14,7 +14,7 @@ impl Store {
             return self.results(phone, window, cx);
         }
         match self.model.page.clone() {
-            Page::Explore => self.explore(phone, window, cx),
+            Page::Explore => self.explore(phone, cx),
             Page::Category(category, section) => {
                 self.category(category, section.as_deref(), phone, window, cx)
             }

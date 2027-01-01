@@ -93,11 +93,10 @@ impl Store {
     ) -> AnyElement {
         let words = self.model.query.trim().to_owned();
         let ids = self.model.found();
-        let shown = t!(
-            "%{count} match “%{words}”",
-            count = Self::apps(ids.len()),
-            words
-        );
+        let shown = match ids.len() {
+            0 => String::new(),
+            count => Self::apps(count),
+        };
         let title = self.model.platform().map_or(t!("Search"), Platform::name);
         let body = if ids.is_empty() && self.model.catalog.is_none() {
             self.pending(cx)
@@ -107,11 +106,7 @@ impl Store {
             // The line above says who refused, and why.
             Self::scroller("refused").into_any_element()
         } else if ids.is_empty() {
-            Self::message(
-                cx,
-                t!("No apps found"),
-                t!("Nothing matches “%{words}”.", words),
-            )
+            Self::message(cx, t!("No apps found"), String::new())
         } else {
             // By its words, so that a new search starts at the top.
             Self::grid(Self::key(&["results", &words]), ids, phone, window, cx)
