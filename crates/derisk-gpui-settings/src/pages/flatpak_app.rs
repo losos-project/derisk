@@ -127,7 +127,7 @@ impl SettingsWindow {
         ));
         // In line with the names of the categories.
         let line = Self::line(switch)
-            .px(Measure::space(6.0))
+            .px(Measure::space(8.0))
             .py(Measure::space(6.0));
         line.into_any_element()
     }
