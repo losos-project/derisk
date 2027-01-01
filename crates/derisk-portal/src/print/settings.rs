@@ -75,7 +75,7 @@ impl Told {
         words.extend(printer);
         words.extend(numbers.map(|numbers| ("page-ranges", numbers)));
         if let Some(paper) = paper {
-            words.insert("paper-format", paper.name().to_owned());
+            words.insert("paper-format", paper.format());
             words.insert("paper-width", paper.width().to_string());
             words.insert("paper-height", paper.height().to_string());
         }
