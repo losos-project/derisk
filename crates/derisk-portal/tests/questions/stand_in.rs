@@ -40,9 +40,10 @@ impl StandIn {
         Self::behind("head -n1 > $0.asked; exec sleep 60", None).await
     }
 
-    /// One who answers `printout`, and picks `file` when asked for one.
+    /// One who answers `printout`, and picks `file` when asked for one. The
+    /// picker waits for the end of what it is given.
     pub async fn who_prints(printout: &str, file: &str) -> Option<Self> {
-        let asked = "timeout 0.2 cat > $0.$1";
+        let asked = "{ [ $1 = choose ] && cat || timeout 0.2 cat; } > $0.$1";
         let answer = format!("case $1 in print) echo '{printout}';; *) echo '{file}';; esac");
         Self::behind(&format!("{asked}; {answer}"), None).await
     }
