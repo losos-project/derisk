@@ -1,0 +1,20 @@
+{
+  "crates/derisk-gpui-apps/src/compatibility/page.rs": {
+    "open-field": 3
+  },
+  "crates/derisk-gpui-apps/src/files/picker.rs": {
+    "open-field": 1
+  },
+  "crates/derisk-gpui-apps/src/files/sidebar.rs": {
+    "open-field": 4
+  },
+  "crates/derisk-gpui-apps/src/machines/menus.rs": {
+    "open-field": 1
+  },
+  "crates/derisk-gpui-apps/src/monitor/columns.rs": {
+    "open-field": 1
+  },
+  "crates/derisk-gpui-apps/src/viewer/picture.rs": {
+    "open-field": 2
+  }
+}

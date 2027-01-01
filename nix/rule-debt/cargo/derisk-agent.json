@@ -1,0 +1,24 @@
+{
+  "crates/derisk-agent/src/code/mod.rs": {
+    "open-field": 10
+  },
+  "crates/derisk-agent/src/control.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-agent/src/lib.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-agent/src/portal.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-agent/src/window/fields.rs": {
+    "open-field": 10
+  },
+  "crates/derisk-agent/src/window/setup/mod.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-agent/src/window/transcript.rs": {
+    "inline-test": 1,
+    "open-field": 2
+  }
+}

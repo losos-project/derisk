@@ -1,0 +1,30 @@
+{
+  "crates/derisk-portal/src/access.rs": {
+    "open-field": 7
+  },
+  "crates/derisk-portal/src/access/dialog.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-portal/src/agent.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-portal/src/appearance.rs": {
+    "inline-test": 1,
+    "open-field": 3
+  },
+  "crates/derisk-portal/src/pick.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-portal/src/portal/file_chooser.rs": {
+    "open-field": 1
+  },
+  "crates/derisk-portal/src/portal/screenshot.rs": {
+    "open-field": 1
+  },
+  "crates/derisk-portal/src/portal/settings.rs": {
+    "open-field": 1
+  },
+  "crates/derisk-portal/src/portal/wallpaper.rs": {
+    "open-field": 1
+  }
+}

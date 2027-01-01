@@ -2,7 +2,8 @@
 //! settings file.
 //!
 //! - [`system`]: updates, resets and what this machine is.
-//! - [`backup`], [`bluetooth`] and [`profiles`]: backups, devices and power.
+//! - [`backup`], [`bluetooth`], [`printers`] and [`profiles`]: backups,
+//!   devices and power.
 //! - `network`, `encrypted_dns` and `schizo`: Wi-Fi, DNS over TLS and Tor,
 //!   which the browser demo builds without.
 
@@ -17,6 +18,7 @@ pub mod encrypted_dns;
 mod found;
 #[cfg(not(target_family = "wasm"))]
 pub mod network;
+pub mod printers;
 pub mod profiles;
 #[cfg(not(target_family = "wasm"))]
 pub mod schizo;

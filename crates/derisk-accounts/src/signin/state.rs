@@ -1,6 +1,7 @@
 //! The Sign-in page's state: what the account has set up, the job
 //! running, and the verification code being set up.
 
+use derisk_branding::Branding;
 use derisk_words::t;
 use std::process::{Command, Stdio};
 
@@ -137,10 +138,11 @@ pub(crate) fn start_codes(state: &mut SigninUi) {
             let host = derisk_sys::fs::read_to_string("/etc/hostname")
                 .map(|h| h.trim().to_owned())
                 .unwrap_or_default();
+            let name = Branding::system().name();
             let issuer = if host.is_empty() {
-                "LosOS".to_owned()
+                name.to_owned()
             } else {
-                format!("LosOS on {host}")
+                format!("{name} on {host}")
             };
             let uri = secret.uri(&state.user, &issuer);
             let qr = qrcode::QrCode::new(uri.as_bytes()).ok();

@@ -22,8 +22,8 @@
     # mcsapi is not an input: Cargo.lock pins its git revision and crane
     # vendors it from there.
     crane.url = "github:ipetkov/crane";
-    # The check of the design rules (nix/design-rules.json). Its modules are
-    # not used, so nor are the inputs they have.
+    # cargo losos-rules, the code rules and Clippy lints every repository of
+    # LosOS has. Its modules are not used, so nor are the inputs they have.
     common = {
       url = "git+https://github.com/losos-project/common?shallow=1";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -49,6 +49,7 @@
         pkgs:
         let
           craneLib = import ./nix/crane.nix { inherit crane pkgs; };
+          lososRules = common.packages.${pkgs.stdenv.hostPlatform.system}.cargo-losos-rules;
           libs = import ./nix/libs.nix { inherit pkgs; };
           inherit (libs) runtimeLibs;
           commonArgs = import ./nix/common-args.nix { inherit pkgs libs; };
@@ -82,16 +83,20 @@
               commonArgs
               runtimeLibs
               testEnvironment
+              lososRules
               variants
               depsFor
               ;
           };
 
-          # Binaries find the GL, Wayland and X11 libraries they dlopen. A link
-          # leads to another package, whose own build has done this.
+          # Binaries find the GL, Wayland and X11 libraries they dlopen, and
+          # libpwquality, which says whether a new password is good enough. A
+          # link leads to another package, whose own build has done this.
           withRuntimeRpath = ''
             for bin in $out/bin/*; do
-              [ -L "$bin" ] || patchelf --add-rpath ${lib.makeLibraryPath runtimeLibs} "$bin"
+              [ -L "$bin" ] || patchelf --add-rpath ${
+                lib.makeLibraryPath (runtimeLibs ++ [ pkgs.libpwquality ])
+              } "$bin"
             done
           '';
 
@@ -142,9 +147,8 @@
             inputsFrom = [ releaseDeps ];
             packages = with pkgs; [
               rust-analyzer
-              bun # tools/check-lines
-              # cargo losos-rules --design
-              common.packages.${pkgs.stdenv.hostPlatform.system}.cargo-losos-rules
+              bun # nix/check-code.ts
+              lososRules # cargo losos-rules
               python3 # scripts/showcase.py
               # Nested sessions launch these; the DRM/udev backend links the rest.
               foot
@@ -162,11 +166,9 @@
           checks =
             variantChecks
             // {
-              # No source file passes 200 lines (tools/check-lines).
-              line-limit = import ./tools/check-lines { inherit pkgs self; };
-              # How the interface is drawn, and what no code may hardcode.
-              design-rules = common.lib.designCheck {
-                inherit pkgs;
+              # Every code rule and the design rules (nix/check-code.ts).
+              code-rules = import ./nix/code-rules.nix {
+                inherit pkgs lososRules;
                 src = self;
               };
               fmt = craneLib.cargoFmt {

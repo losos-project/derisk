@@ -37,6 +37,8 @@ pub const APPS: [AppInfo; 9] = [
             "administrator",
             "network",
             "bluetooth",
+            "printers",
+            "printing",
             "update",
             "release",
             "channel",

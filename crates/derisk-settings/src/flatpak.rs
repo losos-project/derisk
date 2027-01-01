@@ -31,9 +31,10 @@ use derisk_sys::fs;
 
 pub use app::App;
 pub use context::{Context, Grant, Key};
-pub use permissions::{PERMISSIONS, Permission};
+pub use permissions::{JIT, PERMISSIONS, Permission};
 pub use portal::{
-    CommandError, Portal, parse_permission_show, portal_args, portal_permissions, set_portal,
+    CommandError, Portal, may_compile, parse_permission_show, portal_args, portal_permissions,
+    set_portal,
 };
 
 /// Where Flatpak keeps apps and overrides.

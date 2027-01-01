@@ -3,6 +3,7 @@
 use derisk_words::t;
 use std::time::Instant;
 
+use derisk_branding::Branding;
 use derisk_shell::notification_stack::Incoming;
 use tracing::debug;
 
@@ -18,7 +19,7 @@ impl Session {
         };
         if let Some(why) = read.failed {
             let card = Incoming {
-                app_name: "derisk".into(),
+                app_name: Branding::system().name().into(),
                 summary: t!("Could not change the power mode").into(),
                 body: why,
                 expire_timeout: -1,

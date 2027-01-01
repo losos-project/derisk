@@ -42,7 +42,7 @@ macro_rules! enum_text {
 }
 
 enum_text!(ColorScheme { Dark => "dark", Light => "light" });
-enum_text!(Accent { Teal => "teal", Lime => "lime", Sky => "sky", Violet => "violet", Rose => "rose", Amber => "amber" });
+enum_text!(Accent { System => "system", Teal => "teal", Lime => "lime", Sky => "sky", Violet => "violet", Rose => "rose", Amber => "amber" });
 enum_text!(Layout { Tall => "tall", Monocle => "monocle" });
 enum_text!(Vrr { Automatic => "auto", On => "on", Off => "off" });
 enum_text!(LowPower { Off => "off", OnBattery => "on_battery", On => "on" });

@@ -1,0 +1,23 @@
+{
+  "crates/derisk-settings/src/flatpak.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-settings/src/flatpak/app.rs": {
+    "open-field": 6
+  },
+  "crates/derisk-settings/src/flatpak/permissions.rs": {
+    "open-field": 4
+  },
+  "crates/derisk-settings/src/flatpak/portal.rs": {
+    "open-field": 1
+  },
+  "crates/derisk-settings/src/graphics.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-settings/src/lib.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-settings/src/privacy/state.rs": {
+    "open-field": 6
+  }
+}

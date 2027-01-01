@@ -24,7 +24,7 @@ use derisk_settings_model::WallpaperKind;
 use derisk_words::t;
 use gpui::{Context, FocusHandle, Subscription, Window};
 
-use derisk_system_settings::bluetooth::state::BluetoothUi;
+use derisk_system_settings::{bluetooth::state::BluetoothUi, printers::state::PrintersUi};
 use fields::Fields;
 #[cfg(not(target_family = "wasm"))]
 use pages::NetworkState;
@@ -47,6 +47,7 @@ pub struct SettingsWindow {
     network: NetworkState,
     bluetooth: BluetoothUi,
     calendars: Calendars,
+    printers: PrintersUi,
     work: Work,
     /// The files and folders offered for the wallpaper kind, listed when
     /// first shown.
@@ -86,6 +87,7 @@ impl SettingsWindow {
                         this.app.page,
                         Page::Network
                             | Page::Bluetooth
+                            | Page::Printers
                             | Page::DefaultApps
                             | Page::Privacy
                             | Page::SignIn
@@ -111,6 +113,7 @@ impl SettingsWindow {
             network: NetworkState::default(),
             bluetooth: BluetoothUi::default(),
             calendars: Calendars::default(),
+            printers: PrintersUi::default(),
             work: Work::default(),
             found: None,
             focus,

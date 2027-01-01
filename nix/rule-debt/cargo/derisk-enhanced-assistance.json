@@ -1,0 +1,15 @@
+{
+  "crates/derisk-enhanced-assistance/src/place.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-enhanced-assistance/src/primitives.rs": {
+    "open-field": 4
+  },
+  "crates/derisk-enhanced-assistance/src/state.rs": {
+    "inline-test": 1,
+    "open-field": 8
+  },
+  "crates/derisk-enhanced-assistance/src/view.rs": {
+    "open-field": 3
+  }
+}

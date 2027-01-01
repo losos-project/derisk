@@ -30,7 +30,7 @@ impl InstallerView {
                 .space(8.0)
                 .item(
                     div().flex().child(
-                        Button::new(t!("Try LosOS Desktop"))
+                        Button::new(t!("Try %{name}", name = state.name))
                             .id("try-live")
                             .variant(ButtonVariant::Secondary)
                             .on_click(cx.listener(|this, _, _, _| {

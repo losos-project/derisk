@@ -12,13 +12,12 @@
 //     the palette searches as the person types. derisk asks again only when a
 //     part of the view the plugin reads has changed.
 //   * `query` is the rows for one piece of typed text that no catalog could
-//     hold in advance: "Ask derisk: ...", "Search the web for ...", an
-//     address to open.
+//     hold in advance, such as "Search the web for ..." or an address.
 //
 // The world imports a one-way `log`, the built-in assistant's interpreter and
-// derisk's translations. No WASI, no filesystem, no clock, no network: what a
-// plugin knows about the desktop is the view it is handed, and the view holds
-// only the parts its manifest asked for.
+// name, and derisk's translations. No WASI, no filesystem, no clock, no
+// network: what a plugin knows about the desktop is the view it is handed, and
+// the view holds only the parts its manifest asked for.
 //
 // The model is pm's (losos-project/pm, `wit/plugin.wit`): a component per
 // plugin, a manifest the host holds the plugin to, fuel and memory limits,
@@ -331,12 +330,13 @@ interface host {
     log: func(level: level, message: string);
 }
 
-/// derisk's built-in assistant, for the plugin that offers it. A pure
-/// function: the same text always gives the same answer.
+/// derisk's built-in assistant, whose answer depends on the text alone.
 interface assistant {
     /// The actions `text` asks for, as JSON objects like `entry.actions`, or
     /// the reason the assistant does not understand it.
     interpret: func(text: string) -> result<list<string>, string>;
+    /// Who the person asks: the system's name, else derisk's.
+    name: func() -> string;
 }
 
 /// What a palette plugin is.

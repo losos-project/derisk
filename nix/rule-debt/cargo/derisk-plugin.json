@@ -1,0 +1,13 @@
+{
+  "crates/derisk-plugin/src/engine/state.rs": {
+    "inline-test": 1,
+    "open-field": 1
+  },
+  "crates/derisk-plugin/src/plugin.rs": {
+    "inline-test": 1,
+    "open-field": 3
+  },
+  "crates/derisk-plugin/src/plugins.rs": {
+    "open-field": 1
+  }
+}

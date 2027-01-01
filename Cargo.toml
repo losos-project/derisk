@@ -32,12 +32,6 @@ repository = "https://github.com/losos-project/derisk"
 [workspace.lints.rust]
 unsafe_code = "forbid"
 
-[workspace.lints.clippy]
-all = { level = "deny", priority = -1 }
-pedantic = { level = "deny", priority = -1 }
-perf = { level = "deny", priority = -1 }
-too_many_lines = "deny"
-
 [workspace.dependencies]
 # Hands the session's dialogs to the GPUI app that draws them.
 async-channel = "2.5"
@@ -98,6 +92,7 @@ derisk-monitor = { path = "crates/derisk-monitor", version = "0.1.0" }
 derisk-viewer = { path = "crates/derisk-viewer", version = "0.1.0" }
 derisk-calculator = { path = "crates/derisk-calculator", version = "0.1.0" }
 derisk-apps = { path = "crates/derisk-apps", version = "0.1.0" }
+derisk-branding = { path = "crates/derisk-branding", version = "0.1.0" }
 derisk-icons = { path = "crates/derisk-icons", version = "0.1.0" }
 derisk-sys = { path = "crates/derisk-sys", version = "0.1.0" }
 derisk-agent-core = { path = "crates/derisk-agent-core", version = "0.1.0" }

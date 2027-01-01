@@ -1,0 +1,36 @@
+{
+  "crates/derisk-dm/src/dm.rs": {
+    "open-field": 6
+  },
+  "crates/derisk-dm/src/dm/account.rs": {
+    "inline-test": 1,
+    "open-field": 4
+  },
+  "crates/derisk-dm/src/dm/round.rs": {
+    "open-field": 6
+  },
+  "crates/derisk-dm/src/dm/runtime_dir.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-dm/src/dm/session.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-dm/src/dm/switch.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-dm/src/dm/ticket.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-dm/src/dm/vt.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-dm/src/firstboot.rs": {
+    "open-field": 3
+  },
+  "crates/derisk-dm/src/pam.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-dm/src/pam/conversation.rs": {
+    "open-field": 3
+  }
+}

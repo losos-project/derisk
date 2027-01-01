@@ -3,6 +3,7 @@
 use derisk_words::t;
 use std::path::PathBuf;
 
+use derisk_branding::Branding;
 use mcsapi_canvas::Color32;
 
 use super::Fit;
@@ -39,7 +40,8 @@ impl Rgb {
 /// What the desktop background shows.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum WallpaperKind {
-    /// derisk's own gradient, tinted by the accent.
+    /// The system's picture ([`derisk_branding`]), or derisk's gradient,
+    /// tinted by the accent.
     #[default]
     Default,
     /// One color.
@@ -72,7 +74,7 @@ impl WallpaperKind {
     #[must_use]
     pub fn label(self) -> &'static str {
         match self {
-            Self::Default => "derisk",
+            Self::Default => t!("Default"),
             Self::Color => t!("Color"),
             Self::Gradient => t!("Gradient"),
             Self::Image => t!("Picture"),
@@ -120,6 +122,23 @@ pub struct Wallpaper {
     /// The lock screen's picture, filling the screen; empty for derisk's
     /// gradient. Apps set it through the Wallpaper portal.
     pub lock_screen: PathBuf,
+}
+
+impl Wallpaper {
+    /// What to draw: the system's picture, filling the screen, in place of
+    /// the default where the system brings one.
+    #[must_use]
+    pub fn shown(&self) -> Self {
+        match Branding::system().wallpaper() {
+            Some(path) if self.kind == WallpaperKind::Default => Self {
+                kind: WallpaperKind::Image,
+                path: path.to_owned(),
+                fit: Fit::Fill,
+                ..self.clone()
+            },
+            _ => self.clone(),
+        }
+    }
 }
 
 impl Default for Wallpaper {
