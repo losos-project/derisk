@@ -2319,13 +2319,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "derisk-file-choice"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "derisk-files"
 version = "0.1.0"
 dependencies = [
+ "derisk-file-choice",
  "derisk-icons",
  "derisk-nearest",
  "derisk-sys",
  "derisk-words",
+ "glob",
  "libc",
  "mcsapi-ui",
 ]
@@ -2346,6 +2356,7 @@ dependencies = [
 name = "derisk-gpui"
 version = "0.1.0"
 dependencies = [
+ "derisk-file-choice",
  "derisk-files",
  "derisk-gpui-apps",
  "derisk-gpui-flows",
@@ -2375,6 +2386,7 @@ version = "0.1.0"
 dependencies = [
  "derisk-calculator",
  "derisk-editor",
+ "derisk-file-choice",
  "derisk-files",
  "derisk-gpui-kit",
  "derisk-gpui-wizard",
@@ -2707,10 +2719,12 @@ name = "derisk-portal"
 version = "0.1.0"
 dependencies = [
  "ashpd 0.14.3",
+ "derisk-file-choice",
  "derisk-settings-model",
  "derisk-words",
  "image",
  "miette",
+ "serde",
  "serde_json",
  "tokio",
  "tracing",
@@ -2773,6 +2787,7 @@ name = "derisk-services"
 version = "0.1.0"
 dependencies = [
  "crossbeam-channel",
+ "derisk-bar",
  "derisk-geom",
  "derisk-index",
  "derisk-ipc",
@@ -2786,6 +2801,7 @@ dependencies = [
  "mcsapi",
  "mcsapi-compositor",
  "png 0.18.1",
+ "serde",
  "serde_json",
  "tokio",
  "tracing",

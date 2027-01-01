@@ -41,13 +41,17 @@ impl Files {
     /// The menus as they are now, for the top bar.
     pub(super) fn menus(&self) -> MenuBar {
         let items = Items::of(self);
+        let view = Menu::new(t!("View")).items([items.hidden()]);
+        if self.picker.is_some() {
+            return MenuBar::new([Menu::new(t!("File")).items([items.folder()]), view]);
+        }
         let line = || once(MenuItem::separator());
         let file = items.create().into_iter().chain(line());
         let file = file.chain(items.change()).chain(line());
         MenuBar::new([
             Menu::new(t!("File")).items(file.chain(once(items.trash()))),
             Menu::new(t!("Edit")).items(items.take().into_iter().chain(once(items.paste()))),
-            Menu::new(t!("View")).items([items.hidden()]),
+            view,
         ])
     }
 
@@ -57,22 +61,28 @@ impl Files {
         if self.is_asking() {
             return root;
         }
-        root.on_action(cx.listener(|this, _: &NewFolder, window, cx| {
-            this.action("folder", window, cx);
-        }))
-        .on_action(cx.listener(|this, _: &NewFile, window, cx| this.action("file", window, cx)))
-        .on_action(cx.listener(|this, _: &OpenWith, _, cx| this.ask_for_app(cx)))
-        .on_action(cx.listener(|this, _: &Rename, window, cx| this.action("rename", window, cx)))
-        .on_action(cx.listener(|this, _: &Trash, window, cx| this.action("trash", window, cx)))
-        .on_action(cx.listener(|this, _: &Cut, _, cx| this.take(ClipboardOp::Cut, cx)))
-        .on_action(cx.listener(|this, _: &Copy, _, cx| this.take(ClipboardOp::Copy, cx)))
-        .on_action(cx.listener(|this, _: &Paste, window, cx| this.action("paste", window, cx)))
-        .on_action(cx.listener(|this, _: &HiddenFiles, _, cx| {
-            if let Some(browser) = &mut this.app.browser {
-                browser.show_hidden = !browser.show_hidden;
-            }
-            cx.notify();
-        }))
+        let root = root
+            .on_action(cx.listener(|this, _: &NewFolder, window, cx| {
+                this.action("folder", window, cx);
+            }))
+            .on_action(cx.listener(|this, _: &HiddenFiles, _, cx| {
+                if let Some(browser) = &mut this.app.browser {
+                    browser.show_hidden = !browser.show_hidden;
+                }
+                cx.notify();
+            }));
+        if self.picker.is_some() {
+            return root;
+        }
+        root.on_action(cx.listener(|this, _: &NewFile, window, cx| this.action("file", window, cx)))
+            .on_action(cx.listener(|this, _: &OpenWith, _, cx| this.ask_for_app(cx)))
+            .on_action(
+                cx.listener(|this, _: &Rename, window, cx| this.action("rename", window, cx)),
+            )
+            .on_action(cx.listener(|this, _: &Trash, window, cx| this.action("trash", window, cx)))
+            .on_action(cx.listener(|this, _: &Cut, _, cx| this.take(ClipboardOp::Cut, cx)))
+            .on_action(cx.listener(|this, _: &Copy, _, cx| this.take(ClipboardOp::Copy, cx)))
+            .on_action(cx.listener(|this, _: &Paste, window, cx| this.action("paste", window, cx)))
     }
 
     /// Gives the keyboard back to the listing once a dialog is gone.
@@ -84,8 +94,10 @@ impl Files {
     }
 
     /// Whether a dialog is open.
-    pub(super) const fn is_asking(&self) -> bool {
-        self.app.prompt.is_some() || self.app.open_with.is_some()
+    pub(super) fn is_asking(&self) -> bool {
+        let picking = self.app.picking.as_ref();
+        let replacing = picking.is_some_and(|picking| picking.replacing.is_some());
+        replacing || self.app.prompt.is_some() || self.app.open_with.is_some()
     }
 
     fn take(&mut self, how: ClipboardOp, cx: &mut Context<Self>) {

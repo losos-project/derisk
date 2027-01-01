@@ -26,15 +26,15 @@ impl Store {
     /// The space between tiles.
     pub(super) const GAP: f32 = 10.0;
 
-    /// How many tiles at least `least` pixels wide, up to `most`, fit in a
-    /// row of the page, and how wide each then is.
-    pub(super) fn columns(window: &Window, phone: bool, least: f32, most: u8) -> (usize, f32) {
+    /// How many tiles at least `least` pixels wide fit in a row of the page,
+    /// and how wide each then is.
+    pub(super) fn columns(window: &Window, phone: bool, least: f32) -> (usize, f32) {
         let (side, beside) = if phone { (12.0, 0.0) } else { (32.0, 220.0) };
         let width = (f32::from(window.viewport_size().width) - beside - 2.0 * side)
             .min(Width::Wide.pixels())
             .max(least);
         let mut columns: u8 = 1;
-        while columns < most
+        while columns < u8::MAX
             && (f32::from(columns) + 1.0) * (least + Self::GAP) - Self::GAP <= width
         {
             columns += 1;

@@ -3,7 +3,9 @@
 mod app;
 mod browser;
 mod fs_ops;
+mod picking;
 mod pins;
+mod saving;
 mod trash;
 
 use std::{fs, path::PathBuf};

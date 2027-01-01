@@ -12,7 +12,7 @@ use ashpd::{backend::Builder, zbus};
 use derisk_portal::{
     BUS_NAME,
     inhibit::Inhibit,
-    portal::{self, Background, Screenshots, Settings, Wallpaper},
+    portal::{self, Background, FileChooser, Screenshots, Settings, Wallpaper},
 };
 use miette::{IntoDiagnostic, WrapErr};
 use tracing_subscriber::EnvFilter;
@@ -50,6 +50,9 @@ async fn main() -> miette::Result<()> {
         .into_diagnostic()
         .wrap_err_with(|| format!("serving {BUS_NAME}"))?
         .settings(Settings { appearance })
+        .file_chooser(FileChooser {
+            connection: connection.clone(),
+        })
         .screenshot(Screenshots {
             connection: connection.clone(),
         })

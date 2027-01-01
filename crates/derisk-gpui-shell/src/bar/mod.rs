@@ -11,6 +11,7 @@
 
 mod calendar;
 mod clock;
+mod indicators;
 mod left;
 mod link;
 pub(crate) mod look;

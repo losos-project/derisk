@@ -31,10 +31,9 @@ impl Store {
                     .child(Spinner::new())
                     .child(Frame::note(cx, t!("Reading what people say…"))),
             ),
-            Some(Said::Failed(_)) => part.child(Frame::note(
-                cx,
-                t!("Ratings and reviews could not be read just now."),
-            )),
+            Some(Said::Failed(_)) => {
+                part.child(Frame::note(cx, t!("They could not be read just now.")))
+            }
             Some(Said::Ready(said)) => {
                 let mut part = part.child(match &said.ratings {
                     Some(ratings) => Self::ratings(cx, ratings),

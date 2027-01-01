@@ -59,13 +59,22 @@ impl Shell {
     }
 
     /// Marks `window` as a modal dialog, or not. Its parent's input goes
-    /// to it while it is open.
+    /// to it while it is open. Without one, such as a file picker from
+    /// another machine, it floats in the middle, unless it may not come
+    /// forward.
     ///
     /// # Errors
     /// There is no such window.
     pub fn set_modal(&mut self, window: WindowId, modal: bool) -> Result<(), Error> {
-        self.info_mut(window)?.modal = modal;
-        let parent = self.windows[&window].parent;
+        let info = self.info_mut(window)?;
+        let is_new = modal && !std::mem::replace(&mut info.modal, modal);
+        let parent = info.parent;
+        let is_loose = is_new && parent.is_none() && info.mode == Mode::Tiled;
+        if is_loose && self.may_come_forward(window) {
+            let frame = self.default_float().into();
+            self.set_mode(window, Mode::Floating { frame })?;
+            self.raise(window);
+        }
         if modal && parent.is_some() && self.focused() == parent {
             self.focus(window)?;
         }
