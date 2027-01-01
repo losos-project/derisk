@@ -110,12 +110,12 @@ fn reads_what_a_page_shows_of_an_app() {
         components("de")[0].screenshots[0],
         "https://dl.flathub.org/1_de.png"
     );
-    assert_eq!(paint.verified_by, "painter on GitHub");
+    assert_eq!(paint.verified_by.to_string(), "painter on GitHub");
     // The highest age of all it has.
     assert_eq!(paint.age, Some(13));
     let blaster = &components("C")[1];
     assert_eq!(blaster.age, None);
-    assert_eq!(blaster.verified_by, "");
+    assert_eq!(blaster.verified_by.to_string(), "");
 }
 
 #[test]

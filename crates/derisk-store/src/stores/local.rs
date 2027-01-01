@@ -5,7 +5,10 @@ use std::{
     process::{Command, Stdio},
 };
 
+use derisk_decode::Decoder;
+use derisk_profiles::{Fault, Web, Wire};
 use derisk_words::t;
+use image::RgbImage;
 
 use super::{Ended, Programs};
 use crate::{
@@ -53,6 +56,14 @@ impl Programs for Local {
 
     fn themed(&self) -> Themed {
         Themed::new(derisk_icons::app_icons())
+    }
+
+    fn web(&self, proxy: Option<&str>) -> Result<Box<dyn Web>, Fault> {
+        Ok(Box::new(Wire::new(proxy)?))
+    }
+
+    fn decode(&self, bytes: &[u8]) -> Result<RgbImage, String> {
+        Decoder::decode(bytes).map_err(|error| error.to_string())
     }
 
     fn data(&self) -> String {

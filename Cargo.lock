@@ -2710,6 +2710,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "derisk-profiles"
+version = "0.1.0"
+dependencies = [
+ "chrono",
+ "quick-xml 0.43.0",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.27",
+ "ureq 3.6.1",
+]
+
+[[package]]
 name = "derisk-pwquality"
 version = "0.1.0"
 dependencies = [
@@ -2934,10 +2946,12 @@ name = "derisk-store"
 version = "0.1.0"
 dependencies = [
  "crossbeam-channel",
+ "derisk-decode",
  "derisk-desktop",
  "derisk-flatpak",
  "derisk-icons",
  "derisk-nearest",
+ "derisk-profiles",
  "derisk-sys",
  "derisk-words",
  "flate2",

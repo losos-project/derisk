@@ -7,7 +7,7 @@ use image::RgbaImage;
 
 use super::{Said, StoreModel};
 use crate::{
-    App,
+    App, Developer,
     appstream::Component,
     flatpak::Installed,
     when::When,
@@ -93,6 +93,9 @@ impl StoreModel {
                         Err(error) => Said::Failed(error),
                     };
                     self.said.insert(id, said);
+                }
+                Event::Developer { id, found } => {
+                    self.developers.insert(id, found.into());
                 }
                 Event::Next(next) => self.next = Some(next),
                 Event::Stores(told) => self.told(told),
@@ -182,6 +185,10 @@ impl StoreModel {
             || self.asking()
             || self.looking()
             || !self.wanted.is_empty()
+            || self
+                .developers
+                .values()
+                .any(|developer| matches!(developer, Developer::Asked))
             || self.said.values().any(|said| matches!(said, Said::Asked))
     }
 }
