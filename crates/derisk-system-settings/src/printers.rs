@@ -105,10 +105,10 @@ impl Printer {
 
     /// Whether `LosOS` made the queue when the printer was plugged in, and
     /// removes it with the plug. Such a printer is in a machine of its own,
-    /// reached through a socket, whose path stands for the host.
+    /// which has a port on this computer.
     #[must_use]
     pub fn plugged_in(&self) -> bool {
-        self.device.starts_with("ipp://%2F")
+        self.device.starts_with("ipp://127.0.0.1:")
     }
 }
 

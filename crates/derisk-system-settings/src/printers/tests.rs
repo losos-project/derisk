@@ -21,7 +21,7 @@ fn a_printer_is_read_from_what_lpoptions_prints() {
 #[test]
 fn queues_and_the_default_one_are_read_from_lpstat() {
     let listed = "device for Office: ipp://printer.local:631/ipp/print\n\
-                  device for USB: ipp://%2Frun%2Fprinter%2Fa/printers/printer\n";
+                  device for USB: ipp://127.0.0.1:4120/printers/printer\n";
     assert!(Printer::queues(listed).eq(["Office", "USB"]));
     assert_eq!(Printer::queues("").count(), 0);
     assert_eq!(
@@ -36,6 +36,6 @@ fn queues_and_the_default_one_are_read_from_lpstat() {
 
 #[test]
 fn a_printer_in_a_machine_of_its_own_goes_with_its_plug() {
-    let said = "device-uri=ipp://%2Frun%2Flosos-peripherals%2Fprinter%2Fa/printers/printer";
+    let said = "device-uri=ipp://127.0.0.1:4120/printers/printer";
     assert!(Printer::read("USB", said).plugged_in());
 }
