@@ -1,8 +1,8 @@
-//! Rows that open more rows, like submenus.
+//! Rows that open more rows under them.
 
 use derisk_actions::action::Action;
 use derisk_shell::{
-    palette::{App, AppAction, Entry, Group, Owner},
+    palette::{App, AppAction, Entry, Group, Owner, Place},
     prompt::{Press, Prompt},
 };
 
@@ -57,13 +57,26 @@ impl Open {
         self.rows().into_iter().map(|row| row.title).collect()
     }
 
+    /// The titles of the rows under the group that is open.
+    fn within(&mut self) -> Vec<String> {
+        let rows = self.rows().into_iter();
+        let within = rows.filter(|row| row.place == Place::Within);
+        within.map(|row| row.title).collect()
+    }
+
+    /// The title of the picked row, and how it stands to the others.
+    fn picked(&mut self) -> (String, Place) {
+        let row = self.rows().swap_remove(self.prompt.selected());
+        (row.title, row.place)
+    }
+
     /// Opens the group called `name`.
     fn open_group(&mut self, name: &str) {
         let mut rows = self.rows().into_iter();
         let row = rows.find(|row| row.group.is_some() && row.title == name);
         let key = row.expect(name).key();
         assert_eq!(self.press(Press::Row(key)), []);
-        assert_eq!(self.prompt.inside().unwrap().name, name);
+        assert_eq!(self.picked(), (name.to_owned(), Place::Open));
     }
 }
 
@@ -79,49 +92,64 @@ fn another_systems_apps_are_one_row_that_opens_them() {
     assert_eq!(titles, ["Settings", "Windows", "Notes"]);
     assert_eq!(rows[1].detail, "3 apps");
 
+    assert_eq!(rows[1].place, Place::Folded);
+
     open.open_group("Windows");
-    assert_eq!(open.titles(), ["Notepad", "Paint", "Noter"]);
-    // What is typed there searches there.
+    let titles = open.titles();
+    let all = ["Settings", "Windows", "Notepad", "Paint", "Noter", "Notes"];
+    assert_eq!(titles[..6], all);
+    // What is typed finds some of them, and everything else still.
     open.prompt.typed("no");
-    assert_eq!(open.titles(), ["Notepad", "Noter"]);
-    assert_eq!(open.prompt.box_search(), None);
+    assert_eq!(open.within(), ["Notepad", "Noter"]);
+    assert!(open.titles().contains(&"Notes".into()));
+    assert_eq!(open.prompt.box_search(), Some("no"));
+}
+
+#[test]
+fn the_arrows_open_and_fold_a_group_and_nothing_else() {
+    let mut open = Open::with_windows();
+    let folded = open.titles();
+    for arrow in [Press::Open, Press::Fold] {
+        open.press(arrow);
+        assert_eq!(open.titles(), folded);
+    }
+    open.press(Press::Down);
+    open.press(Press::Open);
+    assert_eq!(open.picked(), ("Windows".into(), Place::Open));
+    // One that is open stays so.
+    open.press(Press::Open);
+    assert_eq!(open.within().len(), 3);
+
+    // From one of its rows, its own is picked again.
+    open.press(Press::Down);
+    open.press(Press::Down);
+    assert_eq!(open.picked(), ("Paint".into(), Place::Within));
+    open.press(Press::Fold);
+    assert_eq!(open.picked(), ("Windows".into(), Place::Folded));
+    assert_eq!(open.titles(), folded);
+}
+
+#[test]
+fn enter_opens_and_folds_a_group_and_runs_its_rows() {
+    let mut open = Open::with_windows();
+    open.press(Press::Down);
+    for place in [Place::Open, Place::Folded, Place::Open] {
+        assert_eq!(open.press(Press::Enter), []);
+        assert_eq!(open.picked(), ("Windows".into(), place));
+    }
+    open.press(Press::Down);
     assert_eq!(open.press(Press::Enter)[0], launches("windows.notepad"));
 }
 
 #[test]
-fn the_arrow_opens_a_group_and_nothing_else() {
+fn every_group_is_folded_when_the_palette_opens() {
     let mut open = Open::with_windows();
-    open.press(Press::Open);
-    assert!(open.prompt.inside().is_none());
-    open.press(Press::Down);
-    open.press(Press::Open);
-    assert_eq!(open.prompt.inside().unwrap().name, "Windows");
-    // Back picks the group again, and once more changes nothing.
-    open.press(Press::Back);
-    open.press(Press::Back);
-    assert!(open.prompt.inside().is_none());
-    assert_eq!(open.prompt.selected(), 1);
-}
-
-#[test]
-fn the_typed_text_goes_along_when_it_narrows_the_group() {
-    let mut open = Open::with_windows();
-    open.prompt.typed("not");
-    let revision = open.prompt.revision();
     open.open_group("Windows");
-    assert_eq!(open.prompt.query(), "not");
-    assert_eq!(open.titles(), ["Notepad", "Noter"]);
-    assert_eq!(open.prompt.revision(), revision);
-    open.press(Press::Back);
-
-    // The group's own name matches all it has, so it is not kept.
-    open.prompt.typed("windo");
-    open.open_group("Windows");
-    assert_eq!(open.titles().len(), 3);
-    assert_eq!(open.prompt.query(), "");
-    assert_ne!(open.prompt.revision(), revision);
-    open.press(Press::Back);
-    assert_eq!(open.prompt.query(), "windo");
+    for _ in 0..2 {
+        open.shell.apply(Action::Palette { visible: None }).unwrap();
+        open.prompt.follow(&open.shell);
+    }
+    assert!(open.within().is_empty());
 }
 
 #[test]
@@ -136,7 +164,7 @@ fn an_apps_actions_are_one_row_beside_it() {
         ("Settings", "3 actions")
     );
     open.open_group("Settings");
-    assert_eq!(open.titles(), ["Appearance", "Network", "Power"]);
+    assert_eq!(open.within(), ["Appearance", "Network", "Power"]);
 }
 
 #[test]
@@ -156,7 +184,6 @@ fn what_was_meant_is_not_in_a_group() {
 
     // Nor one that was picked before.
     open.prompt.typed("");
-    open.open_group("Windows");
     open.prompt.typed("paint");
     assert_eq!(open.press(Press::Enter)[0], launches("windows.paint"));
     for _ in 0..2 {

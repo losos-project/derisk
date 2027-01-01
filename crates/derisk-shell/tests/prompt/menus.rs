@@ -5,7 +5,7 @@ use derisk_actions::{
     menu::{Menu, MenuEntry},
 };
 use derisk_shell::{
-    palette::{App, AppAction},
+    palette::{App, AppAction, Entry, Place},
     prompt::{Press, Prompt},
 };
 
@@ -58,7 +58,8 @@ impl Open {
         let key = row.expect(name).key();
         self.press(Press::Row(key));
         let rows = self.prompt.rows(&self.shell).into_iter();
-        rows.map(|row| row.title).collect()
+        let within = rows.filter(|row| row.place == Place::Within);
+        within.map(|row| row.title).collect()
     }
 
     fn has(&mut self, title: &str) -> bool {
@@ -81,12 +82,23 @@ fn an_apps_row_has_what_the_top_bar_has_for_it() {
     expected.push("New Window".to_owned());
     assert_eq!(titles, expected);
 
-    // An item is picked in the app's own window.
+    // Under the app's row, its name and the item's are not said again.
+    let rows = open.prompt.rows(&open.shell).into_iter();
+    let under = rows.filter(|row| row.place == Place::Within);
+    let said = |row: Entry| row.detail_within("Editor").to_owned();
+    let details: Vec<_> = under.map(said).collect();
+    assert_eq!(
+        details[titles.iter().position(|title| title == "Save").unwrap()],
+        "File"
+    );
+    assert_eq!(details.last().unwrap(), "");
+
+    // An item is found with the name of its app, and picked in its window.
     let save = Action::ActivateMenu {
         window: Some(editor),
         item: "save".into(),
     };
-    let actions = open.enter("save");
+    let actions = open.enter("editor save");
     assert_eq!(actions[..2], [Action::Focus { window: editor }, save]);
 }
 

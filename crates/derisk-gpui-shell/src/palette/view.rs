@@ -4,7 +4,7 @@ use derisk_words::t;
 use gpui::{AnyWindowHandle, AppContext as _, Context, Entity, ScrollHandle, Subscription, Window};
 use mcsapi_components_gpui::TextInput;
 
-use super::{Body, Did, Palette, Reply};
+use super::{Body, Did, Palette, Place, Reply, Row};
 use crate::overlay::{Answers, Hand, Motion, Overlay, Title};
 use derisk_gpui_kit::glyph::Glyphs;
 
@@ -89,23 +89,16 @@ impl PaletteView {
         Title::state::<Self>(title)?.parse().ok()
     }
 
-    /// Scrolls to what an arrow picked or what a group opened or closed on,
-    /// and to a conversation's new end.
+    /// Scrolls to what an arrow picked, folded or opened, and to a conversation's
+    /// new end.
     fn follow(&mut self, new: Option<&Palette>) {
-        let inside = |palette: Option<&Palette>| palette.and_then(|p| p.inside.clone());
-        let turned = inside(self.palette.as_ref()) != inside(new);
-        if turned {
-            self.list.set_offset(gpui::Point::default());
-        }
         let old = self.palette.as_ref().map(|palette| &palette.body);
         match (old, new.map(|palette| &palette.body)) {
-            (Some(Body::Search(_, old)), Some(Body::Search(rows, new))) => {
-                let picked = if turned {
-                    *new > 0
-                } else {
-                    old != new && std::mem::take(&mut self.stepped)
-                };
-                if picked {
+            (Some(Body::Search(old_rows, old)), Some(Body::Search(rows, new))) => {
+                if Self::opened(old_rows, rows, *new) {
+                    let shown = Place::shown(rows, *new);
+                    self.list.scroll_to_item(Self::child(rows, shown));
+                } else if old != new && std::mem::take(&mut self.stepped) {
                     self.list.scroll_to_item(Self::child(rows, *new));
                 }
             }
@@ -113,6 +106,15 @@ impl PaletteView {
             (_, Some(Body::Chat(_))) => self.list.scroll_to_bottom(),
             _ => {}
         }
+    }
+
+    /// Whether the picked one of `rows` was folded in `old`.
+    fn opened(old: &[Row], rows: &[Row], picked: usize) -> bool {
+        let open = rows.get(picked).filter(|row| row.place == Place::Open);
+        open.is_some_and(|open| {
+            old.iter()
+                .any(|row| row.key == open.key && row.place == Place::Folded)
+        })
     }
 
     /// The field changed, or only its cursor. A `?` in front opens the

@@ -6,10 +6,10 @@ use derisk_actions::{
 };
 use derisk_gpui_shell::{
     icon::Icon,
-    palette::{Body, Chat, Mark, Palette, Row, Step, Turn},
+    palette::{Body, Chat, Mark, Palette, Place, Row, Step, Turn},
 };
 use derisk_icons::FileKind;
-use derisk_shell::palette::{Category, Entry, Owner};
+use derisk_shell::palette::{self, Category, Entry, Owner};
 use derisk_shell_ui::ui::to_rect;
 use derisk_words::t;
 
@@ -35,8 +35,14 @@ impl Session {
             })
         } else {
             let rows = self.ui.palette.rows(&self.shell);
-            let rows = rows.into_iter().map(|entry| self.row(entry)).collect();
-            Body::Search(rows, self.ui.palette.selected())
+            let mut group = String::new();
+            let rows = rows.into_iter().map(|entry| {
+                if entry.group.is_some() {
+                    group.clone_from(&entry.title);
+                }
+                self.row(entry, &group)
+            });
+            Body::Search(rows.collect(), self.ui.palette.selected())
         };
         let prompt = &self.ui.palette;
         let screen = to_rect(self.shell.output());
@@ -48,11 +54,11 @@ impl Session {
             pace: self.pace(),
             body,
             message: prompt.message().map(str::to_owned),
-            inside: prompt.inside().map(|group| group.name.clone()),
         }
     }
 
-    fn row(&mut self, entry: Entry) -> Row {
+    /// `above` is the name of the last group listed before it.
+    fn row(&mut self, entry: Entry, above: &str) -> Row {
         // Apps and files show their own icon; every other row is an action.
         let app = entry.actions.iter().find_map(|action| match action {
             Action::Launch { app } | Action::LaunchAction { app, .. } => Some(app),
@@ -69,14 +75,23 @@ impl Session {
             _ if entry.category == Category::File => self.icons.document(Self::file_kind(&entry)),
             _ => Icon::Action(entry.icon.clone()),
         };
+        let detail = match entry.place {
+            palette::Place::Within => entry.detail_within(above).to_owned(),
+            _ => entry.detail.clone(),
+        };
         Row {
             key: entry.key(),
             heading: entry.category.heading(),
             icon,
             title: entry.title,
-            detail: entry.detail,
+            detail,
             shortcut: entry.shortcut,
-            opens: entry.group.is_some(),
+            place: match entry.place {
+                palette::Place::Alone => Place::Alone,
+                palette::Place::Folded => Place::Folded,
+                palette::Place::Open => Place::Open,
+                palette::Place::Within => Place::Within,
+            },
         }
     }
 

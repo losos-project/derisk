@@ -42,7 +42,7 @@ pub fn glyph(name: &str) -> &'static str {
         "text-x-generic" | "text-x-script" => "🗋",
         "insert-link" => "🔗",
         "folder-documents" => "🗐",
-        "folder-download" => "⬇",
+        "go-down" | "folder-download" => "⬇",
         "folder-music" => "🎵",
         "folder-pictures" => "🖼",
         "folder-videos" => "🎞",
