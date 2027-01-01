@@ -8,7 +8,7 @@ use ashpd::zbus::{
     message::Header,
     wire::{OwnedObjectPath, Type},
 };
-use derisk_dialogs::{Answer, Choice, Question};
+use derisk_dialogs::{Choice, Question};
 use serde::Deserialize;
 
 use crate::{
@@ -52,14 +52,12 @@ impl Call {
     }
 
     fn question(mut self) -> Question {
-        let [grant, deny, icon] =
-            ["grant_label", "deny_label", "icon"].map(|name| self.options.text(name));
+        let [grant, deny] = ["grant_label", "deny_label"].map(|name| self.options.text(name));
         let choices = self.choices();
         Question::new(self.title)
             .from_app(self.app_id, self.parent_window)
             .because(self.subtitle, self.body)
             .buttons(grant, deny)
-            .icon(icon)
             .choices(choices)
     }
 }
@@ -82,9 +80,7 @@ impl Access {
         let request = Request::from(&header, connection, &self.dialogs).await?;
         let handle = call.handle.clone();
         let question = call.question();
-        let answer = request.show(&handle, async |window| {
-            window.ask::<_, Answer>("ask", &question, &[]).await
-        });
+        let answer = request.show(&handle, async |window| window.question(&question).await);
         Ok(match answer.await? {
             Some(answer) if answer.is_yes() => {
                 let choices = answer.choices().to_vec();

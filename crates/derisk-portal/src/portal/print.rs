@@ -147,7 +147,7 @@ impl Print {
         printing: &Printing,
     ) -> fdo::Result<Option<(Place, Printout)>> {
         let printout = request.show(handle, async |window| {
-            window.ask::<_, Printout>("print", printing, &[]).await
+            window.ask::<_, Printout>("print", printing).await
         });
         let Some(printout) = printout.await? else {
             return Ok(None);

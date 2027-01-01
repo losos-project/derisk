@@ -58,24 +58,28 @@ impl Session {
     }
 
     /// Whether a dialog over the desktop takes the pointer and the keys:
-    /// polkit's, a choice, a report, or a hung window's card.
+    /// polkit's, a program's question, a choice, a report, or a hung window's
+    /// card.
     pub(super) fn dialog_open(&self) -> bool {
         !self.polkit.is_empty()
+            || self.is_asked()
             || !self.choices.is_empty()
             || self.report.is_some()
             || self.hung.iter().any(|h| !h.waiting)
     }
 
     /// Turns the backlight down while a password is typed into the lock
-    /// screen or a polkit dialog, and back up once it is not.
+    /// screen, a polkit dialog or a program's, and back up once it is not.
     pub(super) fn dim_for_password(&mut self) {
         let covered_dim = self.watch_privacy();
         let dialogs = self.polkit.iter().map(|p| &p.dialog);
+        let asked = self.polkit.is_empty() && self.is_asked_secret();
         let field = backlight::Field {
             // The lock screen's process turns it down for its own field.
-            shown: !self.polkit.is_empty() || covered_dim,
+            shown: !self.polkit.is_empty() || asked || covered_dim,
             typed: covered_dim
-                || (self.sheet.typing() && dialogs.clone().any(|d| d.secret() && d.editable())),
+                || (self.sheet.typing()
+                    && (asked || dialogs.clone().any(|d| d.secret() && d.editable()))),
             checking: dialogs.clone().any(|d| d.ask().is_some() && !d.editable()),
         };
         if let Some((name, level)) = self.password_dim.update(field, Instant::now())

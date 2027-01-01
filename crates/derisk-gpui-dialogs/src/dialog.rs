@@ -1,6 +1,6 @@
 //! The dialogs by their names.
 
-use std::io::{self, BufRead, Read as _};
+use std::io::{self, BufRead};
 
 use derisk_dialogs::{Line as _, Offer, Printing, Question};
 
@@ -39,12 +39,8 @@ impl Dialog {
         input.read_line(&mut asked)?;
         let answer = match self {
             Self::Ask => {
-                let question = Question::read(&asked)?;
-                let mut picture = Vec::new();
-                // The one who asks keeps its end open for as long as it waits.
-                let length = u64::try_from(question.picture_length()).unwrap_or(u64::MAX);
-                input.take(length).read_to_end(&mut picture)?;
-                Ask::shown(question, &picture).map(|answer| answer.line())
+                let answer = Ask::shown(Question::read(&asked)?);
+                answer.map(|answer| answer.line())
             }
             Self::OpenWith => {
                 let chosen = OpenWith::shown(Offer::read(&asked)?, input);

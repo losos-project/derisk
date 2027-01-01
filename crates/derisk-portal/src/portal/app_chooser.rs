@@ -64,7 +64,7 @@ impl AppChooser {
         tracing::debug!(app_id = call.app_id, "has something to open");
         let offer = call.offer();
         let chosen = request.show(&call.handle, async |window| {
-            window.ask::<_, String>("open-with", &offer, &[]).await
+            window.ask::<_, String>("open-with", &offer).await
         });
         Ok(match chosen.await? {
             Some(app) => {

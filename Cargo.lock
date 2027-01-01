@@ -2381,17 +2381,15 @@ name = "derisk-gpui-dialogs"
 version = "0.1.0"
 dependencies = [
  "async-channel",
- "derisk-decode",
  "derisk-dialogs",
  "derisk-gpui-kit",
+ "derisk-gpui-shell",
  "derisk-system-settings",
  "derisk-words",
  "gpui",
  "gpui_platform",
- "image",
  "mcsapi-components-gpui",
  "mcsapi-ui",
- "tracing",
 ]
 
 [[package]]
@@ -2468,6 +2466,7 @@ dependencies = [
  "derisk-bar",
  "derisk-branding",
  "derisk-calendar",
+ "derisk-dialogs",
  "derisk-geom",
  "derisk-gpui-kit",
  "derisk-gpui-wizard",
@@ -2577,6 +2576,7 @@ dependencies = [
  "derisk-bar",
  "derisk-branding",
  "derisk-desktop",
+ "derisk-dialogs",
  "derisk-enhanced-assistance",
  "derisk-geom",
  "derisk-index",
@@ -2724,6 +2724,7 @@ name = "derisk-portal"
 version = "0.1.0"
 dependencies = [
  "ashpd",
+ "derisk-decode",
  "derisk-desktop",
  "derisk-dialogs",
  "derisk-file-choice",
@@ -2855,6 +2856,7 @@ dependencies = [
  "derisk-bar",
  "derisk-branding",
  "derisk-desktop",
+ "derisk-dialogs",
  "derisk-dm",
  "derisk-enhanced-assistance",
  "derisk-geom",

@@ -3,6 +3,7 @@
 
 mod events;
 
+use derisk_dialogs::Question;
 use derisk_enhanced_assistance::{EnhancedAssistanceMode, OverlayPrimitive};
 use serde::Deserialize;
 use serde_json::Value;
@@ -72,6 +73,12 @@ pub enum LiveRequest {
         /// The nodes; those no other node lists as a child are its top.
         nodes: Vec<TreeNode>,
     },
+    /// Ask the person for an app. The answer comes later, as an `answer`
+    /// event, unless the connection closes before.
+    Question {
+        /// What to ask.
+        question: Question,
+    },
     /// Ask the person to pick one of `options`.
     Choose {
         /// What the choice is for.
@@ -136,16 +143,26 @@ pub enum LiveRequest {
     OverlayClear,
 }
 
+impl LiveRequest {
+    /// Whether `line` asks something that only the person answers, whenever
+    /// they are back at the computer.
+    #[must_use]
+    pub fn waits_for_person(line: &str) -> bool {
+        matches!(live_request(line), Some(Ok(Self::Question { .. })))
+    }
+}
+
 /// Parses a [`LiveRequest`], if `line` is one.
 #[must_use]
 pub fn live_request(line: &str) -> Option<Result<LiveRequest, String>> {
-    const LIVE: [&str; 16] = [
+    const LIVE: [&str; 17] = [
         "tree",
         "find",
         "act",
         "screenshot",
         "input",
         "register_tree",
+        "question",
         "choose",
         "monitors",
         "press",

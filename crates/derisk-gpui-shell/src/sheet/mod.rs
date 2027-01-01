@@ -1,11 +1,12 @@
 //! The session's own dialogs, drawn by GPUI inside its compositor: polkit's
-//! request to authenticate, a choice an app asked for, a window that stopped
-//! responding, the report of a problem, and the question before the computer
-//! powers off.
+//! request to authenticate, what an app asks for through a portal, a choice,
+//! a window that stopped responding, the report of a problem, and the question
+//! before the computer powers off.
 //!
 //! The session paints this [`Overlay`](crate::overlay::Overlay) over the
 //! dimmed desktop and only passes on real input, so an agent cannot answer.
 
+mod form;
 mod keys;
 mod parts;
 mod render;
@@ -13,6 +14,7 @@ mod view;
 
 use std::{fmt, sync::Arc};
 
+use derisk_dialogs::{Answer, Question};
 use derisk_report::Report;
 pub use mcsapi_ui::dialog::{ActionRole, DialogAction};
 pub use view::SheetView;
@@ -80,6 +82,18 @@ impl fmt::Debug for Paper {
     }
 }
 
+/// What a dialog shows beside its own words.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub enum Inside {
+    /// Nothing more.
+    #[default]
+    Nothing,
+    /// A report of a problem.
+    Report(Paper),
+    /// What a program asks ([`Sheet::asking`]).
+    Question(Box<Question>),
+}
+
 /// What a dialog shows.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Sheet {
@@ -104,8 +118,8 @@ pub struct Sheet {
     pub person: usize,
     /// The field, when something is to be typed.
     pub field: Option<Field>,
-    /// The report, when it shows one.
-    pub paper: Option<Paper>,
+    /// The report or the program's question, when it shows one.
+    pub inside: Inside,
     /// The options, when one is to be picked.
     pub rows: Vec<Row>,
     /// The buttons, in reading order.
@@ -113,15 +127,35 @@ pub struct Sheet {
 }
 
 impl Sheet {
-    /// Whether it has a report whose note can still be written.
-    pub(crate) fn noted(&self) -> bool {
-        self.paper.as_ref().is_some_and(|paper| paper.0.can_send())
+    /// The report it shows.
+    #[must_use]
+    pub fn report(&self) -> Option<&Arc<Report>> {
+        match &self.inside {
+            Inside::Report(paper) => Some(&paper.0),
+            _ => None,
+        }
     }
 
-    /// The button Enter presses before Tab moved the focus.
+    /// What a program asks in it.
+    #[must_use]
+    pub fn asked(&self) -> Option<&Question> {
+        match &self.inside {
+            Inside::Question(question) => Some(question),
+            _ => None,
+        }
+    }
+
+    /// Whether it has a report whose note can still be written.
+    pub(crate) fn noted(&self) -> bool {
+        self.report().is_some_and(|report| report.can_send())
+    }
+
+    /// The button Enter presses before Tab moved the focus. None where a
+    /// program asks: someone who types as it opens gives nothing away.
     #[must_use]
     pub fn first_focus(&self) -> Option<usize> {
         match self.style {
+            _ if self.asked().is_some() => None,
             Style::Dialog => DialogAction::default_index(&self.actions),
             Style::Card => DialogAction::cancel_index(&self.actions),
         }
@@ -140,6 +174,8 @@ pub enum Reply {
         /// What is in the field, or in the report's note.
         typed: String,
     },
+    /// Answered what a program asks.
+    Answer(Answer),
     /// Chose who answers.
     Person(usize),
     /// Started or stopped having something in the field.
@@ -147,23 +183,4 @@ pub enum Reply {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn sheet(style: Style) -> Sheet {
-        Sheet {
-            style,
-            actions: vec![
-                DialogAction::new("Cancel", ActionRole::Cancel),
-                DialogAction::new("Power off", ActionRole::Default),
-            ],
-            ..Sheet::default()
-        }
-    }
-
-    #[test]
-    fn enter_keeps_what_a_card_would_lose() {
-        assert_eq!(sheet(Style::Dialog).first_focus(), Some(1));
-        assert_eq!(sheet(Style::Card).first_focus(), Some(0));
-    }
-}
+mod tests;

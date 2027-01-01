@@ -69,6 +69,7 @@ impl Session {
                 let shot = enhanced_assistance::Shot { reply, inline, fit };
                 return self.enhanced_assistance_shot(shot, exclude_overlay);
             }
+            LiveRequest::Question { question } => self.ask_person(conn, question, events),
             LiveRequest::Choose { title, options } => {
                 if !options.is_empty() {
                     self.shell.pointer_up();

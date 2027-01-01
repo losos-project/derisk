@@ -2,7 +2,7 @@
 
 use derisk_words::t;
 use gpui::{
-    Context, Div, IntoElement, ParentElement, Pixels, Render, Role, Styled, Window, div,
+    Context, Div, IntoElement, ParentElement, Pixels, Render, Role, Stateful, Styled, Window, div,
     prelude::*, px, relative,
 };
 use mcsapi_components_gpui::{Input, Measure, ScrollArea, Select, Tokens};
@@ -77,13 +77,19 @@ impl SheetView {
                 .child(Gap::Field.over(Input::new(&self.input).padding(9.0, 7.0)))
                 .child(Gap::Text.over(Self::status(field, t)));
         }
-        if let Some(paper) = &sheet.paper {
+        if let Some(form) = self.form() {
+            let trouble = form.trouble().map(|line| Self::trouble(line.to_owned()));
+            body = body.children(trouble.map(|line| Gap::Text.over(line)));
+            let parts = form.parts(cx).into_iter();
+            body = body.children(parts.map(|part| Gap::Part.over(part)));
+        }
+        if let Some(report) = sheet.report() {
             let look = Look::new(true, 0.0, cx);
             let page = ReportPage {
                 strong: look.strong,
                 filled: false,
             };
-            let page = page.element(&paper.0, &self.note, cx);
+            let page = page.element(report, &self.note, cx);
             // The report scrolls; the other pages are as tall as they are.
             let page = if sheet.noted() { page } else { page.hug() };
             let page = div()
@@ -120,20 +126,27 @@ impl SheetView {
     }
 
     /// The line under the field, red when it reports a failure.
-    fn status(field: &Field, t: &Tokens) -> impl IntoElement {
-        let color = if field.error {
-            gpui::rgb(0xf8_7171).into()
-        } else {
-            t.foreground
-        };
+    fn status(field: &Field, t: &Tokens) -> Stateful<Div> {
+        if field.error {
+            return Self::trouble(field.status.clone());
+        }
         div()
-            .text_color(color)
+            .text_color(t.foreground)
             .reads("status", field.status.clone())
+    }
+
+    /// What went wrong.
+    fn trouble(line: String) -> Stateful<Div> {
+        div().text_color(gpui::rgb(0xf8_7171)).reads("status", line)
     }
 }
 
 impl Render for SheetView {
-    fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        if let Some(form) = self.form() {
+            self.focused = form.focused_button(window, cx);
+            self.moved = window.last_input_was_keyboard();
+        }
         let t = Tokens::get(cx);
         let root = Frame::root(cx)
             .track_focus(&self.focus)
@@ -143,6 +156,7 @@ impl Render for SheetView {
             return root;
         };
         let padding = sheet.style.padding();
+        let title = self.window_name(sheet.id);
         let fill = match sheet.style {
             Style::Dialog => t.background,
             Style::Card => Look::new(true, 0.0, cx).fill,
@@ -156,7 +170,7 @@ impl Render for SheetView {
                 .flex_none()
                 .w(px(sheet.width))
                 .child(self.body(&sheet, &t, cx))
-                .child(Fit::around(padding, move || SheetView::title(sheet.id))),
+                .child(Fit::around(padding, move || title.clone())),
         )
     }
 }

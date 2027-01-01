@@ -16,6 +16,7 @@ derisk-polkit.workspace = true
 derisk-bar.workspace = true
 derisk-branding.workspace = true
 derisk-desktop.workspace = true
+derisk-dialogs.workspace = true
 derisk-dm.workspace = true
 derisk-geom.workspace = true
 # Only its list of ported apps; the apps' windows are the derisk-gpui binary.

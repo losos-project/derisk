@@ -5,6 +5,7 @@
 mod bus;
 mod password;
 mod print;
+mod session;
 mod stand_in;
 
 use std::{collections::HashMap, time::Duration};
@@ -35,7 +36,6 @@ async fn only_the_person_lets_an_app() {
     let keep = ("keep", "Keep it", Vec::<(String, String)>::new(), "false");
     let options = Options::from([
         ("grant_label", "Let it".into()),
-        ("icon", "camera-web-symbolic".into()),
         ("choices", vec![keep].into()),
     ]);
     let app = "org.example.App";
@@ -57,7 +57,6 @@ async fn only_the_person_lets_an_app() {
     assert_eq!(question.title(), "100% sure?");
     assert_eq!(question.app(), app);
     assert_eq!((question.grant(), question.deny()), (Some("Let it"), None));
-    assert_eq!(question.icon_name(), Some("camera-web-symbolic"));
     assert_eq!(question.asked()[0].label, "Keep it");
 }
 
@@ -138,11 +137,9 @@ async fn an_app_is_added_under_the_name_the_person_gives() {
     // The frontend reads a variant out of the one every result is in.
     let expected = Variant::Variant(Box::new(icon()));
     assert_eq!(*results["icon"], expected);
-    let asked = person.asked().unwrap();
-    let (question, picture) = asked.split_once('\n').unwrap();
-    let question = Question::read(question).unwrap();
+    let question = Question::read(&person.asked().unwrap()).unwrap();
     assert_eq!(question.body(), "https://example.org/mail");
-    assert_eq!(question.picture_length(), picture.trim_end().len());
+    assert_eq!(question.shown(), None, "nothing decodes that");
     // Nobody adds apps behind the person's back.
     let body = ("org.gnome.Software", Options::new());
     let answer: u32 = launcher.call("RequestInstallToken", &body).await.unwrap();

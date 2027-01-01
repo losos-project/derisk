@@ -3,7 +3,7 @@
 use std::{collections::HashMap, os::unix::fs::MetadataExt as _};
 
 use ashpd::zbus::{Connection, fdo, interface, message::Header, wire::OwnedObjectPath};
-use derisk_dialogs::{Answer, Field, Question};
+use derisk_dialogs::{Field, Question};
 use derisk_words::t;
 
 use crate::{
@@ -72,12 +72,9 @@ impl Account {
             .from_app(app_id, window)
             .because("", options.text("reason"))
             .buttons(t!("Share"), t!("Cancel"))
-            .icon("avatar-default-symbolic")
             .field(Field::new("name", t!("Name"), person.name))
             .field(Field::new("id", t!("Account"), person.account));
-        let answer = request.show(&handle, async |window| {
-            window.ask::<_, Answer>("ask", &question, &[]).await
-        });
+        let answer = request.show(&handle, async |window| window.question(&question).await);
         Ok(match answer.await? {
             Some(answer) if answer.is_yes() => {
                 let told = ["id", "name", "image"];

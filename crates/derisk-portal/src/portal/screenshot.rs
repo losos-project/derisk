@@ -99,8 +99,7 @@ impl ScreenshotImpl for Screenshots {
                     t!("%{app} wants a picture of the whole screen.", app),
                     t!("Everything on screen will be in it."),
                 )
-                .buttons(t!("Take Screenshot"), t!("Cancel"))
-                .icon("applets-screenshooter-symbolic");
+                .buttons(t!("Take Screenshot"), t!("Cancel"));
             let token = token.to_string();
             let granted = self.dialogs.grants(&token, &question).await;
             if !granted.map_err(failed)? {

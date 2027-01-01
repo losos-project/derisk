@@ -1,6 +1,7 @@
-//! derisk's own windows, which this service, having none, runs as processes
-//! of `derisk-gpui`: which are open, and taking one down when an app takes
-//! its request back.
+//! What derisk asks the person: a yes or a no in the session's own dialog, and
+//! the rest in windows that this service, having none, runs as processes of
+//! `derisk-gpui`. Which are open, and taking one down when an app takes its
+//! request back.
 
 mod opening;
 mod program;
@@ -10,12 +11,13 @@ use std::{
     sync::{Arc, Mutex, MutexGuard, PoisonError},
 };
 
-use derisk_dialogs::{Answer, Question};
+use derisk_dialogs::Question;
 use tokio::{
     runtime::Handle,
     sync::{mpsc, oneshot},
 };
 
+use crate::agent::Session;
 pub use opening::Opening;
 pub use program::Program;
 
@@ -31,7 +33,9 @@ pub struct Dialogs {
     open: Arc<Mutex<HashMap<String, Reach>>>,
     /// What the processes run on. The bus calls a portal from elsewhere.
     runtime: Handle,
-    /// What draws them, if not what is installed.
+    /// The session that asks for a yes or a no.
+    session: Option<Session>,
+    /// What draws the windows, if not what is installed.
     program: Option<Program>,
 }
 
@@ -42,8 +46,16 @@ impl Dialogs {
         Self {
             open: Arc::default(),
             runtime,
+            session: None,
             program: None,
         }
+    }
+
+    /// The same, with `session` to ask for a yes or a no, where there is one.
+    #[must_use]
+    pub fn in_session(mut self, session: Option<Session>) -> Self {
+        self.session = session;
+        self
     }
 
     /// The same, drawn by `program`.
@@ -80,7 +92,7 @@ impl Dialogs {
     /// # Errors
     /// When nothing can ask, for that is never a yes.
     pub async fn grants(&self, token: &str, question: &Question) -> std::io::Result<bool> {
-        let answer = self.expect(token).ask::<_, Answer>("ask", question, &[]);
+        let answer = self.expect(token).question(question);
         Ok(answer.await?.is_some_and(|answer| answer.is_yes()))
     }
 

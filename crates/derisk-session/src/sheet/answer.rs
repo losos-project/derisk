@@ -1,6 +1,7 @@
 //! What the person's answers do.
 
 use derisk_actions::{action::Action, report::Problem};
+use derisk_dialogs::Answer;
 use derisk_gpui_shell::sheet::Reply;
 use serde_json::json;
 
@@ -18,6 +19,7 @@ impl Session {
         match reply {
             Reply::Typing(typing) => self.sheet.typing = typing,
             Reply::Person(person) => self.polkit_person(person),
+            Reply::Answer(answer) => self.app_answered(&answer),
             Reply::Press { action, row, typed } => {
                 if let Some(&act) = shown.acts.get(action) {
                     self.sheet_act(act, row, typed);
@@ -36,6 +38,8 @@ impl Session {
             Asker::Polkit(_) => return self.polkit_act(act, typed),
             // So does a report, until it was sent.
             Asker::Report => return self.report_act(act, &typed),
+            // What is filled in comes with the answer; this is only a no.
+            Asker::App(_) => return self.app_answered(&Answer::no()),
             Asker::Choice => self.choice_act(act, row),
             Asker::Hung(window) => self.hung_act(act, window),
             Asker::Session => {

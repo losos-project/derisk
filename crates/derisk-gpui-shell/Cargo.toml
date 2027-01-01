@@ -12,6 +12,7 @@ async-channel.workspace = true
 derisk-bar.workspace = true
 derisk-calendar.workspace = true
 derisk-branding.workspace = true
+derisk-dialogs.workspace = true
 derisk-gpui-kit.workspace = true
 derisk-gpui-wizard.workspace = true
 derisk-icons.workspace = true
