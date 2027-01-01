@@ -1,7 +1,6 @@
 //! The model's views of its apps: the person's own, a search, and words.
 
 use crate::{GuestApp, GuestModel};
-use derisk_words::t;
 
 impl GuestModel {
     /// The apps the search text matches: all of them while it is empty.
@@ -16,16 +15,6 @@ impl GuestModel {
                     || app.id.to_lowercase().contains(&query)
             })
             .collect()
-    }
-
-    /// How many apps there are, for the line under the system's name.
-    #[must_use]
-    pub fn count_text(&self) -> String {
-        match self.apps.len() {
-            0 => t!("No apps listed yet").to_owned(),
-            1 => t!("1 app").to_owned(),
-            n => t!("%{n} apps", n),
-        }
     }
 }
 
@@ -49,6 +38,5 @@ mod tests {
         assert_eq!(model.matching().len(), 1);
         "example.sett".clone_into(&mut model.search);
         assert_eq!(model.matching()[0].name, "Settings");
-        assert_eq!(model.count_text(), "2 apps");
     }
 }

@@ -100,12 +100,10 @@ pub(crate) trait MachineView: Sized + 'static {
         Some(Frame::failed(cx, why, vec![dismiss.into_any_element()]))
     }
 
-    /// How far `machine` is, and what the last order did.
-    fn state(&self, machine: &Machine) -> String {
-        let model = self.model();
-        let done = model.status.clone().and_then(Result::ok);
-        let state = model.phase_of(machine).describe().to_owned();
-        Frame::facts([state, done.unwrap_or_default()])
+    /// What the last order did. How far a machine is stands in the list.
+    fn done(&self) -> String {
+        let status = self.model().status.clone();
+        status.and_then(Result::ok).unwrap_or_default()
     }
 
     /// What a machine is.

@@ -68,12 +68,18 @@ impl SettingsWindow {
                 Self::check(
                     cx,
                     "autohide",
-                    t!("Hide until the pointer touches the edge"),
+                    t!("Until you reach the edge"),
                     bar.autohide,
                     |s, on| s.top_bar.autohide = on,
                 ),
             ),
             self.row(t!("Notch"), self.notch(cx)),
+            self.opacity(
+                cx,
+                t!("Opacity"),
+                self.app.settings.appearance.panels.top_bar,
+                |s, v| s.appearance.panels.top_bar = Dial::whole(v),
+            ),
             self.row(t!("Show"), shown),
             self.row(
                 t!("Clock"),

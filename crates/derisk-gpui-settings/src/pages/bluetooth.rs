@@ -41,7 +41,7 @@ impl SettingsWindow {
         parts.push(
             Self::line(
                 Switch::new("bluetooth", adapter.powered)
-                    .label(t!("Bluetooth"))
+                    .label(t!("Turned on"))
                     .enabled(!busy)
                     .on_change(cx.listener(|this, on: &bool, _, cx| {
                         this.bluetooth.run(bluetooth::power(*on));
@@ -69,11 +69,7 @@ impl SettingsWindow {
     }
 
     fn devices(devices: &[Device], busy: bool, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        let mut parts = vec![
-            Self::heading(t!("My devices"))
-                .mt(px(8.0))
-                .into_any_element(),
-        ];
+        let mut parts = vec![Self::heading(t!("Paired")).mt(px(8.0)).into_any_element()];
         let paired: Vec<&Device> = devices.iter().filter(|d| d.paired).collect();
         if paired.is_empty() {
             parts.push(Frame::note(cx, t!("Nothing is paired yet.")).into_any_element());
@@ -145,7 +141,7 @@ impl SettingsWindow {
                 .gap(px(8.0))
                 .child(Self::heading(t!("Nearby")))
                 .child(
-                    Button::new(t!("Look for devices"))
+                    Button::new(t!("Look"))
                         .variant(ButtonVariant::Outline)
                         .size(ButtonSize::Sm)
                         .enabled(!busy)

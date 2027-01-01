@@ -2,7 +2,7 @@
 
 use derisk_machines::{Act, Machine, remove_note};
 use derisk_words::t;
-use gpui::{AnyElement, Context, FontWeight, IntoElement, ParentElement, Styled, div, px};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, ButtonVariant};
 
 use super::{MachineView as _, Machines};
@@ -14,7 +14,7 @@ impl Machines {
         let column = Frame::column("machines-page");
         let Some(machine) = self.model.shown() else {
             return column
-                .child(self.no_machines(phone, cx))
+                .child(self.no_machines(cx))
                 .children(self.services(cx))
                 .into_any_element();
         };
@@ -22,13 +22,7 @@ impl Machines {
         let apps = self.model.apps_of(&machine);
         let buttons = self.machine_buttons(&machine, cx);
         let mut column = column
-            .child(Frame::header(
-                cx,
-                phone,
-                machine.name.clone(),
-                self.state(&machine),
-                buttons,
-            ))
+            .child(Frame::state(cx, phone, self.done(), buttons))
             .children(self.under_way(cx))
             .child(Self::facts(&machine, cx));
         if machine.from_pm() {
@@ -37,24 +31,22 @@ impl Machines {
                 .child(self.app_tiles(&machine, apps, cx));
         }
         column
-            .child(Frame::subheading(cx, t!("Remove")))
             .child(self.removal(&machine, cx))
             .children(self.services(cx))
             .into_any_element()
     }
 
     /// What the page says while there is no machine to show.
-    fn no_machines(&self, phone: bool, cx: &mut Context<Self>) -> gpui::Div {
-        let create = Button::new(t!("Create a machine"))
+    fn no_machines(&self, cx: &mut Context<Self>) -> gpui::Div {
+        let create = Button::new(t!("Create one"))
             .enabled(self.model.can_create())
             .on_click(cx.listener(|this, _, _, cx| this.open_form(cx)));
         div()
             .flex()
             .flex_col()
             .gap(px(12.0))
-            .child(Frame::header(cx, phone, t!("Machines"), "", Vec::new()))
             .children(self.under_way(cx))
-            .child(Frame::empty(cx, t!("No machines yet"), ""))
+            .child(Frame::empty(cx, t!("None yet"), ""))
             .child(div().flex().justify_center().child(create))
     }
 
@@ -71,16 +63,11 @@ impl Machines {
     fn removal(&self, machine: &Machine, cx: &mut Context<Self>) -> gpui::Div {
         let destructive = ButtonVariant::Destructive;
         let remove = self.order(machine, t!("Remove"), Act::Remove, destructive, cx);
-        let words = div().flex_1().min_w_0().child(
-            div()
-                .font_weight(FontWeight::MEDIUM)
-                .child(t!("Remove %{name} and its disk", name = machine.name)),
-        );
         div()
             .flex()
             .items_center()
             .gap(px(12.0))
-            .child(words.child(Frame::note(cx, remove_note(machine))))
+            .child(Frame::note(cx, remove_note(machine)).flex_1().min_w_0())
             .child(remove)
     }
 }

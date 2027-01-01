@@ -34,7 +34,7 @@ pub struct Compatibility {
 impl Compatibility {
     /// The app on `system`'s page, or on that of a system the person uses.
     pub fn new(system: Option<Guest>, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let search = cx.new(|cx| TextInput::new(cx).placeholder(t!("Search apps")));
+        let search = cx.new(|cx| TextInput::new(cx).placeholder(t!("Search")));
         let focus = cx.focus_handle();
         let kept = Menus::keep_keyboard(focus.clone(), window, cx);
         let searched = cx.observe(&search, |this: &mut Self, input, cx| {

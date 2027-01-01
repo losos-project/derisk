@@ -90,21 +90,15 @@ impl SettingsWindow {
                 ok
             }));
         }
-        self.row(t!("Privacy display"), Self::stack(parts))
+        self.row(t!("Onlookers"), Self::stack(parts))
     }
 
     pub(super) fn file_search(&mut self, cx: &mut Context<Self>) -> Div {
         let search = self.app.settings.search.clone();
         let mut parts = vec![
-            Self::check(
-                cx,
-                "index",
-                t!("Index my files for search"),
-                search.index,
-                |s, v| {
-                    s.search.index = v;
-                },
-            )
+            Self::check(cx, "index", t!("Keep an index"), search.index, |s, v| {
+                s.search.index = v;
+            })
             .into_any_element(),
         ];
         if search.index {
@@ -131,6 +125,6 @@ impl SettingsWindow {
                 }),
             );
         }
-        self.row(t!("File search"), Self::stack(parts))
+        self.row(t!("Search"), Self::stack(parts))
     }
 }

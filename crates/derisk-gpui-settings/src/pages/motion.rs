@@ -19,7 +19,7 @@ impl SettingsWindow {
                 Self::check(
                     cx,
                     "reduce",
-                    t!("Cross-fade instead of animating"),
+                    t!("Cross-fade instead"),
                     a.reduce_motion,
                     |s, on| {
                         s.appearance.reduce_motion = on;
@@ -28,7 +28,7 @@ impl SettingsWindow {
             ),
             // With motion reduced there is nothing to quicken.
             self.row(
-                t!("Familiar motion"),
+                t!("Animations"),
                 Self::check(
                     cx,
                     "settle",
@@ -51,24 +51,15 @@ impl SettingsWindow {
                 |s, v| s.appearance.blur = Dial::whole(v),
             ),
         ));
+        rows.push(Self::heading(t!("Opacity")));
+        rows.push(self.opacity(cx, t!("Overview"), a.panels.overview, |s, v| {
+            s.appearance.panels.overview = Dial::whole(v);
+        }));
         rows.push(
-            self.opacity(cx, t!("Top bar opacity"), a.panels.top_bar, |s, v| {
-                s.appearance.panels.top_bar = Dial::whole(v);
-            }),
-        );
-        rows.push(
-            self.opacity(cx, t!("Overview opacity"), a.panels.overview, |s, v| {
-                s.appearance.panels.overview = Dial::whole(v);
-            }),
-        );
-        rows.push(self.opacity(
-            cx,
-            t!("Snap Assist opacity"),
-            a.panels.snap_assist,
-            |s, v| {
+            self.opacity(cx, t!("Snap Assist"), a.panels.snap_assist, |s, v| {
                 s.appearance.panels.snap_assist = Dial::whole(v);
-            },
-        ));
+            }),
+        );
         // No "Window corners" slider: windows have had no frame of the
         // shell's own to round since their headers went, and apps round
         // their own corners. The setting is still read, so older files load
@@ -78,7 +69,7 @@ impl SettingsWindow {
             Self::check(
                 cx,
                 "shadows",
-                t!("Soft shadow under windows"),
+                t!("Draw them"),
                 self.app.settings.windows.shadows,
                 |s, on| {
                     s.windows.shadows = on;
@@ -89,7 +80,7 @@ impl SettingsWindow {
     }
 
     /// A panel's opacity as a percentage.
-    fn opacity(
+    pub(super) fn opacity(
         &self,
         cx: &mut Context<Self>,
         label: &'static str,

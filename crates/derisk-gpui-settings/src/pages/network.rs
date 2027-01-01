@@ -115,7 +115,7 @@ impl SettingsWindow {
                 .flex()
                 .items_center()
                 .gap(px(8.0))
-                .child(Self::heading(t!("Wi-Fi networks")))
+                .child(Self::heading(t!("Wi-Fi")))
                 .child(scan)
                 .into_any_element(),
         ];

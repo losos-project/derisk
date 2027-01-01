@@ -45,6 +45,7 @@ impl Sealed {
             .env_clear()
             .env(Self::inside(), home)
             .env("HOME", home)
+            .env("XDG_DATA_DIRS", home)
             .env("XDG_RUNTIME_DIR", home)
             .env("DBUS_SESSION_BUS_ADDRESS", nowhere)
             .env("DBUS_SYSTEM_BUS_ADDRESS", nowhere);

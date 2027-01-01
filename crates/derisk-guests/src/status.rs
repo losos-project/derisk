@@ -27,18 +27,15 @@ pub enum State {
 }
 
 impl State {
-    /// The state in a few words, for the page's header.
+    /// The state for the page's header, where nothing else names it. The list
+    /// has [`State::mark`] for one under way; the page has a button to set a
+    /// new one up, and a card for the rest.
     #[must_use]
-    pub fn describe(self) -> &'static str {
+    pub fn describe(self) -> Option<&'static str> {
         match self {
-            Self::Unknown => t!("Looking"),
-            Self::Unsupported => t!("Not available on this computer"),
-            Self::New => t!("Not set up yet"),
-            Self::SettingUp => t!("Setting up"),
-            Self::Failed => t!("Setup did not finish"),
-            Self::Off => t!("Off"),
-            Self::Starting => t!("Starting"),
-            Self::Running => t!("Running"),
+            Self::Unknown => Some(t!("Looking")),
+            Self::Off => Some(t!("Off")),
+            _ => None,
         }
     }
 

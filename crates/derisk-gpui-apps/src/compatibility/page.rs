@@ -102,10 +102,8 @@ impl Compatibility {
         let state = page.status.state;
         let buttons = Self::buttons(page, cx);
         let done = page.said.clone().and_then(Result::ok).unwrap_or_default();
-        let apps = (!page.apps.is_empty()).then(|| page.count_text());
-        let state_words = state.describe().to_owned();
-        let facts = Frame::facts([state_words, apps.unwrap_or_default(), done]);
-        let header = Frame::header(cx, phone, guest.name(), facts, buttons);
+        let said = state.describe().unwrap_or_default().to_owned();
+        let header = Frame::state(cx, phone, Frame::facts([said, done]), buttons);
         let column = Frame::column(guest.key())
             .child(header)
             .children(Self::progress(page, cx));
@@ -113,10 +111,7 @@ impl Compatibility {
             return column
                 .child(Frame::empty(
                     cx,
-                    t!(
-                        "%{name} is not available on this computer",
-                        name = guest.name()
-                    ),
+                    t!("Not available on this computer"),
                     page.status.detail.clone(),
                 ))
                 .into_any_element();
@@ -125,13 +120,16 @@ impl Compatibility {
             cx,
             vec![
                 (t!("Device"), div().child(guest.device()).into_any_element()),
-                (t!("System"), div().child(guest.system()).into_any_element()),
+                (
+                    t!("Version"),
+                    div().child(guest.system()).into_any_element(),
+                ),
             ],
         );
         let column = column
             .children(Self::setup_card(page, cx))
             .child(facts)
-            .child(Frame::subheading(cx, t!("Apps")));
+            .child(Frame::subheading(cx, Self::apps_heading(page)));
         let column = if page.apps.is_empty() {
             column.child(Frame::note(cx, Self::no_apps(page)))
         } else {
@@ -142,6 +140,13 @@ impl Compatibility {
         column
             .children(guest.how_to().map(|line| Frame::note(cx, line)))
             .into_any_element()
+    }
+
+    /// "Apps", and how many there are.
+    fn apps_heading(page: &GuestModel) -> String {
+        let count = page.apps.len();
+        let count = (count > 0).then(|| count.to_string());
+        Frame::facts([t!("Apps").to_owned(), count.unwrap_or_default()])
     }
 
     /// Why there is no app to open.

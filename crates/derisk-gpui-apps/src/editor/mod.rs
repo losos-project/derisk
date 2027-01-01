@@ -45,7 +45,7 @@ impl Editor {
         });
         let location = cx.new(|cx| {
             TextInput::new(cx)
-                .placeholder(t!("Path or text to find"))
+                .placeholder(t!("Path, or what to find"))
                 .with_text(app.location.as_str())
         });
         let field =

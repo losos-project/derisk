@@ -1,5 +1,5 @@
-//! The page's header, with Save and Revert while there is something to save,
-//! and the dialog for an error.
+//! Save and Revert over the page while there is something to save, and the
+//! dialog for an error. The sidebar says which page it is.
 
 use derisk_words::t;
 use gpui::{AnyElement, Context, Div, IntoElement};
@@ -10,7 +10,6 @@ use derisk_gpui_kit::frame::Frame;
 
 impl SettingsWindow {
     pub(super) fn header(&self, cx: &mut Context<Self>) -> Div {
-        let page = self.app.page;
         let dirty = self.app.is_dirty();
         let said = if dirty {
             t!("Unsaved changes")
@@ -24,7 +23,7 @@ impl SettingsWindow {
         } else {
             Vec::new()
         };
-        Frame::header(cx, self.phone, page.label(), said.to_owned(), buttons)
+        Frame::state(cx, self.phone, said.to_owned(), buttons)
     }
 
     fn buttons(cx: &mut Context<Self>) -> [AnyElement; 2] {

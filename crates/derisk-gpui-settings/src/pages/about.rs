@@ -12,8 +12,8 @@ impl SettingsWindow {
             |path| path.display().to_string(),
         );
         Self::rows(vec![
-            self.row(t!("derisk Settings"), env!("CARGO_PKG_VERSION")),
-            self.row(t!("Settings file"), file),
+            self.row(t!("Version"), env!("CARGO_PKG_VERSION")),
+            self.row(t!("Kept in"), file),
             self.row(t!("License"), env!("CARGO_PKG_LICENSE")),
         ])
         .into_any_element()
