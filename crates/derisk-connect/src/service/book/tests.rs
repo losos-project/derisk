@@ -2,10 +2,10 @@ use std::{fs, path::PathBuf};
 
 use serde_json::json;
 
-use super::{Book, Instance};
+use super::Book;
 use crate::{
     Standing,
-    service::found::{Seen, Service},
+    service::found::{Instance, Seen, Service},
 };
 
 /// A phone's ID, which is as long as KDE Connect wants one.

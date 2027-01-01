@@ -1,8 +1,9 @@
 //! What the service's threads share, and who is called when.
 
+mod answer;
+
 use std::{
     io,
-    net::Shutdown,
     os::unix::net::UnixStream,
     path::PathBuf,
     sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError},
@@ -10,19 +11,14 @@ use std::{
     time::Duration,
 };
 
-use serde_json::json;
-
 use super::{
     book::Book,
     bus::Bus,
     call::Call,
     found::{Instance, Seen},
     identity::Identity,
-    link::Link,
-    packet::{Kind, Packet},
     resolved::Resolved,
 };
-use crate::{Answer, Ask};
 
 /// The phones, and what calling them takes.
 pub struct Desk {
@@ -154,54 +150,5 @@ impl Desk {
             // Woken early when it is announced anew.
             drop(self.changed.wait_timeout(book, patience));
         }
-    }
-
-    /// Does what Settings asks, and says how everything is then.
-    ///
-    /// # Errors
-    /// When what changes cannot be kept.
-    pub fn answer(self: &Arc<Self>, ask: Ask) -> io::Result<Answer> {
-        match ask {
-            Ask::Phones => {}
-            Ask::Turn(on) => self.turn(on)?,
-            Ask::Pair(id) => {
-                self.book().pair(&id);
-                self.call(id);
-            }
-            Ask::Cancel(id) => {
-                let link = self.book().cancel(&id);
-                if let Some(link) = link {
-                    Self::part(&link);
-                }
-            }
-            Ask::Forget(id) => {
-                let link = self.book().forget(&id)?;
-                if let Some(link) = link {
-                    Self::part(&link);
-                }
-            }
-        }
-        let book = self.book();
-        Ok(Answer::new(book.on(), book.phones()))
-    }
-
-    fn turn(&self, on: bool) -> io::Result<()> {
-        let links = self.book().turn(on)?;
-        for link in links {
-            link.close();
-        }
-        if !on && let Some(looking) = self.looking().take() {
-            // One that has ended already cannot be ended again.
-            let _ = looking.shutdown(Shutdown::Both);
-        }
-        self.changed.notify_all();
-        Ok(())
-    }
-
-    /// Tells a phone that it is not paired, and hangs up.
-    fn part(link: &Link) {
-        // One that is gone already finds out the next time.
-        let _ = link.send(&Packet::new(Kind::Pair, json!({ "pair": false })));
-        link.close();
     }
 }
