@@ -18,6 +18,7 @@ impl Print {
             .items_center()
             .justify_between()
             .gap(Measure::space(12.0))
+            .text_size(Measure::text(14.0))
             .child(label.into())
             .child(control)
     }

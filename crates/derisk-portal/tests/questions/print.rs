@@ -34,7 +34,11 @@ async fn a_document_goes_where_the_person_says() {
     let print = person.portal("Print").await;
 
     let app = "org.example.Editor";
-    let settings = Options::from([("n-copies", "3".into()), ("printer", "Den".into())]);
+    let settings = Options::from([
+        ("n-copies", "3".into()),
+        ("printer", "Den".into()),
+        ("reverse", "true".into()),
+    ]);
     let setup = Options::from([("Orientation", "portrait".into())]);
     let options = Options::from([("has_current_page", true.into())]);
     let body = (handle(), app, "", "My letter", settings, setup, options);
@@ -53,6 +57,8 @@ async fn a_document_goes_where_the_person_says() {
     let words = ["n-copies", "print-pages", "page-ranges", "orientation"];
     let words = words.map(|name| text(&settings, name));
     assert_eq!(words, ["1", "ranges", "1-2", "landscape"]);
+    // CUPS turns the order round, so the app is not to.
+    assert!(!settings.contains_key("reverse"));
     let setup = told("page-setup");
     assert_eq!(text(&setup, "PPDName"), "A4");
     assert_eq!(
