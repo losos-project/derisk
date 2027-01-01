@@ -105,40 +105,4 @@ impl Page {
             Self::About => t!("About"),
         }
     }
-
-    /// The line under the page's title, saying what it holds.
-    #[must_use]
-    pub fn description(self) -> &'static str {
-        match self {
-            Self::Appearance => t!("Theme, accent colour, text size, blur and motion."),
-            Self::Wallpaper => t!("What the desktop and the lock screen show behind windows."),
-            Self::TopBar => t!("Where the top bar sits and what it shows."),
-            Self::Calendars => t!("The calendars that open from the clock."),
-            Self::Desktop => t!("How windows are laid out, and on which workspaces."),
-            Self::Assistant => {
-                t!("The language model behind the assistant, and Enhanced Assistance.")
-            }
-            Self::Input => t!("Scrolling, the touchpad and key repeat."),
-            Self::Shortcuts => t!("Keys for the desktop's actions, single or in sequence."),
-            Self::Network => t!("Wired ports and Wi-Fi networks."),
-            Self::Bluetooth => t!("The adapter and the devices paired with it."),
-            Self::Printers => t!("The printers, how they print, and what waits for them."),
-            Self::Privacy => {
-                t!("What apps may reach, what is remembered, and the privacy display.")
-            }
-            Self::SignIn => t!("Your password and the other ways you can sign in."),
-            Self::Users => t!("Everyone who can log in to this computer, and who administers it."),
-            Self::Notifications => t!("Banners, sounds and what the lock screen shows."),
-            Self::Power => t!("When the screen dims and locks, and when the computer sleeps."),
-            Self::Graphics => t!("The apps that draw with it."),
-            Self::Backups => t!("Copies of your files and repositories on a LosOS box."),
-            Self::DefaultApps => t!("The browser and search engine the desktop opens."),
-            Self::System => {
-                t!(
-                    "Where updates come from, the security report, Secure Boot and resetting this computer."
-                )
-            }
-            Self::About => t!("This version of Settings and where it keeps them."),
-        }
-    }
 }

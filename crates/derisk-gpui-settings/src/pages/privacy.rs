@@ -23,7 +23,6 @@ impl SettingsWindow {
                         |s, v| s.privacy.remember_recent = v,
                     )
                     .into_any_element(),
-                    Self::small(cx, t!("Off also clears the list and the palette's picks.")),
                 ]),
             ),
             self.row(
@@ -37,13 +36,6 @@ impl SettingsWindow {
                         |s, v| s.privacy.redact_screenshots = v,
                     )
                     .into_any_element(),
-                    Self::small(
-                        cx,
-                        t!("Passwords, keys and tokens, card numbers, IBANs, email addresses, phone \
-                         numbers, onion, wallet and public IP addresses, and password managers' \
-                         windows, in your screenshots and in those apps and agents take, and \
-                         in what Enhanced Assistance tells a model on another computer."),
-                    ),
                 ]),
             ),
             self.file_search(cx),
@@ -91,10 +83,6 @@ impl SettingsWindow {
                     s.privacy.devices.microphone = v;
                 })
                 .into_any_element(),
-                Self::small(
-                    cx,
-                    t!("Off denies it to every Flatpak app when you save; on lets them ask again."),
-                ),
             ]),
         )
     }

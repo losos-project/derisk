@@ -22,15 +22,10 @@ impl GuideView {
         div()
             .flex()
             .flex_col()
-            .child(
-                div()
-                    .text_size(px(9.0))
-                    .text_color(look.ink.opacity(0.6))
-                    .reads(
-                        "step",
-                        t!("%{step} of %{steps}", step = step + 1, steps = tour.steps),
-                    ),
-            )
+            .child(div().text_size(px(9.0)).reads(
+                "step",
+                t!("%{step} of %{steps}", step = step + 1, steps = tour.steps),
+            ))
             .child(
                 div()
                     .pt(px(Parts::GAP))

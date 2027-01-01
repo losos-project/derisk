@@ -50,7 +50,6 @@ impl Render for HintView {
         let Some(hint) = &self.0 else {
             return root;
         };
-        let quiet = look.ink.opacity(0.6);
         let (monospace, _) = Frame::monospace(cx);
         let typed = div().font_family(monospace).text_color(look.strong);
         let rows = hint.next.iter();
@@ -73,14 +72,13 @@ impl Render for HintView {
                         .items_center()
                         .gap(px(8.0))
                         .child(typed.child(hint.typed.clone()))
-                        .child(div().text_color(quiet).child("then")),
+                        .child("then"),
                 )
                 .children(rows.map(|keys| Parts::row(keys, Self::KEYS, &look, cx)))
                 .child(
                     div()
                         .pt(px(4.0))
                         .text_size(px(9.0))
-                        .text_color(quiet)
                         .child(t!("Esc to cancel")),
                 )
                 .child(Fit::around(PADDING, move || Self::title(id))),

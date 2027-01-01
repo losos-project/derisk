@@ -16,9 +16,23 @@ impl Field {
         }
     }
 
+    /// Whether these are words for Wallhaven, which a browser cannot ask.
+    const fn is_wallhaven(self) -> bool {
+        #[cfg(not(target_family = "wasm"))]
+        {
+            matches!(self, Self::Wallhaven)
+        }
+        #[cfg(target_family = "wasm")]
+        {
+            let _ = self;
+            false
+        }
+    }
+
     /// Whether the text is only typed, never a setting.
     pub(super) const fn scratch(self) -> bool {
         self.is_passphrase()
+            || self.is_wallhaven()
             || matches!(
                 self,
                 Self::NewApp

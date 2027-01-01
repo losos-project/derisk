@@ -20,14 +20,20 @@ impl Render for SettingsWindow {
         self.room = Room::new(phone, f32::from(window.viewport_size().width));
         let open = self.app.page;
         // Each page keeps its own place.
-        let content = ScrollArea::both(format!("settings-{}", open.action()))
-            .bar_outside(Frame::BESIDE)
-            .child(
-                div()
-                    .flex_none()
-                    .min_w(px(self.room.page()))
-                    .child(self.page_body(cx)),
-            );
+        let content = ScrollArea::both(format!("settings-{}", open.action()));
+        // This page scrolls to what a search found.
+        #[cfg(not(target_family = "wasm"))]
+        let content = if open == derisk_settings::Page::Wallpaper {
+            content.track(self.wallhaven.place())
+        } else {
+            content
+        };
+        let content = content.bar_outside(Frame::BESIDE).child(
+            div()
+                .flex_none()
+                .min_w(px(self.room.page()))
+                .child(self.page_body(cx)),
+        );
         // Over what scrolls, so that Save is never out of sight.
         let content = div()
             .flex_1()

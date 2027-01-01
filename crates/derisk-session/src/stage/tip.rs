@@ -24,7 +24,7 @@ impl Layer {
             size: 13.0,
             icon: None,
             text: t!("New workspace").to_owned(),
-            ink: Ink::Dim,
+            ink: Ink::Normal,
         };
         Part {
             id: Name::Tip.id(),

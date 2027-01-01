@@ -5,7 +5,7 @@ use derisk_gpui_kit::frame::Frame;
 use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
 use mcsapi_components_gpui::{
-    Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Empty, ScrollArea, Spinner, Tokens,
+    Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Empty, ScrollArea, Spinner,
 };
 
 use super::{Agent, FolderPulls, Page, fields::Field, nav::Nav};
@@ -29,23 +29,12 @@ impl Agent {
                     })),
             )
         };
-        let header = div()
-            .flex()
-            .items_center()
-            .justify_between()
-            .child(div().min_w_0().child(Nav::note(
-                cx,
-                t!("From each project folder's origin remote."),
-            )))
-            .child(refresh);
+        let header = div().flex().items_center().justify_end().child(refresh);
         let body = match &self.pulls {
             None => div().into_any_element(),
-            Some(pulls) if pulls.is_empty() => Empty::new(t!("No folders"))
-                .icon("⑂")
-                .description(t!(
-                    "Add a repository folder to the project to see its pull or merge requests."
-                ))
-                .into_any_element(),
+            Some(pulls) if pulls.is_empty() => {
+                Empty::new(t!("No folders")).icon("⑂").into_any_element()
+            }
             Some(pulls) => {
                 let folders: Vec<AnyElement> = pulls
                     .iter()
@@ -70,7 +59,6 @@ impl Agent {
     }
 
     fn folder_pulls(index: usize, folder: &FolderPulls, cx: &mut Context<Self>) -> AnyElement {
-        let t = Tokens::get(cx);
         match &folder.result {
             Err(error) => div()
                 .child(
@@ -78,7 +66,7 @@ impl Agent {
                         .font_weight(gpui::FontWeight::SEMIBOLD)
                         .child(folder.folder.display().to_string()),
                 )
-                .child(div().text_color(t.muted_foreground).child(error.clone()))
+                .child(error.clone())
                 .into_any_element(),
             Ok((repo, items)) => {
                 let rows: Vec<AnyElement> = items

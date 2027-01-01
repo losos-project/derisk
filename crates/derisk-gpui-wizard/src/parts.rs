@@ -8,7 +8,7 @@ use derisk_gpui_kit::frame::Frame;
 
 /// A note under the controls.
 pub fn notice(t: &Tokens, text: impl Into<SharedString>) -> Div {
-    div().text_color(t.muted_foreground).child(text.into())
+    div().text_color(t.foreground).child(text.into())
 }
 
 /// An error, filled so it is read on any picture.
@@ -54,7 +54,7 @@ impl Current {
 }
 
 /// The steps of work in progress: done ones ticked, the current one marked
-/// as `under_way` says, the rest dimmed.
+/// as `under_way` says, the rest with an empty ring.
 pub fn steps<'a>(
     t: &Tokens,
     labels: impl IntoIterator<Item = &'a str>,
@@ -73,7 +73,7 @@ pub fn steps<'a>(
             } else if i == current {
                 ("●", t.primary)
             } else {
-                ("○", t.muted_foreground)
+                ("○", t.foreground)
             };
             div()
                 .w(px(16.0))
@@ -89,11 +89,7 @@ pub fn steps<'a>(
             .min_h(px(18.0))
             .gap(px(16.0))
             .child(mark)
-            .child(if i > current {
-                text.text_color(t.muted_foreground)
-            } else {
-                text
-            });
+            .child(text);
         list = list.item(row).space(6.0);
     }
     list.into_div()

@@ -7,7 +7,7 @@ use mcsapi_components_gpui::ScrollArea;
 
 use super::{PaletteView, Place, Row, signs::Sign};
 use crate::bar::look::Look;
-use derisk_gpui_kit::say::{Named, Reads};
+use derisk_gpui_kit::say::Named;
 
 impl PaletteView {
     /// How high a row is.
@@ -48,11 +48,7 @@ impl PaletteView {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         if rows.is_empty() {
-            return div()
-                .flex_none()
-                .text_color(look.dim())
-                .reads("hint", t!("Type to search, or ask in plain words."))
-                .into_any_element();
+            return div().into_any_element();
         }
         let mut list = ScrollArea::down("rows")
             .hug()
@@ -68,7 +64,7 @@ impl PaletteView {
             if Self::heads(rows, index) {
                 headed.push(row.heading);
                 let nth = headed.iter().filter(|h| **h == row.heading).count();
-                list = list.child(self.heading(row, nth, top, look));
+                list = list.child(self.heading(row, nth, top));
                 top += Self::HEADING + Self::GAP;
             }
             list = list.child(self.row(row, index == selected, top, width, look, cx));
@@ -83,7 +79,7 @@ impl PaletteView {
         room.child(list)
     }
 
-    fn heading(&mut self, row: &Row, nth: usize, top: f32, look: &Look) -> Div {
+    fn heading(&mut self, row: &Row, nth: usize, top: f32) -> Div {
         let key = format!("heading {} {nth}", row.heading);
         let shift = self.motion.glide(&key, top, f(18), ease::OUT);
         let key = format!("heading over {}", row.key);
@@ -97,7 +93,6 @@ impl PaletteView {
             .items_center()
             .gap(px(8.0))
             .text_size(px(11.0))
-            .text_color(look.dim())
             .opacity(shown)
             .child(row.heading)
             .children(Sign::of(row.heading).map(String::from))
@@ -106,8 +101,9 @@ impl PaletteView {
 
 #[cfg(test)]
 mod tests {
-    use super::{PaletteView, Place, Row};
+    use super::{PaletteView, Place};
     use crate::icon::Icon;
+    use crate::palette::{Detail, Row};
 
     #[test]
     fn the_list_counts_the_names_of_its_groups() {
@@ -116,7 +112,7 @@ mod tests {
             heading,
             icon: Icon::Action(String::new()),
             title: String::new(),
-            detail: String::new(),
+            detail: Detail::State(String::new()),
             shortcut: None,
             place,
         };

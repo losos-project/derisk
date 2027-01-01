@@ -124,7 +124,8 @@ fn the_catalog_comes_from_the_plugins() {
 fn query_rows_use_the_assistant() {
     let plugins = plugins();
     let view = view();
-    let name = derisk_branding::Branding::system().name();
+    let branding = derisk_branding::Branding::system();
+    let name = branding.name();
     let ask = |text: &str| -> Vec<_> {
         plugins
             .each(|_, p| p.has(Hook::Query), |p| plugins.query(p, &view, text))

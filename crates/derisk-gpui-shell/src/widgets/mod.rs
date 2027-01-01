@@ -101,8 +101,6 @@ pub enum Tone {
     /// The theme's text colour.
     #[default]
     Normal,
-    /// Its secondary one.
-    Dim,
     /// Its accent, for what is current.
     Accent,
     /// Its warning colour.

@@ -15,8 +15,7 @@ use derisk_gpui_kit::frame::Frame;
 impl Files {
     pub(super) fn listing(&self, phone: bool, cx: &mut Context<Self>) -> AnyElement {
         let Some(browser) = &self.app.browser else {
-            return Frame::empty(cx, t!("No folder open"), t!("Choose a place on the left."))
-                .into_any_element();
+            return Frame::empty(cx, t!("No folder open"), "").into_any_element();
         };
         // Each folder keeps its own place.
         let mut list =
@@ -56,7 +55,7 @@ impl Files {
             .px(px(10.0))
             .pb(px(6.0))
             .text_size(px(12.0))
-            .text_color(t.muted_foreground);
+            .text_color(t.foreground);
         for (label, column) in [
             (t!("Name"), SortKey::Name),
             (t!("Size"), SortKey::Size),
@@ -107,10 +106,10 @@ impl Files {
         let t = Tokens::get(cx);
         let picking = self.app.picking.as_ref();
         let can_pick = picking.is_none_or(|picking| picking.takes(entry));
-        let ink = if entry.is_hidden() || !can_pick {
-            t.muted_foreground
-        } else {
+        let ink = if can_pick {
             t.foreground
+        } else {
+            t.muted_foreground
         };
         let size = match entry.kind {
             Kind::Directory => "—".to_owned(),

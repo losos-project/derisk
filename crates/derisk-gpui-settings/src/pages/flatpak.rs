@@ -29,10 +29,6 @@ impl SettingsWindow {
             .map(|a| (a.id.clone(), a.name.clone(), !a.overrides.is_empty()))
             .collect();
         let selected = ui.selected().map(str::to_owned);
-        let intro = t!(
-            "What each app may reach. Changes apply right away and take effect when the \
-                     app next starts."
-        );
         let filter = self.field(Field::Filter, cx);
         let mut top = div()
             .flex()
@@ -56,7 +52,6 @@ impl SettingsWindow {
         }
         let mut parts = vec![
             Self::heading(t!("Flatpak apps")).into_any_element(),
-            Frame::note(cx, intro).w_full().into_any_element(),
             top.into_any_element(),
         ];
         if apps.is_empty() {
@@ -69,9 +64,7 @@ impl SettingsWindow {
                 .and_then(|id| apps.iter().position(|a| &a.0 == id));
             let detail = match index {
                 Some(index) => self.app_permissions(index, cx),
-                None => {
-                    Frame::note(cx, t!("Pick an app to see what it may reach.")).into_any_element()
-                }
+                None => div().into_any_element(),
             };
             let both = div().flex().gap(px(16.0));
             let narrow = self.phone || self.room.page() < Self::BESIDE_APPS;

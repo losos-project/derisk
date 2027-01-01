@@ -57,14 +57,13 @@ impl Machines {
         let t = Tokens::get(cx);
         let problem = form.problem(&self.model.machines);
         let templates = self.model.templates.iter().map(|t| t.name.clone());
-        let muted = t.muted_foreground;
         let field = |input, unit: &'static str| {
             div()
                 .flex()
                 .items_center()
                 .gap(px(8.0))
                 .child(div().w(px(120.0)).child(Input::new(input)))
-                .child(div().text_color(muted).child(unit))
+                .child(unit)
                 .into_any_element()
         };
         let swatches: Vec<AnyElement> = Label::ALL
@@ -133,16 +132,7 @@ impl Machines {
             .child(cancel)
             .child(create);
         Frame::column("machines-form")
-            .child(Frame::header(
-                cx,
-                phone,
-                t!("New machine"),
-                t!(
-                    "A computer of its own inside this one: apps you open in it cannot see your \
-                 files or other machines' windows."
-                ),
-                Vec::new(),
-            ))
+            .child(Frame::header(cx, phone, t!("New machine"), "", Vec::new()))
             .child(rows)
             .child(buttons)
             .into_any_element()

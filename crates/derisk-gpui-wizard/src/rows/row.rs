@@ -63,12 +63,7 @@ impl Row {
                     .line_clamp(2)
                     .child(self.title.clone()),
             )
-            .child(
-                div()
-                    .text_size(px(13.0))
-                    .when(!selected, |detail| detail.text_color(t.muted_foreground))
-                    .child(self.detail.clone()),
-            );
+            .child(div().text_size(px(13.0)).child(self.detail.clone()));
         div()
             .id(ElementId::NamedInteger(list.clone(), index as u64))
             .when(tickable, |row| {
@@ -90,7 +85,7 @@ impl Row {
         let colour = if ticked {
             t.primary_foreground
         } else {
-            t.muted_foreground
+            t.foreground
         };
         div()
             .flex()

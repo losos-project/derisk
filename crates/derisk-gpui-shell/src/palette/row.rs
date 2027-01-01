@@ -7,7 +7,7 @@ use gpui::{
     SharedString, StatefulInteractiveElement as _, Styled, div, prelude::FluentBuilder as _, px,
 };
 
-use super::{Did, PaletteView, Place, Press, Row};
+use super::{Detail, Did, PaletteView, Place, Press, Row};
 use crate::{
     bar::{Bar, look::Look},
     icon::Icon,
@@ -58,13 +58,14 @@ impl PaletteView {
             Icon::Action(_) => 16.0,
             _ => 20.0,
         };
+        let detail = SharedString::from(row.detail.text().to_owned());
         div()
             .id(SharedString::from(row.key.clone()))
             .named(Role::ListBoxOption, row.title.clone())
             .aria_selected(selected)
             .when_some(row.place.is_open(), |line, open| line.aria_expanded(open))
-            .when(!row.detail.is_empty(), |line| {
-                line.aria_description(row.detail.clone())
+            .when(!detail.is_empty(), |line| {
+                line.aria_description(detail.clone())
             })
             .when_some(keys, |line, keys| line.aria_keyshortcuts(keys.clone()))
             .relative()
@@ -106,8 +107,10 @@ impl PaletteView {
                     .min_w_0()
                     .truncate()
                     .text_size(px(13.0))
-                    .text_color(look.dim())
-                    .child(row.detail.clone()),
+                    .when(matches!(row.detail, Detail::About(_)), |line| {
+                        line.text_color(look.dim())
+                    })
+                    .child(detail),
             )
             .children(keys.map(|keys| {
                 div()
@@ -115,7 +118,6 @@ impl PaletteView {
                     .pl(px(16.0))
                     .font_family(derisk_gpui_kit::frame::Frame::monospace(cx).0)
                     .text_size(px(12.0))
-                    .text_color(look.dim())
                     .child(keys.clone())
             }))
             .children(arrow)

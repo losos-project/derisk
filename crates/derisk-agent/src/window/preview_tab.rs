@@ -21,13 +21,7 @@ impl Agent {
                 .flex_col()
                 .gap(px(8.0))
                 .children(error.map(|error| div().text_color(t.destructive).child(error)))
-                .child(
-                    Empty::new(t!("Nothing running yet"))
-                        .icon("▶")
-                        .description(
-                            t!("Ask for an app in the chat. The agent builds it in Rust, and it opens as a window of its own."),
-                        ),
-                )
+                .child(Empty::new(t!("Nothing running yet")).icon("▶"))
                 .into_any_element();
         };
         let status = preview.status();
@@ -72,9 +66,9 @@ impl Agent {
                     })),
             );
         let line = match &status {
-            PreviewStatus::Running => Nav::note(cx, t!("Open in its own window.")),
+            PreviewStatus::Running => None,
             PreviewStatus::Exited { message } => {
-                div().text_color(t.destructive).child(message.clone())
+                Some(div().text_color(t.destructive).child(message.clone()))
             }
         };
         let log = (!stderr.is_empty()).then(|| {
@@ -87,7 +81,7 @@ impl Agent {
             .bar_outside(Frame::BESIDE)
             .gap(px(8.0))
             .child(header)
-            .child(line)
+            .children(line)
             .children(log);
         div().size_full().flex().child(page).into_any_element()
     }

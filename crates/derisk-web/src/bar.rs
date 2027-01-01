@@ -41,12 +41,8 @@ impl Desktop {
             .when(!phone, |bar| bar.child(div().pr(px(8.0)).child("derisk")))
             .children(buttons)
             .when(!phone, |bar| {
-                bar.child(div().flex_1()).child(
-                    div()
-                        .text_color(t.muted_foreground)
-                        .text_size(px(13.0))
-                        .child(self.clock.clone()),
-                )
+                bar.child(div().flex_1())
+                    .child(div().text_size(px(13.0)).child(self.clock.clone()))
             })
     }
 }

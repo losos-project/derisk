@@ -55,10 +55,6 @@ impl SettingsWindow {
                     s.power.low_power = mode;
                 }),
             ),
-            self.note_row(
-                cx,
-                t!("Turns off blur, shadows and animations. Frames stay at 60 per second or more."),
-            ),
         ];
         // Without power-profiles-daemon there is nothing to choose, and the
         // row is left out rather than shown dead.
@@ -68,7 +64,6 @@ impl SettingsWindow {
                 let line = t!("Could not change the power mode: %{error}", error);
                 rows.push(self.row("", Self::failure(cx, line)));
             }
-            rows.push(self.note_row(cx, t!("Applies at once, to the whole machine.")));
         }
         Self::rows(rows)
     }
