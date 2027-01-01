@@ -32,6 +32,7 @@ thiserror = { workspace = true, optional = true }
 # The binary's other screens, which a browser has no use for; there derisk-web
 # starts the app on gpui_web itself.
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
+derisk-decode = { path = "../derisk-decode", version = "0.1.0", optional = true }
 derisk-gpui-flows = { workspace = true, optional = true }
 derisk-gpui-shell = { workspace = true, optional = true }
 derisk-login.workspace = true
@@ -41,6 +42,7 @@ gpui_platform = { workspace = true, optional = true }
 # GPUI needs Wayland, X11 and Vulkan system libraries; off by default like
 # mcsapi's own `gpui` feature, for what only needs the list of apps.
 gpui = [
+    "dep:derisk-decode",
     "dep:derisk-file-choice",
     "dep:derisk-gpui-apps",
     "dep:derisk-gpui-flows",

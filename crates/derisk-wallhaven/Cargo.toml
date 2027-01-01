@@ -1,0 +1,25 @@
+[package]
+name = "derisk-wallhaven"
+description = "Finds wallpapers on wallhaven.cc and keeps the ones picked"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[package.metadata.losos]
+std = "the network and files"
+
+[dependencies]
+derisk-decode = { path = "../derisk-decode", version = "0.1.0" }
+derisk-words.workspace = true
+# Writes a picked picture to its file.
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg"] }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+# Blocking, which suits the threads that ask.
+ureq = { version = "3.6.0", default-features = false, features = ["rustls", "platform-verifier"] }
+
+[lints]
+workspace = true

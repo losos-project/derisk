@@ -25,6 +25,9 @@ pub(super) enum Field {
     /// The Wi-Fi passphrase, which is never a setting.
     #[cfg(not(target_family = "wasm"))]
     Passphrase,
+    /// What to look for on Wallhaven.
+    #[cfg(not(target_family = "wasm"))]
+    Wallhaven,
     /// What is typed to be added to the privacy display's apps.
     NewApp,
     /// What is typed to be added to the indexed folders.
@@ -93,6 +96,8 @@ impl Field {
             Self::EnhancedAssistanceWishes => t!("Such as: use Danube for the web"),
             #[cfg(not(target_family = "wasm"))]
             Self::Passphrase => t!("Passphrase"),
+            #[cfg(not(target_family = "wasm"))]
+            Self::Wallhaven => t!("Search Wallhaven"),
             Self::NewApp => t!("App ID, such as org.mozilla.firefox"),
             Self::NewFolder => t!("Another folder, such as /mnt/data"),
             Self::NewCalendar => t!("iCal link, or a file such as /home/you/work.ics"),

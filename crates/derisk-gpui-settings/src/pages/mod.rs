@@ -46,6 +46,8 @@ mod users_add;
 mod users_details;
 mod wallpaper;
 mod wallpaper_files;
+#[cfg(not(target_family = "wasm"))]
+mod wallpaper_online;
 
 use derisk_settings::Page;
 use gpui::{AnyElement, Context};

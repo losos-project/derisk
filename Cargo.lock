@@ -2283,6 +2283,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "derisk-decode"
+version = "0.1.0"
+dependencies = [
+ "image",
+ "libc",
+ "rustix 1.1.7",
+ "seccompiler",
+ "thiserror 2.0.27",
+]
+
+[[package]]
 name = "derisk-desktop"
 version = "0.1.0"
 
@@ -2380,6 +2391,7 @@ dependencies = [
 name = "derisk-gpui"
 version = "0.1.0"
 dependencies = [
+ "derisk-decode",
  "derisk-file-choice",
  "derisk-files",
  "derisk-gpui-apps",
@@ -2473,6 +2485,7 @@ dependencies = [
 name = "derisk-gpui-settings"
 version = "0.1.0"
 dependencies = [
+ "async-channel",
  "derisk-accounts",
  "derisk-calendar",
  "derisk-gpui-kit",
@@ -2482,6 +2495,7 @@ dependencies = [
  "derisk-settings-model",
  "derisk-sys",
  "derisk-system-settings",
+ "derisk-wallhaven",
  "derisk-words",
  "gpui",
  "image",
@@ -3098,6 +3112,19 @@ name = "derisk-viewer"
 version = "0.1.0"
 dependencies = [
  "derisk-sys",
+]
+
+[[package]]
+name = "derisk-wallhaven"
+version = "0.1.0"
+dependencies = [
+ "derisk-decode",
+ "derisk-words",
+ "image",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.27",
+ "ureq 3.6.1",
 ]
 
 [[package]]
@@ -8675,6 +8702,15 @@ name = "seahash"
 version = "4.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1c107b6f4780854c8b126e228ea8869f4d7b71260f962fefb57b996b8959ba6b"
+
+[[package]]
+name = "seccompiler"
+version = "0.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a4ae55de56877481d112a559bbc12667635fdaf5e005712fd4e2b2fa50ffc884"
+dependencies = [
+ "libc",
+]
 
 [[package]]
 name = "security-framework"

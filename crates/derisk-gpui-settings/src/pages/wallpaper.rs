@@ -45,6 +45,11 @@ impl SettingsWindow {
         }
         rows.extend(self.timing_rows(cx));
         rows.extend(self.lock_rows(cx));
+        // Last, as what it finds has no end.
+        #[cfg(not(target_family = "wasm"))]
+        if w.kind == WallpaperKind::Image {
+            rows.extend(self.online_rows(&w, cx));
+        }
         Self::rows(rows)
     }
 

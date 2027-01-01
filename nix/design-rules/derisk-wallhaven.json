@@ -1,13 +1,16 @@
 {
-  "old": {
-    "crates/derisk-wallhaven/src/answer.rs": {
-      "hardcoded-address": 2
-    },
+  "allowed": {
     "crates/derisk-wallhaven/src/client.rs": {
-      "hardcoded-address": 1
+      "hardcoded-address": {
+        "why": "Wallhaven's API, which is at no other address",
+        "most": 1
+      }
     },
     "crates/derisk-wallhaven/src/picture.rs": {
-      "hardcoded-address": 1
+      "hardcoded-address": {
+        "why": "Wallhaven's own servers, the only ones a picture and its page are taken from",
+        "most": 3
+      }
     }
   }
 }
