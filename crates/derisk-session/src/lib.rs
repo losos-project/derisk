@@ -45,6 +45,7 @@ mod compositor_shell;
 mod cover;
 mod desktop_bus;
 mod dialogs;
+mod dock;
 mod drawing;
 mod effects;
 mod enhanced_assistance;
@@ -62,6 +63,7 @@ mod launch;
 mod layout_key;
 mod lock;
 mod lock_watch;
+mod login;
 mod machine_state;
 mod monitors;
 mod new;
@@ -127,7 +129,7 @@ impl Notified for Session {
 /// When the agent socket cannot be made, or the compositor cannot start or fails.
 pub fn run(options: Options) -> Result {
     let mut session = Session::new(&options);
-    let lock_path = session.logind_path.clone();
+    let lock_path = session.login.path().map(str::to_owned);
     if options.execute {
         let _ = systemd::run(&systemd::stop_headless_agent_argv());
     }

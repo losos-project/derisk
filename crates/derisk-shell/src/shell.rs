@@ -2,8 +2,11 @@
 //! windows, Windows-style dragging, and the overview, menu and tray models.
 
 mod apply;
+mod back;
 mod dialogs;
+mod dock;
 mod drag;
+mod edges;
 mod error;
 mod focus;
 mod guests;
@@ -20,6 +23,7 @@ mod pointer;
 mod requests;
 mod room;
 mod snapping;
+mod swipe;
 mod trust;
 mod window;
 mod workspaces;
@@ -47,6 +51,7 @@ use derisk_actions::{conversation::Conversation, menu::GlobalMenu, tray::Tray};
 use derisk_desktop::apps::Apps;
 use derisk_time::Clock;
 
+pub use dock::Dock;
 pub use drag::{DRAG_THRESHOLD, DropTarget};
 pub use error::{Error, Outcome};
 pub use monitors::Monitor;
@@ -55,6 +60,7 @@ pub use overlays::KEYBOARD_MAX_WIDTH;
 pub use placements::{WindowPlacement, clear_of_keyboard};
 pub use pointer::PointerOutcome;
 pub use snapping::SnapAssist;
+pub use swipe::{Edge, Swipe};
 pub use window::{Mode, WindowMachine};
 pub use workspaces::MAX_WORKSPACES;
 
@@ -77,6 +83,9 @@ pub struct Shell {
     press: Press,
     /// What is showing over the windows.
     overlays: BTreeSet<Overlay>,
+    /// The window whose app's actions are pulled up (see [`Shell::dock`]).
+    actions_of: Option<WindowId>,
+    swipe: Option<Swipe>,
     snap_assist: Option<SnapAssist>,
     pending: Vec<Pending>,
     /// Global menus registered by apps.

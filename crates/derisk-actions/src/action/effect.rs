@@ -32,6 +32,11 @@ pub enum Effect {
         /// Window.
         window: u64,
     },
+    /// Go back in the app of a window, which has no menu item for it.
+    Back {
+        /// Window.
+        window: u64,
+    },
     /// Capture the screen and save it as a picture.
     Screenshot,
     /// The tour was finished or skipped: remember it, so the next login

@@ -29,12 +29,17 @@ impl WallpaperPainter {
         }
         let c = self.config.clone();
         let logo = self.logo.as_ref();
+        let buttons = self.clear_of;
         let fallback = |painter: &Painter, screen: Rect| match c.kind {
             WallpaperKind::Color => {
                 painter.rect_filled(screen, 0, c.color.color());
             }
             WallpaperKind::Gradient => gradient(painter, screen, c.color.color(), c.color2.color()),
-            _ => paint_wallpaper(painter, screen, theme, logo),
+            _ => {
+                let under = buttons.filter(|rect| screen.contains(rect.center()));
+                let floor = under.map_or(screen.max.y, |rect| rect.min.y);
+                paint_wallpaper(painter, screen, theme, (logo, floor));
+            }
         };
         let error = match &mut self.source {
             Source::Plain | Source::Failed => {

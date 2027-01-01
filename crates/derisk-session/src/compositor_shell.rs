@@ -4,7 +4,7 @@ use std::time::{Duration, Instant};
 
 use mcsapi::WindowId;
 use mcsapi_compositor::{
-    self as compositor, Blur, Capture, ClientRequest, Command, Display, KeyInput, KeyRoute,
+    self as compositor, Blur, Capture, ClientRequest, Command, Display, Hold, KeyInput, KeyRoute,
     OutputTiming, Placement, Press, Reserved, TextField, WindowHint, WorkspaceInfo,
     a11y::{Snapshot, Subtree},
     accesskit::{self, NodeId},
@@ -75,6 +75,9 @@ impl compositor::Shell for Session {
     }
     fn chrome_wants_pointer(&self, at: (i32, i32)) -> bool {
         self.chrome_wants_pointer(at)
+    }
+    fn hold_press(&mut self, from: (i32, i32), to: (i32, i32)) -> Hold {
+        self.hold_press(from, to)
     }
     fn pointer_down(&mut self, at: (i32, i32), time_ms: u64) -> Press {
         self.pointer_down(at, time_ms)

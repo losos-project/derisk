@@ -72,7 +72,8 @@ impl Session {
 
     /// What the tour points at in `step`.
     fn guide_target(&self, step: usize) -> Option<Rect> {
-        let target = self.ui.tour_target(tutorial::STEPS.get(step)?.target)?;
+        let step = self.guide_step(*tutorial::STEPS.get(step)?);
+        let target = self.ui.tour_target(step.target)?;
         Some(target.expand(4.0).intersect(to_rect(self.shell.output())))
     }
 

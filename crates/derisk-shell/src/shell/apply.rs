@@ -79,6 +79,7 @@ impl Shell {
             }
             Action::ShowDesktop => self.show_desktop(),
 
+            Action::Back => return self.back(),
             Action::Overview { visible } => self.show(Overlay::Overview, visible),
             Action::Palette { visible } => self.show(Overlay::Palette, visible),
             Action::Keyboard { visible } => self.show(Overlay::Keyboard, visible),

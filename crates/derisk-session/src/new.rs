@@ -6,7 +6,7 @@ use std::{
     time::Instant,
 };
 
-use derisk_actions::{keys::Sequence, report, systemd};
+use derisk_actions::{keys::Sequence, report};
 use derisk_desktop::desktop::DesktopEntry;
 use derisk_geom::geom::rect;
 use derisk_keyboard::Predictor;
@@ -22,7 +22,9 @@ use derisk_shell_ui::{familiarity::Familiarity, ui::ShellUi, wallpaper::Wallpape
 use super::{
     apps::{app_index, core_desktop_entries, installed_apps, palette_apps, palette_groups},
     awake::Awake,
-    board, caption, cards, chrome_bar, cover, enhanced_assistance, guide, icons, keyboard, lock,
+    board, caption, cards, chrome_bar, cover, dock, enhanced_assistance, guide, icons, keyboard,
+    lock,
+    login::Login,
     monitors::Monitors,
     options::Options,
     osd, osk, prompt,
@@ -49,7 +51,6 @@ impl Session {
         // The keyboard predicts app names too, below words the person used.
         let osk = osk::Layer::new(core_apps.iter().chain(&installed));
         Self::offer(&mut ui, &core_apps, &installed);
-        let (logind_id, logind_path) = Self::logind_session(options.execute);
         shell.apps = app_index(&core_apps, &installed);
         Self {
             shell,
@@ -108,6 +109,7 @@ impl Session {
             guide: guide::Layer::default(),
             osk,
             osd: osd::Layer::default(),
+            dock: dock::Layer::default(),
             board: board::Layer::default(),
             icons: icons::Icons::default(),
             stage: stage::Layer::default(),
@@ -119,8 +121,7 @@ impl Session {
             user: Self::user_name(),
             polkit: Vec::new(),
             choices: Vec::new(),
-            logind_id,
-            logind_path,
+            login: Login::this(options.execute),
             idle: None,
             awake: Awake::default(),
             power: derisk_settings_model::Settings::default().power,
@@ -146,17 +147,6 @@ impl Session {
     fn offer(ui: &mut ShellUi, core_apps: &[DesktopEntry], installed: &[DesktopEntry]) {
         ui.palette.apps = palette_apps(core_apps, installed, false);
         ui.palette.groups = palette_groups(core_apps, installed);
-    }
-
-    /// The id of this logind session, and its object path when the session
-    /// carries out what it says.
-    fn logind_session(execute: bool) -> (Option<String>, Option<String>) {
-        let id = systemd::session_id();
-        let path = id
-            .as_deref()
-            .filter(|_| execute)
-            .and_then(systemd::session_path);
-        (id, path)
     }
 
     /// Who is logged in, for the lock screen to check the password of.

@@ -46,7 +46,7 @@ impl Session {
 
     pub(super) fn set_locked_hint(&self, locked: bool) {
         if self.execute
-            && let Some(path) = &self.logind_path
+            && let Some(path) = self.login.path()
         {
             let _ = systemd::run(&systemd::locked_hint_argv(path, locked));
         }

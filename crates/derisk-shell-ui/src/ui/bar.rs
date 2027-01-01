@@ -47,7 +47,7 @@ impl Bar {
         let output = to_rect(shell.output());
         let pointer = canvas.frame().pointer;
         let on_it = pointer.filter(|at| output.contains(*at));
-        let edge = on_it.is_some_and(|at| match shell.effects.top_bar.position {
+        let edge = on_it.is_some_and(|at| match shell.bar_position() {
             BarPosition::Top => at.y <= output.top() + 1.0,
             BarPosition::Bottom => at.y >= output.bottom() - 2.0,
         });
@@ -110,7 +110,7 @@ impl ShellUi {
     /// animation and the tour to point at.
     pub(super) fn top_bar(&mut self, canvas: &Canvas, shell: &Shell, frame: &StartupFrame) {
         let prefs = shell.effects.top_bar;
-        if prefs.autohide && frame.done {
+        if shell.bar_hides() && frame.done {
             self.bar.reveal(canvas, shell, self.look.animate);
         } else {
             self.bar.revealed = 1.0;
@@ -125,7 +125,7 @@ impl ShellUi {
         let home = to_rect(shell.bar_area());
         // It slides away from its edge.
         let hidden = home.height() * (1.0 - self.bar.revealed);
-        let offset = match prefs.position {
+        let offset = match shell.bar_position() {
             BarPosition::Top => frame.bar_offset - hidden,
             BarPosition::Bottom => hidden - frame.bar_offset,
         };
@@ -153,6 +153,15 @@ impl ShellUi {
                 Vec2::new(16.0, 16.0),
             )
         };
+        if let Some(dock) = shell.dock() {
+            let button = |index| to_rect(dock.button(index));
+            self.overview_rect = Some(button(0));
+            self.search_rect = Some(Rect::from_center_size(
+                button(1).center(),
+                Vec2::new(16.0, 16.0),
+            ));
+            return;
+        }
         self.overview_rect = Some(button(10.0));
         self.search_rect = prefs.shows.search.then(|| button(38.0));
     }

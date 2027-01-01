@@ -22,6 +22,8 @@ impl Session {
             // The on-screen keyboard floats over windows, so taps on it must
             // not fall through to the one underneath.
             || self.shell.keyboard_area().is_some_and(inside)
+            || self.shell.actions_open()
+            || self.shell.dock().is_some_and(|dock| inside(dock.area()))
             || self.shell.snap_assist().is_some_and(|a| inside(a.frame))
             // A click on a notification card is the card's, not that of
             // the window under it, which would come forward and take focus.
@@ -48,13 +50,13 @@ impl Session {
     }
 
     pub(super) fn pointer_motion(&mut self, at: (i32, i32)) {
-        if !self.lock.is_locked() {
+        if !self.lock.is_locked() && !self.shell.swipe_to(at) {
             self.shell.pointer_motion(at);
         }
     }
 
     pub(super) fn pointer_up(&mut self) {
-        if !self.lock.is_locked() {
+        if !self.swipe_ends() && !self.lock.is_locked() {
             self.shell.pointer_up();
         }
     }
