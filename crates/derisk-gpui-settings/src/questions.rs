@@ -71,7 +71,7 @@ impl SettingsWindow {
     fn removing(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Option<Dialog> {
         let printer = self.printers.leaving()?.clone();
         let question = Question::new(
-            t!("Remove %{name}?", name = printer.name),
+            t!("Remove %{name}?", name = printer.name()),
             t!(
                 "Nobody can print to it from this computer then, and what waits for it is not \
                 printed."

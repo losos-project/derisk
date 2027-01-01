@@ -15,8 +15,8 @@ pub(crate) struct Cell;
 
 impl Cell {
     /// Seconds of processor time; a 50-megapixel picture takes about one.
-    const fn seconds() -> Option<u64> {
-        Some(30)
+    const fn seconds() -> u64 {
+        30
     }
 
     /// Calls that reach nothing outside the process: its memory, its locks,
@@ -43,8 +43,8 @@ impl Cell {
     /// Locks the process in, for good.
     pub(crate) fn enter() -> Result<(), Fault> {
         let limit = Rlimit {
-            current: Self::seconds(),
-            maximum: Self::seconds(),
+            current: Some(Self::seconds()),
+            maximum: Some(Self::seconds()),
         };
         setrlimit(Resource::Cpu, limit).map_err(std::io::Error::from)?;
         let filter = Self::filter().map_err(|e| Fault::Cell(e.to_string()))?;

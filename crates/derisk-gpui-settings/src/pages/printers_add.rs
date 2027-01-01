@@ -38,10 +38,10 @@ impl SettingsWindow {
 
     /// A printer on the network, and the button that adds it.
     fn nearby_printer(&self, found: Nearby, cx: &mut Context<Self>) -> Div {
-        let line = if found.place.is_empty() {
-            found.name.clone()
+        let line = if found.place().is_empty() {
+            found.name().to_owned()
         } else {
-            format!("{} · {}", found.name, found.place)
+            format!("{} · {}", found.name(), found.place())
         };
         div()
             .flex()
@@ -50,7 +50,7 @@ impl SettingsWindow {
             .child(div().flex_1().min_w_0().truncate().child(line))
             .child(
                 Button::new(t!("Add"))
-                    .id(format!("add-{}", found.name))
+                    .id(format!("add-{}", found.name()))
                     .variant(ButtonVariant::Outline)
                     .size(ButtonSize::Sm)
                     .enabled(self.printers.busy().is_none())

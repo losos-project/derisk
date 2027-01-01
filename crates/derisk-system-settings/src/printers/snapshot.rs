@@ -9,16 +9,40 @@ use crate::admin::Program;
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Snapshot {
     /// Whether this computer can print at all.
-    pub running: bool,
+    running: bool,
     /// Every printer, in CUPS's order.
-    pub printers: Vec<Printer>,
+    printers: Vec<Printer>,
     /// The queue this person prints to unless they pick another.
-    pub default: Option<String>,
+    default: Option<String>,
     /// Everything that waits to be printed.
-    pub jobs: Vec<Job>,
+    jobs: Vec<Job>,
 }
 
 impl Snapshot {
+    /// Whether this computer can print at all.
+    #[must_use]
+    pub const fn running(&self) -> bool {
+        self.running
+    }
+
+    /// Every printer, in CUPS's order.
+    #[must_use]
+    pub const fn printers(&self) -> &[Printer] {
+        self.printers.as_slice()
+    }
+
+    /// The queue this person prints to unless they pick another.
+    #[must_use]
+    pub fn default_queue(&self) -> Option<&str> {
+        self.default.as_deref()
+    }
+
+    /// Everything that waits to be printed.
+    #[must_use]
+    pub const fn jobs(&self) -> &[Job] {
+        self.jobs.as_slice()
+    }
+
     /// Asks CUPS. Where Avahi runs, its programs listen to the network for a
     /// second each, so every printer is asked about at once.
     pub(super) fn read() -> Self {
@@ -63,28 +87,11 @@ impl Snapshot {
     pub(super) fn choose(&mut self, queue: &str, keyword: &str, pick: usize) {
         let printers = self.printers.iter_mut().filter(|of| of.queue == queue);
         let mut settings = printers.flat_map(|printer| &mut printer.settings);
-        if let Some(setting) = settings.find(|setting| setting.keyword == keyword) {
-            setting.chosen = Some(pick);
+        if let Some(setting) = settings.find(|setting| setting.keyword() == keyword) {
+            setting.choose(pick);
         }
     }
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_choice_shows_before_cups_has_answered() {
-        let printer = |queue| Printer {
-            settings: Setting::read("Duplex/Duplex: *None DuplexNoTumble\n"),
-            ..Printer::read(queue, "")
-        };
-        let mut now = Snapshot {
-            printers: vec![printer("Attic"), printer("Office")],
-            ..Snapshot::default()
-        };
-        now.choose("Office", "Duplex", 1);
-        let chosen = now.printers.iter().map(|of| of.settings[0].chosen);
-        assert!(chosen.eq([Some(0), Some(1)]));
-    }
-}
+mod tests;

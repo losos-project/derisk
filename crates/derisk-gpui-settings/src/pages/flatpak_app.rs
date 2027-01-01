@@ -1,7 +1,7 @@
 //! One Flatpak app's permissions: the static ones, the folders it asks for
 //! and the answers kept by the portals.
 
-use derisk_settings::flatpak::{Context as Overrides, Grant, JIT, Key, PERMISSIONS};
+use derisk_settings::flatpak::{Context as Overrides, Grant, Key, PERMISSIONS, Permission};
 use derisk_words::{Words, t};
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Checkbox};
@@ -13,7 +13,7 @@ impl SettingsWindow {
     /// The permissions of the app at `index` in the scanned list.
     pub(super) fn app_permissions(&mut self, index: usize, cx: &mut Context<Self>) -> AnyElement {
         let ui = self.app.privacy_ui();
-        let jit = ui.has_jit_switch(index).then_some(JIT);
+        let jit = ui.has_jit_switch(index).then_some(Permission::jit());
         let Some(app) = ui.apps().and_then(|apps| apps.get(index)).cloned() else {
             return div().into_any_element();
         };

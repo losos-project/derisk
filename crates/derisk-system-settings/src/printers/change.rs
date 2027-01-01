@@ -2,7 +2,7 @@
 
 use derisk_words::t;
 
-use super::{Printer, nearby::Nearby, option::Setting, queue::Job};
+use super::{Printer, nearby::Nearby, option::Setting, queue::Job, test_page::TestPage};
 use crate::admin::Program;
 
 /// Something a person has done to a printer or its queue.
@@ -32,28 +32,11 @@ pub enum Change {
 }
 
 impl Change {
-    /// One page with colours, greys and thin lines. It has no text, which
-    /// would need a font on the computer.
-    const PAGE: &[u8] = include_bytes!("../../data/test-page.pdf");
-
-    /// The service that changes the computer's printers, once polkit allows
-    /// it. NixOS and most distributions have it beside CUPS.
-    const MECHANISM: [&str; 7] = [
-        "busctl",
-        "--system",
-        // An administrator may have to type a password first.
-        "--timeout=300",
-        "--",
-        "call",
-        "org.opensuse.CupsPkHelper.Mechanism",
-        "/",
-    ];
-
     /// Adds `printer` to `printers`.
     #[must_use]
     pub fn add(printer: Nearby, printers: &[Printer], first: bool) -> Self {
         let plain = |c: char| if c.is_ascii_alphanumeric() { c } else { ' ' };
-        let name: String = printer.name.chars().map(plain).collect();
+        let name: String = printer.name().chars().map(plain).collect();
         let mut name = name.split_whitespace().collect::<Vec<_>>().join("_");
         if name.is_empty() {
             "Printer".clone_into(&mut name);
@@ -74,7 +57,7 @@ impl Change {
     #[must_use]
     pub fn label(&self) -> Option<String> {
         match self {
-            Self::Add { printer, .. } => Some(t!("Adding %{name}", name = printer.name)),
+            Self::Add { printer, .. } => Some(t!("Adding %{name}", name = printer.name())),
             Self::Remove(printer) => Some(t!("Removing %{name}", name = printer.name)),
             _ => None,
         }
@@ -104,20 +87,20 @@ impl Change {
             }
             Self::UseByDefault(printer) => Self::spool(&["lpoptions", "-d", &printer.queue]),
             Self::Choose(queue, setting, choice) => {
-                let Some(choice) = setting.choices.get(*choice) else {
+                let Some(choice) = setting.choices().get(*choice) else {
                     return Ok(());
                 };
-                let option = format!("{}={}", setting.keyword, choice.value);
+                let option = format!("{}={}", setting.keyword(), choice.value());
                 Self::spool(&["lpoptions", "-p", queue, "-o", &option])
             }
             Self::Test(printer) => {
                 let argv = ["lp", "-d", &printer.queue, "-t", t!("Test page"), "-"];
-                Program::english(&argv, Self::PAGE).map(drop)
+                Program::english(&argv, TestPage::pdf().as_bytes()).map(drop)
             }
             Self::Resume(printer) => {
                 Self::ask("PrinterSetEnabled", "sb", &[&printer.queue, "true"])
             }
-            Self::Cancel(job) if job.mine() => Self::spool(&["cancel", &job.id]),
+            Self::Cancel(job) if job.mine() => Self::spool(&["cancel", job.id()]),
             Self::Cancel(job) => Self::ask("JobCancelPurge", "ib", &[job.number(), "false"]),
         }
     }
@@ -125,9 +108,15 @@ impl Change {
     /// Makes `queue` print to `printer` at the first address that answers.
     fn connect(printer: &Nearby, queue: &str) -> Result<(), String> {
         let mut made = Ok(());
-        for address in &printer.addresses {
+        for address in printer.addresses() {
             // "everywhere" has CUPS ask the printer what it can do.
-            let values = [queue, address, "everywhere", &printer.name, &printer.place];
+            let values = [
+                queue,
+                address,
+                "everywhere",
+                printer.name(),
+                printer.place(),
+            ];
             made = Self::ask("PrinterAdd", "sssss", &values);
             if made.is_ok() {
                 break;
@@ -136,10 +125,13 @@ impl Change {
         made
     }
 
-    /// Asks the service that changes the computer's printers.
+    /// Asks the service that changes the computer's printers, once polkit
+    /// allows it. NixOS and most distributions have it beside CUPS.
     fn ask(method: &str, types: &str, values: &[&str]) -> Result<(), String> {
-        let mut argv = Self::MECHANISM.to_vec();
-        argv.extend([Self::MECHANISM[5], method, types]);
+        let service = "org.opensuse.CupsPkHelper.Mechanism";
+        // An administrator may have to type a password first.
+        let mut argv = vec!["busctl", "--system", "--timeout=300", "--"];
+        argv.extend(["call", service, "/", service, method, types]);
         argv.extend(values);
         Self::answer(&Program::english(&argv, &[])?)
     }
@@ -160,33 +152,4 @@ impl Change {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_queue_is_named_after_its_printer_and_like_no_other() {
-        let queue = |name: &str, known: &[&str]| {
-            let printers: Vec<Printer> = known.iter().map(|q| Printer::read(q, "")).collect();
-            let printer = Nearby {
-                name: name.into(),
-                ..Nearby::default()
-            };
-            match Change::add(printer, &printers, false) {
-                Change::Add { queue, .. } => queue,
-                _ => unreachable!(),
-            }
-        };
-        assert_eq!(queue("Office (2nd floor)", &[]), "Office_2nd_floor");
-        assert_eq!(queue("Office", &["Office", "Office_2"]), "Office_3");
-        assert_eq!(queue("打印机", &[]), "Printer");
-    }
-
-    #[test]
-    fn the_service_says_what_went_wrong() {
-        assert_eq!(Change::answer("s \"\"\n"), Ok(()));
-        let silent = Change::answer("s \"server-error-device-error\"\n");
-        assert_eq!(silent, Err("The printer does not answer.".into()));
-        let missing = Change::answer("s \"client-error-not-found\"\n");
-        assert_eq!(missing, Err("client-error-not-found".into()));
-    }
-}
+mod tests;

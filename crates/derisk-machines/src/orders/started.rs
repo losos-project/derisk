@@ -7,8 +7,9 @@ use super::{Act, AppList, MachinesModel, Unlisted};
 impl MachinesModel {
     /// Remembers that `act` is being done to the machine `name`.
     pub(super) fn begin(&mut self, act: Act, name: &str) {
-        self.started = (act == Act::Start).then(|| (name.to_owned(), false));
-        self.pending_start = self.started.clone();
+        let started = (act == Act::Start).then(|| (name.to_owned(), false));
+        self.pending_start.clone_from(&started);
+        self.set_started(started);
     }
 
     /// A machine that just started is not ready until it lists its apps, so

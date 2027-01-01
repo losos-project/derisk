@@ -1,7 +1,7 @@
 //! The Network page's schizo mode section: the switch, and each step of
 //! connecting to Tor with what holds it up.
 
-use derisk_system_settings::schizo::steps::{State, Step};
+use derisk_system_settings::schizo::step::{State, Step};
 use derisk_words::t;
 use gpui::{AnyElement, App, Context, Div, IntoElement, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Spinner, Switch};
@@ -76,14 +76,14 @@ impl SettingsWindow {
 
     /// One step: its mark, what it does, and under that what there is to say.
     fn schizo_step(cx: &App, step: &Step) -> Div {
-        let mark = match step.state {
+        let mark = match step.state() {
             State::Running | State::HeldUp => Spinner::new().size(16.0).into_any_element(),
             State::Done => "✔".into_any_element(),
             State::Failed => "✖".into_any_element(),
             State::Waiting => "○".into_any_element(),
         };
-        let wrong = matches!(step.state, State::HeldUp | State::Failed);
-        let detail = step.detail.clone().map(|detail| {
+        let wrong = matches!(step.state(), State::HeldUp | State::Failed);
+        let detail = step.detail().map(str::to_owned).map(|detail| {
             if wrong {
                 Self::failure(cx, detail)
             } else {
@@ -103,6 +103,12 @@ impl SettingsWindow {
                     .items_center()
                     .child(mark),
             )
-            .child(div().flex_1().min_w_0().child(step.label).children(detail))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .child(step.label())
+                    .children(detail),
+            )
     }
 }

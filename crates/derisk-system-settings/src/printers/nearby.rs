@@ -15,11 +15,11 @@ use services::Services;
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Nearby {
     /// What it calls itself.
-    pub name: String,
+    name: String,
     /// Where it is, if somebody told it.
-    pub place: String,
+    place: String,
     /// The addresses it can be reached at, the encrypted one first.
-    pub addresses: Vec<String>,
+    addresses: Vec<String>,
 }
 
 /// How a printer is spoken to.
@@ -39,8 +39,22 @@ impl Scheme {
 }
 
 impl Nearby {
-    /// As much of a name as a row shows.
-    const LONGEST: usize = 60;
+    /// What it calls itself.
+    #[must_use]
+    pub const fn name(&self) -> &str {
+        self.name.as_str()
+    }
+
+    /// Where it is, if somebody told it.
+    #[must_use]
+    pub const fn place(&self) -> &str {
+        self.place.as_str()
+    }
+
+    /// The addresses it can be reached at, the encrypted one first.
+    pub(super) const fn addresses(&self) -> &[String] {
+        self.addresses.as_slice()
+    }
 
     /// Every printer that answers on the network.
     pub(super) fn look() -> Vec<Self> {
@@ -130,9 +144,10 @@ impl Nearby {
             .all(|c| c.is_ascii_alphanumeric() || marks.contains(c))
     }
 
+    /// As much of `name` as a row shows.
     fn tidy(name: &str) -> String {
         let printed = name.chars().filter(|c| !c.is_control());
-        printed.take(Self::LONGEST).collect()
+        printed.take(60).collect()
     }
 }
 
