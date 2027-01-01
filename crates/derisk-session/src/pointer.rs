@@ -34,7 +34,7 @@ impl Session {
     }
 
     pub(super) fn pointer_down(&mut self, at: (i32, i32), time_ms: u64) -> Press {
-        self.super_tap.cancel();
+        self.keyboard.no_tap();
         if self.lock.is_locked() || self.dialog_open() {
             return Press::Handled;
         }

@@ -2,7 +2,7 @@
 
 use gpui::{Context, Keystroke, Subscription, Window};
 
-use super::{Body, Did, Kind, PaletteView, Press};
+use super::{Body, Did, PaletteView, Place, Press};
 use crate::overlay::Hand;
 
 impl PaletteView {
@@ -18,25 +18,21 @@ impl PaletteView {
         })
     }
 
-    /// Whether a group's rows are listed alone.
-    fn is_inside(&self) -> bool {
-        self.palette.as_ref().is_some_and(|p| p.inside.is_some())
-    }
-
-    /// Whether the picked row stands for more, which the arrow opens.
-    fn picked_opens(&self) -> bool {
-        let body = self.palette.as_ref().map(|palette| &palette.body);
-        matches!(body, Some(Body::Search(rows, at)) if rows.get(*at).is_some_and(|row| row.kind == Kind::Group))
+    /// How the picked row stands to those around it.
+    fn picked(&self) -> Option<Place> {
+        match &self.palette.as_ref()?.body {
+            Body::Search(rows, at) => rows.get(*at).map(|row| row.place),
+            Body::Chat(_) => None,
+        }
     }
 
     /// The key of the picked row, if that is a notification.
     fn picked_goes(&self) -> Option<String> {
-        let Some(Body::Search(rows, at)) = self.palette.as_ref().map(|palette| &palette.body)
-        else {
-            return None;
-        };
-        let row = rows.get(*at).filter(|row| row.kind == Kind::Notification);
-        row.map(|row| row.key.clone())
+        match &self.palette.as_ref()?.body {
+            Body::Search(rows, at) => rows.get(*at).filter(|row| row.dismisses()),
+            Body::Chat(_) => None,
+        }
+        .map(|row| row.key.clone())
     }
 
     /// Whether the palette took the key.
@@ -52,6 +48,7 @@ impl PaletteView {
         let input = self.input.read(cx);
         let empty = input.text().is_empty();
         let at_end = input.cursor() == input.text().len();
+        let picked = self.picked();
         let press = match stroke.key.as_str() {
             "tab" if held.shift => Press::Up,
             "down" | "tab" => Press::Down,
@@ -60,15 +57,17 @@ impl PaletteView {
             "p" if held.control => Press::Up,
             "enter" => Press::Enter,
             "backspace" if empty => Press::Back,
-            "left" if empty && self.is_inside() => Press::Back,
-            "right" if at_end && self.picked_opens() => Press::Open,
+            "left" if !held.modified() && matches!(picked, Some(Place::Open | Place::Within)) => {
+                Press::Fold
+            }
+            "right" if at_end && !held.modified() && picked == Some(Place::Folded) => Press::Open,
             "delete" if at_end => match self.picked_goes() {
                 Some(key) => Press::Dismiss(key),
                 None => return false,
             },
             _ => return false,
         };
-        self.stepped = matches!(press, Press::Down | Press::Up);
+        self.stepped = matches!(press, Press::Down | Press::Up | Press::Fold);
         self.reply(Did::Pressed(press));
         true
     }

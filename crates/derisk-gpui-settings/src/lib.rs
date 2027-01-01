@@ -28,9 +28,9 @@ use gpui::{Context, FocusHandle, Subscription, Window};
 
 use derisk_system_settings::{bluetooth::state::BluetoothUi, printers::state::PrintersUi};
 use fields::Fields;
-#[cfg(not(target_family = "wasm"))]
-use pages::NetworkState;
 use pages::{Calendars, PowerModes};
+#[cfg(not(target_family = "wasm"))]
+use pages::{Layouts, NetworkState};
 use room::Room;
 use sections::Work;
 use thumbs::Thumbs;
@@ -50,6 +50,8 @@ pub struct SettingsWindow {
     network: NetworkState,
     #[cfg(not(target_family = "wasm"))]
     wallhaven: wallhaven::Wallhaven,
+    #[cfg(not(target_family = "wasm"))]
+    layouts: Layouts,
     bluetooth: BluetoothUi,
     calendars: Calendars,
     printers: PrintersUi,
@@ -94,6 +96,7 @@ impl SettingsWindow {
                             | Page::Bluetooth
                             | Page::Printers
                             | Page::DefaultApps
+                            | Page::Input
                             | Page::Privacy
                             | Page::SignIn
                             | Page::Users
@@ -119,6 +122,8 @@ impl SettingsWindow {
             network: NetworkState::default(),
             #[cfg(not(target_family = "wasm"))]
             wallhaven: wallhaven::Wallhaven::new(window, cx),
+            #[cfg(not(target_family = "wasm"))]
+            layouts: Layouts::default(),
             bluetooth: BluetoothUi::default(),
             calendars: Calendars::default(),
             printers: PrintersUi::default(),

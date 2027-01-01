@@ -17,7 +17,10 @@ pub struct CardsView {
 impl Overlay for CardsView {
     type Ask = Cards;
     type Reply = Reply;
-    const NAME: &'static str = "cards";
+
+    fn name() -> &'static str {
+        "cards"
+    }
 
     fn new(answers: Answers<Reply>, _: &mut Context<Self>) -> Self {
         Self {

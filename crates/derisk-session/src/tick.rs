@@ -10,7 +10,7 @@ use derisk_shell::overview::Battery;
 use derisk_time::Clock;
 use tracing::{info, warn};
 
-use super::session::Session;
+use super::{notch::Notch, session::Session};
 
 impl Session {
     /// Refreshes the clock, battery, effect settings and failed units about
@@ -30,6 +30,7 @@ impl Session {
         // Every frame, so a banner goes when its time is up rather than
         // up to a second later.
         self.notifications.expire(Instant::now());
+        self.tick_osd();
         self.poll_pictures();
         self.list_notifications();
         self.poll_searches();
@@ -56,7 +57,9 @@ impl Session {
         self.tick_ready();
         self.shell.clock = Clock::now_local();
         self.shell.battery = Battery::read(Path::new("/sys/class/power_supply"));
+        self.shell.set_notch(Notch::share());
         self.take_settings();
+        self.take_keyboard();
         self.sweep();
         self.sync_idle();
         if let Ok(to) = self.reports_to.try_recv() {

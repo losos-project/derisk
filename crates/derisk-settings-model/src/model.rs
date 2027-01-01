@@ -30,7 +30,7 @@ pub use privacy::{CoverWhen, DeviceAccess, FileSearch, Privacy, PrivacyDisplay};
 pub use programs::{Defaults, MachinePrefs, machine_name};
 pub use session::{Input, LowPower, Notifications, Power};
 pub use shell::{
-    BarClock, BarItems, BarPosition, DesktopPrefs, Layout, Profile, TopBar, Vrr, WindowStyle,
+    BarClock, BarItems, BarPosition, DesktopPrefs, Layout, Notch, Profile, TopBar, Vrr, WindowStyle,
 };
 pub use text::Warning;
 pub use theme::ThemeId;

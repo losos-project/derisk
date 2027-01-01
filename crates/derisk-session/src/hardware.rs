@@ -1,8 +1,10 @@
 //! Laptop F-row and media keys: volume, brightness, playback, Print.
 
 use derisk_actions::action::Action;
-use derisk_services::hardware::{Hardware, Media};
-use mcsapi_compositor::{KeyInput, KeyRoute, Keysym};
+use derisk_gpui_shell::osd::Told;
+use derisk_services::hardware::{Change, Hardware, Keys, Media};
+use derisk_words::t;
+use mcsapi_compositor::{KeyInput, KeyRoute, Keysym, Remote};
 
 use super::session::Session;
 
@@ -15,9 +17,9 @@ impl Session {
             return None;
         }
         let action = map(key.sym)?;
-        let repeating = self.swallowed.contains(&key.sym);
+        let repeating = self.keyboard.holds(key.sym);
         if !repeating {
-            self.swallow(key.sym);
+            self.keyboard.swallow(key.sym);
         }
         if !repeating || action.repeats() {
             self.carry_hardware(action);
@@ -25,10 +27,49 @@ impl Session {
         Some(KeyRoute::Consume)
     }
 
+    /// Starts carrying them out, and showing what they change.
+    pub(super) fn start_hardware(&mut self, remote: Remote<Self>) {
+        self.keyboard.start(Keys::start(move |change| {
+            remote.run(move |session: &mut Self| session.tell(Told::from(Shown(change))));
+        }));
+    }
+
     fn carry_hardware(&mut self, action: KeyAction) {
         match action {
             KeyAction::Screenshot => self.dispatch(vec![Action::Screenshot]),
-            KeyAction::Hardware(action) => derisk_services::hardware::run(action),
+            KeyAction::Hardware(key) => self.keyboard.carry(key),
+        }
+    }
+}
+
+/// A change as the on-screen display says it.
+struct Shown(Change);
+
+impl From<Shown> for Told {
+    fn from(Shown(change): Shown) -> Self {
+        let (icon, text, level) = match change {
+            Change::Volume { muted: true, .. } => ("audio-volume-muted", t!("Volume off"), None),
+            Change::Volume { percent, .. } => {
+                let icon = match percent {
+                    0..34 => "audio-volume-low",
+                    34..67 => "audio-volume-medium",
+                    _ => "audio-volume-high",
+                };
+                (icon, t!("Volume"), Some(percent))
+            }
+            Change::Microphone(true) => ("audio-input-microphone", t!("Microphone on"), None),
+            Change::Microphone(false) => ("microphone-disabled", t!("Microphone off"), None),
+            Change::Brightness(percent) => ("display-brightness", t!("Brightness"), Some(percent)),
+            Change::KeyboardLight(percent) => {
+                ("keyboard-brightness", t!("Keyboard light"), Some(percent))
+            }
+            Change::Touchpad(true) => ("input-touchpad", t!("Touchpad on"), None),
+            Change::Touchpad(false) => ("touchpad-disabled", t!("Touchpad off"), None),
+        };
+        let told = Self::new(icon, text);
+        match level {
+            Some(percent) => told.level(percent),
+            None => told,
         }
     }
 }

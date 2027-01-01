@@ -23,6 +23,8 @@ derisk-gpui.workspace = true
 derisk-gpui-shell.workspace = true
 derisk-guests.workspace = true
 derisk-icons.workspace = true
+# Where localed keeps the keyboard layouts.
+derisk-install.workspace = true
 derisk-ipc.workspace = true
 derisk-keyboard.workspace = true
 derisk-login.workspace = true

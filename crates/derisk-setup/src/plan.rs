@@ -33,10 +33,10 @@ pub fn plan(choices: &Choices) -> Vec<Task> {
             env: Vec::new(),
         });
     }
-    if !choices.layout.is_empty() {
+    if !choices.keyboard.layout.is_empty() {
         tasks.push(Task {
             label: t!("Keyboard"),
-            argv: locale::set_keyboard_argv(&choices.layout, &choices.variant),
+            argv: choices.keyboard.save_argv(),
             env: Vec::new(),
         });
     }

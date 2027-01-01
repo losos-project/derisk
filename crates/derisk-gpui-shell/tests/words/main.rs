@@ -1,5 +1,7 @@
 //! The search shows no word twice.
 
+mod notifications;
+
 use std::sync::Arc;
 
 use derisk_geom::geom::rect;
@@ -7,16 +9,14 @@ use derisk_gpui_kit::reading::{Screen, Sealed};
 use derisk_gpui_shell::{
     icon::Icon,
     overlay::{Overlay as _, Pace},
-    palette::{Body, Chat, Detail, Kind, Mark, Palette, PaletteView, Row, Step, Turn},
+    palette::{Body, Chat, Detail, Mark, Palette, PaletteView, Place, Row, Step, Turn},
 };
 use derisk_shell::{
-    notification_stack::centre::Order,
-    palette::{App, Entry, Part},
+    palette::{self, App, Category, Entry, Part},
     prompt::{Press, Prompt},
     shell::Shell,
 };
 use gpui::AppContext as _;
-use serde_json::json;
 
 /// A search over a desktop.
 struct Search {
@@ -25,6 +25,8 @@ struct Search {
     screen: Screen<PaletteView>,
     /// Counts what was typed, so that the view takes it over each time.
     shown: u64,
+    /// What two things are called.
+    shared: Vec<&'static str>,
 }
 
 impl Search {
@@ -59,31 +61,28 @@ impl Search {
             prompt,
             screen: Screen::open(680.0, build).unwrap(),
             shown: 0,
+            shared: Self::places().into(),
         }
     }
 
-    /// Has five notifications come in.
-    fn notified(&mut self) {
-        let row = |(id, title): (u32, &str)| json!({"id": id, "title": title});
-        let came = (1..).zip(["Lunch?", "Invoice", "Backup", "Update", "Meeting"]);
-        let data = json!({"notifications": came.map(row).collect::<Vec<_>>()});
-        let sources = &mut self.shell.palette_sources;
-        let source = Order::source().into();
-        sources.register(source, data, Some(1)).unwrap();
-    }
-
-    fn row(entry: Entry) -> Row {
+    /// `above` is the name of the last group listed before it.
+    fn row(entry: Entry, above: &str) -> Row {
+        let (place, detail) = match entry.place() {
+            palette::Place::Alone => (Place::Alone, entry.detail.as_str()),
+            palette::Place::Folded => (Place::Folded, entry.detail.as_str()),
+            palette::Place::Open => (Place::Open, entry.detail.as_str()),
+            palette::Place::Within => (Place::Within, entry.detail_within(above)),
+        };
         Row {
+            place,
+            detail: match (entry.category, &entry.group) {
+                (Category::Notification, None) => Detail::Came(detail.to_owned()),
+                _ => Detail::State(detail.to_owned()),
+            },
             key: entry.key(),
             heading: entry.category.heading(),
             icon: Icon::Action(String::new()),
-            kind: match entry.order() {
-                Some(Order::Open { .. }) => Kind::Notification,
-                _ if entry.group.is_some() => Kind::Group,
-                _ => Kind::One,
-            },
             title: entry.title,
-            detail: Detail::State(entry.detail),
             shortcut: None,
         }
     }
@@ -91,7 +90,13 @@ impl Search {
     /// Types `typed`, and finds no word twice but in what was `typed`.
     fn reads_once(&mut self, typed: &str) {
         self.prompt.typed(typed);
-        let rows = self.prompt.rows(&self.shell).into_iter().map(Self::row);
+        let mut group = String::new();
+        let rows = self.prompt.rows(&self.shell).into_iter().map(|entry| {
+            if entry.group.is_some() {
+                group.clone_from(&entry.title);
+            }
+            Self::row(entry, &group)
+        });
         self.shows_once(typed, Body::Search(rows.collect(), self.prompt.selected()));
     }
 
@@ -109,14 +114,13 @@ impl Search {
             },
             body,
             message: None,
-            inside: self.prompt.inside().map(|group| group.name.clone()),
         };
         let shown = self.screen.update(|view, window, cx| {
             view.show(Some(palette), window, cx);
         });
         shown.unwrap();
         let mut named: Vec<_> = typed.split(' ').collect();
-        named.extend(Self::places());
+        named.extend(&self.shared);
         let twice = self.screen.words("").unwrap().twice(&named);
         assert!(twice.is_empty(), "{typed:?} shows twice:\n{twice}");
     }
@@ -144,32 +148,18 @@ fn no_word_is_twice_in_the_search() {
 fn no_word_is_twice_in_an_open_group() {
     Sealed::run("no_word_is_twice_in_an_open_group", |_| {
         let mut search = Search::open();
+        // The app, and its window.
+        search.shared.push("Terminal");
         let rows = search.prompt.rows(&search.shell);
         let groups: Vec<_> = rows.iter().filter(|row| row.group.is_some()).collect();
         assert_eq!(groups.len(), 3);
         for group in groups {
             search.prompt.press(Press::Row(group.key()), &search.shell);
-            assert!(search.prompt.inside().is_some());
+            let open = search.prompt.rows(&search.shell);
+            assert!(open.len() > rows.len(), "{} opens", group.title);
             search.reads_once("");
-            search.prompt.press(Press::Back, &search.shell);
+            search.prompt.press(Press::Fold, &search.shell);
         }
-    });
-}
-
-#[test]
-fn no_word_is_twice_beside_notifications() {
-    Sealed::run("no_word_is_twice_beside_notifications", |_| {
-        let mut search = Search::open();
-        search.notified();
-        for typed in ["", "backup", "notification"] {
-            search.reads_once(typed);
-        }
-        search.prompt.typed("");
-        let rows = search.prompt.rows(&search.shell);
-        let group = rows.iter().find(|row| row.group.is_some()).unwrap();
-        search.prompt.press(Press::Row(group.key()), &search.shell);
-        assert_eq!(search.prompt.rows(&search.shell).len(), 5);
-        search.reads_once("");
     });
 }
 

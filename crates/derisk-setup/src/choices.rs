@@ -1,6 +1,9 @@
 //! What the setup asks for: the first account, and everything chosen.
 
-use derisk_install::account::{user_name_for, user_name_problem};
+use derisk_install::{
+    account::{user_name_for, user_name_problem},
+    locale::Keyboard,
+};
 use derisk_words::t;
 
 use crate::password_age::PasswordAge;
@@ -68,10 +71,8 @@ impl Account {
 pub struct Choices {
     /// The locale, such as `de_DE.UTF-8`.
     pub locale: String,
-    /// The XKB layout, such as `de`.
-    pub layout: String,
-    /// The layout's XKB variant, such as `qwerty`; empty for none.
-    pub variant: String,
+    /// The layout picked, and the one Caps Lock switches to.
+    pub keyboard: Keyboard,
     /// The time zone, such as `Europe/Berlin`.
     pub time_zone: String,
     /// The first account.

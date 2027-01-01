@@ -23,7 +23,10 @@ pub struct SketchView {
 impl Overlay for SketchView {
     type Ask = Sketch;
     type Reply = ();
-    const NAME: &'static str = "sketch";
+
+    fn name() -> &'static str {
+        "sketch"
+    }
 
     fn new(_: Answers<()>, _: &mut Context<Self>) -> Self {
         Self::default()

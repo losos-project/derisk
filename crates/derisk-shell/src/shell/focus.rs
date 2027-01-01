@@ -40,6 +40,11 @@ impl Shell {
         Ok(target)
     }
 
+    /// The windows, the last used one first.
+    pub(crate) fn last_used(&self) -> impl Iterator<Item = WindowId> + '_ {
+        self.stack.iter().rev().copied()
+    }
+
     pub(super) fn raise(&mut self, window: WindowId) {
         self.stack.retain(|w| *w != window);
         self.stack.push(window);

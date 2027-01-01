@@ -20,7 +20,10 @@ pub struct HintView(Option<Hint>);
 impl Overlay for HintView {
     type Ask = Hint;
     type Reply = ();
-    const NAME: &'static str = "hint";
+
+    fn name() -> &'static str {
+        "hint"
+    }
 
     fn new(_: Answers<()>, _: &mut Context<Self>) -> Self {
         Self(None)

@@ -6,12 +6,12 @@ use derisk_actions::{
 };
 use derisk_gpui_shell::{
     icon::Icon,
-    palette::{Body, Chat, Detail, Kind, Mark, Palette, Row, Step, Turn},
+    palette::{Body, Chat, Detail, Mark, Palette, Place, Row, Step, Turn},
 };
 use derisk_icons::FileKind;
 use derisk_shell::{
     notification_stack::centre::Order,
-    palette::{Category, Entry, Owner, Part},
+    palette::{self, Category, Entry, Owner, Part},
 };
 use derisk_shell_ui::ui::to_rect;
 use derisk_words::t;
@@ -38,8 +38,14 @@ impl Session {
             })
         } else {
             let rows = self.ui.palette.rows(&self.shell);
-            let rows = rows.into_iter().map(|entry| self.row(entry)).collect();
-            Body::Search(rows, self.ui.palette.selected())
+            let mut group = String::new();
+            let rows = rows.into_iter().map(|entry| {
+                if entry.group.is_some() {
+                    group.clone_from(&entry.title);
+                }
+                self.row(entry, &group)
+            });
+            Body::Search(rows.collect(), self.ui.palette.selected())
         };
         let prompt = &self.ui.palette;
         let screen = to_rect(self.shell.output());
@@ -51,11 +57,11 @@ impl Session {
             pace: self.pace(),
             body,
             message: prompt.message().map(str::to_owned),
-            inside: prompt.inside().map(|group| group.name.clone()),
         }
     }
 
-    fn row(&mut self, entry: Entry) -> Row {
+    /// `above` is the name of the last group listed before it.
+    fn row(&mut self, entry: Entry, above: &str) -> Row {
         // Apps and files show their own icon; every other row is an action.
         let app = entry.actions.iter().find_map(|action| match action {
             Action::Launch { app } | Action::LaunchAction { app, .. } => Some(app),
@@ -75,21 +81,25 @@ impl Session {
             _ if entry.category == Category::File => self.icons.document(Self::file_kind(&entry)),
             _ => Icon::Action(entry.icon.clone()),
         };
+        let (place, detail) = match entry.place() {
+            palette::Place::Alone => (Place::Alone, entry.detail.as_str()),
+            palette::Place::Folded => (Place::Folded, entry.detail.as_str()),
+            palette::Place::Open => (Place::Open, entry.detail.as_str()),
+            palette::Place::Within => (Place::Within, entry.detail_within(above)),
+        };
+        let detail = detail.to_owned();
         Row {
             key: entry.key(),
             heading: entry.category.heading(),
             icon,
             title: entry.title,
             detail: match (entry.category, &entry.group) {
-                (Category::App, None) => Detail::About(entry.detail),
-                _ => Detail::State(entry.detail),
+                (Category::App, None) => Detail::About(detail),
+                (Category::Notification, None) if order.is_some() => Detail::Came(detail),
+                _ => Detail::State(detail),
             },
             shortcut: entry.shortcut,
-            kind: match order {
-                Some(Order::Open { .. }) => Kind::Notification,
-                _ if entry.group.is_some() => Kind::Group,
-                _ => Kind::One,
-            },
+            place,
         }
     }
 

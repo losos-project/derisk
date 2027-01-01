@@ -46,40 +46,46 @@ impl Open {
         self.section().into_iter().map(|row| row.title).collect()
     }
 
-    fn picked(&mut self) -> String {
+    fn picked_title(&mut self) -> String {
         let rows = self.prompt.rows(&self.shell);
         rows[self.prompt.selected()].title.clone()
     }
 }
 
 #[test]
-fn the_newest_three_are_on_top_and_one_row_opens_them_all() {
+fn the_newest_three_are_on_top_and_one_row_opens_the_rest() {
     let mut open = Open::with_notifications(5);
     let first = &open.prompt.rows(&open.shell)[0];
     assert_eq!(first.category.heading(), "Notification centre");
-    let listed = ["Mail 5", "Mail 4", "Mail 3", "All"];
-    assert_eq!(open.section_titles(), listed);
-    let all = open.section().pop().unwrap();
-    assert_eq!(all.detail, "5");
+    let newest = ["Mail 5", "Mail 4", "Mail 3", "Older"];
+    assert_eq!(open.section_titles(), newest);
+    let older = open.section().pop().unwrap();
+    assert_eq!(older.detail, "2");
 
-    open.press(Press::Row(all.key()));
-    assert_eq!(open.prompt.inside().unwrap().name, "All");
-    assert_eq!(open.section().len(), 5);
-    assert_eq!(open.picked(), "Mail 5");
+    open.press(Press::Row(older.key()));
+    assert_eq!(open.section_titles()[3..], ["Older", "Mail 2", "Mail 1"]);
+    assert_eq!(open.picked_title(), "Older");
+    open.press(Press::Down);
+    open.press(Press::Fold);
+    assert_eq!(open.section_titles(), newest);
+
+    // One that is older needs no row to open it.
+    let mut open = Open::with_notifications(4);
+    assert_eq!(open.section_titles()[3..], ["Mail 1"]);
 }
 
 #[test]
 fn enter_is_for_what_is_below_them() {
     let mut open = Open::with_notifications(2);
-    assert_eq!(open.picked(), "Mail");
+    assert_eq!(open.picked_title(), "Mail");
     // One that comes in meanwhile does not move the choice.
     Open::came_in(&mut open.shell, (1..=3).rev());
-    assert_eq!(open.picked(), "Mail");
+    assert_eq!(open.picked_title(), "Mail");
     let launch = Action::Launch { app: "mail".into() };
     assert_eq!(open.press(Press::Enter)[0], launch);
 
     open.prompt.typed("mail");
-    assert_eq!(open.picked(), "Mail");
+    assert_eq!(open.picked_title(), "Mail");
     assert_eq!(open.press(Press::Enter)[0], launch);
 
     // An app that only its description finds comes after.
@@ -91,19 +97,14 @@ fn enter_is_for_what_is_below_them() {
 
 #[test]
 fn dismissing_keeps_the_palette_open() {
-    let mut open = Open::with_notifications(4);
-    let all = open.section().pop().unwrap();
-    open.press(Press::Row(all.key()));
-    let key = open.section()[1].key();
+    let mut open = Open::with_notifications(5);
+    let older = open.section().pop().unwrap();
+    open.press(Press::Row(older.key()));
+    let key = open.section()[4].key();
     let dismissed = open.press(Press::Dismiss(key));
-    assert_eq!(dismissed, [Order::Dismiss { id: 3 }.action()]);
-    assert!(open.prompt.inside().is_some());
-
-    // With the last one the group goes too.
-    Open::came_in(&mut open.shell, 1..=1);
-    let key = open.section()[0].key();
-    open.press(Press::Dismiss(key));
-    assert!(open.prompt.inside().is_none());
+    assert_eq!(dismissed, [Order::Dismiss { id: 2 }.action()]);
+    // The row that opens them is no notification.
+    assert_eq!(open.press(Press::Dismiss(older.key())), []);
 
     assert_eq!(open.press(Press::DismissAll), [Order::DismissAll.action()]);
     // Without a mouse, that is a command.

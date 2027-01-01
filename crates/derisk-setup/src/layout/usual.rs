@@ -31,11 +31,32 @@ impl<'a> Usual<'a> {
     /// cannot type a user name, such as Greek, the US one.
     #[must_use]
     pub fn of(&self, region: &Region) -> Option<usize> {
-        self.own(region).or_else(|| {
-            self.layouts
-                .iter()
-                .position(|l| l.name == Self::FALLBACK && l.variant.is_empty())
-        })
+        self.own(region).or_else(|| self.fallback())
+    }
+
+    fn fallback(&self) -> Option<usize> {
+        self.layouts
+            .iter()
+            .position(|l| l.name == Self::FALLBACK && l.variant.is_empty())
+    }
+
+    /// The layouts someone in `region` who picked `picked` types in: that one
+    /// and the US one, or the region's own where `picked` cannot type it. One
+    /// with Latin letters goes first, as passwords are typed in it.
+    #[must_use]
+    pub fn typed(&self, region: &Region, picked: &'a Layout) -> Vec<&'a Layout> {
+        let latin = |layout| Keys::of(&self.context, layout).is_some_and(|keys| keys.latin());
+        let fallback = self.fallback().map(|i| &self.layouts[i]);
+        if !latin(picked) {
+            return fallback.into_iter().chain([picked]).collect();
+        }
+        let own = self.national(region).map(|i| &self.layouts[i]);
+        let english = picked.languages.iter().any(|language| language == "eng");
+        let other = match own.filter(|own| !latin(own)) {
+            Some(own) => Some(own),
+            None => fallback.filter(|_| !english),
+        };
+        std::iter::once(picked).chain(other).collect()
     }
 
     fn own(&self, region: &Region) -> Option<usize> {

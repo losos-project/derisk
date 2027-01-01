@@ -94,6 +94,8 @@ pub struct Shell {
     pub model: Option<String>,
     /// The turn the model is working on, set by the host.
     pub model_running: Option<u64>,
+    /// See [`Shell::set_notch`].
+    notch: f32,
     /// Failed user units, updated by the host (see [`derisk_actions::systemd::failed_units`]).
     pub failed_units: Vec<String>,
     /// Virtual machines that run and the apps opening in them, updated by
@@ -135,4 +137,17 @@ pub struct Shell {
     /// draws none and its output already excludes the strip, set by the
     /// host.
     pub external_bar: bool,
+}
+
+impl Shell {
+    /// Takes the notch's `share` of the display's width as the system found
+    /// it out, 0 without one.
+    pub const fn set_notch(&mut self, share: f32) {
+        self.notch = share;
+    }
+
+    /// See [`Shell::set_notch`].
+    pub(crate) const fn notch(&self) -> f32 {
+        self.notch
+    }
 }

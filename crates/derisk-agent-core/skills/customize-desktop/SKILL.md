@@ -93,6 +93,7 @@ photos in `~/Pictures`.
 | `appearance.top_bar_opacity`, `appearance.overview_opacity`, `appearance.snap_assist_opacity` | 20 to 100 percent (`70`, `80`, `85`) | yes |
 | `top_bar.position` | `top`, `bottom` (`top`) | yes |
 | `top_bar.autohide` | `true`, `false` (`false`) | yes |
+| `top_bar.notch` | the width of the display's notch: `auto`, or 0 (none) to 400 logical pixels (`auto`) | yes |
 | `top_bar.search`, `top_bar.app_name`, `top_bar.date`, `top_bar.battery` | show each item: `true`, `false` (all `true`) | yes |
 | `top_bar.clock_24h` | `true`, `false` (`true`) | yes |
 | `windows.corner_radius` | 0 to 20 pixels (`10`) | yes |
@@ -346,6 +347,7 @@ keys = {
     "desktop.profile": ("automatic", enum("automatic", "tablet", "desktop")),
     "top_bar.position": ("top", enum("top", "bottom")),
     "top_bar.autohide": ("false", boolean),
+    "top_bar.notch": ("auto", lambda v: v == "auto" or number(0, 400)(v)),
     "top_bar.search": ("true", boolean),
     "top_bar.app_name": ("true", boolean),
     "top_bar.date": ("true", boolean),

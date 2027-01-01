@@ -16,6 +16,7 @@ mod keyboard;
 mod menu;
 mod pixels;
 mod press;
+mod room;
 mod tray;
 
 pub use chip::Chip;
@@ -25,6 +26,7 @@ pub use keyboard::Keyboard;
 pub use menu::{Menu, MenuEntry};
 pub use pixels::Pixels;
 pub use press::{Drag, Press};
+pub use room::Room;
 pub use tray::TrayIcon;
 
 use serde::{Deserialize, Serialize};
@@ -99,10 +101,9 @@ pub struct Bar {
     /// The tray's items, or `None` when `tray_generation` is the one the
     /// panel asked about, and so it already has them.
     pub tray: Option<Vec<TrayIcon>>,
-    /// How much of the screen is under the bar, for its menus, or 0 from a
-    /// session that does not say.
-    #[serde(default)]
-    pub room: f32,
+    /// What the display leaves the bar and its menus.
+    #[serde(flatten)]
+    pub room: Room,
     /// The colour the bar has on screen, when the wallpaper shows through
     /// it, for what is on it to stand out.
     #[serde(default, skip_serializing_if = "Option::is_none")]

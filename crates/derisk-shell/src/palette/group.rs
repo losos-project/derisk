@@ -1,21 +1,31 @@
-//! Submenus: rows that belong together are listed as one, which opens them.
-//!
-//! The apps of a virtual machine or another system are a group, and so are an
-//! app's actions, the desktop's apps, what the desktop and the focused window
-//! do, and the notifications, of which the first few are beside their group.
+//! Accordions: rows that belong together are listed as one, which opens them
+//! under it. Such are another system's apps, a virtual machine's, those that
+//! come with the desktop, what the desktop and the focused window do, an
+//! app's actions, and all notifications but the newest.
 
 mod fold;
 mod owner;
+mod running;
 
 use std::collections::HashMap;
 
-use super::{
-    entry::Entry,
-    history::History,
-    score::{has, score},
-};
+use super::{entry::Entry, score::has};
 use owner::Member;
 pub use owner::{Owner, Part};
+
+/// How a row stands to those around it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Place {
+    /// On its own.
+    #[default]
+    Alone,
+    /// It has a group's rows, which are not listed.
+    Folded,
+    /// It has a group's rows, which follow it.
+    Open,
+    /// It is one of the rows of the group above it.
+    Within,
+}
 
 /// Rows listed as one.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -39,7 +49,7 @@ impl Group {
         let mut row = Entry::new(first.category, &first.icon, self.name.clone(), Vec::new())
             .detail(count.to_string());
         row.group = Some(self);
-        row
+        row.placed(Place::Folded)
     }
 }
 
@@ -55,28 +65,6 @@ impl FromIterator<(String, Group)> for Groups {
 }
 
 impl Groups {
-    /// Every entry of `group` that matches `query`, best first.
-    pub(crate) fn inside(
-        &self,
-        group: &Group,
-        entries: &[Entry],
-        query: &str,
-        history: &History,
-    ) -> Vec<usize> {
-        let wanted = Member::of(group);
-        let members = entries.iter().enumerate();
-        let members = members.filter(|(_, entry)| self.member(entry) == Some(wanted));
-        let mut hits: Vec<_> = members
-            .filter_map(|(at, entry)| {
-                let score = score(entry, query.trim())?;
-                Some((score + history.boost(entry), at))
-            })
-            .collect();
-        hits.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));
-        let hits: Vec<_> = hits.into_iter().map(|(_, at)| at).collect();
-        Self::sharpen(entries, &hits, query)
-    }
-
     /// The `hits` that have `query` as it was typed, or all when none has.
     /// The IDs of a system's apps begin alike, so letters scattered over
     /// one match them all.

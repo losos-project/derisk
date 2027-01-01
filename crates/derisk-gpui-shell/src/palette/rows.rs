@@ -8,7 +8,7 @@ use gpui::{
 };
 use mcsapi_components_gpui::ScrollArea;
 
-use super::{Did, Kind, PaletteView, Press, Row, signs::Sign};
+use super::{Did, PaletteView, Place, Press, Row, signs::Sign};
 use crate::bar::look::Look;
 use derisk_gpui_kit::say::Named;
 
@@ -30,10 +30,16 @@ impl PaletteView {
         index + headed
     }
 
-    /// Whether row `index` starts a group.
+    /// Whether row `index` starts a category. The rows under an open one
+    /// belong to its category, whatever their own is.
     fn heads(rows: &[Row], index: usize) -> bool {
-        let heading = rows.get(index).map(|row| row.heading);
-        index == 0 || heading != rows.get(index - 1).map(|row| row.heading)
+        let beside = |row: &&Row| row.place != Place::Within;
+        let heading = |row: &Row| row.heading;
+        let Some(row) = rows.get(index) else {
+            return index == 0;
+        };
+        let above = rows[..index].iter().rfind(beside);
+        beside(&row) && Some(row.heading) != above.map(heading)
     }
 
     pub(super) fn rows(
@@ -101,7 +107,7 @@ impl PaletteView {
             .child(row.heading)
             .children(Sign::of(row.heading).map(String::from))
             .child(div().flex_1())
-            .children((row.kind == Kind::Notification).then(|| Self::dismiss_all(look, cx)))
+            .children(row.dismisses().then(|| Self::dismiss_all(look, cx)))
     }
 
     /// The button over the notifications that removes them.
@@ -123,24 +129,31 @@ impl PaletteView {
 
 #[cfg(test)]
 mod tests {
-    use super::{Kind, PaletteView};
+    use super::{PaletteView, Place};
     use crate::icon::Icon;
     use crate::palette::{Detail, Row};
 
     #[test]
     fn the_list_counts_the_names_of_its_groups() {
-        let row = |heading| Row {
+        let row = |heading, place| Row {
             key: String::new(),
             heading,
             icon: Icon::Action(String::new()),
             title: String::new(),
             detail: Detail::State(String::new()),
             shortcut: None,
-            kind: Kind::One,
+            place,
         };
-        let rows = [row("Apps"), row("Apps"), row("Windows"), row("Apps")];
-        let children = [0, 1, 2, 3].map(|index| PaletteView::child(&rows, index));
-        assert_eq!(children, [1, 2, 4, 6]);
+        let rows = [
+            row("Apps", Place::Alone),
+            row("Apps", Place::Open),
+            row("Menus", Place::Within),
+            row("Apps", Place::Alone),
+            row("Windows", Place::Alone),
+            row("Apps", Place::Folded),
+        ];
+        let children = [0, 1, 2, 3, 4, 5].map(|index| PaletteView::child(&rows, index));
+        assert_eq!(children, [1, 2, 3, 4, 6, 8]);
         assert_eq!(PaletteView::child(&[], 0), 1);
     }
 }

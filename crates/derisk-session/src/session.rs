@@ -7,11 +7,7 @@ use std::{
     time::Instant,
 };
 
-use derisk_actions::{
-    action::Effect,
-    keys::{Sequence, SuperTap},
-    report::Reported,
-};
+use derisk_actions::{action::Effect, keys::Sequence, report::Reported};
 use derisk_desktop::desktop::DesktopEntry;
 use derisk_login::backlight::PasswordDim;
 use derisk_settings_model::{Power, Privacy, Shortcuts};
@@ -23,13 +19,13 @@ use derisk_shell::{
 };
 use derisk_shell_ui::{familiarity::Familiarity, ui::ShellUi, wallpaper::WallpaperPainter};
 use mcsapi::WindowId;
-use mcsapi_compositor::{Command, Keysym, Reserved, a11y::Subtree};
+use mcsapi_compositor::{Command, Reserved, a11y::Subtree};
 
 use super::{
     access::TreeQuery, apps::Index, ask, awake::Awake, board, caption, captures::Saving, cards,
     chrome_bar, cover, dialogs::Choice, enhanced_assistance, guide, hung::Hung, icons, idle_watch,
-    lock, osk, painting::Polled, privacy::FacesWatch, prompt, ready::ReadyApps, sheet, stage,
-    tour::Tour, tray::Tray,
+    keyboard, lock, osd, osk, painting::Polled, privacy::FacesWatch, prompt, ready::ReadyApps,
+    sheet, stage, tour::Tour, tray::Tray,
 };
 use derisk_notifications::notifications;
 use derisk_services::{
@@ -44,13 +40,8 @@ pub struct Session {
     pub(super) wayland_display: String,
     pub(super) launches: u64,
     pub(super) commands: Vec<Command>,
-    pub(super) super_tap: SuperTap,
     /// A multi-key shortcut typed so far (`Super+W`, waiting for `Left`).
     pub(super) sequence: Sequence,
-    /// Keys whose press the shell took for a shortcut or an F-row key:
-    /// their releases are the shell's too, so a window never sees a
-    /// release without a press.
-    pub(super) swallowed: Vec<Keysym>,
     pub(super) start: Instant,
     /// A power off, reboot or log out waiting for the screen to shut, and
     /// when it was carried out.
@@ -138,6 +129,7 @@ pub struct Session {
     pub(super) caption: caption::Layer,
     pub(super) guide: guide::Layer,
     pub(super) osk: osk::Layer,
+    pub(super) osd: osd::Layer,
     pub(super) board: board::Layer,
     pub(super) icons: icons::Icons,
     pub(super) stage: stage::Layer,
@@ -145,6 +137,7 @@ pub struct Session {
     /// The output's size, and the strips runtime panels cover in it.
     pub(super) output: (i32, i32),
     pub(super) reserved: Reserved,
+    pub(super) keyboard: keyboard::Layer,
     pub(super) lock: lock::Lock,
     /// Who the lock screen authenticates.
     pub(super) user: String,

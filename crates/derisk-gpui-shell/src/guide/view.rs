@@ -24,7 +24,10 @@ impl Overlay for GuideView {
     type Ask = Guide;
     /// What it was done to comes first.
     type Reply = (Drawn, Press);
-    const NAME: &'static str = "guide";
+
+    fn name() -> &'static str {
+        "guide"
+    }
 
     fn new(answers: Answers<Self::Reply>, _: &mut Context<Self>) -> Self {
         Self {

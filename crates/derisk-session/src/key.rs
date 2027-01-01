@@ -15,10 +15,7 @@ impl Session {
         if matches!(key.sym, Keysym::Super_L | Keysym::Super_R) {
             self.shell.set_move_modifier(key.pressed);
         }
-        if !key.pressed
-            && let Some(i) = self.swallowed.iter().position(|s| *s == key.sym)
-        {
-            self.swallowed.swap_remove(i);
+        if !key.pressed && self.keyboard.release(key.sym) {
             return KeyRoute::Consume;
         }
         // Volume and the other F-row keys, even over a dialog: they are
@@ -30,18 +27,18 @@ impl Session {
         // Every key goes to the lock screen's field: no shortcut, and no
         // client.
         if self.lock.is_locked() {
-            self.super_tap.cancel();
+            self.keyboard.no_tap();
             return KeyRoute::Client;
         }
         // So do polkit's dialog, so nothing typed into it reaches a window
         // or triggers a shortcut, and a choice, a report or a hung window's
         // card, so Enter answers it.
         if self.dialog_open() {
-            self.super_tap.cancel();
+            self.keyboard.no_tap();
             return self.sheet_key(key);
         }
         let is_super = matches!(key.sym, Keysym::Super_L | Keysym::Super_R);
-        if self.super_tap.key(is_super, key.pressed) {
+        if self.keyboard.tapped(is_super, key.pressed) {
             // A tap while a sequence waits takes it back, rather than
             // opening the overview over a half-typed shortcut.
             if self.sequence.is_pending() {
@@ -148,7 +145,7 @@ impl Session {
         if step == Step::Unbound {
             return false;
         }
-        self.swallow(key.sym);
+        self.keyboard.swallow(key.sym);
         self.guide_hint();
         if let Step::Action(action) = step {
             self.dispatch(vec![action]);
@@ -160,14 +157,5 @@ impl Session {
     fn cancel_sequence(&mut self) {
         self.sequence.cancel();
         self.guide_hint();
-    }
-
-    /// Remembers a key whose press the shell took, so its release is
-    /// swallowed too. A release lost to a focus change must not pile up.
-    pub(super) fn swallow(&mut self, sym: Keysym) {
-        if self.swallowed.len() >= 8 {
-            self.swallowed.remove(0);
-        }
-        self.swallowed.push(sym);
     }
 }

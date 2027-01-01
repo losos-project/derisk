@@ -177,3 +177,19 @@ fn an_app_whose_machine_boots_says_so_whether_machines_show_or_not() {
     let chips = bar_over_the_socket(&mut shell, None).chips;
     assert_eq!(chips[0].label(), "work is starting");
 }
+
+#[test]
+fn a_bar_at_the_top_makes_way_for_the_displays_notch() {
+    use derisk_settings_model::{BarPosition, Notch};
+    let mut shell = Shell::new(rect(0, 0, 1280, 800), false);
+    assert!(shell.bar(None).room.notch() <= 0.0);
+    shell.set_notch(0.115);
+    assert!((shell.bar(None).room.notch() - 147.0).abs() < f32::EPSILON);
+    shell.effects.top_bar.set_notch(Notch::Width(185));
+    assert!((shell.bar(None).room.notch() - 185.0).abs() < f32::EPSILON);
+    shell.effects.top_bar.set_notch(Notch::Width(0));
+    assert!(shell.bar(None).room.notch() <= 0.0);
+    shell.effects.top_bar.set_notch(Notch::Automatic);
+    shell.effects.top_bar.position = BarPosition::Bottom;
+    assert!(shell.bar(None).room.notch() <= 0.0);
+}

@@ -4,11 +4,11 @@ use derisk_motion::{ease, f};
 use derisk_nearest::Nearest;
 use derisk_words::t;
 use gpui::{
-    ClickEvent, Context, InteractiveElement as _, IntoElement, ParentElement, Role, SharedString,
-    StatefulInteractiveElement as _, Styled, div, prelude::FluentBuilder as _, px,
+    AnyElement, ClickEvent, Context, InteractiveElement as _, IntoElement, ParentElement, Role,
+    SharedString, StatefulInteractiveElement, Styled, div, prelude::FluentBuilder as _, px,
 };
 
-use super::{Detail, Did, Kind, PaletteView, Press, Row};
+use super::{Detail, Did, PaletteView, Place, Press, Row};
 use crate::{
     bar::{Bar, look::Look},
     icon::Icon,
@@ -16,6 +16,21 @@ use crate::{
 use derisk_gpui_kit::say::Named;
 
 impl PaletteView {
+    /// How far the rows of an open group are set in.
+    const fn inset() -> f32 {
+        24.0
+    }
+
+    /// The arrow of a row that stands for more: it points at them, and turns
+    /// when they come or go.
+    fn arrow(&mut self, row: &Row, look: &Look) -> Option<AnyElement> {
+        let open = row.place.is_open()?;
+        let turn = if open { 0.25 } else { 0.0 };
+        let key = format!("arrow of {}", row.key);
+        let turn = turn + self.motion.glide(&key, turn, f(18), ease::OUT);
+        Some(self.glyphs.arrow(turn, 14.0, look.ink))
+    }
+
     /// One row: icon, title, detail and shortcut. It fades in when it first
     /// shows and glides when rows above it come or go.
     pub(super) fn row(
@@ -34,9 +49,14 @@ impl PaletteView {
             let letters: f32 = keys.len().nearest();
             letters * 7.0 + 16.0
         });
-        let title = Bar::elide(&row.title, (width - 56.0 - keys_width) * 0.6, 15.0);
+        let inset = match row.place {
+            Place::Within => Self::inset(),
+            _ => 0.0,
+        };
+        let title = Bar::elide(&row.title, (width - inset - 56.0 - keys_width) * 0.6, 15.0);
         let key = row.key.clone();
         let accent = look.accent;
+        let arrow = self.arrow(row, look);
         let side = match row.icon {
             Icon::Action(_) => 16.0,
             _ => 20.0,
@@ -46,6 +66,10 @@ impl PaletteView {
             .id(SharedString::from(row.key.clone()))
             .named(Role::ListBoxOption, row.title.clone())
             .aria_selected(selected)
+            .when_some(
+                row.place.is_open(),
+                StatefulInteractiveElement::aria_expanded,
+            )
             .when(!detail.is_empty(), |line| {
                 line.aria_description(detail.clone())
             })
@@ -55,6 +79,7 @@ impl PaletteView {
             .flex_none()
             .h(px(Self::ROW))
             .w_full()
+            .pl(px(inset))
             .pr(px(10.0))
             .flex()
             .items_center()
@@ -101,10 +126,8 @@ impl PaletteView {
                     .text_size(px(12.0))
                     .child(keys.clone())
             }))
-            .children(
-                (row.kind == Kind::Group).then(|| self.glyphs.show("go-next", 14.0, look.ink)),
-            )
-            .children((row.kind == Kind::Notification).then(|| self.dismiss(row, look, cx)))
+            .children(arrow)
+            .children(row.dismisses().then(|| self.dismiss(row, look, cx)))
             .on_click(cx.listener(move |this, _: &ClickEvent, _, _| {
                 this.reply(Did::Pressed(Press::Row(key.clone())));
             }))

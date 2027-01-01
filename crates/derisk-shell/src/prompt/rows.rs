@@ -24,16 +24,13 @@ impl Prompt {
         }
         let can = shell.can;
         let entries = self.catalog.entries(plugins, &view, &self.files, can);
+        self.groups.set_windows(shell.apps_menus(&self.apps));
         let (query, history) = (&self.query, &self.history);
-        let rows: Vec<Entry> = if let Some(inside) = &self.inside {
-            let hits = self.groups.inside(&inside.group, entries, query, history);
-            hits.into_iter().map(|hit| entries[hit].clone()).collect()
-        } else {
-            let hits = palette::search(entries, query, history);
-            let folded = self.groups.fold(entries, &hits, query, history);
-            let hits = Self::limit(entries, &folded.hits, Self::LIMIT);
-            folded.show(entries, palette::list(entries, &hits, &rows, query))
-        };
+        let hits = palette::search(entries, query, history);
+        let folded = self.groups.fold(entries, &hits, query, history);
+        let hits = Self::limit(entries, &folded.hits, Self::LIMIT);
+        let listed = palette::list(entries, &hits, &rows, query);
+        let rows = folded.show(entries, listed, &self.unfolded);
         self.picked.settle(&rows, !self.query.is_empty());
         rows
     }
@@ -62,8 +59,8 @@ impl Prompt {
 
     fn search(&self, asked: impl Fn(&palette::Scope) -> bool) -> Option<&str> {
         let (scope, text) = palette::scope(&self.query);
-        let everywhere = self.open && !self.chat && self.inside.is_none();
-        (everywhere && asked(&scope) && !text.is_empty()).then_some(text)
+        let search = self.open && !self.chat;
+        (search && asked(&scope) && !text.is_empty()).then_some(text)
     }
 
     /// The first `limit` hits, with a share for every category that has any.

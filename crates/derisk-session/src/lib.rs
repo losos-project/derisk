@@ -57,13 +57,16 @@ mod idle;
 mod idle_watch;
 mod indicators;
 mod key;
+mod keyboard;
 mod launch;
 mod layout_key;
 mod lock;
 mod lock_watch;
 mod machine_state;
 mod new;
+mod notch;
 mod options;
+mod osd;
 mod osk;
 mod overlay;
 mod painting;
@@ -145,7 +148,10 @@ pub fn run(options: Options) -> Result {
     let remote = compositor.remote();
     chrome_bar::Layer::attach(&remote);
     let answers = remote.clone();
-    remote.run(move |session: &mut Session| session.attach_overlays(&answers));
+    remote.run(move |session: &mut Session| {
+        session.attach_overlays(&answers);
+        session.start_hardware(answers);
+    });
     let socket = agent_socket(options.socket, remote.clone())?;
     info!("agent protocol on {socket:?}");
     enhanced_assistance::Layer::attach(&remote, socket);
