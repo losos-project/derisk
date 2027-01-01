@@ -100,3 +100,37 @@ fn folders_and_links_have_icons_without_a_database() {
     assert_eq!(types.icons(FileKind::Folder), ["folder"]);
     assert_eq!(types.icons(FileKind::Link), ["inode-symlink"]);
 }
+
+#[test]
+fn a_type_is_a_kind_of_its_parents_and_their_families() {
+    let databases = Databases::new("families");
+    databases.write(
+        "mime/subclasses",
+        "application/vnd.oasis.opendocument.text application/zip\n\
+         application/x-php text/plain\n\
+         image/x-round image/x-trip\n\
+         image/x-trip image/x-round\n",
+    );
+    databases.write("mime/aliases", "image/jpg image/jpeg\n");
+    let types = databases.read(&["mime"]);
+    for (kind, wanted) in [
+        ("image/png", "image/png"),
+        ("image/png", "image/*"),
+        ("image/jpeg", "image/jpg"),
+        ("application/vnd.oasis.opendocument.text", "application/zip"),
+        ("application/x-php", "text/*"),
+        ("text/markdown", "text/plain"),
+        ("image/png", "application/octet-stream"),
+        ("image/png", "*/*"),
+    ] {
+        assert!(types.is_a(kind, wanted), "{kind} is {wanted}");
+    }
+    for (kind, wanted) in [
+        ("image/png", "text/plain"),
+        ("application/zip", "application/vnd.oasis.opendocument.text"),
+        // Each is the other's parent.
+        ("image/x-round", "image/png"),
+    ] {
+        assert!(!types.is_a(kind, wanted), "{kind} is not {wanted}");
+    }
+}

@@ -32,7 +32,7 @@ pub fn glyph(name: &str) -> &'static str {
         "window-minimize" => "🗕",
         "window-close" => "×",
         "open-menu" => "☰",
-        "list-add" => "+",
+        "list-add" | "folder-new" => "+",
         "tool-magic" => "✨",
         "input-keyboard" => "⌨",
         "pan-up" => "⏶",
