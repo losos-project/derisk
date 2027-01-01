@@ -2787,6 +2787,7 @@ name = "derisk-services"
 version = "0.1.0"
 dependencies = [
  "crossbeam-channel",
+ "derisk-bar",
  "derisk-geom",
  "derisk-index",
  "derisk-ipc",
@@ -2800,6 +2801,7 @@ dependencies = [
  "mcsapi",
  "mcsapi-compositor",
  "png 0.18.1",
+ "serde",
  "serde_json",
  "tokio",
  "tracing",

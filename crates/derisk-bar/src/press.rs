@@ -50,6 +50,11 @@ pub enum Press {
     Calendars,
     /// Open the Machines app.
     Machines,
+    /// Open the page of an indicator, if it has one.
+    Indicator {
+        /// The indicator.
+        id: String,
+    },
     /// Open the palette on the failed services.
     Failed,
     /// Open the palette on the conversation with the agent.

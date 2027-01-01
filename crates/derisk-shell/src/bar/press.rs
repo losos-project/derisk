@@ -27,6 +27,16 @@ impl Shell {
             Press::Machines => Action::Launch {
                 app: derisk_machines::APP_ID.to_owned(),
             },
+            Press::Indicator { id } => {
+                let page = self.indicators.get(&id).and_then(|told| told.opens.clone());
+                let Some(page) = page else {
+                    return Vec::new();
+                };
+                Action::LaunchAction {
+                    app: page.app,
+                    id: page.action,
+                }
+            }
             Press::Tray { id, item } => Action::ActivateTray { id, item },
             Press::Menu { window, item } => Action::ActivateMenu {
                 window: Some(window),
