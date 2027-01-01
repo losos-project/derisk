@@ -61,10 +61,13 @@ impl PaletteView {
             .children(asks.then(|| answer(t!("Don't allow"), false, cx)))
     }
 
-    /// A step's icon, `drawn` so far from the left.
+    /// A step's mark. A done one's dot has come in as far as `drawn`.
     fn mark(&self, mark: Mark, drawn: f32, look: &Look) -> AnyElement {
         let (icon, color) = match mark {
-            Mark::Done => ("object-select", look.accent),
+            Mark::Done => {
+                let dot = div().text_color(look.accent).opacity(drawn).child("●");
+                return dot.into_any_element();
+            }
             Mark::Waiting => ("view-refresh", look.ink),
             Mark::Asking => ("dialog-question", look.accent),
             Mark::Failed => ("dialog-error", rgb(Self::WRONG).into()),
@@ -73,11 +76,10 @@ impl PaletteView {
             }
         };
         let icon = self.glyphs.show(icon, 14.0, color);
-        let seen = div().w(px(14.0 * drawn)).h_full().overflow_hidden();
         div()
             .flex_none()
             .size(px(14.0))
-            .child(seen.child(icon))
+            .child(icon)
             .into_any_element()
     }
 }

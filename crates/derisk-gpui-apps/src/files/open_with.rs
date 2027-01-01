@@ -3,7 +3,7 @@
 use derisk_files::{OpenWith, OpeningApp};
 use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Button, ButtonVariant, Checkbox, Dialog};
+use mcsapi_components_gpui::{Button, ButtonVariant, Dialog, Switch};
 
 use super::Files;
 use derisk_gpui_kit::Question;
@@ -41,7 +41,7 @@ impl Files {
                 .into_any_element()
         });
         let apps: Vec<_> = apps.collect();
-        let always = Checkbox::new("always", open_with.always)
+        let always = Switch::new("always", open_with.always)
             .label(t!("Always open such files with it"))
             .on_change(cx.listener(|this, always: &bool, _, cx| {
                 if let Some(open_with) = &mut this.app.open_with {

@@ -13,12 +13,10 @@
       "gray-text": 1
     },
     "crates/derisk-gpui-flows/src/installer/pages.rs": {
-      "gray-text": 1,
-      "tick-box": 1
+      "gray-text": 1
     },
     "crates/derisk-gpui-flows/src/installer/progress.rs": {
-      "fixed-size": 4,
-      "tick-box": 1
+      "fixed-size": 4
     },
     "crates/derisk-gpui-flows/src/setup/lists.rs": {
       "fixed-size": 2
