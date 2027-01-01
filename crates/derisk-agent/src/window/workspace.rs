@@ -5,7 +5,7 @@ use derisk_nearest::Nearest;
 use derisk_words::t;
 use gpui::{
     AnyElement, Context, InteractiveElement as _, IntoElement, ParentElement,
-    StatefulInteractiveElement as _, Styled as _, div, px,
+    StatefulInteractiveElement as _, Styled as _, div, prelude::FluentBuilder as _, px,
 };
 use mcsapi_components_gpui::{
     Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, ScrollArea, Separator, Textarea, Tokens,
@@ -28,10 +28,6 @@ impl Agent {
                 .items_center()
                 .justify_center()
                 .child(Nav::title(cx, t!("No folder to show")))
-                .child(Nav::note(
-                    cx,
-                    t!("Add a folder to the project and its files show up here."),
-                ))
                 .into_any_element();
         };
         let rows: Vec<AnyElement> = self
@@ -79,12 +75,9 @@ impl Agent {
             .flex()
             .items_center()
             .gap(px(4.0))
+            .rounded(t.radius)
+            .when(selected, |row| row.bg(t.muted))
             .cursor_pointer()
-            .text_color(if selected {
-                t.foreground
-            } else {
-                t.muted_foreground
-            })
             .on_click(cx.listener(move |this, _, _, cx| {
                 if is_dir {
                     this.code.toggle(&path);
@@ -123,13 +116,7 @@ impl Agent {
 
     fn editor(&self, cx: &mut Context<Self>) -> AnyElement {
         let Some(open) = &self.code.open else {
-            return div()
-                .size_full()
-                .flex()
-                .items_center()
-                .justify_center()
-                .child(Nav::note(cx, t!("Pick a file on the left.")))
-                .into_any_element();
+            return div().into_any_element();
         };
         let name = open
             .path

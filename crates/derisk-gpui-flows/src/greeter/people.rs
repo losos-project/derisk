@@ -49,12 +49,7 @@ impl Greeter {
                     .child(user.display_name().to_owned()),
             );
             if user.session.is_some() {
-                name = name.child(
-                    div()
-                        .text_size(px(12.0))
-                        .text_color(t.foreground.opacity(0.7))
-                        .child(t!("Signed in")),
-                );
+                name = name.child(div().text_size(px(12.0)).child(t!("Signed in")));
             }
             list = list.child(
                 div()

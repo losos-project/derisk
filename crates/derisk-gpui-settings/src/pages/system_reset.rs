@@ -35,17 +35,6 @@ impl SettingsWindow {
             );
             return Self::section(parts).into_any_element();
         }
-        parts.push(
-            Frame::note(
-                cx,
-                t!(
-                    "Erases every account, every file and every setting, then restarts. The system \
-                 itself stays as it is now, with its updates."
-                ),
-            )
-            .w_full()
-            .into_any_element(),
-        );
         let ui = self.app.system_ui();
         let resetting = ui.resetting();
         if let Some(error) = ui.reset_error().map(str::to_owned) {

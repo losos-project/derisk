@@ -34,7 +34,7 @@ impl Store {
             list = list.child(match &self.model.installed_error {
                 _ if self.model.doing.is_some() => Frame::empty(cx, t!("Looking…"), ""),
                 Some(why) => Frame::empty(cx, Words::of(Self::UNLISTED), why.clone()),
-                None => Frame::empty(cx, t!("No apps yet"), t!("Explore finds some.")),
+                None => Frame::empty(cx, t!("No apps yet"), ""),
             });
         }
         for item in apps {

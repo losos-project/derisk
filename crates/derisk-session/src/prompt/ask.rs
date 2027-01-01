@@ -6,7 +6,7 @@ use derisk_actions::{
 };
 use derisk_gpui_shell::{
     icon::Icon,
-    palette::{Body, Chat, Mark, Palette, Row, Step, Turn},
+    palette::{Body, Chat, Detail, Mark, Palette, Row, Step, Turn},
 };
 use derisk_icons::FileKind;
 use derisk_shell::palette::{Category, Entry, Owner};
@@ -74,7 +74,10 @@ impl Session {
             heading: entry.category.heading(),
             icon,
             title: entry.title,
-            detail: entry.detail,
+            detail: match (entry.category, &entry.group) {
+                (Category::App, None) => Detail::About(entry.detail),
+                _ => Detail::State(entry.detail),
+            },
             shortcut: entry.shortcut,
             opens: entry.group.is_some(),
         }

@@ -109,11 +109,7 @@ impl LoginLook {
     #[must_use]
     pub fn status(cx: &App, text: impl Into<SharedString>, error: bool) -> Div {
         let t = Tokens::get(cx);
-        let color = if error {
-            t.destructive
-        } else {
-            t.muted_foreground
-        };
+        let color = if error { t.destructive } else { t.foreground };
         div()
             .flex_none()
             .pt(px(8.0 + Self::GAP))

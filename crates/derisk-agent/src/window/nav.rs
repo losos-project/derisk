@@ -44,16 +44,16 @@ impl Nav {
             .child(text.into())
     }
 
-    /// A line in the muted colour.
+    /// A line of plain text.
     pub(super) fn note(cx: &App, text: impl Into<SharedString>) -> Div {
         Frame::note(cx, text)
     }
 
-    /// A smaller line in the muted colour.
+    /// A smaller line.
     pub(super) fn small_note(cx: &App, text: impl Into<SharedString>) -> Div {
         div()
             .text_size(px(12.0))
-            .text_color(Tokens::get(cx).muted_foreground)
+            .text_color(Tokens::get(cx).foreground)
             .child(text.into())
     }
 
@@ -119,7 +119,7 @@ impl Nav {
                 div()
                     .text_size(px(12.0))
                     .font_weight(FontWeight::MEDIUM)
-                    .text_color(t.muted_foreground)
+                    .text_color(t.foreground)
                     .child(title.to_uppercase()),
             )
             .children(on_add.map(|on_add| {
@@ -148,7 +148,7 @@ impl Nav {
             .gap(px(8.0))
             .rounded(t.radius)
             .on_click(on_click)
-            .child(div().flex_none().text_color(t.muted_foreground).child(icon))
+            .child(div().flex_none().child(icon))
             .child(
                 div()
                     .flex_1()
@@ -162,7 +162,7 @@ impl Nav {
                 div()
                     .flex_none()
                     .text_size(px(12.0))
-                    .text_color(t.muted_foreground)
+                    .text_color(t.foreground)
                     .child(trailing.to_owned())
             }))
             .into_any_element()

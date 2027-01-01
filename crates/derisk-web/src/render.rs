@@ -30,7 +30,6 @@ impl Render for Desktop {
             .iter()
             .map(|hosted| Self::chrome(hosted, phone, area, cx).into_any_element())
             .collect();
-        let empty = windows.is_empty();
         div()
             .size_full()
             .relative()
@@ -46,17 +45,6 @@ impl Render for Desktop {
                     .flex_1()
                     .relative()
                     .overflow_hidden()
-                    .when(empty, |stage| {
-                        stage.child(
-                            div()
-                                .size_full()
-                                .flex()
-                                .items_center()
-                                .justify_center()
-                                .text_color(t.muted_foreground)
-                                .child("Open an app from the bar above."),
-                        )
-                    })
                     .children(windows),
             )
             // While a window is held, a sheet over everything hears the

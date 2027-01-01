@@ -56,7 +56,6 @@ impl WidgetsView {
     fn tone(tone: Tone, look: &Look) -> Hsla {
         match tone {
             Tone::Normal => look.ink,
-            Tone::Dim => look.dim(),
             Tone::Accent => look.accent,
             Tone::Danger => rgb(Self::WRONG).into(),
         }

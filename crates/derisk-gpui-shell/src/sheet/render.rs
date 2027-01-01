@@ -58,7 +58,6 @@ impl SheetView {
             let text = ScrollArea::down("text")
                 .hug()
                 .bar_outside(10.0)
-                .text_color(t.muted_foreground)
                 .child(div().flex_none().child(sheet.text.clone()));
             let gap = match (sheet.style, &sheet.field) {
                 (Style::Dialog, None) => Gap::Options,
@@ -87,7 +86,7 @@ impl SheetView {
                 .min_h_0()
                 .flex()
                 .flex_col()
-                .text_color(look.quiet)
+                .text_color(look.ink)
                 .when(sheet.noted(), |div| div.h(px(Self::PAPER)))
                 .child(page);
             body = body.child(Gap::Options.over_up_to(sheet.height, page));

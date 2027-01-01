@@ -2,7 +2,6 @@
 //! list.
 
 use derisk_install::{network::Network, wifi::Status};
-use derisk_system_settings::encrypted_dns::describe as describe_dns;
 use derisk_words::t;
 use gpui::{AnyElement, Context, FontWeight, IntoElement, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Input, Spinner, Switch};
@@ -30,21 +29,15 @@ impl SettingsWindow {
                 .font_weight(FontWeight::SEMIBOLD)
                 .child(switch)
                 .into_any_element(),
-            Frame::note(
-                cx,
-                t!("Looks names up over DNS over HTTPS or TLS, so the network and its provider see \
-                 neither the names nor a chance to answer for the server. Changing it asks for \
-                 an administrator's password."),
-            )
-            .into_any_element(),
         ];
         if pending.is_some() {
             parts.push(
                 self.working(t!("Changing encrypted DNS…"), cx)
                     .into_any_element(),
             );
-        } else {
-            parts.push(Frame::note(cx, describe_dns(&status)).into_any_element());
+        } else if status.forced {
+            let why = t!("Set aside while schizo mode, a VPN or an edge decides where names go.");
+            parts.push(Frame::note(cx, why).into_any_element());
         }
         if let Some(error) = self.network.dns.error() {
             parts.push(Self::failure(cx, error.to_owned()).into_any_element());

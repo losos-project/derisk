@@ -9,15 +9,6 @@ use derisk_agent_core::store::{ArtifactKind, Routine};
 
 impl Agent {
     pub(super) fn project_rows(&self, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        if self.projects.is_empty() {
-            return vec![
-                Nav::small_note(
-                    cx,
-                    t!("A project holds instructions, folders and MCP servers, like a Claude project."),
-                )
-                .into_any_element(),
-            ];
-        }
         self.projects
             .iter()
             .enumerate()
@@ -51,12 +42,6 @@ impl Agent {
             .iter()
             .filter(|routine| Some(&routine.project_id) == self.project_id.as_ref())
             .collect();
-        if routines.is_empty() {
-            return vec![
-                Nav::small_note(cx, t!("Prompts that run on a schedule, as systemd timers."))
-                    .into_any_element(),
-            ];
-        }
         routines
             .into_iter()
             .enumerate()
@@ -90,12 +75,6 @@ impl Agent {
             .rev()
             .filter(|artifact| Some(&artifact.project_id) == self.project_id.as_ref())
             .collect();
-        if artifacts.is_empty() {
-            return vec![
-                Nav::small_note(cx, t!("Apps and files the agent makes show up here."))
-                    .into_any_element(),
-            ];
-        }
         artifacts
             .into_iter()
             .enumerate()

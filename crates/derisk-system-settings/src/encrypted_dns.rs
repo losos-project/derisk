@@ -14,7 +14,6 @@
 pub mod state;
 
 use crate::admin::Unit;
-use derisk_words::t;
 
 /// The command that says where encrypted DNS stands.
 pub const STATUS_ARGV: [&str; 3] = ["losos-adblock", "encrypted-dns", "status"];
@@ -85,30 +84,6 @@ pub fn parse_status(out: &str) -> Option<Status> {
     })
 }
 
-/// The line under the switch.
-#[must_use]
-pub fn describe(status: &Status) -> String {
-    let servers = if status.servers.is_empty() {
-        t!("no server").to_owned()
-    } else {
-        status.servers.join(", ")
-    };
-    match (status.mode, status.forced) {
-        (_, true) => {
-            t!("Set aside while schizo mode, a VPN or an edge decides where names go.").into()
-        }
-        (Mode::On, _) => t!(
-            "Names go to %{servers}, encrypted. Behind a hotel's or a train's sign-in page they go to the network's server until you are signed in.",
-            servers
-        ),
-        (Mode::Strict, _) => t!(
-            "Names go to %{servers}, encrypted, or not at all. Wi-Fi with a sign-in page may not open its page.",
-            servers
-        ),
-        (Mode::Off, _) => t!("Names go to the network's own server, which sees every one.").into(),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -143,20 +118,6 @@ mod tests {
         assert!(on("on\n"));
         assert!(on("strict\n"));
         assert!(!on("off\n"));
-    }
-
-    #[test]
-    fn says_where_names_go() {
-        let mut status = parse_status("strict\ntls://dns.example at [192.0.2.1:853]").unwrap();
-        assert!(describe(&status).contains("tls://dns.example"));
-        assert!(describe(&status).contains("or not at all"));
-        status.forced = true;
-        assert_eq!(
-            describe(&status),
-            "Set aside while schizo mode, a VPN or an edge decides where names go."
-        );
-        status = parse_status("off").unwrap();
-        assert!(describe(&status).contains("sees every one"));
     }
 
     #[test]

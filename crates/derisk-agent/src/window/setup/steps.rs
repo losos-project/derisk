@@ -17,12 +17,10 @@ impl Agent {
         self.setup.as_ref()
     }
 
-    /// A checkbox bound to one of the wizard's yes-or-no answers, with the
-    /// line under it saying what it means.
+    /// A checkbox bound to one of the wizard's yes-or-no answers.
     fn kind_option(
         cx: &mut Context<Self>,
         label: &'static str,
-        hint: &'static str,
         on: bool,
         set: fn(&mut derisk_agent_core::questions::AppSetup, bool),
     ) -> AnyElement {
@@ -36,7 +34,6 @@ impl Agent {
                     this.edit_setup(cx, |form| set(&mut form.setup, value));
                 },
             )))
-            .child(div().pl(px(26.0)).child(Nav::small_note(cx, hint)))
             .into_any_element()
     }
 
@@ -46,33 +43,21 @@ impl Agent {
         };
         let setup = &state.form.setup;
         let options = [
-            Self::kind_option(
-                cx,
-                t!("A Flatpak"),
-                t!("The agent writes a flatpak-builder manifest, installable from Bazaar."),
-                setup.flatpak,
-                |setup, on| setup.flatpak = on,
-            ),
-            Self::kind_option(
-                cx,
-                t!("A WASM app"),
-                t!("Built for wasm32-wasip2 and run sandboxed by any WASI runtime."),
-                setup.wasm,
-                |setup, on| setup.wasm = on,
-            ),
+            Self::kind_option(cx, t!("A Flatpak"), setup.flatpak, |setup, on| {
+                setup.flatpak = on;
+            }),
+            Self::kind_option(cx, t!("A WASM app"), setup.wasm, |setup, on| {
+                setup.wasm = on;
+            }),
             Self::kind_option(
                 cx,
                 t!("A derisk palette plugin"),
-                t!("Rows in the desktop's command palette; the Agent writes a starter crate."),
                 setup.picked.palette,
                 |setup, on| setup.picked.palette = on,
             ),
             Self::kind_option(
                 cx,
                 t!("A derisk overview widget"),
-                t!(
-                    "Cards on the desktop's overview, drawn in the theme; the Agent writes a starter crate."
-                ),
                 setup.picked.widget,
                 |setup, on| setup.picked.widget = on,
             ),
@@ -82,7 +67,6 @@ impl Agent {
             .flex_col()
             .gap(px(10.0))
             .child(Nav::title(cx, t!("What kind of app is it?")))
-            .child(Nav::note(cx, t!("Pick one or more.")))
             .children(options)
             .into_any_element()
     }
@@ -107,20 +91,14 @@ impl Agent {
                             })),
                     )
                 }));
-        let verdict = if language == Language::Rust {
-            Nav::note(cx, language.note()).into_any_element()
-        } else {
+        let verdict = language.limits().map(|limits| {
             Alert::new(t!(
                 "%{name} is not the recommended choice",
                 name = language.name()
             ))
             .variant(AlertVariant::Default)
-            .description(t!(
-                "%{note} Rust gets all of that and is what the Agent's tools are built around.",
-                note = language.note()
-            ))
-            .into_any_element()
-        };
+            .description(limits)
+        });
         div()
             .flex()
             .flex_col()
@@ -129,12 +107,8 @@ impl Agent {
                 cx,
                 t!("Which language should the agent write it in?"),
             ))
-            .child(Nav::note(
-                cx,
-                t!("These are the languages mcsapi supports. Rust is strongly recommended."),
-            ))
             .child(radio)
-            .child(verdict)
+            .children(verdict)
             .into_any_element()
     }
 
@@ -147,10 +121,6 @@ impl Agent {
             .flex_col()
             .gap(px(10.0))
             .child(Nav::title(cx, t!("What should the app do?")))
-            .child(Nav::note(
-                cx,
-                t!("Describe it the way you would to a person: what it is for, what is on screen, what happens when you use it."),
-            ))
             .child(Textarea::new(state.fields.input(SetupField::Description)).rows(10))
             .into_any_element()
     }
@@ -187,10 +157,6 @@ impl Agent {
                             }))
                     })),
             )
-            .child(Nav::note(
-                cx,
-                t!("This is what the agent gets as the project's first message. Edit it freely."),
-            ))
             .child(Textarea::new(state.fields.input(SetupField::Prompt)).rows(22))
             .into_any_element()
     }

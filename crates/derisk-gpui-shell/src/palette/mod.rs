@@ -5,6 +5,7 @@
 //! it, and how that grows out of the search button, is the session's too.
 
 mod chat;
+mod detail;
 mod field;
 mod keys;
 mod render;
@@ -14,6 +15,7 @@ mod steps;
 mod view;
 
 use derisk_words::t;
+pub use detail::Detail;
 pub use view::PaletteView;
 
 use crate::{
@@ -63,7 +65,7 @@ pub struct Row {
     /// Its name.
     pub title: String,
     /// More about it.
-    pub detail: String,
+    pub detail: Detail,
     /// The keys that do the same.
     pub shortcut: Option<String>,
     /// Whether it stands for more rows, which it opens.

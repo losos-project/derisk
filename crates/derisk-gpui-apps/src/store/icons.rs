@@ -83,7 +83,7 @@ impl Store {
             .justify_center()
             .rounded(px(size / 5.0))
             .bg(t.field)
-            .text_color(t.muted_foreground)
+            .text_color(t.foreground)
             .text_size(px(size / 2.0))
             .child(initial)
             .into_any_element()
