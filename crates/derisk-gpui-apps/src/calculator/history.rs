@@ -29,12 +29,7 @@ impl Calculator {
                     .rounded(t.radius)
                     .hover(|style| style.bg(t.hover))
                     .cursor_pointer()
-                    .child(
-                        div()
-                            .text_size(px(12.0))
-                            .text_color(t.muted_foreground)
-                            .child(expression.clone()),
-                    )
+                    .child(div().text_size(px(12.0)).child(expression.clone()))
                     .child(
                         div()
                             .text_size(px(17.0))
@@ -48,22 +43,11 @@ impl Calculator {
         }
         if self.app.history.is_empty() {
             entries = entries.child(
-                div()
-                    .flex()
-                    .flex_col()
-                    .items_center()
-                    .py(px(24.0))
-                    .child(
-                        div()
-                            .font_weight(FontWeight::SEMIBOLD)
-                            .child(t!("Nothing yet")),
-                    )
-                    .child(
-                        div()
-                            .text_size(px(12.0))
-                            .text_color(t.muted_foreground)
-                            .child(t!("Results show up here.")),
-                    ),
+                div().flex().flex_col().items_center().py(px(24.0)).child(
+                    div()
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .child(t!("Nothing yet")),
+                ),
             );
         }
         let title = div()

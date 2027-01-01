@@ -31,10 +31,10 @@ fn workspaces_are_listed_by_position_after_one_closes() {
     let entries = palette::entries(&shell, &[], &[]);
     let go: Vec<&Entry> = entries
         .iter()
-        .filter(|e| e.title.starts_with("Go to Workspace"))
+        .filter(|e| e.title.starts_with("Go to"))
         .collect();
     assert_eq!(go.len(), 1);
-    assert_eq!(go[0].title, "Go to Workspace 2");
+    assert_eq!(go[0].title, "Go to 2");
     assert_eq!(go[0].actions, [Action::SwitchWorkspace { workspace: 2 }]);
     assert_eq!(go[0].detail, "1 window");
     let htop = entries.iter().find(|e| e.title == "htop").unwrap();

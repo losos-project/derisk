@@ -64,12 +64,7 @@ impl Row {
                     .line_clamp(2)
                     .child(self.title.clone()),
             )
-            .child(
-                div()
-                    .text_size(px(13.0))
-                    .when(!filled, |detail| detail.text_color(t.muted_foreground))
-                    .child(self.detail.clone()),
-            )
+            .child(div().text_size(px(13.0)).child(self.detail.clone()))
             .when(several, |row| row.child(Self::switch(t, selected)));
         div()
             .id(ElementId::NamedInteger(list.clone(), index as u64))
@@ -92,7 +87,7 @@ impl Row {
         let (ground, edge, knob) = if on {
             (t.primary, t.primary, t.primary_foreground)
         } else {
-            (t.field, t.border, t.muted_foreground)
+            (t.field, t.border, t.foreground)
         };
         div()
             .flex()

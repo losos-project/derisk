@@ -2,7 +2,7 @@
 //! by its icon and name, which derisk fills in from the app's ID.
 
 use derisk_widget_sdk::t;
-use derisk_widget_sdk::{Card, Guest, Inline, Input, Manifest, Text, Tone, View, export, json};
+use derisk_widget_sdk::{Card, Guest, Inline, Input, Manifest, Text, View, export, json};
 
 struct Suggestions;
 
@@ -14,7 +14,8 @@ impl Guest for Suggestions {
     }
 
     fn render(view: View) -> Vec<Card> {
-        vec![card(&view)]
+        let some = !view.suggested.is_empty();
+        some.then(|| card(&view)).into_iter().collect()
     }
 }
 
@@ -25,9 +26,6 @@ const SHOWN: usize = 5;
 #[must_use]
 pub fn card(view: &View) -> Card {
     let card = Card::new("suggestions").text(Text::heading(t!("Suggested")));
-    if view.suggested.is_empty() {
-        return card.text(Text::plain(t!("Apps you use will appear here.")).tone(Tone::Dim));
-    }
     card.flow(view.suggested.iter().take(SHOWN).map(|app| {
         Inline::app(
             app.clone(),
@@ -47,10 +45,7 @@ mod tests {
 
     #[test]
     fn suggests_the_first_five_and_launches_them_from_the_overview() {
-        assert_eq!(
-            card(&View::default()).texts(),
-            ["Suggested", "Apps you use will appear here."]
-        );
+        assert!(Suggestions::render(View::default()).is_empty());
         let view = View {
             suggested: (0..7).map(|i| format!("app{i}")).collect(),
             ..View::default()

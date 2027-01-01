@@ -23,7 +23,7 @@ pub fn card(view: &View) -> Card {
     let clock = &view.clock;
     let header = ["M", "T", "W", "T", "F", "S", "S"]
         .into_iter()
-        .map(|d| Text::plain(d).tone(Tone::Dim));
+        .map(Text::plain);
     let blanks = (0..clock.first_weekday()).map(|_| Text::plain(""));
     let days = (1..=clock.days_in_month()).map(|day| {
         let text = Text::plain(format!("{day:>2}"));

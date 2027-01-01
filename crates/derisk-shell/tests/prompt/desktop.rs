@@ -46,8 +46,8 @@ impl Open {
 fn the_desktops_apps_and_actions_are_a_row_each() {
     let mut open = Open::with_system_apps();
     let groups = open.groups();
-    assert_eq!(groups[0], ("System apps".into(), "5 apps".into()));
-    assert_eq!(groups[1].0, "System actions");
+    assert_eq!(groups[0], ("Built in".into(), "5".into()));
+    assert_eq!(groups[1].0, "Desktop");
     assert_eq!(groups.len(), 2);
     assert!(open.lists("Firefox"));
     assert!(!open.lists("Files") && !open.lists("Lock Screen"));
@@ -73,7 +73,7 @@ fn what_the_window_does_is_apart_from_what_the_desktop_does() {
         shell.map_window("foot", "sh");
     });
     let names: Vec<_> = open.groups().into_iter().map(|(name, _)| name).collect();
-    assert!(names.contains(&"Window".into()) && names.contains(&"System actions".into()));
+    assert!(names.contains(&"Focused".into()) && names.contains(&"Desktop".into()));
 }
 
 #[test]
@@ -92,7 +92,7 @@ fn a_machine_is_one_row_with_its_apps() {
             .register("machines".into(), machines, Some(u64::MAX))
             .unwrap();
     });
-    assert!(open.groups().contains(&("work".into(), "2 apps".into())));
+    assert!(open.groups().contains(&("work".into(), "2".into())));
     // All that `web` has is the one row that starts it.
     assert!(open.lists("Start web"));
 

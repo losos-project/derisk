@@ -1,8 +1,8 @@
 //! The app's pages: a sidebar, or a row of tabs on a phone.
 
 use gpui::{
-    AnyElement, App, Div, ElementId, InteractiveElement as _, IntoElement, ParentElement, Stateful,
-    Styled, div, prelude::FluentBuilder as _, px,
+    AnyElement, App, Div, ElementId, FontWeight, InteractiveElement as _, IntoElement,
+    ParentElement, Stateful, Styled, div, prelude::FluentBuilder as _, px,
 };
 use mcsapi_components_gpui::{ScrollArea, Tokens};
 
@@ -78,7 +78,8 @@ impl Frame {
             .px(px(10.0))
             .pb(px(6.0))
             .text_size(px(12.0))
-            .text_color(Tokens::get(cx).muted_foreground)
+            .font_weight(FontWeight::MEDIUM)
+            .text_color(Tokens::get(cx).foreground)
             .child(title.to_owned())
     }
 

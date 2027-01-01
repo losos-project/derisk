@@ -116,7 +116,6 @@ impl ReportPage {
                         div()
                             .font_family(Frame::monospace(cx).0)
                             .text_size(px(12.0))
-                            .text_color(t.muted_foreground)
                             .child(body.clone()),
                     ),
             )),

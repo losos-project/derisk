@@ -24,7 +24,7 @@ impl Parts {
             .text_size(px(13.0))
             .font_weight(FontWeight::NORMAL)
             .line_height(relative(LoginLook::LEADING))
-            .text_color(look.quiet)
+            .text_color(look.ink)
     }
 
     /// One shortcut: its keys in a column of `width`, then what they do.

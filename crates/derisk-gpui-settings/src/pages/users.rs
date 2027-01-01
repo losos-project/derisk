@@ -34,16 +34,6 @@ impl SettingsWindow {
                 Frame::subheading(cx, line).into_any_element()
             });
         }
-        if !self.app.users_ui().me_admin() {
-            parts.push(
-                Frame::note(
-                    cx,
-                    t!("Adding, removing and changing someone asks for an administrator's password."),
-                )
-                .w_full()
-                .into_any_element(),
-            );
-        }
         for person in &people {
             parts.push(self.person(person, busy.is_none(), cx));
         }

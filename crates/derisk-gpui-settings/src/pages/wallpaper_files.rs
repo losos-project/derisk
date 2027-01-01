@@ -90,12 +90,6 @@ impl SettingsWindow {
                 )));
             rows.push(self.row(t!("Pause"), pauses));
         }
-        if w.kind == WallpaperKind::Video {
-            rows.push(self.note_row(
-                cx,
-                t!("Videos loop without sound. They are decoded by ffmpeg at up to 30 fps."),
-            ));
-        }
         rows
     }
 
@@ -128,18 +122,18 @@ impl SettingsWindow {
                     })),
             );
         }
-        let note = if !self.typed_valid(Field::LockPath, cx) {
-            t!("Type a full path, starting with /.")
+        let wrong = if !self.typed_valid(Field::LockPath, cx) {
+            Some(t!("Type a full path, starting with /."))
         } else if !w.lock_screen.as_os_str().is_empty() && !derisk_sys::fs::exists(&w.lock_screen) {
-            t!("Nothing is there yet; the gradient shows instead.")
+            Some(t!("Nothing is there yet; the gradient shows instead."))
         } else {
-            t!("A picture fills the screen, darkened so the clock stays readable.")
+            None
         };
         let mut rows = vec![self.text_row(cx, t!("Lock screen"), Field::LockPath)];
         if any {
             rows.push(self.row("", buttons));
         }
-        rows.push(self.note_row(cx, note));
+        rows.extend(wrong.map(|line| self.note_row(cx, line)));
         rows
     }
 }

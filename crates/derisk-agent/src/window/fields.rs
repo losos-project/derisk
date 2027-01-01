@@ -32,7 +32,7 @@ impl Forms {
                 cx,
                 t!("Review yesterday's pull requests and summarize what needs me."),
             ),
-            routine_schedule: Field::single(cx, ""),
+            routine_schedule: Field::single(cx, "Mon..Fri 09:00"),
             server_name: Field::single(cx, "name"),
             server_target: Field::single(cx, "https://…/mcp or a command"),
             code: Field::multi(cx, ""),

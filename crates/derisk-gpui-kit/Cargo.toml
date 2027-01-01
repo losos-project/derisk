@@ -27,5 +27,9 @@ tracing.workspace = true
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 gpui_platform.workspace = true
 
+[features]
+# What a test reads in a window. For dev-dependencies alone.
+reading = ["gpui/test-support"]
+
 [lints]
 workspace = true

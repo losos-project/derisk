@@ -7,6 +7,9 @@ rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
 
+[package.metadata.losos]
+std = "reads os-release and finds icons"
+
 [dependencies]
 derisk-icons.workspace = true
 derisk-sys.workspace = true

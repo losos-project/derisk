@@ -36,14 +36,6 @@ impl UsersUi {
         &self.people
     }
 
-    /// Whether the person using Settings administers the machine.
-    #[must_use]
-    pub fn me_admin(&self) -> bool {
-        self.people
-            .iter()
-            .any(|p| p.user_name == self.me && p.admin)
-    }
-
     /// Whether `person` is the one using Settings.
     #[must_use]
     pub fn is_me(&self, person: &Person) -> bool {

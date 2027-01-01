@@ -1,11 +1,13 @@
 //! What systemd-resolved says of a printer, and what becomes of it.
 
 use super::*;
+use serde_json::json;
 
-const BROWSED: &str = r#"{"browserServiceData":[{"updateFlag":"added","family":2,"name":"Office (2nd floor)","type":"_ipp._tcp","domain":"local","ifindex":3}]}
-{"browserServiceData":[{"updateFlag":"added","family":10,"name":"Office (2nd floor)","type":"_ipp._tcp","domain":"local","ifindex":3},{"updateFlag":"added","family":2,"name":"Attic","type":"_ipp._tcp","domain":"local","ifindex":3}]}
-{"browserServiceData":[{"updateFlag":"removed","family":2,"name":"Attic","type":"_ipp._tcp","domain":"local","ifindex":3}]}
-"#;
+/// What resolved answered with two printers on the network, one of which it
+/// heard on two network cards.
+fn pointers() -> &'static str {
+    r#"{"rrs":[{"ifindex":3,"rr":{"key":{"class":1,"type":12,"name":"_ipp._tcp.local"},"name":"Office\\032\\0402nd\\032floor\\041._ipp._tcp.local"},"raw":""},{"ifindex":4,"rr":{"key":{"class":1,"type":12,"name":"_ipp._tcp.local"},"name":"Office\\032\\0402nd\\032floor\\041._ipp._tcp.local"},"raw":""},{"ifindex":3,"rr":{"key":{"class":1,"type":12,"name":"_ipp._tcp.local"},"name":"Mr\\.\\032Nov\\195\\161k._ipp._tcp.local"},"raw":""}],"flags":1}"#
+}
 
 fn resolved(host: &str, path: &str) -> String {
     json!({
@@ -16,9 +18,13 @@ fn resolved(host: &str, path: &str) -> String {
 }
 
 #[test]
-fn a_printer_is_named_once_and_only_while_it_is_there() {
-    assert_eq!(Nearby::names(BROWSED), ["Office (2nd floor)"]);
-    assert_eq!(Nearby::names("not json\n"), Vec::<String>::new());
+fn a_printer_is_named_once_and_as_it_was_announced() {
+    let services = Services::of("_ipp._tcp".into());
+    assert_eq!(
+        services.read(pointers()),
+        ["Mr. Nov\u{e1}k", "Office (2nd floor)"]
+    );
+    assert_eq!(services.read("not json"), Vec::<String>::new());
 }
 
 #[test]
