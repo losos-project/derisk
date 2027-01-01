@@ -4,7 +4,7 @@ use derisk_motion::{ease, f};
 use derisk_nearest::Nearest;
 use gpui::{
     AnyElement, ClickEvent, Context, InteractiveElement as _, IntoElement, ParentElement, Role,
-    SharedString, StatefulInteractiveElement as _, Styled, div, prelude::FluentBuilder as _, px,
+    SharedString, StatefulInteractiveElement, Styled, div, prelude::FluentBuilder as _, px,
 };
 
 use super::{Detail, Did, PaletteView, Place, Press, Row};
@@ -65,7 +65,10 @@ impl PaletteView {
             .id(SharedString::from(row.key.clone()))
             .named(Role::ListBoxOption, row.title.clone())
             .aria_selected(selected)
-            .when_some(row.place.is_open(), |line, open| line.aria_expanded(open))
+            .when_some(
+                row.place.is_open(),
+                StatefulInteractiveElement::aria_expanded,
+            )
             .when(!detail.is_empty(), |line| {
                 line.aria_description(detail.clone())
             })
