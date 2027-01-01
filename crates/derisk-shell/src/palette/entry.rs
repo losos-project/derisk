@@ -3,7 +3,7 @@
 use derisk_plugin::palette::Category;
 use tracing::warn;
 
-use super::group::Group;
+use super::group::{Group, Place};
 use derisk_actions::{action::Action, systemd::SessionOp};
 
 /// One thing the palette can do.
@@ -28,6 +28,7 @@ pub struct Entry {
     pub confirm: bool,
     /// The rows it opens, for one that stands for several.
     pub group: Option<Group>,
+    place: Place,
 }
 
 impl Entry {
@@ -48,6 +49,7 @@ impl Entry {
             actions,
             confirm: false,
             group: None,
+            place: Place::Alone,
         }
     }
 
@@ -114,6 +116,32 @@ impl Entry {
         format!("{:?}:{}:{}", self.category, self.title, self.detail)
     }
 
+    /// The same one, standing to the rows around it like this.
+    pub(super) fn placed(self, place: Place) -> Self {
+        Self { place, ..self }
+    }
+
+    /// How it stands to the rows around it.
+    #[must_use]
+    pub const fn place(&self) -> Place {
+        self.place
+    }
+
+    /// What there is to say about it under the row of the group called
+    /// `group`: its detail without that name and its own.
+    #[must_use]
+    pub fn detail_within(&self, group: &str) -> &str {
+        if self.detail == group {
+            return "";
+        }
+        let detail = self.detail.strip_prefix(group);
+        let detail = detail.and_then(|rest| rest.strip_prefix(" · "));
+        let detail = detail.unwrap_or(&self.detail);
+        let path = detail.strip_suffix(&self.title);
+        path.and_then(|path| path.strip_suffix(" › "))
+            .unwrap_or(detail)
+    }
+
     /// A plugin's row with its actions parsed, or `None` when one does not
     /// parse. A row that logs out, reboots or powers off asks for a second
     /// Enter whatever the plugin said.
@@ -139,6 +167,7 @@ impl Entry {
             actions,
             confirm: row.confirm || destructive,
             group: None,
+            place: Place::Alone,
         })
     }
 }

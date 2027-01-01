@@ -9,8 +9,8 @@ use std::{
 
 use derisk_icons::{FileKind, FileTypes};
 use gpui::{
-    AnyElement, App, Hsla, IntoElement, ParentElement, SharedString, Styled, StyledImage as _, div,
-    img, px, svg,
+    AnyElement, App, Hsla, IntoElement, ParentElement, SharedString, Styled, StyledImage as _,
+    Transformation, div, img, percentage, px, svg,
 };
 use mcsapi_components_gpui::Tokens;
 
@@ -65,6 +65,25 @@ impl Glyphs {
                 .text_color(color)
                 .child(derisk_icons::glyph(name))
                 .into_any_element(),
+        }
+    }
+
+    /// An arrow to the right, turned clockwise by `turn` of a full circle.
+    pub fn arrow(&self, turn: f32, size: f32, color: Hsla) -> AnyElement {
+        match self.symbol("go-next") {
+            Some(path) if path.ends_with(".svg") => svg()
+                .external_path(path)
+                .flex_none()
+                .size(px(size))
+                .text_color(color)
+                .with_transformation(Transformation::rotate(percentage(turn)))
+                .into_any_element(),
+            // A picture or a letter does not turn.
+            _ => self.show(
+                if turn > 0.125 { "go-down" } else { "go-next" },
+                size,
+                color,
+            ),
         }
     }
 

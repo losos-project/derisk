@@ -64,6 +64,7 @@ mod lock;
 mod lock_watch;
 mod machine_state;
 mod new;
+mod notch;
 mod options;
 mod osd;
 mod osk;

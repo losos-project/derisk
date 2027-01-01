@@ -8,6 +8,7 @@ mod chat;
 mod detail;
 mod field;
 mod keys;
+mod place;
 mod render;
 mod row;
 mod rows;
@@ -17,6 +18,7 @@ mod view;
 
 use derisk_words::t;
 pub use detail::Detail;
+pub use place::Place;
 pub use view::PaletteView;
 
 use crate::{
@@ -41,8 +43,6 @@ pub struct Palette {
     pub body: Body,
     /// What a second Enter does, or what went wrong.
     pub message: Option<String>,
-    /// The name of the group whose rows are listed alone, if one is open.
-    pub inside: Option<String>,
 }
 
 /// What is under the field.
@@ -69,8 +69,8 @@ pub struct Row {
     pub detail: Detail,
     /// The keys that do the same.
     pub shortcut: Option<String>,
-    /// Whether it stands for more rows, which it opens.
-    pub opens: bool,
+    /// How it stands to the rows around it.
+    pub place: Place,
 }
 
 /// The conversation.
@@ -151,10 +151,12 @@ pub enum Press {
     Up,
     /// The picked row, or the request.
     Enter,
-    /// Backspace with nothing typed, or the way out of a group.
+    /// Backspace with nothing typed.
     Back,
     /// The arrow that opens the picked row's group.
     Open,
+    /// The arrow that folds the group the picked row opened or is in.
+    Fold,
     /// The row with this key.
     Row(String),
     /// "New" over the conversation.

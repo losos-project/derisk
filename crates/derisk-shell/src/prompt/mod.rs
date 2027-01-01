@@ -2,8 +2,8 @@
 //! and the requests handed to the assistant. It draws nothing; the host shows
 //! it ([`Prompt::rows`], [`Prompt::message`]) and passes on what was pressed.
 
+mod accordion;
 mod chat;
-mod inside;
 mod press;
 mod rows;
 
@@ -37,7 +37,8 @@ pub struct Prompt {
     pub chat_next: bool,
     open: bool,
     chat: bool,
-    inside: Option<inside::Inside>,
+    /// The keys of the groups that are open.
+    unfolded: Vec<String>,
     query: String,
     /// Counts the times the text was set from here rather than typed.
     revision: u64,
@@ -94,7 +95,7 @@ impl Prompt {
 
     fn start(&mut self, shell: &Shell) {
         self.chat = std::mem::take(&mut self.chat_next);
-        self.inside = None;
+        self.unfolded.clear();
         self.message = None;
         self.asked_after = None;
         self.opened_turn = shell.conversation.last_id().unwrap_or(0);

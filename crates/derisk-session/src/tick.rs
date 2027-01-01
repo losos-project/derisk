@@ -10,7 +10,7 @@ use derisk_shell::overview::Battery;
 use derisk_time::Clock;
 use tracing::{info, warn};
 
-use super::session::Session;
+use super::{notch::Notch, session::Session};
 
 impl Session {
     /// Refreshes the clock, battery, effect settings and failed units about
@@ -56,6 +56,7 @@ impl Session {
         self.tick_ready();
         self.shell.clock = Clock::now_local();
         self.shell.battery = Battery::read(Path::new("/sys/class/power_supply"));
+        self.shell.set_notch(Notch::share());
         self.take_settings();
         self.take_keyboard();
         self.sweep();

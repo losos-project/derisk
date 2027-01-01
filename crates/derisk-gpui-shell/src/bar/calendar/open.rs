@@ -23,7 +23,7 @@ impl Bar {
         };
         let lists = Agenda::any();
         let wanted = CalendarView::height(lists);
-        let room = self.content.room;
+        let room = self.content.room.under();
         let height = if room > 0.0 { wanted.min(room) } else { wanted };
         let clock = self.spots.bounds(CLOCK);
         let options = WindowOptions {

@@ -123,6 +123,7 @@ impl Groups {
                 "power" => Some(Member::Desktop(Part::Actions)),
                 _ => None,
             },
+            (Category::AppCommand, Action::Focus { .. }) => self.of_menus(entry).map(Member::of),
             (Category::AppCommand, _)
             | (
                 Category::Command,
@@ -140,29 +141,5 @@ impl Groups {
             }
             _ => None,
         }
-    }
-
-    /// Has the rows of each of these virtual machines, and of no other, in
-    /// a group of the machine's name.
-    pub fn set_machines<'a>(&mut self, names: impl Iterator<Item = &'a str>) {
-        self.0.retain(|key, _| !key.starts_with(Self::MACHINE));
-        self.0.extend(names.map(|name| {
-            let group = Group {
-                of: Owner::System {
-                    key: Self::machine(name),
-                    icon: "computer".to_owned(),
-                },
-                name: name.to_owned(),
-            };
-            (Self::machine(name), group)
-        }));
-    }
-
-    /// Begins a machine's key. No app's ID has a colon.
-    const MACHINE: &str = "machine:";
-
-    /// What a machine's rows are found by, in place of an app's ID.
-    fn machine(name: &str) -> String {
-        format!("{}{name}", Self::MACHINE)
     }
 }

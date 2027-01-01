@@ -2,7 +2,7 @@
 
 use gpui::{Context, Keystroke, Subscription, Window};
 
-use super::{Body, Did, PaletteView, Press};
+use super::{Body, Did, PaletteView, Place, Press};
 use crate::overlay::Hand;
 
 impl PaletteView {
@@ -18,15 +18,12 @@ impl PaletteView {
         })
     }
 
-    /// Whether a group's rows are listed alone.
-    fn is_inside(&self) -> bool {
-        self.palette.as_ref().is_some_and(|p| p.inside.is_some())
-    }
-
-    /// Whether the picked row stands for more, which the arrow opens.
-    fn picked_opens(&self) -> bool {
-        let body = self.palette.as_ref().map(|palette| &palette.body);
-        matches!(body, Some(Body::Search(rows, at)) if rows.get(*at).is_some_and(|row| row.opens))
+    /// How the picked row stands to those around it.
+    fn picked(&self) -> Option<Place> {
+        match &self.palette.as_ref()?.body {
+            Body::Search(rows, at) => rows.get(*at).map(|row| row.place),
+            Body::Chat(_) => None,
+        }
     }
 
     /// Whether the palette took the key.
@@ -42,6 +39,7 @@ impl PaletteView {
         let input = self.input.read(cx);
         let empty = input.text().is_empty();
         let at_end = input.cursor() == input.text().len();
+        let picked = self.picked();
         let press = match stroke.key.as_str() {
             "tab" if held.shift => Press::Up,
             "down" | "tab" => Press::Down,
@@ -50,11 +48,13 @@ impl PaletteView {
             "p" if held.control => Press::Up,
             "enter" => Press::Enter,
             "backspace" if empty => Press::Back,
-            "left" if empty && self.is_inside() => Press::Back,
-            "right" if at_end && self.picked_opens() => Press::Open,
+            "left" if !held.modified() && matches!(picked, Some(Place::Open | Place::Within)) => {
+                Press::Fold
+            }
+            "right" if at_end && !held.modified() && picked == Some(Place::Folded) => Press::Open,
             _ => return false,
         };
-        self.stepped = matches!(press, Press::Down | Press::Up);
+        self.stepped = matches!(press, Press::Down | Press::Up | Press::Fold);
         self.reply(Did::Pressed(press));
         true
     }

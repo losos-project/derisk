@@ -1,10 +1,10 @@
 //! The Top bar page.
 
-use derisk_settings_model::BarPosition;
+use derisk_settings_model::{BarPosition, Notch};
 use derisk_words::t;
-use gpui::{AnyElement, Context, ParentElement, Styled, div, px};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
 
-use crate::SettingsWindow;
+use crate::{SettingsWindow, dial::Dial};
 
 impl SettingsWindow {
     pub(super) fn top_bar(&self, cx: &mut Context<Self>) -> AnyElement {
@@ -73,6 +73,7 @@ impl SettingsWindow {
                     |s, on| s.top_bar.autohide = on,
                 ),
             ),
+            self.row(t!("Notch"), self.notch(cx)),
             self.row(t!("Show"), shown),
             self.row(
                 t!("Clock"),
@@ -85,5 +86,40 @@ impl SettingsWindow {
                 ),
             ),
         ])
+    }
+
+    /// Whether the system finds the notch's width, or the width.
+    fn notch(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        div()
+            .flex()
+            .flex_col()
+            .gap(px(8.0))
+            .child(Self::check(
+                cx,
+                "notch-automatic",
+                t!("Automatic"),
+                self.app.settings.top_bar.notch() == Notch::Automatic,
+                |s, on| {
+                    s.top_bar.set_notch(if on {
+                        Notch::Automatic
+                    } else {
+                        s.top_bar.notch().by_hand()
+                    });
+                },
+            ))
+            .children(self.notch_width(cx))
+    }
+
+    /// The slider of a notch set by hand.
+    fn notch_width(&self, cx: &mut Context<Self>) -> Option<impl IntoElement + use<>> {
+        let Notch::Width(width) = self.app.settings.top_bar.notch() else {
+            return None;
+        };
+        let dial = Dial::new("notch", width.into(), 0.0, 400.0)
+            .suffix(" px")
+            .zero(t!("None"));
+        Some(self.dial(cx, dial, |s, v| {
+            s.top_bar.set_notch(Notch::Width(Dial::whole(v)));
+        }))
     }
 }
