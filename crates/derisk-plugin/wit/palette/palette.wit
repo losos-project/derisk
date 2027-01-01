@@ -19,10 +19,9 @@
 // network: what a plugin knows about the desktop is the view it is handed, and
 // the view holds only the parts its manifest asked for.
 //
-// The model is pm's (losos-project/pm, `wit/plugin.wit`): a component per
-// plugin, a manifest the host holds the plugin to, fuel and memory limits,
-// and a fresh instance for every call.
-package derisk:palette@0.2.0;
+// As in losos-project/pm's `wit/plugin.wit`: a component per plugin, a manifest
+// the host holds it to, fuel and memory limits, a fresh instance per call.
+package derisk:palette@0.3.0;
 
 /// The values that cross the boundary.
 interface types {
@@ -59,6 +58,8 @@ interface types {
         tab,
         /// An extension of an app that registered them.
         extension,
+        /// A notification that came in.
+        notification,
     }
 
     /// Where a row from `query` goes; catalog rows are ranked against the
@@ -351,9 +352,8 @@ world palette-plugin {
     export describe: func() -> manifest;
     /// The plugin's catalog for this view.
     export entries: func(view: view) -> list<entry>;
-    /// Rows for typed `text`. Asked only for a query with no scope prefix
-    /// (`>`, `@`, `/`, `~`, `?`), which narrows the palette to the catalog,
-    /// except that a plugin reading `input.contents` is asked for a files
-    /// query (`/` or `~`) too, with the prefix taken off.
+    /// Rows for typed `text`. Not asked for a query with a scope prefix (`>`,
+    /// `@`, `/`, `~`, `?`), except that a plugin reading `input.contents` is
+    /// asked for a files query (`/` or `~`), with the prefix taken off.
     export query: func(view: view, text: string) -> list<entry>;
 }

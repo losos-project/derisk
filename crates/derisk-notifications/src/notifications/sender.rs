@@ -128,6 +128,22 @@ mod tests {
     }
 
     #[test]
+    fn who_left_has_no_actions() {
+        let mut center = Center::default();
+        let now = Instant::now();
+        let ids = [":1.5", ":1.6"].map(|name| {
+            let mut incoming = called("Exported", 0);
+            incoming.actions = ["default", "Open"].map(str::to_owned).into();
+            let id = center.notify_from(Sender::Host, incoming, now);
+            center.heard_by(id, name.to_owned());
+            id
+        });
+        center.left(":1.5");
+        let acts = ids.map(|id| center.stack().get(id).unwrap().default_action);
+        assert_eq!(acts, [false, true]);
+    }
+
+    #[test]
     fn a_sandbox_is_told_by_its_root() {
         let root = std::env::temp_dir().join(format!("derisk-sender-{}", std::process::id()));
         assert_eq!(Sender::in_root(&root), Sender::Unknown, "it has exited");

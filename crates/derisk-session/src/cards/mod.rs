@@ -1,6 +1,7 @@
 //! Apps' notifications, drawn by GPUI: which ones, and what the person did to
 //! them.
 
+mod centre;
 mod paint;
 
 use std::{path::PathBuf, time::Instant};
@@ -18,6 +19,8 @@ pub(super) struct Layer {
     /// The screenshots whose cards open them.
     pub(super) pictures: Vec<(u32, PathBuf)>,
     shown: Option<Cards>,
+    /// What the palette lists of them.
+    listed: Option<centre::Listed>,
 }
 
 impl Layer {
@@ -44,18 +47,22 @@ impl Session {
         }
     }
 
-    fn card(&self, n: &Notification) -> Card {
-        let app = match &n.hints.desktop_entry {
+    /// What the app that sent `n` is called.
+    fn sender(&self, n: &Notification) -> String {
+        match &n.hints.desktop_entry {
             Some(entry) if n.app_name.is_empty() => self.shell.apps.look(entry).name.into_owned(),
             _ => n.app_name.clone(),
-        };
+        }
+    }
+
+    fn card(&self, n: &Notification) -> Card {
         let actions = n.actions.iter().map(|action| Action {
             key: action.key.clone(),
             label: action.label.clone(),
         });
         Card {
             id: n.id,
-            app,
+            app: self.sender(n),
             summary: n.summary.clone(),
             body: n.body.clone(),
             percent: n.hints.value,

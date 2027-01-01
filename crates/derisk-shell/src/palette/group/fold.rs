@@ -54,7 +54,8 @@ impl Groups {
             let folded = matching
                 .iter()
                 .copied()
-                .filter(|&hit| meant != Some(hit) && history.boost(&entries[hit]) == 0);
+                .filter(|&hit| meant != Some(hit) && history.boost(&entries[hit]) == 0)
+                .skip(member.beside());
             let folded: Vec<_> = folded.collect();
             if folded.is_empty() || member.lists(folded.len()) {
                 continue;

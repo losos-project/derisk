@@ -1,6 +1,6 @@
 //! The palette's conversation with the assistant.
 
-use super::Prompt;
+use super::{Prompt, pick::Pick};
 use crate::{
     palette::{self, Entry},
     shell::Shell,
@@ -84,7 +84,7 @@ impl Prompt {
         self.asked_after = Some(shell.conversation.last_id().unwrap_or(0));
         self.query.clear();
         self.revision += 1;
-        self.selected = 0;
+        self.picked = Pick::Best;
         self.armed = None;
         self.message = None;
         let leaves = Self::leaves_overview(&preview.actions, shell);

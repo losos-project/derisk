@@ -1,5 +1,6 @@
 //! The notifications apps send, and which of them are on screen.
 
+mod centre;
 mod expiry;
 mod hints;
 

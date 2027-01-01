@@ -4,6 +4,7 @@ use derisk_plugin::palette::Category;
 use tracing::warn;
 
 use super::group::{Group, Place};
+use crate::notification_stack::centre::Order;
 use derisk_actions::{action::Action, systemd::SessionOp};
 
 /// One thing the palette can do.
@@ -114,6 +115,12 @@ impl Entry {
             return group.key();
         }
         format!("{:?}:{}:{}", self.category, self.title, self.detail)
+    }
+
+    /// What it asks of the notification centre.
+    #[must_use]
+    pub fn order(&self) -> Option<Order> {
+        self.actions.first().and_then(Order::of)
     }
 
     /// The same one, standing to the rows around it like this.

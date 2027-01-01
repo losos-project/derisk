@@ -80,24 +80,46 @@ pub struct Notification {
     pub default_action: bool,
     /// The hints it was sent with.
     pub hints: Hints,
-    /// When it expires; `None` when it waits for the person or the app.
-    pub expires: Option<Instant>,
+    /// How long its card stays.
+    pub stay: Stay,
+}
+
+/// How long a notification's card stays on screen.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Stay {
+    /// Until then.
+    Until(Instant),
+    /// Until the person or the app closes it.
+    Open,
+    /// Its time ran out: only the notification centre has it.
+    Past,
+}
+
+impl Stay {
+    /// When the card leaves the screen by itself.
+    #[must_use]
+    pub fn until(self) -> Option<Instant> {
+        match self {
+            Self::Until(at) => Some(at),
+            Self::Open | Self::Past => None,
+        }
+    }
 }
 
 impl Notification {
     /// Whether it stays until the app closes it or the person dismisses it.
     #[must_use]
     pub fn persistent(&self) -> bool {
-        self.expires.is_none()
+        self.stay.until().is_none()
     }
 
     /// Whether its card is drawn. Do not disturb hides banners that would
     /// go away by themselves, but not persistent ones: a download's
     /// progress or a critical warning is something the person is waiting
-    /// on, or must see.
+    /// on, or must see. One whose time ran out has none.
     #[must_use]
     pub fn banner(&self, do_not_disturb: bool) -> bool {
-        !do_not_disturb || self.persistent()
+        self.stay != Stay::Past && (!do_not_disturb || self.persistent())
     }
 }
 

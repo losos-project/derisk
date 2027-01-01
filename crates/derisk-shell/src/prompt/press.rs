@@ -1,7 +1,8 @@
 //! What the palette's keys and rows do.
 
-use super::Prompt;
+use super::{Prompt, pick::Pick};
 use crate::{
+    notification_stack::centre::Order,
     palette::{self, Category, Entry},
     shell::Shell,
 };
@@ -25,6 +26,10 @@ pub enum Press {
     Fold,
     /// The row with this key ([`Entry::key`]).
     Row(String),
+    /// The × of the notification whose row has this key.
+    Dismiss(String),
+    /// "Clear" over the notifications.
+    DismissAll,
     /// "New" over the conversation.
     Clear,
     /// "Stop" over the language model's request.
@@ -56,14 +61,22 @@ impl Prompt {
             Press::Enter if self.chat => return self.send(shell),
             Press::Enter => {
                 let mut rows = self.rows(shell);
-                if self.selected < rows.len() {
-                    return self.run(rows.swap_remove(self.selected), shell);
+                if self.selected() < rows.len() {
+                    return self.run(rows.swap_remove(self.selected()), shell);
                 }
             }
             Press::Row(key) => {
                 let row = self.rows(shell).into_iter().find(|row| row.key() == key);
                 return row.map_or_else(Vec::new, |row| self.run(row, shell));
             }
+            Press::Dismiss(key) => {
+                let mut rows = self.rows(shell).into_iter();
+                let order = rows.find(|row| row.key() == key);
+                if let Some(Order::Open { id }) = order.and_then(|row| row.order()) {
+                    return vec![Order::Dismiss { id }.action()];
+                }
+            }
+            Press::DismissAll => return vec![Order::DismissAll.action()],
         }
         Vec::new()
     }
@@ -72,7 +85,7 @@ impl Prompt {
         let rows = self.rows(shell).len();
         if rows > 0 {
             let step = if down { 1 } else { rows - 1 };
-            self.selected = (self.selected + step) % rows;
+            self.picked = Pick::At((self.selected() + step) % rows);
         }
     }
 
@@ -84,7 +97,7 @@ impl Prompt {
         let offers_model = shell.model.is_some();
         if entry.actions.is_empty() && !(entry.category == Category::Ask && offers_model) {
             // The assistant did not understand; say why and keep the text.
-            self.message = Some(entry.detail);
+            self.message = Some(entry.detail).filter(|why| !why.is_empty());
             return Vec::new();
         }
         let again = t!(
@@ -102,7 +115,9 @@ impl Prompt {
             self.chat = true;
             return actions;
         }
-        self.history.record(&entry);
+        if entry.category != Category::Notification {
+            self.history.record(&entry);
+        }
         let mut actions = entry.actions;
         let leaves = Self::leaves_overview(&actions, shell);
         actions.push(Self::CLOSE);

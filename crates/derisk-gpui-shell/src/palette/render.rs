@@ -7,7 +7,7 @@ use gpui::{
 };
 use mcsapi_components_gpui::Tokens;
 
-use super::{Body, Palette, PaletteView, Place, signs::Sign};
+use super::{Body, Palette, PaletteView, Place, Row, signs::Sign};
 use crate::{bar::look::Look, overlay::Fit};
 use derisk_gpui_kit::{
     frame::Frame,
@@ -24,7 +24,15 @@ impl PaletteView {
         let width = palette.width - 2.0 * Self::PADDING;
         let (body, keys) = match &palette.body {
             Body::Search(rows, selected) => {
-                let keys = match rows.get(*selected).map(|row| row.place) {
+                let picked = rows.get(*selected);
+                let keys = match picked.map(|row| row.place) {
+                    Some(Place::Within) if picked.is_some_and(Row::dismisses) => {
+                        t!("⬆⬇ select   Enter view   Delete dismiss   ⬅ fold   Esc close")
+                            .to_owned()
+                    }
+                    _ if picked.is_some_and(Row::dismisses) => {
+                        t!("⬆⬇ select   Enter view   Delete dismiss   Esc close").to_owned()
+                    }
                     Some(Place::Folded) => t!("⬆⬇ select   ➡ open   Esc close").to_owned(),
                     Some(Place::Open) => t!("⬆⬇ select   ⬅ fold   Esc close").to_owned(),
                     Some(Place::Within) => {

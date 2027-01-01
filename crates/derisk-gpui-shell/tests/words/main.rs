@@ -1,5 +1,7 @@
 //! The search shows no word twice.
 
+mod notifications;
+
 use std::sync::Arc;
 
 use derisk_geom::geom::rect;
@@ -10,7 +12,7 @@ use derisk_gpui_shell::{
     palette::{Body, Chat, Detail, Mark, Palette, PaletteView, Place, Row, Step, Turn},
 };
 use derisk_shell::{
-    palette::{self, App, Entry, Part},
+    palette::{self, App, Category, Entry, Part},
     prompt::{Press, Prompt},
     shell::Shell,
 };
@@ -73,7 +75,10 @@ impl Search {
         };
         Row {
             place,
-            detail: Detail::State(detail.to_owned()),
+            detail: match (entry.category, &entry.group) {
+                (Category::Notification, None) => Detail::Came(detail.to_owned()),
+                _ => Detail::State(detail.to_owned()),
+            },
             key: entry.key(),
             heading: entry.category.heading(),
             icon: Icon::Action(String::new()),

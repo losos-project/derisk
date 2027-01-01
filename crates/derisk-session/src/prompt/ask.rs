@@ -9,7 +9,10 @@ use derisk_gpui_shell::{
     palette::{Body, Chat, Detail, Mark, Palette, Place, Row, Step, Turn},
 };
 use derisk_icons::FileKind;
-use derisk_shell::palette::{self, Category, Entry, Owner};
+use derisk_shell::{
+    notification_stack::centre::Order,
+    palette::{self, Category, Entry, Owner, Part},
+};
 use derisk_shell_ui::ui::to_rect;
 use derisk_words::t;
 
@@ -67,7 +70,10 @@ impl Session {
         let own = matches!(entry.category, Category::App | Category::AppAction);
         let app = app.filter(|_| own);
         let group = entry.group.as_ref().map(|group| &group.of);
+        let order = entry.order();
         let icon = match (group, group.and_then(Owner::icon), app) {
+            _ if let Some(Order::Open { id }) = order => self.notification_icon(id, &entry.icon),
+            (Some(Owner::Desktop(Part::Notifications)), ..) => Icon::Action(entry.icon.clone()),
             (_, Some(icon), _) => self.icons.named(icon, &entry.icon),
             (Some(Owner::App(app)), ..) | (None, _, Some(app)) => {
                 self.icons.app(&self.shell, app, &entry.icon)
@@ -89,6 +95,7 @@ impl Session {
             title: entry.title,
             detail: match (entry.category, &entry.group) {
                 (Category::App, None) => Detail::About(detail),
+                (Category::Notification, None) if order.is_some() => Detail::Came(detail),
                 _ => Detail::State(detail),
             },
             shortcut: entry.shortcut,

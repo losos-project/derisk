@@ -34,6 +34,7 @@ plugins! {
         Session => "session",
         Power => "power",
         System => "system",
+        Notifications => "notifications",
         Browser => "browser",
         Machines => "machines",
         Files => "files",

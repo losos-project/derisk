@@ -89,18 +89,17 @@ impl Session {
             .focused()
             .and_then(|w| self.shell.window_label(w))
             .map(|(app, _)| app);
+        let stack = self.notifications.stack();
+        // The palette lists them too.
+        let listed = self.shell.palette_visible() && !stack.is_empty();
+        let quiet = self.settings.current().notifications.do_not_disturb;
         let situation = privacy_display::Situation {
             password: locked || !self.polkit.is_empty(),
             // Locked, no app is on screen whatever had the focus.
             focused_app: focused.filter(|_| !locked),
             // From the stack rather than what was drawn, which is a frame
             // behind: a pop-up's first frame is already covered.
-            notifications: self
-                .notifications
-                .stack()
-                .shown(self.settings.current().notifications.do_not_disturb)
-                .next()
-                .is_some(),
+            notifications: listed || stack.shown(quiet).next().is_some(),
         };
         let frame =
             self.privacy_display

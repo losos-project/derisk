@@ -19,7 +19,7 @@ fn catalog_order(category: Category) -> u8 {
         Category::Command => 3,
         Category::Workspace => 4,
         Category::Session => 5,
-        Category::System => 6,
+        Category::System | Category::Notification => 6,
         Category::Tab => 7,
         Category::AppAction | Category::Setting | Category::Extension => 8,
         Category::File => 9,
