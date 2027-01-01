@@ -81,9 +81,9 @@ impl Category {
     pub fn heading(self) -> &'static str {
         match self {
             Self::App => t!("Apps"),
-            Self::AppAction => t!("App actions"),
+            Self::AppAction => t!("Actions"),
             Self::Window => t!("Windows"),
-            Self::AppCommand => t!("App commands"),
+            Self::AppCommand => t!("Menus"),
             Self::Command => t!("Commands"),
             Self::Workspace => t!("Workspaces"),
             Self::Setting => t!("Settings"),

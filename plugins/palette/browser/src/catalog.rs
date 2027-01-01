@@ -79,7 +79,7 @@ pub fn entries(view: &View) -> Vec<Entry> {
                 format!("{verb} {name}"),
                 &[command(&json!({"op": op, "id": id}))],
             )
-            .detail(t!("Danube extension"))
+            .detail("Danube")
             .keywords(format!("extension addon {id}")),
         );
         if extension["options"].as_bool() == Some(true) {
@@ -90,7 +90,7 @@ pub fn entries(view: &View) -> Vec<Entry> {
                     t!("%{name} Options", name),
                     &[command(&json!({"op": "extension_options", "id": id}))],
                 )
-                .detail(t!("Danube extension"))
+                .detail("Danube")
                 .keywords(format!("extension addon settings preferences {id}")),
             );
         }

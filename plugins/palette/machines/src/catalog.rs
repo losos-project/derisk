@@ -48,9 +48,9 @@ pub fn entries(view: &View) -> Vec<Entry> {
             );
         }
         let detail = if running {
-            t!("Opens in the %{name} machine", name)
+            String::new()
         } else {
-            t!("Starts the %{name} machine and opens there", name)
+            t!("Starts it first")
         };
         for app in machine["apps"].as_array().unwrap_or(&none) {
             let (id, app_name) = (text(app, "id"), text(app, "name"));
@@ -81,7 +81,6 @@ pub fn entries(view: &View) -> Vec<Entry> {
                     t!("Show %{name}'s screen", name),
                     &[command(&json!({"op": "screen", "machine": name}))],
                 )
-                .detail(t!("Virtual machine"))
                 .keywords(format!("machine vm display console viewer {label}")),
             );
         }
@@ -92,7 +91,6 @@ pub fn entries(view: &View) -> Vec<Entry> {
                 t!("Shut down %{name}", name),
                 &[command(&json!({"op": "shut_down", "machine": name}))],
             )
-            .detail(t!("Virtual machine"))
             .keywords(format!("machine vm stop power off {label}")),
         );
     }
