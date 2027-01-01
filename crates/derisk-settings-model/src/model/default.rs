@@ -31,6 +31,7 @@ impl Default for Settings {
             top_bar: TopBar {
                 position: BarPosition::Top,
                 autohide: false,
+                notch: 0,
                 shows: BarItems {
                     search: true,
                     app_name: true,

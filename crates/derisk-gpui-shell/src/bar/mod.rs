@@ -13,6 +13,7 @@ mod left;
 mod link;
 pub(crate) mod look;
 mod menu;
+mod menus;
 mod parts;
 mod render;
 mod right;
@@ -46,8 +47,11 @@ pub struct Bar {
     icons: tray::Icons,
     glyphs: derisk_gpui_kit::glyph::Glyphs,
     spots: spots::Spots,
-    /// The menus, which scroll when there is no room for all of them.
-    menus: Stops,
+    /// The menus, which scroll when there is no room for all of them: those
+    /// left of a notch, and those right of it.
+    menus: [Stops; 2],
+    /// Whether the pointer is on the bar.
+    pointed: bool,
     /// The tray and what wants a look, which scroll too.
     status: Stops,
     dragging: bool,
@@ -91,7 +95,8 @@ impl Bar {
             icons: tray::Icons::default(),
             glyphs: derisk_gpui_kit::glyph::Glyphs::default(),
             spots: spots::Spots::default(),
-            menus: Stops::default(),
+            menus: Default::default(),
+            pointed: false,
             status: Stops::default(),
             dragging: false,
             open: None,
@@ -111,7 +116,9 @@ impl Bar {
             let window = |bar: &derisk_bar::Bar| bar.focused.as_ref().map(|focused| focused.window);
             if window(&self.content) != window(&bar) {
                 // Another window's menus start at the first.
-                self.menus.list.set_offset(gpui::Point::default());
+                for half in &self.menus {
+                    half.list.set_offset(gpui::Point::default());
+                }
             }
             self.content = bar;
             cx.notify();

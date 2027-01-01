@@ -2,8 +2,8 @@
 
 use derisk_bar::{Drag, Press};
 use gpui::{
-    Context, DispatchPhase, InteractiveElement as _, IntoElement, MouseMoveEvent, MouseUpEvent,
-    ParentElement, Render, Role, Styled, Window, canvas, div, px,
+    Context, DispatchPhase, InteractiveElement as _, IntoElement, MouseExitEvent, MouseMoveEvent,
+    MouseUpEvent, ParentElement, Render, Role, Styled, Window, canvas, div, px,
 };
 
 use mcsapi_theme::Color;
@@ -23,7 +23,7 @@ impl Render for Bar {
         }
         self.icons.draw(Look::color(look.ink), &self.content.chips);
         self.icons.forget(window, cx);
-        self.menus.follow(self.content.menus.len(), window, cx);
+        self.follow_halves(window, cx);
         self.status.follow(
             self.icons.items().len() + 1 + self.content.chips.len(),
             window,
@@ -39,7 +39,18 @@ impl Render for Bar {
                 window.on_mouse_event(move |event: &MouseMoveEvent, phase, window, cx| {
                     if phase == DispatchPhase::Bubble {
                         let (x, y) = Self::whole(event.position);
-                        moved.update(cx, |this, cx| this.drag(Drag::Move, (x, y), window, cx));
+                        moved.update(cx, |this, cx| {
+                            this.point(true, cx);
+                            this.drag(Drag::Move, (x, y), window, cx);
+                        });
+                    }
+                });
+                // Not by what is under the pointer: GPUI keeps its last
+                // place when it leaves the window.
+                let left = view.clone();
+                window.on_mouse_event(move |_: &MouseExitEvent, phase, _, cx| {
+                    if phase == DispatchPhase::Bubble {
+                        left.update(cx, |this, cx| this.point(false, cx));
                     }
                 });
                 let released = view.clone();
@@ -69,8 +80,7 @@ impl Render for Bar {
             .font_family(look.font.clone())
             .text_size(px(look.size))
             .child(follow)
-            .child(self.left(&look, f32::from(size.width), cx))
-            .child(self.right(&look, cx))
+            .children(self.row(&look, f32::from(size.width), window, cx))
     }
 }
 

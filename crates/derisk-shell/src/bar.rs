@@ -10,6 +10,7 @@ use derisk_bar::{Bar, Charge, Chip, Filled, Focused, Keyboard, Machine, Menu};
 use crate::shell::{Shell, WindowMachine};
 use derisk_actions::menu;
 use derisk_nearest::Nearest;
+use derisk_settings_model::BarPosition;
 
 /// The size, in pixels, app icons are looked up at: twice the icon's size
 /// on the bar, so a scaled output still draws it sharp.
@@ -69,6 +70,10 @@ impl Shell {
             tray_generation: generation,
             tray: (tray != Some(generation)).then(|| self.tray.items().cloned().collect()),
             room: (self.output().size.h - self.profile().top_bar).nearest(),
+            notch: match prefs.position {
+                BarPosition::Top => prefs.notch.into(),
+                BarPosition::Bottom => 0.0,
+            },
             // The host, which paints the wallpaper, knows.
             seen: None,
         }
