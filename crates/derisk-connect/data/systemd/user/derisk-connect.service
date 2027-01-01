@@ -14,6 +14,11 @@ Slice=background.slice
 # ~/.local/state/derisk-connect: this computer's key and the paired phones.
 StateDirectory=derisk-connect
 StateDirectoryMode=0700
+# %t/derisk: the socket Settings asks over. The rest of derisk has its sockets
+# there too, so the folder stays when this stops.
+RuntimeDirectory=derisk
+RuntimeDirectoryMode=0700
+RuntimeDirectoryPreserve=yes
 NoNewPrivileges=yes
 LockPersonality=yes
 MemoryDenyWriteExecute=yes
@@ -25,7 +30,7 @@ SystemCallArchitectures=native
 # It writes in home alone, where the folder for downloads can have any name,
 # and never where keys are.
 ProtectSystem=strict
-ReadWritePaths=%h %t/derisk
+ReadWritePaths=%h
 InaccessiblePaths=-%h/.ssh -%h/.gnupg -%h/.local/share/keyrings
 MemoryHigh=128M
 
