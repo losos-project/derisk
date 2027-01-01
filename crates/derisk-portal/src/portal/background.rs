@@ -9,10 +9,13 @@ use std::{collections::HashMap, time::Duration};
 use ashpd::zbus::{
     self, Connection, Variant, fdo, interface, message::Header, wire::OwnedObjectPath,
 };
-use serde_json::json;
+use tokio::runtime::Handle;
 
 use super::PATH;
-use crate::{agent, frontend::Frontend};
+use crate::{
+    agent::{self, Session},
+    frontend::Frontend,
+};
 
 const NAME: &str = "org.freedesktop.impl.portal.Background";
 
@@ -25,15 +28,10 @@ pub struct Background {
     version: u32,
     /// Whether it writes autostart files. The frontend does that itself.
     autostart: bool,
-}
-
-impl Default for Background {
-    fn default() -> Self {
-        Self {
-            version: 2,
-            autostart: false,
-        }
-    }
+    /// Knows the windows. There may be no session.
+    session: Option<Session>,
+    /// What the socket is read on. The bus calls a portal from elsewhere.
+    runtime: Handle,
 }
 
 #[interface(name = "org.freedesktop.impl.portal.Background", crate = "ashpd::zbus")]
@@ -49,8 +47,11 @@ impl Background {
         #[zbus(connection)] connection: &Connection,
     ) -> fdo::Result<HashMap<String, Variant<'static>>> {
         Frontend::authorize(connection, &header).await?;
-        let state = agent::call(json!({"method": "state"}))
+        let session = self.session.clone().ok_or_else(Self::alone)?;
+        let asked = self.runtime.spawn(session.state());
+        let state = asked
             .await
+            .map_err(|e| fdo::Error::Failed(e.to_string()))?
             .map_err(fdo::Error::Failed)?;
         Ok(agent::apps(&state)
             .into_iter()
@@ -92,25 +93,43 @@ impl Background {
 }
 
 impl Background {
+    /// One for the apps of `session`, which is asked on `runtime`.
+    #[must_use]
+    pub const fn new(session: Option<Session>, runtime: Handle) -> Self {
+        Self {
+            version: 2,
+            autostart: false,
+            session,
+            runtime,
+        }
+    }
+
+    fn alone() -> fdo::Error {
+        fdo::Error::Failed("there is no derisk session".into())
+    }
+
     /// Serves on `connection` until it closes.
     ///
     /// # Errors
     /// When the bus is gone, or has another object at the portal's path.
     pub async fn serve(self, connection: &Connection) -> zbus::Result<()> {
+        let (session, runtime) = (self.session.clone(), self.runtime.clone());
         connection.object_server().at(PATH, self).await?;
-        tokio::spawn(Self::watch(connection.clone()));
+        if let Some(session) = session {
+            runtime.spawn(Self::watch(connection.clone(), session));
+        }
         Ok(())
     }
 
     /// Asks the session which apps have windows every two seconds and emits
     /// `RunningApplicationsChanged` when that changes, so the frontend looks
     /// again.
-    async fn watch(connection: Connection) {
+    async fn watch(connection: Connection, session: Session) {
         let mut ticker = tokio::time::interval(Duration::from_secs(2));
         let mut before = None;
         loop {
             ticker.tick().await;
-            let Ok(state) = agent::call(json!({"method": "state"})).await else {
+            let Ok(state) = session.clone().state().await else {
                 continue;
             };
             let now = agent::apps(&state);

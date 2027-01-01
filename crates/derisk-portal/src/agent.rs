@@ -13,39 +13,63 @@ use tokio::{
     net::UnixStream,
 };
 
-/// `$DERISK_AGENT_SOCKET`, else `$XDG_RUNTIME_DIR/derisk/agent.sock`: the
-/// same lookup `derisk` itself makes.
-#[must_use]
-pub fn socket_path() -> Option<PathBuf> {
-    if let Some(path) = std::env::var_os("DERISK_AGENT_SOCKET") {
-        return Some(path.into());
-    }
-    let dir = std::env::var_os("XDG_RUNTIME_DIR")?;
-    Some(PathBuf::from(dir).join("derisk").join("agent.sock"))
+/// The running session, by its agent socket.
+#[derive(Clone, Debug)]
+pub struct Session {
+    socket: PathBuf,
 }
 
-/// Sends one request and returns its `result`, or the session's error.
-///
-/// # Errors
-/// Says why there is no session to ask, or what the session refused with.
-pub async fn call(request: Value) -> Result<Value, String> {
-    let path = socket_path().ok_or("XDG_RUNTIME_DIR is not set")?;
-    let stream = UnixStream::connect(&path)
-        .await
-        .map_err(|e| format!("cannot reach the derisk session at {}: {e}", path.display()))?;
-    let (read, mut write) = stream.into_split();
-    let mut line = request.to_string();
-    line.push('\n');
-    write
-        .write_all(line.as_bytes())
-        .await
-        .map_err(|e| e.to_string())?;
-    let mut reply = String::new();
-    BufReader::new(read)
-        .read_line(&mut reply)
-        .await
-        .map_err(|e| e.to_string())?;
-    result(&reply)
+impl Session {
+    /// The one whose socket is at `socket`.
+    #[must_use]
+    pub const fn at(socket: PathBuf) -> Self {
+        Self { socket }
+    }
+
+    /// This one: `$DERISK_AGENT_SOCKET`, else `$XDG_RUNTIME_DIR/derisk/agent.sock`,
+    /// the same lookup `derisk` itself makes.
+    #[must_use]
+    pub fn find() -> Option<Self> {
+        if let Some(path) = std::env::var_os("DERISK_AGENT_SOCKET") {
+            return Some(Self::at(path.into()));
+        }
+        let dir = std::env::var_os("XDG_RUNTIME_DIR")?;
+        Some(Self::at(
+            PathBuf::from(dir).join("derisk").join("agent.sock"),
+        ))
+    }
+
+    /// Sends one request and returns its `result`, or the session's error.
+    ///
+    /// # Errors
+    /// Says why the session cannot be asked, or what it refused with.
+    pub async fn call(&self, request: Value) -> Result<Value, String> {
+        let path = &self.socket;
+        let stream = UnixStream::connect(path)
+            .await
+            .map_err(|e| format!("cannot reach the derisk session at {}: {e}", path.display()))?;
+        let (read, mut write) = stream.into_split();
+        let mut line = request.to_string();
+        line.push('\n');
+        write
+            .write_all(line.as_bytes())
+            .await
+            .map_err(|e| e.to_string())?;
+        let mut reply = String::new();
+        BufReader::new(read)
+            .read_line(&mut reply)
+            .await
+            .map_err(|e| e.to_string())?;
+        result(&reply)
+    }
+
+    /// What it has open.
+    ///
+    /// # Errors
+    /// As [`Self::call`]'s.
+    pub async fn state(self) -> Result<Value, String> {
+        self.call(json!({"method": "state"})).await
+    }
 }
 
 /// Unwraps a response line.

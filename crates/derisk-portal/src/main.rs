@@ -11,6 +11,7 @@ use std::{
 use ashpd::{backend::Builder, zbus};
 use derisk_portal::{
     BUS_NAME,
+    agent::Session,
     dialogs::Dialogs,
     inhibit::Inhibit,
     portal::{self, Background, FileChooser, Questions, Screenshots, Settings, Wallpaper},
@@ -44,7 +45,8 @@ async fn main() -> miette::Result<()> {
         connection.clone(),
         Arc::clone(&appearance),
     ));
-    Background::default()
+    let runtime = tokio::runtime::Handle::current();
+    Background::new(Session::find(), runtime.clone())
         .serve(&connection)
         .await
         .into_diagnostic()
@@ -59,7 +61,7 @@ async fn main() -> miette::Result<()> {
         .await
         .into_diagnostic()
         .wrap_err("serving the Inhibit portal")?;
-    let dialogs = Dialogs::new(tokio::runtime::Handle::current());
+    let dialogs = Dialogs::new(runtime);
     Questions::serve(&connection, &dialogs)
         .await
         .into_diagnostic()
