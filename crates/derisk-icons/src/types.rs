@@ -9,7 +9,7 @@ use std::{
 use derisk_sys::fs;
 use glob::Pattern;
 
-use crate::files::data_dirs;
+use crate::{FileKind, files::data_dirs};
 
 /// The types files have by their names, and the icons of those types, from
 /// the [shared MIME database] apps and the computer add their types to.
@@ -74,9 +74,18 @@ impl FileTypes {
         types
     }
 
-    /// The names of the icons for the file `name`, the one that says most
-    /// first. The last is that of any file.
-    pub fn icons(&self, name: &str) -> impl Iterator<Item = String> + use<> {
+    /// The names of the icons for a file of `kind`, the one that says most
+    /// first. The last for a name is that of any file.
+    #[must_use]
+    pub fn icons(&self, kind: FileKind<'_>) -> Vec<String> {
+        match kind {
+            FileKind::Folder => vec!["folder".to_owned()],
+            FileKind::Link => vec!["inode-symlink".to_owned()],
+            FileKind::Named(name) => self.named(name).collect(),
+        }
+    }
+
+    fn named(&self, name: &str) -> impl Iterator<Item = String> + use<> {
         let icons = self.of(name).map(|kind| {
             let own = self.icons.get(kind).cloned();
             let generic = self.generic.get(kind).cloned();

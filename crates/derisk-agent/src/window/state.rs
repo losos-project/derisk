@@ -76,6 +76,7 @@ impl Agent {
             errors: Vec::new(),
             focus,
             right_click: derisk_gpui_kit::RightClick::default(),
+            glyphs: derisk_gpui_kit::glyph::Glyphs::default(),
             subscriptions: vec![code_text, kept],
         };
         agent.reload();

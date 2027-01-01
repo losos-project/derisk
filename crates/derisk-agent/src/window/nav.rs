@@ -1,7 +1,10 @@
 //! The small pieces the window is built from: headings, notes and the rows
 //! of the left column.
 
-use derisk_gpui_kit::frame::Frame;
+use std::path::Path;
+
+use derisk_gpui_kit::{frame::Frame, glyph::Glyphs};
+use derisk_icons::FileKind;
 use gpui::{
     AnyElement, App, ClickEvent, Div, ElementId, FontWeight, IntoElement, ParentElement,
     SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
@@ -86,6 +89,18 @@ impl Nav {
             .child(text.into())
     }
 
+    /// The icon of the type of the file at `path`.
+    pub(super) fn file_icon(cx: &App, glyphs: &Glyphs, path: &Path) -> AnyElement {
+        let name = path.file_name().unwrap_or_default().to_string_lossy();
+        let ink = Tokens::get(cx).foreground;
+        glyphs.file(FileKind::Named(&name), 16.0, ink)
+    }
+
+    /// The icon of a folder.
+    pub(super) fn folder_icon(cx: &App, glyphs: &Glyphs) -> AnyElement {
+        glyphs.file(FileKind::Folder, 16.0, Tokens::get(cx).foreground)
+    }
+
     /// A section of the left column: its name in capitals and a button that
     /// adds one.
     pub(super) fn section(
@@ -122,7 +137,7 @@ impl Nav {
         cx: &App,
         id: impl Into<ElementId>,
         selected: bool,
-        icon: &'static str,
+        icon: impl IntoElement,
         text: &str,
         trailing: Option<&str>,
         on_click: impl Fn(&ClickEvent, &mut Window, &mut App) + 'static,

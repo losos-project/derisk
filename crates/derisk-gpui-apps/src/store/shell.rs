@@ -15,7 +15,7 @@ impl Store {
     pub(super) fn shell(
         &self,
         phone: bool,
-        title: &str,
+        title: impl IntoElement,
         description: &str,
         above: Option<AnyElement>,
         body: AnyElement,
@@ -29,7 +29,7 @@ impl Store {
         let header = Frame::header(
             cx,
             phone,
-            title.to_owned(),
+            title,
             Frame::facts([description.to_owned(), self.done()]),
             vec![back],
         );
