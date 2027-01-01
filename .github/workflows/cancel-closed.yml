@@ -4,10 +4,13 @@
 # all, so nothing needs the result. Left running, those builds hold the
 # runners that open pull requests and main wait for.
 #
-# The `concurrency` groups do it: they are the ones ci.yml and
-# rust-clippy.yml run that pull request in, and entering one cancels the run
-# in it. That needs no runner. A run has one group of its own, so the job
-# enters the second. The job itself has nothing to do.
+# Each job below enters the `concurrency` group of one workflow's run for the
+# pull request, and GitHub cancels what is in that group at once. The job
+# calls a workflow that does nothing, so it never needs a runner: a job that
+# does would wait behind the very runs it is there to stop.
+#
+# Every workflow that starts on `pull_request` belongs in the list, spelled as
+# its own `concurrency.group` comes out.
 name: cancel closed
 
 on:
@@ -16,17 +19,17 @@ on:
 
 permissions: {}
 
-concurrency:
-  group: CI-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
-
 jobs:
-  rust-clippy:
+  stop:
+    strategy:
+      fail-fast: false
+      matrix:
+        group:
+          - CI-${{ github.event.pull_request.number }}
+          - code-rules-${{ github.event.pull_request.number }}
+          - pr-rules-${{ github.event.pull_request.number }}
+          - flatpak-refs/pull/${{ github.event.pull_request.number }}/merge
     concurrency:
-      group: rust-clippy analyze-${{ github.event.pull_request.number }}
+      group: ${{ matrix.group }}
       cancel-in-progress: true
-    runs-on: ubuntu-24.04
-    container: ghcr.io/losos-project/common:latest
-    timeout-minutes: 5
-    steps:
-      - run: echo "Stopped the runs of this pull request."
+    uses: ./.github/workflows/nothing.yml
