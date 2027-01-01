@@ -16,6 +16,8 @@ mod flatpak_app;
 mod flatpak_portals;
 mod graphics;
 mod input;
+#[cfg(not(target_family = "wasm"))]
+mod layouts;
 mod motion;
 #[cfg(not(target_family = "wasm"))]
 mod network;
@@ -53,6 +55,8 @@ use derisk_settings::Page;
 use gpui::{AnyElement, Context};
 
 pub(super) use calendars::Calendars;
+#[cfg(not(target_family = "wasm"))]
+pub(super) use layouts::Layouts;
 #[cfg(not(target_family = "wasm"))]
 pub(super) use network::NetworkState;
 pub(super) use power::PowerModes;

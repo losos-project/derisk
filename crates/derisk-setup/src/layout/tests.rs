@@ -125,3 +125,23 @@ fn each_language_has_its_layout_with_y_and_z_as_on_qwerty() {
     .collect();
     assert!(wrong.is_empty(), "{wrong:#?}");
 }
+
+/// What Caps Lock switches between, for the layout picked first.
+#[test]
+fn a_second_layout_types_english_or_the_language_itself() {
+    let layouts = Layout::installed();
+    let usual = Usual::among(&layouts);
+    let typed = |region: &str, code: &str| {
+        let region = Region::parse(&region.replace(' ', "\n"));
+        let picked = layouts.iter().find(|l| l.code() == code).expect(code);
+        let typed = usual.typed(&region, picked);
+        typed.iter().map(|l| l.code()).collect::<Vec<_>>()
+    };
+    assert_eq!(typed("slk SK", "sk qwerty"), ["sk qwerty", "us"]);
+    // English already.
+    assert_eq!(typed("eng US", "us"), ["us"]);
+    assert_eq!(typed("eng GB", "gb"), ["gb"]);
+    // No Latin letters, whichever of the two was picked.
+    assert_eq!(typed("ell GR", "us"), ["us", "gr"]);
+    assert_eq!(typed("ell GR", "gr"), ["us", "gr"]);
+}

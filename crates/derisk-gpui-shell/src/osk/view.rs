@@ -21,7 +21,10 @@ pub struct OskView {
 impl Overlay for OskView {
     type Ask = Board;
     type Reply = ();
-    const NAME: &'static str = "keyboard";
+
+    fn name() -> &'static str {
+        "keyboard"
+    }
 
     fn new(_: Answers<()>, _: &mut Context<Self>) -> Self {
         Self {

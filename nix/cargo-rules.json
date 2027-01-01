@@ -881,32 +881,23 @@
     "crates/derisk-gpui-shell/src/bar/tray.rs": {
       "constant": 1
     },
-    "crates/derisk-gpui-shell/src/caption.rs": {
-      "constant": 1
-    },
     "crates/derisk-gpui-shell/src/cards/render.rs": {
       "constant": 3,
       "short-name": 3
     },
-    "crates/derisk-gpui-shell/src/cards/view.rs": {
-      "constant": 1
-    },
     "crates/derisk-gpui-shell/src/cover.rs": {
-      "constant": 2
+      "constant": 1
     },
     "crates/derisk-gpui-shell/src/guide/help.rs": {
       "constant": 2
     },
     "crates/derisk-gpui-shell/src/guide/hint.rs": {
-      "constant": 2
+      "constant": 1
     },
     "crates/derisk-gpui-shell/src/guide/mod.rs": {
       "constant": 1
     },
     "crates/derisk-gpui-shell/src/guide/parts.rs": {
-      "constant": 1
-    },
-    "crates/derisk-gpui-shell/src/guide/view.rs": {
       "constant": 1
     },
     "crates/derisk-gpui-shell/src/lib.rs": {
@@ -915,11 +906,8 @@
     "crates/derisk-gpui-shell/src/osk/render.rs": {
       "constant": 4
     },
-    "crates/derisk-gpui-shell/src/osk/view.rs": {
-      "constant": 1
-    },
     "crates/derisk-gpui-shell/src/overlay/mod.rs": {
-      "constant": 2,
+      "constant": 1,
       "long-doc-comment": 1
     },
     "crates/derisk-gpui-shell/src/overlay/motion.rs": {
@@ -940,9 +928,6 @@
     "crates/derisk-gpui-shell/src/palette/rows.rs": {
       "constant": 4
     },
-    "crates/derisk-gpui-shell/src/palette/view.rs": {
-      "constant": 1
-    },
     "crates/derisk-gpui-shell/src/sheet/mod.rs": {
       "long-doc-comment": 1
     },
@@ -952,12 +937,6 @@
     "crates/derisk-gpui-shell/src/sheet/render.rs": {
       "constant": 3,
       "short-name": 2
-    },
-    "crates/derisk-gpui-shell/src/sheet/view.rs": {
-      "constant": 1
-    },
-    "crates/derisk-gpui-shell/src/sketch/render.rs": {
-      "constant": 1
     },
     "crates/derisk-gpui-shell/src/widgets/mod.rs": {
       "long-doc-comment": 1
@@ -969,7 +948,7 @@
       "constant": 2
     },
     "crates/derisk-gpui-shell/src/widgets/view.rs": {
-      "constant": 2
+      "constant": 1
     },
     "crates/derisk-gpui-wizard/Cargo.toml": {
       "no-std": 1
@@ -1176,7 +1155,7 @@
     },
     "crates/derisk-install/src/locale/keyboard.rs": {
       "constant": 1,
-      "free-function": 4
+      "free-function": 3
     },
     "crates/derisk-install/src/locale/language.rs": {
       "constant": 3,
@@ -1871,7 +1850,7 @@
       "long-doc-comment": 1
     },
     "crates/derisk-services/src/hardware.rs": {
-      "free-function": 3,
+      "free-function": 2,
       "long-doc-comment": 1
     },
     "crates/derisk-services/src/hardware/audio.rs": {
@@ -1879,7 +1858,7 @@
       "free-function": 2
     },
     "crates/derisk-services/src/hardware/brightness.rs": {
-      "free-function": 3
+      "free-function": 2
     },
     "crates/derisk-services/src/hardware/display.rs": {
       "free-function": 1
@@ -1890,7 +1869,7 @@
     },
     "crates/derisk-services/src/hardware/media.rs": {
       "constant": 1,
-      "free-function": 5
+      "free-function": 4
     },
     "crates/derisk-services/src/hardware/touchpad.rs": {
       "constant": 2,

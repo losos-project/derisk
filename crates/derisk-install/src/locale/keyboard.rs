@@ -8,8 +8,10 @@ pub const X11_KEYBOARD_CONF: &str = "/etc/X11/xorg.conf.d/00-keyboard.conf";
 /// The keyboard as systemd-localed saved it.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Keyboard {
-    /// `XkbLayout`, such as `de` or `us,ru`.
+    /// `XkbLayout`, such as `de` or `us,ru`, at most
+    /// [`Keyboard::most`].
     pub layout: String,
+    model: String,
     /// `XkbVariant`.
     pub variant: String,
     /// `XkbOptions`.
@@ -30,6 +32,7 @@ pub fn parse_x11_keyboard(conf: &str) -> Keyboard {
         };
         match key {
             "XkbLayout" => value.clone_into(&mut keyboard.layout),
+            "XkbModel" => value.clone_into(&mut keyboard.model),
             "XkbVariant" => value.clone_into(&mut keyboard.variant),
             "XkbOptions" => value.clone_into(&mut keyboard.options),
             _ => {}
@@ -51,24 +54,92 @@ pub fn saved_keyboard(path: &Path) -> Keyboard {
 /// xkbcommon's own defaults stand.
 pub fn xkb_environment(keyboard: &Keyboard) -> impl Iterator<Item = String> {
     [
-        ("XKB_DEFAULT_LAYOUT", &keyboard.layout),
-        ("XKB_DEFAULT_VARIANT", &keyboard.variant),
-        ("XKB_DEFAULT_OPTIONS", &keyboard.options),
+        ("XKB_DEFAULT_LAYOUT", keyboard.layout.clone()),
+        ("XKB_DEFAULT_VARIANT", keyboard.variant.clone()),
+        ("XKB_DEFAULT_OPTIONS", keyboard.session_options()),
     ]
     .into_iter()
     .filter(|(_, v)| !v.is_empty())
     .map(|(k, v)| format!("{k}={v}"))
 }
 
-/// The command that saves `layout`, in its `variant` unless that is empty, as
-/// the keyboard, for Wayland and X11 sessions and, converted by localed, the
-/// text console.
-#[must_use]
-pub fn set_keyboard_argv(layout: &str, variant: &str) -> Vec<String> {
-    let mut argv = vec!["localectl", "set-x11-keymap", layout];
-    if !variant.is_empty() {
-        // The model comes between them; empty is localed's own default.
-        argv.extend(["", variant]);
+/// A layout, and its variant or none: `("sk", "qwerty")`.
+pub type Group = (String, String);
+
+impl Keyboard {
+    /// XKB's option with which Caps Lock goes on to the next layout, and is
+    /// Caps Lock with Shift.
+    const fn caps_option() -> &'static str {
+        "grp:caps_toggle"
     }
-    argv.into_iter().map(str::to_owned).collect()
+
+    /// How many layouts a keymap holds.
+    #[must_use]
+    pub const fn most() -> usize {
+        4
+    }
+
+    /// The layouts it types, the one it starts in first.
+    #[must_use]
+    pub fn groups(&self) -> Vec<Group> {
+        let mut variants = self.variant.split(',');
+        self.layout
+            .split(',')
+            .filter(|layout| !layout.is_empty())
+            .map(|layout| (layout.into(), variants.next().unwrap_or_default().into()))
+            .collect()
+    }
+
+    /// It with the layouts `groups` instead, as many as a keymap holds.
+    #[must_use]
+    pub fn with_groups(mut self, groups: &[Group]) -> Self {
+        let groups = &groups[..groups.len().min(Self::most())];
+        let joined = |part: fn(&Group) -> &str| groups.iter().map(part).collect::<Vec<_>>();
+        self.layout = joined(|(layout, _)| layout).join(",");
+        let variants = joined(|(_, variant)| variant);
+        self.variant = if variants.iter().any(|variant| !variant.is_empty()) {
+            variants.join(",")
+        } else {
+            String::new()
+        };
+        self
+    }
+
+    /// Whether Caps Lock switches its layouts: when there are several, and no
+    /// option names another key for it. With one, it is Caps Lock.
+    #[must_use]
+    pub fn caps_switches(&self) -> bool {
+        let mut options = self.options.split(',');
+        self.groups().len() > 1
+            && options.all(|o| o == Self::caps_option() || !o.starts_with("grp:"))
+    }
+
+    /// The options a session runs with.
+    #[must_use]
+    pub fn session_options(&self) -> String {
+        if !self.caps_switches() || self.options.contains(Self::caps_option()) {
+            return self.options.clone();
+        }
+        let own = Some(self.options.as_str()).filter(|own| !own.is_empty());
+        let all: Vec<&str> = own.into_iter().chain([Self::caps_option()]).collect();
+        all.join(",")
+    }
+
+    /// The command that saves it, for Wayland and X11 sessions and, converted
+    /// by localed, the text console.
+    #[must_use]
+    pub fn save_argv(&self) -> Vec<String> {
+        let rest = [&self.model, &self.variant, &self.options];
+        // What is left out is empty to localed too.
+        let given = rest.iter().rposition(|part| !part.is_empty());
+        ["localectl", "set-x11-keymap", &self.layout]
+            .into_iter()
+            .chain(
+                rest[..given.map_or(0, |last| last + 1)]
+                    .iter()
+                    .map(|part| part.as_str()),
+            )
+            .map(str::to_owned)
+            .collect()
+    }
 }

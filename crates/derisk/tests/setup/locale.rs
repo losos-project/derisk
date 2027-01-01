@@ -34,14 +34,9 @@ fn languages_are_utf8_locales_by_native_name() {
 fn saved_keyboard_becomes_xkb_defaults() {
     let conf = "# Written by systemd-localed(8)\nSection \"InputClass\"\n        Identifier \"system-keyboard\"\n        MatchIsKeyboard \"on\"\n        Option \"XkbLayout\" \"de,ru\"\n        Option \"XkbOptions\" \"grp:alt_shift_toggle\"\nEndSection\n";
     let keyboard = locale::parse_x11_keyboard(conf);
-    assert_eq!(
-        keyboard,
-        Keyboard {
-            layout: "de,ru".into(),
-            variant: String::new(),
-            options: "grp:alt_shift_toggle".into(),
-        }
-    );
+    assert_eq!(keyboard.layout, "de,ru");
+    assert_eq!(keyboard.variant, "");
+    assert_eq!(keyboard.options, "grp:alt_shift_toggle");
     assert_eq!(
         locale::xkb_environment(&keyboard).collect::<Vec<_>>(),
         [
@@ -50,6 +45,37 @@ fn saved_keyboard_becomes_xkb_defaults() {
         ]
     );
     assert_eq!(locale::xkb_environment(&Keyboard::default()).count(), 0);
+}
+
+#[test]
+fn caps_lock_switches_several_layouts_and_stays_itself_with_one() {
+    let one = Keyboard::default().with_groups(&[("sk".into(), "qwerty".into())]);
+    assert_eq!(one.session_options(), "");
+    assert_eq!(
+        one.save_argv(),
+        ["localectl", "set-x11-keymap", "sk", "", "qwerty"]
+    );
+    let groups = [("sk".into(), "qwerty".into()), ("us".into(), String::new())];
+    let two = one.with_groups(&groups);
+    assert_eq!(two.groups(), groups);
+    assert_eq!(
+        two.save_argv(),
+        ["localectl", "set-x11-keymap", "sk,us", "", "qwerty,"]
+    );
+    assert_eq!(
+        locale::xkb_environment(&two).collect::<Vec<_>>(),
+        [
+            "XKB_DEFAULT_LAYOUT=sk,us",
+            "XKB_DEFAULT_VARIANT=qwerty,",
+            "XKB_DEFAULT_OPTIONS=grp:caps_toggle"
+        ]
+    );
+    // Options about something else stay.
+    let mut compose = two;
+    compose.options = "compose:ralt".into();
+    assert_eq!(compose.session_options(), "compose:ralt,grp:caps_toggle");
+    let last = compose.save_argv().pop();
+    assert_eq!(last.as_deref(), Some("compose:ralt"));
 }
 
 #[test]

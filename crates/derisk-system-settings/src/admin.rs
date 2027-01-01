@@ -59,6 +59,9 @@ impl Program {
         let (program, rest) = argv.split_first().ok_or(t!("nothing to run"))?;
         let mut command = Command::new(program.as_ref());
         command.args(rest.iter().map(AsRef::as_ref));
+        // By themselves systemd's tools give up after 25 seconds, while the
+        // administrator still types the password.
+        command.env("SYSTEMD_BUS_TIMEOUT", "5min");
         Ok(command)
     }
 
@@ -157,6 +160,8 @@ mod tests {
         assert_eq!(Program::stdout(&argv), Err("why".into()));
         assert_eq!(Program::stdout(&["echo", "on"]), Ok("on\n".into()));
         assert!(Program::stdout::<&str>(&[]).is_err());
+        let waits = ["sh", "-c", "echo $SYSTEMD_BUS_TIMEOUT"];
+        assert_eq!(Program::stdout(&waits), Ok("5min\n".into()));
     }
 
     #[test]

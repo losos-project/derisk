@@ -1,6 +1,6 @@
 //! Volume and mute on the default sink and source, through `wpctl`.
 
-use super::{Hardware, run_argv};
+use super::{Change, Hardware, run_argv};
 
 const SINK: &str = "@DEFAULT_AUDIO_SINK@";
 const SOURCE: &str = "@DEFAULT_AUDIO_SOURCE@";
@@ -20,7 +20,14 @@ pub fn volume_argv(action: Hardware) -> Option<Vec<String>> {
     Some(argv.into_iter().map(str::to_owned).collect())
 }
 
-pub(super) fn apply(action: Hardware) -> Result<(), String> {
+pub(super) fn apply(action: Hardware) -> Result<Option<Change>, String> {
     let argv = volume_argv(action).ok_or("not an audio key")?;
-    run_argv(&argv)
+    run_argv(&argv)?;
+    let device = if action == Hardware::MicMute {
+        SOURCE
+    } else {
+        SINK
+    };
+    let said = run_argv(&["wpctl", "get-volume", device].map(str::to_owned))?;
+    Ok(Change::heard(action, &said))
 }

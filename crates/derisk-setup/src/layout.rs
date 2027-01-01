@@ -7,6 +7,7 @@ mod usual;
 
 use std::fs;
 
+use derisk_install::locale::Group;
 use roxmltree::{Document, Node, ParsingOptions};
 use xkbcommon::xkb::{CONTEXT_NO_FLAGS, Context};
 
@@ -97,6 +98,12 @@ impl Layout {
             languages: or(self.languages, &layout.languages),
             countries: or(self.countries, &layout.countries),
         }
+    }
+
+    /// Its XKB names, as a keyboard has them.
+    #[must_use]
+    pub fn group(&self) -> Group {
+        (self.name.clone(), self.variant.clone())
     }
 
     /// Its XKB names in one: `sk`, or `sk qwerty`.

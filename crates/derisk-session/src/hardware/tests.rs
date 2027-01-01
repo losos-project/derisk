@@ -107,9 +107,9 @@ fn hardware_presses_are_consumed_and_releases_are_swallowed() {
     let mut session = desk();
     let volume = Keysym::XF86_AudioRaiseVolume;
     assert_eq!(session.key(&press(volume)), KeyRoute::Consume);
-    assert_eq!(session.swallowed, [volume]);
+    assert!(session.keyboard.holds(volume));
     assert_eq!(session.key(&release(volume)), KeyRoute::Consume);
-    assert_eq!(session.swallowed, [] as [mcsapi_compositor::Keysym; 0]);
+    assert!(!session.keyboard.holds(volume));
     assert_eq!(session.key(&press(Keysym::a)), KeyRoute::Client);
 }
 
@@ -134,7 +134,7 @@ fn volume_repeats_while_held_and_works_over_a_dialog() {
     let volume = Keysym::XF86_AudioLowerVolume;
     assert_eq!(session.key(&press(volume)), KeyRoute::Consume);
     assert_eq!(session.key(&press(volume)), KeyRoute::Consume);
-    assert_eq!(session.swallowed, [volume]);
+    assert!(session.keyboard.holds(volume));
     session.choices.push(crate::dialogs::Choice {
         title: "Share".into(),
         options: vec!["Screen".into()],

@@ -37,7 +37,7 @@ pub trait Overlay: Render + Sized {
     /// What the person did to it.
     type Reply: 'static;
     /// What the window's title starts with, after [`Title::PREFIX`].
-    const NAME: &'static str;
+    fn name() -> &'static str;
 
     /// The view while it shows nothing.
     fn new(answers: Answers<Self::Reply>, cx: &mut Context<Self>) -> Self;
@@ -58,7 +58,7 @@ impl Title {
     /// The title of `V`'s window once `state` is drawn in it.
     #[must_use]
     pub fn of<V: Overlay>(state: &str) -> String {
-        format!("{}{} {state}", Self::PREFIX, V::NAME)
+        format!("{}{} {state}", Self::PREFIX, V::name())
     }
 
     /// What is drawn in the window with this `title`, if it is `V`'s.
@@ -66,7 +66,7 @@ impl Title {
     pub fn state<V: Overlay>(title: &str) -> Option<&str> {
         title
             .strip_prefix(Self::PREFIX)?
-            .strip_prefix(V::NAME)?
+            .strip_prefix(V::name())?
             .strip_prefix(' ')
     }
 }
@@ -116,7 +116,7 @@ impl<V: Overlay> Server<V> {
         if window.is_none() && ask.is_some() {
             *window = cx
                 .update(|cx| self.open(cx))
-                .inspect_err(|error| tracing::error!("opening the {} window: {error}", V::NAME))
+                .inspect_err(|error| tracing::error!("opening the {} window: {error}", V::name()))
                 .ok();
         }
         if let Some(window) = window {

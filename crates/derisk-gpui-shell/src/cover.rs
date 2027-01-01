@@ -38,7 +38,10 @@ pub struct CoverView {
 impl Overlay for CoverView {
     type Ask = Cover;
     type Reply = ShowAnyway;
-    const NAME: &'static str = "cover";
+
+    fn name() -> &'static str {
+        "cover"
+    }
 
     fn new(answers: Answers<ShowAnyway>, _: &mut Context<Self>) -> Self {
         Self {

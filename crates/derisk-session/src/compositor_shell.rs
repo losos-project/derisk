@@ -85,6 +85,9 @@ impl compositor::Shell for Session {
     fn key(&mut self, key: &KeyInput) -> KeyRoute {
         self.key(key)
     }
+    fn layout_switched(&mut self, name: &str) {
+        self.layout_switched(name);
+    }
     fn client_request(&mut self, window: WindowId, request: ClientRequest) {
         self.client_request(window, request);
     }

@@ -34,6 +34,9 @@ pub(super) enum Field {
     NewFolder,
     /// The link or the file of a calendar being added.
     NewCalendar,
+    /// What is typed to find a keyboard layout to add.
+    #[cfg(not(target_family = "wasm"))]
+    NewLayout,
     /// What is typed to narrow a list of apps.
     Filter,
     /// The password being changed, the new one and its repeat.
@@ -98,6 +101,8 @@ impl Field {
             Self::Passphrase => t!("Passphrase"),
             #[cfg(not(target_family = "wasm"))]
             Self::Wallhaven => t!("Search Wallhaven"),
+            #[cfg(not(target_family = "wasm"))]
+            Self::NewLayout => t!("Add a layout, such as German"),
             Self::NewApp => t!("App ID, such as org.mozilla.firefox"),
             Self::NewFolder => t!("Another folder, such as /mnt/data"),
             Self::NewCalendar => t!("iCal link, or a file such as /home/you/work.ics"),

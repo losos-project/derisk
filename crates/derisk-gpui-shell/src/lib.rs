@@ -6,7 +6,7 @@
 //! window each: the [`palette`], the dialogs' [`sheet`], the notifications'
 //! [`cards`], the [`widgets`] and the [`sketch`] of the overview, the
 //! on-screen keyboard ([`osk`]), the tour's [`guide`], the [`caption`] and the
-//! privacy display's [`cover`].
+//! privacy display's [`cover`], and what a key just did ([`osd`]).
 
 #![deny(missing_docs)]
 
@@ -16,6 +16,7 @@ pub mod cards;
 pub mod cover;
 pub mod guide;
 pub mod icon;
+pub mod osd;
 pub mod osk;
 pub mod overlay;
 pub mod palette;
