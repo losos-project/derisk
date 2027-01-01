@@ -26,6 +26,7 @@ derisk-nearest.workspace = true
 derisk-redact.workspace = true
 derisk-system-settings.workspace = true
 derisk-shell.workspace = true
+derisk-words.workspace = true
 mcsapi-compositor.workspace = true
 mcsapi.workspace = true
 # Screenshots for agents (`{"method":"screenshot"}`).

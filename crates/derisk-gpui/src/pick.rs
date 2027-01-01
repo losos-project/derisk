@@ -9,6 +9,7 @@
 //! the exit status says whether there is one: 0 picked, 1 cancelled with
 //! Escape or by closing the window.
 
+use derisk_words::t;
 use std::path::PathBuf;
 
 mod answer;
@@ -80,14 +81,18 @@ impl Pick {
     #[must_use]
     pub fn banner(&self) -> String {
         let app = if self.app.is_empty() {
-            "An app"
+            t!("An app")
         } else {
             &self.app
         };
         match self.mode {
-            Mode::Color => format!("{app} wants a color from the screen. Click it, or press Esc."),
-            Mode::Area => format!(
-                "{app} wants a picture of the screen. Drag over the part to share, press Enter for all of it, or Esc."
+            Mode::Color => t!(
+                "%{app} wants a color from the screen. Click it, or press Esc.",
+                app
+            ),
+            Mode::Area => t!(
+                "%{app} wants a picture of the screen. Drag over the part to share, press Enter for all of it, or Esc.",
+                app
             ),
         }
     }

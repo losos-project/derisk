@@ -2,6 +2,7 @@
 
 use derisk_agent_core::questions::AppSetup;
 use derisk_gpui_kit::{RightClick, RightClicked, frame::Frame, menus::Menus};
+use derisk_words::t;
 use gpui::{App, Context, Div, KeyBinding, Menu, MenuItem, actions, div, prelude::*};
 use mcsapi_components_gpui::MenuBar;
 
@@ -31,14 +32,14 @@ impl Agent {
 
     pub(super) fn menus(&self, cx: &App) -> MenuBar {
         let file = [
-            MenuItem::action("New chat", NewChat),
-            MenuItem::action("New project", NewProject),
-            MenuItem::action("New routine", NewRoutine),
+            MenuItem::action(t!("New chat"), NewChat),
+            MenuItem::action(t!("New project"), NewProject),
+            MenuItem::action(t!("New routine"), NewRoutine),
         ];
         MenuBar::new([
-            Menu::new("File").items(file),
-            Menu::new("Edit").items(Menus::text_items(cx)),
-            Menu::new("Chat").items(self.chat_items()),
+            Menu::new(t!("File")).items(file),
+            Menu::new(t!("Edit")).items(Menus::text_items(cx)),
+            Menu::new(t!("Chat")).items(self.chat_items()),
         ])
     }
 
@@ -48,9 +49,9 @@ impl Agent {
             _ => None,
         };
         [
-            MenuItem::action("Stop", Stop).disabled(runs != Some(true)),
+            MenuItem::action(t!("Stop"), Stop).disabled(runs != Some(true)),
             MenuItem::separator(),
-            MenuItem::action("Delete", DeleteChat).disabled(runs != Some(false)),
+            MenuItem::action(t!("Delete"), DeleteChat).disabled(runs != Some(false)),
         ]
     }
 
@@ -106,7 +107,10 @@ impl RightClicked for Agent {
     }
 
     fn right_click_items(&mut self, _: &App) -> Vec<MenuItem> {
-        let new = [MenuItem::action("New chat", NewChat), MenuItem::separator()];
+        let new = [
+            MenuItem::action(t!("New chat"), NewChat),
+            MenuItem::separator(),
+        ];
         new.into_iter().chain(self.chat_items()).collect()
     }
 }

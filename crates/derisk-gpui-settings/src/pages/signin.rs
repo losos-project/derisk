@@ -5,6 +5,7 @@ use derisk_accounts::{
     signin::Expiry,
     signin::{FINGERS, Reader, finger_label},
 };
+use derisk_words::{Words, t};
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, ButtonVariant, Select, Spinner};
 
@@ -49,23 +50,23 @@ impl SettingsWindow {
 
     fn password(&mut self, free: bool, cx: &mut Context<Self>) -> AnyElement {
         let account = self.app.signin_ui().account().clone();
-        let mut parts = vec![Self::heading("Password").into_any_element()];
+        let mut parts = vec![Self::heading(t!("Password")).into_any_element()];
         if !account.homed {
             parts.push(
-                Frame::note(cx, "Your account's password is managed outside derisk.")
+                Frame::note(cx, t!("Your account's password is managed outside derisk."))
                     .into_any_element(),
             );
             return Self::section(parts).into_any_element();
         }
         let line = match account.expiry {
-            Some(Expiry::Expired) => {
+            Some(Expiry::Expired) => t!(
                 "Your password has expired. Change it now, or you'll be asked at your next login."
-                    .to_owned()
-            }
-            Some(Expiry::InDays(0)) => "Your password expires today.".to_owned(),
-            Some(Expiry::InDays(1)) => "Your password expires tomorrow.".to_owned(),
-            Some(Expiry::InDays(days)) => format!("Your password expires in {days} days."),
-            _ => "Your password does not expire.".to_owned(),
+            )
+            .to_owned(),
+            Some(Expiry::InDays(0)) => t!("Your password expires today.").to_owned(),
+            Some(Expiry::InDays(1)) => t!("Your password expires tomorrow.").to_owned(),
+            Some(Expiry::InDays(days)) => t!("Your password expires in %{days} days.", days),
+            _ => t!("Your password does not expire.").to_owned(),
         };
         parts.push(Frame::note(cx, line).into_any_element());
         let (current, new, again) = (
@@ -74,23 +75,26 @@ impl SettingsWindow {
             self.typed(Field::Again, cx),
         );
         parts.push(
-            self.text_row(cx, "Current password", Field::Current)
+            self.text_row(cx, t!("Current password"), Field::Current)
                 .into_any_element(),
         );
         parts.push(
-            self.text_row(cx, "New password", Field::New)
+            self.text_row(cx, t!("New password"), Field::New)
                 .into_any_element(),
         );
-        parts.push(self.text_row(cx, "Again", Field::Again).into_any_element());
+        parts.push(
+            self.text_row(cx, t!("Again"), Field::Again)
+                .into_any_element(),
+        );
         if !again.is_empty() && new != again {
-            parts.push(Frame::note(cx, "The new passwords do not match.").into_any_element());
+            parts.push(Frame::note(cx, t!("The new passwords do not match.")).into_any_element());
         }
         let ready = free && !current.is_empty() && !new.is_empty() && new == again;
         parts.push(
             div()
                 .flex()
                 .child(
-                    Button::new("Change password")
+                    Button::new(t!("Change password"))
                         .enabled(ready)
                         .on_click(cx.listener(|this, _, _, cx| {
                             let current = this.typed(Field::Current, cx);
@@ -108,24 +112,26 @@ impl SettingsWindow {
     }
 
     fn fingerprints(&mut self, free: bool, cx: &mut Context<Self>) -> AnyElement {
-        let mut parts = vec![Self::heading("Fingerprints").into_any_element()];
+        let mut parts = vec![Self::heading(t!("Fingerprints")).into_any_element()];
         let enrolled = if let Some(Reader::Enrolled(fingers)) = self.app.signin_ui().reader() {
             fingers.clone()
         } else {
-            parts.push(Frame::note(cx, "No fingerprint reader was found.").into_any_element());
+            parts.push(Frame::note(cx, t!("No fingerprint reader was found.")).into_any_element());
             return Self::section(parts).into_any_element();
         };
         parts.push(
             Frame::note(
                 cx,
-                "A fingerprint unlocks the lock screen and answers administrator prompts. \
-                 Logging in still takes your password, which is what unlocks your files.",
+                t!(
+                    "A fingerprint unlocks the lock screen and answers administrator prompts. \
+                 Logging in still takes your password, which is what unlocks your files."
+                ),
             )
             .w_full()
             .into_any_element(),
         );
         parts.push(if enrolled.is_empty() {
-            div().child("No fingerprints yet.").into_any_element()
+            div().child(t!("No fingerprints yet.")).into_any_element()
         } else {
             let names: Vec<&str> = enrolled.iter().map(|f| finger_label(f)).collect();
             div().child(names.join(", ")).into_any_element()
@@ -134,7 +140,7 @@ impl SettingsWindow {
         let mut row = div().flex().flex_wrap().items_center().gap(px(8.0)).child(
             Select::new(
                 "finger",
-                FINGERS.iter().map(|(_, l)| (*l).to_owned()),
+                FINGERS.iter().map(|(_, l)| Words::of(l).to_owned()),
                 Some(finger),
             )
             .on_change(cx.listener(|this, pick: &Option<usize>, _, cx| {
@@ -145,7 +151,7 @@ impl SettingsWindow {
             })),
         );
         row = row.child(
-            Button::new("Add fingerprint")
+            Button::new(t!("Add fingerprint"))
                 .enabled(free)
                 .on_click(cx.listener(move |this, _, _, cx| {
                     let finger = this.app.signin_ui().finger();
@@ -155,7 +161,7 @@ impl SettingsWindow {
         );
         if !enrolled.is_empty() {
             row = row.child(
-                Button::new("Remove all")
+                Button::new(t!("Remove all"))
                     .id("remove-fingers")
                     .variant(ButtonVariant::Outline)
                     .enabled(free)

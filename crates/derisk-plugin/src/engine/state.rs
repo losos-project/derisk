@@ -1,6 +1,7 @@
 //! What one call into a plugin may touch, and the imports it answers from
 //! there.
 
+use derisk_words::Words;
 use tracing::{debug, error, info, trace, warn};
 use wasmtime::{StoreLimits, StoreLimitsBuilder};
 
@@ -94,6 +95,18 @@ impl palette::derisk::palette::assistant::Host for State {
             Some(interpret) => interpret(&text),
             None => Err("no assistant here".into()),
         }
+    }
+}
+
+impl palette::derisk::palette::words::Host for State {
+    fn of(&mut self, english: String) -> String {
+        Words::known(&english).map_or(english, str::to_owned)
+    }
+}
+
+impl widget::derisk::widget::words::Host for State {
+    fn of(&mut self, english: String) -> String {
+        Words::known(&english).map_or(english, str::to_owned)
     }
 }
 

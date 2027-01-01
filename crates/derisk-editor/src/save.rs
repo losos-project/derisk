@@ -1,5 +1,6 @@
 //! The new file that a save writes before it takes the document's place.
 
+use derisk_words::t;
 use std::{
     io,
     path::{Path, PathBuf},
@@ -21,7 +22,7 @@ pub(super) fn create_beside(path: &Path) -> io::Result<(PathBuf, fs::File)> {
     static SAVES: AtomicU32 = AtomicU32::new(0);
     let name = path
         .file_name()
-        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "not a file name"))?;
+        .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, t!("not a file name")))?;
     let nanos = derisk_sys::time::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.subsec_nanos());
@@ -47,7 +48,7 @@ pub(super) fn create_beside(path: &Path) -> io::Result<(PathBuf, fs::File)> {
     }
     Err(io::Error::new(
         io::ErrorKind::AlreadyExists,
-        "no free name to save through",
+        t!("no free name to save through"),
     ))
 }
 

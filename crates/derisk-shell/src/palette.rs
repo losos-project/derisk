@@ -60,6 +60,7 @@ mod query;
 mod score;
 mod sources;
 
+use derisk_words::t;
 use std::sync::OnceLock;
 
 pub use apps::{app, desktop_app};
@@ -143,7 +144,7 @@ pub fn ask(text: &str) -> Entry {
         Entry::new(
             Category::Ask,
             "tool-magic",
-            format!("Ask derisk: {text}"),
+            t!("Ask derisk: %{text}", text),
             Vec::new(),
         )
         .detail("No assistant plugin is loaded")

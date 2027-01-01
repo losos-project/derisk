@@ -67,7 +67,7 @@ fn nothing_secret_can_be_read_after_redacting() {
         assert!(
             counts.iter().any(|(k, _)| *k == kind),
             "no {} blacked out: {counts:?}",
-            kind.singular()
+            kind.counted(1)
         );
     }
 

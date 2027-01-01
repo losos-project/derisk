@@ -1,0 +1,7 @@
+{
+  "old": {
+    "crates/derisk-redact/src/ocr.rs": {
+      "hardcoded-path": 2
+    }
+  }
+}

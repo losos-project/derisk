@@ -13,6 +13,7 @@ mod table;
 
 use derisk_gpui_kit::{RightClick, menus::Menus};
 use derisk_monitor::MonitorApp;
+use derisk_words::t;
 use gpui::{AppContext as _, Context, Entity, FocusHandle, Subscription, Window};
 use mcsapi_components_gpui::TextInput;
 
@@ -31,7 +32,7 @@ impl Monitor {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let mut app = MonitorApp::default();
         app.refresh();
-        let filter = cx.new(|cx| TextInput::new(cx).placeholder("Name or PID to filter by"));
+        let filter = cx.new(|cx| TextInput::new(cx).placeholder(t!("Name or PID to filter by")));
         let filtered = cx.observe(&filter, |this: &mut Self, input, cx| {
             input.read(cx).text().clone_into(&mut this.app.filter);
             cx.notify();
@@ -39,7 +40,7 @@ impl Monitor {
         Self::bind_keys(cx);
         let focus = cx.focus_handle();
         let kept = Menus::keep_keyboard(focus.clone(), window, cx);
-        window.set_window_title("System Monitor");
+        window.set_window_title(t!("System Monitor"));
         let interval = app.interval;
         cx.spawn(async move |this, cx| {
             loop {

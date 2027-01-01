@@ -1,6 +1,7 @@
 //! The only servers Enhanced Assistance talks to, and how: it hands them pictures of the
 //! person's screen and their voice.
 
+use derisk_words::t;
 use std::{net::IpAddr, time::Duration};
 
 use tracing::warn;
@@ -21,17 +22,19 @@ impl LocalHttp {
     pub fn check(url: &str) -> Result<(), String> {
         let uri: Uri = url.parse().unwrap_or_default();
         if !Self::reaches(url) {
-            Err(format!(
+            Err(t!(
                 "Enhanced Assistance only uses servers on this computer or its own network, \
-                 not {url}"
+                 not %{url}",
+                url
             ))
         } else if uri.scheme_str() == Some("https") || Self::is_here(url) {
             Ok(())
         } else {
             // Anyone on the network could read and answer plain HTTP.
-            Err(format!(
+            Err(t!(
                 "Enhanced Assistance needs an https:// address for a server on another \
-                 computer, not {url}"
+                 computer, not %{url}",
+                url
             ))
         }
     }

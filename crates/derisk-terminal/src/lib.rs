@@ -27,6 +27,7 @@ pub mod input;
 pub mod pty;
 pub mod theme;
 
+use derisk_words::{Words, mark};
 use std::{path::PathBuf, thread};
 
 use alacritty_terminal::event::WindowSize;
@@ -35,7 +36,7 @@ use winit::event_loop::EventLoop;
 /// The window's app ID, which the desktop entry is named after.
 pub const APP_ID: &str = "org.derisk.terminal";
 /// The window title until the shell sets one.
-pub const TITLE: &str = "Terminal";
+pub const TITLE: &str = mark!("Terminal");
 
 /// What the desktop calls the window.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -51,7 +52,7 @@ impl Default for Name {
     fn default() -> Self {
         Self {
             app_id: APP_ID.to_owned(),
-            title: TITLE.to_owned(),
+            title: Words::of(TITLE).to_owned(),
         }
     }
 }

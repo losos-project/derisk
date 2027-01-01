@@ -2,6 +2,7 @@
 //! the machine is online, what each wired port is doing, and the Wi-Fi
 //! networks in range, with a passphrase field for the one picked.
 
+use derisk_words::t;
 use std::sync::Arc;
 
 use derisk_install::wifi::{Status, Wifi};
@@ -26,7 +27,7 @@ impl NetworkView {
         cx.new(|cx| Self {
             wifi,
             picked: None,
-            passphrase: Field::new("Passphrase", "Passphrase", true, cx),
+            passphrase: Field::new(t!("Passphrase"), t!("Passphrase"), true, cx),
             scroll: UniformListScrollHandle::new(),
         })
     }

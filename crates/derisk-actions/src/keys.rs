@@ -43,7 +43,7 @@ use derisk_geom::snap::Direction;
 
 mod actions;
 mod sequence;
-pub use actions::{TERMINAL, action};
+pub use actions::{SETTINGS, TERMINAL, action};
 pub use sequence::{Sequence, Step, SuperTap};
 
 use actions::fixed;

@@ -1,5 +1,6 @@
 //! Running the programs that LosOS has for the drives.
 
+use derisk_words::t;
 use std::{
     ffi::OsStr,
     io::{self, Write as _},
@@ -25,7 +26,7 @@ impl Tool<'_> {
         input: Option<&str>,
     ) -> Result<String, String> {
         let name = self.0.display();
-        let failed = |e: io::Error| format!("cannot run {name}: {e}");
+        let failed = |e: io::Error| t!("cannot run %{name}: %{error}", name, error = e);
         let mut running = Command::new(self.0)
             .args(args)
             .stdin(input.map_or_else(Stdio::null, |_| Stdio::piped()))
@@ -42,7 +43,7 @@ impl Tool<'_> {
             return Ok(String::from_utf8_lossy(&done.stdout).into_owned());
         }
         Err(Self::reason(&String::from_utf8_lossy(&done.stderr))
-            .map_or_else(|| format!("{name} failed"), str::to_owned))
+            .map_or_else(|| t!("%{name} failed", name), str::to_owned))
     }
 
     /// The first line of `stderr` that says something, such as "STICK is in

@@ -1,6 +1,7 @@
 //! The list of people to log in, when there are several to pick from.
 
 use derisk_nearest::Nearest;
+use derisk_words::t;
 use gpui::{
     AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement as _, ParentElement,
     StatefulInteractiveElement as _, Styled, div, prelude::FluentBuilder as _, px,
@@ -52,7 +53,7 @@ impl Greeter {
                     div()
                         .text_size(px(12.0))
                         .text_color(t.foreground.opacity(0.7))
-                        .child("Signed in"),
+                        .child(t!("Signed in")),
                 );
             }
             list = list.child(

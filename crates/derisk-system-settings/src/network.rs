@@ -10,19 +10,20 @@
 //! DNS, LosOS's ad blocker's setting ([`crate::encrypted_dns`]).
 
 use derisk_install::{network::Network, wifi::Status};
+use derisk_words::t;
 
 /// The line at the top of the page.
 #[must_use]
 pub fn headline(status: &Status) -> String {
     if let Some(name) = &status.joining {
-        format!("Joining {name}…")
+        t!("Joining %{name}…", name)
     } else if status.online {
         match &status.connected {
-            Some(name) => format!("Online, through {name}"),
-            None => "Online".to_owned(),
+            Some(name) => t!("Online, through %{name}", name),
+            None => t!("Online").to_owned(),
         }
     } else {
-        "Not connected".to_owned()
+        t!("Not connected").to_owned()
     }
 }
 
@@ -31,9 +32,9 @@ pub fn headline(status: &Status) -> String {
 pub fn detail(network: &Network, status: &Status) -> String {
     let mut parts = vec![signal(network.signal), network.security.label()];
     if status.connected.as_deref() == Some(network.name().as_str()) {
-        parts.insert(0, "Connected");
+        parts.insert(0, t!("Connected"));
     } else if status.saved(&network.ssid).is_some() {
-        parts.insert(0, "Saved");
+        parts.insert(0, t!("Saved"));
     }
     parts.join(" · ")
 }
@@ -42,9 +43,9 @@ pub fn detail(network: &Network, status: &Status) -> String {
 /// are block characters, which the Settings app's font does not have.
 fn signal(signal: u8) -> &'static str {
     match signal {
-        81.. => "Strong signal",
-        56.. => "Good signal",
-        31.. => "Fair signal",
-        _ => "Weak signal",
+        81.. => t!("Strong signal"),
+        56.. => t!("Good signal"),
+        31.. => t!("Fair signal"),
+        _ => t!("Weak signal"),
     }
 }

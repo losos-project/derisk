@@ -1,5 +1,6 @@
 //! Getting the model onto its server.
 
+use derisk_words::t;
 use std::{
     io::{BufRead as _, BufReader},
     time::Duration,
@@ -22,21 +23,22 @@ impl Models<'_> {
         let LocalEndpoint {
             base_url, model, ..
         } = self.0;
-        say(&format!("Downloading {model}…"));
+        say(&t!("Downloading %{model}…", model));
         let root = base_url.trim_end_matches("/v1");
         let mut response = LocalHttp::client(Duration::from_hours(12))
             .post(&format!("{root}/api/pull"))
             .send_json(json!({"model": model, "stream": true}))
-            .map_err(|e| format!("Couldn't download {model}: {e}"))?;
+            .map_err(|e| t!("Couldn't download %{model}: %{error}", model, error = e))?;
         if response.status() == 404 {
             return Ok(());
         }
         let (mut biggest, mut told) = (1, None);
         for line in BufReader::new(response.body_mut().as_reader()).lines() {
-            let line = line.map_err(|e| format!("Couldn't download {model}: {e}"))?;
+            let line =
+                line.map_err(|e| t!("Couldn't download %{model}: %{error}", model, error = e))?;
             let status: Value = serde_json::from_str(&line).unwrap_or_default();
             if let Some(error) = status["error"].as_str() {
-                return Err(format!("Couldn't download {model}: {error}"));
+                return Err(t!("Couldn't download %{model}: %{error}", model, error));
             }
             if status["status"] == "success" {
                 return Ok(());
@@ -49,11 +51,11 @@ impl Models<'_> {
                 biggest = total;
                 let percent = done * 100 / total;
                 if told.replace(percent) != Some(percent) {
-                    say(&format!("Downloading {model}… {percent}%"));
+                    say(&t!("Downloading %{model}… %{percent}%", model, percent));
                 }
             }
         }
-        Err(format!("Couldn't download {model}: the server stopped"))
+        Err(t!("Couldn't download %{model}: the server stopped", model))
     }
 
     fn has_it(&self) -> Result<bool, String> {
@@ -64,7 +66,13 @@ impl Models<'_> {
         }
         let list: Value = request
             .call()
-            .map_err(|e| format!("No model server at {}: {e}", self.0.base_url))?
+            .map_err(|e| {
+                t!(
+                    "No model server at %{base_url}: %{error}",
+                    base_url = self.0.base_url,
+                    error = e
+                )
+            })?
             .body_mut()
             .read_json()
             .unwrap_or_default();

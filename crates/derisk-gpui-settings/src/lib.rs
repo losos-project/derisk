@@ -21,13 +21,14 @@ mod thumbs;
 use derisk_gpui_kit::{RightClick, menus::Menus};
 use derisk_settings::{Page, SettingsApp};
 use derisk_settings_model::WallpaperKind;
+use derisk_words::t;
 use gpui::{Context, FocusHandle, Subscription, Window};
 
 use derisk_system_settings::bluetooth::state::BluetoothUi;
 use fields::Fields;
 #[cfg(not(target_family = "wasm"))]
 use pages::NetworkState;
-use pages::PowerModes;
+use pages::{Calendars, PowerModes};
 use room::Room;
 use sections::Work;
 use thumbs::Thumbs;
@@ -45,6 +46,7 @@ pub struct SettingsWindow {
     #[cfg(not(target_family = "wasm"))]
     network: NetworkState,
     bluetooth: BluetoothUi,
+    calendars: Calendars,
     work: Work,
     /// The files and folders offered for the wallpaper kind, listed when
     /// first shown.
@@ -57,7 +59,8 @@ pub struct SettingsWindow {
 
 impl SettingsWindow {
     /// Settings on the page for desktop action `action` (`privacy`, `power`,
-    /// ...), or on Appearance without one.
+    /// ...), or on Appearance without one. An `action` that is no page is a
+    /// calendar somebody opened, which Calendars offers to add.
     pub fn new(action: Option<&str>, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let mut app = SettingsApp::default();
         if let Some(page) = action.and_then(Page::from_action) {
@@ -66,7 +69,7 @@ impl SettingsWindow {
         Self::bind_keys(cx);
         let focus = cx.focus_handle();
         let keyboard = Menus::keep_keyboard(focus.clone(), window, cx);
-        window.set_window_title("Settings");
+        window.set_window_title(t!("Settings"));
         // The file may have been unreadable: say so once the window is up.
         cx.spawn(async move |this, cx| {
             this.update(cx, |this, cx| this.show_error(cx)).ok();
@@ -97,7 +100,7 @@ impl SettingsWindow {
             }
         })
         .detach();
-        Self {
+        let mut this = Self {
             app,
             phone: false,
             room: Room::new(false, f32::from(window.viewport_size().width)),
@@ -107,11 +110,16 @@ impl SettingsWindow {
             #[cfg(not(target_family = "wasm"))]
             network: NetworkState::default(),
             bluetooth: BluetoothUi::default(),
+            calendars: Calendars::default(),
             work: Work::default(),
             found: None,
             focus,
             right_click: RightClick::default(),
             _keyboard: keyboard,
+        };
+        if let Some(calendar) = action.filter(|action| Page::from_action(action).is_none()) {
+            this.offer_calendar(calendar, cx);
         }
+        this
     }
 }

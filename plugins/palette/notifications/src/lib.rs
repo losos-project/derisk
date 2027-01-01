@@ -12,7 +12,7 @@
 //! ```
 
 use derisk_palette_sdk::{
-    Category, Entry, Guest, Hook, Input, Manifest, Value, View, export, json, serde_json,
+    Category, Entry, Guest, Hook, Input, Manifest, Value, View, export, json, serde_json, t,
 };
 
 /// The registration this plugin reads.
@@ -55,7 +55,7 @@ pub fn entries(view: &View) -> Vec<Entry> {
             .keywords("notification notifications centre center")
     };
     if list.is_empty() {
-        return vec![row("No notifications", &[])];
+        return vec![row(&t!("No notifications"), &[])];
     }
     let rows = list.iter().filter_map(|n| {
         let open = command(&json!({"op": "open", "id": n["id"].as_u64()?}));
@@ -64,7 +64,7 @@ pub fn entries(view: &View) -> Vec<Entry> {
     let all = Entry::new(
         Category::Command,
         "edit-clear-all",
-        "Dismiss All Notifications",
+        t!("Dismiss All Notifications"),
         &[command(&json!({"op": "dismiss_all"}))],
     );
     rows.chain([all.keywords("clear notification centre center")])

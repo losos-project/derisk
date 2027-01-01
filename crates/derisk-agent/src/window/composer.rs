@@ -1,6 +1,7 @@
 //! The box a message is typed in.
 
 use derisk_gpui_kit::frame::Frame;
+use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
 use mcsapi_components_gpui::{
     Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Spinner, Textarea,
@@ -18,14 +19,14 @@ impl Agent {
                 .gap(px(8.0))
                 .child(Spinner::new())
                 .child(
-                    Button::new("Stop")
+                    Button::new(t!("Stop"))
                         .variant(ButtonVariant::Destructive)
                         .size(ButtonSize::Sm)
                         .on_click(cx.listener(|this, _, _, cx| this.stop(cx))),
                 )
         } else {
             div().flex_none().child(
-                Button::new("Send")
+                Button::new(t!("Send"))
                     .size(ButtonSize::Sm)
                     .on_click(cx.listener(|this, _, _, cx| this.send(cx))),
             )

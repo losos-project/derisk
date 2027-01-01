@@ -2,6 +2,7 @@
 //! links its developers give.
 
 use derisk_store::{App, Link, When};
+use derisk_words::t;
 use gpui::{
     AnyElement, Context, IntoElement, ParentElement, StatefulInteractiveElement as _, Styled, div,
     px,
@@ -15,31 +16,35 @@ impl Store {
     pub(super) fn details(&self, id: &str, app: &App, cx: &mut Context<Self>) -> AnyElement {
         let offer = app.offer();
         let mut rows = vec![
-            ("App ID", offer.map_or(id, |offer| &offer.id).to_owned()),
-            ("Licence", app.component.license.clone()),
+            (t!("App ID"), offer.map_or(id, |offer| &offer.id).to_owned()),
+            (t!("Licence"), app.component.license.clone()),
         ];
         let version = app.latest().map(|release| release.version.clone());
-        rows.push(("Version", version.unwrap_or_default()));
+        rows.push((t!("Version"), version.unwrap_or_default()));
         rows.extend(self.facts(app));
         let remote = app.remote().map(|remote| remote.title.clone());
-        rows.push(("From", remote.unwrap_or_default()));
+        rows.push((t!("From"), remote.unwrap_or_default()));
         if let Some(offer) = offer {
-            let checksum = if offer.unchecked { "None given" } else { "" };
+            let checksum = if offer.unchecked {
+                t!("None given")
+            } else {
+                ""
+            };
             rows.extend([
-                ("System", offer.source.platform().name().to_owned()),
-                ("From", offer.source.name().to_owned()),
-                ("Price", offer.price.clone()),
-                ("Checksum", checksum.to_owned()),
+                (t!("System"), offer.source.platform().name().to_owned()),
+                (t!("From"), offer.source.name().to_owned()),
+                (t!("Price"), offer.price.clone()),
+                (t!("Checksum"), checksum.to_owned()),
             ]);
         }
         if let Some(installed) = self.model.installed.get(id) {
-            rows.push(("Installed", installed.version.clone()));
+            rows.push((t!("Installed"), installed.version.clone()));
             rows.push((
-                "Where",
+                t!("Where"),
                 if installed.installation == "user" {
-                    "For you".to_owned()
+                    t!("For you").to_owned()
                 } else {
-                    "For everyone on this computer".to_owned()
+                    t!("For everyone on this computer").to_owned()
                 },
             ));
         }
@@ -88,18 +93,21 @@ impl Store {
         let mut rows = Vec::new();
         if let Some(facts) = self.model.facts_of(app) {
             rows.extend([
-                ("Updated", facts.updated.map(When::date).unwrap_or_default()),
-                ("Download size", facts.download.clone()),
-                ("Installed size", facts.installed.clone()),
-                ("Runtime", facts.runtime.clone()),
+                (
+                    t!("Updated"),
+                    facts.updated.map(When::date).unwrap_or_default(),
+                ),
+                (t!("Download size"), facts.download.clone()),
+                (t!("Installed size"), facts.installed.clone()),
+                (t!("Runtime"), facts.runtime.clone()),
             ]);
         }
         let age = app.component.age.map(|age| match age {
-            0 => "All ages".to_owned(),
-            age => format!("{age} and over"),
+            0 => t!("All ages").to_owned(),
+            age => t!("%{age} and over", age),
         });
-        rows.push(("Age", age.unwrap_or_default()));
-        rows.push(("Verified as", app.component.verified_by.clone()));
+        rows.push((t!("Age"), age.unwrap_or_default()));
+        rows.push((t!("Verified as"), app.component.verified_by.clone()));
         rows
     }
 }

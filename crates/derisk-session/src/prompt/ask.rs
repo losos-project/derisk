@@ -8,11 +8,13 @@ use derisk_gpui_shell::{
     icon::Icon,
     palette::{Body, Chat, Mark, Palette, Row, Step, Turn},
 };
+use derisk_icons::FileKind;
 use derisk_shell::{
     notification_stack::centre::Order,
     palette::{Category, Entry, Owner, Part},
 };
 use derisk_shell_ui::ui::to_rect;
+use derisk_words::t;
 
 use crate::Session;
 
@@ -54,7 +56,7 @@ impl Session {
     }
 
     fn row(&mut self, entry: Entry) -> Row {
-        // Apps show their own icon; every other row is an action.
+        // Apps and files show their own icon; every other row is an action.
         let app = entry.actions.iter().find_map(|action| match action {
             Action::Launch { app } | Action::LaunchAction { app, .. } => Some(app),
             _ => None,
@@ -70,6 +72,7 @@ impl Session {
             (Some(Owner::App(app)), ..) | (None, _, Some(app)) => {
                 self.icons.app(&self.shell, app, &entry.icon)
             }
+            _ if entry.category == Category::File => self.icons.document(Self::file_kind(&entry)),
             _ => Icon::Action(entry.icon.clone()),
         };
         Row {
@@ -82,6 +85,16 @@ impl Session {
             opens: entry.group.is_some(),
             dismiss: matches!(order, Some(Order::Open { .. })),
         }
+    }
+
+    /// What a file's row is for: its title is the file's name, after the
+    /// folders it is in where a source gives them.
+    fn file_kind(entry: &Entry) -> FileKind<'_> {
+        if entry.icon == "folder" {
+            return FileKind::Folder;
+        }
+        let name = entry.title.rsplit('/').next();
+        FileKind::Named(name.unwrap_or(&entry.title))
     }
 
     fn turn(turn: &conversation::Turn, fresh: bool) -> Turn {
@@ -99,8 +112,8 @@ impl Session {
         Turn {
             id: turn.id,
             who: match turn.source {
-                Source::User => "You",
-                Source::Agent => "Agent",
+                Source::User => t!("You"),
+                Source::Agent => t!("Agent"),
             },
             request: turn.request.clone(),
             steps: steps.collect(),
@@ -108,6 +121,24 @@ impl Session {
             failed: turn.error.is_some() || turn.steps.iter().any(failed),
             settled: turn.is_settled(),
             fresh,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_files_row_has_the_icon_of_its_name() {
+        for (icon, title, wanted) in [
+            ("text-x-generic", "Plan.md", FileKind::Named("Plan.md")),
+            ("folder", "Notes", FileKind::Folder),
+            ("text-x-script", "src/main.rs", FileKind::Named("main.rs")),
+            ("folder-remote", "Trip.mp4", FileKind::Named("Trip.mp4")),
+        ] {
+            let entry = Entry::new(Category::File, icon, title, Vec::new());
+            assert_eq!(Session::file_kind(&entry), wanted, "{title}");
         }
     }
 }

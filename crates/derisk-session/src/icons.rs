@@ -1,13 +1,18 @@
-//! The apps' icons, as the windows of the session's GPUI app take them.
+//! The icons of apps and files, as the windows of the session's GPUI app take them.
 
 use std::collections::HashMap;
 
 use derisk_gpui_shell::icon::Icon;
+use derisk_icons::{FileKind, FileTypes};
 use derisk_shell::shell::Shell;
 
-/// Icon files by the icon theme's generation and the icon's name.
 #[derive(Default)]
-pub(super) struct Icons(HashMap<(u64, String), Option<String>>);
+pub(super) struct Icons {
+    /// Icon files by the icon theme's generation and the icon's name.
+    files: HashMap<(u64, String), Option<String>>,
+    /// Read when the first file is shown.
+    types: Option<FileTypes>,
+}
 
 impl Icons {
     /// The size, in pixels, icons are looked up at: crisp on a HiDPI screen.
@@ -32,11 +37,19 @@ impl Icons {
         file.map_or_else(|| Icon::Glyph(glyph.to_owned()), Icon::File)
     }
 
+    /// The icon theme's picture for a file of `kind`.
+    pub(super) fn document(&mut self, kind: FileKind<'_>) -> Icon {
+        let types = self.types.get_or_insert_with(FileTypes::installed);
+        let mut icons = types.icons(kind).into_iter();
+        let file = icons.find_map(|icon| self.file(&icon));
+        file.map_or_else(|| Icon::Action(kind.symbol().to_owned()), Icon::File)
+    }
+
     /// The file of the icon called `name`.
     pub(super) fn file(&mut self, name: &str) -> Option<String> {
         // Changing the icon theme shows its icons.
         let key = (derisk_icons::generation(), name.to_owned());
-        let file = self.0.entry(key).or_insert_with(|| {
+        let file = self.files.entry(key).or_insert_with(|| {
             let file = derisk_icons::find(name, Self::SIDE)?;
             Some(file.to_string_lossy().into_owned())
         });

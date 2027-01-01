@@ -1,6 +1,7 @@
 //! The drives and the network shares under the places: the open ones, each
 //! with a button that ejects it, and the computer's own that a click opens.
 
+use derisk_words::t;
 use std::time::Duration;
 
 use derisk_files::{ClosedDrive, Devices, Drive};
@@ -108,7 +109,7 @@ impl Files {
             return;
         }
         self.app.error = None;
-        self.app.status = Some(format!("Opening {}…", drive.name()));
+        self.app.status = Some(t!("Opening %{name}…", name = drive.name()));
         self.busy = true;
         cx.spawn_in(window, async move |this, cx| {
             let asked = drive.clone();
@@ -128,7 +129,7 @@ impl Files {
     }
 
     fn eject_button(&self, drive: Drive, cx: &mut Context<Self>) -> Button {
-        Button::new("Eject")
+        Button::new(t!("Eject"))
             .id(format!("eject-{}", drive.path.display()))
             .variant(ButtonVariant::Ghost)
             .size(ButtonSize::Sm)
@@ -144,7 +145,7 @@ impl Files {
     /// is written out first.
     fn eject(&mut self, drive: Drive, cx: &mut Context<Self>) {
         self.app.error = None;
-        self.app.status = Some(format!("Ejecting {}…", drive.name));
+        self.app.status = Some(t!("Ejecting %{name}…", name = drive.name));
         self.busy = true;
         cx.spawn(async move |this, cx| {
             let ejected = drive.clone();

@@ -14,11 +14,10 @@
 //   * `query` is the rows for typed text that no catalog could hold in
 //     advance: "Ask derisk: ...", "Search the web for ...", an address.
 //
-// The world imports a one-way `log` and the built-in assistant's
-// interpreter, a pure function from text to actions, and nothing else. No
-// WASI, no filesystem, no clock, no network: what a plugin knows about the
-// desktop is the view it is handed, and the view holds only the parts its
-// manifest asked for.
+// The world imports a one-way `log`, the built-in assistant's interpreter and
+// derisk's translations. No WASI, no filesystem, no clock, no network: what a
+// plugin knows about the desktop is the view it is handed, and the view holds
+// only the parts its manifest asked for.
 //
 // As in losos-project/pm's `wit/plugin.wit`: a component per plugin, a manifest
 // the host holds it to, fuel and memory limits, a fresh instance per call.
@@ -346,6 +345,7 @@ world palette-plugin {
 
     import host;
     import assistant;
+    import words;
 
     /// Who the plugin is and what it may see and do. Called once, at load.
     export describe: func() -> manifest;

@@ -1,6 +1,7 @@
 //! Opening the settings file in the app, saving it and going back to what
 //! was saved.
 
+use derisk_words::t;
 use std::path::PathBuf;
 
 use mcsapi_ui::{
@@ -20,8 +21,9 @@ fn doc(heading: &'static str) -> DocLink {
 
 /// Settings edits in memory when there is nowhere to save them.
 fn no_config_dir() -> Error {
-    let diagnostic = MietteDiagnostic::new("Not saved: no config directory")
-        .with_help("Settings saves to $XDG_CONFIG_HOME/derisk, or ~/.config/derisk without it.");
+    let diagnostic = MietteDiagnostic::new(t!("Not saved: no config directory")).with_help(t!(
+        "Settings saves to $XDG_CONFIG_HOME/derisk, or ~/.config/derisk without it."
+    ));
     Error::new(diagnostic).with_doc(doc("settings-could-not-be-read-or-saved"))
 }
 
@@ -59,13 +61,15 @@ impl SettingsApp {
             None => (Settings::default(), Some(no_config_dir())),
             Some(Ok((settings, warnings))) if warnings.is_empty() => (settings, None),
             Some(Ok((settings, warnings))) => {
-                let skipped = MietteDiagnostic::new(format!(
-                    "Skipped {} invalid line(s): {}",
-                    warnings.len(),
-                    warnings[0]
+                let skipped = MietteDiagnostic::new(t!(
+                    "Skipped %{count} invalid lines: %{warnings}",
+                    count = warnings.len(),
+                    warnings = warnings[0]
                 ))
                 .with_severity(Severity::Warning)
-                .with_help("Those settings keep their defaults until the lines are fixed.");
+                .with_help(t!(
+                    "Those settings keep their defaults until the lines are fixed."
+                ));
                 let error = Error::new(skipped).with_doc(doc("settings-skipped-some-lines"));
                 (settings, Some(error))
             }
@@ -73,7 +77,7 @@ impl SettingsApp {
                 Settings::default(),
                 Some(
                     Error::plain(error)
-                        .context("Could not read the settings file")
+                        .context(t!("Could not read the settings file"))
                         .with_doc(doc("settings-could-not-be-read-or-saved")),
                 ),
             ),
@@ -117,7 +121,7 @@ impl SettingsApp {
         let saved = self
             .settings
             .save(path)
-            .context("Could not save")
+            .context(t!("Could not save"))
             .doc(doc("settings-could-not-be-read-or-saved"));
         if let Err(error) = saved {
             self.fail(error);
@@ -134,7 +138,7 @@ impl SettingsApp {
             if let Some(error) = mimeapps {
                 self.fail(
                     Error::plain(error)
-                        .context("Saved, but could not set the browser")
+                        .context(t!("Saved, but could not set the browser"))
                         .with_doc(doc("the-default-browser-did-not-change")),
                 );
                 return;
@@ -142,7 +146,7 @@ impl SettingsApp {
             self.status = Some(
                 self.privacy
                     .apply_masters(&before.privacy, &self.settings.privacy)
-                    .unwrap_or_else(|| "Saved".into()),
+                    .unwrap_or_else(|| t!("Saved").into()),
             );
         }
     }

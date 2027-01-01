@@ -1,0 +1,19 @@
+{
+  "exclude": [],
+  "names": {
+    "adwaita": "the icon theme and the style are settings (derisk-settings-model)",
+    "breeze": "the icon theme and the style are settings (derisk-settings-model)",
+    "flathub": "ask Flatpak which remotes there are (derisk-flatpak)",
+    "papirus": "the icon theme is a setting (derisk-settings-model)",
+    "text-x-generic": "Glyphs::file shows a file by its type",
+    "📄": "Glyphs::file shows a file by its type",
+    "🗋": "Glyphs::file shows a file by its type"
+  },
+  "crates": {
+    "eframe": "the interface is GPUI",
+    "egui": "the interface is GPUI"
+  },
+  "waiting": {
+    "fixed-size": "for mcsapi's Measure, which makes sizes follow the touchscreen"
+  }
+}

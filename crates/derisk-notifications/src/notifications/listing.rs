@@ -2,6 +2,7 @@
 
 use derisk_shell::notification_stack::{Notification, Stack};
 use derisk_time::Clock;
+use derisk_words::t;
 use serde_json::{Value, json};
 
 use super::{Center, sender::Sender};
@@ -21,7 +22,7 @@ impl Center {
     ) -> Value {
         let rows = self.stack.all().take(Stack::MOST_PAST).map(|n| {
             if covered {
-                let title = "Hidden while someone else may be looking";
+                let title = t!("Hidden while someone else may be looking");
                 return json!({"id": n.id, "title": title});
             }
             let app = name(n);

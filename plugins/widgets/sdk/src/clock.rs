@@ -1,6 +1,6 @@
 //! The clock a view holds, and how a card words it.
 
-use crate::Clock;
+use crate::{Clock, Words};
 
 const WEEKDAYS: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const MONTHS: [&str; 12] = [
@@ -41,9 +41,9 @@ impl Clock {
     pub fn date_label(&self) -> String {
         format!(
             "{} {} {}",
-            WEEKDAYS[usize::from(self.weekday % 7)],
+            Words::of(WEEKDAYS[usize::from(self.weekday % 7)]),
             self.day,
-            MONTHS[usize::from(self.month.clamp(1, 12) - 1)]
+            Words::of(MONTHS[usize::from(self.month.clamp(1, 12) - 1)])
         )
     }
 

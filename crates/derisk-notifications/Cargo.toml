@@ -16,6 +16,7 @@ mcsapi-compositor.workspace = true
 tokio = { version = "1.43", features = ["rt", "net", "io-util", "sync", "macros", "time"] }
 derisk-shell.workspace = true
 derisk-time.workspace = true
+derisk-words.workspace = true
 serde_json.workspace = true
 tracing.workspace = true
 zbus = { version = "6.1", default-features = false, features = ["tokio", "proxy", "service"] }

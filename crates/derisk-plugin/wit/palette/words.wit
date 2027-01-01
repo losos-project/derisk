@@ -1,0 +1,8 @@
+package derisk:palette@0.3.0;
+
+/// derisk's text in the language of the computer.
+interface words {
+    /// The translation of `english`, which may name values as `%{name}`, or
+    /// `english` itself if nobody translated it.
+    of: func(english: string) -> string;
+}

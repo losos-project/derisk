@@ -1,6 +1,7 @@
 //! The tools beside the folder's name.
 
 use derisk_files::Browser;
+use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement};
 use mcsapi_components_gpui::Tokens;
 
@@ -31,7 +32,7 @@ impl Files {
         let ink = if pinned { t.primary } else { t.foreground };
         let pin = Frame::tool(
             cx,
-            if pinned { "Unpin" } else { "Pin" },
+            if pinned { t!("Unpin") } else { t!("Pin") },
             self.glyphs.show("view-pin", 16.0, ink),
             pinned || self.app.pinnable().is_some(),
             cx.listener(|this, _, _, cx| {
@@ -40,10 +41,10 @@ impl Files {
             }),
         );
         vec![
-            tool(cx, "Back", "go-previous", back, Browser::go_back),
-            tool(cx, "Forward", "go-next", forward, Browser::go_forward),
-            tool(cx, "Up", "go-up", true, Browser::go_up),
-            tool(cx, "Refresh", "view-refresh", true, Browser::refresh),
+            tool(cx, t!("Back"), "go-previous", back, Browser::go_back),
+            tool(cx, t!("Forward"), "go-next", forward, Browser::go_forward),
+            tool(cx, t!("Up"), "go-up", true, Browser::go_up),
+            tool(cx, t!("Refresh"), "view-refresh", true, Browser::refresh),
             pin.into_any_element(),
         ]
     }

@@ -1,5 +1,6 @@
 //! The calendar date and wall-clock time.
 
+use derisk_words::{Words, mark};
 use serde::{Deserialize, Serialize};
 
 use crate::utc_offset;
@@ -21,9 +22,28 @@ pub struct Clock {
     pub weekday: u8,
 }
 
-const WEEKDAYS: [&str; 7] = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const WEEKDAYS: [&str; 7] = [
+    mark!("Mon"),
+    mark!("Tue"),
+    mark!("Wed"),
+    mark!("Thu"),
+    mark!("Fri"),
+    mark!("Sat"),
+    mark!("Sun"),
+];
 const MONTHS: [&str; 12] = [
-    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+    mark!("Jan"),
+    mark!("Feb"),
+    mark!("Mar"),
+    mark!("Apr"),
+    mark!("May"),
+    mark!("Jun"),
+    mark!("Jul"),
+    mark!("Aug"),
+    mark!("Sep"),
+    mark!("Oct"),
+    mark!("Nov"),
+    mark!("Dec"),
 ];
 
 impl Clock {
@@ -96,9 +116,9 @@ impl Clock {
     pub fn date_label(&self) -> String {
         format!(
             "{} {} {}",
-            WEEKDAYS[usize::from(self.weekday % 7)],
+            Words::of(WEEKDAYS[usize::from(self.weekday % 7)]),
             self.day,
-            MONTHS[usize::from(self.month.clamp(1, 12) - 1)]
+            Words::of(MONTHS[usize::from(self.month.clamp(1, 12) - 1)])
         )
     }
 

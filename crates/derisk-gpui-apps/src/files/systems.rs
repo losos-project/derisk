@@ -1,6 +1,7 @@
 //! The other systems, below the drives: a click opens one's files, and starts
 //! it if it is off.
 
+use derisk_words::t;
 use std::time::Duration;
 
 use derisk_files::SystemFiles;
@@ -63,7 +64,7 @@ impl Files {
             return;
         }
         self.app.error = None;
-        self.app.status = Some(format!("Opening {}…", system.name()));
+        self.app.status = Some(t!("Opening %{name}…", name = system.name()));
         self.busy = true;
         cx.spawn(async move |this, cx| {
             let asked = system.clone();

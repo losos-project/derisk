@@ -2,6 +2,7 @@
 
 use derisk_motion::{ease, f};
 use derisk_nearest::Nearest;
+use derisk_words::t;
 use gpui::{
     ClickEvent, Context, InteractiveElement as _, IntoElement, ParentElement, Role, SharedString,
     StatefulInteractiveElement as _, Styled, div, prelude::FluentBuilder as _, px,
@@ -113,7 +114,7 @@ impl PaletteView {
         let (key, accent) = (row.key.clone(), look.accent);
         div()
             .id("dismiss")
-            .named(Role::Button, "Dismiss")
+            .named(Role::Button, t!("Dismiss"))
             .flex_none()
             .size(px(26.0))
             .ml(px(8.0))

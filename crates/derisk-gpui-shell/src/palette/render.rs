@@ -1,5 +1,6 @@
 //! What the palette looks like.
 
+use derisk_words::t;
 use gpui::{
     Context, Div, FontWeight, InteractiveElement as _, IntoElement, ParentElement, Render, Role,
     Stateful, Styled, Window, div, px, relative,
@@ -27,22 +28,24 @@ impl PaletteView {
                 let opens = picked.is_some_and(|row| row.opens);
                 let keys = match (&palette.inside, opens) {
                     (Some(_), _) if picked.is_some_and(|row| row.dismiss) => {
-                        "⬆⬇ select   Enter open   Delete dismiss   Backspace back   Esc close"
+                        t!("⬆⬇ select   Enter open   Delete dismiss   Backspace back   Esc close")
                     }
                     _ if picked.is_some_and(|row| row.dismiss) => {
-                        "⬆⬇ select   Enter open   Delete dismiss   Esc close"
+                        t!("⬆⬇ select   Enter open   Delete dismiss   Esc close")
                     }
-                    (Some(_), _) => "⬆⬇ select   Enter run   Backspace back   Esc close",
-                    (None, true) => "⬆⬇ select   Enter open   Esc close",
+                    (Some(_), _) => t!("⬆⬇ select   Enter run   Backspace back   Esc close"),
+                    (None, true) => t!("⬆⬇ select   Enter open   Esc close"),
                     (None, false) => {
-                        "⬆⬇ select   Enter run   Esc close   > commands   @ windows   / files   ? ask"
+                        t!(
+                            "⬆⬇ select   Enter run   Esc close   > commands   @ windows   / files   ? ask"
+                        )
                     }
                 };
                 (self.rows(rows, *selected, width, look, cx), keys)
             }
             Body::Chat(chat) => (
                 self.chat(chat, look, cx).into_any_element(),
-                "Enter ask   Backspace back to search   Esc close",
+                t!("Enter ask   Backspace back to search   Esc close"),
             ),
         };
         let message = palette.message.clone().map(|message| {
@@ -51,7 +54,7 @@ impl PaletteView {
         });
         div()
             .id("palette")
-            .named(Role::Dialog, "Search and ask")
+            .named(Role::Dialog, t!("Search and ask"))
             .relative()
             .flex_none()
             .w(px(width))

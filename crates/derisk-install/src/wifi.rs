@@ -11,6 +11,7 @@ mod join;
 mod look;
 mod worker;
 
+use derisk_words::t;
 use std::{
     sync::{
         Arc, Mutex,
@@ -90,7 +91,7 @@ impl Wifi {
         if let Err(e) = started
             && let Ok(mut status) = status.lock()
         {
-            status.message = Some(format!("The network cannot be watched: {e}"));
+            status.message = Some(t!("The network cannot be watched: %{error}", error = e));
         }
         Self { status, orders }
     }

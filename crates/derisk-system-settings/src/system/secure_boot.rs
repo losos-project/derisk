@@ -1,6 +1,7 @@
 //! Secure Boot: where it stands, the commands that set it up and what to do
 //! in MokManager.
 
+use derisk_words::t;
 use serde_json::Value;
 
 /// Where LosOS's key stands in shim's MOK list.
@@ -68,10 +69,10 @@ pub fn open_secure_boot_docs() {
 #[must_use]
 pub fn mok_steps(code: &str) -> [String; 4] {
     [
-        "Restart this machine.".into(),
-        "A blue screen says \"Press any key to perform MOK management\". Press any key.".into(),
-        "Choose \"Enroll MOK\", then \"Continue\", then \"Yes\".".into(),
-        format!("Type {code}, press Enter, then choose \"Reboot\"."),
+        t!("Restart this machine.").into(),
+        t!("A blue screen says \"Press any key to perform MOK management\". Press any key.").into(),
+        t!("Choose \"Enroll MOK\", then \"Continue\", then \"Yes\".").into(),
+        t!("Type %{code}, press Enter, then choose \"Reboot\".", code),
     ]
 }
 

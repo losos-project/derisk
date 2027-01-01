@@ -1,5 +1,6 @@
 //! One message of a chat as the window draws it.
 
+use derisk_words::t;
 use gpui::{AnyElement, App, IntoElement, ParentElement, Styled as _, div, px};
 use mcsapi_components_gpui::{Collapsible, Tokens};
 
@@ -47,7 +48,7 @@ impl Row<'_> {
                 let first = entry.text.lines().next().unwrap_or_default();
                 Collapsible::new(
                     ("result", index),
-                    format!("result · {}", Self::cut(first, 80)),
+                    t!("result · %{cut}", cut = Self::cut(first, 80)),
                 )
                 .child(Nav::code(cx, entry.text.clone()))
                 .into_any_element()

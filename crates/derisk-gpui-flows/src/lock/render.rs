@@ -1,5 +1,6 @@
 //! What the lock screen shows, and the keys it answers.
 
+use derisk_words::t;
 use gpui::{
     AnyElement, Context, IntoElement, ParentElement, Render, Styled, Subscription, Window, div, px,
 };
@@ -43,7 +44,7 @@ impl LockView {
             LoginLook::status(cx, text.to_owned(), error).into_any_element(),
         ];
         if self.switch {
-            let switch = Button::new("Switch user")
+            let switch = Button::new(t!("Switch user"))
                 .id("switch-user")
                 .variant(ButtonVariant::Secondary)
                 .on_click(|_, _, _| Self::switch_user());

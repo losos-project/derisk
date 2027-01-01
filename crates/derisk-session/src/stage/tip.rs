@@ -1,5 +1,6 @@
 //! What the slot for a new workspace says under a pointer that rests on it.
 
+use derisk_words::t;
 use std::time::Duration;
 
 use derisk_gpui_shell::sketch::{Ground, Ink, Mark, Part};
@@ -22,7 +23,7 @@ impl Layer {
             width: Self::TIP.0 - 8.0,
             size: 13.0,
             icon: None,
-            text: "New workspace".to_owned(),
+            text: t!("New workspace").to_owned(),
             ink: Ink::Dim,
         };
         Part {

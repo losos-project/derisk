@@ -1,6 +1,7 @@
 //! What the palette found.
 
 use derisk_motion::{ease, f};
+use derisk_words::t;
 use gpui::{
     AnyElement, ClickEvent, Context, Div, InteractiveElement as _, IntoElement, ParentElement,
     Role, StatefulInteractiveElement as _, Styled, div, px,
@@ -47,13 +48,13 @@ impl PaletteView {
             return div()
                 .flex_none()
                 .text_color(look.dim())
-                .reads("hint", "Type to search, or ask in plain words.")
+                .reads("hint", t!("Type to search, or ask in plain words."))
                 .into_any_element();
         }
         let mut list = ScrollArea::down("rows")
             .hug()
             .track(&self.list)
-            .named(Role::ListBox, "Results")
+            .named(Role::ListBox, t!("Results"))
             .w_full()
             .gap(px(Self::GAP));
         let mut top = 0.0;
@@ -110,11 +111,11 @@ impl PaletteView {
         let ink = look.ink;
         div()
             .id("dismiss all")
-            .named(Role::Button, "Dismiss all notifications")
+            .named(Role::Button, t!("Dismiss all notifications"))
             .flex_none()
             .px(px(14.0))
             .hover(move |button| button.text_color(ink))
-            .child("Dismiss all")
+            .child(t!("Dismiss all"))
             .on_click(cx.listener(|this, _: &ClickEvent, _, _| {
                 this.reply(Did::Pressed(Press::DismissAll));
             }))

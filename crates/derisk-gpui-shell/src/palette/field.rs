@@ -1,6 +1,7 @@
 //! The palette's field.
 
 use derisk_motion::f;
+use derisk_words::t;
 use gpui::{
     ClickEvent, Context, Div, InteractiveElement as _, IntoElement, ParentElement, Role,
     SharedString, Stateful, StatefulInteractiveElement as _, Styled, TextAlign, TextRun, canvas,
@@ -20,9 +21,9 @@ impl PaletteView {
         let empty = self.input.read(cx).text().is_empty();
         let inside = palette.inside.as_ref().filter(|_| !chat);
         let hint: SharedString = match inside {
-            _ if chat => "Ask derisk to do something…".into(),
-            Some(group) => format!("Search {group}").into(),
-            None => "Search apps, windows, commands, files… or ask derisk".into(),
+            _ if chat => t!("Ask derisk to do something…").into(),
+            Some(group) => t!("Search %{group}", group).into(),
+            None => t!("Search apps, windows, commands, files… or ask derisk").into(),
         };
         let hint = div()
             .absolute()
@@ -65,7 +66,7 @@ impl PaletteView {
         let accent = look.accent;
         div()
             .id("inside")
-            .named(Role::Button, format!("Back from {group}"))
+            .named(Role::Button, t!("Back from %{group}", group))
             .flex_none()
             .h(px(26.0))
             .px(px(8.0))

@@ -1,6 +1,7 @@
 //! What an app's page shows beyond the catalogue: its reviews, what flatpak
 //! knows of it, and its screenshots.
 
+use derisk_words::t;
 use std::sync::Arc;
 
 use crossbeam_channel::{Receiver, Sender};
@@ -82,7 +83,7 @@ impl Pages {
         let bytes = match source {
             Some(source) => self.stores.screenshot(source, address),
             None if self.is_a_remotes(address) => self.flatpak.fetch(address),
-            None => Err("It is not on the remote's own server".into()),
+            None => Err(t!("It is not on the remote's own server").into()),
         };
         let bytes = bytes
             .inspect_err(|error| tracing::warn!(%address, %error, "cannot get a screenshot"))
