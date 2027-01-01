@@ -123,6 +123,8 @@
               inherit pkgs craneLib commonArgs;
               postFixup = withRuntimeRpath;
             };
+            # The interface font, for the Flatpaks and for LosOS Desktop.
+            slop-sans = import ./nix/slop-sans { inherit pkgs; };
             # Uploads what is in legacyPackages.flatpakApps, below.
             losos-flatpak-publish = import ./packaging/flatpak/publish-script.nix { inherit pkgs; };
             default = derisk;
@@ -139,6 +141,7 @@
               derisk-gpui
               derisk-terminal
               derisk-agent
+              slop-sans
               ;
           };
 

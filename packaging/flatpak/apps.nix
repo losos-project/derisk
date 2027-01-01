@@ -12,6 +12,7 @@
   derisk-gpui,
   derisk-terminal,
   derisk-agent,
+  slop-sans,
 }:
 
 let
@@ -25,8 +26,10 @@ let
     ;
   host = import ./host.nix { inherit pkgs; };
 
-  # The interface font, and the terminal's with its icons.
+  # The interface font, Inter for a theme that names it, and the terminal's
+  # with its icons.
   fonts = {
+    "share/fonts/slop-sans" = "${slop-sans}/share/fonts/truetype";
     "share/fonts/inter" = "${pkgs.inter}/share/fonts/truetype";
   };
   monospace = {
