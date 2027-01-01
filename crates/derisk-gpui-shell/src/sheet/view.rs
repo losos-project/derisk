@@ -4,7 +4,7 @@ use derisk_words::t;
 use gpui::{AppContext as _, Context, Entity, FocusHandle, ScrollHandle, Subscription, Window};
 use mcsapi_components_gpui::TextInput;
 
-use super::{ActionRole, Field, Reply, Sheet};
+use super::{Field, Reply, Sheet, form::Form};
 use crate::overlay::{Answers, Overlay, Title};
 use derisk_gpui_wizard::Field as Note;
 
@@ -20,10 +20,14 @@ pub struct SheetView {
     /// Whether Tab moved the focus, which then shows.
     pub(super) moved: bool,
     pub(super) input: Entity<TextInput>,
+    /// What a program asks, as far as it is filled in.
+    form: Option<Form>,
     /// The person's words on a report.
     pub(super) note: Note,
     pub(super) focus: FocusHandle,
     answers: Answers<(u64, Reply)>,
+    /// What its window is called, where that is not the session's.
+    name: Option<String>,
     typing: bool,
     /// What the field was made for: another question gets another field.
     field: Field,
@@ -50,8 +54,10 @@ impl Overlay for SheetView {
             moved: false,
             focus: cx.focus_handle(),
             input,
+            form: None,
             note: Self::note(cx),
             answers,
+            name: None,
             typing: false,
             field: Field::default(),
             typed,
@@ -88,8 +94,12 @@ impl Overlay for SheetView {
             self.input.update(cx, |input, cx| input.focus(window, cx));
         } else if sheet.as_ref().is_some_and(Sheet::noted) {
             self.note.focus(window, cx);
-        } else {
+        } else if !same || sheet.as_ref().is_none_or(|sheet| sheet.asked().is_none()) {
             window.focus(&self.focus, cx);
+        }
+        if !same {
+            let asked = sheet.as_ref().and_then(|sheet| sheet.asked().cloned());
+            self.form = asked.map(|asked| Form::new(asked, window, cx));
         }
         self.sheet = sheet;
         cx.notify();
@@ -97,10 +107,36 @@ impl Overlay for SheetView {
 }
 
 impl SheetView {
+    /// Has its window be called `name`: it is one of its own, and not the
+    /// session's.
+    #[must_use]
+    pub fn named(mut self, name: impl Into<String>) -> Self {
+        self.name = Some(name.into());
+        self
+    }
+
     /// The title of the window once sheet `id` is drawn in it.
     #[must_use]
     pub fn title(id: u64) -> String {
         Title::of::<Self>(&id.to_string())
+    }
+
+    /// What its window is called while sheet `id` is drawn in it.
+    pub(super) fn window_name(&self, id: u64) -> String {
+        self.name.clone().unwrap_or_else(|| Self::title(id))
+    }
+
+    /// What a program asks, as far as it is filled in.
+    pub(super) fn form(&self) -> Option<&Form> {
+        self.form.as_ref()
+    }
+
+    /// Sets what a program asks for at `index` to the option `id`.
+    pub(super) fn choose(&mut self, index: usize, id: &str, cx: &mut Context<Self>) {
+        if let Some(form) = &mut self.form {
+            form.choose(index, id);
+        }
+        cx.notify();
     }
 
     /// An empty note for a report.
@@ -125,37 +161,10 @@ impl SheetView {
     }
 
     /// Tells the session when the field stops or starts being empty.
-    fn typing(&mut self, typing: bool) {
+    pub(super) fn typing(&mut self, typing: bool) {
         if self.typing != typing {
             self.typing = typing;
             self.reply(Reply::Typing(typing));
-        }
-    }
-
-    /// Presses the button `action`.
-    pub(super) fn press(&mut self, action: usize, cx: &mut Context<Self>) {
-        let paper = self.sheet.as_ref().is_some_and(|s| s.paper.is_some());
-        let typed = if paper {
-            self.note.text(cx).to_owned()
-        } else {
-            self.input.read(cx).text().to_owned()
-        };
-        self.reply(Reply::Press {
-            action,
-            row: self.row,
-            typed,
-        });
-        self.input.update(cx, |input, cx| input.set_text("", cx));
-    }
-
-    /// Presses the first button with `role`, if the sheet has one.
-    pub(super) fn press_role(&mut self, role: ActionRole, cx: &mut Context<Self>) {
-        let action = self
-            .sheet
-            .as_ref()
-            .and_then(|sheet| sheet.actions.iter().position(|a| a.role == role));
-        if let Some(action) = action {
-            self.press(action, cx);
         }
     }
 

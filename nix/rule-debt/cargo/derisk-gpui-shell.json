@@ -61,7 +61,6 @@
     "open-field": 9
   },
   "crates/derisk-gpui-shell/src/sheet/mod.rs": {
-    "inline-test": 1,
     "open-field": 20
   },
   "crates/derisk-gpui-shell/src/sheet/view.rs": {

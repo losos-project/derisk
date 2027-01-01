@@ -1614,9 +1614,6 @@
       "constant": 1,
       "long-doc-comment": 1
     },
-    "crates/derisk-portal/src/main.rs": {
-      "free-function": 1
-    },
     "crates/derisk-portal/src/pick.rs": {
       "free-function": 5,
       "long-doc-comment": 1,

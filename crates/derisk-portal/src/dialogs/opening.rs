@@ -2,7 +2,7 @@
 
 use std::{ffi::OsString, io, process::Stdio};
 
-use derisk_dialogs::Line;
+use derisk_dialogs::{Answer, Line, Question};
 use tokio::{
     io::{AsyncReadExt as _, AsyncWriteExt as _},
     process::{Child, Command},
@@ -35,23 +35,51 @@ impl Opening {
         }
     }
 
-    /// Has the dialog `name` ask `question`, with a `picture` beside it.
-    /// `None` when it was closed, by the person or by the app.
+    /// Has the session ask `question`, or a window where none can, as in a
+    /// virtual machine. `None` when it was closed without an answer.
     ///
     /// # Errors
     /// When nothing can ask, for that is never a yes.
-    pub async fn ask<Asked: Line, Answer: Line>(
+    pub async fn question(mut self, question: &Question) -> io::Result<Option<Answer>> {
+        let Some(session) = self.dialogs.session.clone() else {
+            return self.ask("ask", question).await;
+        };
+        let asked = question.clone();
+        let runtime = self.dialogs.runtime.clone();
+        let run = runtime.spawn(async move {
+            let asked = match session.ask(&asked).await {
+                Ok(asked) => asked,
+                Err(error) => return Err((error, self)),
+            };
+            tokio::select! {
+                answer = asked.answer() => Ok(answer),
+                _ = &mut self.closed => Ok(None),
+            }
+        });
+        match run.await.map_err(io::Error::other)? {
+            Ok(answer) => Ok(answer),
+            Err((error, this)) => {
+                tracing::info!("asking in a window: {error}");
+                this.ask("ask", question).await
+            }
+        }
+    }
+
+    /// Has the window `name` ask `question`. `None` when it was closed, by
+    /// the person or by the app.
+    ///
+    /// # Errors
+    /// When nothing can ask, for that is never a yes.
+    pub async fn ask<Asked: Line, Said: Line>(
         self,
         name: &str,
         question: &Asked,
-        picture: &[u8],
-    ) -> io::Result<Option<Answer>> {
+    ) -> io::Result<Option<Said>> {
         let mut input = question.line()?.into_bytes();
         input.push(b'\n');
-        input.extend(picture);
         let said = self.run([name], input).await?;
         said.filter(|line| !line.trim().is_empty())
-            .map(|line| Answer::read(&line).map_err(io::Error::from))
+            .map(|line| Said::read(&line).map_err(io::Error::from))
             .transpose()
     }
 

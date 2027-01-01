@@ -14,7 +14,7 @@ use std::{
     },
 };
 
-use derisk_ipc::ipc::{self, Request};
+use derisk_ipc::ipc::{self, LiveRequest, Request};
 use derisk_shell::indicators::Teller;
 use mcsapi_compositor::Remote;
 
@@ -104,11 +104,12 @@ fn serve_agent(stream: UnixStream, remote: &Remote<Session>) {
         let (reply, response) = mpsc::channel();
         let events = events.clone();
         let looks = Request::only_looks(&line);
+        let waits = LiveRequest::waits_for_person(&line);
         only_looked &= looks;
         let answer = move |session: &mut Session| {
             // A locked desktop answers nothing: no window titles, no
-            // launches, no actions.
-            if session.lock.is_locked() {
+            // launches, no actions. A question waits until it is unlocked.
+            if session.lock.is_locked() && !waits {
                 let _ = reply.send(
                     serde_json::json!({"ok": false, "error": "the session is locked"}).to_string(),
                 );
@@ -150,5 +151,6 @@ impl Session {
         self.redraw |= self.shell.indicators.disown(&Teller::Connection(conn));
         self.shell.palette_sources.disown(conn);
         self.enhanced_assistance_disconnected(conn);
+        self.asker_gone(conn);
     }
 }

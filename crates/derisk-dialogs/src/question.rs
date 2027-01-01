@@ -5,10 +5,11 @@ use alloc::vec::Vec;
 
 use serde::{Deserialize, Serialize};
 
-use crate::{Choice, Field};
+use crate::{Choice, Field, Picture};
 
 /// What an app needs a yes for.
 #[derive(Clone, Debug, Default, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(default)]
 pub struct Question {
     app: String,
     window: String,
@@ -19,8 +20,7 @@ pub struct Question {
     body: String,
     grant: String,
     deny: String,
-    icon: String,
-    picture: usize,
+    picture: Option<Picture>,
     fields: Vec<Field>,
     choices: Vec<Choice>,
 }
@@ -73,13 +73,6 @@ impl Question {
         self
     }
 
-    /// The icon beside the question, by its name in the icon theme.
-    #[must_use]
-    pub fn icon(mut self, name: impl Into<String>) -> Self {
-        self.icon = name.into();
-        self
-    }
-
     /// One more text the person can change.
     #[must_use]
     pub fn field(mut self, field: Field) -> Self {
@@ -94,11 +87,10 @@ impl Question {
         self
     }
 
-    /// Has the picture in the `length` bytes that follow the question stand
-    /// beside it in place of the icon.
+    /// What is asked about looks like `picture`.
     #[must_use]
-    pub const fn picture(mut self, length: usize) -> Self {
-        self.picture = length;
+    pub fn picture(mut self, picture: Option<Picture>) -> Self {
+        self.picture = picture;
         self
     }
 }
@@ -159,16 +151,16 @@ impl Question {
         Some(self.deny.as_str()).filter(|word| !word.is_empty())
     }
 
-    /// The name of its icon, if it has one.
+    /// What is asked about, as it looks.
     #[must_use]
-    pub fn icon_name(&self) -> Option<&str> {
-        Some(self.icon.as_str()).filter(|name| !name.is_empty())
+    pub const fn shown(&self) -> Option<&Picture> {
+        self.picture.as_ref()
     }
 
-    /// How many bytes of a picture follow.
+    /// Whether the person types a password.
     #[must_use]
-    pub const fn picture_length(&self) -> usize {
-        self.picture
+    pub fn is_secret(&self) -> bool {
+        self.fields.iter().any(Field::is_secret)
     }
 
     /// The texts the person can change.

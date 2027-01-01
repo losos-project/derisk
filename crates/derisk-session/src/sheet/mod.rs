@@ -7,12 +7,13 @@
 //! person. Its Escape cancels.
 
 mod answer;
+mod app;
 mod keys;
 mod leave;
 mod paint;
 mod question;
 
-use derisk_gpui_shell::sheet::{Sheet, SheetView};
+use derisk_gpui_shell::sheet::{ActionRole, Sheet, SheetView};
 use mcsapi::WindowId;
 use mcsapi_compositor::GpuiPicture;
 
@@ -23,6 +24,8 @@ use super::{Session, overlay::Link};
 enum Asker {
     /// polkit's request with this cookie.
     Polkit(String),
+    /// A program on this connection, for an app.
+    App(u64),
     /// The first choice an app is waiting for.
     Choice,
     /// The report of a problem.
@@ -56,6 +59,8 @@ pub(super) struct Layer {
     pub(super) link: Link<SheetView>,
     /// The question on screen.
     shown: Option<Question>,
+    /// What programs ask, the first of them on screen.
+    asking: Vec<app::Asking>,
     /// The number the last question had.
     last: u64,
     /// Whether something is in the field.
