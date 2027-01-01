@@ -5,6 +5,7 @@
 //! - [`frame`]: pages, headers and groups, the same in every app.
 //! - [`menus`]: the keys of an app's menus, and the keyboard for them.
 //! - [`AddressBox`]: the one box over a page, for paths and searches.
+//! - [`Sidebar`]: the pages of an app, beside the one shown or folded away.
 //! - [`RightClick`]: the menu of a right click; [`Question`]: the dialog
 //!   that asks before something is lost.
 //! - [`login`]: the look the login screen shares with the session's overlays.
@@ -28,6 +29,7 @@ mod right_click;
 #[cfg(not(target_family = "wasm"))]
 mod run;
 pub mod say;
+mod sidebar;
 pub mod theme;
 pub mod tint;
 pub mod walk;
@@ -38,4 +40,5 @@ pub use question::Question;
 pub use right_click::{RightClick, RightClicked};
 #[cfg(not(target_family = "wasm"))]
 pub use run::{Needed, launch, run_view};
+pub use sidebar::{CloseSidebar, Sidebar};
 pub use watch::ThemeWatch;

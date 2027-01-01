@@ -9,11 +9,13 @@ use super::{Agent, nav::Nav};
 use derisk_agent_core::questions::AppSetup;
 
 impl Agent {
-    pub(super) fn left_column(&mut self, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn left_column(&mut self, phone: bool, cx: &mut Context<Self>) -> AnyElement {
         let t = Tokens::get(cx);
         let mut list = ScrollArea::down("agent-left-scroll")
             .bar_outside(8.0)
-            .gap(px(2.0));
+            .gap(px(2.0))
+            // At the bottom, near a thumb.
+            .children(phone.then(|| div().flex_1()));
         list = list.child(Nav::section(
             cx,
             t!("Projects"),

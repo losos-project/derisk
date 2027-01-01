@@ -1,9 +1,6 @@
 //! Drawing Settings: pages beside the sidebar, under the menu.
 
-use gpui::{
-    Context, IntoElement, ParentElement, Render, Styled, Window, div, prelude::FluentBuilder as _,
-    px,
-};
+use gpui::{Context, IntoElement, ParentElement, Render, Styled, Window, div, px};
 
 use mcsapi_components_gpui::{Measure, ScrollArea};
 
@@ -43,21 +40,9 @@ impl Render for SettingsWindow {
             .gap(Measure::space(12.0))
             .child(self.header(cx).flex_none())
             .child(content);
-        let body = div()
-            .size_full()
-            .flex()
-            .when(phone, Styled::flex_col)
-            .child(self.sidebar(cx))
-            .child(
-                div()
-                    .flex_1()
-                    .min_h_0()
-                    .min_w_0()
-                    .flex()
-                    .flex_col()
-                    .child(Page::new().show(phone, content)),
-            );
-        let body = div().flex_1().min_h_0().child(body);
+        let list = self.sidebar(cx);
+        let page = Page::new().show(phone, content);
+        let body = self.sidebar.beside(&self.glyphs, list, page, window, cx);
         self.root(cx)
             .child(self.menus())
             .child(RightClick::on(body, &self.focus, cx))
