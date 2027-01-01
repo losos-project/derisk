@@ -4,7 +4,7 @@ use derisk_login::greetd::Phase;
 use gpui::{
     AnyElement, Context, IntoElement, ParentElement, Render, Styled, Subscription, Window, div,
 };
-use mcsapi_components_gpui::Input;
+use mcsapi_components_gpui::{Input, OsdHost};
 
 use super::{Greeter, stage::Stage};
 use derisk_gpui_kit::{login::LoginLook, theme::DesktopTheme};
@@ -77,7 +77,8 @@ impl Greeter {
             None => (self.login.status().to_owned(), false),
         };
         let status = LoginLook::status(cx, text, error);
-        let under = [field.into_any_element(), status.into_any_element()];
+        let typed = self.typed.clone().into_any_element();
+        let under = [field.into_any_element(), typed, status.into_any_element()];
         above.into_iter().chain(under).collect()
     }
 }
@@ -85,7 +86,7 @@ impl Greeter {
 impl Render for Greeter {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let column = self.column(cx);
-        let screen = LoginLook::screen(cx, &self.clock, None, column);
+        let screen = LoginLook::screen(cx, &self.clock, None, column).child(OsdHost);
         match cx.try_global::<DesktopTheme>() {
             Some(theme) if self.arrival.moving() => screen.child(self.arrival.element(&theme.0)),
             _ => screen,

@@ -3,7 +3,7 @@
     "open-field": 5
   },
   "crates/derisk-setup/src/choices.rs": {
-    "open-field": 13
+    "open-field": 12
   },
   "crates/derisk-setup/src/first_login.rs": {
     "inline-test": 1,

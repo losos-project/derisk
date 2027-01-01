@@ -2,6 +2,8 @@
 
 use std::path::Path;
 
+use super::Change;
+
 /// Where the kernel lists input devices.
 pub const DEVICES: &str = "/proc/bus/input/devices";
 /// Where each event node has a `device/inhibited` file.
@@ -58,7 +60,8 @@ pub fn set_touchpad(
     Ok(Some(want))
 }
 
-pub(super) fn apply(on: Option<bool>) -> Result<(), String> {
+pub(super) fn apply(on: Option<bool>) -> Result<Option<Change>, String> {
     let devices = std::fs::read_to_string(DEVICES).unwrap_or_default();
-    set_touchpad(&devices, Path::new(CLASS_INPUT), on).map(drop)
+    let now = set_touchpad(&devices, Path::new(CLASS_INPUT), on)?;
+    Ok(now.map(Change::Touchpad))
 }

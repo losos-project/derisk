@@ -20,8 +20,7 @@ mod time_zone;
 use std::process::Command;
 
 pub use keyboard::{
-    Keyboard, X11_KEYBOARD_CONF, parse_x11_keyboard, saved_keyboard, set_keyboard_argv,
-    xkb_environment,
+    Group, Keyboard, X11_KEYBOARD_CONF, parse_x11_keyboard, saved_keyboard, xkb_environment,
 };
 pub use language::{
     Language, fold_accent, installed_languages, language_name, languages, set_locale_argv,

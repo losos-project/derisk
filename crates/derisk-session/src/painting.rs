@@ -101,6 +101,7 @@ impl Session {
         self.sheet_chrome(canvas);
         self.cover_chrome(canvas);
         self.osk_chrome(canvas);
+        self.osd_chrome(canvas);
         self.ui.show_last(canvas, &self.shell);
         self.palette_opened();
     }

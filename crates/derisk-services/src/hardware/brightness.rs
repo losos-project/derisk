@@ -2,6 +2,7 @@
 
 use std::path::Path;
 
+use super::Change;
 use derisk_login::backlight::{self, CLASS_DIR};
 
 /// The level one brightness key away from `current`, at least one step
@@ -16,17 +17,13 @@ pub fn step_level(current: u32, max: u32, down: bool) -> u32 {
     }
 }
 
-/// The backlight's name and the level a key would set, if there is one.
-#[must_use]
-pub fn next(class_dir: &Path, down: bool) -> Option<(String, u32)> {
-    let backlight = backlight::find(class_dir)?;
-    let current = backlight.brightness()?;
-    Some((backlight.name, step_level(current, backlight.max, down)))
-}
-
-pub(super) fn apply(down: bool) -> Result<(), String> {
-    match next(Path::new(CLASS_DIR), down) {
-        Some((name, level)) => backlight::set(&name, level),
-        None => Ok(()),
-    }
+pub(super) fn apply(down: bool) -> Result<Option<Change>, String> {
+    let backlight = backlight::find(Path::new(CLASS_DIR));
+    let now = backlight.and_then(|light| Some((light.brightness()?, light)));
+    let Some((current, light)) = now else {
+        return Ok(None);
+    };
+    let level = step_level(current, light.max, down);
+    backlight::set(&light.name, level)?;
+    Ok(Some(Change::Brightness(Change::percent(level, light.max))))
 }

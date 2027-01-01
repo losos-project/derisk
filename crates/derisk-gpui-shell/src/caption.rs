@@ -15,7 +15,10 @@ pub struct CaptionView {
 impl Overlay for CaptionView {
     type Ask = String;
     type Reply = ();
-    const NAME: &'static str = "caption";
+
+    fn name() -> &'static str {
+        "caption"
+    }
 
     fn new(_: Answers<()>, _: &mut Context<Self>) -> Self {
         Self::default()

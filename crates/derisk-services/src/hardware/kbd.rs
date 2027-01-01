@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use derisk_login::backlight;
 
-use super::brightness::step_level;
+use super::{Change, brightness::step_level};
 
 /// Where the kernel lists LED devices, including keyboard lights.
 pub const LEDS_DIR: &str = "/sys/class/leds";
@@ -48,10 +48,10 @@ fn find(class_dir: &Path) -> Option<Led> {
     found
 }
 
-/// The light's name and the level a key would set: `down` of `Some` is a
-/// step, `None` is on or off.
+/// The light's name, the level a key would set and the highest there is:
+/// `down` of `Some` is a step, `None` is on or off.
 #[must_use]
-pub fn next(class_dir: &Path, down: Option<bool>) -> Option<(String, u32)> {
+pub fn next(class_dir: &Path, down: Option<bool>) -> Option<(String, u32, u32)> {
     let led = find(class_dir)?;
     let current = led.brightness()?;
     let level = match down {
@@ -59,12 +59,13 @@ pub fn next(class_dir: &Path, down: Option<bool>) -> Option<(String, u32)> {
         None if current == 0 => led.max,
         None => 0,
     };
-    Some((led.name, level))
+    Some((led.name, level, led.max))
 }
 
-pub(super) fn apply(down: Option<bool>) -> Result<(), String> {
-    match next(Path::new(LEDS_DIR), down) {
-        Some((name, level)) => backlight::set_kind("leds", &name, level),
-        None => Ok(()),
-    }
+pub(super) fn apply(down: Option<bool>) -> Result<Option<Change>, String> {
+    let Some((name, level, max)) = next(Path::new(LEDS_DIR), down) else {
+        return Ok(None);
+    };
+    backlight::set_kind("leds", &name, level)?;
+    Ok(Some(Change::KeyboardLight(Change::percent(level, max))))
 }

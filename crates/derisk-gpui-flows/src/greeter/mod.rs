@@ -20,12 +20,13 @@ use derisk_login::{
     users::LoginUser,
 };
 use derisk_time::Clock;
-use gpui::{Context, Entity, Subscription, Window};
+use gpui::{AppContext as _, Context, Entity, Subscription, Window};
 use mcsapi_components_gpui::TextInput;
 
 pub use run::run;
 use stage::Shown;
 
+use crate::typed_layout::TypedLayout;
 use derisk_gpui_kit::login::{Arrival, Probe};
 
 /// The login screen's root view.
@@ -42,6 +43,7 @@ pub struct Greeter {
     field_edits: Option<Subscription>,
     probe: Probe,
     arrival: Arrival,
+    typed: Entity<TypedLayout>,
     clock: Clock,
     clock_read: Instant,
     dim: PasswordDim,
@@ -75,6 +77,7 @@ impl Greeter {
             field_edits: None,
             arrival: Arrival::new(probe.clone()),
             probe,
+            typed: cx.new(TypedLayout::new),
             clock: Clock::now_local(),
             clock_read: Instant::now(),
             dim: PasswordDim::system(),

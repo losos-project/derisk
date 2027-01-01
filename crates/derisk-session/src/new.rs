@@ -6,10 +6,7 @@ use std::{
     time::Instant,
 };
 
-use derisk_actions::{
-    keys::{Sequence, SuperTap},
-    report, systemd,
-};
+use derisk_actions::{keys::Sequence, report, systemd};
 use derisk_geom::geom::rect;
 use derisk_keyboard::Predictor;
 use derisk_login::backlight::PasswordDim;
@@ -25,9 +22,9 @@ use mcsapi_compositor::Reserved;
 use super::{
     apps::{app_index, core_desktop_entries, installed_apps, palette_apps, palette_groups},
     awake::Awake,
-    board, caption, cards, chrome_bar, cover, enhanced_assistance, guide, icons, lock,
+    board, caption, cards, chrome_bar, cover, enhanced_assistance, guide, icons, keyboard, lock,
     options::Options,
-    osk, prompt,
+    osd, osk, prompt,
     ready::ReadyApps,
     session::Session,
     sheet, stage,
@@ -42,13 +39,11 @@ use derisk_services::{
 
 impl Session {
     pub(super) fn new(options: &Options) -> Self {
-        let (w, h) = options.size;
-        let mut shell = Shell::new(rect(0, 0, w, h), false);
+        let mut shell = Shell::new(rect(0, 0, options.size.0, options.size.1), false);
         let mut ui = ShellUi::new(&shell, options.reduced_motion);
         let core_apps = core_desktop_entries();
         let installed = installed_apps();
         // The keyboard predicts app names too, below words the person used.
-        let words = Predictor::default_path();
         let osk = osk::Layer::new(core_apps.iter().chain(&installed));
         ui.palette.apps = palette_apps(&core_apps, &installed, false);
         ui.palette.groups = palette_groups(&core_apps, &installed);
@@ -61,9 +56,7 @@ impl Session {
             wayland_display: String::new(),
             launches: 0,
             commands: Vec::new(),
-            super_tap: SuperTap::default(),
             sequence: Sequence::default(),
-            swallowed: Vec::new(),
             start: Instant::now(),
             ending: Vec::new(),
             ended: None,
@@ -84,7 +77,7 @@ impl Session {
             settings: SettingsWatch::new(derisk_settings_model::default_path()),
             model: None,
             asking: None,
-            words,
+            words: Predictor::default_path(),
             tour: Tour::default(),
             password_dim: PasswordDim::system(),
             privacy_display: PrivacyDisplay::default(),
@@ -112,12 +105,14 @@ impl Session {
             caption: caption::Layer::default(),
             guide: guide::Layer::default(),
             osk,
+            osd: osd::Layer::default(),
             board: board::Layer::default(),
             icons: icons::Icons::default(),
             stage: stage::Layer::default(),
             enhanced_assistance: enhanced_assistance::Layer::default(),
-            output: (w, h),
+            output: options.size,
             reserved: Reserved::default(),
+            keyboard: keyboard::Layer::new(),
             lock: lock::Lock::default(),
             user: Self::user_name(),
             polkit: Vec::new(),

@@ -30,6 +30,7 @@ impl Session {
         // Every frame, so a banner goes when its time is up rather than
         // up to a second later.
         self.notifications.expire(Instant::now());
+        self.tick_osd();
         self.poll_pictures();
         self.poll_searches();
         // Every frame, before the host asks where the windows are.
@@ -56,6 +57,7 @@ impl Session {
         self.shell.clock = Clock::now_local();
         self.shell.battery = Battery::read(Path::new("/sys/class/power_supply"));
         self.take_settings();
+        self.take_keyboard();
         self.sweep();
         self.sync_idle();
         if let Ok(to) = self.reports_to.try_recv() {

@@ -23,9 +23,11 @@ image = { version = "0.25.10", default-features = false, features = ["png"] }
 mcsapi-components-gpui = { workspace = true, features = ["gpui"] }
 tracing.workspace = true
 
-# A browser lets no page read Wallhaven's answers.
+# The list of keyboard layouts, which a browser has no use for, and
+# Wallhaven, whose answers a browser lets no page read.
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 async-channel.workspace = true
+derisk-setup.workspace = true
 derisk-wallhaven = { path = "../derisk-wallhaven", version = "0.1.0" }
 
 [lints]
