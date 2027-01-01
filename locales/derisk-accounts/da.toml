@@ -1,0 +1,2 @@
+"%{argv} failed (%{status})" = "%{argv} mislykkedes (%{status})"
+"The passwords do not match." = "Adgangskoderne er ikke ens."
