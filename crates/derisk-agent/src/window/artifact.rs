@@ -52,7 +52,14 @@ impl Agent {
                     .flex()
                     .flex_col()
                     .gap(px(8.0))
-                    .child(Nav::code(cx, target.clone()))
+                    .child(
+                        div()
+                            .flex()
+                            .items_center()
+                            .gap(px(6.0))
+                            .child(Nav::file_icon(cx, &self.glyphs, path))
+                            .child(Nav::code(cx, target.clone()).min_w_0()),
+                    )
                     .child(
                         div().flex().child(
                             Button::new(t!("Open"))

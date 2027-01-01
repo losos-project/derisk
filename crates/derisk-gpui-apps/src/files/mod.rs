@@ -20,7 +20,6 @@ use std::path::PathBuf;
 
 use derisk_files::{Browser, FilesApp, Opener};
 use derisk_gpui_kit::{RightClick, glyph::Glyphs};
-use derisk_icons::FileTypes;
 use gpui::{AppContext as _, Context, Entity, FocusHandle, Focusable as _, Subscription, Window};
 use mcsapi_components_gpui::TextInput;
 
@@ -34,7 +33,6 @@ pub struct Files {
     /// The keyboard, while it is in no text field.
     focus: FocusHandle,
     glyphs: Glyphs,
-    types: FileTypes,
     /// Whether a drive or a system is being opened, or a drive ejected.
     busy: bool,
     _subscriptions: Vec<Subscription>,
@@ -114,7 +112,6 @@ impl Files {
             right_click: RightClick::default(),
             focus,
             glyphs: Glyphs::default(),
-            types: FileTypes::installed(),
             busy: false,
             _subscriptions: subscriptions,
         }

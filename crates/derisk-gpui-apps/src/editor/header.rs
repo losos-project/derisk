@@ -7,7 +7,7 @@ use gpui::{Context, Div};
 use super::Editor;
 
 impl Editor {
-    /// The document's name, and under it where it is, whether it is saved,
+    /// The document's icon and name, and under it where it is, whether it is saved,
     /// where the cursor is and how often what is looked for is in it.
     pub(super) fn header(&self, phone: bool, cx: &Context<Self>) -> Div {
         let document = &self.app.document;
@@ -39,6 +39,7 @@ impl Editor {
             count => t!("%{count} matches", count),
         });
         let facts = [folder, said.to_owned(), place, found.unwrap_or_default()];
-        Frame::header(cx, phone, document.name(), Frame::facts(facts), Vec::new())
+        let title = Frame::file_title(cx, &self.glyphs, &document.name());
+        Frame::header(cx, phone, title, Frame::facts(facts), Vec::new())
     }
 }
