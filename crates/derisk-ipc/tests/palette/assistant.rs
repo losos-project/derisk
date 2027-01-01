@@ -51,6 +51,7 @@ fn a_request_lists_the_apps_it_opens_under_the_assistant() {
     let query = "open files and snap it left, then open editor and snap it right";
     let hits = palette::search(&entries, query, &History::default());
     let rows = palette::rows(&shell, query);
+    let name = derisk_branding::Branding::system().name();
     let listed: Vec<&str> = palette::list(&entries, &hits, &rows, query)
         .iter()
         .map(|e| e.title.as_str())
@@ -58,7 +59,7 @@ fn a_request_lists_the_apps_it_opens_under_the_assistant() {
     assert_eq!(
         listed[..3],
         [
-            "Ask derisk: open files and snap it left, then open editor and snap it right",
+            format!("Ask {name}: {query}").as_str(),
             "Files",
             "Text Editor",
         ]

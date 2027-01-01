@@ -14,6 +14,7 @@ derisk-actions.workspace = true
 derisk-apps.workspace = true
 derisk-polkit.workspace = true
 derisk-bar.workspace = true
+derisk-branding.workspace = true
 derisk-desktop.workspace = true
 derisk-dm.workspace = true
 derisk-geom.workspace = true

@@ -3,6 +3,7 @@
 
 mod arrival;
 mod brush;
+mod logo;
 mod look;
 mod probe;
 mod wallpaper;

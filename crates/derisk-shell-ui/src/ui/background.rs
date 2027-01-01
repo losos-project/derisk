@@ -1,13 +1,20 @@
-//! derisk's own wallpaper: a gradient, a glow and the mark.
+//! derisk's own wallpaper: a gradient, a glow and the system's logo.
 
 use derisk_nearest::Nearest;
-use mcsapi_canvas::{Color32, Mesh, Painter, Rect, Stroke, Theme, Vec2};
+use derisk_settings_model::Fit;
+use mcsapi_canvas::{Color32, Mesh, Painter, Rect, Stroke, TextureHandle, Theme, Vec2};
 
-use crate::wallpaper::WallpaperPainter;
+use crate::wallpaper::{WallpaperPainter, placement};
 
 /// Paints the desktop wallpaper: a vertical gradient with a soft accent glow
-/// and the derisk mark in the lower right corner.
-pub fn paint_wallpaper(painter: &Painter, screen: Rect, theme: &Theme) {
+/// and in the lower right corner the system's `logo`, or derisk's mark
+/// without one.
+pub fn paint_wallpaper(
+    painter: &Painter,
+    screen: Rect,
+    theme: &Theme,
+    logo: Option<&TextureHandle>,
+) {
     let [top, bottom] = WallpaperPainter::GRADIENT;
     let mut mesh = Mesh::default();
     mesh.colored_vertex(screen.min, top);
@@ -19,6 +26,12 @@ pub fn paint_wallpaper(painter: &Painter, screen: Rect, theme: &Theme) {
     painter.mesh(mesh);
     painter.mesh(glow_mesh(screen, theme.accent));
     let mark = screen.max - Vec2::new(64.0, 56.0);
+    if let Some(logo) = logo {
+        let room = Rect::from_center_size(mark, Vec2::splat(WallpaperPainter::LOGO));
+        let (place, uv) = placement(Fit::Fit, logo.size(), room);
+        painter.image(logo.id(), place, uv, Color32::WHITE);
+        return;
+    }
     painter.circle_filled(mark, 18.0, theme.accent.gamma_multiply(0.35));
     // The mark's d: its bowl, and its stem on the right.
     let ink = Stroke::new(1.5, theme.background.gamma_multiply(0.9));

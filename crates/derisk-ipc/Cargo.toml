@@ -30,6 +30,7 @@ tinycode = { git = "https://github.com/dasmatus/tinycode", rev = "c60655095e44e6
 ureq = { version = "3", features = ["json"] }
 
 [dev-dependencies]
+derisk-branding.workspace = true
 derisk-index.workspace = true
 
 [lints]
