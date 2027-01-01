@@ -38,7 +38,9 @@ impl SettingsWindow {
                 );
             }
             entries.extend(listed.into_iter().map(|page| {
-                Frame::nav_entry(cx, page.action(), page.label(), self.app.page == page)
+                let icon = self.glyphs.entry(page.icon(), cx);
+                let open = self.app.page == page;
+                Frame::nav_entry(cx, page.action(), icon, page.label(), open)
                     .on_click(cx.listener(move |this, _, _, cx| {
                         this.app.page = page;
                         cx.notify();

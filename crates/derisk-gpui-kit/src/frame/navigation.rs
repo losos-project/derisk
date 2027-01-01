@@ -83,15 +83,27 @@ impl Frame {
             .child(title.to_owned())
     }
 
-    /// One page in the navigation, filled with the accent's tint while
-    /// open and the hover colour under the pointer. Add `on_click` to it.
+    /// One page in the navigation, with `icon` from [`Glyphs::entry`], filled
+    /// with the accent's tint while open and the hover colour under the
+    /// pointer. Add `on_click` to it.
+    ///
+    /// [`Glyphs::entry`]: crate::glyph::Glyphs::entry
     #[must_use]
-    pub fn nav_entry(cx: &App, id: impl Into<ElementId>, label: &str, open: bool) -> Stateful<Div> {
-        Self::nav_item(cx, id, open).child(label.to_owned())
+    pub fn nav_entry(
+        cx: &App,
+        id: impl Into<ElementId>,
+        icon: AnyElement,
+        label: &str,
+        open: bool,
+    ) -> Stateful<Div> {
+        Self::nav_item(cx, id, open)
+            .child(icon)
+            // A name too long for the sidebar goes on in a second line.
+            .child(div().min_w_0().child(label.to_owned()))
     }
 
-    /// [`Frame::nav_entry`] without its text, for an entry that draws its
-    /// own, such as a machine with the colour of its label beside it.
+    /// [`Frame::nav_entry`] without its icon and text, for an entry that draws
+    /// its own, such as a machine with the colour of its label beside it.
     #[must_use]
     pub fn nav_item(cx: &App, id: impl Into<ElementId>, open: bool) -> Stateful<Div> {
         let t = Tokens::get(cx);

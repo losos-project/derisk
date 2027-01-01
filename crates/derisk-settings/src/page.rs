@@ -105,4 +105,32 @@ impl Page {
             Self::About => t!("About"),
         }
     }
+
+    /// The symbolic icon beside the label: a name Papirus has one for.
+    #[must_use]
+    pub const fn icon(self) -> &'static str {
+        match self {
+            Self::Appearance => "preferences-color",
+            Self::Wallpaper => "preferences-desktop-wallpaper",
+            Self::TopBar => "top_bar",
+            Self::Calendars => "office-calendar",
+            Self::Desktop => "user-desktop",
+            Self::Assistant => "tool-magic",
+            Self::Input => "input-keyboard",
+            Self::Shortcuts => "preferences-desktop-keyboard-shortcuts",
+            Self::Network => "network-wireless",
+            Self::Bluetooth => "bluetooth",
+            Self::Printers => "printer",
+            Self::Privacy => "preferences-system-privacy",
+            Self::SignIn => "dialog-password",
+            Self::Users => "system-users",
+            Self::Notifications => "preferences-system-notifications",
+            Self::Power => "preferences-system-power",
+            Self::Graphics => "freon-gpu-temperature",
+            Self::Backups => "drive-multidisk",
+            Self::DefaultApps => "preferences-desktop-default-applications",
+            Self::System => "computer",
+            Self::About => "help-about",
+        }
+    }
 }

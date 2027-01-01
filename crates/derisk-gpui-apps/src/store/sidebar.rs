@@ -16,8 +16,8 @@ impl Store {
             n => t!("Installed (%{n} to update)", n),
         };
         let mut pages = vec![
-            (t!("Explore").to_owned(), Page::Explore),
-            (installed, Page::Installed),
+            ("starred", t!("Explore").to_owned(), Page::Explore),
+            ("applications-all", installed, Page::Installed),
         ];
         // Before the catalogue is read every category is listed; after,
         // only the ones with apps in it.
@@ -30,11 +30,11 @@ impl Store {
                         .as_ref()
                         .is_none_or(|catalog| catalog.count(c) > 0)
                 })
-                .map(|c| (c.name().to_owned(), Page::Category(c, None))),
+                .map(|c| (c.icon(), c.name().to_owned(), Page::Category(c, None))),
         );
         let mut entries: Vec<AnyElement> = pages
             .into_iter()
-            .map(|(label, page)| self.page_entry(&label, page, searching, cx))
+            .map(|(icon, label, page)| self.page_entry(icon, &label, page, searching, cx))
             .collect();
         if self.model.stores.shelves.is_some() {
             // The tabs along the top of a phone have no room for a heading.
@@ -43,7 +43,13 @@ impl Store {
             }
             for platform in Platform::ALL {
                 let page = Page::Platform(platform, None);
-                entries.push(self.page_entry(platform.name(), page, searching, cx));
+                entries.push(self.page_entry(
+                    platform.icon(),
+                    platform.name(),
+                    page,
+                    searching,
+                    cx,
+                ));
             }
         }
         Frame::navigation(cx, phone, t!("Linux"), entries)
@@ -51,6 +57,7 @@ impl Store {
 
     fn page_entry(
         &self,
+        icon: &str,
         label: &str,
         page: Page,
         searching: bool,
@@ -62,7 +69,8 @@ impl Store {
             (Page::Category(a, _), Page::Category(b, _)) => a == b && !searching,
             (shown, page) => shown == page && !searching,
         };
-        Frame::nav_entry(cx, label.to_owned(), label, on)
+        let icon = self.glyphs.entry(icon, cx);
+        Frame::nav_entry(cx, label.to_owned(), icon, label, on)
             .on_click(cx.listener(move |this, _, _, cx| this.go(page.clone(), cx)))
             .into_any_element()
     }

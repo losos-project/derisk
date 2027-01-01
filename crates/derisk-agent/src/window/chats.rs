@@ -35,16 +35,16 @@ impl Agent {
                 let selected = self.page == Page::Chat(id.clone());
                 let running = self.turns.contains_key(&id).then_some("●");
                 let icon = if chat.routine_id.is_some() {
-                    "⟳"
+                    "view-refresh"
                 } else {
-                    "💬"
+                    "view-conversation-balloon"
                 };
                 let clicked = id.clone();
                 let row = Nav::item(
                     cx,
                     ("chat", index),
                     selected,
-                    icon,
+                    self.glyphs.entry(icon, cx),
                     &chat.title,
                     running,
                     cx.listener(move |this, _, _, cx| this.open_chat(&id, cx)),

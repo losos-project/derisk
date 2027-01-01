@@ -8,7 +8,6 @@ use gpui::{
     AnyElement, Context, Div, IntoElement, ParentElement, Stateful,
     StatefulInteractiveElement as _, Styled, div,
 };
-use mcsapi_components_gpui::Tokens;
 
 use super::Files;
 use derisk_gpui_kit::frame::Frame;
@@ -86,13 +85,8 @@ impl Files {
                 this.app.open_place(&target);
                 this.sync(cx);
             }))
-            .child(self.symbol(folder.icon, cx))
+            .child(self.glyphs.entry(folder.icon, cx))
             .child(Self::named(folder.name, phone))
-    }
-
-    /// The symbolic icon `name`, as large as an entry has room for.
-    pub(super) fn symbol(&self, name: &str, cx: &Context<Self>) -> AnyElement {
-        self.glyphs.show(name, 16.0, Tokens::get(cx).foreground)
     }
 
     /// The name in an entry, cut off where the sidebar ends. On a phone the

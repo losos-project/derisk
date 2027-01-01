@@ -8,7 +8,11 @@ use std::{
 };
 
 use derisk_icons::{FileKind, FileTypes};
-use gpui::{AnyElement, Hsla, IntoElement, ParentElement, SharedString, Styled, div, img, px, svg};
+use gpui::{
+    AnyElement, App, Hsla, IntoElement, ParentElement, SharedString, Styled, StyledImage as _, div,
+    img, px, svg,
+};
+use mcsapi_components_gpui::Tokens;
 
 /// The icon files found so far, until the icon theme changes.
 #[derive(Default)]
@@ -21,6 +25,23 @@ pub struct Glyphs {
 }
 
 impl Glyphs {
+    /// The icon `name` of an entry in the navigation, always in greyscale:
+    /// the symbolic one in the colour of the text or, for a name that has
+    /// none, such as a system's logo, the theme's picture without its colours.
+    pub fn entry(&self, name: &str, cx: &App) -> AnyElement {
+        let size = 16.0;
+        if self.symbol(name).is_none()
+            && let Some(picture) = self.picture_file(name)
+        {
+            return img(picture)
+                .grayscale(true)
+                .flex_none()
+                .size(px(size))
+                .into_any_element();
+        }
+        self.show(name, size, Tokens::get(cx).foreground)
+    }
+
     /// Symbolic icon `name`, `size` pixels square in `color`.
     pub fn show(&self, name: &str, size: f32, color: Hsla) -> AnyElement {
         match self.symbol(name) {
@@ -59,14 +80,18 @@ impl Glyphs {
 
     /// The theme's picture `name`, such as a system's logo, `size` pixels square and in its own colours.
     pub fn picture(&self, name: &str, size: f32) -> Option<AnyElement> {
+        let picture = img(self.picture_file(name)?).flex_none().size(px(size));
+        Some(picture.into_any_element())
+    }
+
+    fn picture_file(&self, name: &str) -> Option<PathBuf> {
         self.forget_old();
         let mut pictures = self.pictures.borrow_mut();
         // As large as a screen with twice the pixels shows it.
         let file = pictures
             .entry(name.to_owned())
             .or_insert_with(|| derisk_icons::find(name, 32));
-        let picture = img(file.clone()?).flex_none().size(px(size));
-        Some(picture.into_any_element())
+        file.clone()
     }
 
     fn forget_old(&self) {

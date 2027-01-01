@@ -80,6 +80,7 @@ impl Compatibility {
                 .child(mark)
         });
         Frame::nav_item(cx, system.key(), open && self.systems.is_shown(page))
+            .child(self.glyphs.entry(system.symbol(), cx))
             .child(div().flex_1().min_w_0().child(system.name()))
             .children(mark)
             .on_mouse_down(
