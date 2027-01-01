@@ -5,7 +5,7 @@ use derisk_words::t;
 use gpui::{AnyElement, Context, Div, IntoElement, ParentElement, Role, Styled, div, px};
 use mcsapi_components_gpui::ScrollArea;
 
-use super::{PaletteView, Row};
+use super::{PaletteView, Row, signs::Sign};
 use crate::bar::look::Look;
 use derisk_gpui_kit::say::{Named, Reads};
 
@@ -89,10 +89,12 @@ impl PaletteView {
             .h(px(Self::HEADING))
             .flex()
             .items_center()
+            .gap(px(8.0))
             .text_size(px(11.0))
             .text_color(look.dim())
             .opacity(shown)
             .child(row.heading)
+            .children(Sign::of(row.heading).map(String::from))
     }
 }
 

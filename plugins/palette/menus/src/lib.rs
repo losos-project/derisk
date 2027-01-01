@@ -5,7 +5,9 @@
 //! only words the rows.
 
 use derisk_palette_sdk::t;
-use derisk_palette_sdk::{Category, Entry, Guest, Hook, Input, Manifest, View, export};
+use derisk_palette_sdk::{
+    Category, Entry, Guest, Hook, Input, Manifest, Value, View, export, serde_json,
+};
 
 struct Menus;
 
@@ -44,8 +46,14 @@ impl Guest for Menus {
 /// The catalog, apart from the export so tests can call it.
 #[must_use]
 pub fn entries(view: &View) -> Vec<Entry> {
-    view.menus
-        .iter()
+    let items = view.menus.iter();
+    // The commands have the overview already.
+    let overview = |action: &String| {
+        let action = serde_json::from_str::<Value>(action);
+        action.is_ok_and(|action| action["action"] == "overview")
+    };
+    items
+        .filter(|item| !(item.shell && item.actions.iter().any(overview)))
         .map(|item| {
             let entry = if item.shell {
                 let title = if item.path.contains(&t!("Snap")) {
@@ -53,9 +61,7 @@ pub fn entries(view: &View) -> Vec<Entry> {
                 } else {
                     item.label.clone()
                 };
-                Entry::new(Category::Command, "window-maximize", title, &[])
-                    .detail(t!("Window · %{item}", item = item.app))
-                    .keywords("window")
+                Entry::new(Category::Command, "window-maximize", title, &[]).keywords("window")
             } else {
                 Entry::new(Category::AppCommand, "open-menu", item.label.clone(), &[])
                     .detail(format!("{} · {}", item.app, item.path))
@@ -91,7 +97,7 @@ mod tests {
         };
         let rows = entries(&view);
         assert_eq!(rows[0].title, "Snap Left");
-        assert_eq!(rows[0].detail, "Window · Files");
+        assert_eq!(rows[0].detail, "");
         assert_eq!(rows[0].shortcut.as_deref(), Some("Super+Left"));
     }
 }

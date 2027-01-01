@@ -63,11 +63,11 @@ pub fn entries() -> Vec<Entry> {
             "focus switch cycle",
         ),
         (
-            t!("Previous Window"),
+            t!("Previous One"),
             "go-previous",
             json!({"action": "focus_previous"}),
             Some("Alt+Shift+Tab"),
-            "focus switch cycle back",
+            "window focus switch cycle back",
         ),
         (
             t!("Tall Layout"),
@@ -77,25 +77,25 @@ pub fn entries() -> Vec<Entry> {
             "tiling main stack",
         ),
         (
-            t!("Monocle Layout"),
+            t!("Monocle"),
             "view-fullscreen",
             json!({"action": "set_layout", "layout": "monocle"}),
             Some("Super+M"),
-            "tiling fullscreen one at a time",
+            "layout tiling fullscreen one at a time",
         ),
         (
-            t!("Keyboard Shortcuts"),
+            t!("Shortcuts"),
             "preferences-desktop-keyboard-shortcuts",
             json!({"action": "shortcut_help", "visible": true}),
             Some("Super+/"),
-            "keys keybindings hotkeys help list",
+            "keyboard keys keybindings hotkeys help list",
         ),
         (
-            t!("Show Desktop"),
+            t!("Minimize All"),
             "user-desktop",
             json!({"action": "show_desktop"}),
             Some("Super+D"),
-            "minimize all hide windows wallpaper",
+            "show desktop hide windows wallpaper",
         ),
         (
             t!("Take a Screenshot"),
@@ -116,7 +116,6 @@ pub fn entries() -> Vec<Entry> {
         .into_iter()
         .map(|(title, icon, action, shortcut, keywords)| {
             Entry::new(Category::Command, icon, title, &[action])
-                .detail(t!("Desktop"))
                 .keywords(keywords)
                 .shortcut(shortcut)
         })

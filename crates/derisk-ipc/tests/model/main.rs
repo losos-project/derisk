@@ -70,7 +70,7 @@ fn the_palette_offers_what_the_rules_dont_follow_to_the_model() {
         .iter()
         .find(|e| e.category == palette::Category::Ask)
         .expect("the model's row is listed");
-    assert_eq!(ask.detail, "Press Enter to ask qwen3:4b-instruct");
+    assert_eq!(ask.detail, "qwen3:4b-instruct");
     // A request the rules follow stays theirs.
     let mut rows = palette::rows(&shell, "open files");
     rows.offer_model("qwen3:4b-instruct");
