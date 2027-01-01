@@ -3,8 +3,8 @@
 
 use derisk_store::{Answer, Source};
 use derisk_words::t;
-use gpui::{Action, AnyElement, Context, IntoElement, MenuItem, ParentElement, Styled, div};
-use mcsapi_components_gpui::{Measure, Spinner, Tokens};
+use gpui::{Action, AnyElement, Context, IntoElement, ParentElement, Styled, div};
+use mcsapi_components_gpui::{Measure, MenuItem, Spinner, Tokens};
 
 use super::Store;
 use derisk_gpui_kit::frame::Frame;
@@ -28,11 +28,11 @@ impl Store {
                 t!("Also search %{name}", name = source.name()),
                 AskToo(source),
             );
-            item.checked(self.model.asks(source))
+            item.switch(self.model.asks(source))
         });
         let mut items: Vec<_> = sources.collect();
         if let Some(on) = self.model.tor().filter(|_| !items.is_empty()) {
-            let tor = MenuItem::action(t!("Through Tor"), ThroughTor(!on)).checked(on);
+            let tor = MenuItem::action(t!("Through Tor"), ThroughTor(!on)).switch(on);
             items.push(MenuItem::separator());
             items.push(tor.disabled(!self.model.idle()));
         }
