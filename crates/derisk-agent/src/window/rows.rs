@@ -2,7 +2,7 @@
 
 use derisk_agent_preview::PreviewSource;
 use derisk_words::t;
-use gpui::{AnyElement, Context, IntoElement};
+use gpui::{AnyElement, Context};
 
 use super::{Agent, Page, RightTab, nav::Nav};
 use derisk_agent_core::store::{ArtifactKind, Routine};

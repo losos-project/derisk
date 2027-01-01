@@ -17,13 +17,21 @@ use derisk_gpui_kit::say::Named;
 impl Bar {
     /// The least part that a window's title has of the bar without menus, or
     /// of what is left of a notch.
-    const LEFT: f32 = 0.4;
+    const fn least_title() -> f32 {
+        0.4
+    }
     /// The least part of the bar that it has beside the menus.
-    const SIDE: f32 = 0.25;
+    const fn least_side() -> f32 {
+        0.25
+    }
     /// The most of it that the status takes from the menus.
-    const STATUS: f32 = 0.5;
+    const fn most_status() -> f32 {
+        0.5
+    }
     /// The room between two menus, and around them.
-    const APART: f32 = 24.0;
+    const fn apart() -> f32 {
+        24.0
+    }
 
     /// The pointer came onto the bar, or left it.
     pub(super) fn point(&mut self, on: bool, cx: &mut Context<Self>) {
@@ -67,7 +75,7 @@ impl Bar {
             return vec![
                 side()
                     .min_w_0()
-                    .child(side().min_w(relative(Self::LEFT)).child(title))
+                    .child(side().min_w(relative(Self::least_title())).child(title))
                     .child(before)
                     .into_any_element(),
                 div()
@@ -85,17 +93,17 @@ impl Bar {
         // Without menus the status may have all that the title leaves.
         if self.content.menus.is_empty() {
             let focused = self.content.focused.is_some();
-            let left = side().when(focused, |left| left.min_w(relative(Self::LEFT)));
+            let left = side().when(focused, |left| left.min_w(relative(Self::least_title())));
             return vec![left.child(title).into_any_element(), status];
         }
         vec![
             side()
-                .min_w(relative(Self::SIDE))
+                .min_w(relative(Self::least_side()))
                 .child(title)
                 .into_any_element(),
             self.titles(0, shown, look, cx),
             side()
-                .max_w(relative(Self::STATUS))
+                .max_w(relative(Self::most_status()))
                 .justify_end()
                 .child(status)
                 .into_any_element(),
@@ -115,7 +123,7 @@ impl Bar {
         let name = ["menus", "menus-after"][half];
         div()
             .min_w_0()
-            .px(px(Self::APART / 2.0))
+            .px(px(Self::apart() / 2.0))
             .opacity(if shown { 1.0 } else { 0.0 })
             .child(
                 ScrollArea::across(name)
@@ -123,7 +131,7 @@ impl Bar {
                     .bar_outside(Look::BAR)
                     .h(px(look.height))
                     .items_center()
-                    .gap(px(Self::APART))
+                    .gap(px(Self::apart()))
                     .children(titles.collect::<Vec<_>>()),
             )
             .into_any_element()
@@ -173,15 +181,4 @@ impl Bar {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::Bar;
-
-    #[test]
-    fn a_notch_has_half_of_the_menus_on_each_side() {
-        assert_eq!(Bar::halves(6, 185.0), [0..3, 3..6]);
-        // The title is on the left, so the odd one is on the right.
-        assert_eq!(Bar::halves(5, 185.0), [0..2, 2..5]);
-        assert_eq!(Bar::halves(5, 0.0), [0..5, 5..5]);
-        assert_eq!(Bar::halves(0, 185.0), [0..0, 0..0]);
-    }
-}
+mod tests;
