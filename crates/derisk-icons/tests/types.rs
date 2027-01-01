@@ -2,7 +2,7 @@
 
 use std::{fs, path::PathBuf};
 
-use derisk_icons::FileTypes;
+use derisk_icons::{FileKind, FileTypes};
 
 /// MIME databases in a folder of their own, removed with it.
 struct Databases(PathBuf);
@@ -80,7 +80,7 @@ fn icons_go_from_the_type_to_its_kind_to_any_file() {
     databases.write("usr/globs2", "50:text/markdown:*.md\n50:text/rust:*.rs\n");
     databases.write("usr/generic-icons", "application/pdf:x-office-document\n");
     let types = databases.read(&["own", "usr", "missing"]);
-    let icons = |name| types.icons(name).collect::<Vec<_>>();
+    let icons = |name| types.icons(FileKind::Named(name));
     let any = "text-x-generic";
     assert_eq!(
         icons("a.pdf"),
@@ -91,5 +91,12 @@ fn icons_go_from_the_type_to_its_kind_to_any_file() {
     assert_eq!(icons("a.md"), ["text-x-mine", any, any]);
     assert_eq!(icons("a.rs"), ["text-rust", any, any]);
     assert_eq!(icons("a.unknown"), [any]);
-    assert!(databases.read(&[]).icons("a.md").eq([any]));
+    assert_eq!(databases.read(&[]).icons(FileKind::Named("a.md")), [any]);
+}
+
+#[test]
+fn folders_and_links_have_icons_without_a_database() {
+    let types = FileTypes::default();
+    assert_eq!(types.icons(FileKind::Folder), ["folder"]);
+    assert_eq!(types.icons(FileKind::Link), ["inode-symlink"]);
 }

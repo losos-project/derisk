@@ -12,7 +12,7 @@ use super::{Shown, Viewer, picture::Picture};
 use derisk_gpui_kit::{frame::Frame, say::Named as _};
 
 impl Viewer {
-    /// The open picture's name, its folder, size and place, and the ways to
+    /// The open picture's icon and name, its folder, size and place, and the ways to
     /// the others.
     pub(super) fn header(&self, phone: bool, cx: &mut Context<Self>) -> Div {
         let Some(gallery) = self.gallery() else {
@@ -31,7 +31,8 @@ impl Viewer {
         });
         let [size, zoom, place] = self.facts();
         let facts = Frame::facts([folder.unwrap_or_default(), size, zoom, place]);
-        Frame::header(cx, phone, name.into_owned(), facts, ways.into())
+        let title = Frame::file_title(cx, &self.glyphs, &name);
+        Frame::header(cx, phone, title, facts, ways.into())
     }
 
     /// The picture, or why there is none.

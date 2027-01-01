@@ -14,7 +14,7 @@ use derisk_words::t;
 use std::path::PathBuf;
 
 use derisk_editor::EditorApp;
-use derisk_gpui_kit::{RightClick, menus::Menus};
+use derisk_gpui_kit::{RightClick, glyph::Glyphs, menus::Menus};
 use gpui::{AppContext as _, Context, Entity, Focusable as _, Subscription, Window};
 use mcsapi_components_gpui::TextInput;
 
@@ -28,6 +28,7 @@ pub struct Editor {
     replace: Entity<TextInput>,
     target: Entity<TextInput>,
     right_click: RightClick,
+    glyphs: Glyphs,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -100,6 +101,7 @@ impl Editor {
             replace,
             target,
             right_click: RightClick::default(),
+            glyphs: Glyphs::default(),
             _subscriptions: subscriptions,
         }
     }

@@ -30,7 +30,8 @@ impl Store {
                 (package.system.as_str(), body)
             }
         };
-        self.shell(phone, &name, system, None, body, cx)
+        let title = Frame::file_title(cx, &self.glyphs, &name);
+        self.shell(phone, title, system, None, body, cx)
     }
 
     fn package_about(
