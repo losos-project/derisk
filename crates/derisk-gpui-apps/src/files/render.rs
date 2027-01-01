@@ -27,7 +27,9 @@ impl Render for Files {
                 count = b.visible().count(),
                 selected = b.selection().len()
             );
-            let parts = [Some(counts), clip, done.map(ToString::to_string)];
+            let asked = self.app.picking.as_ref();
+            let asked = asked.map(|asked| asked.title().to_owned());
+            let parts = [asked, Some(counts), clip, done.map(ToString::to_string)];
             parts.into_iter().flatten().collect::<Vec<_>>().join(" · ")
         });
         // The dialog of an open prompt says it instead.
@@ -46,7 +48,8 @@ impl Render for Files {
             ))
             .child(AddressBox::show(&self.location, window, cx))
             .children(error)
-            .child(Frame::list(self.listing(phone, cx)));
+            .child(Frame::list(self.listing(phone, cx)))
+            .children(self.picker_bar(cx));
         let page = Page::new().wide().show(phone, content);
         let sidebar = self.sidebar(phone, cx);
         let body = if phone {
@@ -64,6 +67,7 @@ impl Render for Files {
             .child(div().flex_1().min_h_0().child(body))
             .children(self.prompt_dialog(cx))
             .children(self.open_with_dialog(cx))
+            .children(self.replace_dialog(window, cx))
             .children(self.right_click.menu())
     }
 }

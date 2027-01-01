@@ -1,6 +1,8 @@
 //! The icons for a file by its name, as the computer's shared MIME database
 //! has them.
 
+mod families;
+
 use std::{
     collections::HashMap,
     path::{Path, PathBuf},
@@ -10,6 +12,7 @@ use derisk_sys::fs;
 use glob::Pattern;
 
 use crate::{FileKind, files::data_dirs};
+use families::Families;
 
 /// The types files have by their names, and the icons of those types, from
 /// the [shared MIME database] apps and the computer add their types to.
@@ -27,6 +30,7 @@ pub struct FileTypes {
     icons: HashMap<String, String>,
     /// The icons of the kind of file a type is, such as `x-office-document`.
     generic: HashMap<String, String>,
+    families: Families,
 }
 
 /// A type, and how well the pattern that gives it fits.
@@ -58,6 +62,12 @@ impl FileTypes {
         for folder in folders {
             for line in Self::lines(&folder.join("globs2")) {
                 types.add(&line);
+            }
+            for line in Self::lines(&folder.join("subclasses")) {
+                types.families.add_parent(&line);
+            }
+            for line in Self::lines(&folder.join("aliases")) {
+                types.families.add_name(&line);
             }
             for (file, icons) in [
                 ("icons", &mut types.icons),
@@ -104,6 +114,13 @@ impl FileTypes {
     pub fn of(&self, name: &str) -> Option<&str> {
         self.best(name, true)
             .or_else(|| self.best(&name.to_lowercase(), false))
+    }
+
+    /// Whether the type `kind` is `wanted` or a kind of it, as Markdown is of
+    /// text. `wanted` may be all of a family, such as `image/*`.
+    #[must_use]
+    pub fn is_a(&self, kind: &str, wanted: &str) -> bool {
+        self.families.is_a(kind, wanted)
     }
 
     /// The type that fits `name` best, which is written `as_is` or in

@@ -19,7 +19,7 @@ impl Browser {
 
     fn enter(&mut self, dir: &Path) -> io::Result<()> {
         let dir = fs_ops::Root::real(dir);
-        let mut entries = fs_ops::list(&dir)?;
+        let mut entries = self.list(&dir)?;
         std::mem::swap(&mut self.entries, &mut entries);
         let previous = std::mem::replace(&mut self.cwd, dir);
         self.back.push(previous);

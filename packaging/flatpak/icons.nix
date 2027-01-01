@@ -36,6 +36,6 @@ rec {
   types."share/mime" = mimeTypes;
   mimeTypes = pkgs.runCommand "mime-types" { } ''
     mkdir $out
-    cp ${pkgs.shared-mime-info}/share/mime/{globs2,icons,generic-icons} $out
+    cp ${pkgs.shared-mime-info}/share/mime/{globs2,icons,generic-icons,subclasses,aliases} $out
   '';
 }

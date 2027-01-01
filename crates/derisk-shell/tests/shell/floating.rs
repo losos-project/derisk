@@ -30,6 +30,28 @@ fn a_dialog_floats_centred_on_its_parent() {
 }
 
 #[test]
+fn a_modal_dialog_of_no_window_floats_in_the_middle() {
+    let mut shell = desktop();
+    let (app, _) = shell.map_window("app", "Main");
+    let tile = frame_of(&shell, app);
+    let (picker, _) = shell.map_window("files", "Open a file");
+    shell.set_modal(picker, true).unwrap();
+    assert!(matches!(shell.mode(picker), Some(Mode::Floating { .. })));
+    assert_eq!(shell.focused(), Some(picker));
+    assert_eq!(frame_of(&shell, app), tile, "the app keeps its place");
+    let (area, frame) = (shell.work_area(), frame_of(&shell, picker));
+    let middle = |g: mcsapi::Geometry| (2 * g.loc.x + g.size.w, 2 * g.loc.y + g.size.h);
+    let ((ax, ay), (fx, fy)) = (middle(area), middle(frame));
+    assert!((ax - fx).abs() <= 1 && (ay - fy).abs() <= 1);
+    // One the person put in a place stays there.
+    shell.set_modal(picker, false).unwrap();
+    let (window, zone) = (None, SnapZone::Maximize);
+    shell.apply(Action::Snap { window, zone }).unwrap();
+    shell.set_modal(picker, true).unwrap();
+    assert!(!matches!(shell.mode(picker), Some(Mode::Floating { .. })));
+}
+
+#[test]
 fn a_floating_window_takes_the_size_it_draws_at() {
     let mut shell = desktop();
     let (_first, _) = shell.map_window("other", "Other");

@@ -69,27 +69,29 @@ pub(super) async fn ask_derisk(
 ) -> std::io::Result<bool> {
     let mut command = tokio::process::Command::new(program);
     command.args(dialog_args(q, t!("Cancel")));
-    Ok(run_closable(token, command)
+    Ok(run_closable(token, command, "")
         .await?
         .is_some_and(|(granted, _)| granted))
 }
 
-/// Runs one of derisk's own windows for the request `token`: whether it succeeded and
-/// what it printed, or `None` when the app gave up first ([`super::close`]).
+/// Runs one of derisk's own windows for the request `token`, given `input`: whether it
+/// succeeded and what it printed, or `None` when the app gave up first ([`super::close`]).
 ///
 /// # Errors
 /// When the window cannot be started, or what it prints is not UTF-8.
 pub async fn run_closable(
     token: &str,
     mut command: tokio::process::Command,
+    input: &str,
 ) -> std::io::Result<Option<(bool, String)>> {
-    use tokio::io::AsyncReadExt;
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
     let mut child = command
+        .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::piped())
         .kill_on_drop(true)
         .spawn()?;
-    let mut stdout = child.stdout.take();
+    let (stdin, mut stdout) = (child.stdin.take(), child.stdout.take());
     let (closed, close) = tokio::sync::oneshot::channel();
     SHOWING
         .lock()
@@ -98,6 +100,9 @@ pub async fn run_closable(
         .insert(token.to_owned(), closed);
     let finished = tokio::select! {
         done = async {
+            if let Some(mut window) = stdin.filter(|_| !input.is_empty()) {
+                window.write_all(input.as_bytes()).await?;
+            }
             let mut text = String::new();
             if let Some(out) = stdout.as_mut() {
                 out.read_to_string(&mut text).await?;
