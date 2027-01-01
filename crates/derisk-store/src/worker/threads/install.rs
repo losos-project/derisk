@@ -1,5 +1,6 @@
 //! Installing apps, from a remote or from a file.
 
+use derisk_words::t;
 use std::path::Path;
 
 use super::orders::Orders;
@@ -17,14 +18,14 @@ impl Orders<'_> {
         whole: &str,
         name: &str,
     ) -> Result<String, String> {
-        self.stoppable(&format!("Installing {name}"));
+        self.stoppable(&t!("Installing %{name}", name));
         let args = ["install", remote.flag(), "-y", &remote.name, whole];
         match self.flatpak(&args) {
-            Ok(_) => Ok(format!("Installed {name}")),
+            Ok(_) => Ok(t!("Installed %{name}", name)),
             Err(error) if !remote.own && Self::refused(&error) => {
                 self.own(remote).ok_or(error)??;
                 self.flatpak(&["install", "--user", "-y", &remote.name, whole])
-                    .map(|_| format!("Installed {name} for you"))
+                    .map(|_| t!("Installed %{name} for you", name))
             }
             Err(error) => Err(error),
         }
@@ -60,18 +61,22 @@ impl Orders<'_> {
             .map(|n| n.to_string_lossy().into_owned())
             .unwrap_or_default();
         let file = flatpak::RefFile::parse(&name, &contents)
-            .ok_or_else(|| format!("{name} is not a .flatpakref or .flatpakrepo file"))?;
-        let verb = if file.repo { "Adding" } else { "Installing" };
+            .ok_or_else(|| t!("%{name} is not a .flatpakref or .flatpakrepo file", name))?;
+        let verb = if file.repo {
+            t!("Adding")
+        } else {
+            t!("Installing")
+        };
         self.stoppable(&format!("{verb} {}", file.title));
         let there = self.flatpak.put(&file.name, &contents)?;
         if file.repo {
             let (add, name) = (["remote-add", "--user", "--if-not-exists"], file.remote());
             self.flatpak(&[add.as_slice(), &["--from", name, &there]].concat())
-                .map(|_| format!("Added {}", file.title))
+                .map(|_| t!("Added %{title}", title = file.title))
         } else {
             let install = ["install", "--user", "-y"];
             self.flatpak(&[install.as_slice(), &["--from", &there]].concat())
-                .map(|_| format!("Installed {}", file.title))
+                .map(|_| t!("Installed %{title}", title = file.title))
         }
     }
 }

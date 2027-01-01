@@ -1,0 +1,7 @@
+{
+  "old": {
+    "crates/derisk-accounts/src/users/jobs.rs": {
+      "hardcoded-path": 1
+    }
+  }
+}

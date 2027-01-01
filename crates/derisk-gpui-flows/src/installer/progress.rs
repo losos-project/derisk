@@ -1,6 +1,7 @@
 //! The install page: the steps, how far, the recovery key and the output.
 
 use derisk_installer::Step;
+use derisk_words::t;
 use gpui::{AnyElement, Context, Div, FontWeight, IntoElement, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, ButtonVariant, Checkbox, Progress, ScrollArea, Tokens};
 
@@ -16,7 +17,7 @@ impl InstallerView {
         if install.refused() {
             // It never started, so there are no steps to show.
         } else if install.labels.is_empty() {
-            page = page.item(busy("Starting…"));
+            page = page.item(busy(t!("Starting…")));
         } else if !install.showing_key() {
             page = page.item(steps(
                 &t,
@@ -36,7 +37,9 @@ impl InstallerView {
         }
         if install.done && !install.failed {
             page = page
-                .item(div().child("Installed. Remove the installer's medium, then restart."))
+                .item(div().child(t!(
+                    "Installed. Remove the installer's medium, then restart."
+                )))
                 .space(8.0);
         }
         let mut column = ScrollArea::down("installing")
@@ -71,7 +74,7 @@ impl InstallerView {
                 div()
                     .text_size(px(12.0))
                     .font_weight(FontWeight::MEDIUM)
-                    .child("Recovery key"),
+                    .child(t!("Recovery key")),
             )
             .item(Self::key_lines(&key.text, mono, t.foreground))
             .space(5.0);
@@ -81,11 +84,11 @@ impl InstallerView {
         body = body
             .item(notice(
                 &t,
-                "Write this down or scan it, and keep it apart from the computer. It unlocks the system's data without the PIN, and it is not shown again."))
+                t!("Write this down or scan it, and keep it apart from the computer. It unlocks the system's data without the PIN, and it is not shown again.")))
             .item(
                 div().flex().child(
                     Checkbox::new("recovery-kept", key.kept)
-                        .label("I have kept the recovery key")
+                        .label(t!("I have kept the recovery key"))
                         .on_change(cx.listener(|this, on: &bool, _, cx| {
                             if let Some(key) = &mut this.state.install.recovery {
                                 key.kept = *on;
@@ -124,9 +127,9 @@ impl InstallerView {
 
     fn details_toggle(&self, cx: &mut Context<Self>) -> Div {
         let label = if self.state.install.show_log {
-            "Hide details"
+            t!("Hide details")
         } else {
-            "Show details"
+            t!("Show details")
         };
         div().flex().child(
             Button::new(label)

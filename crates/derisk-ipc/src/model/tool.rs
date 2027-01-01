@@ -1,5 +1,6 @@
 //! One tool the model called: whether the person is asked first, and how it reads.
 
+use derisk_words::t;
 use serde_json::{Value, json};
 
 use derisk_actions::action::Action;
@@ -83,20 +84,20 @@ impl Tool {
     #[must_use]
     pub fn label(&self) -> String {
         match self {
-            Self::GetDesktop => "Look at the open windows".to_owned(),
-            Self::ListApps => "Look at the installed apps".to_owned(),
-            Self::OpenApp { app } => format!("Open {app}"),
+            Self::GetDesktop => t!("Look at the open windows").to_owned(),
+            Self::ListApps => t!("Look at the installed apps").to_owned(),
+            Self::OpenApp { app } => t!("Open %{app}", app),
             Self::Act(action) => action.label(),
-            Self::GetSettings => "Read the settings".to_owned(),
-            Self::ChangeSetting { key, value } => format!("Set {key} to {value}"),
+            Self::GetSettings => t!("Read the settings").to_owned(),
+            Self::ChangeSetting { key, value } => t!("Set %{key} to %{value}", key, value),
             Self::FindElements { role, name, .. } => match (role, name) {
-                (_, Some(name)) => format!("Find \"{name}\" on screen"),
-                (Some(role), None) => format!("Find the {role}s on screen"),
-                (None, None) => "Look at what is on screen".to_owned(),
+                (_, Some(name)) => t!("Find \"%{name}\" on screen", name),
+                (Some(role), None) => t!("Find every %{role} on screen", role),
+                (None, None) => t!("Look at what is on screen").to_owned(),
             },
-            Self::Click { element } => format!("Click element {element}"),
-            Self::TypeText { text } => format!("Type \"{}\"", shorten(text, 40)),
-            Self::PressKeys { keys } => format!("Press {keys}"),
+            Self::Click { element } => t!("Click element %{element}", element),
+            Self::TypeText { text } => t!("Type \"%{shorten}\"", shorten = shorten(text, 40)),
+            Self::PressKeys { keys } => t!("Press %{keys}", keys),
         }
     }
 

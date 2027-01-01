@@ -1,5 +1,6 @@
 //! What was blacked out, and saying it to the person.
 
+use derisk_words::t;
 use std::collections::BTreeMap;
 
 use crate::{Kind, Rect};
@@ -44,15 +45,12 @@ impl Report {
         let parts: Vec<String> = self
             .counts()
             .into_iter()
-            .map(|(kind, n)| match n {
-                1 => format!("1 {}", kind.singular()),
-                n => format!("{n} {}", kind.plural()),
-            })
+            .map(|(kind, count)| kind.counted(count))
             .collect();
         match parts.as_slice() {
             [] => None,
             [one] => Some(one.clone()),
-            [rest @ .., last] => Some(format!("{} and {last}", rest.join(", "))),
+            [rest @ .., last] => Some(t!("%{rest} and %{last}", rest = rest.join(", "), last)),
         }
     }
 }

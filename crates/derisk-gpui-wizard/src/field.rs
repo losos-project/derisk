@@ -13,6 +13,7 @@ pub struct Field {
     label: String,
     input: Entity<TextInput>,
     rows: Option<usize>,
+    secret: bool,
 }
 
 impl Field {
@@ -39,6 +40,7 @@ impl Field {
             input: cx.new(input),
             label,
             rows: None,
+            secret,
         }
     }
 
@@ -49,6 +51,7 @@ impl Field {
             input: cx.new(|cx| TextInput::new(cx).label(label.clone()).multiline(true)),
             label,
             rows: Some(rows),
+            secret: false,
         }
     }
 
@@ -57,6 +60,16 @@ impl Field {
     pub fn labelled(mut self, label: impl Into<String>) -> Self {
         self.label = label.into();
         self
+    }
+
+    /// The same text in a field with another label and placeholder, for when
+    /// the language changes.
+    #[must_use]
+    pub fn renamed<T: 'static>(&self, label: &str, placeholder: &str, cx: &mut Context<T>) -> Self {
+        let text = self.text(cx).to_owned();
+        let field = Self::new(label, placeholder, self.secret, cx);
+        field.set(&text, cx);
+        field
     }
 
     /// What has been typed.

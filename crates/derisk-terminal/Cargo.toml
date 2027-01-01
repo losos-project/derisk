@@ -26,6 +26,7 @@ fontdb = { version = "0.24.0", default-features = false, features = ["std", "fs"
 swash = { version = "0.2.10", default-features = false, features = ["std", "scale", "render"] }
 # The GPU path: OpenGL ES 3 (or desktop GL 3.3) through EGL.
 derisk-terminal-gl.workspace = true
+derisk-words.workspace = true
 # The software path: a shared-memory buffer the CPU fills.
 softbuffer = { version = "0.4.8", default-features = false, features = ["wayland", "wayland-dlopen", "x11", "x11-dlopen"] }
 # The menus, which the desktop shows in its top bar.

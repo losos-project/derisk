@@ -1,12 +1,13 @@
 //! Fingerprints: fprintd's commands and what they print.
 
 use super::Job;
+use derisk_words::{Words, mark, t};
 
 /// Enrolls `finger` (fprintd's name, such as `right-index-finger`).
 #[must_use]
 pub fn enroll(finger: &str) -> Job {
     Job {
-        label: "Adding a fingerprint",
+        label: t!("Adding a fingerprint"),
         argv: vec!["fprintd-enroll".into(), "-f".into(), finger.into()],
         // Its messages in English, which `enroll_message` reads.
         env: vec![("LC_ALL".into(), "C".into())],
@@ -18,7 +19,7 @@ pub fn enroll(finger: &str) -> Job {
 #[must_use]
 pub fn delete_fingerprints(user: &str) -> Job {
     Job {
-        label: "Removing fingerprints",
+        label: t!("Removing fingerprints"),
         argv: vec!["fprintd-delete".into(), user.into()],
         ..Job::default()
     }
@@ -26,16 +27,16 @@ pub fn delete_fingerprints(user: &str) -> Job {
 
 /// Fingers fprintd can enroll, with their labels, in the order offered.
 pub const FINGERS: [(&str, &str); 10] = [
-    ("right-index-finger", "Right index finger"),
-    ("left-index-finger", "Left index finger"),
-    ("right-thumb", "Right thumb"),
-    ("left-thumb", "Left thumb"),
-    ("right-middle-finger", "Right middle finger"),
-    ("left-middle-finger", "Left middle finger"),
-    ("right-ring-finger", "Right ring finger"),
-    ("left-ring-finger", "Left ring finger"),
-    ("right-little-finger", "Right little finger"),
-    ("left-little-finger", "Left little finger"),
+    ("right-index-finger", mark!("Right index finger")),
+    ("left-index-finger", mark!("Left index finger")),
+    ("right-thumb", mark!("Right thumb")),
+    ("left-thumb", mark!("Left thumb")),
+    ("right-middle-finger", mark!("Right middle finger")),
+    ("left-middle-finger", mark!("Left middle finger")),
+    ("right-ring-finger", mark!("Right ring finger")),
+    ("left-ring-finger", mark!("Left ring finger")),
+    ("right-little-finger", mark!("Right little finger")),
+    ("left-little-finger", mark!("Left little finger")),
 ];
 
 /// What finger `name` (as fprintd lists it) is called to the person.
@@ -44,7 +45,7 @@ pub fn finger_label(name: &str) -> &str {
     FINGERS
         .iter()
         .find(|(n, _)| *n == name)
-        .map_or(name, |(_, label)| label)
+        .map_or(name, |(_, label)| Words::of(label))
 }
 
 /// What `fprintd-list` said about the reader.
@@ -79,20 +80,20 @@ pub fn enroll_message(line: &str) -> Option<&'static str> {
     // GLib's words when 25 seconds pass without an answer: fprintd gives
     // none until polkit has the person's password.
     if line.trim().ends_with("Timeout was reached") {
-        return Some("The password was not typed in time. Try again.");
+        return Some(t!("The password was not typed in time. Try again."));
     }
     let result = line.trim().strip_prefix("Enroll result: ")?;
     Some(match result {
-        "enroll-stage-passed" => "Got it. Lift your finger and place it again.",
-        "enroll-completed" => "Fingerprint added.",
-        "enroll-retry-scan" => "That scan didn't take. Place your finger again.",
-        "enroll-swipe-too-short" => "Swipe too short. Try again.",
-        "enroll-finger-not-centered" => "Center your finger on the reader and try again.",
-        "enroll-remove-and-retry" => "Lift your finger and try again.",
-        "enroll-duplicate" => "That finger is already enrolled.",
-        "enroll-data-full" => "The reader has no room for another fingerprint.",
-        "enroll-disconnected" => "The reader was disconnected.",
-        _ => "The fingerprint could not be added.",
+        "enroll-stage-passed" => t!("Got it. Lift your finger and place it again."),
+        "enroll-completed" => t!("Fingerprint added."),
+        "enroll-retry-scan" => t!("That scan didn't take. Place your finger again."),
+        "enroll-swipe-too-short" => t!("Swipe too short. Try again."),
+        "enroll-finger-not-centered" => t!("Center your finger on the reader and try again."),
+        "enroll-remove-and-retry" => t!("Lift your finger and try again."),
+        "enroll-duplicate" => t!("That finger is already enrolled."),
+        "enroll-data-full" => t!("The reader has no room for another fingerprint."),
+        "enroll-disconnected" => t!("The reader was disconnected."),
+        _ => t!("The fingerprint could not be added."),
     })
 }
 

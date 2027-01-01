@@ -1,6 +1,7 @@
 //! The rows the machines make: their apps, and starting, showing and
 //! shutting them down.
 
+use derisk_palette_sdk::t;
 use derisk_palette_sdk::{Category, Entry, Value, View, json};
 
 use crate::{SOURCE, command, text};
@@ -39,17 +40,17 @@ pub fn entries(view: &View) -> Vec<Entry> {
                 Entry::new(
                     Category::Command,
                     "media-playback-start",
-                    format!("Start {name}"),
+                    t!("Start %{name}", name),
                     &[command(&json!({"op": "start", "machine": name}))],
                 )
-                .detail("Virtual machine")
+                .detail(t!("Virtual machine"))
                 .keywords(format!("machine vm boot run {label}")),
             );
         }
         let detail = if running {
-            format!("Opens in the {name} machine")
+            t!("Opens in the %{name} machine", name)
         } else {
-            format!("Starts the {name} machine and opens there")
+            t!("Starts the %{name} machine and opens there", name)
         };
         for app in machine["apps"].as_array().unwrap_or(&none) {
             let (id, app_name) = (text(app, "id"), text(app, "name"));
@@ -60,7 +61,7 @@ pub fn entries(view: &View) -> Vec<Entry> {
                 Entry::new(
                     Category::App,
                     "computer",
-                    format!("{app_name} in {name}"),
+                    t!("%{app_name} in %{name}", app_name, name),
                     &[command(&json!({"op": "open", "machine": name, "app": id}))],
                 )
                 .detail(detail.clone())
@@ -77,10 +78,10 @@ pub fn entries(view: &View) -> Vec<Entry> {
                 Entry::new(
                     Category::Command,
                     "video-display",
-                    format!("Show {name}'s screen"),
+                    t!("Show %{name}'s screen", name),
                     &[command(&json!({"op": "screen", "machine": name}))],
                 )
-                .detail("Virtual machine")
+                .detail(t!("Virtual machine"))
                 .keywords(format!("machine vm display console viewer {label}")),
             );
         }
@@ -88,10 +89,10 @@ pub fn entries(view: &View) -> Vec<Entry> {
             Entry::new(
                 Category::Command,
                 "system-shutdown",
-                format!("Shut down {name}"),
+                t!("Shut down %{name}", name),
                 &[command(&json!({"op": "shut_down", "machine": name}))],
             )
-            .detail("Virtual machine")
+            .detail(t!("Virtual machine"))
             .keywords(format!("machine vm stop power off {label}")),
         );
     }
@@ -115,7 +116,7 @@ fn hidden_apps(machine: &Value, name: &str) -> Vec<Entry> {
                     app_name.to_owned(),
                     &[command(&json!({"op": "open", "machine": name, "app": id}))],
                 )
-                .detail("Runs apart from your other apps")
+                .detail(t!("Runs apart from your other apps"))
                 .keywords(id.to_owned())
             })
         })

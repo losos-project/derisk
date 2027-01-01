@@ -8,6 +8,7 @@ mod trash;
 mod uri;
 
 pub use copy::{copy_recursive, move_path};
+use derisk_words::t;
 pub use format::{human_size, timestamp};
 pub use links::Root;
 pub use trash::Trash;
@@ -109,13 +110,13 @@ pub fn list(dir: &Path) -> io::Result<Vec<Entry>> {
 /// When it cannot be a file name, with why.
 pub fn validate_name(name: &str) -> Result<&str, &'static str> {
     if name.is_empty() {
-        Err("The name is empty")
+        Err(t!("The name is empty"))
     } else if name == "." || name == ".." {
-        Err("`.` and `..` are reserved")
+        Err(t!("`.` and `..` are reserved"))
     } else if name.contains('/') || name.contains('\0') {
-        Err("Names cannot contain `/`")
+        Err(t!("Names cannot contain `/`"))
     } else if name.len() > 255 {
-        Err("The name is too long")
+        Err(t!("The name is too long"))
     } else {
         Ok(name)
     }

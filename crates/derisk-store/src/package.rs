@@ -1,6 +1,7 @@
 //! A package file opened in the store: LosOS's `losos-packages` looks into
 //! it, says which system it is for, and hands it over.
 
+use derisk_words::t;
 use std::path::Path;
 
 use serde::Deserialize;
@@ -55,10 +56,10 @@ impl Package {
     pub fn verb(&self) -> String {
         let system = &self.system;
         match (&self.setup, self.installs) {
-            (Some(_), _) => format!("Set up {system}"),
-            (None, true) if self.is_flatpak() => "Install".to_owned(),
-            (None, true) => format!("Install in {system}"),
-            (None, false) => format!("Open in {system}"),
+            (Some(_), _) => t!("Set up %{system}", system),
+            (None, true) if self.is_flatpak() => t!("Install").to_owned(),
+            (None, true) => t!("Install in %{system}", system),
+            (None, false) => t!("Open in %{system}", system),
         }
     }
 
@@ -67,10 +68,14 @@ impl Package {
     pub fn done(&self) -> String {
         let (name, system) = (&self.name, &self.system);
         match (&self.setup, self.installs) {
-            (Some(_), true) => format!("{name} is installed once {system} is set up"),
-            (Some(_), false) => format!("{name} opens once {system} is set up"),
-            (None, true) => format!("Installed {name}"),
-            (None, false) => format!("Opened {name} in {system}"),
+            (Some(_), true) => t!(
+                "%{name} is installed once %{system} is set up",
+                name,
+                system
+            ),
+            (Some(_), false) => t!("%{name} opens once %{system} is set up", name, system),
+            (None, true) => t!("Installed %{name}", name),
+            (None, false) => t!("Opened %{name} in %{system}", name, system),
         }
     }
 }

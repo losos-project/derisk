@@ -1,6 +1,7 @@
 //! A category with its sections, and what a search found.
 
 use derisk_store::{Category, Platform, category};
+use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, Window, div, px};
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant};
 
@@ -67,7 +68,7 @@ impl Store {
                 }))
                 .into_any_element()
         };
-        let mut chips = vec![chip(cx, "All".to_owned(), None)];
+        let mut chips = vec![chip(cx, t!("All").to_owned(), None)];
         for (name, count) in sections {
             let label = format!("{} ({count})", category::section_name(name));
             chips.push(chip(cx, label, Some(name.clone())));
@@ -92,17 +93,25 @@ impl Store {
     ) -> AnyElement {
         let words = self.model.query.trim().to_owned();
         let ids = self.model.found();
-        let shown = format!("{} match “{words}”", Self::apps(ids.len()));
-        let title = self.model.platform().map_or("Search", Platform::name);
+        let shown = t!(
+            "%{count} match “%{words}”",
+            count = Self::apps(ids.len()),
+            words
+        );
+        let title = self.model.platform().map_or(t!("Search"), Platform::name);
         let body = if ids.is_empty() && self.model.catalog.is_none() {
             self.pending(cx)
         } else if ids.is_empty() && self.model.waits() {
-            Self::busy("Searching".to_owned())
+            Self::busy(t!("Searching").to_owned())
         } else if ids.is_empty() && self.model.refused() {
             // The line above says who refused, and why.
             Self::scroller("refused").into_any_element()
         } else if ids.is_empty() {
-            Self::message(cx, "No apps found", format!("Nothing matches “{words}”."))
+            Self::message(
+                cx,
+                t!("No apps found"),
+                t!("Nothing matches “%{words}”.", words),
+            )
         } else {
             // By its words, so that a new search starts at the top.
             Self::grid(Self::key(&["results", &words]), ids, phone, window, cx)

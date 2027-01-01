@@ -1,6 +1,7 @@
 //! What the person can ask a system to do.
 
 use crate::Guest;
+use derisk_words::t;
 
 /// Something the person asks a system to do.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -22,18 +23,18 @@ impl Act {
     #[must_use]
     pub fn doing(self, guest: Guest) -> String {
         let machine = match guest {
-            Guest::Android => "the Pixel",
+            Guest::Android => t!("the Pixel"),
             _ => guest.name(),
         };
         match self {
-            Self::SetUp => format!("Setting {} up", guest.name()),
-            Self::Start => format!("Starting {machine}"),
-            Self::Stop => format!("Stopping {machine}"),
+            Self::SetUp => t!("Setting %{name} up", name = guest.name()),
+            Self::Start => t!("Starting %{machine}", machine),
+            Self::Stop => t!("Stopping %{machine}", machine),
             Self::Screen if matches!(guest, Guest::Ubuntu | Guest::Fedora) => {
-                format!("Opening {machine}'s terminal")
+                t!("Opening %{machine}'s terminal", machine)
             }
-            Self::Screen => format!("Opening {machine}'s screen"),
-            Self::Choose => "Asking which system to use".to_owned(),
+            Self::Screen => t!("Opening %{machine}'s screen", machine),
+            Self::Choose => t!("Asking which system to use").to_owned(),
         }
     }
 
@@ -42,9 +43,9 @@ impl Act {
     pub fn done(self, guest: Guest) -> String {
         match self {
             Self::SetUp | Self::Screen => self.doing(guest),
-            Self::Start => format!("{} is running", guest.machine()),
-            Self::Stop => format!("{} is off", guest.machine()),
-            Self::Choose => "Answer the notification to go on".to_owned(),
+            Self::Start => t!("%{machine} is running", machine = guest.machine()),
+            Self::Stop => t!("%{machine} is off", machine = guest.machine()),
+            Self::Choose => t!("Answer the notification to go on").to_owned(),
         }
     }
 }

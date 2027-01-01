@@ -1,5 +1,6 @@
 //! What can be picked on the overview and in Snap Assist, and where it is.
 
+use derisk_words::t;
 use mcsapi::{Geometry, WindowId};
 
 use super::{OverviewLayout, fit, grid, inset, row};
@@ -60,10 +61,12 @@ impl Target {
             if title.is_empty() { app } else { title }.to_owned()
         };
         match self {
-            Self::Workspace(n) if n > shell.workspaces().len() as u64 => "New workspace".to_owned(),
-            Self::Workspace(n) => format!("Workspace {n}"),
+            Self::Workspace(n) if n > shell.workspaces().len() as u64 => {
+                t!("New workspace").to_owned()
+            }
+            Self::Workspace(n) => t!("Workspace %{n}", n),
             Self::Window(window) => title(window),
-            Self::Offer(window, _) => format!("Snap {}", title(window)),
+            Self::Offer(window, _) => t!("Snap %{window}", window = title(window)),
         }
     }
 }

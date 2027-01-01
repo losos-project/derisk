@@ -2,6 +2,7 @@
 //! does and the PIN.
 
 use derisk_install::install::Request;
+use derisk_words::t;
 use gpui::{Context, Div, ParentElement, Styled, div};
 use mcsapi_components_gpui::{Button, ButtonVariant, Checkbox, Tokens};
 
@@ -16,24 +17,20 @@ impl InstallerView {
         if let Some(release) = &state.release {
             page = page.item(notice(
                 &t,
-                format!(
-                    "The release in {release} is checked and installed from the medium, so no network is needed."
-                )));
+                t!("The release in %{release} is checked and installed from the medium, so no network is needed.", release)));
         } else if let Some(source) = &state.source {
             page = page.item(notice(
                 &t,
-                format!(
-                    "The newest release is downloaded from {source} while it installs, so this needs a network."
-                )));
+                t!("The newest release is downloaded from %{source} while it installs, so this needs a network.", source)));
         }
         if state.live {
             page = page
                 .space(12.0)
-                .item("You can try the desktop in an ephemeral session first. Nothing is written to any disk on this computer.")
+                .item(t!("You can try the desktop in an ephemeral session first. Nothing is written to any disk on this computer."))
                 .space(8.0)
                 .item(
                     div().flex().child(
-                        Button::new("Try LosOS Desktop")
+                        Button::new(t!("Try LosOS Desktop"))
                             .id("try-live")
                             .variant(ButtonVariant::Secondary)
                             .on_click(cx.listener(|this, _, _, _| {
@@ -45,7 +42,7 @@ impl InstallerView {
         if state.backend_lost {
             page = page.space(8.0).item(alarm(
                 &t,
-                "The installer's backend stopped. Restart the computer to try again.",
+                t!("The installer's backend stopped. Restart the computer to try again."),
             ));
         }
         scrolling("welcome", page.into_div())
@@ -58,7 +55,7 @@ impl InstallerView {
             .item(
                 div().flex().child(
                     Checkbox::new("pin-wanted", wanted)
-                        .label("Ask for a PIN at startup")
+                        .label(t!("Ask for a PIN at startup"))
                         .on_change(cx.listener(|this, on: &bool, _, cx| {
                             this.state.pin.wanted = *on;
                             cx.notify();
@@ -68,7 +65,7 @@ impl InstallerView {
             .space(4.0)
             .item(
                 div().text_color(t.muted_foreground).child(
-                    "The system's data is encrypted, and this computer's security chip unlocks it only once the PIN is typed. Someone who takes the computer or its disk cannot read it without the PIN. Each person's own files are encrypted with their password either way.",
+                    t!("The system's data is encrypted, and this computer's security chip unlocks it only once the PIN is typed. Someone who takes the computer or its disk cannot read it without the PIN. Each person's own files are encrypted with their password either way."),
                 ),
             )
             .space(12.0);
@@ -83,7 +80,7 @@ impl InstallerView {
             }
             page = page.item(notice(
                 &t,
-                "A recovery key is shown once the install is done. Keep it somewhere safe: it is the only way in if the PIN is forgotten."));
+                t!("A recovery key is shown once the install is done. Keep it somewhere safe: it is the only way in if the PIN is forgotten.")));
         }
         scrolling("pin", page.into_div())
     }

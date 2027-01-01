@@ -1,5 +1,6 @@
 //! Making, renaming and trashing entries of the open folder.
 
+use derisk_words::t;
 use std::{
     collections::BTreeSet,
     io,
@@ -63,7 +64,7 @@ impl Browser {
         let trash = self
             .trash
             .clone()
-            .ok_or_else(|| io::Error::new(io::ErrorKind::Unsupported, "no trash available"))?;
+            .ok_or_else(|| io::Error::new(io::ErrorKind::Unsupported, t!("no trash available")))?;
         let mut moved = 0;
         let result = self.selection.iter().try_for_each(|path| {
             trash.put(path)?;

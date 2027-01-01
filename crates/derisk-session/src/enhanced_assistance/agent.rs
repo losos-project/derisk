@@ -1,5 +1,6 @@
 //! Enhanced Assistance's agent: the process that runs it, and what it may do.
 
+use derisk_words::{Words, mark, t};
 use std::{
     collections::BTreeMap,
     path::Path,
@@ -52,8 +53,9 @@ impl Process {
     /// from beside derisk or the `PATH`, as an agent of the session whose
     /// agent protocol is on `socket`.
     pub(super) fn start(socket: Option<&Path>) -> Result<Self, String> {
-        let socket =
-            socket.ok_or("Enhanced Assistance needs derisk's agent protocol, which is off")?;
+        let socket = socket.ok_or(t!(
+            "Enhanced Assistance needs derisk's agent protocol, which is off"
+        ))?;
         let beside = || {
             std::env::current_exe()
                 .ok()
@@ -72,7 +74,7 @@ impl Process {
             .stdout(Stdio::null())
             .spawn()
             .map(Self)
-            .map_err(|error| format!("Enhanced Assistance's agent did not start: {error}"))
+            .map_err(|error| t!("Enhanced Assistance's agent did not start: %{error}", error))
     }
 }
 
@@ -84,7 +86,7 @@ impl Drop for Process {
 }
 
 impl Session {
-    pub(super) const STOPPED: &str = "Enhanced Assistance was stopped";
+    pub(super) const STOPPED: &str = mark!("Enhanced Assistance was stopped");
     pub(super) const TAKEN_OVER: &str = "the person is using the pointer and the keyboard";
 
     /// Makes `conn` Enhanced Assistance's agent, and says how things stand.
@@ -143,7 +145,7 @@ impl Session {
     /// Whether `conn` may click and type now, and why not.
     pub(crate) fn enhanced_assistance_allows_input(&self, conn: u64) -> Result<(), String> {
         if self.enhanced_assistance_stopped_for(conn) {
-            return Err(Self::STOPPED.to_owned());
+            return Err(Words::of(Self::STOPPED).to_owned());
         }
         if self.enhanced_assistance.taken_over {
             return Err(Self::TAKEN_OVER.to_owned());
@@ -162,7 +164,7 @@ impl Session {
         if standing == Some(Standing::Trusted) && self.enhanced_assistance.state.active {
             self.enhanced_assistance.state.mic_listening = false;
             self.enhanced_assistance.state.review = None;
-            "Enhanced Assistance's agent stopped working"
+            t!("Enhanced Assistance's agent stopped working")
                 .clone_into(&mut self.enhanced_assistance.state.status);
             self.sync_enhanced_assistance();
         }

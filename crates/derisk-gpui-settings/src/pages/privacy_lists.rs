@@ -1,6 +1,7 @@
 //! What the Privacy page's lists are made of: stacked rows, the privacy
 //! display's apps, the indexed folders, and fields that add to a list.
 
+use derisk_words::t;
 use gpui::{AnyElement, Context, Div, IntoElement, ParentElement, Styled, div, px};
 
 use crate::{SettingsWindow, field::Field};
@@ -30,15 +31,17 @@ impl SettingsWindow {
             Self::check(
                 cx,
                 "pd",
-                "Cover the screen when someone else is looking",
+                t!("Cover the screen when someone else is looking"),
                 d.enabled,
                 |s, v| s.privacy_display.enabled = v,
             )
             .into_any_element(),
             Self::small(
                 cx,
-                "While one of the conditions below holds, the camera looks for a second face. \
-                 Pictures stay in memory and are never saved or sent anywhere.",
+                t!(
+                    "While one of the conditions below holds, the camera looks for a second face. \
+                 Pictures stay in memory and are never saved or sent anywhere."
+                ),
             ),
         ];
         if d.enabled {
@@ -46,7 +49,7 @@ impl SettingsWindow {
                 Self::check(
                     cx,
                     "pd-pw",
-                    "When a password is asked for",
+                    t!("When a password is asked for"),
                     d.when.passwords,
                     |s, v| {
                         s.privacy_display.when.passwords = v;
@@ -58,7 +61,7 @@ impl SettingsWindow {
                 Self::check(
                     cx,
                     "pd-n",
-                    "Over notification pop-ups",
+                    t!("Over notification pop-ups"),
                     d.when.notifications,
                     |s, v| {
                         s.privacy_display.when.notifications = v;
@@ -70,7 +73,7 @@ impl SettingsWindow {
                 Self::check(
                     cx,
                     "pd-max",
-                    "Maximum protection: also dim the screen",
+                    t!("Maximum protection: also dim the screen"),
                     d.maximum,
                     |s, v| s.privacy_display.maximum = v,
                 )
@@ -78,7 +81,7 @@ impl SettingsWindow {
             );
             parts.push(
                 div()
-                    .child("When one of these apps is in use:")
+                    .child(t!("When one of these apps is in use:"))
                     .into_any_element(),
             );
             for (i, id) in d.apps.iter().enumerate() {
@@ -101,7 +104,7 @@ impl SettingsWindow {
                 ok
             }));
         }
-        self.row("Privacy display", Self::stack(parts))
+        self.row(t!("Privacy display"), Self::stack(parts))
     }
 
     pub(super) fn file_search(&mut self, cx: &mut Context<Self>) -> Div {
@@ -110,7 +113,7 @@ impl SettingsWindow {
             Self::check(
                 cx,
                 "index",
-                "Index my files for search",
+                t!("Index my files for search"),
                 search.index,
                 |s, v| {
                     s.search.index = v;
@@ -119,8 +122,10 @@ impl SettingsWindow {
             .into_any_element(),
             Self::small(
                 cx,
-                "The palette searches the names and text of your files, PDFs and office \
-                 documents included. Off deletes the index; files are then not found at all.",
+                t!(
+                    "The palette searches the names and text of your files, PDFs and office \
+                 documents included. Off deletes the index; files are then not found at all."
+                ),
             ),
         ];
         if search.index {
@@ -146,8 +151,8 @@ impl SettingsWindow {
                     ok
                 }),
             );
-            parts.push(Self::small(cx, "Your home folder is always indexed."));
+            parts.push(Self::small(cx, t!("Your home folder is always indexed.")));
         }
-        self.row("File search", Self::stack(parts))
+        self.row(t!("File search"), Self::stack(parts))
     }
 }

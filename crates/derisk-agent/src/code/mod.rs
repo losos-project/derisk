@@ -3,6 +3,7 @@
 //! switching between talking to the agent and reading what it wrote keeps the
 //! preview and the rest of the window still. The window draws it.
 
+use derisk_words::t;
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -144,8 +145,8 @@ impl CodeView {
             .with_context(|| format!("reading {}", path.display()))?;
         let (text, read_only) = match String::from_utf8(bytes) {
             Ok(text) if size <= EDITABLE_BYTES => (text, None),
-            Ok(text) => (text, Some("too large to edit here".to_owned())),
-            Err(_) => (String::new(), Some("not text".to_owned())),
+            Ok(text) => (text, Some(t!("too large to edit here").to_owned())),
+            Err(_) => (String::new(), Some(t!("not text").to_owned())),
         };
         self.open = Some(OpenFile {
             path,

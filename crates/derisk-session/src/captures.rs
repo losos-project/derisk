@@ -1,5 +1,6 @@
 //! Pictures of the screen, saved for the person or sent to an agent.
 
+use derisk_words::t;
 use std::{path::PathBuf, sync::mpsc};
 
 use derisk_time::Clock;
@@ -87,7 +88,7 @@ impl Session {
                 let dir = computer::screenshot_dir()
                     .ok_or_else(|| "XDG_RUNTIME_DIR is not set".to_owned())?;
                 let path = computer::save_screenshot(&dir, request, &png)
-                    .map_err(|e| format!("cannot save the screenshot: {e}"))?;
+                    .map_err(|e| t!("cannot save the screenshot: %{error}", error = e))?;
                 let mut result = json!({
                     "path": path,
                     "width": capture.width,

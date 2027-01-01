@@ -1,6 +1,7 @@
 //! `derisk-agent enhanced-assistance`: the process derisk runs beside its overlay. It
 //! lives from the overlay's opening until Stop, which kills it.
 
+use derisk_words::t;
 use std::path::PathBuf;
 
 use serde_json::Value;
@@ -43,7 +44,7 @@ impl Service {
             let said = match runner.run(goal) {
                 Ok(LoopOutcome::Completed { summary, .. }) => summary,
                 Ok(LoopOutcome::MaxSteps { steps }) => {
-                    format!("Gave up after {steps} looks at the screen")
+                    t!("Gave up after %{steps} looks at the screen", steps)
                 }
                 Ok(LoopOutcome::Stopped { .. }) => break,
                 Err(error) => error,

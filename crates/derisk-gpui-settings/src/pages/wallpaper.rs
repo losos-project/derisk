@@ -1,6 +1,7 @@
 //! The Wallpaper page: what the desktop and the lock screen show.
 
 use derisk_settings_model::{Fit, WallpaperKind};
+use derisk_words::t;
 use gpui::{AnyElement, Context, Div, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::Input;
 
@@ -20,26 +21,28 @@ impl SettingsWindow {
         // Seven kinds are more than a row of segments holds.
         let background = Self::pick(cx, "kind", &kinds, w.kind, kind);
         let mut rows = vec![
-            self.row("Preview", preview),
-            self.row("Background", background),
+            self.row(t!("Preview"), preview),
+            self.row(t!("Background"), background),
         ];
         match w.kind {
             WallpaperKind::Default => {
-                rows.push(self.note_row(cx, "derisk's gradient, tinted with the accent color."));
+                rows.push(
+                    self.note_row(cx, t!("derisk's gradient, tinted with the accent color.")),
+                );
             }
-            WallpaperKind::Color => rows.push(self.colour_row("Color", Field::Color, cx)),
+            WallpaperKind::Color => rows.push(self.colour_row(t!("Color"), Field::Color, cx)),
             WallpaperKind::Gradient => {
-                rows.push(self.colour_row("Top", Field::Color, cx));
-                rows.push(self.colour_row("Bottom", Field::Color2, cx));
+                rows.push(self.colour_row(t!("Top"), Field::Color, cx));
+                rows.push(self.colour_row(t!("Bottom"), Field::Color2, cx));
             }
             WallpaperKind::Image | WallpaperKind::Slideshow | WallpaperKind::Video => {
                 rows.extend(self.file_rows(cx));
                 let fits: Vec<(Fit, &str)> =
                     Fit::ALL.into_iter().map(|fit| (fit, fit.label())).collect();
                 let fit = Self::pick(cx, "fit", &fits, w.fit, |s, fit| s.wallpaper.fit = fit);
-                rows.push(self.row("Fit", fit));
+                rows.push(self.row(t!("Fit"), fit));
                 if w.fit == Fit::Fit {
-                    rows.push(self.colour_row("Bars", Field::Color, cx));
+                    rows.push(self.colour_row(t!("Bars"), Field::Color, cx));
                 }
             }
             WallpaperKind::Web => rows.extend(self.web_rows(cx)),
@@ -76,15 +79,17 @@ impl SettingsWindow {
     fn web_rows(&mut self, cx: &mut Context<Self>) -> Vec<Div> {
         let valid = self.typed_valid(Field::WebUrl, cx);
         vec![
-            self.text_row(cx, "Address", Field::WebUrl),
+            self.text_row(cx, t!("Address"), Field::WebUrl),
             self.note_row(
                 cx,
                 if valid {
-                    "Danube draws the page behind every window, without sound, keyboard or \
+                    t!(
+                        "Danube draws the page behind every window, without sound, keyboard or \
                      pointer, and with nothing of your browser's. If it fails to load, the \
                      default shows instead."
+                    )
                 } else {
-                    "Type an address starting with https:// or http://, or a full path."
+                    t!("Type an address starting with https:// or http://, or a full path.")
                 },
             ),
         ]

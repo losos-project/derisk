@@ -2,104 +2,123 @@
 //! launched window.
 
 use super::Action;
-use derisk_geom::snap::SnapZone;
+use derisk_geom::snap::{Direction, SnapZone};
+use derisk_words::t;
 
 impl Action {
     /// A short human description, for the palette's agent conversation.
     #[must_use]
     pub fn label(&self) -> String {
-        let which = |window: &Option<u64>| match window {
-            Some(w) => format!("window {w}"),
-            None => "the window".to_owned(),
-        };
-        let zone = |z: SnapZone| match z {
-            SnapZone::Left => "left",
-            SnapZone::Right => "right",
-            SnapZone::TopLeft => "top left",
-            SnapZone::TopRight => "top right",
-            SnapZone::BottomLeft => "bottom left",
-            SnapZone::BottomRight => "bottom right",
-            SnapZone::Maximize => "full screen",
-        };
+        let which = |window: &Option<u64>| Self::which(*window);
         match self {
-            Self::Launch { app } => format!("Open {app}"),
-            Self::LaunchAction { app, id } => format!("Run {app} action {id}"),
-            Self::OpenIn { app, path } => format!("Open {} in {app}", path.display()),
-            Self::Close { window } => format!("Close {}", which(window)),
-            Self::Focus { window } => format!("Focus window {window}"),
-            Self::FocusNext => "Focus the next window".into(),
-            Self::FocusPrevious => "Focus the previous window".into(),
-            Self::Promote => "Make the window the main tile".into(),
-            Self::Snap { window, zone: z } => format!("Snap {} {}", which(window), zone(*z)),
-            Self::Nudge { window, direction } => {
-                format!(
-                    "Nudge {} {}",
-                    which(window),
-                    format!("{direction:?}").to_lowercase()
+            Self::Launch { app } => t!("Open %{app}", app),
+            Self::LaunchAction { app, id } => t!("Run %{app} action %{id}", app, id),
+            Self::OpenIn { app, path } => t!("Open %{path} in %{app}", path = path.display(), app),
+            Self::Close { window } => t!("Close %{window}", window = which(window)),
+            Self::Focus { window } => t!("Focus window %{window}", window),
+            Self::FocusNext => t!("Focus the next window").into(),
+            Self::FocusPrevious => t!("Focus the previous window").into(),
+            Self::Promote => t!("Make the window the main tile").into(),
+            Self::Snap { window, zone } => Self::snapping(&which(window), *zone),
+            Self::Nudge { window, direction } => Self::nudging(&which(window), *direction),
+            Self::Tile { window } => t!("Tile %{window}", window = which(window)),
+            Self::Float { window } => t!("Float %{window}", window = which(window)),
+            Self::ToggleMaximize { window } => {
+                t!("Maximize or restore %{window}", window = which(window))
+            }
+            Self::KeepOnTop { window, on } => match on {
+                Some(true) => t!("Keep %{window} on top", window = which(window)),
+                Some(false) => t!("Stop keeping %{window} on top", window = which(window)),
+                None => t!("Keep %{window} on top, or stop", window = which(window)),
+            },
+            Self::Minimize { window } => t!("Minimize %{window}", window = which(window)),
+            Self::Restore { window } => t!("Restore window %{window}", window),
+            Self::SwitchWorkspace { workspace } => t!("Go to workspace %{workspace}", workspace),
+            Self::MoveToWorkspace { window, workspace } => {
+                t!(
+                    "Move %{window} to workspace %{workspace}",
+                    window = which(window),
+                    workspace
                 )
             }
-            Self::Tile { window } => format!("Tile {}", which(window)),
-            Self::Float { window } => format!("Float {}", which(window)),
-            Self::ToggleMaximize { window } => format!("Maximize or restore {}", which(window)),
-            Self::KeepOnTop { window, on } => match on {
-                Some(true) => format!("Keep {} on top", which(window)),
-                Some(false) => format!("Stop keeping {} on top", which(window)),
-                None => format!("Keep {} on top, or stop", which(window)),
-            },
-            Self::Minimize { window } => format!("Minimize {}", which(window)),
-            Self::Restore { window } => format!("Restore window {window}"),
-            Self::SwitchWorkspace { workspace } => format!("Go to workspace {workspace}"),
-            Self::MoveToWorkspace { window, workspace } => {
-                format!("Move {} to workspace {workspace}", which(window))
-            }
             Self::SetLayout { layout } => {
-                format!("Use the {} layout", format!("{layout:?}").to_lowercase())
+                let layout = format!("{layout:?}").to_lowercase();
+                t!("Use the %{layout} layout", layout)
             }
             Self::Overview {
                 visible: Some(true),
-            } => "Show the overview".into(),
+            } => t!("Show the overview").into(),
             Self::Overview {
                 visible: Some(false),
-            } => "Hide the overview".into(),
-            Self::Overview { visible: None } => "Toggle the overview".into(),
-            Self::Palette { .. } => "Toggle the command palette".into(),
-            Self::ShortcutHelp { .. } => "Show the keyboard shortcuts".into(),
-            Self::ShowDesktop => "Show the desktop".into(),
-            Self::Tutorial { .. } => "Take the tour of the desktop".into(),
-            Self::StepWorkspace { by, carry_window } => format!(
-                "{} {} workspace",
-                if *carry_window {
-                    "Take the window to the"
-                } else {
-                    "Go to the"
-                },
-                if *by < 0 { "previous" } else { "next" }
-            ),
-            Self::Screenshot => "Take a screenshot".into(),
-            Self::ConfirmSession { op } => format!("Ask before {op:?}"),
+            } => t!("Hide the overview").into(),
+            Self::Overview { visible: None } => t!("Toggle the overview").into(),
+            Self::Palette { .. } => t!("Toggle the command palette").into(),
+            Self::ShortcutHelp { .. } => t!("Show the keyboard shortcuts").into(),
+            Self::ShowDesktop => t!("Show the desktop").into(),
+            Self::Tutorial { .. } => t!("Take the tour of the desktop").into(),
+            Self::StepWorkspace { by, carry_window } => match (*carry_window, *by < 0) {
+                (true, true) => t!("Take the window to the previous workspace"),
+                (true, false) => t!("Take the window to the next workspace"),
+                (false, true) => t!("Go to the previous workspace"),
+                (false, false) => t!("Go to the next workspace"),
+            }
+            .into(),
+            Self::Screenshot => t!("Take a screenshot").into(),
+            Self::ConfirmSession { op } => t!("Ask before %{op}", op = format_args!("{op:?}")),
             Self::Keyboard {
                 visible: Some(true),
-            } => "Show the on-screen keyboard".into(),
+            } => t!("Show the on-screen keyboard").into(),
             Self::Keyboard {
                 visible: Some(false),
-            } => "Hide the on-screen keyboard".into(),
-            Self::Keyboard { visible: None } => "Toggle the on-screen keyboard".into(),
-            Self::Open { path } => format!("Open {path}"),
-            Self::SearchWeb { query } => format!("Search the web for {query}"),
-            Self::OpenUrl { url } => format!("Open {url}"),
-            Self::PaletteCommand { source, command } => format!("Tell {source}: {command}"),
-            Self::AskAgent { text } => format!("Ask the agent: {text}"),
-            Self::ActivateMenu { item, .. } => format!("Choose menu item {item}"),
+            } => t!("Hide the on-screen keyboard").into(),
+            Self::Keyboard { visible: None } => t!("Toggle the on-screen keyboard").into(),
+            Self::Open { path } => t!("Open %{path}", path),
+            Self::SearchWeb { query } => t!("Search the web for %{query}", query),
+            Self::OpenUrl { url } => t!("Open %{url}", url),
+            Self::PaletteCommand { source, command } => {
+                t!("Tell %{source}: %{command}", source, command)
+            }
+            Self::AskAgent { text } => t!("Ask the agent: %{text}", text),
+            Self::ActivateMenu { item, .. } => t!("Choose menu item %{item}", item),
             Self::Session { op, .. } => format!("{op:?}"),
-            Self::ActivateTray { id, .. } => format!("Activate tray item {id}"),
-            Self::ActivateWidget { id, item } => format!("Press {item} on widget {id}"),
-            Self::RestartUnit { unit } => format!("Restart {unit}"),
-            Self::ResetFailed { unit } => format!("Dismiss {unit}"),
-            Self::ReportUnit { unit } => format!("Report {unit}"),
-            Self::ReportWindow { .. } => "Report a window that stopped responding".into(),
-            Self::ReportStuck { app, label, .. } => format!("Report {app}: {label}"),
-            Self::Confirm { accept: true } => "Confirm".into(),
-            Self::Confirm { accept: false } => "Cancel".into(),
+            Self::ActivateTray { id, .. } => t!("Activate tray item %{id}", id),
+            Self::ActivateWidget { id, item } => t!("Press %{item} on widget %{id}", item, id),
+            Self::RestartUnit { unit } => t!("Restart %{unit}", unit),
+            Self::ResetFailed { unit } => t!("Dismiss %{unit}", unit),
+            Self::ReportUnit { unit } => t!("Report %{unit}", unit),
+            Self::ReportWindow { .. } => t!("Report a window that stopped responding").into(),
+            Self::ReportStuck { app, label, .. } => t!("Report %{app}: %{label}", app, label),
+            Self::Confirm { accept: true } => t!("Confirm").into(),
+            Self::Confirm { accept: false } => t!("Cancel").into(),
+        }
+    }
+
+    /// The window in a label.
+    fn which(window: Option<u64>) -> String {
+        match window {
+            Some(w) => t!("window %{w}", w),
+            None => t!("the window").to_owned(),
+        }
+    }
+
+    fn snapping(window: &str, zone: SnapZone) -> String {
+        match zone {
+            SnapZone::Left => t!("Snap %{window} left", window),
+            SnapZone::Right => t!("Snap %{window} right", window),
+            SnapZone::TopLeft => t!("Snap %{window} top left", window),
+            SnapZone::TopRight => t!("Snap %{window} top right", window),
+            SnapZone::BottomLeft => t!("Snap %{window} bottom left", window),
+            SnapZone::BottomRight => t!("Snap %{window} bottom right", window),
+            SnapZone::Maximize => t!("Snap %{window} full screen", window),
+        }
+    }
+
+    fn nudging(window: &str, direction: Direction) -> String {
+        match direction {
+            Direction::Left => t!("Nudge %{window} left", window),
+            Direction::Right => t!("Nudge %{window} right", window),
+            Direction::Up => t!("Nudge %{window} up", window),
+            Direction::Down => t!("Nudge %{window} down", window),
         }
     }
 

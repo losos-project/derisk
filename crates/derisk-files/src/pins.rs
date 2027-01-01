@@ -3,6 +3,7 @@
 //! They are GTK's bookmarks, one address a line with a name after it, so the
 //! file dialogs of GTK apps show the same ones.
 
+use derisk_words::t;
 use std::{
     io,
     path::{Path, PathBuf},
@@ -78,7 +79,7 @@ impl Pins {
         let file = self
             .file
             .clone()
-            .ok_or_else(|| io::Error::other("there is no home folder"))?;
+            .ok_or_else(|| io::Error::other(t!("there is no home folder")))?;
         // As they are now: another app may have written some since.
         let mut now = Self::at(file.clone());
         now.lines

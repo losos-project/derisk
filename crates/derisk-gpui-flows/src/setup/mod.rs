@@ -8,11 +8,13 @@
 
 mod account;
 mod keymap;
+mod language;
 mod lists;
 mod render;
 mod run;
 mod story;
 
+use derisk_words::t;
 use std::time::Duration;
 
 use derisk_scene::Flow;
@@ -37,7 +39,8 @@ pub struct SetupView {
     scrolls: [UniformListScrollHandle; 3],
     /// The page whose list was last brought to its current choice.
     scrolled: Option<(derisk_setup::Step, String)>,
-    subscriptions: Vec<Subscription>,
+    edits: Vec<Subscription>,
+    keys: Option<Subscription>,
 }
 
 impl SetupView {
@@ -51,19 +54,28 @@ impl SetupView {
             state,
             stage: Stage::new(Flow::Setup),
             keymap,
-            layout_try: Field::new("Try it", "Type here to test the layout", false, cx),
-            layout_search: Field::new("Search", "Layout or language", false, cx),
-            zone_search: Field::new("Search", "City or region", false, cx),
+            layout_try: Field::new(t!("Try it"), t!("Type here to test the layout"), false, cx),
+            layout_search: Field::new(t!("Search"), t!("Layout or language"), false, cx),
+            zone_search: Field::new(t!("Search"), t!("City or region"), false, cx),
             account: account::Fields::new(cx),
             scrolls: Default::default(),
             scrolled: None,
-            subscriptions: Vec::new(),
+            edits: Vec::new(),
+            keys: None,
         };
+        view.type_in_picked_layout();
         view.watch_edits(cx);
         view.watch_keys(cx);
         Self::start_ticking(window, cx);
         window.set_window_title("derisk setup");
         view
+    }
+
+    /// Has the seat type in the layout picked.
+    fn type_in_picked_layout(&mut self) {
+        if let Some(layout) = self.state.picked_layout() {
+            self.keymap.set(&layout.code());
+        }
     }
 
     /// Redraws on every edit of a field the page reads.
@@ -74,10 +86,8 @@ impl SetupView {
         ]
         .into_iter()
         .chain(self.account.entities());
-        for field in fields {
-            self.subscriptions
-                .push(cx.observe(&field, |_, _, cx| cx.notify()));
-        }
+        let watched = fields.map(|field| cx.observe(&field, |_, _, cx| cx.notify()));
+        self.edits = watched.collect();
     }
 
     /// Looks for the commands' news now and then, and redraws for it.

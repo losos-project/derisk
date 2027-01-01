@@ -1,6 +1,7 @@
 //! The thread that talks to NetworkManager: it carries out orders and
 //! publishes what it sees.
 
+use derisk_words::t;
 use std::{
     io::Read,
     sync::{
@@ -27,9 +28,11 @@ const POLL: Duration = Duration::from_secs(1);
 /// the networkmanager group change networks; setup runs as root.
 fn say(error: &std::io::Error) -> String {
     if error.kind() == std::io::ErrorKind::PermissionDenied {
-        "This account may not change Wi-Fi networks. It needs to be in the \
+        t!(
+            "This account may not change Wi-Fi networks. It needs to be in the \
          networkmanager group."
-            .into()
+        )
+        .into()
     } else {
         error.to_string()
     }
@@ -165,9 +168,9 @@ impl<'a> Worker<'a> {
         status.message = Some(if reason.kind() == std::io::ErrorKind::PermissionDenied {
             say(&reason)
         } else {
-            format!(
-                "Could not join {}. Check the passphrase and try again.",
-                joining.name
+            t!(
+                "Could not join %{name}. Check the passphrase and try again.",
+                name = joining.name
             )
         });
         true

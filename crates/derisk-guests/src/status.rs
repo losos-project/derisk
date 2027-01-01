@@ -1,5 +1,6 @@
 //! What a system's program says of it.
 
+use derisk_words::t;
 use serde::Deserialize;
 
 /// Where a system is: still to be set up, being set up, running and so on.
@@ -28,28 +29,28 @@ pub enum State {
 impl State {
     /// The state in a few words, for the page's header.
     #[must_use]
-    pub const fn describe(self) -> &'static str {
+    pub fn describe(self) -> &'static str {
         match self {
-            Self::Unknown => "Looking",
-            Self::Unsupported => "Not available on this computer",
-            Self::New => "Not set up yet",
-            Self::SettingUp => "Setting up",
-            Self::Failed => "Setup did not finish",
-            Self::Off => "Off",
-            Self::Starting => "Starting",
-            Self::Running => "Running",
+            Self::Unknown => t!("Looking"),
+            Self::Unsupported => t!("Not available on this computer"),
+            Self::New => t!("Not set up yet"),
+            Self::SettingUp => t!("Setting up"),
+            Self::Failed => t!("Setup did not finish"),
+            Self::Off => t!("Off"),
+            Self::Starting => t!("Starting"),
+            Self::Running => t!("Running"),
         }
     }
 
     /// The word beside its name in the list, while it is doing something or
     /// something went wrong.
     #[must_use]
-    pub const fn mark(self) -> Option<&'static str> {
+    pub fn mark(self) -> Option<&'static str> {
         match self {
-            Self::SettingUp => Some("Setting up"),
-            Self::Failed => Some("Failed"),
-            Self::Starting => Some("Starting"),
-            Self::Running => Some("Running"),
+            Self::SettingUp => Some(t!("Setting up")),
+            Self::Failed => Some(t!("Failed")),
+            Self::Starting => Some(t!("Starting")),
+            Self::Running => Some(t!("Running")),
             Self::Unknown | Self::Unsupported | Self::New | Self::Off => None,
         }
     }
@@ -105,7 +106,7 @@ impl Status {
     #[must_use]
     pub fn doing(&self) -> &str {
         if self.detail.is_empty() {
-            "Starting"
+            t!("Starting")
         } else {
             &self.detail
         }

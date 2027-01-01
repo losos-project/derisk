@@ -22,6 +22,8 @@ lib.fileset.toSource {
     # interfaces they are built against.
     (lib.fileset.fileFilter (f: f.hasExt "rs" || f.name == "Cargo.toml") ../plugins)
     ../crates/derisk-plugin/wit
+    # The translations, which derisk-words builds in.
+    (lib.fileset.fileFilter (f: f.hasExt "toml") ../locales)
     # libfacedetection's C++ source, built into the privacy
     # display's face counter.
     ../crates/libfacedetection-sys/vendor

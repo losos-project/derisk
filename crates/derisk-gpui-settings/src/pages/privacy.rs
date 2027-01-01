@@ -1,6 +1,7 @@
 //! The Privacy page: the privacy display, devices, history, screenshots,
 //! file search and trash. Flatpak apps are under them.
 
+use derisk_words::t;
 use gpui::{AnyElement, Context, Div, IntoElement, ParentElement, Styled, div, px};
 
 use crate::{SettingsWindow, dial::Dial};
@@ -12,47 +13,47 @@ impl SettingsWindow {
             self.privacy_display(cx),
             self.sensors(cx),
             self.row(
-                "History",
+                t!("History"),
                 Self::stack(vec![
                     Self::check(
                         cx,
                         "recent",
-                        "Remember recently used files",
+                        t!("Remember recently used files"),
                         p.remember_recent,
                         |s, v| s.privacy.remember_recent = v,
                     )
                     .into_any_element(),
-                    Self::small(cx, "Off also clears the list and the palette's picks."),
+                    Self::small(cx, t!("Off also clears the list and the palette's picks.")),
                 ]),
             ),
             self.row(
-                "Screenshots",
+                t!("Screenshots"),
                 Self::stack(vec![
                     Self::check(
                         cx,
                         "redact",
-                        "Black out secrets",
+                        t!("Black out secrets"),
                         p.redact_screenshots,
                         |s, v| s.privacy.redact_screenshots = v,
                     )
                     .into_any_element(),
                     Self::small(
                         cx,
-                        "Passwords, keys and tokens, card numbers, IBANs, email addresses, phone \
+                        t!("Passwords, keys and tokens, card numbers, IBANs, email addresses, phone \
                          numbers, onion, wallet and public IP addresses, and password managers' \
                          windows, in your screenshots and in those apps and agents take, and \
-                         in what Enhanced Assistance tells a model on another computer.",
+                         in what Enhanced Assistance tells a model on another computer."),
                     ),
                 ]),
             ),
             self.file_search(cx),
             self.row(
-                "Trash",
+                t!("Trash"),
                 self.dial(
                     cx,
                     Dial::new("trash", f32::from(p.empty_trash_days), 0.0, 365.0)
-                        .suffix(" days")
-                        .zero("Keep files"),
+                        .suffix(t!("days"))
+                        .zero(t!("Keep files")),
                     |s, v| s.privacy.empty_trash_days = Dial::whole(v),
                 ),
             ),
@@ -70,23 +71,29 @@ impl SettingsWindow {
     fn sensors(&self, cx: &mut Context<Self>) -> Div {
         let p = self.app.settings.privacy.devices;
         self.row(
-            "Devices",
+            t!("Devices"),
             Self::stack(vec![
-                Self::check(cx, "location", "Location services", p.location, |s, v| {
-                    s.privacy.devices.location = v;
-                })
+                Self::check(
+                    cx,
+                    "location",
+                    t!("Location services"),
+                    p.location,
+                    |s, v| {
+                        s.privacy.devices.location = v;
+                    },
+                )
                 .into_any_element(),
-                Self::check(cx, "camera", "Camera", p.camera, |s, v| {
+                Self::check(cx, "camera", t!("Camera"), p.camera, |s, v| {
                     s.privacy.devices.camera = v;
                 })
                 .into_any_element(),
-                Self::check(cx, "mic", "Microphone", p.microphone, |s, v| {
+                Self::check(cx, "mic", t!("Microphone"), p.microphone, |s, v| {
                     s.privacy.devices.microphone = v;
                 })
                 .into_any_element(),
                 Self::small(
                     cx,
-                    "Off denies it to every Flatpak app when you save; on lets them ask again.",
+                    t!("Off denies it to every Flatpak app when you save; on lets them ask again."),
                 ),
             ]),
         )

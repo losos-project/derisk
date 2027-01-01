@@ -1,5 +1,6 @@
 //! What the wallpaper is painted from, and loading it.
 
+use derisk_words::t;
 use std::{path::PathBuf, time::Instant};
 
 use derisk_nearest::Nearest;
@@ -45,7 +46,7 @@ impl WallpaperPainter {
             WallpaperKind::Default | WallpaperKind::Color | WallpaperKind::Gradient => {
                 Source::Plain
             }
-            WallpaperKind::Web if c.url.is_empty() => return self.fail("no address given"),
+            WallpaperKind::Web if c.url.is_empty() => return self.fail(t!("no address given")),
             WallpaperKind::Web => {
                 let ppp = painter.canvas().scale();
                 let points = screen.map(|side| {
@@ -59,9 +60,9 @@ impl WallpaperPainter {
             }
             _ if missing => {
                 let error = if c.path.as_os_str().is_empty() {
-                    "no file chosen".to_owned()
+                    t!("no file chosen").to_owned()
                 } else {
-                    format!("{} does not exist", c.path.display())
+                    t!("%{path} does not exist", path = c.path.display())
                 };
                 return self.fail(&error);
             }
@@ -72,7 +73,7 @@ impl WallpaperPainter {
             WallpaperKind::Slideshow => {
                 let files = slideshow_files(&c.path);
                 if files.is_empty() {
-                    return self.fail(&format!("no pictures in {}", c.path.display()));
+                    return self.fail(&t!("no pictures in %{path}", path = c.path.display()));
                 }
                 let order = if c.shuffle {
                     let seed = std::time::SystemTime::now()

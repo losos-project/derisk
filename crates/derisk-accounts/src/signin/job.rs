@@ -1,6 +1,9 @@
 //! The commands the Sign-in and Users pages run, and what they say while
 //! they do.
 
+mod questions;
+
+use derisk_words::t;
 use std::{
     io::{BufRead, BufReader, Write},
     process::{Command, Stdio},
@@ -8,6 +11,7 @@ use std::{
 };
 
 use super::enroll_message;
+use questions::cancel_questions;
 
 /// A command the page runs, with secrets passed in its environment.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
@@ -74,7 +78,7 @@ impl Running {
                 Event::Done(result) => {
                     let last = self.last.take();
                     return Some(match result {
-                        Ok(()) => (format!("{}: done", self.label), false),
+                        Ok(()) => (t!("%{label}: done", label = self.label), false),
                         Err(e) => (last.unwrap_or(e), true),
                     });
                 }
@@ -110,7 +114,11 @@ pub(crate) fn spawn(job: Job) -> Running {
         let mut child = match child {
             Ok(child) => child,
             Err(e) => {
-                let _ = tx.send(Event::Done(Err(format!("cannot run {}: {e}", job.argv[0]))));
+                let _ = tx.send(Event::Done(Err(t!(
+                    "cannot run %{argv}: %{error}",
+                    argv = job.argv[0],
+                    error = e
+                ))));
                 return;
             }
         };
@@ -148,7 +156,7 @@ pub(crate) fn spawn(job: Job) -> Running {
         });
         let done = match finished {
             Ok(status) if status.success() => Ok(()),
-            Ok(status) => Err(format!("{} failed ({status})", job.argv[0])),
+            Ok(status) => Err(t!("%{argv} failed (%{status})", argv = job.argv[0], status)),
             Err(e) => Err(e.to_string()),
         };
         let _ = tx.send(Event::Done(done));
@@ -159,38 +167,6 @@ pub(crate) fn spawn(job: Job) -> Running {
         last: None,
     }
 }
-
-/// Answers "cancel" to each password question process `pid` is waiting on,
-/// in the system's agent directory and the user's own
-/// ([`derisk_install::account::ask_socket`]).
-#[cfg(unix)]
-fn cancel_questions(pid: u32) {
-    use derisk_install::account;
-    let user = derisk_sys::env::var_os("XDG_RUNTIME_DIR")
-        .map(|dir| std::path::PathBuf::from(dir).join("systemd/ask-password"));
-    let dirs = std::iter::once(std::path::PathBuf::from(account::ASK_PASSWORD_DIR)).chain(user);
-    for dir in dirs {
-        let Ok(entries) = std::fs::read_dir(&dir) else {
-            continue;
-        };
-        for entry in entries.flatten() {
-            if !entry.file_name().as_encoded_bytes().starts_with(b"ask.") {
-                continue;
-            }
-            let Ok(ask) = std::fs::read_to_string(entry.path()) else {
-                continue;
-            };
-            if let Some(socket) = account::ask_socket(&ask, pid) {
-                let _ = std::os::unix::net::UnixDatagram::unbound()
-                    .and_then(|s| s.send_to(account::ASK_CANCEL, &socket));
-            }
-        }
-    }
-}
-
-/// A browser page runs no commands, so nothing ever asks.
-#[cfg(not(unix))]
-fn cancel_questions(_pid: u32) {}
 
 #[cfg(test)]
 mod tests;

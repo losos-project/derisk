@@ -2,6 +2,7 @@
 //! and the facts about it.
 
 use derisk_store::{App, Page, category};
+use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant};
 
@@ -21,11 +22,8 @@ impl Store {
                     by.push_str(source.name());
                 }
                 if app.component.verified {
-                    by.push_str(if by.is_empty() {
-                        "✔ Verified"
-                    } else {
-                        " · ✔ Verified"
-                    });
+                    by.push_str(if by.is_empty() { "" } else { " · " });
+                    by.push_str(t!("✔ Verified"));
                 }
                 (app.component.name.clone(), by)
             }
@@ -34,11 +32,13 @@ impl Store {
         let body = match (&self.model.catalog, known) {
             (_, Some(app)) => self.app_sections(&app, phone, cx),
             (None, None) => self.pending(cx),
-            (Some(_), None) => {
-                Self::message(cx, "No such app", format!("{id} is not in the catalogue."))
-            }
+            (Some(_), None) => Self::message(
+                cx,
+                t!("No such app"),
+                t!("%{id} is not in the catalogue.", id),
+            ),
         };
-        self.shell(phone, &title, &by, None, body, cx)
+        self.shell(phone, title, &by, None, body, cx)
     }
 
     fn app_sections(&mut self, app: &App, phone: bool, cx: &mut Context<Self>) -> AnyElement {
@@ -72,18 +72,18 @@ impl Store {
         // Its release notes come later: they are for those who know it.
         if !app.component.description.is_empty() {
             page = page
-                .child(Frame::subheading(cx, "About"))
+                .child(Frame::subheading(cx, t!("About")))
                 .child(Self::notes(cx, &app.component.description, usize::MAX));
         }
         if listed {
             page = page
-                .child(Frame::subheading(cx, "Ratings and reviews"))
+                .child(Frame::subheading(cx, t!("Ratings and reviews")))
                 .child(self.reviews(&id, cx));
         }
         page = page
             .children(self.whats_new(app, cx))
             .children(self.permissions(app, cx))
-            .child(Frame::subheading(cx, "Details"))
+            .child(Frame::subheading(cx, t!("Details")))
             .child(self.details(&id, app, cx));
         page.into_any_element()
     }

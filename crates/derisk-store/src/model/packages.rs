@@ -1,5 +1,6 @@
 //! A package file that the store was opened on.
 
+use derisk_words::t;
 use std::path::{Path, PathBuf};
 
 use super::{Page, StoreModel};
@@ -37,7 +38,7 @@ impl StoreModel {
     pub fn open_package(&mut self, path: &Path) {
         let path = path.to_owned();
         let asked = self.worker.ask(Question::Package(path.clone()));
-        let unasked = || Err("The store's threads are not answering".to_owned());
+        let unasked = || Err(t!("The store's threads are not answering").to_owned());
         self.package = Some(Opened {
             path: path.clone(),
             about: (!asked).then(unasked),
@@ -92,7 +93,10 @@ impl StoreModel {
         if asked {
             self.hand(&path, Handing::Now);
         } else {
-            self.handed_over(&path, Err("The store's threads are not answering".into()));
+            self.handed_over(
+                &path,
+                Err(t!("The store's threads are not answering").into()),
+            );
         }
     }
 

@@ -3,6 +3,7 @@
 use super::state::PrivacyUi;
 use crate::flatpak::{self, Portal};
 use derisk_settings_model::Privacy;
+use derisk_words::t;
 
 impl PrivacyUi {
     /// Denies, or forgets, a device for every Flatpak app after its master
@@ -40,8 +41,12 @@ impl PrivacyUi {
         }
         self.portals = None;
         Some(match failed {
-            Some(e) => format!("Saved, but Flatpak apps were not updated: {e}"),
-            _ => format!("Saved; {} Flatpak app(s) updated", apps.len()),
+            Some(e) => t!(
+                "Saved, but Flatpak apps were not updated: %{error}",
+                error = e
+            ),
+            _ if apps.len() == 1 => t!("Saved; 1 Flatpak app updated").to_owned(),
+            _ => t!("Saved; %{count} Flatpak apps updated", count = apps.len()),
         })
     }
 }

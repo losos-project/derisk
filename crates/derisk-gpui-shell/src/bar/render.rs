@@ -1,6 +1,7 @@
 //! Putting the bar together.
 
 use derisk_bar::{Drag, Press};
+use derisk_words::t;
 use gpui::{
     Context, DispatchPhase, InteractiveElement as _, IntoElement, MouseExitEvent, MouseMoveEvent,
     MouseUpEvent, ParentElement, Render, Role, Styled, Window, canvas, div, px,
@@ -69,7 +70,7 @@ impl Render for Bar {
         .size_full();
         div()
             .id("bar")
-            .named(Role::Toolbar, "Top bar")
+            .named(Role::Toolbar, t!("Top bar"))
             .size_full()
             .flex()
             .flex_row()

@@ -1,5 +1,6 @@
 //! The MCP tab's server cards and the row that adds one.
 
+use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
 use mcsapi_components_gpui::{
     Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Input, Switch, Tokens,
@@ -20,7 +21,7 @@ impl Agent {
     ) -> AnyElement {
         let listing = self.tool_listing(server, cx);
         let switch = Switch::new(("server-on", index), server.enabled)
-            .label("On")
+            .label(t!("On"))
             .on_change(cx.listener(move |this, on: &bool, _, cx| {
                 let on = *on;
                 this.update_project(|project| {
@@ -44,7 +45,7 @@ impl Agent {
                 .child(div().flex_1())
                 .child(Self::tools_button(index, server, cx))
                 .child(
-                    Button::new("Remove")
+                    Button::new(t!("Remove"))
                         .id(("server-remove", index))
                         .variant(ButtonVariant::Ghost)
                         .size(ButtonSize::Sm)
@@ -68,7 +69,7 @@ impl Agent {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let server = server.clone();
-        Button::new("Tools")
+        Button::new(t!("Tools"))
             .id(("server-tools", key))
             .variant(ButtonVariant::Outline)
             .size(ButtonSize::Sm)
@@ -111,7 +112,7 @@ impl Agent {
             )
             .child(div().flex_1().child(Input::new(&self.forms.server_target)))
             .child(
-                Button::new("Add")
+                Button::new(t!("Add"))
                     .size(ButtonSize::Sm)
                     .on_click(cx.listener(|this, _, _, cx| this.add_typed_server(cx))),
             )
@@ -122,7 +123,9 @@ impl Agent {
         let target = Field::get(&self.forms.server_target, cx).trim().to_owned();
         let name = Field::get(&self.forms.server_name, cx).trim().to_owned();
         if name.is_empty() || target.is_empty() || name == "desktop" {
-            self.fail("A server needs a name other than desktop, and a URL or command.");
+            self.fail(t!(
+                "A server needs a name other than desktop, and a URL or command."
+            ));
             cx.notify();
             return;
         }

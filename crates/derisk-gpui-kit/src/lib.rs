@@ -25,6 +25,7 @@ mod right_click;
 mod run;
 pub mod say;
 pub mod theme;
+pub mod tint;
 pub mod walk;
 mod watch;
 

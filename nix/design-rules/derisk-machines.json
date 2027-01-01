@@ -1,0 +1,10 @@
+{
+  "old": {
+    "crates/derisk-machines/src/guest.rs": {
+      "hardcoded-path": 2
+    },
+    "crates/derisk-machines/src/setup.rs": {
+      "hardcoded-path": 2
+    }
+  }
+}

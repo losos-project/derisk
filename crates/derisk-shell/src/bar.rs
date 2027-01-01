@@ -5,7 +5,7 @@
 
 mod press;
 
-use derisk_bar::{Bar, Charge, Chip, Filled, Focused, Keyboard, Machine, Menu};
+use derisk_bar::{Bar, Charge, Chip, Filled, Focused, Hours, Keyboard, Machine, Menu};
 
 use crate::shell::{Shell, WindowMachine};
 use derisk_actions::menu;
@@ -54,6 +54,11 @@ impl Shell {
                 _ => Filled::Ahead,
             },
             time,
+            hours: if prefs.clock.hours_24 {
+                Hours::WholeDay
+            } else {
+                Hours::HalfDay
+            },
             date: prefs.clock.date.then(|| clock.date_label()),
             battery: self
                 .battery

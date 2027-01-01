@@ -4,6 +4,7 @@ use derisk_store::{
     When,
     appstream::{Block, Release},
 };
+use derisk_words::t;
 use gpui::{App, Div, FontWeight, ParentElement, Styled, div, px};
 
 use super::Store;
@@ -32,16 +33,16 @@ impl Store {
     /// A release on an app's page: its version and date over its notes.
     pub(super) fn release(cx: &App, release: &Release) -> Div {
         let mut title = if release.version.is_empty() {
-            "Release".to_owned()
+            t!("Release").to_owned()
         } else {
-            format!("Version {}", release.version)
+            t!("Version %{version}", version = release.version)
         };
         if let Some(timestamp) = release.timestamp {
             title.push_str(" · ");
             title.push_str(&When::date(timestamp));
         }
         let notes = if release.notes.is_empty() {
-            Frame::note(cx, "No release notes.")
+            Frame::note(cx, t!("No release notes."))
         } else {
             Self::notes(cx, &release.notes, usize::MAX)
         };

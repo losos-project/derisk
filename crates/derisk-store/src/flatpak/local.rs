@@ -1,5 +1,6 @@
 //! Running flatpak on this computer.
 
+use derisk_words::t;
 use std::{ffi::OsString, path::Path, time::Duration};
 
 use derisk_desktop::desktop::DesktopEntry;
@@ -42,7 +43,7 @@ impl Flatpak for Local {
         line: &mut dyn FnMut(&str),
     ) -> Result<String, String> {
         let Some(_running) = stop.running() else {
-            return Err("Cancelled".into());
+            return Err(t!("Cancelled").into());
         };
         let ran = Program::start(&self.program, args)?.finish(stop, line);
         ran.map_err(|ended| ended.why)
