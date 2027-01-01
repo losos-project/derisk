@@ -57,6 +57,8 @@ async fn a_document_goes_where_the_person_says() {
     let words = ["n-copies", "print-pages", "page-ranges", "orientation"];
     let words = words.map(|name| text(&settings, name));
     assert_eq!(words, ["1", "ranges", "1-2", "landscape"]);
+    // GTK takes a name it does not know for an A4.
+    assert_eq!(text(&settings, "paper-format"), "custom_a4_210x297mm");
     // CUPS turns the order round, so the app is not to.
     assert!(!settings.contains_key("reverse"));
     let setup = told("page-setup");

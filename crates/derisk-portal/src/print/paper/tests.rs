@@ -18,3 +18,14 @@ fn a_sheet_has_the_size_its_name_says() {
         assert_eq!(Paper::named(name), None);
     }
 }
+
+#[test]
+fn an_app_reads_the_size_from_the_name() {
+    for (name, format) in [
+        ("Letter", "custom_letter_215.9x279.4mm"),
+        ("Env10", "custom_env10_104.775x241.3mm"),
+        ("100x150mm", "custom_100x150mm_100x150mm"),
+    ] {
+        assert_eq!(Paper::named(name).unwrap().format(), format);
+    }
+}

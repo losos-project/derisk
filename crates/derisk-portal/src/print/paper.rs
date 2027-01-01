@@ -27,6 +27,13 @@ impl Paper {
         self.name.as_str()
     }
 
+    /// What a print setting calls it: the standard's name (PWG 5101.1), which
+    /// says the size. GTK takes any other for an A4.
+    pub(super) fn format(&self) -> String {
+        let name = self.name.to_lowercase().replace('_', "-");
+        format!("custom_{name}_{}x{}mm", self.width, self.height)
+    }
+
     pub(super) const fn width(&self) -> f64 {
         self.width
     }
