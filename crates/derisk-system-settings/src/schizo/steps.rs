@@ -170,7 +170,7 @@ impl Status {
     fn explain(problem: &str) -> String {
         match problem {
             "NOROUTE" => "There is no way to the internet. Check the cable or the Wi-Fi.".into(),
-            "TIMEOUT" | "CONNECTREFUSED" | "CONNECTRESET" => {
+            "TIMEOUT" | "CONNECTREFUSED" | "CONNECTRESET" | "IOERROR" | "DONE" => {
                 "No relay answers. This network may block Tor.".into()
             }
             "CLOCK_SKEW" => "This computer's clock is wrong. Set the time.".into(),

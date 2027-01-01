@@ -74,6 +74,7 @@ fn says_what_holds_a_step_up() {
     for (problem, hint) in [
         ("NOROUTE", "cable"),
         ("TIMEOUT", "may block Tor"),
+        ("DONE", "may block Tor"),
         ("CLOCK_SKEW", "clock"),
         ("MISC", "MISC"),
     ] {
