@@ -78,12 +78,11 @@ impl Session {
         let Some(picture) = self.osd.link.picture().cloned() else {
             return;
         };
-        if picture.title == OsdView::title(told) {
-            since.get_or_insert_with(Instant::now);
-            self.osd.up = true;
-        } else if !self.osd.up {
+        let written = picture.title == OsdView::title(told);
+        if !written && !self.osd.up {
             return;
         }
+        self.osd.up = true;
         let screen = to_rect(self.shell.output());
         // Clear of a bar at the bottom.
         let min = Pos2::new(
@@ -92,6 +91,11 @@ impl Session {
         );
         let rect = Rect::from_min_size(min.round(), picture.size);
         let shown = motion::appear(canvas, Id::new("derisk-osd"), 0.0, f(8), ease::OUT);
+        // The first frame of it is transparent, and may be the only one in a
+        // second on a computer without a graphics card.
+        if written && shown >= 1.0 {
+            since.get_or_insert_with(Instant::now);
+        }
         let tint = Color32::WHITE.gamma_multiply(shown);
         let card = RectShape::filled(rect, self.ui.tokens.radius, tint);
         canvas
