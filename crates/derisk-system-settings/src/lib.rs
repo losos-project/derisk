@@ -4,8 +4,8 @@
 //! - [`system`]: updates, resets and what this machine is.
 //! - [`backup`], [`bluetooth`], [`keyboard`], [`printers`] and [`profiles`]:
 //!   backups, devices, layouts and power.
-//! - `network`, `encrypted_dns` and `schizo`: Wi-Fi, DNS over TLS and Tor,
-//!   which the browser demo builds without.
+//! - `network`, `encrypted_dns`, `phones` and `schizo`: Wi-Fi, DNS over TLS,
+//!   phones and Tor, which the browser demo builds without.
 
 #![deny(missing_docs)]
 
@@ -19,6 +19,8 @@ mod found;
 pub mod keyboard;
 #[cfg(not(target_family = "wasm"))]
 pub mod network;
+#[cfg(not(target_family = "wasm"))]
+pub mod phones;
 pub mod printers;
 pub mod profiles;
 #[cfg(not(target_family = "wasm"))]

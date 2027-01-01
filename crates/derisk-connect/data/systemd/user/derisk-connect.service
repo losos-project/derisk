@@ -1,0 +1,33 @@
+[Unit]
+Description=Phones connected to the desktop
+Documentation=https://losos-project.github.io/desktop/
+# It asks the session to lock and to show notifications, so it is only useful
+# while one runs. Until somebody turns it on in Settings, it only waits.
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=derisk-connect
+Restart=on-failure
+RestartSec=5s
+Slice=background.slice
+# ~/.local/state/derisk-connect: this computer's key and the paired phones.
+StateDirectory=derisk-connect
+StateDirectoryMode=0700
+NoNewPrivileges=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+SystemCallArchitectures=native
+# It writes in home alone, where the folder for downloads can have any name,
+# and never where keys are.
+ProtectSystem=strict
+ReadWritePaths=%h %t/derisk
+InaccessiblePaths=-%h/.ssh -%h/.gnupg -%h/.local/share/keyrings
+MemoryHigh=128M
+
+[Install]
+WantedBy=graphical-session.target

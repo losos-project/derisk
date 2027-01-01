@@ -1,6 +1,8 @@
 //! What Settings asks before something is lost.
 
 use derisk_accounts::users::Person;
+#[cfg(not(target_family = "wasm"))]
+use derisk_connect::Ask;
 use derisk_gpui_kit::Question;
 use derisk_settings::Page;
 use derisk_system_settings::printers::change::Change;
@@ -20,6 +22,8 @@ impl SettingsWindow {
         match self.app.page {
             Page::Users => self.leaving(window, cx),
             Page::System => self.erasing(window, cx),
+            #[cfg(not(target_family = "wasm"))]
+            Page::Phones => self.forgetting(window, cx),
             Page::Printers => self.removing(window, cx),
             _ => None,
         }
@@ -83,6 +87,23 @@ impl SettingsWindow {
             this.printers.make(Change::Remove(printer.clone()));
         };
         let no = |this: &mut Self, _: &mut Context<Self>| this.printers.leave(None);
+        Some(question.dialog(window, cx, yes, no))
+    }
+
+    /// Whether to end the pairing with a phone.
+    #[cfg(not(target_family = "wasm"))]
+    fn forgetting(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Option<Dialog> {
+        let phone = self.phones.leaving()?.clone();
+        let question = Question::new(
+            t!("Forget %{name}?", name = phone.name()),
+            t!("It has to be paired again before it can connect to this computer."),
+            t!("Forget"),
+        );
+        let yes = move |this: &mut Self, _: &mut Context<Self>| {
+            this.phones.leave(None);
+            this.phones.ask(Ask::Forget(phone.id().to_owned()));
+        };
+        let no = |this: &mut Self, _: &mut Context<Self>| this.phones.leave(None);
         Some(question.dialog(window, cx, yes, no))
     }
 
