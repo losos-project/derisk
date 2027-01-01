@@ -163,3 +163,13 @@ pub enum Request {
         tray: Option<u64>,
     },
 }
+
+impl Request {
+    /// Whether `line` only asks what there is, so that answering it
+    /// changes nothing on screen.
+    #[must_use]
+    pub fn only_looks(line: &str) -> bool {
+        let request = serde_json::from_str(line);
+        matches!(request, Ok(Self::State | Self::Tools | Self::Bar { .. }))
+    }
+}
