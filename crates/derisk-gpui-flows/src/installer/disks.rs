@@ -23,7 +23,7 @@ impl InstallerView {
                 &t,
                 t!("No disk was found to install onto. The one this installer started from is not offered."))));
         }
-        let several = choice.tickable();
+        let several = choice.can_join();
         let rows = disks
             .iter()
             .map(|d| {
@@ -51,12 +51,12 @@ impl InstallerView {
                 })
                 .element(cx),
         );
-        // Here before any is ticked: put in later, it would move the rows
+        // Here before any is switched on: put in later, it would move the rows
         // from under the pointer.
         if several {
             page = page.child(notice(
                 &t,
-                t!("Tick several to use them as one system. It needs all of them to start, and if one fails, everyone's files are lost.")));
+                t!("Turn on several to use them as one system. It needs all of them to start, and if one fails, everyone's files are lost.")));
         }
         filled(page)
     }

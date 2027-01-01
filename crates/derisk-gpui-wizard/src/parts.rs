@@ -53,8 +53,8 @@ impl Current {
     }
 }
 
-/// The steps of work in progress: done ones ticked, the current one marked
-/// as `under_way` says, the rest dimmed.
+/// The steps of work in progress: a full dot for a done one, the current one
+/// marked as `under_way` says, an empty dot for the rest.
 pub fn steps<'a>(
     t: &Tokens,
     labels: impl IntoIterator<Item = &'a str>,
@@ -67,7 +67,7 @@ pub fn steps<'a>(
             Spinner::new().size(16.0).into_any_element()
         } else {
             let (mark, color) = if i < current {
-                ("✔", t.foreground)
+                ("●", t.foreground)
             } else if i == current && under_way == Current::Failed {
                 ("✖", t.foreground)
             } else if i == current {

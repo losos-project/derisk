@@ -4,8 +4,8 @@
 use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
 use mcsapi_components_gpui::{
-    Alert, AlertVariant, Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Checkbox,
-    RadioGroup, Textarea, Tokens,
+    Alert, AlertVariant, Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, RadioGroup,
+    Switch, Textarea, Tokens,
 };
 
 use super::{SetupField, SetupState};
@@ -17,7 +17,7 @@ impl Agent {
         self.setup.as_ref()
     }
 
-    /// A checkbox bound to one of the wizard's yes-or-no answers, with the
+    /// A switch bound to one of the wizard's yes-or-no answers, with the
     /// line under it saying what it means.
     fn kind_option(
         cx: &mut Context<Self>,
@@ -30,13 +30,16 @@ impl Agent {
             .flex()
             .flex_col()
             .gap(px(2.0))
-            .child(Checkbox::new(label, on).label(label).on_change(cx.listener(
-                move |this, value: &bool, _, cx| {
-                    let value = *value;
-                    this.edit_setup(cx, |form| set(&mut form.setup, value));
-                },
-            )))
-            .child(div().pl(px(26.0)).child(Nav::small_note(cx, hint)))
+            .child(
+                div()
+                    .flex()
+                    .child(Switch::new(label, on).label(label).on_change(cx.listener(
+                        move |this, &value: &bool, _, cx| {
+                            this.edit_setup(cx, |form| set(&mut form.setup, value));
+                        },
+                    ))),
+            )
+            .child(div().pl(px(40.0)).child(Nav::small_note(cx, hint)))
             .into_any_element()
     }
 

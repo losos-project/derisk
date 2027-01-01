@@ -35,10 +35,10 @@ impl DiskChoice {
         }
     }
 
-    /// Whether there are several to tick: a click on the only disk there is
+    /// Whether there are several to turn on: a click on the only disk there is
     /// does not take it out.
     #[must_use]
-    pub fn tickable(&self) -> bool {
+    pub fn can_join(&self) -> bool {
         self.several && self.listed.as_ref().is_some_and(|disks| disks.len() > 1)
     }
 
@@ -49,7 +49,7 @@ impl DiskChoice {
             return;
         };
         let disk = disk.clone();
-        if !self.tickable() {
+        if !self.can_join() {
             self.picked = vec![disk];
         } else if let Some(at) = self.picked.iter().position(|d| *d == disk) {
             self.picked.remove(at);

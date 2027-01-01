@@ -4,7 +4,7 @@
 use derisk_install::install::Request;
 use derisk_words::t;
 use gpui::{Context, Div, ParentElement, Styled, div};
-use mcsapi_components_gpui::{Button, ButtonVariant, Checkbox, Tokens};
+use mcsapi_components_gpui::{Button, ButtonVariant, Switch, Tokens};
 
 use super::InstallerView;
 use derisk_gpui_wizard::{Stack, alarm, notice, scrolling};
@@ -54,7 +54,7 @@ impl InstallerView {
         let mut page = Stack::new()
             .item(
                 div().flex().child(
-                    Checkbox::new("pin-wanted", wanted)
+                    Switch::new("pin-wanted", wanted)
                         .label(t!("Ask for a PIN at startup"))
                         .on_change(cx.listener(|this, on: &bool, _, cx| {
                             this.state.pin.wanted = *on;

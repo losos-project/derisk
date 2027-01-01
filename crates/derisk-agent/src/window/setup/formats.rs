@@ -2,7 +2,7 @@
 
 use derisk_words::t;
 use gpui::{AnyElement, App, Context, Div, IntoElement, ParentElement, Styled as _, div, px};
-use mcsapi_components_gpui::{Checkbox, Input, Select};
+use mcsapi_components_gpui::{Input, Select, Switch};
 
 use super::SetupField;
 use crate::window::{Agent, nav::Nav};
@@ -39,12 +39,14 @@ impl Agent {
              label: &'static str,
              on: bool,
              set: fn(&mut derisk_agent_core::questions::Metadata, bool)| {
-                Checkbox::new(label, on).label(label).on_change(cx.listener(
-                    move |this, value: &bool, _, cx| {
-                        let value = *value;
-                        this.edit_setup(cx, |form| set(&mut form.setup.metadata, value));
-                    },
-                ))
+                div()
+                    .flex()
+                    .child(Switch::new(label, on).label(label).on_change(cx.listener(
+                        move |this, value: &bool, _, cx| {
+                            let value = *value;
+                            this.edit_setup(cx, |form| set(&mut form.setup.metadata, value));
+                        },
+                    )))
             };
         let permissions = div()
             .flex()
@@ -126,7 +128,7 @@ impl Agent {
         let mut rows = vec![Self::labelled(
             cx,
             t!("Web app"),
-            Checkbox::new("pwa", metadata.pwa)
+            Switch::new("pwa", metadata.pwa)
                 .label(t!("Also a PWA, with a web app manifest"))
                 .on_change(cx.listener(|this, value: &bool, _, cx| {
                     let value = *value;

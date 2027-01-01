@@ -4,7 +4,7 @@
 use derisk_settings::flatpak::{Context as Overrides, Grant, JIT, Key, PERMISSIONS};
 use derisk_words::{Words, t};
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Checkbox};
+use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Switch};
 
 use crate::SettingsWindow;
 use derisk_gpui_kit::frame::Frame;
@@ -119,7 +119,7 @@ impl SettingsWindow {
         seen
     }
 
-    /// A checkbox that switches one permission of the app at `index`.
+    /// A switch that switches one permission of the app at `index`.
     fn permission(
         cx: &mut Context<Self>,
         index: usize,
@@ -130,7 +130,7 @@ impl SettingsWindow {
     ) -> AnyElement {
         let id = format!("perm-{value}");
         let mut row = div().flex().flex_wrap().items_center().gap(px(10.0)).child(
-            Checkbox::new(id, on).label(label).on_change(cx.listener(
+            Switch::new(id, on).label(label).on_change(cx.listener(
                 move |this, on: &bool, _, cx| {
                     let (value, on) = (value.clone(), *on);
                     this.change_app(index, move |app, global| {

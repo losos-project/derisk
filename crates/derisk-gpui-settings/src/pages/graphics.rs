@@ -1,7 +1,7 @@
 //! The Graphics card page: a switch for every app.
 
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Checkbox, Input};
+use mcsapi_components_gpui::{Input, Switch};
 
 use crate::{SettingsWindow, field::Field};
 
@@ -20,7 +20,7 @@ impl SettingsWindow {
                 this.app.draw_with_card(&app.id, *on);
                 cx.notify();
             });
-            Checkbox::new(id, on).label(app.name).on_change(change)
+            Self::line(Switch::new(id, on).label(app.name).on_change(change))
         });
         div()
             .flex()

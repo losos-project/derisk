@@ -74,20 +74,20 @@ impl SettingsWindow {
                 .flex()
                 .flex_col()
                 .gap(px(8.0))
-                .child(Self::check(
+                .child(Self::line(Self::check(
                     cx,
                     "covered",
                     t!("While a window fills the screen"),
                     w.pause_when_covered,
                     |s, on| s.wallpaper.pause_when_covered = on,
-                ))
-                .child(Self::check(
+                )))
+                .child(Self::line(Self::check(
                     cx,
                     "low-power",
                     t!("In low power mode"),
                     w.pause_in_low_power,
                     |s, on| s.wallpaper.pause_in_low_power = on,
-                ));
+                )));
             rows.push(self.row(t!("Pause"), pauses));
         }
         if w.kind == WallpaperKind::Video {

@@ -78,7 +78,7 @@ impl SettingsWindow {
     fn schizo_step(cx: &App, step: &Step) -> Div {
         let mark = match step.state {
             State::Running | State::HeldUp => Spinner::new().size(16.0).into_any_element(),
-            State::Done => "✔".into_any_element(),
+            State::Done => "●".into_any_element(),
             State::Failed => "✖".into_any_element(),
             State::Waiting => "○".into_any_element(),
         };

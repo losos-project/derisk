@@ -13,7 +13,7 @@ impl SettingsWindow {
             .flex()
             .flex_col()
             .gap(px(8.0))
-            .child(Self::check(
+            .child(Self::line(Self::check(
                 cx,
                 "search",
                 t!("Search button"),
@@ -21,8 +21,8 @@ impl SettingsWindow {
                 |s, on| {
                     s.top_bar.shows.search = on;
                 },
-            ))
-            .child(Self::check(
+            )))
+            .child(Self::line(Self::check(
                 cx,
                 "app-name",
                 t!("Focused app's name"),
@@ -30,8 +30,8 @@ impl SettingsWindow {
                 |s, on| {
                     s.top_bar.shows.app_name = on;
                 },
-            ))
-            .child(Self::check(
+            )))
+            .child(Self::line(Self::check(
                 cx,
                 "date",
                 t!("Date"),
@@ -39,8 +39,8 @@ impl SettingsWindow {
                 |s, on| {
                     s.top_bar.clock.date = on;
                 },
-            ))
-            .child(Self::check(
+            )))
+            .child(Self::line(Self::check(
                 cx,
                 "battery",
                 t!("Battery"),
@@ -48,7 +48,7 @@ impl SettingsWindow {
                 |s, on| {
                     s.top_bar.shows.battery = on;
                 },
-            ));
+            )));
         Self::rows(vec![
             self.row(
                 t!("Position"),

@@ -14,9 +14,8 @@ impl SettingsWindow {
         let mut rows = vec![
             self.row(
                 t!("Language model"),
-                // Short enough for a half-width window: a checkbox label does
-                // not wrap, so the sentence about which requests go to the
-                // model is the note's.
+                // Short enough for a half-width window: the sentence about
+                // which requests go to the model is the note's.
                 Self::check(
                     cx,
                     "use-model",
