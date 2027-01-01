@@ -12,6 +12,7 @@ let
     "android-app-support"
     "bluetoothctl"
     "busctl"
+    "cancel"
     "cargo"
     "claude"
     "dbus-update-activation-environment"
@@ -47,6 +48,10 @@ let
     "losos-shares"
     "losos-system"
     "losos-update-channel"
+    "lp"
+    "lpoptions"
+    "lpq"
+    "lpstat"
     "macos-app-support"
     "macos-arm64-app-support"
     "nix"
@@ -60,6 +65,7 @@ let
     "tvos-app-support"
     "ubuntu-app-support"
     "userdbctl"
+    "varlinkctl"
     "virt-viewer"
     "watchos-app-support"
     "waypipe"
@@ -88,7 +94,7 @@ let
       display=''${WAYLAND_DISPLAY:-wayland-0}
       case $display in /*) ;; *) display=$XDG_RUNTIME_DIR/$display ;; esac
       set -- "--env=WAYLAND_DISPLAY=$display" "$@"
-      for name in TERM COLORTERM TERM_PROGRAM XCURSOR_THEME XCURSOR_SIZE; do
+      for name in LC_ALL TERM COLORTERM TERM_PROGRAM XCURSOR_THEME XCURSOR_SIZE; do
         eval "value=\''${$name-}"
         [ -z "$value" ] || set -- "--env=$name=$value" "$@"
       done

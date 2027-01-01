@@ -63,7 +63,13 @@ impl Page {
         ),
         (
             mark!("Devices"),
-            &[Self::Input, Self::Shortcuts, Self::Network, Self::Bluetooth],
+            &[
+                Self::Input,
+                Self::Shortcuts,
+                Self::Network,
+                Self::Bluetooth,
+                Self::Printers,
+            ],
         ),
         (
             mark!("Security"),
@@ -104,6 +110,7 @@ impl Page {
             Self::Shortcuts => "shortcuts",
             Self::Network => "network",
             Self::Bluetooth => "bluetooth",
+            Self::Printers => "printers",
             Self::Privacy => "privacy",
             Self::SignIn => "sign-in",
             Self::Users => "users",

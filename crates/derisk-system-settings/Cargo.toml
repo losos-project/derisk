@@ -1,6 +1,6 @@
 [package]
 name = "derisk-system-settings"
-description = "The pages of derisk Settings about the machine: updates, network, Bluetooth, power profiles, encrypted DNS, Schizo mode and backup"
+description = "The pages of derisk Settings about the machine: updates, network, Bluetooth, printers, power profiles, encrypted DNS, Schizo mode and backup"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
