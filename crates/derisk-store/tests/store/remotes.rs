@@ -138,7 +138,10 @@ fn an_installed_app_no_remote_lists_has_its_own_name_and_icon() {
         assert_eq!(store.name("org.example.Bare"), "Bare Thing");
         let app = store.apps().get(FILES).unwrap().clone();
         assert_eq!(app.component.summary, "Browse files");
-        assert_eq!(store.picture(&app), Some(icon));
+        // Chosen once the icon theme has been read, on a thread of its own.
+        Fake::until(&mut store, "its picture", |store| {
+            store.picture(&app).as_ref() == Some(&icon)
+        });
         assert_eq!(store.apps().trial(&app), None);
         store.go(Page::App(FILES.into()));
     }
