@@ -25,6 +25,8 @@ pub trait Line: Serialize + DeserializeOwned {
 
 impl Line for crate::Answer {}
 impl Line for crate::Offer {}
+impl Line for crate::Printing {}
+impl Line for crate::Printout {}
 impl Line for crate::Question {}
 /// The ID of what was picked.
 impl Line for String {}

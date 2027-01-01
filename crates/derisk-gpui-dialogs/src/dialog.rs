@@ -2,9 +2,9 @@
 
 use std::io::{self, BufRead, Read as _};
 
-use derisk_dialogs::{Line as _, Offer, Question};
+use derisk_dialogs::{Line as _, Offer, Printing, Question};
 
-use crate::{Ask, OpenWith};
+use crate::{Ask, OpenWith, Print};
 
 /// A dialog that another program can have shown.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -13,6 +13,8 @@ pub enum Dialog {
     Ask,
     /// The apps that open something, for one of them.
     OpenWith,
+    /// A document, for the printer and how it prints.
+    Print,
 }
 
 impl Dialog {
@@ -22,6 +24,7 @@ impl Dialog {
         match word {
             "ask" => Some(Self::Ask),
             "open-with" => Some(Self::OpenWith),
+            "print" => Some(Self::Print),
             _ => None,
         }
     }
@@ -46,6 +49,10 @@ impl Dialog {
             Self::OpenWith => {
                 let chosen = OpenWith::shown(Offer::read(&asked)?, input);
                 chosen.map(|app| app.line())
+            }
+            Self::Print => {
+                let wanted = Print::shown(Printing::read(&asked)?);
+                wanted.map(|printout| printout.line())
             }
         };
         Ok(answer.transpose()?)

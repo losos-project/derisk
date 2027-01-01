@@ -9,7 +9,7 @@ use tracing_subscriber::EnvFilter;
 /// `derisk-gpui` takes one app ID and, for an app that opens files, a path (for Settings, a page's action name), or the name of a dialog.
 #[derive(Debug, thiserror::Error, miette::Diagnostic)]
 #[error(
-    "usage: derisk-gpui <app-id> [file] | derisk-gpui ask|open-with < <question> | derisk-gpui bar | derisk-gpui greeter [--user <name>] [--env KEY=VALUE] -- <session command...> | derisk-gpui pick color|area --image <png> [--app <name>] | derisk-gpui choose < <request>"
+    "usage: derisk-gpui <app-id> [file] | derisk-gpui ask|open-with|print < <question> | derisk-gpui bar | derisk-gpui greeter [--user <name>] [--env KEY=VALUE] -- <session command...> | derisk-gpui pick color|area --image <png> [--app <name>] | derisk-gpui choose < <request>"
 )]
 #[diagnostic(code(derisk_gpui::usage))]
 struct Usage {

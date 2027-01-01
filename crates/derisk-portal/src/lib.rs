@@ -14,11 +14,12 @@
 //! | `Inhibit` | the session for the screen staying on, logind for not sleeping ([`inhibit`]) |
 //! | `Access`, `Account`, `DynamicLauncher` | the person, whom `derisk-gpui ask` asks ([`dialogs`]) |
 //! | `AppChooser` | the person, from the apps that `derisk-gpui open-with` shows |
+//! | `Print` | the person, whom `derisk-gpui print` asks for a printer; the document goes to CUPS's `lp` |
 //!
 //! A question is always this backend's own window, never the asking app's,
-//! and without `derisk-gpui` the answer is no. Everything else, such as
-//! printing, is left to the GTK backend, which `derisk-portals.conf` lists
-//! after this one.
+//! and without `derisk-gpui` the answer is no. What has no window, such as
+//! notifications, is left to the GTK backend, which `derisk-portals.conf`
+//! lists after this one.
 
 #![deny(missing_docs)]
 
@@ -33,6 +34,7 @@ pub mod inhibit;
 mod options;
 pub mod pick;
 pub mod portal;
+mod print;
 mod request;
 
 /// The bus name xdg-desktop-portal looks for, from `derisk.portal`.

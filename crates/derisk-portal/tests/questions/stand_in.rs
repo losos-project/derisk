@@ -30,6 +30,18 @@ impl StandIn {
         Self::behind("head -n1 > $0.asked; exec sleep 60").await
     }
 
+    /// One who answers `printout`, and picks `file` when asked for one.
+    pub async fn who_prints(printout: &str, file: &str) -> Option<Self> {
+        let asked = "timeout 0.2 cat > $0.$1";
+        let answer = format!("case $1 in print) echo '{printout}';; *) echo '{file}';; esac");
+        Self::behind(&format!("{asked}; {answer}")).await
+    }
+
+    /// The path of `name`, beside the dialog.
+    pub fn path(&self, name: &str) -> PathBuf {
+        self.folder.join(name)
+    }
+
     async fn behind(script: &str) -> Option<Self> {
         let Some(bus) = Bus::start() else {
             eprintln!("skipped: dbus-daemon did not start");

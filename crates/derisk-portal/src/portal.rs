@@ -7,6 +7,7 @@ mod app_chooser;
 mod background;
 mod dynamic_launcher;
 mod file_chooser;
+mod print;
 mod screenshot;
 mod settings;
 mod wallpaper;
@@ -24,6 +25,7 @@ pub use app_chooser::AppChooser;
 pub use background::Background;
 pub use dynamic_launcher::DynamicLauncher;
 pub use file_chooser::FileChooser;
+pub use print::Print;
 pub use screenshot::Screenshots;
 pub use settings::{Settings, Shared, watch_theme};
 pub use wallpaper::Wallpaper;
@@ -47,6 +49,7 @@ impl Questions {
         server
             .at(PATH, DynamicLauncher::new(dialogs.clone()))
             .await?;
+        server.at(PATH, Print::new(dialogs.clone())).await?;
         Ok(())
     }
 }
