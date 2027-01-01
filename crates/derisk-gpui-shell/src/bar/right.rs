@@ -47,10 +47,6 @@ impl Bar {
                 .child(self.glyphs.show(&name, 16.0, look.ink))
                 .child(div().reads("battery", format!("{}%", charge.percent)))
         });
-        let clock = match &self.content.date {
-            Some(date) => format!("{date}  {}", self.content.time),
-            None => self.content.time.clone(),
-        };
         let status = self.tray(look, cx).into_iter();
         let status = status.chain(keyboard).chain(chips).enumerate();
         let status = status.map(|(index, item)| self.status.hold(index, item));
@@ -78,7 +74,7 @@ impl Bar {
                     .items_center()
                     .gap(px(12.0))
                     .children(battery)
-                    .child(div().flex_none().reads("clock", clock)),
+                    .child(self.clock(look, cx)),
             )
             .into_any_element()
     }

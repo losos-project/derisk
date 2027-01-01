@@ -40,6 +40,8 @@ pub const APPS: [AppInfo; 9] = [
             "update",
             "release",
             "channel",
+            "calendar",
+            "ical",
         ],
         desktop_file: include_str!("../data/org.derisk.settings.desktop"),
     },

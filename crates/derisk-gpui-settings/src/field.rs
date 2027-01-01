@@ -28,6 +28,8 @@ pub(super) enum Field {
     NewApp,
     /// What is typed to be added to the indexed folders.
     NewFolder,
+    /// The link or the file of a calendar being added.
+    NewCalendar,
     /// What is typed to narrow a list of apps.
     Filter,
     /// The password being changed, the new one and its repeat.
@@ -90,6 +92,7 @@ impl Field {
             Self::Passphrase => "Passphrase",
             Self::NewApp => "App ID, such as org.mozilla.firefox",
             Self::NewFolder => "Another folder, such as /mnt/data",
+            Self::NewCalendar => "iCal link, or a file such as /home/you/work.ics",
             Self::Filter => "Filter apps",
             Self::KeyPin => "If it has one",
             Self::Code => "Code from the app",
