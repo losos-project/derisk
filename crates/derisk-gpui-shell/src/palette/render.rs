@@ -7,7 +7,7 @@ use gpui::{
 };
 use mcsapi_components_gpui::Tokens;
 
-use super::{Body, Palette, PaletteView};
+use super::{Body, Palette, PaletteView, signs::Sign};
 use crate::{bar::look::Look, overlay::Fit};
 use derisk_gpui_kit::{
     frame::Frame,
@@ -26,19 +26,20 @@ impl PaletteView {
             Body::Search(rows, selected) => {
                 let opens = rows.get(*selected).is_some_and(|row| row.opens);
                 let keys = match (&palette.inside, opens) {
-                    (Some(_), _) => t!("⬆⬇ select   Enter run   Backspace back   Esc close"),
-                    (None, true) => t!("⬆⬇ select   Enter open   Esc close"),
+                    (Some(_), _) => {
+                        t!("⬆⬇ select   Enter run   Backspace back   Esc close").to_owned()
+                    }
+                    (None, true) => t!("⬆⬇ select   Enter open   Esc close").to_owned(),
                     (None, false) => {
-                        t!(
-                            "⬆⬇ select   Enter run   Esc close   > commands   @ windows   / files   ? ask"
-                        )
+                        let headings: Vec<_> = rows.iter().map(|row| row.heading).collect();
+                        Sign::after(t!("⬆⬇ select   Enter run   Esc close"), &headings)
                     }
                 };
                 (self.rows(rows, *selected, width, look, cx), keys)
             }
             Body::Chat(chat) => (
                 self.chat(chat, look, cx).into_any_element(),
-                t!("Enter ask   Backspace back to search   Esc close"),
+                t!("Enter send   Backspace back   Esc close").to_owned(),
             ),
         };
         let message = palette.message.clone().map(|message| {

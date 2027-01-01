@@ -54,7 +54,7 @@ pub fn entries(view: &View) -> Vec<Entry> {
             Entry::new(
                 Category::Workspace,
                 "video-display",
-                t!("Go to Workspace %{n}", n),
+                t!("Go to %{n}", n),
                 &[json!({"action": "switch_workspace", "workspace": n})],
             )
             .detail(match ws.windows {
@@ -62,14 +62,14 @@ pub fn entries(view: &View) -> Vec<Entry> {
                 1 => t!("1 window").to_owned(),
                 c => t!("%{c} windows", c),
             })
-            .keywords("switch desktop")
+            .keywords("switch desktop workspace")
             .shortcut(shortcut("Super+", n)),
         );
         if desk.window_focused {
             out.push(move_window(
                 n,
-                t!("Move Window to Workspace %{n}", n),
-                "send throw desktop",
+                t!("Send It to %{n}", n),
+                "move window throw desktop workspace",
             ));
         }
     }
@@ -78,8 +78,8 @@ pub fn entries(view: &View) -> Vec<Entry> {
         let n = count.saturating_add(1);
         out.push(move_window(
             n,
-            t!("Move Window to New Workspace").to_owned(),
-            "send throw desktop space add",
+            t!("Send It to a New One").to_owned(),
+            "move window throw desktop workspace add",
         ));
     }
     out
@@ -109,13 +109,6 @@ mod tests {
             ..View::default()
         };
         let titles: Vec<_> = entries(&view).into_iter().map(|e| e.title).collect();
-        assert_eq!(
-            titles,
-            [
-                "Go to Workspace 2",
-                "Move Window to Workspace 2",
-                "Move Window to New Workspace"
-            ]
-        );
+        assert_eq!(titles, ["Go to 2", "Send It to 2", "Send It to a New One"]);
     }
 }

@@ -10,6 +10,7 @@ mod keys;
 mod render;
 mod row;
 mod rows;
+mod signs;
 mod steps;
 mod view;
 

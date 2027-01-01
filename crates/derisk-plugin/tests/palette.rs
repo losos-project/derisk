@@ -112,7 +112,7 @@ fn the_catalog_comes_from_the_plugins() {
     };
     assert!(has(Category::App, "Files"));
     assert!(has(Category::Command, "Overview"));
-    assert!(has(Category::Workspace, "Go to Workspace 2"));
+    assert!(has(Category::Workspace, "Go to 2"));
     assert!(has(Category::Session, "Shut Down"));
     assert!(has(Category::Tab, "Example"));
     assert!(has(Category::File, "file19999.txt"));
@@ -138,15 +138,15 @@ fn query_rows_use_the_assistant() {
         ask("lock"),
         [
             (Category::Ask, format!("Ask {name}: lock")),
-            (Category::Web, "Search the web for “lock”".to_owned()),
+            (Category::Web, "Search for “lock”".to_owned()),
         ]
     );
     assert_eq!(
         ask("frob"),
         [
             (Category::Ask, format!("Ask {name}: frob")),
-            (Category::Agent, "Ask the agent: frob".to_owned()),
-            (Category::Web, "Search the web for “frob”".to_owned()),
+            (Category::Agent, "Hand over: frob".to_owned()),
+            (Category::Web, "Search for “frob”".to_owned()),
         ]
     );
     assert_eq!(ask("https://example.org")[0].1, "Open https://example.org");
