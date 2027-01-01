@@ -54,6 +54,7 @@ fn the_plan_saves_everything_and_creates_the_account_last() {
     let choices = Choices {
         locale: "sk_SK.UTF-8".into(),
         layout: "sk".into(),
+        variant: "qwerty".into(),
         time_zone: "Europe/Bratislava".into(),
         account: Account {
             real_name: "Matúš Novák ".into(),
@@ -75,7 +76,7 @@ fn the_plan_saves_everything_and_creates_the_account_last() {
         argv,
         [
             vec!["localectl", "set-locale", "LANG=sk_SK.UTF-8"],
-            vec!["localectl", "set-x11-keymap", "sk"],
+            vec!["localectl", "set-x11-keymap", "sk", "", "qwerty"],
             vec!["timedatectl", "set-timezone", "Europe/Bratislava"],
             vec![
                 "homectl",
