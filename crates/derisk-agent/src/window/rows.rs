@@ -1,6 +1,7 @@
 //! The rows of the left column's sections.
 
 use derisk_agent_preview::PreviewSource;
+use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement};
 
 use super::{Agent, Page, RightTab, nav::Nav};
@@ -12,7 +13,7 @@ impl Agent {
             return vec![
                 Nav::small_note(
                     cx,
-                    "A project holds instructions, folders and MCP servers, like a Claude project.",
+                    t!("A project holds instructions, folders and MCP servers, like a Claude project."),
                 )
                 .into_any_element(),
             ];
@@ -52,7 +53,7 @@ impl Agent {
             .collect();
         if routines.is_empty() {
             return vec![
-                Nav::small_note(cx, "Prompts that run on a schedule, as systemd timers.")
+                Nav::small_note(cx, t!("Prompts that run on a schedule, as systemd timers."))
                     .into_any_element(),
             ];
         }
@@ -91,7 +92,7 @@ impl Agent {
             .collect();
         if artifacts.is_empty() {
             return vec![
-                Nav::small_note(cx, "Apps and files the agent makes show up here.")
+                Nav::small_note(cx, t!("Apps and files the agent makes show up here."))
                     .into_any_element(),
             ];
         }
@@ -136,14 +137,14 @@ impl Agent {
     /// Adds a routine to the open project and opens it.
     pub(super) fn new_routine(&mut self, cx: &mut Context<Self>) {
         let Some(project_id) = self.project_id.clone() else {
-            self.fail("Create a project first.");
+            self.fail(t!("Create a project first."));
             cx.notify();
             return;
         };
         let routine = Routine {
             id: derisk_agent_core::store::new_id(),
             project_id,
-            name: "New routine".into(),
+            name: t!("New routine").into(),
             prompt: String::new(),
             schedule: "daily".into(),
             enabled: false,

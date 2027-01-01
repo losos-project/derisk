@@ -1,6 +1,7 @@
 //! The conversation: the server's turns, and the tools it calls in between.
 
 use derisk_nearest::Nearest;
+use derisk_words::t;
 use serde_json::{Value, json};
 use tinycode::provider::{
     Reply, ResultMsg, ToolCall, ToolSpec, assistant_message, tool_results_messages,
@@ -94,25 +95,26 @@ pub fn converse(
     let mut pulled = false;
     loop {
         if desktop.stopped() {
-            return Err("Stopped.".to_owned());
+            return Err(t!("Stopped.").to_owned());
         }
-        desktop.working("Thinking…");
+        desktop.working(t!("Thinking…"));
         let reply = match server.chat(config, &tools, &messages) {
             Ok(reply) => reply,
             Err(ServerError::Missing) if !pulled => {
                 pulled = true;
                 let model = &config.model;
-                desktop.working(&format!("Downloading {model}…"));
+                desktop.working(&t!("Downloading %{model}…", model));
                 server.pull(model, &mut |done| {
                     let percent: u32 = (done * 100.0).nearest();
-                    desktop.working(&format!("Downloading {model}… {percent}%"));
+                    desktop.working(&t!("Downloading %{model}… %{percent}%", model, percent));
                 })?;
                 continue;
             }
             Err(ServerError::Missing) => {
-                return Err(format!(
-                    "{} has no model called {}",
-                    config.url, config.model
+                return Err(t!(
+                    "%{url} has no model called %{model}",
+                    url = config.url,
+                    model = config.model
                 ));
             }
             Err(ServerError::Other(e)) => return Err(e),
@@ -120,7 +122,7 @@ pub fn converse(
         let content = reply.text.trim();
         if reply.calls.is_empty() {
             return Ok(if content.is_empty() {
-                "Done.".to_owned()
+                t!("Done.").to_owned()
             } else {
                 content.to_owned()
             });
@@ -130,8 +132,9 @@ pub fn converse(
         for call in &reply.calls {
             made += 1;
             if made > MAX_CALLS {
-                return Err(format!(
-                    "Stopped after {MAX_CALLS} steps without finishing."
+                return Err(t!(
+                    "Stopped after %{MAX_CALLS} steps without finishing.",
+                    MAX_CALLS
                 ));
             }
             let (ok, output) = match Tool::parse(&call.name, &arguments(call)) {
@@ -145,7 +148,7 @@ pub fn converse(
                          tell them what you would have done."
                             .to_owned(),
                     ),
-                    Ran::Stopped => return Err("Stopped.".to_owned()),
+                    Ran::Stopped => return Err(t!("Stopped.").to_owned()),
                 },
             };
             results.push(ResultMsg {

@@ -2,6 +2,7 @@
 
 use derisk_gpui_kit::{RightClick, RightClicked, frame::Frame, menus::Menus};
 use derisk_viewer::{Step, Zoom};
+use derisk_words::t;
 use gpui::{Action, App, Context, Div, KeyBinding, Menu, MenuItem, actions, prelude::*};
 use mcsapi_components_gpui::MenuBar;
 
@@ -43,13 +44,13 @@ impl Viewer {
         let shows = matches!(self.shown, Shown::Picture(_));
         let (actual, fits) = (self.zoom == Zoom::ACTUAL, self.zoom == Zoom::Fit);
         [
-            MenuItem::action("Zoom in", ZoomIn).disabled(!shows),
-            MenuItem::action("Zoom out", ZoomOut).disabled(!shows),
+            MenuItem::action(t!("Zoom in"), ZoomIn).disabled(!shows),
+            MenuItem::action(t!("Zoom out"), ZoomOut).disabled(!shows),
             MenuItem::separator(),
-            MenuItem::action("Actual size", ActualSize)
+            MenuItem::action(t!("Actual size"), ActualSize)
                 .checked(shows && actual)
                 .disabled(!shows),
-            MenuItem::action("Fit", Fit)
+            MenuItem::action(t!("Fit"), Fit)
                 .checked(shows && fits)
                 .disabled(!shows),
         ]
@@ -57,10 +58,10 @@ impl Viewer {
 
     fn go(&self) -> [MenuItem; 4] {
         let steps = [
-            ("Previous", Step::Previous),
-            ("Next", Step::Next),
-            ("First", Step::First),
-            ("Last", Step::Last),
+            (t!("Previous"), Step::Previous),
+            (t!("Next"), Step::Next),
+            (t!("First"), Step::First),
+            (t!("Last"), Step::Last),
         ];
         steps.map(|(name, step)| {
             let can = self.gallery().is_some_and(|gallery| gallery.can(step));
@@ -69,7 +70,7 @@ impl Viewer {
     }
 
     pub(super) fn menus(&self) -> MenuBar {
-        let [view, go] = [Menu::new("View"), Menu::new("Go")];
+        let [view, go] = [Menu::new(t!("View")), Menu::new(t!("Go"))];
         MenuBar::new([view.items(self.view()), go.items(self.go())])
     }
 

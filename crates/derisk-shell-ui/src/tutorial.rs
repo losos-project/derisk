@@ -7,6 +7,7 @@
 //! straight to the desktop; the command palette's "Take the Tour" shows it
 //! again.
 
+use derisk_words::mark;
 use std::path::PathBuf;
 
 /// What a step points at; the shell draws a ring around it and dims the
@@ -40,55 +41,69 @@ pub struct Step {
 /// The tour's steps, in order.
 pub const STEPS: &[Step] = &[
     Step {
-        title: "Welcome to LosOS",
-        body: "This short tour shows where things are. Use the arrow keys or \
+        title: mark!("Welcome to LosOS"),
+        body: mark!(
+            "This short tour shows where things are. Use the arrow keys or \
                the buttons below to go through it. You can take it again \
-               from the command palette whenever you like.",
+               from the command palette whenever you like."
+        ),
         target: Target::Nothing,
     },
     Step {
-        title: "The top bar",
-        body: "It names the window you are using and holds that window's \
+        title: mark!("The top bar"),
+        body: mark!(
+            "It names the window you are using and holds that window's \
                menus. A window from a virtual machine colours the bar with \
-               its machine's label, so you always know where it runs.",
+               its machine's label, so you always know where it runs."
+        ),
         target: Target::TopBar,
     },
     Step {
-        title: "Window buttons",
-        body: "Windows have no title bar of their own. Close, minimize and \
+        title: mark!("Window buttons"),
+        body: mark!(
+            "Windows have no title bar of their own. Close, minimize and \
                maximize the window you are using from here, drag its title \
-               to move it, and double-click the title to maximize it.",
+               to move it, and double-click the title to maximize it."
+        ),
         target: Target::WindowControls,
     },
     Step {
-        title: "Search and commands",
-        body: "Press Super+Space, or click here, to open apps, files, \
+        title: mark!("Search and commands"),
+        body: mark!(
+            "Press Super+Space, or click here, to open apps, files, \
                settings and commands, or to ask for something in your own \
-               words.",
+               words."
+        ),
         target: Target::Search,
     },
     Step {
-        title: "Overview",
-        body: "Tap Super on its own, or click here, to see every window and \
-               workspace at once.",
+        title: mark!("Overview"),
+        body: mark!(
+            "Tap Super on its own, or click here, to see every window and \
+               workspace at once."
+        ),
         target: Target::Overview,
     },
     Step {
-        title: "Moving windows",
-        body: "Windows tile by themselves. Hold Super and drag a window to \
+        title: mark!("Moving windows"),
+        body: mark!(
+            "Windows tile by themselves. Hold Super and drag a window to \
                move it, and drop it on an edge or a corner of the screen to \
-               snap it there.",
+               snap it there."
+        ),
         target: Target::Nothing,
     },
     Step {
-        title: "Keyboard shortcuts",
-        body: "Press Super+/ to see them all. Some take two steps: Super+W \
-               and then an arrow snaps a window to that side.",
+        title: mark!("Keyboard shortcuts"),
+        body: mark!(
+            "Press Super+/ to see them all. Some take two steps: Super+W \
+               and then an arrow snaps a window to that side."
+        ),
         target: Target::Nothing,
     },
     Step {
-        title: "You're all set",
-        body: "Settings (Super+I) changes the look, the shortcuts and more.",
+        title: mark!("You're all set"),
+        body: mark!("Settings (Super+I) changes the look, the shortcuts and more."),
         target: Target::Nothing,
     },
 ];

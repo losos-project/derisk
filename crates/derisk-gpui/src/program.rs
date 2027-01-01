@@ -2,6 +2,8 @@
 
 mod window;
 
+use derisk_words::t;
+
 /// A derisk core app drawn by `derisk-gpui`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Program {
@@ -66,17 +68,17 @@ impl Program {
 
     /// The window's title.
     #[must_use]
-    pub const fn title(self) -> &'static str {
+    pub fn title(self) -> &'static str {
         match self {
-            Self::Calculator => "Calculator",
-            Self::Editor => "Text Editor",
-            Self::Monitor => "System Monitor",
-            Self::Files => "Files",
-            Self::Settings => "Settings",
-            Self::Machines => "Machines",
-            Self::Compatibility => "Compatibility",
-            Self::Store => "Store",
-            Self::Viewer => "Image Viewer",
+            Self::Calculator => t!("Calculator"),
+            Self::Editor => t!("Text Editor"),
+            Self::Monitor => t!("System Monitor"),
+            Self::Files => t!("Files"),
+            Self::Settings => t!("Settings"),
+            Self::Machines => t!("Machines"),
+            Self::Compatibility => t!("Compatibility"),
+            Self::Store => t!("Store"),
+            Self::Viewer => t!("Image Viewer"),
         }
     }
 

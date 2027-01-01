@@ -1,5 +1,6 @@
 //! The buttons under a page.
 
+use derisk_words::t;
 use gpui::{
     Div, FontWeight, InteractiveElement as _, ParentElement, SharedString, Stateful,
     StatefulInteractiveElement as _, Styled, div, prelude::FluentBuilder as _, px,
@@ -38,7 +39,7 @@ impl Press {
     /// The one that goes back.
     pub fn back(on_click: Handler, t: &Tokens) -> Stateful<Div> {
         let hover = t.hover;
-        Self::button("wizard-back", "Back".into(), true, on_click, t)
+        Self::button("wizard-back", t!("Back").into(), true, on_click, t)
             .bg(transparent_black())
             .border_color(t.foreground.opacity(0.55))
             .text_color(t.foreground)

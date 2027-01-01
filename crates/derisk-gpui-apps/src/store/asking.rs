@@ -2,6 +2,7 @@
 //! they are reached. A store learns the words only when the person chose it.
 
 use derisk_store::{Answer, Source};
+use derisk_words::t;
 use gpui::{Action, AnyElement, Context, IntoElement, MenuItem, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Spinner, Tokens};
 
@@ -23,12 +24,15 @@ impl Store {
     /// are none on a computer that has flatpak's remotes alone.
     pub(super) fn search_items(&self) -> Vec<MenuItem> {
         let sources = self.model.askable().map(|source| {
-            let item = MenuItem::action(format!("Also search {}", source.name()), AskToo(source));
+            let item = MenuItem::action(
+                t!("Also search %{name}", name = source.name()),
+                AskToo(source),
+            );
             item.checked(self.model.asks(source))
         });
         let mut items: Vec<_> = sources.collect();
         if let Some(on) = self.model.tor().filter(|_| !items.is_empty()) {
-            let tor = MenuItem::action("Through Tor", ThroughTor(!on)).checked(on);
+            let tor = MenuItem::action(t!("Through Tor"), ThroughTor(!on)).checked(on);
             items.push(MenuItem::separator());
             items.push(tor.disabled(!self.model.idle()));
         }
@@ -60,7 +64,7 @@ impl Store {
                         .items_center()
                         .gap(px(8.0))
                         .child(Spinner::new());
-                    Some(row.child(Frame::note(cx, format!("Asking {name}"))))
+                    Some(row.child(Frame::note(cx, t!("Asking %{name}", name))))
                 }
                 Answer::Failed(why) => Some(div().text_color(red).child(why.to_owned())),
                 Answer::Here => None,

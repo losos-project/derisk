@@ -2,6 +2,7 @@
 //! the battery, what wants a look, the keyboard button and the tray.
 
 use derisk_bar::{Chip, MenuEntry, Press};
+use derisk_words::t;
 use gpui::{
     AnyElement, App, Bounds, Context, InteractiveElement as _, IntoElement, MouseButton,
     MouseDownEvent, ParentElement, SharedString, Size, StatefulInteractiveElement as _, Styled,
@@ -23,7 +24,7 @@ impl Bar {
 
     pub(super) fn right(&self, look: &Look, cx: &mut Context<Self>) -> AnyElement {
         let keyboard = self.content.keyboard.button.then(|| {
-            flat("keyboard", "On-screen keyboard", look)
+            flat("keyboard", t!("On-screen keyboard"), look)
                 .child(self.glyphs.show("input-keyboard", 16.0, look.ink))
                 .on_click(cx.listener(|this, _, _, cx| this.press(Press::Keyboard, cx)))
                 .into_any_element()

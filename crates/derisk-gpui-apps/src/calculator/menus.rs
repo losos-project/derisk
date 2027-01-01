@@ -1,6 +1,7 @@
 //! The Calculator's menu, and what it does.
 
 use derisk_gpui_kit::{RightClick, RightClicked, menus::Menus};
+use derisk_words::t;
 use gpui::{App, Context, Div, Menu, MenuItem, actions, prelude::*};
 use mcsapi_components_gpui::MenuBar;
 
@@ -18,15 +19,16 @@ actions!(
 
 impl Calculator {
     pub(super) fn menus(&self, cx: &App) -> MenuBar {
-        MenuBar::new([Menu::new("Edit").items(self.items(cx))])
+        MenuBar::new([Menu::new(t!("Edit")).items(self.items(cx))])
     }
 
     /// What can be done now, from the menu and a right click.
     pub(super) fn items(&self, cx: &App) -> Vec<MenuItem> {
         let clear = [
             MenuItem::separator(),
-            MenuItem::action("Clear", Clear).disabled(self.app.input.is_empty()),
-            MenuItem::action("Clear history", ClearHistory).disabled(self.app.history.is_empty()),
+            MenuItem::action(t!("Clear"), Clear).disabled(self.app.input.is_empty()),
+            MenuItem::action(t!("Clear history"), ClearHistory)
+                .disabled(self.app.history.is_empty()),
         ];
         Menus::text_items(cx).into_iter().chain(clear).collect()
     }

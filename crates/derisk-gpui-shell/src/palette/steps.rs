@@ -2,6 +2,7 @@
 
 use derisk_motion::{ease, f};
 use derisk_nearest::Nearest;
+use derisk_words::t;
 use gpui::{
     AnyElement, Context, Div, IntoElement, ParentElement, SharedString,
     StatefulInteractiveElement as _, Styled, div, prelude::FluentBuilder as _, px, rgb,
@@ -58,8 +59,8 @@ impl PaletteView {
                     .reads(SharedString::from(key), step.label.clone())
                     .aria_description(step.mark.name()),
             )
-            .children(asks.then(|| answer("Allow", true, cx)))
-            .children(asks.then(|| answer("Don't allow", false, cx)))
+            .children(asks.then(|| answer(t!("Allow"), true, cx)))
+            .children(asks.then(|| answer(t!("Don't allow"), false, cx)))
     }
 
     /// A step's icon, `drawn` so far from the left.

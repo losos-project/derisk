@@ -1,5 +1,6 @@
 //! The languages an app can be written in, and what each one means for it.
 
+use derisk_words::t;
 use serde::{Deserialize, Serialize};
 
 use super::FlatpakRuntime;
@@ -58,24 +59,34 @@ impl Language {
     pub fn note(self) -> &'static str {
         match self {
             Self::Rust => {
-                "mcsapi is written in Rust: the app uses its widgets and theme directly, \
+                t!(
+                    "mcsapi is written in Rust: the app uses its widgets and theme directly, \
                  opens as a window of its own while you work, and can build for WASM."
+                )
             }
             Self::TypeScript => {
-                "mcsapi's Node bindings cover desktop policy (workspaces, layouts); the UI is a \
+                t!(
+                    "mcsapi's Node bindings cover desktop policy (workspaces, layouts); the UI is a \
                  web page that x2mcsapi restyles. No WASM build."
+                )
             }
             Self::Web => {
-                "x2mcsapi restyles the page from the desktop theme. No mcsapi widgets, \
+                t!(
+                    "x2mcsapi restyles the page from the desktop theme. No mcsapi widgets, \
                  no WASM build."
+                )
             }
             Self::CGtk | Self::PythonGtk => {
-                "x2mcsapi restyles GTK from the desktop theme. No mcsapi widgets, \
+                t!(
+                    "x2mcsapi restyles GTK from the desktop theme. No mcsapi widgets, \
                  no WASM build."
+                )
             }
             Self::CppQt => {
-                "x2mcsapi restyles Qt Widgets from the desktop theme. No mcsapi widgets, \
+                t!(
+                    "x2mcsapi restyles Qt Widgets from the desktop theme. No mcsapi widgets, \
                  no WASM build."
+                )
             }
         }
     }

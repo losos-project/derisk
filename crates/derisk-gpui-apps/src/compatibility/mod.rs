@@ -14,6 +14,7 @@ mod setup;
 use derisk_gpui_kit::{RightClick, menus::Menus};
 use derisk_guests::{Guest, Systems};
 use derisk_machines::MachinesModel;
+use derisk_words::t;
 use gpui::{AppContext as _, Context, Entity, FocusHandle, Subscription, Window};
 use mcsapi_components_gpui::TextInput;
 
@@ -32,7 +33,7 @@ pub struct Compatibility {
 impl Compatibility {
     /// The app on `system`'s page, or on that of a system the person uses.
     pub fn new(system: Option<Guest>, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let search = cx.new(|cx| TextInput::new(cx).placeholder("Search apps"));
+        let search = cx.new(|cx| TextInput::new(cx).placeholder(t!("Search apps")));
         let focus = cx.focus_handle();
         let kept = Menus::keep_keyboard(focus.clone(), window, cx);
         let searched = cx.observe(&search, |this: &mut Self, input, cx| {

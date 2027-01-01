@@ -10,6 +10,7 @@ use ashpd::{
     },
     zbus,
 };
+use derisk_words::t;
 
 use super::{app_name, failed};
 use crate::{
@@ -43,11 +44,6 @@ impl WallpaperImpl for Wallpaper {
     ) -> Result<()> {
         let set_on = options.set_on().unwrap_or(SetOn::Background);
         let (desktop, lock) = (set_on != SetOn::Lockscreen, set_on != SetOn::Background);
-        let target = match set_on {
-            SetOn::Background => "the desktop background",
-            SetOn::Lockscreen => "the lock screen's picture",
-            SetOn::Both => "the desktop background and the lock screen's picture",
-        };
         let picture = files::path_from_uri(uri.as_str())
             .ok_or_else(|| PortalError::InvalidArgument(format!("not a local file: {uri}")))?;
         // Without a preview the frontend has already asked; with one, the
@@ -60,6 +56,23 @@ impl WallpaperImpl for Wallpaper {
                 .file_name()
                 .map(|n| n.to_string_lossy().into_owned())
                 .unwrap_or_default();
+            let wants = match set_on {
+                SetOn::Background => t!(
+                    "%{app} wants to set %{name} as the desktop background.",
+                    app,
+                    name
+                ),
+                SetOn::Lockscreen => t!(
+                    "%{app} wants to set %{name} as the lock screen's picture.",
+                    app,
+                    name
+                ),
+                SetOn::Both => t!(
+                    "%{app} wants to set %{name} as the desktop background and the lock screen's picture.",
+                    app,
+                    name
+                ),
+            };
             let granted = access::ask(
                 &self.connection,
                 &token.to_string(),
@@ -67,10 +80,10 @@ impl WallpaperImpl for Wallpaper {
                     app_id: &id,
                     app: &app,
                     parent_window: &parent,
-                    title: "Change the background?",
-                    subtitle: &format!("{app} wants to set {name} as {target}."),
-                    body: "You can change it back in Settings, under Wallpaper.",
-                    grant_label: "Set Background",
+                    title: t!("Change the background?"),
+                    subtitle: &wants,
+                    body: t!("You can change it back in Settings, under Wallpaper."),
+                    grant_label: t!("Set Background"),
                 },
             )
             .await

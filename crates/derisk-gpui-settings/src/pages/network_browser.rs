@@ -1,5 +1,6 @@
 //! The Network page in a browser, which has no network to set up.
 
+use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement};
 
 use crate::SettingsWindow;
@@ -9,7 +10,7 @@ impl SettingsWindow {
     pub(super) fn network(cx: &mut Context<Self>) -> AnyElement {
         Frame::note(
             cx,
-            "A browser connects to the network for you; there is nothing to set up here.",
+            t!("A browser connects to the network for you; there is nothing to set up here."),
         )
         .into_any_element()
     }

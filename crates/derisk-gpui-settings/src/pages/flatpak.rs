@@ -1,6 +1,7 @@
 //! The Privacy page's Flatpak apps: the list and the filter, and why there
 //! is none yet.
 
+use derisk_words::t;
 use gpui::{
     AnyElement, Context, IntoElement, ParentElement, StatefulInteractiveElement, Styled, div, px,
 };
@@ -28,8 +29,10 @@ impl SettingsWindow {
             .map(|a| (a.id.clone(), a.name.clone(), !a.overrides.is_empty()))
             .collect();
         let selected = ui.selected().map(str::to_owned);
-        let intro = "What each app may reach. Changes apply right away and take effect when the \
-                     app next starts.";
+        let intro = t!(
+            "What each app may reach. Changes apply right away and take effect when the \
+                     app next starts."
+        );
         let filter = self.field(Field::Filter, cx);
         let mut top = div()
             .flex()
@@ -38,7 +41,7 @@ impl SettingsWindow {
             .gap(px(8.0))
             .child(Input::new(&filter).width(200.0))
             .child(
-                Button::new("Rescan")
+                Button::new(t!("Rescan"))
                     .variant(ButtonVariant::Outline)
                     .size(ButtonSize::Sm)
                     .on_click(cx.listener(|this, _, _, cx| {
@@ -52,12 +55,12 @@ impl SettingsWindow {
             top = top.child(Frame::subheading(cx, status));
         }
         let mut parts = vec![
-            Self::heading("Flatpak apps").into_any_element(),
+            Self::heading(t!("Flatpak apps")).into_any_element(),
             Frame::note(cx, intro).w_full().into_any_element(),
             top.into_any_element(),
         ];
         if apps.is_empty() {
-            parts.push(Frame::note(cx, "No Flatpak apps are installed.").into_any_element());
+            parts.push(Frame::note(cx, t!("No Flatpak apps are installed.")).into_any_element());
         } else {
             let needle = self.typed(Field::Filter, cx).to_lowercase();
             let list = Self::app_list(cx, &apps, &needle, selected.as_deref());
@@ -66,7 +69,9 @@ impl SettingsWindow {
                 .and_then(|id| apps.iter().position(|a| &a.0 == id));
             let detail = match index {
                 Some(index) => self.app_permissions(index, cx),
-                None => Frame::note(cx, "Pick an app to see what it may reach.").into_any_element(),
+                None => {
+                    Frame::note(cx, t!("Pick an app to see what it may reach.")).into_any_element()
+                }
             };
             let both = div().flex().gap(px(16.0));
             let narrow = self.phone || self.room.page() < Self::BESIDE_APPS;

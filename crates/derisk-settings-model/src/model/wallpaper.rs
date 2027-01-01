@@ -1,5 +1,6 @@
 //! The desktop background and the lock screen's picture.
 
+use derisk_words::t;
 use std::path::PathBuf;
 
 use mcsapi_canvas::Color32;
@@ -69,15 +70,15 @@ impl WallpaperKind {
 
     /// The kind's label in the Settings app.
     #[must_use]
-    pub const fn label(self) -> &'static str {
+    pub fn label(self) -> &'static str {
         match self {
             Self::Default => "derisk",
-            Self::Color => "Color",
-            Self::Gradient => "Gradient",
-            Self::Image => "Picture",
-            Self::Slideshow => "Slideshow",
-            Self::Video => "Video",
-            Self::Web => "Web page",
+            Self::Color => t!("Color"),
+            Self::Gradient => t!("Gradient"),
+            Self::Image => t!("Picture"),
+            Self::Slideshow => t!("Slideshow"),
+            Self::Video => t!("Video"),
+            Self::Web => t!("Web page"),
         }
     }
 }

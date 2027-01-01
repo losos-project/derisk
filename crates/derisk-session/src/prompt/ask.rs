@@ -10,6 +10,7 @@ use derisk_gpui_shell::{
 };
 use derisk_shell::palette::{Category, Entry, Owner};
 use derisk_shell_ui::ui::to_rect;
+use derisk_words::t;
 
 use crate::Session;
 
@@ -92,8 +93,8 @@ impl Session {
         Turn {
             id: turn.id,
             who: match turn.source {
-                Source::User => "You",
-                Source::Agent => "Agent",
+                Source::User => t!("You"),
+                Source::Agent => t!("Agent"),
             },
             request: turn.request.clone(),
             steps: steps.collect(),

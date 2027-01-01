@@ -20,6 +20,7 @@ mod protocol;
 mod respond;
 
 pub use ask::Ask;
+use derisk_words::t;
 pub use phase::{Notice, Phase};
 pub use protocol::{
     AuthMessageType, Request, Response, read_request, read_response, write_request, write_response,
@@ -158,7 +159,7 @@ impl Login {
     pub fn disconnected(&mut self, error: &str) {
         self.answer.clear();
         self.notice = Some(Notice {
-            text: format!("lost greetd: {error}"),
+            text: t!("lost greetd: %{error}", error),
             error: true,
         });
         self.phase = Phase::User;

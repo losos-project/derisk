@@ -1,6 +1,7 @@
 //! The process table's columns and a process's state in words.
 
 use derisk_monitor::SortKey;
+use derisk_words::t;
 use gpui::{Styled, px};
 
 /// A column of the process table.
@@ -36,14 +37,14 @@ impl Column {
 
     /// The header's text.
     #[must_use]
-    pub const fn label(self) -> &'static str {
+    pub fn label(self) -> &'static str {
         match self {
             Self::Pid => "PID",
-            Self::Name => "Name",
-            Self::State => "State",
+            Self::Name => t!("Name"),
+            Self::State => t!("State"),
             Self::Cpu => "CPU",
-            Self::Memory => "Memory",
-            Self::Threads => "Threads",
+            Self::Memory => t!("Memory"),
+            Self::Threads => t!("Threads"),
         }
     }
 
@@ -99,16 +100,16 @@ pub struct ProcessState(pub char);
 impl ProcessState {
     /// The state in words.
     #[must_use]
-    pub const fn label(self) -> &'static str {
+    pub fn label(self) -> &'static str {
         match self.0 {
-            'R' => "Running",
-            'S' => "Sleeping",
-            'D' => "Waiting",
-            'Z' => "Zombie",
-            'T' | 't' => "Stopped",
-            'I' => "Idle",
-            'X' => "Dead",
-            _ => "Unknown",
+            'R' => t!("Running"),
+            'S' => t!("Sleeping"),
+            'D' => t!("Waiting"),
+            'Z' => t!("Zombie"),
+            'T' | 't' => t!("Stopped"),
+            'I' => t!("Idle"),
+            'X' => t!("Dead"),
+            _ => t!("Unknown"),
         }
     }
 }

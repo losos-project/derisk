@@ -1,5 +1,7 @@
 //! The PIN page's choice.
 
+use derisk_words::t;
+
 /// The shortest PIN the backend takes (losos-installer's encrypt.rs).
 pub const MIN_PIN: usize = 6;
 
@@ -21,11 +23,11 @@ impl PinChoice {
         if !self.wanted {
             None
         } else if self.pin.chars().count() < MIN_PIN {
-            Some("The PIN needs at least 6 characters.")
+            Some(t!("The PIN needs at least 6 characters."))
         } else if self.pin.chars().any(char::is_control) {
-            Some("The PIN cannot hold a line break or a tab.")
+            Some(t!("The PIN cannot hold a line break or a tab."))
         } else if self.pin != self.again {
-            Some("The two PINs are not the same.")
+            Some(t!("The two PINs are not the same."))
         } else {
             None
         }

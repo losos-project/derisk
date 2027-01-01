@@ -1,6 +1,7 @@
 //! One reading of the system.
 
 use crate::proc::Memory;
+use derisk_words::t;
 
 /// Whose a process is, as far as ending it goes.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -38,8 +39,8 @@ impl Owner {
     pub fn note(self) -> Option<&'static str> {
         match self {
             Self::Me => None,
-            Self::System => Some("Belongs to the system"),
-            Self::SomeoneElse => Some("Belongs to someone else"),
+            Self::System => Some(t!("Belongs to the system")),
+            Self::SomeoneElse => Some(t!("Belongs to someone else")),
         }
     }
 }

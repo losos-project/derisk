@@ -1,5 +1,7 @@
 //! The links on an app's page.
 
+use derisk_words::t;
+
 /// A link an app's page shows.
 #[derive(Debug)]
 pub struct Link;
@@ -10,15 +12,15 @@ impl Link {
     #[must_use]
     pub fn name(kind: &str) -> Option<&'static str> {
         Some(match kind {
-            "homepage" => "Website",
-            "bugtracker" => "Report a problem",
-            "help" => "Help",
-            "faq" => "Questions",
-            "donation" => "Donate",
-            "translate" => "Translate",
-            "contribute" => "Contribute",
-            "vcs-browser" => "Source code",
-            "contact" => "Contact",
+            "homepage" => t!("Website"),
+            "bugtracker" => t!("Report a problem"),
+            "help" => t!("Help"),
+            "faq" => t!("Questions"),
+            "donation" => t!("Donate"),
+            "translate" => t!("Translate"),
+            "contribute" => t!("Contribute"),
+            "vcs-browser" => t!("Source code"),
+            "contact" => t!("Contact"),
             _ => return None,
         })
     }

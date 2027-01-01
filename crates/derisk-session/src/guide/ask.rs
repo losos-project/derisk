@@ -3,6 +3,7 @@
 use derisk_gpui_shell::guide::{Drawn, Group, Guide, Help, Hint, Keys, Page, Tour};
 use derisk_settings_model::{Chord, Group as Shortcuts};
 use derisk_shell_ui::{tutorial, ui::to_rect};
+use derisk_words::{Words, mark};
 
 use super::{Layer, Open};
 use crate::Session;
@@ -14,14 +15,20 @@ impl Layer {
     const HINT: f32 = 320.0;
     /// The shortcuts nobody can change.
     const FIXED: [(&str, &str); 8] = [
-        ("Super+1…9", "Go to a workspace"),
-        ("Super+Shift+1…9", "Move the window to a workspace"),
-        ("Super+Ctrl+Left / Right", "Previous or next workspace"),
-        ("Super+Ctrl+Shift+Left / Right", "Take the window along"),
-        ("Super+arrows", "Snap, maximize or minimize"),
-        ("Alt+Tab", "Switch windows"),
-        ("Alt+F4", "Close window"),
-        ("Super+B", "Move into the top bar"),
+        ("Super+1…9", mark!("Go to a workspace")),
+        ("Super+Shift+1…9", mark!("Move the window to a workspace")),
+        (
+            "Super+Ctrl+Left / Right",
+            mark!("Previous or next workspace"),
+        ),
+        (
+            "Super+Ctrl+Shift+Left / Right",
+            mark!("Take the window along"),
+        ),
+        ("Super+arrows", mark!("Snap, maximize or minimize")),
+        ("Alt+Tab", mark!("Switch windows")),
+        ("Alt+F4", mark!("Close window")),
+        ("Super+B", mark!("Move into the top bar")),
     ];
 }
 
@@ -58,8 +65,8 @@ impl Session {
         let step = tutorial::STEPS[self.guide.step.min(tutorial::STEPS.len() - 1)];
         let tour = Tour {
             steps: tutorial::STEPS.len(),
-            title: step.title,
-            body: step.body,
+            title: Words::of(step.title),
+            body: Words::of(step.body),
         };
         let screen = to_rect(self.shell.output());
         ((screen.width() - 32.0).min(380.0) - 2.0, Page::Tour(tour))
@@ -95,7 +102,7 @@ impl Session {
         if group == Shortcuts::Windows {
             keys.extend(Layer::FIXED.map(|(keys, label)| Keys {
                 keys: keys.to_owned(),
-                label,
+                label: Words::of(label),
             }));
         }
         Group {

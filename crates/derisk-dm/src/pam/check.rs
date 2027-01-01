@@ -1,6 +1,7 @@
 //! Authenticating a user and checking their account.
 
 use derisk_pam::{Conversation as _, Error, Status, Style};
+use derisk_words::{Words, mark};
 use tracing::info;
 
 use super::{
@@ -9,8 +10,9 @@ use super::{
 };
 
 /// The reminder [`Expired::Remind`] sends.
-const EXPIRED_REMINDER: &str =
-    "Your password has expired. Change it in Settings, or you will be asked to at your next login.";
+const EXPIRED_REMINDER: &str = mark!(
+    "Your password has expired. Change it in Settings, or you will be asked to at your next login."
+);
 
 /// Runs PAM's authentication and account checks for `username` against
 /// `service`, with `channel` answering its prompts. `expired` says what an
@@ -49,7 +51,9 @@ pub(crate) fn authenticate(
     if has_expired(&account) && expired == Expired::Remind {
         info!("the password has expired; unlocking anyway");
         pam.end_as_success();
-        let _ = pam.conversation_mut().ask(Style::Error, EXPIRED_REMINDER);
+        let _ = pam
+            .conversation_mut()
+            .ask(Style::Error, Words::of(EXPIRED_REMINDER));
         if let Some(ended) = ended(&pam) {
             return ended;
         }

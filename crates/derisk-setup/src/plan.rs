@@ -1,6 +1,7 @@
 //! The commands that save the choices.
 
 use derisk_install::locale;
+use derisk_words::t;
 
 use crate::Choices;
 
@@ -27,28 +28,28 @@ pub fn plan(choices: &Choices) -> Vec<Task> {
     let mut tasks = Vec::new();
     if !choices.locale.is_empty() {
         tasks.push(Task {
-            label: "Language",
+            label: t!("Language"),
             argv: locale::set_locale_argv(&choices.locale),
             env: Vec::new(),
         });
     }
     if !choices.layout.is_empty() {
         tasks.push(Task {
-            label: "Keyboard",
+            label: t!("Keyboard"),
             argv: locale::set_keyboard_argv(&choices.layout),
             env: Vec::new(),
         });
     }
     if !choices.time_zone.is_empty() {
         tasks.push(Task {
-            label: "Time zone",
+            label: t!("Time zone"),
             argv: locale::set_time_zone_argv(&choices.time_zone),
             env: Vec::new(),
         });
     }
     let account = &choices.account;
     tasks.push(Task {
-        label: "Your account",
+        label: t!("Your account"),
         argv: vec![
             "homectl".into(),
             "create".into(),

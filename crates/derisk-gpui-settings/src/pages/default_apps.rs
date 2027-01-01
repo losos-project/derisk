@@ -2,6 +2,7 @@
 //! with none chosen for the person until they choose.
 
 use derisk_settings_model::choice::SearchEngine;
+use derisk_words::t;
 use gpui::{
     AnyElement, Context, IntoElement, ParentElement, StatefulInteractiveElement, Styled, div, px,
 };
@@ -36,18 +37,20 @@ impl SettingsWindow {
         let status = ui.status().map(str::to_owned);
         let rows = ui.browsers().to_vec();
         let mut parts = vec![
-            Self::heading("Browser").into_any_element(),
+            Self::heading(t!("Browser")).into_any_element(),
             div()
-                .child("Choose the browser that opens links. You can change it later in Settings.")
+                .child(t!(
+                    "Choose the browser that opens links. You can change it later in Settings."
+                ))
                 .into_any_element(),
         ];
         for browser in rows {
             let (id, installed) = (browser.id, browser.remote.is_none());
             let selected = self.app.settings.defaults.browser == id;
             let detail = match browser.remote {
-                None => "Installed".to_owned(),
-                Some(_) if installing.as_ref() == Some(&id) => "Installing…".to_owned(),
-                Some(remote) => format!("From {}", remote.title),
+                None => t!("Installed").to_owned(),
+                Some(_) if installing.as_ref() == Some(&id) => t!("Installing…").to_owned(),
+                Some(remote) => t!("From %{title}", title = remote.title),
             };
             let enabled = installed || installing.is_none();
             let row = Self::option(
@@ -80,12 +83,12 @@ impl SettingsWindow {
     fn engines(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let engines: Vec<SearchEngine> = self.app.choice_ui().engines().to_vec();
         let mut parts = vec![
-            Self::heading("Search engine").into_any_element(),
+            Self::heading(t!("Search engine")).into_any_element(),
             div()
-                .child(
+                .child(t!(
                     "Choose the search engine the command palette sends web searches to. You \
-                     can change it later in Settings.",
-                )
+                     can change it later in Settings."
+                ))
                 .into_any_element(),
         ];
         for engine in engines {

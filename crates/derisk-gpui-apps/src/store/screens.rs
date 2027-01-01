@@ -1,6 +1,7 @@
 //! An app's screenshots on its page, one at a time.
 
 use derisk_store::App;
+use derisk_words::t;
 use gpui::{
     AnyElement, Context, ImageSource, IntoElement, ObjectFit, ParentElement, Styled,
     StyledImage as _, div, img, px,
@@ -30,7 +31,7 @@ impl Store {
                 .object_fit(ObjectFit::Contain)
                 .into_any_element(),
             None if self.icons.failed(&all[at]) => {
-                Frame::note(cx, "It could not be loaded.").into_any_element()
+                Frame::note(cx, t!("It could not be loaded.")).into_any_element()
             }
             None => Spinner::new().into_any_element(),
         };
@@ -57,9 +58,13 @@ impl Store {
                 .items_center()
                 .justify_center()
                 .gap(px(12.0))
-                .child(turn(cx, "Previous", at.checked_sub(1)))
-                .child(format!("{} of {}", at + 1, all.len()))
-                .child(turn(cx, "Next", Some(at + 1).filter(|to| *to < all.len())))
+                .child(turn(cx, t!("Previous"), at.checked_sub(1)))
+                .child(t!("%{at} of %{count}", at = at + 1, count = all.len()))
+                .child(turn(
+                    cx,
+                    t!("Next"),
+                    Some(at + 1).filter(|to| *to < all.len()),
+                ))
         });
         let screens = Frame::group().child(stage).children(others);
         Some(screens.into_any_element())

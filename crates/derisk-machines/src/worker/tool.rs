@@ -1,5 +1,6 @@
 //! `losos-machine`, which makes and removes machines.
 
+use derisk_words::t;
 use std::{
     io::{BufRead, BufReader},
     path::PathBuf,
@@ -54,7 +55,7 @@ pub(super) fn machine_tool(args: &[String], events: &Sender<Event>) -> Result<()
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .map_err(|e| format!("cannot run losos-machine: {e}"))?;
+        .map_err(|e| t!("cannot run losos-machine: %{error}", error = e))?;
     let (stdout, stderr) = (child.stdout.take(), child.stderr.take());
     let (lines_tx, lines) = bounded::<(bool, String)>(64);
     let mut complaints = Vec::new();
@@ -82,11 +83,14 @@ pub(super) fn machine_tool(args: &[String], events: &Sender<Event>) -> Result<()
             let _ = events.send(Event::Line(line));
         }
     });
-    let status = child.wait().map_err(|e| format!("losos-machine: {e}"))?;
+    let status = child
+        .wait()
+        .map_err(|e| t!("losos-machine: %{error}", error = e))?;
     if status.success() {
         Ok(())
     } else {
-        Err(complaint(&complaints).unwrap_or_else(|| format!("losos-machine failed ({status})")))
+        Err(complaint(&complaints)
+            .unwrap_or_else(|| t!("losos-machine failed (%{status})", status)))
     }
 }
 

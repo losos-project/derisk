@@ -3,6 +3,7 @@
 use derisk_accounts::users::Person;
 use derisk_gpui_kit::Question;
 use derisk_settings::Page;
+use derisk_words::t;
 use gpui::{Context, Window};
 use mcsapi_components_gpui::Dialog;
 
@@ -46,17 +47,21 @@ impl SettingsWindow {
         let name = person.display_name();
         if person.in_use {
             return Question::new(
-                format!("Sign {name} out?"),
-                "This closes their apps and their virtual machines. Anything they have not saved \
-                 is lost.",
-                "Sign out",
+                t!("Sign %{name} out?", name),
+                t!(
+                    "This closes their apps and their virtual machines. Anything they have not saved \
+                 is lost."
+                ),
+                t!("Sign out"),
             );
         }
         Question::new(
-            format!("Remove {name}?"),
-            "Their account and everything in their home folder will be deleted, their virtual \
-             machines too. This cannot be undone.",
-            "Remove",
+            t!("Remove %{name}?", name),
+            t!(
+                "Their account and everything in their home folder will be deleted, their virtual \
+             machines too. This cannot be undone."
+            ),
+            t!("Remove"),
         )
     }
 
@@ -67,10 +72,12 @@ impl SettingsWindow {
             return None;
         }
         let question = Question::new(
-            "Erase this machine?",
-            "Everything on it will be erased: every account, every file and every setting. This \
-             cannot be undone.",
-            "Erase everything and restart",
+            t!("Erase this machine?"),
+            t!(
+                "Everything on it will be erased: every account, every file and every setting. This \
+             cannot be undone."
+            ),
+            t!("Erase everything and restart"),
         );
         let yes = |this: &mut Self, _: &mut Context<Self>| this.app.system_ui().reset_now();
         let no = |this: &mut Self, _: &mut Context<Self>| this.app.system_ui().confirm_reset(false);

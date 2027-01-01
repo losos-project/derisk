@@ -2,6 +2,7 @@
 
 use derisk_install::locale;
 use derisk_setup::Step;
+use derisk_words::t;
 use gpui::{Context, Div, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{ScrollArea, Tokens};
 
@@ -27,7 +28,7 @@ impl SetupView {
     pub(super) fn language_page(&mut self, cx: &mut Context<Self>) -> Div {
         let t = Tokens::get(cx);
         if self.state.languages.is_empty() {
-            return div().child(notice(&t, "No languages are installed; English it is."));
+            return div().child(notice(&t, t!("No languages are installed; English it is.")));
         }
         let rows = self
             .state
@@ -41,10 +42,7 @@ impl SetupView {
             ScrollArea::down("language-page").child(
                 Rows::new("languages", rows, self.state.language, &self.scrolls[0])
                     .on_pick(move |i, _, cx| {
-                        let _ = this.update(cx, |this, cx| {
-                            this.state.language = Some(i);
-                            cx.notify();
-                        });
+                        let _ = this.update(cx, |this, cx| this.speak(i, cx));
                     })
                     .element(cx),
             ),
@@ -56,7 +54,7 @@ impl SetupView {
         if self.state.layouts.is_empty() {
             return div().child(notice(
                 &t,
-                "No keyboard layouts were found; the current one stays.",
+                t!("No keyboard layouts were found; the current one stays."),
             ));
         }
         let search = self.layout_search.text(cx).to_owned();
@@ -143,7 +141,7 @@ impl SetupView {
     pub(super) fn applying_page(&self, cx: &Context<Self>) -> Div {
         let t = Tokens::get(cx);
         let Some(applying) = &self.state.applying else {
-            return div().child(busy("Starting…"));
+            return div().child(busy(t!("Starting…")));
         };
         let mut page = Stack::new().item(steps(
             &t,

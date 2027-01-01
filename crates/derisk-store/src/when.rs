@@ -1,5 +1,7 @@
 //! When something happened, the way a person says it.
 
+use derisk_words::{Words, mark, t};
+
 /// Times in seconds since 1970.
 #[derive(Debug)]
 pub struct When;
@@ -20,8 +22,8 @@ impl When {
         match days {
             ..=0 => "today".into(),
             1 => "yesterday".into(),
-            2..=13 => format!("{days} days ago"),
-            14..=59 => format!("{} weeks ago", days / 7),
+            2..=13 => t!("%{days} days ago", days),
+            14..=59 => t!("%{days} weeks ago", days = days / 7),
             _ => Self::date(then),
         }
     }
@@ -30,18 +32,18 @@ impl When {
     #[must_use]
     pub fn date(timestamp: i64) -> String {
         const MONTHS: [&str; 12] = [
-            "January",
-            "February",
-            "March",
-            "April",
-            "May",
-            "June",
-            "July",
-            "August",
-            "September",
-            "October",
-            "November",
-            "December",
+            mark!("January"),
+            mark!("February"),
+            mark!("March"),
+            mark!("April"),
+            mark!("May"),
+            mark!("June"),
+            mark!("July"),
+            mark!("August"),
+            mark!("September"),
+            mark!("October"),
+            mark!("November"),
+            mark!("December"),
         ];
         // Howard Hinnant's civil_from_days.
         let z = timestamp.div_euclid(86_400) + 719_468;
@@ -54,6 +56,6 @@ impl When {
         // `mp` counts from March; the year it counts in ends in February.
         let month = usize::try_from(if mp < 10 { mp + 2 } else { mp - 10 }).unwrap_or_default();
         let year = yoe + era * 400 + i64::from(mp >= 10);
-        format!("{day} {} {year}", MONTHS[month])
+        format!("{day} {} {year}", Words::of(MONTHS[month]))
     }
 }

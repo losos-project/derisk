@@ -21,6 +21,7 @@ mod thumbs;
 use derisk_gpui_kit::{RightClick, menus::Menus};
 use derisk_settings::{Page, SettingsApp};
 use derisk_settings_model::WallpaperKind;
+use derisk_words::t;
 use gpui::{Context, FocusHandle, Subscription, Window};
 
 use derisk_system_settings::bluetooth::state::BluetoothUi;
@@ -66,7 +67,7 @@ impl SettingsWindow {
         Self::bind_keys(cx);
         let focus = cx.focus_handle();
         let keyboard = Menus::keep_keyboard(focus.clone(), window, cx);
-        window.set_window_title("Settings");
+        window.set_window_title(t!("Settings"));
         // The file may have been unreadable: say so once the window is up.
         cx.spawn(async move |this, cx| {
             this.update(cx, |this, cx| this.show_error(cx)).ok();
