@@ -2,6 +2,10 @@
   "crates/derisk-bar/src/focused.rs": {
     "open-field": 6
   },
+  "crates/derisk-bar/src/indicator.rs": {
+    "inline-test": 1,
+    "open-field": 7
+  },
   "crates/derisk-bar/src/keyboard.rs": {
     "open-field": 2
   },

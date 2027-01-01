@@ -9,9 +9,12 @@
     "open-field": 6
   },
   "crates/derisk-files/src/lib.rs": {
-    "open-field": 10
+    "open-field": 11
   },
   "crates/derisk-files/src/openers.rs": {
+    "open-field": 3
+  },
+  "crates/derisk-files/src/picking.rs": {
     "open-field": 3
   },
   "crates/derisk-files/src/prompt.rs": {

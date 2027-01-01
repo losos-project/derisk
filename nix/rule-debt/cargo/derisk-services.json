@@ -20,6 +20,9 @@
   "crates/derisk-services/src/computer/tree.rs": {
     "inline-test": 1
   },
+  "crates/derisk-services/src/indicators/definition.rs": {
+    "open-field": 2
+  },
   "crates/derisk-services/src/machines/apps.rs": {
     "inline-test": 1
   },

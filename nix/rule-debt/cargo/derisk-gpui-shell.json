@@ -20,9 +20,6 @@
   "crates/derisk-gpui-shell/src/bar/menu/view.rs": {
     "open-field": 12
   },
-  "crates/derisk-gpui-shell/src/bar/tray.rs": {
-    "inline-test": 1
-  },
   "crates/derisk-gpui-shell/src/cards/mod.rs": {
     "inline-test": 1,
     "open-field": 11

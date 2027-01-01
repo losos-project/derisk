@@ -53,5 +53,8 @@
   },
   "crates/derisk-store/src/worker/threads/stores.rs": {
     "open-field": 5
+  },
+  "crates/derisk-store/src/worker/threads/top_bar.rs": {
+    "inline-test": 1
   }
 }

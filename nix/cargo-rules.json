@@ -618,6 +618,12 @@
     "crates/derisk-faces/src/picture.rs": {
       "free-function": 2
     },
+    "crates/derisk-file-choice/Cargo.toml": {
+      "no-std": 1
+    },
+    "crates/derisk-file-choice/src/lib.rs": {
+      "long-doc-comment": 1
+    },
     "crates/derisk-files/Cargo.toml": {
       "no-std": 1
     },
@@ -643,6 +649,9 @@
     "crates/derisk-files/src/lib.rs": {
       "free-function": 1,
       "long-doc-comment": 1
+    },
+    "crates/derisk-files/src/picking/kinds.rs": {
+      "constant": 1
     },
     "crates/derisk-files/src/report.rs": {
       "free-function": 1
@@ -1011,6 +1020,9 @@
       "free-function": 1
     },
     "crates/derisk-gpui/src/bin/derisk-gpui.rs": {
+      "free-function": 1
+    },
+    "crates/derisk-gpui/src/choose.rs": {
       "free-function": 1
     },
     "crates/derisk-gpui/src/lib.rs": {
@@ -1884,6 +1896,13 @@
       "constant": 2,
       "free-function": 5
     },
+    "crates/derisk-services/src/indicators.rs": {
+      "constant": 1,
+      "long-doc-comment": 1
+    },
+    "crates/derisk-services/src/indicators/tests.rs": {
+      "constant": 1
+    },
     "crates/derisk-services/src/lib.rs": {
       "long-doc-comment": 1
     },
@@ -2364,6 +2383,10 @@
     "crates/derisk-shell/src/effects/tests.rs": {
       "constant": 3
     },
+    "crates/derisk-shell/src/indicators.rs": {
+      "constant": 1,
+      "long-doc-comment": 1
+    },
     "crates/derisk-shell/src/lib.rs": {
       "long-doc-comment": 1
     },
@@ -2431,6 +2454,9 @@
     },
     "crates/derisk-shell/src/prompt/rows.rs": {
       "constant": 1
+    },
+    "crates/derisk-shell/src/shell/dialogs.rs": {
+      "long-doc-comment": 1
     },
     "crates/derisk-shell/src/shell/drag.rs": {
       "constant": 1
@@ -2519,13 +2545,16 @@
     },
     "crates/derisk-store/src/flatpak.rs": {
       "constant": 2,
-      "free-function": 4
+      "free-function": 2
     },
     "crates/derisk-store/src/flatpak/local.rs": {
       "constant": 2
     },
     "crates/derisk-store/src/flatpak/opened.rs": {
       "constant": 2
+    },
+    "crates/derisk-store/src/flatpak/printed.rs": {
+      "free-function": 3
     },
     "crates/derisk-store/src/flatpak/program.rs": {
       "constant": 3
@@ -2595,6 +2624,9 @@
       "constant": 1
     },
     "crates/derisk-store/src/worker/threads/stores.rs": {
+      "constant": 1
+    },
+    "crates/derisk-store/src/worker/threads/top_bar.rs": {
       "constant": 1
     },
     "crates/derisk-store/tests/running.rs": {

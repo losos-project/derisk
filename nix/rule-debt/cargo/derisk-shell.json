@@ -8,6 +8,9 @@
   "crates/derisk-shell/src/effects.rs": {
     "open-field": 21
   },
+  "crates/derisk-shell/src/indicators.rs": {
+    "inline-test": 1
+  },
   "crates/derisk-shell/src/notification_stack/hints.rs": {
     "open-field": 6
   },
@@ -48,7 +51,7 @@
     "inline-test": 1
   },
   "crates/derisk-shell/src/shell.rs": {
-    "open-field": 19
+    "open-field": 20
   },
   "crates/derisk-shell/src/shell/drag.rs": {
     "open-field": 5

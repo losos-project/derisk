@@ -2,6 +2,9 @@
   "crates/derisk-gpui-apps/src/compatibility/page.rs": {
     "open-field": 3
   },
+  "crates/derisk-gpui-apps/src/files/picker.rs": {
+    "open-field": 1
+  },
   "crates/derisk-gpui-apps/src/files/sidebar.rs": {
     "open-field": 4
   },
