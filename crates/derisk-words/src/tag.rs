@@ -24,7 +24,8 @@ impl Tag {
     }
 
     /// The locale messages are in, found as gettext(3) finds it.
-    pub(crate) fn environment() -> Option<String> {
+    #[must_use]
+    pub fn environment() -> Option<String> {
         ["LC_ALL", "LC_MESSAGES", "LANG"]
             .into_iter()
             .filter_map(|name| env::var(name).ok())
