@@ -1,7 +1,7 @@
 //! The Top bar page.
 
-use derisk_settings_model::BarPosition;
-use gpui::{AnyElement, Context, ParentElement, Styled, div, px};
+use derisk_settings_model::{BarPosition, Notch};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
 
 use crate::{SettingsWindow, dial::Dial};
 
@@ -65,13 +65,24 @@ impl SettingsWindow {
             ),
             self.row(
                 "Notch",
-                self.dial(
-                    cx,
-                    Dial::new("notch", bar.notch.into(), 0.0, 400.0)
-                        .suffix(" px")
-                        .zero("None"),
-                    |s, v| s.top_bar.notch = Dial::whole(v),
-                ),
+                div()
+                    .flex()
+                    .flex_col()
+                    .gap(px(8.0))
+                    .child(Self::check(
+                        cx,
+                        "notch-automatic",
+                        "Automatic",
+                        bar.notch == Notch::Automatic,
+                        |s, on| {
+                            s.top_bar.notch = if on {
+                                Notch::Automatic
+                            } else {
+                                s.top_bar.notch.by_hand()
+                            };
+                        },
+                    ))
+                    .children(self.notch_width(cx)),
             ),
             self.row("Show", shown),
             self.row(
@@ -86,5 +97,18 @@ impl SettingsWindow {
             ),
             self.note_row(cx, "The overview button, tray and warnings always show."),
         ])
+    }
+
+    /// The slider of a notch set by hand.
+    fn notch_width(&self, cx: &mut Context<Self>) -> Option<impl IntoElement + use<>> {
+        let Notch::Width(width) = self.app.settings.top_bar.notch else {
+            return None;
+        };
+        let dial = Dial::new("notch", width.into(), 0.0, 400.0)
+            .suffix(" px")
+            .zero("None");
+        Some(self.dial(cx, dial, |s, v| {
+            s.top_bar.notch = Notch::Width(Dial::whole(v));
+        }))
     }
 }

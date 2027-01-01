@@ -2,9 +2,9 @@
 
 use super::{
     Accent, Appearance, BarClock, BarItems, BarPosition, ColorScheme, Defaults, DesktopPrefs,
-    DeviceAccess, FileSearch, Graphics, Input, Layout, LowPower, MachinePrefs, Notifications,
-    PanelOpacity, Power, Privacy, PrivacyDisplay, Profile, Settings, ThemeId, TopBar, Vrr,
-    Wallpaper, WindowStyle,
+    DeviceAccess, FileSearch, Graphics, Input, Layout, LowPower, MachinePrefs, Notch,
+    Notifications, PanelOpacity, Power, Privacy, PrivacyDisplay, Profile, Settings, ThemeId,
+    TopBar, Vrr, Wallpaper, WindowStyle,
 };
 
 use crate::{
@@ -31,7 +31,7 @@ impl Default for Settings {
             top_bar: TopBar {
                 position: BarPosition::Top,
                 autohide: false,
-                notch: 0,
+                notch: Notch::Automatic,
                 shows: BarItems {
                     search: true,
                     app_name: true,

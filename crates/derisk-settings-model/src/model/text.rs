@@ -7,7 +7,8 @@ mod write;
 use std::fmt;
 
 use super::{
-    Accent, BarPosition, ColorScheme, Fit, Layout, LowPower, Profile, Settings, Vrr, WallpaperKind,
+    Accent, BarPosition, ColorScheme, Fit, Layout, LowPower, Notch, Profile, Settings, Vrr,
+    WallpaperKind,
 };
 
 /// A line of a settings file that was ignored while loading.
@@ -49,6 +50,25 @@ enum_text!(Profile { Automatic => "automatic", Tablet => "tablet", Desktop => "d
 enum_text!(BarPosition { Top => "top", Bottom => "bottom" });
 enum_text!(WallpaperKind { Default => "default", Color => "color", Gradient => "gradient", Image => "image", Slideshow => "slideshow", Video => "video", Web => "web" });
 enum_text!(Fit { Fill => "fill", Fit => "fit", Stretch => "stretch", Center => "center", Tile => "tile" });
+
+impl Notch {
+    fn parse(text: &str) -> Option<Self> {
+        match text {
+            "auto" => Some(Self::Automatic),
+            width => parse_in(width, 0, 400).map(Self::Width),
+        }
+    }
+}
+
+impl fmt::Display for Notch {
+    /// The value as written in the settings file.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Automatic => f.write_str("auto"),
+            Self::Width(width) => width.fmt(f),
+        }
+    }
+}
 
 /// The line without its comment. `#` starts a comment at the start of a
 /// line or as a word of its own after a space, so `#rrggbb` colors and

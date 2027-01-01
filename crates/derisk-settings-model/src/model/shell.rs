@@ -10,6 +10,27 @@ pub enum BarPosition {
     Bottom,
 }
 
+/// How wide the display's notch is. Displays do not say.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum Notch {
+    /// As the system found out, if it did.
+    #[default]
+    Automatic,
+    /// This many logical pixels, up to 400, or 0 without one.
+    Width(u16),
+}
+
+impl Notch {
+    /// The same one set by hand, starting from none.
+    #[must_use]
+    pub const fn by_hand(self) -> Self {
+        match self {
+            Self::Automatic => Self::Width(0),
+            Self::Width(_) => self,
+        }
+    }
+}
+
 /// The top bar's place and what it shows.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct TopBar {
@@ -18,9 +39,8 @@ pub struct TopBar {
     /// Hide the bar until the pointer touches its edge; windows then use
     /// the whole screen.
     pub autohide: bool,
-    /// How wide the display's notch is, up to 400 logical pixels, or 0
-    /// without one: displays do not say, so the person does.
-    pub notch: u16,
+    /// The display's notch, which the bar's menus make way for.
+    pub notch: Notch,
     /// What it shows beside the clock.
     pub shows: BarItems,
     /// The clock.
