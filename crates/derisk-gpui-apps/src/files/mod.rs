@@ -21,7 +21,7 @@ use derisk_words::t;
 use std::path::PathBuf;
 
 use derisk_files::{Browser, FilesApp, Opener};
-use derisk_gpui_kit::{RightClick, glyph::Glyphs};
+use derisk_gpui_kit::{RightClick, Sidebar, glyph::Glyphs};
 use gpui::{AppContext as _, Context, Entity, FocusHandle, Focusable as _, Subscription, Window};
 use mcsapi_components_gpui::TextInput;
 pub use picker::Picked;
@@ -34,6 +34,7 @@ pub struct Files {
     location: Entity<TextInput>,
     prompt: Entity<TextInput>,
     right_click: RightClick,
+    sidebar: Sidebar,
     /// The keyboard, while it is in no text field.
     focus: FocusHandle,
     glyphs: Glyphs,
@@ -113,6 +114,7 @@ impl Files {
         ];
         Self::bind_keys(cx);
         let focus = cx.focus_handle();
+        let sidebar = Sidebar::new(&focus, cx);
         window.focus(&focus, cx);
         Self::watch_drives(cx);
         Self::watch_systems(cx);
@@ -121,6 +123,7 @@ impl Files {
             location,
             prompt,
             right_click: RightClick::default(),
+            sidebar,
             focus,
             glyphs: Glyphs::default(),
             busy: false,

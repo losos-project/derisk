@@ -10,7 +10,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use derisk_gpui_kit::menus::Menus;
+use derisk_gpui_kit::{Sidebar, menus::Menus};
 use gpui::{Context, Window};
 
 use super::{
@@ -43,6 +43,7 @@ impl Agent {
         });
         Self::bind_keys(cx);
         let focus = cx.focus_handle();
+        let sidebar = Sidebar::new(&focus, cx);
         let kept = Menus::keep_keyboard(focus.clone(), window, cx);
         let mut agent = Self {
             store,
@@ -77,6 +78,7 @@ impl Agent {
             errors: Vec::new(),
             focus,
             right_click: derisk_gpui_kit::RightClick::default(),
+            sidebar,
             glyphs: derisk_gpui_kit::glyph::Glyphs::default(),
             subscriptions: vec![code_text, kept],
         };
@@ -104,7 +106,7 @@ impl Agent {
     pub(super) fn ask(&mut self, text: &str, cx: &mut Context<Self>) {
         self.page = Page::NewChat;
         self.view = CenterView::Chat;
-        self.pane = Pane::Center;
+        self.show_center();
         Field::put(&self.forms.composer, text.trim(), cx);
         cx.notify();
     }
