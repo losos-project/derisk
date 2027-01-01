@@ -121,7 +121,7 @@ impl Fake {
     }
 
     /// Takes in what the threads send until `done` says so.
-    pub fn until(store: &mut StoreModel, what: &str, done: impl Fn(&StoreModel) -> bool) {
+    pub fn until(store: &mut StoreModel, what: &str, done: impl Fn(&mut StoreModel) -> bool) {
         let deadline = Instant::now() + Duration::from_secs(10);
         store.receive();
         while !done(store) {
@@ -133,7 +133,7 @@ impl Fake {
 
     /// Takes in what the threads send until the store is idle.
     pub fn settle(store: &mut StoreModel) {
-        Self::until(store, "idle", StoreModel::idle);
+        Self::until(store, "idle", |store| store.idle());
     }
 
     /// How many of its runs have not ended.
