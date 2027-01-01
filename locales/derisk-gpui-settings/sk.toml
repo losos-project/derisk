@@ -1,4 +1,4 @@
-"Cable (%{name}): %{state}" = "Kábel (%{name}): %{state}"
+"Cable (%{name})" = "Kábel (%{name})"
 "Join" = "Pripojiť"
 "New password" = "Nové heslo"
 "No Wi-Fi adapter was found." = "Nenašiel sa žiadny adaptér Wi-Fi."

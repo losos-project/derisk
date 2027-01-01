@@ -89,14 +89,11 @@ impl SettingsWindow {
                 cx.notify();
             }));
         let name = phone.name().to_owned();
-        let head = div()
-            .py(Measure::space(4.0))
-            .child(div().truncate().child(name.clone()))
-            .children(line);
+        let head = Frame::stated(div().truncate().child(name.clone()), div().children(line));
         // What was asked of a phone can be taken back without opening it.
         let asking = matches!(phone.standing(), Standing::Asking(_));
         Frame::actions(format!("line-{}", phone.id()), name, [button])
-            .header(head)
+            .header(head.py(Measure::space(4.0)))
             .default_open(asking)
             .into_any_element()
     }

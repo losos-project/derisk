@@ -44,12 +44,8 @@ impl SettingsWindow {
         parts.extend(self.schizo_section(cx));
         parts.push(Self::heading(headline(&status)).into_any_element());
         for port in &status.wired {
-            let line = t!(
-                "Cable (%{name}): %{state}",
-                name = port.name,
-                state = port.state.label()
-            );
-            parts.push(div().child(line).into_any_element());
+            let cable = t!("Cable (%{name})", name = port.name);
+            parts.push(Frame::stated(cable, port.state.label()).into_any_element());
         }
         if let Some(message) = &status.message {
             parts.push(Self::failure(cx, message.clone()).into_any_element());
@@ -130,10 +126,10 @@ impl SettingsWindow {
                     .h_auto()
                     .px(Measure::space(10.0))
                     .py(Measure::space(6.0))
-                    .flex_col()
-                    .items_start()
-                    .child(network.name())
-                    .child(Frame::note(cx, detail(network, status)))
+                    .child(Frame::stated(
+                        network.name(),
+                        Frame::note(cx, detail(network, status)),
+                    ))
                     .on_click(cx.listener(move |this, _, _, cx| {
                         this.network.picked = Some(ssid.clone());
                         this.type_into(crate::field::Field::Passphrase, String::new(), cx);

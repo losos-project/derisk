@@ -44,7 +44,7 @@ impl Render for Files {
             .children(error)
             .child(Frame::list(self.listing(phone, cx)))
             .children(self.picker_bar(cx));
-        let page = Page::new().wide().show(phone, content);
+        let page = Page::new().show(phone, content);
         let sidebar = self.sidebar(phone, cx);
         let body = if phone {
             div()

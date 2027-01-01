@@ -59,8 +59,7 @@ impl SettingsWindow {
         let name = printer.name().to_owned();
         let head = div()
             .py(Measure::space(4.0))
-            .child(Self::heading(name.clone()))
-            .child(line.join(" · "));
+            .child(Frame::stated(Self::heading(name.clone()), line.join(" · ")));
         let mut inside = Vec::new();
         if open {
             let settings = printer.settings().iter();

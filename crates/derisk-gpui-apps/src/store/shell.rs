@@ -64,7 +64,7 @@ impl Store {
             .mr(px(-Frame::BESIDE))
             .flex()
             .child(content);
-        Page::new().wide().show(phone, content).into_any_element()
+        Page::new().text().show(phone, content).into_any_element()
     }
 
     /// What a page shows in place of its apps when there are none.

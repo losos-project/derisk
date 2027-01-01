@@ -124,11 +124,7 @@ impl SettingsWindow {
             .on_change(Self::laying_out(cx, move |this, on: &bool| {
                 on.then(|| this.screens.ui().make_main(&same))
             }));
-        let both = div()
-            .flex()
-            .flex_col()
-            .items_start()
-            .gap(Measure::space(10.0));
+        let both = div().w_full().flex().flex_col().gap(Measure::space(10.0));
         self.row(t!("Monitor"), both.child(use_it).child(main))
     }
 }

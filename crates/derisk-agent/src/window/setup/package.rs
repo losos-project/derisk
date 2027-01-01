@@ -25,7 +25,15 @@ impl Agent {
                     .flex_none()
                     .child(Nav::small_note(cx, label)),
             )
-            .child(div().flex_1().min_w_0().child(content))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .flex()
+                    .flex_col()
+                    .items_end()
+                    .child(content),
+            )
             .into_any_element()
     }
 
