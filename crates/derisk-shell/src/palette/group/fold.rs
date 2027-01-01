@@ -1,5 +1,6 @@
 //! Listing each group as one row.
 
+use derisk_actions::action::Action;
 use derisk_plugin::palette::Category;
 
 use super::{Group, Groups, Member, Owner};
@@ -24,11 +25,17 @@ impl Groups {
     ) -> Folded {
         let (scope, query) = scope(query);
         let query = query.to_lowercase();
+        let mut gone = vec![false; entries.len()];
         let mut found: Vec<(Member, Vec<usize>)> = Vec::new();
         for &hit in hits {
-            let Some(member) = self.member(&entries[hit]) else {
+            let entry = &entries[hit];
+            let Some(member) = self.member(entry) else {
                 continue;
             };
+            if self.is_elsewhere(entry, &query) {
+                gone[hit] = true;
+                continue;
+            }
             if scope == Scope::Commands && matches!(member, Member::Desktop(_)) {
                 continue;
             }
@@ -37,7 +44,6 @@ impl Groups {
                 None => found.push((member, vec![hit])),
             }
         }
-        let mut gone = vec![false; entries.len()];
         let mut rows = Vec::new();
         for (member, theirs) in found {
             let matching = Self::sharpen(entries, &theirs, &query);
@@ -64,7 +70,10 @@ impl Groups {
                 Member::Desktop(part) => part.group(),
                 Member::Action(app) => Group {
                     of: Owner::App(app.to_owned()),
-                    name: best.detail.clone(),
+                    name: self
+                        .of_menus(best)
+                        .map_or(&best.detail, |group| &group.name)
+                        .clone(),
                 },
             };
             let apps = matching.iter().filter(|hit| is_app(hit)).count();
@@ -74,6 +83,23 @@ impl Groups {
             hits: hits.iter().copied().filter(|&hit| !gone[hit]).collect(),
             rows,
         }
+    }
+
+    /// Whether `entry` is an item of an app's menus that is not to be listed
+    /// for `query`. The focused window's are in the catalog twice, and those
+    /// that go to the window first are for the row of its app's actions: for
+    /// a `query` with the app's name, as every app has a Window menu and many
+    /// a Save.
+    fn is_elsewhere(&self, entry: &Entry, query: &str) -> bool {
+        let group = self.of_menus(entry);
+        let Some(group) = group.filter(|_| entry.category == Category::AppCommand) else {
+            return false;
+        };
+        let in_apps_row = matches!(entry.actions.first(), Some(Action::Focus { .. }));
+        let app = group.name.to_lowercase();
+        let mut words = query.split_whitespace();
+        let named = words.any(|word| app.split_whitespace().any(|name| name.starts_with(word)));
+        named != in_apps_row
     }
 
     /// The one of `hits` that `query` is the name of, or the beginning of

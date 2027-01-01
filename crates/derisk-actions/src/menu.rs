@@ -12,7 +12,7 @@ mod window;
 use std::collections::{BTreeMap, BTreeSet};
 
 pub use derisk_bar::{Menu, MenuEntry};
-pub use window::{SHELL_PREFIX, shell_action, window_menu};
+pub use window::{SHELL_PREFIX, is_shells, shell_action, window_menu};
 
 use window::WINDOW;
 

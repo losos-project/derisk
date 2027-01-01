@@ -50,6 +50,7 @@
 
 mod apps;
 mod catalog;
+mod commands;
 mod desk;
 mod entry;
 mod files;

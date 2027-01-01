@@ -3,6 +3,7 @@
 mod chat;
 mod desktop;
 mod groups;
+mod menus;
 
 use derisk_actions::{action::Action, conversation::Source, systemd::SessionOp};
 use derisk_geom::geom::rect;

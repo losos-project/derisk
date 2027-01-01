@@ -45,6 +45,12 @@ pub fn window_menu() -> Menu {
     }
 }
 
+/// Whether the menu item `id` is the shell's own, and no app's.
+#[must_use]
+pub fn is_shells(id: &str) -> bool {
+    id.starts_with(SHELL_PREFIX)
+}
+
 /// Maps a shell menu item ID to the action it performs on `window`.
 #[must_use]
 pub fn shell_action(item: &str, window: u64) -> Option<Action> {
