@@ -36,7 +36,7 @@ use derisk_store::{Page, StoreModel};
 use gpui::{AppContext as _, Context, Entity, FocusHandle, Subscription, Window};
 use mcsapi_components_gpui::TextInput;
 
-use derisk_gpui_kit::{glyph::Glyphs, menus::Menus};
+use derisk_gpui_kit::{RightClick, glyph::Glyphs, menus::Menus};
 use icons::IconCache;
 
 /// The Store window's root view.
@@ -51,6 +51,9 @@ pub struct Store {
     screen: usize,
     /// The keyboard, while it is not in the search.
     focus: FocusHandle,
+    right_click: RightClick,
+    /// The app that the right click under way is on.
+    pointed: Option<String>,
     _subscriptions: [Subscription; 2],
 }
 
@@ -95,6 +98,8 @@ impl Store {
             earlier: HashSet::new(),
             screen: 0,
             focus,
+            right_click: RightClick::default(),
+            pointed: None,
             _subscriptions: [searched, kept],
         }
     }

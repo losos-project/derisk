@@ -75,6 +75,7 @@ impl Agent {
             stick: 0,
             errors: Vec::new(),
             focus,
+            right_click: derisk_gpui_kit::RightClick::default(),
             subscriptions: vec![code_text, kept],
         };
         agent.reload();

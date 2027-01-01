@@ -87,7 +87,7 @@ pub(crate) trait MachineView: Sized + 'static {
             let line = model.log.last();
             let line = line.map(|line| Frame::note(cx, line.clone()).into_any_element());
             let line = line.into_iter().collect();
-            return Some(Frame::working(cx, busy.clone(), line, Vec::new()));
+            return Some(Frame::working(busy.clone(), line, Vec::new()));
         }
         let why = model.status.as_ref()?.as_ref().err()?.clone();
         let dismiss = Button::new("Dismiss")
@@ -107,7 +107,7 @@ pub(crate) trait MachineView: Sized + 'static {
         Frame::facts([state, done.unwrap_or_default()])
     }
 
-    /// What a machine is, with its label down the edge.
+    /// What a machine is.
     fn facts(machine: &Machine, cx: &Context<Self>) -> gpui::Div {
         let label = div()
             .flex()
@@ -117,7 +117,7 @@ pub(crate) trait MachineView: Sized + 'static {
             .child(machine.label.title())
             .into_any_element();
         let text = |text: String| div().child(text).into_any_element();
-        let rows = Frame::rows(
+        Frame::rows(
             cx,
             vec![
                 ("Label", label),
@@ -125,8 +125,7 @@ pub(crate) trait MachineView: Sized + 'static {
                 ("Memory", text(format!("{} MiB", machine.memory_mib))),
                 ("Processors", text(machine.cpus.to_string())),
             ],
-        );
-        Frame::striped_card(cx, Frame::colour(machine.label.rgb()), rows)
+        )
     }
 
     /// The apps `machine` can open, as icons that open them on the desktop.

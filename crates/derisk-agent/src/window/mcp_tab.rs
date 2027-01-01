@@ -3,9 +3,7 @@
 
 use derisk_gpui_kit::frame::Frame;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
-use mcsapi_components_gpui::{
-    Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Card, ScrollArea,
-};
+use mcsapi_components_gpui::{Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, ScrollArea};
 
 use super::{Agent, nav::Nav};
 use derisk_agent_core::{
@@ -62,9 +60,7 @@ impl Agent {
                     folder.display()
                 );
                 let tools = self.tool_listing(&server, cx);
-                Card::new()
-                    .title(server.name.clone())
-                    .description(label)
+                Nav::entry(cx, server.name.clone(), label)
                     .child(Self::tools_button(index + 1000, &server, cx))
                     .child(tools)
                     .into_any_element()
@@ -109,9 +105,7 @@ impl Agent {
                 "Every chat in this project gets the Agent's tools plus the servers switched on here.",
             ))
             .child(
-                Card::new()
-                    .title("desktop")
-                    .description("Built in: preview, pm, Nix, derisk, forge, artifacts")
+                Nav::entry(cx, "desktop", "Built in: preview, pm, Nix, derisk, forge, artifacts")
                     .child(div().flex().flex_wrap().gap(px(4.0)).children(builtin)),
             )
             .children(servers)

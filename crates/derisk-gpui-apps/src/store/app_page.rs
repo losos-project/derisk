@@ -53,41 +53,32 @@ impl Store {
         }
         let icon = self.icon(app, if phone { 64.0 } else { 96.0 }, cx);
         let actions = self.actions(&id, cx);
-        let top = Frame::card(cx)
-            .flex()
-            .gap(px(16.0))
-            .p(px(16.0))
-            .child(icon)
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .flex()
-                    .flex_col()
-                    .gap(px(10.0))
-                    .child(app.component.summary.clone())
-                    .children(self.choices(&id, cx))
-                    .child(actions)
-                    .children(self.trial(app))
-                    .children(listed.then(|| Self::kinds(app, cx))),
-            );
+        let top = div().flex_none().flex().gap(px(16.0)).child(icon).child(
+            div()
+                .flex_1()
+                .min_w_0()
+                .flex()
+                .flex_col()
+                .gap(px(10.0))
+                .child(app.component.summary.clone())
+                .children(self.choices(&id, cx))
+                .child(actions)
+                .children(self.trial(app))
+                .children(listed.then(|| Self::kinds(app, cx))),
+        );
         let mut page = Self::scroller(Self::key(&["app", &id]))
             .child(top)
             .children(self.screens(app, phone, cx));
         // Its release notes come later: they are for those who know it.
         if !app.component.description.is_empty() {
-            page = page.child(Frame::subheading(cx, "About")).child(
-                Frame::card(cx).p(px(14.0)).child(Self::notes(
-                    cx,
-                    &app.component.description,
-                    usize::MAX,
-                )),
-            );
+            page = page
+                .child(Frame::subheading(cx, "About"))
+                .child(Self::notes(cx, &app.component.description, usize::MAX));
         }
         if listed {
             page = page
                 .child(Frame::subheading(cx, "Ratings and reviews"))
-                .child(self.reviews_card(&id, cx));
+                .child(self.reviews(&id, cx));
         }
         page = page
             .children(self.whats_new(app, cx))

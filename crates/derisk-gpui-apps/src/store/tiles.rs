@@ -4,9 +4,9 @@ use std::ops::Range;
 
 use derisk_store::{App, Category, Page, Trial};
 use gpui::{
-    AnyElement, Context, Div, FontWeight, InteractiveElement as _, IntoElement, ParentElement,
-    SharedString, Stateful, StatefulInteractiveElement as _, Styled, UniformListScrollHandle,
-    Window, div, px, uniform_list,
+    AnyElement, Context, Div, FontWeight, InteractiveElement as _, IntoElement, MouseButton,
+    ParentElement, SharedString, Stateful, StatefulInteractiveElement as _, Styled,
+    UniformListScrollHandle, Window, div, px, uniform_list,
 };
 use mcsapi_components_gpui::{ScrollBar, Tokens};
 
@@ -19,11 +19,22 @@ impl Store {
     /// The height of an app's tile.
     const TILE_HEIGHT: f32 = 76.0;
 
-    /// A card that opens `page` when clicked, and takes the hover colour.
+    /// An entry that opens `page` when clicked, and takes the hover colour.
+    /// A right click offers what can be done to an app.
     pub(super) fn tappable(cx: &mut Context<Self>, id: SharedString, page: Page) -> Stateful<Div> {
-        let hover = Tokens::get(cx).hover;
-        Frame::card(cx)
+        let (hover, radius) = (Tokens::get(cx).hover, Tokens::get(cx).radius);
+        let app = match &page {
+            Page::App(id) => Some(id.clone()),
+            _ => None,
+        };
+        div()
+            .flex_none()
+            .rounded(radius)
             .id(id)
+            .on_mouse_down(
+                MouseButton::Right,
+                cx.listener(move |this, _, _, _| this.pointed.clone_from(&app)),
+            )
             .cursor_pointer()
             .hover(move |style| style.bg(hover))
             .on_click(cx.listener(move |this, _, _, cx| this.go(page.clone(), cx)))

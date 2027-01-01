@@ -8,7 +8,7 @@ use mcsapi_components_gpui::Button;
 
 use super::Store;
 use derisk_gpui_kit::frame::Frame;
-use derisk_store::Package;
+use derisk_store::{Handing, Package};
 
 impl Store {
     pub(super) fn package_page(
@@ -22,30 +22,41 @@ impl Store {
             None => ("", Self::message(cx, "Looking into it…", String::new())),
             Some(Err(why)) => ("", Self::message(cx, "It does not open here", why.clone())),
             Some(Ok(package)) => {
-                let body = self.package_card(path.to_owned(), package, cx);
+                let body = self.package_about(path.to_owned(), package, cx);
                 (package.system.as_str(), body)
             }
         };
         self.shell(phone, &name, system, None, body, cx)
     }
 
-    fn package_card(&self, path: PathBuf, package: &Package, cx: &mut Context<Self>) -> AnyElement {
+    fn package_about(
+        &self,
+        path: PathBuf,
+        package: &Package,
+        cx: &mut Context<Self>,
+    ) -> AnyElement {
+        let handing = self.model.handing(&path);
+        let said = match &handing {
+            Handing::Not => None,
+            Handing::Now => Some(format!("Handing it to {}…", package.system)),
+            Handing::Done(Ok(done)) => Some(format!("{done}.")),
+            Handing::Done(Err(why)) => Some(why.clone()),
+        };
+        let is_setting_up = package.setup.is_some() && matches!(handing, Handing::Done(Ok(_)));
         let button = Button::new(package.verb())
             .id("take-package")
-            .enabled(self.model.idle())
+            .enabled(self.model.takes_package(&path))
             .on_click(cx.listener(move |this, _, _, cx| {
                 this.model.take_package(&path);
                 cx.notify();
             }));
-        let card = Frame::card(cx)
-            .flex()
-            .flex_col()
+        let about = Frame::group()
             .gap(px(12.0))
-            .p(px(16.0))
             .child(format!("It is {}.", package.what))
             .child(package.reach.clone())
-            .children(package.setup.clone())
-            .child(div().flex().child(button));
-        Self::scroller("package").child(card).into_any_element()
+            .children(package.setup.clone().filter(|_| !is_setting_up))
+            .children(said)
+            .children((!is_setting_up).then(|| div().flex().child(button)));
+        Self::scroller("package").child(about).into_any_element()
     }
 }

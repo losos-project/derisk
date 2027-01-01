@@ -20,6 +20,7 @@
 #![deny(missing_docs)]
 
 mod document;
+mod location;
 mod pending;
 mod save;
 
@@ -41,14 +42,17 @@ fn doc() -> DocLink {
 pub struct EditorApp {
     /// The open document.
     pub document: Document,
-    /// The location field: where Save writes and Open reads.
+    /// The box over the text: the document's path, one to open, or what
+    /// is looked for.
     pub location: String,
-    /// The text Find looks for.
+    /// What is looked for in the text.
     pub find: String,
     /// What Replace all puts in its place.
     pub replace: String,
-    /// Whether the find bar is open.
-    pub show_find: bool,
+    /// Where Save as writes to.
+    pub target: String,
+    /// The dialog that is open.
+    pub asking: Option<Asking>,
     /// The cursor's character index into the text.
     pub cursor: usize,
     /// The latest status message.
@@ -59,24 +63,32 @@ pub struct EditorApp {
     pub confirm_discard: Option<Pending>,
 }
 
-pub use pending::Pending;
+pub use pending::{Asking, Pending};
 
 impl EditorApp {
-    /// Opens `path`, or starts an untitled document when it does not exist yet.
+    /// Opens `path`, or starts a document for it when it does not exist yet.
     pub fn open(path: impl Into<PathBuf>) -> Self {
-        let path = path.into();
-        let mut app = Self {
-            location: path.display().to_string(),
-            ..Self::default()
-        };
-        match Document::open(&path) {
-            Ok(document) => app.document = document,
-            Err(error) if error.kind() == io::ErrorKind::NotFound => {
-                app.status = Some("New file; it is created when you save".into());
-            }
-            Err(error) => app.fail_open(error, &path),
-        }
+        let mut app = Self::default();
+        app.load(&path.into());
         app
+    }
+
+    fn load(&mut self, path: &Path) {
+        self.status = None;
+        match Document::open(path) {
+            Ok(document) => self.document = document,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                self.document = Document::new_at(path);
+                self.status = Some("New file, made when you save".into());
+            }
+            Err(error) => {
+                let error = Error::plain(error)
+                    .context(format!("Could not open {}", path.display()))
+                    .with_doc(doc());
+                self.fail(error);
+            }
+        }
+        self.stop_finding();
     }
 
     /// An untitled document.
@@ -104,32 +116,57 @@ impl EditorApp {
         self.error = Some(error);
     }
 
-    fn fail_open(&mut self, error: io::Error, path: &std::path::Path) {
-        self.fail(
-            Error::plain(error)
-                .context(format!("Could not open {}", path.display()))
-                .with_doc(doc()),
-        );
+    /// Saves to the document's file, or asks where when it has none.
+    pub fn save(&mut self) {
+        if let Some(path) = self.document.path().map(Path::to_owned) {
+            self.save_to(&path);
+        } else {
+            self.ask(Asking::Target);
+        }
     }
 
-    /// Saves to the location field, which may differ from the open file.
-    pub fn save(&mut self) {
-        let target = PathBuf::from(self.location.trim());
-        let result = if self.location.trim().is_empty() {
-            Err(io::Error::new(
-                io::ErrorKind::NotFound,
-                "type a file path to save to",
-            ))
-        } else if self.document.path() == Some(target.as_path()) {
-            self.document.save()
-        } else {
-            self.document.save_as(&target)
+    /// Saves where the dialog says, and closes it once that worked.
+    pub fn save_as(&mut self) {
+        let Some(path) = Self::path_of(self.target.trim()) else {
+            let error = io::Error::new(io::ErrorKind::InvalidInput, "type the whole path");
+            self.fail(
+                Error::plain(error)
+                    .context("Could not save")
+                    .with_doc(doc()),
+            );
+            return;
         };
+        self.save_to(&path);
+        if self.error.is_none() {
+            self.asking = None;
+            self.stop_finding();
+        }
+    }
+
+    fn save_to(&mut self, path: &Path) {
         self.error = None;
-        match result.context("Could not save").doc(doc()) {
+        let saved = self.document.save_as(path);
+        match saved.context("Could not save").doc(doc()) {
             Ok(()) => self.status = Some(format!("Saved {}", self.document.name())),
             Err(error) => self.fail(error),
         }
+    }
+
+    /// Opens the dialog `asking`.
+    pub fn ask(&mut self, asking: Asking) {
+        if asking == Asking::Target {
+            self.target = self.shown_path();
+        }
+        self.error = None;
+        self.asking = Some(asking);
+    }
+
+    /// Puts [`EditorApp::replace`] for everything that is found.
+    pub fn replace_all(&mut self) {
+        let count = self.document.replace_all(&self.find, &self.replace);
+        let times = if count == 1 { "place" } else { "places" };
+        self.status = Some(format!("Replaced in {count} {times}"));
+        self.asking = None;
     }
 
     /// Does `pending`, or asks first when the document has unsaved changes.
@@ -143,25 +180,16 @@ impl EditorApp {
         match pending {
             Pending::New => {
                 self.document = Document::default();
-                self.location.clear();
                 self.status = None;
+                self.stop_finding();
             }
-            Pending::Open(path) => match Document::open(&path) {
-                Ok(document) => {
-                    self.document = document;
-                    self.status = None;
-                }
-                Err(error) => self.fail_open(error, &path),
-            },
+            Pending::Open(path) => self.load(&path),
         }
     }
 
-    /// Whether Save has something to do: changes, or a location other
-    /// than the open file's.
+    /// Whether Save has something to do: changes, or a file to make.
     #[must_use]
     pub fn can_save(&self) -> bool {
-        let location = self.location.trim();
-        self.document.is_dirty()
-            || (!location.is_empty() && self.document.path() != Some(Path::new(location)))
+        self.document.is_dirty() || self.document.is_new()
     }
 }

@@ -1,6 +1,6 @@
 //! Settings' menu, the key that does the same, and what they do.
 
-use derisk_gpui_kit::{frame::Frame, menus::Menus};
+use derisk_gpui_kit::{RightClick, RightClicked, frame::Frame, menus::Menus};
 use gpui::{App, Context, Div, KeyBinding, Menu, MenuItem, actions, prelude::*};
 use mcsapi_components_gpui::MenuBar;
 
@@ -23,11 +23,15 @@ impl SettingsWindow {
     }
 
     pub(super) fn menus(&self) -> MenuBar {
+        MenuBar::new([Menu::new("File").items(self.items())])
+    }
+
+    fn items(&self) -> [MenuItem; 2] {
         let dirty = self.app.is_dirty();
-        MenuBar::new([Menu::new("File").items([
+        [
             MenuItem::action("Save", Save).disabled(!dirty),
             MenuItem::action("Revert", Revert).disabled(!dirty),
-        ])])
+        ]
     }
 
     /// The window's root, which does what the menu and its key say.
@@ -51,5 +55,15 @@ impl SettingsWindow {
         self.app.revert();
         self.fields.clear();
         cx.notify();
+    }
+}
+
+impl RightClicked for SettingsWindow {
+    fn right_click(&mut self) -> &mut RightClick {
+        &mut self.right_click
+    }
+
+    fn right_click_items(&mut self, _: &App) -> Vec<MenuItem> {
+        self.items().into()
     }
 }

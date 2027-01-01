@@ -1,4 +1,4 @@
-//! Cards, rows and meters: what a page is made of.
+//! Groups, alerts, rows and meters: what a page is made of.
 
 use gpui::{
     App, Div, ElementId, Hsla, InteractiveElement as _, IntoElement, ParentElement, Stateful,
@@ -9,26 +9,26 @@ use mcsapi_components_gpui::Tokens;
 use super::Frame;
 
 impl Frame {
-    /// A card: the theme's card fill, border and corner radius.
+    /// Things that belong together on a page, straight on its background.
     #[must_use]
-    pub fn card(cx: &App) -> Div {
+    pub fn group() -> Div {
+        div().flex_none().flex().flex_col().gap(px(8.0))
+    }
+
+    /// What is wrong, on a raised fill with a stripe of the warning colour
+    /// down its left edge: the only thing on a page with a frame.
+    #[must_use]
+    pub fn alert(cx: &App, content: impl IntoElement) -> Div {
         let t = Tokens::get(cx);
         div()
             .flex_none()
+            .flex()
             .bg(t.card)
             .border_1()
             .border_color(t.border)
             .rounded(t.card_radius())
             .overflow_hidden()
-    }
-
-    /// A card holding `content` with a stripe of `colour` down its left
-    /// edge, as a machine's label or a warning marks one.
-    #[must_use]
-    pub fn striped_card(cx: &App, colour: Hsla, content: impl IntoElement) -> Div {
-        Self::card(cx)
-            .flex()
-            .child(div().w(px(4.0)).flex_none().bg(colour))
+            .child(div().w(px(4.0)).flex_none().bg(t.destructive))
             .child(div().flex_1().min_w_0().child(content))
     }
 
@@ -39,8 +39,8 @@ impl Frame {
         colour.opacity(0.18)
     }
 
-    /// A clickable row in a card's list, filled as a sidebar's page is: the
-    /// accent's tint while selected, the hover colour under the pointer.
+    /// A clickable row of a list, as a sidebar's page is drawn: rounded, in
+    /// the accent's tint while selected, the hover colour under the pointer.
     #[must_use]
     pub fn list_row(cx: &App, id: impl Into<ElementId>, selected: bool) -> Stateful<Div> {
         let t = Tokens::get(cx);
@@ -49,7 +49,9 @@ impl Frame {
             .id(id)
             .flex()
             .items_center()
+            .flex_none()
             .h(px(34.0))
+            .rounded(t.radius)
             .cursor_pointer()
             .when_else(
                 selected,

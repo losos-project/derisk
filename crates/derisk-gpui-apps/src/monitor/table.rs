@@ -2,7 +2,7 @@
 
 use derisk_monitor::{SortKey, proc::format_kib};
 use gpui::{
-    AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement, ParentElement,
+    AnyElement, Context, InteractiveElement as _, IntoElement, MouseButton, ParentElement,
     StatefulInteractiveElement as _, Styled, div, px,
 };
 use mcsapi_components_gpui::{ScrollArea, Tokens};
@@ -19,12 +19,10 @@ impl Monitor {
         let mut row = div()
             .flex()
             .items_center()
-            .h(px(34.0))
-            .px(px(8.0))
-            .border_b_1()
-            .border_color(t.border)
-            .text_size(px(13.0))
-            .font_weight(FontWeight::MEDIUM);
+            .px(px(2.0))
+            .pb(px(6.0))
+            .text_size(px(12.0))
+            .text_color(t.muted_foreground);
         for column in Column::all() {
             let (name, key) = (column.label(), column.sort_key());
             if narrow && !column.on_phone() {
@@ -55,13 +53,20 @@ impl Monitor {
         row.into_any_element()
     }
 
+    fn select(&mut self, pid: u32, cx: &mut Context<Self>) {
+        self.app.selected = Some(pid);
+        // What was asked of the one before is no news of it.
+        self.app.status = None;
+        cx.notify();
+    }
+
     pub(super) fn table(&self, narrow: bool, cx: &mut Context<Self>) -> AnyElement {
         let rows = self.app.rows();
         if rows.is_empty() {
             return Frame::empty(cx, "No processes match", "Try another name or PID.")
                 .into_any_element();
         }
-        let mut list = ScrollArea::down("processes");
+        let mut list = ScrollArea::down("processes").gap(px(2.0));
         for p in rows {
             let pid = p.pid;
             let selected = self.app.selected == Some(pid);
@@ -74,13 +79,12 @@ impl Monitor {
                 p.threads.to_string(),
             ];
             let mut row = Frame::list_row(cx, ("process", pid as usize), selected)
-                .px(px(8.0))
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    this.app.selected = Some(pid);
-                    // What was asked of the one before is no news of it.
-                    this.app.status = None;
-                    cx.notify();
-                }));
+                .px(px(2.0))
+                .on_mouse_down(
+                    MouseButton::Right,
+                    cx.listener(move |this, _, _, cx| this.select(pid, cx)),
+                )
+                .on_click(cx.listener(move |this, _, _, cx| this.select(pid, cx)));
             for (column, text) in Column::all().into_iter().zip(texts) {
                 if narrow && !column.on_phone() {
                     continue;

@@ -97,9 +97,9 @@ impl Store {
         let body = if ids.is_empty() && self.model.catalog.is_none() {
             self.pending(cx)
         } else if ids.is_empty() && self.model.waits() {
-            Self::busy(cx, "Searching".to_owned())
+            Self::busy("Searching".to_owned())
         } else if ids.is_empty() && self.model.refused() {
-            // The row above says who refused, and why.
+            // The line above says who refused, and why.
             Self::scroller("refused").into_any_element()
         } else if ids.is_empty() {
             Self::message(cx, "No apps found", format!("Nothing matches “{words}”."))

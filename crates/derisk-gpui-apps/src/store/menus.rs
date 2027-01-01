@@ -1,11 +1,15 @@
 //! The Store's menus, the keys that do the same, and what they do.
 
-use derisk_gpui_kit::{frame::Frame, menus::Menus};
+use derisk_gpui_kit::{RightClick, RightClicked, frame::Frame, menus::Menus};
 use derisk_store::Page;
 use gpui::{Action, App, Context, Div, KeyBinding, Menu, MenuItem, actions, prelude::*};
 use mcsapi_components_gpui::MenuBar;
 
-use super::{Store, actions::Deed};
+use super::{
+    Store,
+    actions::Deed,
+    asking::{AskToo, ThroughTor},
+};
 
 actions!(
     store,
@@ -23,10 +27,10 @@ actions!(
     ]
 );
 
-/// Does something to the app whose page is shown.
+/// Does something to an app.
 #[derive(Clone, Debug, PartialEq, Action)]
 #[action(namespace = store, no_json)]
-struct Do(Deed);
+struct Do(Deed, String);
 
 impl Store {
     pub(super) fn bind_keys(cx: &mut App) {
@@ -48,29 +52,52 @@ impl Store {
             MenuItem::action("Update all", UpdateAll).disabled(!idle || model.updates.is_empty()),
             MenuItem::action("Cancel", Cancel).disabled(!model.stoppable),
         ];
-        let app = self.app_items(idle);
+        let app = self.app_items();
         let app = (!app.is_empty()).then(|| Menu::new("App").items(app));
+        let search = self.search_items();
+        let search = (!search.is_empty()).then(|| Menu::new("Search").items(search));
         let store = Menu::new("Store").items(store);
-        MenuBar::new([store].into_iter().chain(app))
+        MenuBar::new([store].into_iter().chain(app).chain(search))
+    }
+
+    /// What can be done to app `id`.
+    fn items_of(&self, id: &str) -> Vec<MenuItem> {
+        let idle = self.model.idle() && self.model.confirm.is_none();
+        let deeds = self.deeds(id).into_iter();
+        let items = deeds.map(|(label, deed)| MenuItem::action(label, Do(deed, id.to_owned())));
+        items.map(|item| item.disabled(!idle)).collect()
+    }
+
+    /// What a right click offers: what can be done to the app under it, or
+    /// else on the page.
+    pub(super) fn pointed_items(&mut self) -> Vec<MenuItem> {
+        if let Some(id) = self.pointed.take() {
+            return self.items_of(&id);
+        }
+        let mut items = self.app_items();
+        if !items.is_empty() {
+            items.push(MenuItem::separator());
+        }
+        let page = [
+            MenuItem::action("Back", Back).disabled(self.model.history.is_empty()),
+            MenuItem::action("Refresh", Refresh).disabled(!self.model.idle()),
+        ];
+        items.into_iter().chain(page).collect()
     }
 
     /// What can be done to the app or package whose page is shown.
-    fn app_items(&self, idle: bool) -> Vec<MenuItem> {
+    fn app_items(&self) -> Vec<MenuItem> {
         match self.model.page.clone() {
             _ if self.model.searching() => Vec::new(),
-            Page::App(id) => {
-                let idle = idle && self.model.confirm.is_none();
-                let deeds = self.deeds(&id).into_iter();
-                let items = deeds.map(|(label, deed)| MenuItem::action(label, Do(deed)));
-                items.map(|item| item.disabled(!idle)).collect()
-            }
+            Page::App(id) => self.items_of(&id),
             Page::Package(path) => {
                 let package = self
                     .model
                     .file_at(&path)
                     .and_then(|found| found.as_ref().ok());
                 let take = package.map(|package| MenuItem::action(package.verb(), TakePackage));
-                take.map(|item| item.disabled(!idle)).into_iter().collect()
+                let taken = self.model.takes_package(&path);
+                take.map(|item| item.disabled(!taken)).into_iter().collect()
             }
             _ => Vec::new(),
         }
@@ -102,10 +129,20 @@ impl Store {
                     cx.notify();
                 }
             }))
-            .on_action(cx.listener(|this, Do(deed): &Do, _, cx| {
-                if let Page::App(id) = this.model.page.clone() {
-                    this.carry_out(*deed, &id, cx);
-                }
+            .on_action(cx.listener(|this, Do(deed, id): &Do, _, cx| {
+                this.carry_out(*deed, id, cx);
             }))
+            .on_action(cx.listener(|this, store: &AskToo, _, cx| this.ask_too(store, cx)))
+            .on_action(cx.listener(|this, tor: &ThroughTor, _, cx| this.through_tor(tor, cx)))
+    }
+}
+
+impl RightClicked for Store {
+    fn right_click(&mut self) -> &mut RightClick {
+        &mut self.right_click
+    }
+
+    fn right_click_items(&mut self, _: &App) -> Vec<MenuItem> {
+        self.pointed_items()
     }
 }

@@ -69,7 +69,7 @@ impl SettingsWindow {
                 None => Frame::note(cx, "Pick an app to see what it may reach.").into_any_element(),
             };
             let both = div().flex().gap(px(16.0));
-            let narrow = self.phone || self.room.card() < Self::BESIDE_APPS;
+            let narrow = self.phone || self.room.page() < Self::BESIDE_APPS;
             let both = if narrow { both.flex_col() } else { both };
             parts.push(
                 both.child(list)

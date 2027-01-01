@@ -8,7 +8,10 @@ use gpui::{
 use mcsapi_components_gpui::ScrollArea;
 
 use super::{SettingsWindow, room::Room};
-use derisk_gpui_kit::frame::{Frame, Page};
+use derisk_gpui_kit::{
+    RightClick,
+    frame::{Frame, Page},
+};
 
 impl Render for SettingsWindow {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
@@ -20,9 +23,9 @@ impl Render for SettingsWindow {
         let content = ScrollArea::both(format!("settings-{}", open.action()))
             .bar_outside(Frame::BESIDE)
             .child(
-                Frame::card(cx)
-                    .min_w(px(self.room.card()))
-                    .p(px(16.0))
+                div()
+                    .flex_none()
+                    .min_w(px(self.room.page()))
                     .child(self.page_body(cx)),
             );
         // Over what scrolls, so that Save is never out of sight.
@@ -48,8 +51,11 @@ impl Render for SettingsWindow {
                     .flex_col()
                     .child(Page::new().show(phone, content)),
             );
+        let body = div().flex_1().min_h_0().child(body);
         self.root(cx)
             .child(self.menus())
-            .child(div().flex_1().min_h_0().child(body))
+            .child(RightClick::on(body, &self.focus, cx))
+            .children(self.question(window, cx))
+            .children(self.right_click.menu())
     }
 }

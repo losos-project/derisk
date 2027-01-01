@@ -43,7 +43,8 @@ impl Agent {
             .flex_col()
             .gap(px(8.0))
             .p(px(12.0))
-            .bg(t.card)
+            .border_r_1()
+            .border_color(t.border)
             .child(Nav::title(cx, "Agent"))
             .child(div().w_full().child(
                 Button::new("New chat").on_click(cx.listener(|this, _, _, cx| this.new_chat(cx))),

@@ -41,7 +41,7 @@ impl CpuGraph {
     /// Paints the fill, the rule at half and the line.
     fn paint(&self, bounds: Bounds<Pixels>, window: &mut Window) {
         let t = self.tokens;
-        window.paint_quad(gpui::fill(bounds, t.background).corner_radii(t.radius));
+        window.paint_quad(gpui::fill(bounds, t.field).corner_radii(t.radius));
         let mid = bounds.origin.y + bounds.size.height / 2.0;
         let mut rule = PathBuilder::stroke(px(1.0));
         rule.move_to(point(bounds.origin.x, mid));

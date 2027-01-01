@@ -4,8 +4,7 @@
 use derisk_gpui_kit::frame::Frame;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
 use mcsapi_components_gpui::{
-    Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Card, Empty, ScrollArea, Spinner,
-    Tokens,
+    Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Empty, ScrollArea, Spinner, Tokens,
 };
 
 use super::{Agent, FolderPulls, Page, fields::Field, nav::Nav};
@@ -134,7 +133,8 @@ impl Agent {
         );
         let url = pull.url.clone();
         let key = id.0 * 1000 + id.1;
-        Card::new()
+        Frame::group()
+            .pt(px(8.0))
             .child(
                 div()
                     .flex()

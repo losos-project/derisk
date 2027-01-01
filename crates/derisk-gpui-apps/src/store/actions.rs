@@ -1,9 +1,10 @@
 //! What can be done to one app: Install, or Open, Update and Remove.
 
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Button, ButtonVariant};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, Window, div, px};
+use mcsapi_components_gpui::{Button, ButtonVariant, Dialog};
 
 use super::Store;
+use derisk_gpui_kit::Question;
 
 /// Something done to an app, by its button or the menu.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -58,19 +59,9 @@ impl Store {
         cx.notify();
     }
 
-    /// Install, or Open, Update and Remove, or the question before Remove.
+    /// Install, or Open, Update and Remove.
     pub(super) fn actions(&self, id: &str, cx: &mut Context<Self>) -> AnyElement {
         let idle = self.model.idle();
-        let row = div().flex().flex_wrap().items_center().gap(px(8.0));
-        if self.model.confirm.as_deref() == Some(id) {
-            return row
-                .child(div().min_w_0().child(format!(
-                    "Remove {}? Its data stays until you remove that too.",
-                    self.model.name(id)
-                )))
-                .children(Self::answers(id, cx))
-                .into_any_element();
-        }
         let buttons = self.deeds(id).into_iter().map(|(label, deed)| {
             let app = id.to_owned();
             let variant = match deed {
@@ -83,26 +74,17 @@ impl Store {
                 .enabled(idle)
                 .on_click(cx.listener(move |this, _, _, cx| this.carry_out(deed, &app, cx)))
         });
+        let row = div().flex().flex_wrap().items_center().gap(px(8.0));
         row.children(buttons.collect::<Vec<_>>()).into_any_element()
     }
 
-    /// The answers to whether to remove app `id`.
-    fn answers(id: &str, cx: &mut Context<Self>) -> [Button; 2] {
-        let app = id.to_owned();
-        let remove = Button::new("Remove")
-            .id(Self::key(&["confirm", id]))
-            .variant(ButtonVariant::Destructive)
-            .on_click(cx.listener(move |this, _, _, cx| {
-                this.model.remove(&app);
-                cx.notify();
-            }));
-        let cancel = Button::new("Cancel")
-            .id(Self::key(&["cancel", id]))
-            .variant(ButtonVariant::Outline)
-            .on_click(cx.listener(|this, _, _, cx| {
-                this.model.confirm = None;
-                cx.notify();
-            }));
-        [remove, cancel]
+    /// The question before Remove.
+    pub(super) fn removal(&self, window: &mut Window, cx: &mut Context<Self>) -> Option<Dialog> {
+        let app = self.model.confirm.clone()?;
+        let title = format!("Remove {}?", self.model.name(&app));
+        let loss = "Its data stays until you remove that too.";
+        let yes = move |this: &mut Self, _: &mut Context<Self>| this.model.remove(&app);
+        let no = |this: &mut Self, _: &mut Context<Self>| this.model.confirm = None;
+        Some(Question::new(title, loss, "Remove").dialog(window, cx, yes, no))
     }
 }

@@ -5,7 +5,7 @@ use derisk_agent_preview::PreviewStatus;
 use derisk_gpui_kit::frame::Frame;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
 use mcsapi_components_gpui::{
-    Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Card, Empty, ScrollArea, Tokens,
+    Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Empty, ScrollArea, Tokens,
 };
 
 use super::{Agent, nav::Nav};
@@ -79,7 +79,7 @@ impl Agent {
         let log = (!stderr.is_empty()).then(|| {
             let text = Nav::code(cx, stderr.join("\n"));
             let text = ScrollArea::down("preview-stderr").up_to(360.0).child(text);
-            let card = Card::new().title("stderr").child(text);
+            let card = Frame::group().child(Nav::label(cx, "stderr")).child(text);
             div().flex_none().child(card)
         });
         let page = ScrollArea::down("preview")

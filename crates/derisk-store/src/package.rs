@@ -43,13 +43,22 @@ impl Package {
             .is_some_and(|ending| own.iter().any(|own| ending.eq_ignore_ascii_case(own)))
     }
 
-    /// What the button that hands it over says.
+    /// Whether it is for Flatpak, on this desktop itself.
+    #[must_use]
+    pub fn is_flatpak(&self) -> bool {
+        self.system == "Flatpak"
+    }
+
+    /// What the button that hands it over says. A system that is not there
+    /// yet is set up first.
     #[must_use]
     pub fn verb(&self) -> String {
-        match (self.installs, self.system.as_str()) {
-            (true, "Flatpak") => "Install".to_owned(),
-            (true, system) => format!("Install in {system}"),
-            (false, system) => format!("Open in {system}"),
+        let system = &self.system;
+        match (&self.setup, self.installs) {
+            (Some(_), _) => format!("Set up {system}"),
+            (None, true) if self.is_flatpak() => "Install".to_owned(),
+            (None, true) => format!("Install in {system}"),
+            (None, false) => format!("Open in {system}"),
         }
     }
 

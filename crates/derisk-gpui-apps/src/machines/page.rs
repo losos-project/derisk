@@ -10,9 +10,7 @@ use derisk_gpui_kit::frame::Frame;
 impl Machines {
     /// The page: a machine, or what to do without one.
     pub(super) fn machine_page(&mut self, phone: bool, cx: &mut Context<Self>) -> AnyElement {
-        // A question starts the page at its top, where it is.
-        let asking = usize::from(self.model.confirm.is_some());
-        let column = Frame::column(("machines-page", asking)).children(self.confirmation(cx));
+        let column = Frame::column("machines-page");
         let Some(machine) = self.model.shown() else {
             return column
                 .child(self.no_machines(phone, cx))
@@ -35,11 +33,11 @@ impl Machines {
         if machine.from_pm() {
             column = column
                 .child(Frame::subheading(cx, "Apps"))
-                .child(Frame::card(cx).child(self.apps_card(&machine, apps, cx)));
+                .child(self.app_tiles(&machine, apps, cx));
         }
         column
             .child(Frame::subheading(cx, "Remove"))
-            .child(Frame::card(cx).child(self.remove_card(&machine, cx)))
+            .child(self.removal(&machine, cx))
             .children(self.services(cx))
             .into_any_element()
     }
@@ -61,16 +59,13 @@ impl Machines {
                 Vec::new(),
             ))
             .children(self.under_way(cx))
-            .child(
-                Frame::card(cx)
-                    .child(Frame::empty(
-                        cx,
-                        "No machines yet",
-                        "A machine is a computer of its own inside this one. Apps you open in \
-                         it cannot see your files or other machines' windows.",
-                    ))
-                    .child(div().flex().justify_center().pb(px(16.0)).child(create)),
-            )
+            .child(Frame::empty(
+                cx,
+                "No machines yet",
+                "A machine is a computer of its own inside this one. Apps you open in it \
+                 cannot see your files or other machines' windows.",
+            ))
+            .child(div().flex().justify_center().child(create))
     }
 
     /// Start, or Shut down and Force off, beside the machine's name.
@@ -83,26 +78,19 @@ impl Machines {
         buttons
     }
 
-    fn remove_card(&self, machine: &Machine, cx: &mut Context<Self>) -> gpui::Div {
+    fn removal(&self, machine: &Machine, cx: &mut Context<Self>) -> gpui::Div {
         let destructive = ButtonVariant::Destructive;
         let remove = self.order(machine, "Remove", Act::Remove, destructive, cx);
-        Frame::body().child(
+        let words = div().flex_1().min_w_0().child(
             div()
-                .flex()
-                .items_center()
-                .gap(px(12.0))
-                .child(
-                    div()
-                        .flex_1()
-                        .min_w_0()
-                        .child(
-                            div()
-                                .font_weight(FontWeight::MEDIUM)
-                                .child(format!("Remove {} and its disk", machine.name)),
-                        )
-                        .child(Frame::note(cx, remove_note(machine))),
-                )
-                .child(remove),
-        )
+                .font_weight(FontWeight::MEDIUM)
+                .child(format!("Remove {} and its disk", machine.name)),
+        );
+        div()
+            .flex()
+            .items_center()
+            .gap(px(12.0))
+            .child(words.child(Frame::note(cx, remove_note(machine))))
+            .child(remove)
     }
 }

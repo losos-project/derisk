@@ -22,17 +22,12 @@ impl Machines {
                 .child(div().flex_1().min_w_0().child(machine.name.clone()))
                 .child(self.phase(machine, cx))
         });
-        let card = Frame::card(cx).child(Frame::body().children(rows).child(Frame::note(
-            cx,
-            "LosOS starts and stops these when something needs them.",
-        )));
+        let note = "LosOS starts and stops these when something needs them.";
         Some(
-            div()
-                .flex()
-                .flex_col()
-                .gap(px(12.0))
+            Frame::group()
                 .child(Frame::subheading(cx, "Run by LosOS"))
-                .child(card)
+                .children(rows)
+                .child(Frame::note(cx, note))
                 .into_any_element(),
         )
     }

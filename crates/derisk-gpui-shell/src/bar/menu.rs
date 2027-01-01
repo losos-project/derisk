@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use derisk_bar::{Filled, Menu, MenuEntry, Press};
 use gpui::{
-    App, Bounds, Context, Pixels, Window,
+    AnyWindowHandle, App, Bounds, Context, Pixels, Subscription, Window,
     popup::{PopupAnchor, PopupGravity},
 };
 
@@ -52,9 +52,9 @@ impl Bar {
     /// Opens the menu `menu` of the window `of`, once its app has filled it
     /// in if it does that only now.
     pub(super) fn open_own(
-        &self,
+        &mut self,
         of: u64,
-        menu: &Menu,
+        (spot, menu): (usize, &Menu),
         anchor: Bounds<Pixels>,
         window: &Window,
         cx: &mut Context<Self>,
@@ -62,7 +62,8 @@ impl Bar {
         let owner = Owner::Window(of);
         let entries = menu.entries.clone();
         if self.content.filled == Filled::Ahead {
-            self.open_menu(owner, entries, anchor, window, cx);
+            let opened = self.open_menu(owner, entries, anchor, window, cx);
+            self.opened(spot, opened, cx);
             return;
         }
         let link = Arc::clone(&self.link);
@@ -73,10 +74,33 @@ impl Bar {
         cx.spawn_in(window, async move |this, cx| {
             let entries = filled.await.unwrap_or(entries);
             let _ = this.update_in(cx, |this, window, cx| {
-                this.open_menu(owner, entries, anchor, window, cx);
+                let opened = this.open_menu(owner, entries, anchor, window, cx);
+                this.opened(spot, opened, cx);
             });
         })
         .detach();
+    }
+
+    /// Marks the button at `spot` as the one whose menu is `opened`.
+    fn opened(&mut self, spot: usize, opened: Option<AnyWindowHandle>, cx: &mut Context<Self>) {
+        self.open = opened.map(|menu| (spot, menu));
+        cx.notify();
+    }
+
+    /// Takes the mark off the button whose menu closes.
+    pub(super) fn follow_menus(cx: &mut Context<Self>) -> Subscription {
+        let bar = cx.weak_entity();
+        cx.on_window_closed(move |cx, closed| {
+            let _ = bar.update(cx, |this, cx| {
+                if this
+                    .open
+                    .take_if(|(_, menu)| menu.window_id() == closed)
+                    .is_some()
+                {
+                    cx.notify();
+                }
+            });
+        })
     }
 
     /// Opens `entries` as a menu hanging from `anchor`, the rectangle of the
@@ -88,7 +112,7 @@ impl Bar {
         anchor: Bounds<Pixels>,
         window: &Window,
         cx: &mut App,
-    ) {
+    ) -> Option<AnyWindowHandle> {
         Hang {
             link: Arc::clone(&self.link),
             owner,
@@ -99,6 +123,6 @@ impl Bar {
             offset: (0.0, 0.0),
             room: self.content.room,
         }
-        .open(window, cx);
+        .open(window, cx)
     }
 }

@@ -9,7 +9,7 @@ mod steps;
 
 use derisk_gpui_kit::frame::Frame;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
-use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Card, ScrollArea, Tokens};
+use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, ScrollArea, Tokens};
 
 use super::{Agent, CenterView, Page};
 use derisk_agent_core::questions::{AppSetup, STEPS, SetupForm};
@@ -71,7 +71,7 @@ impl Agent {
         };
         let step_scroll = ScrollArea::down("setup-scroll")
             .bar_outside(Frame::BESIDE)
-            .child(Card::new().child(step));
+            .child(step);
         div()
             .size_full()
             .max_w(px(720.0))

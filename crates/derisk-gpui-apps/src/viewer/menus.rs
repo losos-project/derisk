@@ -1,11 +1,11 @@
 //! The Image Viewer's menus, the keys that do the same, and what they do.
 
-use derisk_gpui_kit::{frame::Frame, menus::Menus};
+use derisk_gpui_kit::{RightClick, RightClicked, frame::Frame, menus::Menus};
 use derisk_viewer::{Step, Zoom};
-use gpui::{Action, App, Context, Div, KeyBinding, Menu, MenuItem, Window, actions, prelude::*};
+use gpui::{Action, App, Context, Div, KeyBinding, Menu, MenuItem, actions, prelude::*};
 use mcsapi_components_gpui::MenuBar;
 
-use super::Viewer;
+use super::{Shown, Viewer};
 
 actions!(viewer, [ZoomIn, ZoomOut, ActualSize, Fit]);
 
@@ -39,10 +39,10 @@ impl Viewer {
         );
     }
 
-    pub(super) fn menus(&self, window: &Window) -> MenuBar {
-        let shows = self.scale(window).is_some();
+    fn view(&self) -> [MenuItem; 5] {
+        let shows = matches!(self.shown, Shown::Picture(_));
         let (actual, fits) = (self.zoom == Zoom::ACTUAL, self.zoom == Zoom::Fit);
-        let view = [
+        [
             MenuItem::action("Zoom in", ZoomIn).disabled(!shows),
             MenuItem::action("Zoom out", ZoomOut).disabled(!shows),
             MenuItem::separator(),
@@ -52,18 +52,33 @@ impl Viewer {
             MenuItem::action("Fit", Fit)
                 .checked(shows && fits)
                 .disabled(!shows),
-        ];
+        ]
+    }
+
+    fn go(&self) -> [MenuItem; 4] {
         let steps = [
             ("Previous", Step::Previous),
             ("Next", Step::Next),
             ("First", Step::First),
             ("Last", Step::Last),
         ];
-        let go = steps.map(|(name, step)| {
+        steps.map(|(name, step)| {
             let can = self.gallery().is_some_and(|gallery| gallery.can(step));
             MenuItem::action(name, Turn(step)).disabled(!can)
-        });
-        MenuBar::new([Menu::new("View").items(view), Menu::new("Go").items(go)])
+        })
+    }
+
+    pub(super) fn menus(&self) -> MenuBar {
+        let [view, go] = [Menu::new("View"), Menu::new("Go")];
+        MenuBar::new([view.items(self.view()), go.items(self.go())])
+    }
+
+    /// What a right click offers: all of the menus' items.
+    pub(super) fn items(&self) -> Vec<MenuItem> {
+        let view = self.view().into_iter();
+        view.chain([MenuItem::separator()])
+            .chain(self.go())
+            .collect()
     }
 
     /// The window's root, which does what the menus and their keys say.
@@ -82,5 +97,15 @@ impl Viewer {
             .on_action(cx.listener(|this, _: &Fit, window, cx| {
                 this.zoom_to(Zoom::Fit, window, cx);
             }))
+    }
+}
+
+impl RightClicked for Viewer {
+    fn right_click(&mut self) -> &mut RightClick {
+        &mut self.right_click
+    }
+
+    fn right_click_items(&mut self, _: &App) -> Vec<MenuItem> {
+        self.items()
     }
 }

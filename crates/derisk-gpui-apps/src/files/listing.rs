@@ -31,7 +31,7 @@ impl Files {
             .on_mouse_down(
                 MouseButton::Right,
                 cx.listener(|this, click: &MouseDownEvent, window, cx| {
-                    this.right_click(None, click.position, window, cx);
+                    this.open_right_click(None, click.position, window, cx);
                 }),
             )
             .child(Self::sort_header(browser.sort(), phone, cx))
@@ -139,7 +139,7 @@ impl Files {
                 MouseButton::Right,
                 cx.listener(move |this, click: &MouseDownEvent, window, cx| {
                     cx.stop_propagation();
-                    this.right_click(Some(&clicked), click.position, window, cx);
+                    this.open_right_click(Some(&clicked), click.position, window, cx);
                 }),
             )
             .on_click(cx.listener(move |this, event: &ClickEvent, _, cx| {
