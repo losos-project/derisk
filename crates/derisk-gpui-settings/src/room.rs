@@ -15,7 +15,7 @@ impl Room {
     /// in a window with no room for both.
     const LABEL: f32 = 110.0;
     const GAP: f32 = 16.0;
-    const CONTROL: f32 = 230.0;
+    const CONTROL: f32 = 224.0;
     /// What a control keeps while its label and the gap can give way.
     const EASY: f32 = 250.0;
 
@@ -77,8 +77,11 @@ mod tests {
         assert_eq!((half.label, half.gap, half.control), (110.0, 39.0, 250.0));
         // Half a laptop's screen fits.
         assert_near(half.page(), 683.0 - 284.0);
+        // So does half of a screen 1280 pixels wide.
+        let small = Room::new(false, 634.0);
+        assert_near(small.page(), 634.0 - 284.0);
         let least = Room::new(false, 600.0);
-        assert_eq!((least.label, least.control), (110.0, 230.0));
+        assert_eq!((least.label, least.control), (110.0, 224.0));
         assert!(least.page() > 600.0 - 284.0, "the page scrolls sideways");
     }
 }
