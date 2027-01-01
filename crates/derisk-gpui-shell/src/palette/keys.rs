@@ -29,6 +29,16 @@ impl PaletteView {
         matches!(body, Some(Body::Search(rows, at)) if rows.get(*at).is_some_and(|row| row.opens))
     }
 
+    /// The key of the picked row, if that is a notification.
+    fn picked_goes(&self) -> Option<String> {
+        let Some(Body::Search(rows, at)) = self.palette.as_ref().map(|palette| &palette.body)
+        else {
+            return None;
+        };
+        let row = rows.get(*at).filter(|row| row.dismiss);
+        row.map(|row| row.key.clone())
+    }
+
     /// Whether the palette took the key.
     fn key(&mut self, stroke: &Keystroke, window: &mut Window, cx: &mut Context<Self>) -> bool {
         if self.window != Some(window.window_handle()) || self.palette.is_none() {
@@ -52,6 +62,10 @@ impl PaletteView {
             "backspace" if empty => Press::Back,
             "left" if empty && self.is_inside() => Press::Back,
             "right" if at_end && self.picked_opens() => Press::Open,
+            "delete" if at_end => match self.picked_goes() {
+                Some(key) => Press::Dismiss(key),
+                None => return false,
+            },
             _ => return false,
         };
         self.stepped = matches!(press, Press::Down | Press::Up);

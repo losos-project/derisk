@@ -11,9 +11,8 @@
 //   * `entries` is the catalog: everything the plugin offers right now, which
 //     the palette searches as the person types. derisk asks again only when a
 //     part of the view the plugin reads has changed.
-//   * `query` is the rows for one piece of typed text that no catalog could
-//     hold in advance: "Ask derisk: ...", "Search the web for ...", an
-//     address to open.
+//   * `query` is the rows for typed text that no catalog could hold in
+//     advance: "Ask derisk: ...", "Search the web for ...", an address.
 //
 // The world imports a one-way `log` and the built-in assistant's
 // interpreter, a pure function from text to actions, and nothing else. No
@@ -21,10 +20,9 @@
 // desktop is the view it is handed, and the view holds only the parts its
 // manifest asked for.
 //
-// The model is pm's (losos-project/pm, `wit/plugin.wit`): a component per
-// plugin, a manifest the host holds the plugin to, fuel and memory limits,
-// and a fresh instance for every call.
-package derisk:palette@0.2.0;
+// As in losos-project/pm's `wit/plugin.wit`: a component per plugin, a manifest
+// the host holds it to, fuel and memory limits, a fresh instance per call.
+package derisk:palette@0.3.0;
 
 /// The values that cross the boundary.
 interface types {
@@ -61,6 +59,8 @@ interface types {
         tab,
         /// An extension of an app that registered them.
         extension,
+        /// A notification that came in.
+        notification,
     }
 
     /// Where a row from `query` goes; catalog rows are ranked against the

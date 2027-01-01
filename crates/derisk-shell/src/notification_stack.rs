@@ -1,6 +1,7 @@
 //! Desktop notifications: what apps asked the shell to show through the
 //! freedesktop Desktop Notifications spec (1.2), and which of them are on
-//! screen.
+//! screen. One whose time ran out leaves the screen and waits in the
+//! palette's "Notification centre" ([`centre`]).
 //!
 //! `derisk session` owns `org.freedesktop.Notifications` on the session bus
 //! (the binary's `notifications` module); every call it takes lands here,
@@ -31,6 +32,7 @@
 //! assert_eq!(stack.close(id, Reason::Closed), Some(Reason::Closed));
 //! ```
 
+pub mod centre;
 mod hints;
 mod notification;
 
@@ -57,6 +59,8 @@ pub const HOLD: Duration = Duration::from_secs(2);
 pub struct Stack {
     next: u32,
     list: Vec<Notification>,
+    /// Counts the changes to what the notification centre lists.
+    revision: u64,
 }
 
 impl Default for Stack {
@@ -65,6 +69,7 @@ impl Default for Stack {
         Self {
             next: 1,
             list: Vec::new(),
+            revision: 0,
         }
     }
 }
@@ -72,12 +77,14 @@ impl Default for Stack {
 impl Stack {
     /// Takes a `Notify` call at `now` and returns its id. A known
     /// `replaces_id` is updated in place: same id, same place in the stack
-    /// (and so no new banner), its time counted again from now. An unknown
-    /// one (closed meanwhile, or from before a restart) is a new
-    /// notification with a new id, since ids are never reused.
+    /// (and so no new banner), its time counted again from now; one that left
+    /// the screen comes back as the newest. An unknown one (closed meanwhile,
+    /// or from before a restart) gets a new id, since ids are never reused.
     pub fn notify(&mut self, incoming: Incoming, now: Instant) -> u32 {
         let (buttons, default_action) = actions(&incoming.actions);
         let expires = expiry(incoming.expire_timeout, &incoming.hints, now);
+        self.revision += 1;
+        self.raise(incoming.replaces_id);
         let replaced = (incoming.replaces_id != 0)
             .then(|| self.list.iter_mut().find(|n| n.id == incoming.replaces_id))
             .flatten();
@@ -100,6 +107,7 @@ impl Stack {
             default_action,
             hints: incoming.hints,
             expires,
+            past: false,
         };
         match replaced {
             Some(slot) => *slot = notification,
@@ -119,6 +127,7 @@ impl Stack {
     pub fn close(&mut self, id: u32, reason: Reason) -> Option<Reason> {
         let before = self.list.len();
         self.list.retain(|n| n.id != id);
+        self.revision += 1;
         (self.list.len() != before).then_some(reason)
     }
 
@@ -140,21 +149,6 @@ impl Stack {
         }
         self.close(id, Reason::Dismissed);
         Some(Invoked::Closed)
-    }
-
-    /// Removes the notifications whose time ran out by `now`, returning
-    /// their ids for `NotificationClosed`. Ones do not disturb hides
-    /// expire too, rather than piling up out of sight.
-    pub fn expire(&mut self, now: Instant) -> Vec<u32> {
-        let mut gone = Vec::new();
-        self.list.retain(|n| {
-            let expired = n.expires.is_some_and(|at| at <= now);
-            if expired {
-                gone.push(n.id);
-            }
-            !expired
-        });
-        gone
     }
 
     /// When the next notification expires, for waking up then.
@@ -184,17 +178,5 @@ impl Stack {
             .rev()
             .filter(move |n| n.banner(do_not_disturb))
             .take(MAX_SHOWN)
-    }
-
-    /// How many notifications there are, shown or not.
-    #[must_use]
-    pub fn len(&self) -> usize {
-        self.list.len()
-    }
-
-    /// Whether there are none.
-    #[must_use]
-    pub fn is_empty(&self) -> bool {
-        self.list.is_empty()
     }
 }

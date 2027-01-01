@@ -1,6 +1,6 @@
 //! Opening a group of rows and going back.
 
-use super::Prompt;
+use super::{Prompt, pick::Pick};
 use crate::{palette::Group, shell::Shell};
 
 /// The group that is open.
@@ -22,7 +22,6 @@ impl Prompt {
     pub(super) fn enter(&mut self, group: Group, shell: &Shell) {
         let typed = self.query.clone();
         self.inside = Some(Inside { group, typed });
-        self.selected = 0;
         self.armed = None;
         self.message = None;
         let matching = self.rows(shell).len();
@@ -32,6 +31,7 @@ impl Prompt {
         } else if !typed.is_empty() {
             self.revision += 1;
         }
+        self.picked = Pick::At(0);
     }
 
     /// Back to every row, with the open group picked and the text that
@@ -46,7 +46,8 @@ impl Prompt {
         }
         let key = group.key();
         let rows = self.rows(shell);
-        self.selected = rows.iter().position(|row| row.key() == key).unwrap_or(0);
+        let at = rows.iter().position(|row| row.key() == key);
+        self.picked = at.map_or(Pick::Best, Pick::At);
         self.armed = None;
         self.message = None;
     }

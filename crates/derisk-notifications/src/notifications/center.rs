@@ -4,6 +4,7 @@ use std::{collections::HashMap, time::Instant};
 
 use derisk_shell::notification_stack::{Incoming, Invoked, Reason, Stack};
 use derisk_shell_ui::ui::NotificationInput;
+use derisk_time::Clock;
 use tokio::sync::mpsc;
 
 use super::sender::Sender;
@@ -23,6 +24,10 @@ pub struct Center {
     pub(super) stack: Stack,
     /// Who sent each notification that came over the bus.
     pub(super) senders: HashMap<u32, Sender>,
+    /// The name on the bus of who hears of each one's actions.
+    pub(super) names: HashMap<u32, String>,
+    /// When each came in.
+    pub(super) arrived: HashMap<u32, Clock>,
     /// To the D-Bus thread, once it owns the name.
     pub(super) events: Option<mpsc::UnboundedSender<Event>>,
 }
@@ -37,7 +42,24 @@ impl Center {
     /// Shows a notification an app sent, or the shell itself, such as where
     /// a screenshot was saved.
     pub fn notify(&mut self, incoming: Incoming, now: Instant) -> u32 {
-        self.stack.notify(incoming, now)
+        let id = self.stack.notify(incoming, now);
+        let stack = &self.stack;
+        self.arrived.retain(|id, _| stack.get(*id).is_some());
+        self.arrived.insert(id, Clock::now_local());
+        id
+    }
+
+    /// Puts the card of `id` on screen again.
+    pub fn recall(&mut self, id: u32) {
+        self.stack.recall(id);
+    }
+
+    /// Dismisses every notification.
+    pub fn clear(&mut self) {
+        let ids: Vec<u32> = self.stack.all().map(|n| n.id).collect();
+        for id in ids {
+            self.close(id, Reason::Dismissed);
+        }
     }
 
     /// Closes `id` for `reason`, telling the app unless it was gone.
@@ -47,7 +69,8 @@ impl Center {
         }
     }
 
-    /// Closes what ran out of time by `now`.
+    /// Takes what ran out of time by `now` off the screen, and tells the
+    /// apps of those that are not kept.
     pub fn expire(&mut self, now: Instant) {
         for id in self.stack.expire(now) {
             self.send(Event::Closed(id, Reason::Expired));
@@ -81,83 +104,4 @@ impl Center {
 }
 
 #[cfg(test)]
-mod tests {
-    use std::time::Duration;
-
-    use derisk_shell::notification_stack::Hints;
-
-    use super::*;
-
-    /// A center with its events on a channel, as the session has it.
-    fn center() -> (Center, mpsc::UnboundedReceiver<Event>) {
-        let (events, received) = mpsc::unbounded_channel();
-        let center = Center {
-            events: Some(events),
-            ..Center::default()
-        };
-        (center, received)
-    }
-
-    fn incoming(actions: &[&str], resident: bool) -> Incoming {
-        Incoming {
-            summary: "report.pdf".into(),
-            actions: actions.iter().map(|a| (*a).to_owned()).collect(),
-            hints: Hints {
-                resident,
-                ..Hints::default()
-            },
-            expire_timeout: 0,
-            ..Incoming::default()
-        }
-    }
-
-    fn drain(received: &mut mpsc::UnboundedReceiver<Event>) -> Vec<Event> {
-        std::iter::from_fn(|| received.try_recv().ok()).collect()
-    }
-
-    #[test]
-    fn what_the_person_does_reaches_the_app() {
-        let (mut center, mut received) = center();
-        let now = Instant::now();
-        let id = center.notify(incoming(&["cancel", "Cancel"], false), now);
-        center.input(NotificationInput::Action(id, "cancel".into()), now);
-        assert_eq!(
-            drain(&mut received),
-            [
-                Event::ActionInvoked(id, "cancel".into()),
-                Event::Closed(id, Reason::Dismissed)
-            ]
-        );
-        // The card is gone: a second click sends nothing.
-        center.input(NotificationInput::Action(id, "cancel".into()), now);
-        assert_eq!(drain(&mut received).len(), 0);
-
-        let resident = center.notify(incoming(&["pause", "Pause"], true), now);
-        center.input(NotificationInput::Action(resident, "pause".into()), now);
-        assert_eq!(
-            drain(&mut received),
-            [Event::ActionInvoked(resident, "pause".into())]
-        );
-        center.input(NotificationInput::Dismiss(resident), now);
-        center.close(resident, Reason::Closed);
-        assert_eq!(
-            drain(&mut received),
-            [Event::Closed(resident, Reason::Dismissed)]
-        );
-    }
-
-    #[test]
-    fn expiring_reports_reason_one() {
-        let (mut center, mut received) = center();
-        let now = Instant::now();
-        let id = center.notify(
-            Incoming {
-                expire_timeout: -1,
-                ..incoming(&[], false)
-            },
-            now,
-        );
-        center.expire(now + Duration::from_mins(1));
-        assert_eq!(drain(&mut received), [Event::Closed(id, Reason::Expired)]);
-    }
-}
+mod tests;

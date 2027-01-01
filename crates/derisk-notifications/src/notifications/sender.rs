@@ -72,6 +72,26 @@ impl Center {
         id
     }
 
+    /// Remembers that the program called `name` on the bus hears of `id`.
+    pub(super) fn heard_by(&mut self, id: u32, name: String) {
+        let stack = &self.stack;
+        self.names.retain(|id, _| stack.get(*id).is_some());
+        self.names.insert(id, name);
+    }
+
+    /// The program called `name` left the bus: nobody hears of what is done
+    /// to its notifications any more, so they have no actions.
+    pub(super) fn left(&mut self, name: &str) {
+        let stack = &mut self.stack;
+        self.names.retain(|id, known| {
+            let gone = known == name;
+            if gone {
+                stack.disarm(*id);
+            }
+            !gone
+        });
+    }
+
     /// Closes `id` for `sender`, if it is its own.
     pub(super) fn close_from(&mut self, sender: &Sender, id: u32) {
         if self.sent_by(sender, id) {
@@ -125,6 +145,22 @@ mod tests {
             center.close_from(&Sender::Host, id);
             assert_eq!(summary(&center, id), None);
         }
+    }
+
+    #[test]
+    fn who_left_has_no_actions() {
+        let mut center = Center::default();
+        let now = Instant::now();
+        let ids = [":1.5", ":1.6"].map(|name| {
+            let mut incoming = called("Exported", 0);
+            incoming.actions = ["default", "Open"].map(str::to_owned).into();
+            let id = center.notify_from(Sender::Host, incoming, now);
+            center.heard_by(id, name.to_owned());
+            id
+        });
+        center.left(":1.5");
+        let acts = ids.map(|id| center.stack().get(id).unwrap().default_action);
+        assert_eq!(acts, [false, true]);
     }
 
     #[test]

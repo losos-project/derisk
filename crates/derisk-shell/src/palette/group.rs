@@ -2,7 +2,8 @@
 //!
 //! The apps of another system (Windows, Android) and those of a virtual
 //! machine are a group, and so are an app's desktop actions, the apps that
-//! come with the desktop, and what the desktop and the focused window do.
+//! come with the desktop, what the desktop and the focused window do, and the
+//! notifications, of which the first few are listed beside their group.
 
 mod fold;
 mod owner;
@@ -36,13 +37,18 @@ impl Group {
     /// Its row in place of `first`, the best of those it has: `apps` apps
     /// and `rest` other rows.
     fn row(self, first: &Entry, apps: usize, rest: usize) -> Entry {
+        let mut title = self.name.clone();
         let (count, what) = match (apps, rest) {
+            _ if self.of == Owner::Desktop(Part::Notifications) => {
+                "All notifications".clone_into(&mut title);
+                (rest, "notifications")
+            }
             (0, 1) => (1, "action"),
             (0, rest) => (rest, "actions"),
             (1, _) => (1, "app"),
             (apps, _) => (apps, "apps"),
         };
-        let mut row = Entry::new(first.category, &first.icon, self.name.clone(), Vec::new())
+        let mut row = Entry::new(first.category, &first.icon, title, Vec::new())
             .detail(format!("{count} {what}"));
         row.group = Some(self);
         row

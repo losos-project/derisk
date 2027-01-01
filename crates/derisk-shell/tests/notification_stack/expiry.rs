@@ -48,12 +48,14 @@ fn replacing_restarts_the_clock() {
         ..incoming("a", 1000)
     };
     stack.notify(replacing, t1);
-    assert_eq!(stack.expire(t0 + Duration::from_millis(1200)).len(), 0);
-    assert_eq!(stack.expire(t1 + Duration::from_secs(1)), [id]);
+    stack.expire(t0 + Duration::from_millis(1200));
+    assert!(!stack.get(id).unwrap().past);
+    stack.expire(t1 + Duration::from_secs(1));
+    assert!(stack.get(id).unwrap().past);
 }
 
 #[test]
-fn expired_ones_go_and_persistent_ones_stay() {
+fn expired_ones_leave_the_screen_and_persistent_ones_stay() {
     let mut stack = Stack::default();
     let now = Instant::now();
     let quick = stack.notify(incoming("quick", 100), now);
@@ -65,11 +67,15 @@ fn expired_ones_go_and_persistent_ones_stay() {
     };
     let critical = stack.notify(critical, now);
     assert_eq!(stack.next_expiry(), Some(now + Duration::from_millis(100)));
-    assert_eq!(stack.expire(now + Duration::from_millis(100)), [quick]);
-    assert_eq!(stack.expire(now + DEFAULT_TIMEOUT), [default]);
-    assert_eq!(stack.expire(now + Duration::from_hours(24)).len(), 0);
-    let left: Vec<u32> = stack.shown(false).map(|n| n.id).collect();
-    assert_eq!(left, [critical, forever]);
+    let mut left = |after| {
+        assert_eq!(stack.expire(now + after), [0; 0]);
+        stack.shown(false).map(|n| n.id).collect::<Vec<u32>>()
+    };
+    let soon = Duration::from_millis(100);
+    assert_eq!(left(soon), [critical, forever, default]);
+    assert_eq!(left(DEFAULT_TIMEOUT), [critical, forever]);
+    assert_eq!(left(Duration::from_hours(24)), [critical, forever]);
+    assert!(stack.get(quick).unwrap().past);
     assert_eq!(stack.next_expiry(), None);
 }
 
@@ -80,8 +86,10 @@ fn holding_a_card_keeps_it() {
     let id = stack.notify(incoming("a", 1000), now);
     let later = now + Duration::from_millis(900);
     stack.hold(id, later);
-    assert_eq!(stack.expire(now + Duration::from_secs(1)).len(), 0);
-    assert_eq!(stack.expire(later + HOLD), [id]);
+    stack.expire(now + Duration::from_secs(1));
+    assert!(!stack.get(id).unwrap().past);
+    stack.expire(later + HOLD);
+    assert!(stack.get(id).unwrap().past);
     // A persistent one stays persistent.
     let forever = stack.notify(incoming("b", 0), now);
     stack.hold(forever, now);

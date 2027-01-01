@@ -102,8 +102,30 @@ impl PaletteView {
                 row.opens
                     .then(|| self.glyphs.show("go-next", 14.0, look.dim())),
             )
+            .children(row.dismiss.then(|| self.dismiss(row, look, cx)))
             .on_click(cx.listener(move |this, _: &ClickEvent, _, _| {
                 this.reply(Did::Pressed(Press::Row(key.clone())));
+            }))
+    }
+
+    /// The × of a notification.
+    fn dismiss(&self, row: &Row, look: &Look, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let (key, accent) = (row.key.clone(), look.accent);
+        div()
+            .id("dismiss")
+            .named(Role::Button, "Dismiss")
+            .flex_none()
+            .size(px(26.0))
+            .ml(px(8.0))
+            .flex()
+            .items_center()
+            .justify_center()
+            .rounded(px(6.0))
+            .hover(move |button| button.bg(accent.opacity(0.22)))
+            .child(self.glyphs.show("window-close", 12.0, look.dim()))
+            .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
+                cx.stop_propagation();
+                this.reply(Did::Pressed(Press::Dismiss(key.clone())));
             }))
     }
 }

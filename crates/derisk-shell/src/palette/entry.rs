@@ -4,6 +4,7 @@ use derisk_plugin::palette::Category;
 use tracing::warn;
 
 use super::group::Group;
+use crate::notification_stack::centre::Order;
 use derisk_actions::{action::Action, systemd::SessionOp};
 
 /// One thing the palette can do.
@@ -111,7 +112,17 @@ impl Entry {
         if let Some(group) = &self.group {
             return group.key();
         }
+        // Two of them may say the same.
+        if let Some(Order::Open { id }) = self.order() {
+            return format!("notification:{id}");
+        }
         format!("{:?}:{}:{}", self.category, self.title, self.detail)
+    }
+
+    /// What it asks of the notification centre.
+    #[must_use]
+    pub fn order(&self) -> Option<Order> {
+        self.actions.first().and_then(Order::of)
     }
 
     /// A plugin's row with its actions parsed, or `None` when one does not

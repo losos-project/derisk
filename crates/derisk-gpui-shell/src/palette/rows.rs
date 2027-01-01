@@ -1,10 +1,13 @@
 //! What the palette found.
 
 use derisk_motion::{ease, f};
-use gpui::{AnyElement, Context, Div, IntoElement, ParentElement, Role, Styled, div, px};
+use gpui::{
+    AnyElement, ClickEvent, Context, Div, InteractiveElement as _, IntoElement, ParentElement,
+    Role, StatefulInteractiveElement as _, Styled, div, px,
+};
 use mcsapi_components_gpui::ScrollArea;
 
-use super::{PaletteView, Row};
+use super::{Did, PaletteView, Press, Row};
 use crate::bar::look::Look;
 use derisk_gpui_kit::say::{Named, Reads};
 
@@ -61,7 +64,7 @@ impl PaletteView {
             if Self::heads(rows, index) {
                 headed.push(row.heading);
                 let nth = headed.iter().filter(|h| **h == row.heading).count();
-                list = list.child(self.heading(row, nth, top, look));
+                list = list.child(self.heading(row, nth, top, look, cx));
                 top += Self::HEADING + Self::GAP;
             }
             list = list.child(self.row(row, index == selected, top, width, look, cx));
@@ -76,7 +79,14 @@ impl PaletteView {
         room.child(list)
     }
 
-    fn heading(&mut self, row: &Row, nth: usize, top: f32, look: &Look) -> Div {
+    fn heading(
+        &mut self,
+        row: &Row,
+        nth: usize,
+        top: f32,
+        look: &Look,
+        cx: &mut Context<Self>,
+    ) -> Div {
         let key = format!("heading {} {nth}", row.heading);
         let shift = self.motion.glide(&key, top, f(18), ease::OUT);
         let key = format!("heading over {}", row.key);
@@ -91,7 +101,23 @@ impl PaletteView {
             .text_size(px(11.0))
             .text_color(look.dim())
             .opacity(shown)
-            .child(row.heading)
+            .child(div().flex_1().child(row.heading))
+            .children(row.dismiss.then(|| Self::dismiss_all(look, cx)))
+    }
+
+    /// The button over the notifications that removes them.
+    fn dismiss_all(look: &Look, cx: &mut Context<Self>) -> impl IntoElement + use<> {
+        let ink = look.ink;
+        div()
+            .id("dismiss all")
+            .named(Role::Button, "Dismiss all notifications")
+            .flex_none()
+            .px(px(14.0))
+            .hover(move |button| button.text_color(ink))
+            .child("Dismiss all")
+            .on_click(cx.listener(|this, _: &ClickEvent, _, _| {
+                this.reply(Did::Pressed(Press::DismissAll));
+            }))
     }
 }
 
@@ -110,6 +136,7 @@ mod tests {
             detail: String::new(),
             shortcut: None,
             opens: false,
+            dismiss: false,
         };
         let rows = [row("Apps"), row("Apps"), row("Windows"), row("Apps")];
         let children = [0, 1, 2, 3].map(|index| PaletteView::child(&rows, index));

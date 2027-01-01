@@ -63,10 +63,17 @@ fn in_scope(scope: Scope, category: Category) -> bool {
 ///
 /// Files and app actions only show once something is typed (or once
 /// picked), so an empty query lists apps, windows and commands, most used
-/// first.
+/// first, and the notifications above them. Once something is typed a
+/// notification counts less, so that Enter opens the app of that name, but
+/// not one that only its description finds.
 #[must_use]
 pub fn search(entries: &[Entry], query: &str, history: &History) -> Vec<usize> {
     let (scope, query) = scope(query);
+    let rank = |entry: &Entry, score: u32| match entry.category {
+        Category::Notification if query.is_empty() => u32::MAX,
+        Category::Notification => score - score / 4,
+        _ => score + history.boost(entry),
+    };
     let mut hits: Vec<(u32, usize)> = entries
         .iter()
         .enumerate()
@@ -79,7 +86,11 @@ pub fn search(entries: &[Entry], query: &str, history: &History) -> Vec<usize> {
                 && matches!(e.category, Category::File | Category::AppAction)
                 && history.boost(e) == 0)
         })
-        .filter_map(|(i, e)| score(e, query).map(|s| (s + history.boost(e), i)))
+        // That there are none is only said to who looks for them.
+        .filter(|(_, e)| {
+            !(query.is_empty() && e.category == Category::Notification && e.actions.is_empty())
+        })
+        .filter_map(|(i, e)| score(e, query).map(|s| (rank(e, s), i)))
         .collect();
     // Higher score first; ties keep catalog order (apps, windows, commands, ...).
     hits.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)));

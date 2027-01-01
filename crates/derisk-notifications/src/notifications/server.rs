@@ -1,20 +1,14 @@
 //! The notification spec's interface on the bus.
 
-use std::{collections::HashMap, time::Instant};
+use std::{collections::HashMap, sync::Arc, time::Instant};
 
 use derisk_shell::notification_stack::{Hint, Hints, Incoming};
-use tokio::sync::{mpsc, oneshot};
-use tracing::warn;
+use tokio::sync::oneshot;
 use zbus::{
     Connection, OwnedVariant, fdo, interface, message::Header, object_server::SignalEmitter,
 };
 
-use super::{
-    PATH,
-    center::{Center, Event},
-    hint::hint,
-    sender::Sender,
-};
+use super::{center::Center, hint::hint, sender::Sender};
 
 /// Work for the [`Center`], run where it lives.
 pub(super) type Job = Box<dyn FnOnce(&mut Center) + Send>;
@@ -24,7 +18,7 @@ pub(super) type Job = Box<dyn FnOnce(&mut Center) + Send>;
 /// the job on a center of their own.
 ///
 /// [`Remote`]: mcsapi_compositor::Remote
-pub(super) type Run = Box<dyn Fn(Job) -> bool + Send + Sync>;
+pub(super) type Run = Arc<dyn Fn(Job) -> bool + Send + Sync>;
 
 /// The notification server, and what it tells apps that ask about it.
 pub(super) struct Server {
@@ -42,7 +36,8 @@ impl Server {
             // `actions`: the buttons and the card's default action. `body`: the
             // body is shown, as plain text; `body-markup` is not offered, so
             // apps send none. `persistence`: a notification that never expires
-            // stays on screen until the person or the app closes it. No icons
+            // stays on screen until the person or the app closes it, and others
+            // stay in the palette's "Notification centre" until then. No icons
             // are drawn, so no `icon-static`, and there is no sound.
             capabilities: ["actions", "body", "persistence"],
             name: "derisk",
@@ -102,9 +97,16 @@ impl Server {
             expire_timeout,
         };
         let sender = Sender::of(connection, &header).await;
-        self.ask(move |center| center.notify_from(sender, incoming, Instant::now()))
-            .await
-            .ok_or_else(ended)
+        let name = header.sender().map(ToString::to_string);
+        self.ask(move |center| {
+            let id = center.notify_from(sender, incoming, Instant::now());
+            if let Some(name) = name {
+                center.heard_by(id, name);
+            }
+            id
+        })
+        .await
+        .ok_or_else(ended)
     }
 
     /// Closes `id` and sends `NotificationClosed` with reason 3. The spec
@@ -141,43 +143,18 @@ impl Server {
 
     /// The person invoked `action_key` of notification `id`.
     #[zbus(signal)]
-    async fn action_invoked(
+    pub(super) async fn action_invoked(
         emitter: &SignalEmitter<'_>,
         id: u32,
         action_key: &str,
     ) -> zbus::Result<()>;
 
-    /// Notification `id` closed: 1 expired, 2 dismissed by the person, 3
-    /// closed by `CloseNotification`.
+    /// Notification `id` closed: 1 expired without being kept, 2 dismissed by
+    /// the person, 3 closed by `CloseNotification`.
     #[zbus(signal)]
-    async fn notification_closed(
+    pub(super) async fn notification_closed(
         emitter: &SignalEmitter<'_>,
         id: u32,
         reason: u32,
     ) -> zbus::Result<()>;
-}
-
-/// Sends the center's events out as signals until the session ends.
-pub(super) async fn relay(
-    connection: &zbus::Connection,
-    mut events: mpsc::UnboundedReceiver<Event>,
-) {
-    let emitter = match SignalEmitter::new(connection, PATH) {
-        Ok(emitter) => emitter,
-        Err(e) => {
-            warn!("notifications: {e}");
-            return;
-        }
-    };
-    while let Some(event) = events.recv().await {
-        let sent = match &event {
-            Event::ActionInvoked(id, key) => Server::action_invoked(&emitter, *id, key).await,
-            Event::Closed(id, reason) => {
-                Server::notification_closed(&emitter, *id, reason.code()).await
-            }
-        };
-        if let Err(e) = sent {
-            warn!("notifications: {e}");
-        }
-    }
 }

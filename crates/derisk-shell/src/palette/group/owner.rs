@@ -4,7 +4,7 @@ use derisk_actions::action::Action;
 use derisk_plugin::palette::Category;
 
 use super::{Group, Groups};
-use crate::palette::entry::Entry;
+use crate::{notification_stack::centre::Order, palette::entry::Entry};
 
 /// Whose rows a group has.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -31,6 +31,8 @@ pub enum Part {
     Actions,
     /// What the focused window does.
     Window,
+    /// The notifications that came in.
+    Notifications,
 }
 
 impl Part {
@@ -44,6 +46,7 @@ impl Part {
             Self::Apps => "System apps",
             Self::Actions => "System actions",
             Self::Window => "Window",
+            Self::Notifications => "Notification centre",
         };
         Group {
             of: Owner::Desktop(self),
@@ -56,6 +59,7 @@ impl Part {
             Self::Apps => "group:desktop:apps",
             Self::Actions => "group:desktop:actions",
             Self::Window => "group:desktop:window",
+            Self::Notifications => "group:desktop:notifications",
         }
     }
 }
@@ -79,6 +83,7 @@ impl Owner {
             Self::Desktop(Part::Apps) => Some("applications-other"),
             Self::Desktop(Part::Actions) => Some("preferences-desktop"),
             Self::Desktop(Part::Window) => Some("preferences-system-windows"),
+            Self::Desktop(Part::Notifications) => Some("preferences-system-notifications"),
         }
     }
 }
@@ -101,6 +106,14 @@ impl<'a> Member<'a> {
         }
     }
 
+    /// How many of the best rows are listed beside the group.
+    pub(super) const fn beside(self) -> usize {
+        match self {
+            Self::Desktop(Part::Notifications) => Part::FEW,
+            Self::Action(_) | Self::App(_) | Self::Desktop(_) => 0,
+        }
+    }
+
     /// Whether so few rows as `count` are listed rather than their group.
     pub(super) const fn lists(self, count: usize) -> bool {
         match self {
@@ -115,11 +128,12 @@ impl Groups {
     pub(super) fn member<'a>(&'a self, entry: &'a Entry) -> Option<Member<'a>> {
         let app = |key: &str| self.0.get(key).map(Member::App);
         match (entry.category, entry.actions.first()?) {
+            (Category::Notification, _) => Some(Member::Desktop(Part::Notifications)),
             (Category::App, Action::Launch { app: id }) => app(id),
             (Category::AppAction, Action::LaunchAction { app, .. }) => Some(Member::Action(app)),
             (_, Action::PaletteCommand { source, command }) => match source.as_str() {
                 "machines" => app(&Self::machine(command["machine"].as_str()?)),
-                "power" => Some(Member::Desktop(Part::Actions)),
+                "power" | Order::SOURCE => Some(Member::Desktop(Part::Actions)),
                 _ => None,
             },
             (Category::AppCommand, _)

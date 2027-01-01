@@ -67,6 +67,8 @@ pub struct Row {
     pub shortcut: Option<String>,
     /// Whether it stands for more rows, which it opens.
     pub opens: bool,
+    /// Whether it is a notification, which can be dismissed.
+    pub dismiss: bool,
 }
 
 /// The conversation.
@@ -153,6 +155,10 @@ pub enum Press {
     Open,
     /// The row with this key.
     Row(String),
+    /// The × of the row with this key, or Delete on it.
+    Dismiss(String),
+    /// "Dismiss all" over the notifications.
+    DismissAll,
     /// "New" over the conversation.
     Clear,
     /// "Stop" over the model's request.

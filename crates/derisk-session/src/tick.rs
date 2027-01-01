@@ -31,6 +31,7 @@ impl Session {
         // up to a second later.
         self.notifications.expire(Instant::now());
         self.poll_pictures();
+        self.list_notifications();
         self.poll_searches();
         // Every frame, before the host asks where the windows are.
         self.move_windows();

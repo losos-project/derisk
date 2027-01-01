@@ -34,14 +34,14 @@ impl Prompt {
             let hits = Self::limit(entries, &folded.hits, Self::LIMIT);
             folded.show(entries, palette::list(entries, &hits, &rows, query))
         };
-        self.selected = self.selected.min(rows.len().saturating_sub(1));
+        self.picked.settle(&rows, !self.query.is_empty());
         rows
     }
 
     /// Which of the rows Enter runs.
     #[must_use]
     pub fn selected(&self) -> usize {
-        self.selected
+        self.picked.place()
     }
 
     /// The text to ask the file index about: the typed text while the

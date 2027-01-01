@@ -82,6 +82,8 @@ pub struct Notification {
     pub hints: Hints,
     /// When it expires; `None` when it waits for the person or the app.
     pub expires: Option<Instant>,
+    /// Whether its time ran out, so that only the notification centre has it.
+    pub past: bool,
 }
 
 impl Notification {
@@ -94,10 +96,10 @@ impl Notification {
     /// Whether its card is drawn. Do not disturb hides banners that would
     /// go away by themselves, but not persistent ones: a download's
     /// progress or a critical warning is something the person is waiting
-    /// on, or must see.
+    /// on, or must see. One whose time ran out has none.
     #[must_use]
     pub fn banner(&self, do_not_disturb: bool) -> bool {
-        !do_not_disturb || self.persistent()
+        !self.past && (!do_not_disturb || self.persistent())
     }
 }
 

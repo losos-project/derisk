@@ -23,8 +23,15 @@ impl PaletteView {
         let width = palette.width - 2.0 * Self::PADDING;
         let (body, keys) = match &palette.body {
             Body::Search(rows, selected) => {
-                let opens = rows.get(*selected).is_some_and(|row| row.opens);
+                let picked = rows.get(*selected);
+                let opens = picked.is_some_and(|row| row.opens);
                 let keys = match (&palette.inside, opens) {
+                    (Some(_), _) if picked.is_some_and(|row| row.dismiss) => {
+                        "⬆⬇ select   Enter open   Delete dismiss   Backspace back   Esc close"
+                    }
+                    _ if picked.is_some_and(|row| row.dismiss) => {
+                        "⬆⬇ select   Enter open   Delete dismiss   Esc close"
+                    }
                     (Some(_), _) => "⬆⬇ select   Enter run   Backspace back   Esc close",
                     (None, true) => "⬆⬇ select   Enter open   Esc close",
                     (None, false) => {
