@@ -2,7 +2,7 @@
 //! it have for it.
 
 use super::{Login, Phase};
-use derisk_words::t;
+use derisk_words::{Words, t};
 
 /// What a PAM prompt asks for, read from its text, so the field's hint and
 /// the line under it can say it in words rather than echo the module.
@@ -68,7 +68,11 @@ impl Login {
         match (&self.phase, self.ask()) {
             (Phase::Prompt { .. }, Some(Ask::Code)) => t!("Verification code"),
             (Phase::Prompt { .. }, Some(Ask::Pin)) => t!("PIN"),
-            (Phase::Prompt { text, .. }, _) if !text.is_empty() => text.trim_end_matches(':'),
+            (Phase::Prompt { text, .. }, _) if !text.is_empty() => {
+                // PAM asks in English, whatever language is spoken here.
+                let text = text.trim_end_matches(':');
+                Words::known(text).unwrap_or(text)
+            }
             (Phase::Prompt { secret: true, .. }, _) => t!("Password"),
             (Phase::Prompt { .. }, _) => t!("Answer"),
             (Phase::User, _) if self.unlock => t!("Press Enter to try again"),
