@@ -14,7 +14,7 @@ use std::{
     },
 };
 
-use derisk_ipc::ipc;
+use derisk_ipc::ipc::{self, Request};
 use derisk_shell::indicators::Teller;
 use mcsapi_compositor::Remote;
 
@@ -94,13 +94,18 @@ fn serve_agent(stream: UnixStream, remote: &Remote<Session>) {
         });
     }
     let mut reader = BufReader::new(stream);
+    // The portal asks every other second which windows there are: that, and
+    // a connection that did nothing else, must not draw the screen again.
+    let mut only_looked = true;
     while let Ok(Some(line)) = ipc::read_request(&mut reader) {
         if line.trim().is_empty() {
             continue;
         }
         let (reply, response) = mpsc::channel();
         let events = events.clone();
-        let queued = remote.run(move |session: &mut Session| {
+        let looks = Request::only_looks(&line);
+        only_looked &= looks;
+        let answer = move |session: &mut Session| {
             // A locked desktop answers nothing: no window titles, no
             // launches, no actions.
             if session.lock.is_locked() {
@@ -110,7 +115,12 @@ fn serve_agent(stream: UnixStream, remote: &Remote<Session>) {
                 return;
             }
             session.agent_line(conn, &line, reply, &events);
-        });
+        };
+        let queued = if looks {
+            remote.look(answer)
+        } else {
+            remote.run(answer)
+        };
         if !queued {
             return;
         }
@@ -122,7 +132,12 @@ fn serve_agent(stream: UnixStream, remote: &Remote<Session>) {
             break;
         }
     }
-    remote.run(move |session: &mut Session| session.agent_disconnected(conn));
+    let leave = move |session: &mut Session| session.agent_disconnected(conn);
+    if only_looked {
+        remote.look(leave);
+    } else {
+        remote.run(leave);
+    }
 }
 
 impl Session {
