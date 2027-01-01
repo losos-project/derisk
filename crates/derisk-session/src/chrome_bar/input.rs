@@ -33,6 +33,9 @@ pub(crate) struct Router {
     size: Option<Vec2>,
     held: Option<WindowId>,
     swallowed: bool,
+    /// Where in the window it is over the pointer was last said to be. GPUI
+    /// draws again for every motion, so one that rests is told once.
+    rests: Option<Pos2>,
 }
 
 impl Router {
@@ -91,6 +94,7 @@ impl Router {
             let left = self.over.map(|w| off.map(|input| Tell::Input(w, input)));
             out.extend(left.into_iter().flatten());
             self.over = target;
+            self.rests = None;
         }
         let origin = |window| {
             placed
@@ -102,13 +106,10 @@ impl Router {
             && let Some(min) = origin(window)
         {
             let local = at - min;
-            out.push(Tell::Input(
-                window,
-                Input::Motion {
-                    x: local.x,
-                    y: local.y,
-                },
-            ));
+            let (x, y) = (local.x, local.y);
+            if self.rests.replace(Pos2::new(x, y)) != Some(Pos2::new(x, y)) {
+                out.push(Tell::Input(window, Input::Motion { x, y }));
+            }
             if hit.is_some() && pointer.scroll != (0.0, 0.0) {
                 let (dx, dy) = pointer.scroll;
                 out.push(Tell::Input(

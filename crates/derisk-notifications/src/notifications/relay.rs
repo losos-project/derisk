@@ -6,11 +6,7 @@ use zbus::{
     Connection, export::ordered_stream::OrderedStreamExt, fdo, object_server::SignalEmitter,
 };
 
-use super::{
-    PATH,
-    center::{Center, Event},
-    server::{Run, Server},
-};
+use super::{PATH, center::Event, server::Server};
 
 impl Server {
     /// Sends the center's events out as signals, and tells it which programs
@@ -18,8 +14,11 @@ impl Server {
     pub(super) async fn relay(
         connection: &Connection,
         mut events: mpsc::UnboundedReceiver<Event>,
-        run: &Run,
     ) -> zbus::Result<()> {
+        let server = connection
+            .object_server()
+            .interface::<_, Self>(PATH)
+            .await?;
         let emitter = SignalEmitter::new(connection, PATH)?;
         let bus = fdo::DBusProxy::new(connection).await?;
         let mut owners = bus.receive_name_owner_changed().await?;
@@ -32,7 +31,7 @@ impl Server {
                     let name = changed.name().to_string();
                     // Programs have a name of their own, which starts with ":".
                     if changed.new_owner().is_none() && name.starts_with(':') {
-                        run(Box::new(move |center: &mut Center| center.left(&name)));
+                        server.get().await.left(name);
                     }
                     continue;
                 }

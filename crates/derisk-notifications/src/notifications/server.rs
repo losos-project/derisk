@@ -1,7 +1,11 @@
 //! The notification spec's interface on the bus.
 
 use derisk_words::t;
-use std::{collections::HashMap, sync::Arc, time::Instant};
+use std::{
+    collections::{HashMap, HashSet},
+    sync::{Arc, Mutex, PoisonError},
+    time::Instant,
+};
 
 use derisk_shell::notification_stack::{Hint, Hints, Incoming};
 use tokio::sync::oneshot;
@@ -24,6 +28,8 @@ pub(super) type Run = Arc<dyn Fn(Job) -> bool + Send + Sync>;
 /// The notification server, and what it tells apps that ask about it.
 pub(super) struct Server {
     run: Run,
+    /// The names on the bus of the programs that sent something.
+    known: Mutex<HashSet<String>>,
     capabilities: [&'static str; 3],
     name: &'static str,
     version: &'static str,
@@ -34,6 +40,7 @@ impl Server {
     pub(super) fn new(run: Run) -> Self {
         Self {
             run,
+            known: Mutex::default(),
             // `actions`: the buttons and the card's default action. `body`: the
             // body is shown, as plain text; `body-markup` is not offered, so
             // apps send none. `persistence`: a notification that never expires
@@ -43,6 +50,16 @@ impl Server {
             capabilities: ["actions", "body", "persistence"],
             name: "derisk",
             version: env!("CARGO_PKG_VERSION"),
+        }
+    }
+
+    /// Tells the center that the program called `name` left the bus, if it
+    /// ever sent anything: every job has the session draw the screen again,
+    /// and programs come and go all the time.
+    pub(super) fn left(&self, name: String) {
+        let mut known = self.known.lock().unwrap_or_else(PoisonError::into_inner);
+        if known.remove(&name) {
+            (self.run)(Box::new(move |center: &mut Center| center.left(&name)));
         }
     }
 
@@ -99,6 +116,10 @@ impl Server {
         };
         let sender = Sender::of(connection, &header).await;
         let name = header.sender().map(ToString::to_string);
+        if let Some(name) = name.clone() {
+            let mut known = self.known.lock().unwrap_or_else(PoisonError::into_inner);
+            known.insert(name);
+        }
         self.ask(move |center| {
             let id = center.notify_from(sender, incoming, Instant::now());
             if let Some(name) = name {

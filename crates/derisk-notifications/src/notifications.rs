@@ -122,12 +122,12 @@ pub fn start<S: Notified>(remote: Remote<S>) {
                 }
             };
             runtime.block_on(async move {
-                let served = serve(Builder::session(), run.clone()).await;
+                let served = serve(Builder::session(), run).await;
                 match served {
                     // Calls arrive on the connection's own tasks, which run
                     // while this relays the session's events.
                     Ok(Some((connection, events))) => {
-                        if let Err(e) = Server::relay(&connection, events, &run).await {
+                        if let Err(e) = Server::relay(&connection, events).await {
                             warn!("notifications: {e}");
                         }
                     }
