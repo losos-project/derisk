@@ -25,6 +25,14 @@ const fn p(key: Key, value: &'static str, label: &'static str, group: &'static s
     }
 }
 
+/// The one that only LosOS's Flatpak knows ([`super::may_compile`]).
+pub const JIT: Permission = p(
+    Key::Features,
+    "jit",
+    mark!("Just-in-time compiler (JIT)"),
+    mark!("Advanced"),
+);
+
 /// The static permissions the Privacy page lists for every app.
 pub const PERMISSIONS: [Permission; 20] = [
     p(
