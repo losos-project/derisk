@@ -59,7 +59,7 @@ impl Installer {
             ),
             Step::Disk => (
                 t!("Disk"),
-                if self.disks.tickable() {
+                if self.disks.can_join() {
                     t!("Choose one or more disks to install onto.")
                 } else {
                     t!("Choose the disk to install onto.")

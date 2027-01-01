@@ -3,7 +3,7 @@
 use derisk_installer::Step;
 use derisk_words::t;
 use gpui::{AnyElement, Context, Div, FontWeight, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Button, ButtonVariant, Checkbox, Progress, ScrollArea, Tokens};
+use mcsapi_components_gpui::{Button, ButtonVariant, Progress, ScrollArea, Switch, Tokens};
 
 use super::InstallerView;
 use derisk_gpui_kit::frame::Frame;
@@ -87,7 +87,7 @@ impl InstallerView {
                 t!("Write this down or scan it, and keep it apart from the computer. It unlocks the system's data without the PIN, and it is not shown again.")))
             .item(
                 div().flex().child(
-                    Checkbox::new("recovery-kept", key.kept)
+                    Switch::new("recovery-kept", key.kept)
                         .label(t!("I have kept the recovery key"))
                         .on_change(cx.listener(|this, on: &bool, _, cx| {
                             if let Some(key) = &mut this.state.install.recovery {

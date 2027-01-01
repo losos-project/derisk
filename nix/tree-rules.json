@@ -37,9 +37,6 @@
     "cargo:fontdb": {
       "dependency": 1
     },
-    "cargo:futures-task": {
-      "dependency": 1
-    },
     "cargo:glob": {
       "dependency": 1
     },
@@ -56,9 +53,6 @@
       "dependency": 1
     },
     "cargo:gpui_platform": {
-      "dependency": 1
-    },
-    "cargo:gpui_platform_web": {
       "dependency": 1
     },
     "cargo:gpui_web": {
@@ -188,12 +182,6 @@
       "dependency": 1
     },
     "cargo:tracing-subscriber": {
-      "dependency": 1
-    },
-    "cargo:unicode-bidi": {
-      "dependency": 1
-    },
-    "cargo:unicode-segmentation": {
       "dependency": 1
     },
     "cargo:ureq": {

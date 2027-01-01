@@ -13,8 +13,7 @@ impl SettingsWindow {
         let a = self.app.settings.assistant.clone();
         let mut rows = vec![self.row(
             t!("Language model"),
-            // Short enough for a half-width window: a checkbox label does
-            // not wrap.
+            // Short enough for a half-width window.
             Self::check(
                 cx,
                 "use-model",

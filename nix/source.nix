@@ -16,8 +16,6 @@ lib.fileset.toSource {
     ../crates/derisk-store/data
     # The Agent's built-in skills, which it include_str!s.
     ../crates/derisk-agent-core/skills
-    # The page Settings prints as a test, which it include_bytes!s.
-    ../crates/derisk-system-settings/data
     # The screenshot derisk-redact's OCR test redacts.
     ../crates/derisk-redact/tests/data
     (lib.fileset.fileFilter (f: f.hasExt "rs" || f.hasExt "webp" || f.name == "Cargo.toml") ../crates)

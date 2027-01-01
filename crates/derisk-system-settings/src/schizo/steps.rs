@@ -3,77 +3,11 @@
 
 use derisk_words::t;
 
-use super::{Part, Status, Tor, exit::Exit};
-
-/// Where a step stands.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub enum State {
-    /// It is done.
-    Done,
-    /// It is under way.
-    Running,
-    /// It is under way, and something holds it up.
-    HeldUp,
-    /// It stopped, and does not start again by itself.
-    Failed,
-    /// Its turn has not come.
-    Waiting,
-}
-
-/// One step.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct Step {
-    /// What it does.
-    pub label: &'static str,
-    /// Where it stands.
-    pub state: State,
-    /// What there is to say about it, such as what holds it up.
-    pub detail: Option<String>,
-}
-
-impl Step {
-    /// The step called `label`, as its `part` of the system is.
-    fn of(label: &'static str, part: Part, detail: Option<String>) -> Self {
-        let state = match part {
-            Part::On => State::Done,
-            Part::Starting => State::Running,
-            Part::Off => State::Failed,
-        };
-        Self {
-            label,
-            state,
-            detail,
-        }
-    }
-
-    /// The step called `label`, under way until it is `done`.
-    fn until(label: &'static str, done: bool) -> Self {
-        let part = if done { Part::On } else { Part::Starting };
-        Self::of(label, part, None)
-    }
-
-    /// A list in its order: what follows a step that is not done waits for
-    /// it, unless it is done already.
-    fn in_order(steps: Vec<Self>) -> Vec<Self> {
-        let mut held = false;
-        steps
-            .into_iter()
-            .map(|step| {
-                let waits = held && !matches!(step.state, State::Done | State::Failed);
-                held |= step.state != State::Done;
-                if waits {
-                    Self {
-                        state: State::Waiting,
-                        detail: None,
-                        ..step
-                    }
-                } else {
-                    step
-                }
-            })
-            .collect()
-    }
-}
+use super::{
+    Part, Status, Tor,
+    exit::Exit,
+    step::{State, Step},
+};
 
 /// How far Tor has to be, in percent, for each of its steps to be done
 /// (its own numbers, from its control protocol's bootstrap phases).
@@ -116,17 +50,18 @@ impl Status {
             steps.push(exit.step());
         }
         let mut steps = Step::in_order(steps);
-        if late && let Some(step) = steps.iter_mut().find(|step| step.state == State::Running) {
-            step.state = State::HeldUp;
-            step.detail
-                .get_or_insert_with(|| t!("This is taking longer than it should.").into());
+        if late && let Some(step) = steps.iter_mut().find(|step| step.state() == State::Running) {
+            let said = step.detail().map(str::to_owned);
+            step.hold_up(
+                said.unwrap_or_else(|| t!("This is taking longer than it should.").into()),
+            );
         }
         if self.restart {
-            steps.push(Step {
-                label: t!("Harden the kernel"),
-                state: State::Waiting,
-                detail: Some(t!("Restart to finish.").into()),
-            });
+            steps.push(Step::new(
+                t!("Harden the kernel"),
+                State::Waiting,
+                Some(t!("Restart to finish.").into()),
+            ));
         }
         steps
     }
@@ -158,14 +93,14 @@ impl Status {
         ]
         .map(|(label, at)| Step::until(label, percent >= at as u8))
         .into();
-        if let Some(step) = steps.iter_mut().find(|step| step.state == State::Running) {
+        if let Some(step) = steps.iter_mut().find(|step| step.state() == State::Running) {
             if let Some(problem) = &self.problem {
-                step.state = State::HeldUp;
-                step.detail = Some(Self::explain(problem));
+                step.hold_up(Self::explain(problem));
             } else {
-                step.detail = self
-                    .progress
-                    .map(|percent| t!("Tor is at %{percent}%.", percent));
+                step.say(
+                    self.progress
+                        .map(|percent| t!("Tor is at %{percent}%.", percent)),
+                );
             }
         }
         steps.push(Step::until(

@@ -62,7 +62,7 @@ pub fn tools() -> Value {
         {
             "name": "find_elements",
             "description": format!("Find elements by role and part of their name instead of by pixels (live session only). Returns ids, bounds and the center point to click. {UNTRUSTED_TEXT}"),
-            "inputSchema": {"type": "object", "properties": {"role": {"type": "string", "description": "button, text_input, check_box, menu_item, list_item, tab, link, label, window, ..."}, "name": {"type": "string"}, "window": {"type": "integer"}}}
+            "inputSchema": {"type": "object", "properties": {"role": {"type": "string", "description": "button, text_input, switch, check_box, menu_item, list_item, tab, link, label, window, ..."}, "name": {"type": "string"}, "window": {"type": "integer"}}}
         },
         {
             "name": "act",

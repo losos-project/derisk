@@ -55,7 +55,7 @@ impl Rows {
         }
     }
 
-    /// Puts a box to tick on every row where `several` can be picked.
+    /// Puts a switch on every row where `several` can be picked.
     pub fn several(mut self, several: bool) -> Self {
         self.several = several;
         self
@@ -88,8 +88,8 @@ impl Rows {
         let list = uniform_list(ElementId::from(id.clone()), count, move |range, _, _| {
             range
                 .map(|i| {
-                    let ticked = selected.contains(&i);
-                    items[i].element(&t, (&name, i), ticked, several, &on_pick)
+                    let on = selected.contains(&i);
+                    items[i].element(&t, (&name, i), on, several, &on_pick)
                 })
                 .collect::<Vec<_>>()
         })

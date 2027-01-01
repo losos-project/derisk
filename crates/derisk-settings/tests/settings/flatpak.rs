@@ -4,7 +4,7 @@ use std::path::Path;
 
 use derisk_settings::{
     Page, SettingsApp,
-    flatpak::{App, Context, Dirs, Grant, JIT, Key, Portal, parse_permission_show},
+    flatpak::{App, Context, Dirs, Grant, Key, Permission, Portal, parse_permission_show},
 };
 
 use super::temp_dir;
@@ -179,12 +179,12 @@ fn the_privacy_page_lists_the_apps_and_opens_one() {
 
 #[test]
 fn a_browsers_compiler_is_taken_away_and_given_back() {
-    let global = Context::default();
+    let (global, jit) = (Context::default(), Permission::jit());
     let mut app = App::from_files("a".into(), "A".into(), true, "", "");
-    app.requested.set(JIT.key, JIT.value, Some(Grant::Yes));
-    app.switch(&global, JIT.key, JIT.value, false);
-    assert_eq!(app.effective(&global, JIT.key, JIT.value), None);
+    app.requested.set(jit.key, jit.value, Some(Grant::Yes));
+    app.switch(&global, jit.key, jit.value, false);
+    assert_eq!(app.effective(&global, jit.key, jit.value), None);
     assert_eq!(app.overrides.write_into(""), "[Context]\nfeatures=!jit;\n");
-    app.switch(&global, JIT.key, JIT.value, true);
+    app.switch(&global, jit.key, jit.value, true);
     assert!(app.overrides.is_empty());
 }

@@ -79,6 +79,16 @@ impl Guest {
         }
     }
 
+    /// [`Guest::icon`], or what stands for it among icons in one colour.
+    #[must_use]
+    pub const fn symbol(self) -> &'static str {
+        match self {
+            Self::MacOsArm64 => "laptop",
+            Self::TvOs => "tv",
+            _ => self.icon(),
+        }
+    }
+
     /// The button that shows the machine's own screen.
     #[must_use]
     pub fn screen_label(self) -> &'static str {

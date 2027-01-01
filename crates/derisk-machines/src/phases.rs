@@ -7,7 +7,7 @@ impl MachinesModel {
     /// starting before the keeper says so, and has failed when it never did.
     #[must_use]
     pub fn phase_of(&self, machine: &Machine) -> Phase {
-        match (&self.started, machine.phase()) {
+        match (self.started(), machine.phase()) {
             (Some((name, failed)), Phase::Off) if *name == machine.name => {
                 if *failed {
                     Phase::Failed
@@ -24,7 +24,8 @@ impl MachinesModel {
     /// Notes how the start the person asked for ended.
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn note_started(&mut self, failed: bool) {
-        self.started = self.started.take().map(|(name, _)| (name, failed));
+        let started = self.started().map(|(name, _)| (name.clone(), failed));
+        self.set_started(started);
     }
 }
 
@@ -40,7 +41,7 @@ mod tests {
         };
         let mut model = MachinesModel::new();
         assert_eq!(model.phase_of(&machine("work")), Phase::Off);
-        model.started = Some(("work".into(), false));
+        model.set_started(Some(("work".into(), false)));
         model.busy = Some("Starting work".into());
         assert_eq!(model.phase_of(&machine("work")), Phase::Starting);
         assert_eq!(model.phase_of(&machine("web")), Phase::Off);

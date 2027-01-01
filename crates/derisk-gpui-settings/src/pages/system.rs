@@ -148,13 +148,13 @@ impl SettingsWindow {
     fn machines(&mut self, cx: &mut Context<Self>) -> AnyElement {
         Self::section(vec![
             Self::heading(t!("Virtual machines")).into_any_element(),
-            Self::check(
+            Self::line(Self::check(
                 cx,
                 "machines-show",
                 t!("Show virtual machines"),
                 self.app.settings.machines.show,
                 |s, on| s.machines.show = on,
-            )
+            ))
             .into_any_element(),
         ])
         .into_any_element()

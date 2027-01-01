@@ -20,5 +20,8 @@ mcsapi-theme.workspace = true
 mcsapi-ui.workspace = true
 serde_json.workspace = true
 
+[dev-dependencies]
+derisk-icons.workspace = true
+
 [lints]
 workspace = true

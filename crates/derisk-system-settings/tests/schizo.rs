@@ -1,10 +1,13 @@
 //! What the Network page says of schizo mode, from what LosOS says.
 
 use derisk_system_settings::schizo::{
-    Part, Status, Tor,
+    Status,
     exit::{Exit, Leaves},
     set_argv,
-    steps::State::{self, Done, Failed, HeldUp, Running, Waiting},
+    step::{
+        State::{self, Done, Failed, HeldUp, Running, Waiting},
+        Step,
+    },
 };
 
 /// `losos-schizo status` of a mode that is on, with `more` lines.
@@ -19,25 +22,10 @@ impl On {
     /// The states of the steps, and what is said at them.
     fn steps(status: &Status, exit: &Exit, late: bool) -> (Vec<State>, String) {
         let steps = status.steps(exit, late);
-        let said = steps.iter().filter_map(|step| step.detail.clone());
-        let said = said.collect::<Vec<_>>().join(" ");
-        (steps.iter().map(|step| step.state).collect(), said)
+        let said = steps.iter().filter_map(Step::detail);
+        let said = said.collect::<Vec<&str>>().join(" ");
+        (steps.iter().map(Step::state).collect(), said)
     }
-}
-
-#[test]
-fn reads_the_status() {
-    let status = On::with(
-        "gateway=running\nbooted=yes\ntor-progress=45\ntor-step=requesting_descriptors\n\
-         tor-problem=NOROUTE\ntor=connecting\nkernel=restart\n",
-    );
-    assert_eq!((status.gateway, status.tor), (Part::On, Tor::Connecting));
-    assert_eq!((status.booted, status.progress), (Some(true), Some(45)));
-    assert_eq!(status.problem.as_deref(), Some("NOROUTE"));
-    assert!(status.restart && !status.emulated);
-    let off = Status::read("mode=off\ngateway=shut off\ntor=off\n").unwrap();
-    assert_eq!((off.on, off.gateway, off.tor), (false, Part::Off, Tor::Off));
-    assert_eq!(Status::read("usage: …"), None);
 }
 
 #[test]

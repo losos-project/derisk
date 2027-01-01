@@ -1,7 +1,7 @@
 //! The pages down the left, grouped, or across the top on a phone.
 
 use derisk_settings::Page;
-use derisk_words::{Words, t};
+use derisk_words::Words;
 use gpui::{
     AnyElement, Context, IntoElement, ParentElement, StatefulInteractiveElement as _, Styled, div,
     px,
@@ -38,7 +38,9 @@ impl SettingsWindow {
                 );
             }
             entries.extend(listed.into_iter().map(|page| {
-                Frame::nav_entry(cx, page.action(), page.label(), self.app.page == page)
+                let icon = self.glyphs.entry(page.icon(), cx);
+                let open = self.app.page == page;
+                Frame::nav_entry(cx, page.action(), icon, page.label(), open)
                     .on_click(cx.listener(move |this, _, _, cx| {
                         this.app.page = page;
                         cx.notify();
@@ -46,6 +48,6 @@ impl SettingsWindow {
                     .into_any_element()
             }));
         }
-        Frame::navigation(cx, self.phone, t!("Settings"), entries)
+        Frame::navigation(cx, self.phone, None, entries)
     }
 }

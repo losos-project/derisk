@@ -3,6 +3,16 @@
 use super::*;
 use serde_json::json;
 
+impl Nearby {
+    /// One that calls itself `name`.
+    pub(in crate::printers) fn named(name: &str) -> Self {
+        Self {
+            name: name.to_owned(),
+            ..Self::default()
+        }
+    }
+}
+
 /// What resolved answered with two printers on the network, one of which it
 /// heard on two network cards.
 fn pointers() -> &'static str {
