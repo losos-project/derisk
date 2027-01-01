@@ -2,28 +2,20 @@
 
 mod errand;
 mod list;
+mod near;
 mod paired;
 
 use std::{
     collections::{BTreeMap, BTreeSet},
     io,
-    net::SocketAddr,
     path::Path,
     sync::Arc,
 };
 
-use super::{
-    found::{Instance, Service},
-    link::Link,
-};
+use super::link::Link;
 pub use errand::Errand;
+use near::Near;
 use paired::Paired;
-
-/// A phone that the network has.
-struct Near {
-    name: String,
-    places: Vec<(Instance, Vec<SocketAddr>)>,
-}
 
 /// How far a call to a phone has come.
 enum Call {
@@ -59,35 +51,6 @@ impl Book {
         })
     }
 
-    /// Notes that a phone is at `service`, and gives its ID.
-    pub fn came(&mut self, instance: Instance, service: &Service) -> Option<String> {
-        let wanted = |id: &&str| self.on() && Self::valid(id);
-        let id = service.word("id").filter(wanted)?.to_owned();
-        let near = self.near.entry(id.clone()).or_insert_with(|| Near {
-            name: String::new(),
-            places: Vec::new(),
-        });
-        if let Some(name) = service.word("name") {
-            name.clone_into(&mut near.name);
-        }
-        near.places.retain(|(known, _)| *known != instance);
-        near.places.push((instance, service.addresses().to_vec()));
-        Some(id)
-    }
-
-    /// Notes that an announcement is gone.
-    pub fn went(&mut self, instance: &Instance) {
-        for near in self.near.values_mut() {
-            near.places.retain(|(known, _)| known != instance);
-        }
-        self.near.retain(|_, near| !near.places.is_empty());
-    }
-
-    /// Forgets what is near, for when nobody tells any more.
-    pub fn nobody_near(&mut self) {
-        self.near.clear();
-    }
-
     /// Whether phones are looked for and called.
     #[must_use]
     pub const fn on(&self) -> bool {
@@ -112,12 +75,6 @@ impl Book {
         Ok(links.collect())
     }
 
-    /// The IDs KDE Connect allows.
-    fn valid(id: &str) -> bool {
-        let allowed = |byte: u8| byte.is_ascii_alphanumeric() || byte == b'-' || byte == b'_';
-        (32..=38).contains(&id.len()) && id.bytes().all(allowed)
-    }
-
     /// Whether somebody has to start calling `id`, who then does.
     pub fn take_up(&mut self, id: &str) -> bool {
         self.errand(id).is_some() && self.callers.insert(id.to_owned())
@@ -137,8 +94,7 @@ impl Book {
         let near = self.near.get(id)?;
         let expected = self.paired.certificate(id);
         let pairing = matches!(self.calls.get(id), Some(Call::Pairing));
-        let addresses = near.places.iter().flat_map(|(_, at)| at).copied();
-        (expected.is_some() || pairing).then(|| Errand::new(addresses.collect(), expected))
+        (expected.is_some() || pairing).then(|| Errand::new(near.addresses(), expected))
     }
 
     /// Notes that a person wants `id` paired.
