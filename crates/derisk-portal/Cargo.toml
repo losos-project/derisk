@@ -1,6 +1,6 @@
 [package]
 name = "derisk-portal"
-description = "xdg-desktop-portal backend for derisk: appearance, files, screenshots, wallpaper, background apps and keeping the screen on"
+description = "xdg-desktop-portal backend for derisk: appearance, files, screenshots, wallpaper, background apps, keeping the screen on and asking the person for apps"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -13,28 +13,32 @@ path = "src/main.rs"
 
 [dependencies]
 # The portal backend traits and their D-Bus glue. Only the interfaces derisk
-# serves are switched on; the rest (printing, ...) come from the GTK backend,
-# which derisk-portals.conf puts behind this one.
+# serves are switched on; the rest (notifications, ...) come from the GTK
+# backend, which derisk-portals.conf puts behind this one.
 # On async-io, as GPUI takes the same ashpd: it refuses to have both.
 ashpd = { version = "0.14.3", default-features = false, features = ["async-io", "backend", "settings", "file_chooser", "screenshot", "wallpaper"] }
 # The trait ashpd starts its tasks through.
 futures-task = { version = "0.3", default-features = false, features = ["alloc"] }
 # The wallpaper portal writes the same settings file the Settings app does.
 derisk-settings-model.workspace = true
+# The names and icons of the apps that ask, or that open a file.
+derisk-desktop.workspace = true
+# What the dialogs are asked, and their answers.
+derisk-dialogs.workspace = true
+# The password prompts of gnome-keyring and GPG come over the bus encrypted.
+derisk-secret-exchange.workspace = true
 derisk-words.workspace = true
 # What Files' picker is asked, and its answer.
 derisk-file-choice.workspace = true
 # Reads the color picked and cuts out the area picked from the screenshot.
 image = { version = "0.25.10", default-features = false, features = ["png"] }
+serde.workspace = true
 serde_json = "1.0.145"
 tokio = { version = "1.43", features = ["rt", "macros", "net", "io-util", "time", "process", "sync", "fs"] }
 tracing.workspace = true
 tracing-subscriber.workspace = true
 # The binary prints its fatal error as a report.
 miette = { workspace = true, features = ["fancy"] }
-
-[dev-dependencies]
-serde.workspace = true
 
 [lints]
 workspace = true

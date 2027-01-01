@@ -33,6 +33,7 @@ thiserror = { workspace = true, optional = true }
 # starts the app on gpui_web itself.
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 derisk-decode = { path = "../derisk-decode", version = "0.1.0", optional = true }
+derisk-gpui-dialogs = { workspace = true, optional = true }
 derisk-gpui-flows = { workspace = true, optional = true }
 derisk-gpui-shell = { workspace = true, optional = true }
 derisk-login.workspace = true
@@ -45,6 +46,7 @@ gpui = [
     "dep:derisk-decode",
     "dep:derisk-file-choice",
     "dep:derisk-gpui-apps",
+    "dep:derisk-gpui-dialogs",
     "dep:derisk-gpui-flows",
     "dep:derisk-gpui-kit",
     "dep:derisk-gpui-settings",

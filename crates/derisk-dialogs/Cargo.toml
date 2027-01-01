@@ -1,0 +1,17 @@
+[package]
+name = "derisk-dialogs"
+description = "What derisk's dialogs are asked on behalf of other programs, and what they answer"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+# The choices an app adds to a question are the file picker's.
+derisk-file-choice.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

@@ -11,8 +11,10 @@ use std::{
 use ashpd::{backend::Builder, zbus};
 use derisk_portal::{
     BUS_NAME,
+    dialogs::Dialogs,
     inhibit::Inhibit,
-    portal::{self, Background, FileChooser, Screenshots, Settings, Wallpaper},
+    portal::{self, Background, FileChooser, Questions, Screenshots, Settings, Wallpaper},
+    prompter::Prompter,
 };
 use futures_task::{FutureObj, Spawn, SpawnError};
 use miette::{IntoDiagnostic, WrapErr};
@@ -57,20 +59,23 @@ async fn main() -> miette::Result<()> {
         .await
         .into_diagnostic()
         .wrap_err("serving the Inhibit portal")?;
+    let dialogs = Dialogs::new(tokio::runtime::Handle::current());
+    Questions::serve(&connection, &dialogs)
+        .await
+        .into_diagnostic()
+        .wrap_err("serving the portals that ask the person")?;
+    // The portals do not need it, and gcr's own may have been faster.
+    if let Err(error) = Prompter::serve(&connection, &dialogs).await {
+        tracing::warn!("passwords are asked for elsewhere: {error}");
+    }
     Builder::new(BUS_NAME)
         .into_diagnostic()
         .wrap_err_with(|| format!("serving {BUS_NAME}"))?
         .with_spawn(OnTokio)
         .settings(Settings { appearance })
-        .file_chooser(FileChooser {
-            connection: connection.clone(),
-        })
-        .screenshot(Screenshots {
-            connection: connection.clone(),
-        })
-        .wallpaper(Wallpaper {
-            connection: connection.clone(),
-        })
+        .file_chooser(FileChooser::new(dialogs.clone()))
+        .screenshot(Screenshots::new(dialogs.clone()))
+        .wallpaper(Wallpaper::new(dialogs))
         // Serves until the bus connection closes.
         .build_with_connection(connection)
         .await

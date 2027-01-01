@@ -51,14 +51,15 @@ impl Setting {
     }
 
     /// Shows that it is at its choice `pick`.
-    pub(super) const fn choose(&mut self, pick: usize) {
+    pub const fn choose(&mut self, pick: usize) {
         self.chosen = Some(pick);
     }
 
     /// The settings `lpoptions -l` lists, one on a line, with a star at the
     /// value used: `Duplex/Duplex: *None DuplexNoTumble`. One with nothing
     /// to choose is left out, and so are sizes that have to be measured.
-    pub(super) fn read(listed: &str) -> Vec<Self> {
+    #[must_use]
+    pub fn read(listed: &str) -> Vec<Self> {
         listed.lines().filter_map(Self::line).collect()
     }
 
@@ -106,7 +107,8 @@ impl Setting {
 
 impl Choice {
     /// What CUPS calls it, such as `DuplexNoTumble`.
-    pub(super) const fn value(&self) -> &str {
+    #[must_use]
+    pub const fn value(&self) -> &str {
         self.value.as_str()
     }
 

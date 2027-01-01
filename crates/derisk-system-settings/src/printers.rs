@@ -6,6 +6,7 @@
 
 pub mod change;
 pub mod condition;
+pub mod destination;
 pub mod nearby;
 pub mod option;
 pub mod queue;

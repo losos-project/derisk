@@ -3,8 +3,8 @@
 use std::{sync::Arc, time::Duration};
 
 use gpui::{
-    App, Entity, HeadlessAppContext, Keystroke, MouseDownEvent, MouseUpEvent, PlatformInput,
-    Render, Window, WindowHandle, point, px, size,
+    App, Entity, HeadlessAppContext, KeyUpEvent, Keystroke, MouseDownEvent, MouseUpEvent,
+    PlatformInput, Render, Window, WindowHandle, point, px, size,
 };
 
 use super::{ink::Ink, letters::Letters, words::Words};
@@ -134,6 +134,23 @@ impl<V: Render + 'static> Screen<V> {
                 };
                 window.dispatch_keystroke(key, cx);
             }
+        })
+    }
+
+    /// Presses `key` where the keyboard is, and lets go of it.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the view closed its window.
+    pub fn press_key(&mut self, key: Keystroke) -> gpui::Result<()> {
+        // What had the keyboard last was painted.
+        self.lines()?;
+        let window = self.window.into();
+        self.cx.update_window(window, |_, window, cx| {
+            window.dispatch_keystroke(key.clone(), cx);
+            // GPUI clicks what is focused as the key comes up.
+            let up = KeyUpEvent { keystroke: key };
+            window.dispatch_event(PlatformInput::KeyUp(up), cx);
         })
     }
 
