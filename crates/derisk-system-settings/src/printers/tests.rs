@@ -39,3 +39,14 @@ fn a_printer_in_a_machine_of_its_own_goes_with_its_plug() {
     let said = "device-uri=ipp://127.0.0.1:4120/printers/printer";
     assert!(Printer::read("USB", said).plugged_in());
 }
+
+#[test]
+fn a_queue_made_for_a_print_dialog_is_not_a_printer_somebody_added() {
+    assert!(!Printer::added(
+        "printer-info=Office printer-is-temporary=true\n"
+    ));
+    assert!(Printer::added(
+        "printer-info=Office printer-is-temporary=false\n"
+    ));
+    assert!(Printer::added("printer-info=Office\n"));
+}
