@@ -3,8 +3,8 @@
 use derisk_gpui_kit::{RightClick, RightClicked, frame::Frame, menus::Menus};
 use derisk_viewer::{Step, Zoom};
 use derisk_words::t;
-use gpui::{Action, App, Context, Div, KeyBinding, Menu, MenuItem, actions, prelude::*};
-use mcsapi_components_gpui::MenuBar;
+use gpui::{Action, App, Context, Div, KeyBinding, actions, prelude::*};
+use mcsapi_components_gpui::{Menu, MenuBar, MenuItem};
 
 use super::{Shown, Viewer};
 
@@ -48,10 +48,10 @@ impl Viewer {
             MenuItem::action(t!("Zoom out"), ZoomOut).disabled(!shows),
             MenuItem::separator(),
             MenuItem::action(t!("Actual size"), ActualSize)
-                .checked(shows && actual)
+                .choice(shows && actual)
                 .disabled(!shows),
             MenuItem::action(t!("Fit"), Fit)
-                .checked(shows && fits)
+                .choice(shows && fits)
                 .disabled(!shows),
         ]
     }
