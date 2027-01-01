@@ -14,6 +14,7 @@ use derisk_portal::{
     dialogs::Dialogs,
     inhibit::Inhibit,
     portal::{self, Background, FileChooser, Questions, Screenshots, Settings, Wallpaper},
+    prompter::Prompter,
 };
 use futures_task::{FutureObj, Spawn, SpawnError};
 use miette::{IntoDiagnostic, WrapErr};
@@ -63,6 +64,10 @@ async fn main() -> miette::Result<()> {
         .await
         .into_diagnostic()
         .wrap_err("serving the portals that ask the person")?;
+    // The portals do not need it, and gcr's own may have been faster.
+    if let Err(error) = Prompter::serve(&connection, &dialogs).await {
+        tracing::warn!("passwords are asked for elsewhere: {error}");
+    }
     Builder::new(BUS_NAME)
         .into_diagnostic()
         .wrap_err_with(|| format!("serving {BUS_NAME}"))?

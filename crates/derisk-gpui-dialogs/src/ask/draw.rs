@@ -41,6 +41,10 @@ impl Ask {
         let lines = [("subtitle", question.subtitle()), ("body", question.body())];
         let lines = lines.into_iter().filter(|(_, line)| !line.is_empty());
         let lines = lines.map(|(id, line)| Told::text(tokens, id, line));
+        let trouble = question.trouble().map(|line| {
+            let line = Told::text(tokens, "trouble", line);
+            line.text_color(tokens.destructive)
+        });
         let text = div()
             .flex_1()
             .min_w_0()
@@ -48,7 +52,8 @@ impl Ask {
             .flex_col()
             .gap(Measure::space(8.0))
             .child(Told::title(tokens, question.title()))
-            .children(lines);
+            .children(lines)
+            .children(trouble);
         div()
             .flex()
             .gap(Measure::space(16.0))

@@ -111,6 +111,11 @@ impl Dialogs {
         self.runtime.spawn(work).await.unwrap_or_default()
     }
 
+    /// Starts `work` where programs can run, and goes on.
+    pub(crate) fn start(&self, work: impl Future<Output = ()> + Send + 'static) {
+        self.runtime.spawn(work);
+    }
+
     fn forget(&self, token: &str) {
         self.open().remove(token);
     }

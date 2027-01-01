@@ -108,6 +108,35 @@ fn a_yes_waits_for_what_it_needs() {
 }
 
 #[test]
+fn a_password_is_typed_and_sent_off() {
+    Sealed::run("a_password_is_typed_and_sent_off", |_| {
+        let password = || Field::new("password", "Password", "").secret();
+        let question = Question::new("Unlock it?").warning("That was wrong.");
+        let (mut screen, said) = asking(question.field(password()));
+        screen.write(" hunter2 ").unwrap();
+        let lines = screen.lines().unwrap();
+        assert!(lines.iter().any(|line| line == "That was wrong."));
+        assert!(!lines.iter().any(|line| line.contains("hunter2")));
+        keys(&mut screen, &["enter"]);
+        // A space belongs to it.
+        assert_eq!(said.take().unwrap().field("password"), " hunter2 ");
+
+        let again = Field::new("again", "Once more", "").secret();
+        let question = Question::new("Choose one");
+        let question = question
+            .field(password())
+            .field(again.repeating("password"));
+        let (mut screen, said) = asking(question);
+        screen.write("a").unwrap();
+        keys(&mut screen, &["enter", "tab", "enter"]);
+        assert_eq!(said.take(), None);
+        screen.write("a").unwrap();
+        keys(&mut screen, &["enter"]);
+        assert_eq!(said.take().unwrap().field("password"), "a");
+    });
+}
+
+#[test]
 fn an_app_is_picked_from_those_that_are_there_now() {
     Sealed::run("an_app_is_picked_from_those_that_are_there_now", |_| {
         let viewer = App::new("org.example.Viewer", "Viewer", "");

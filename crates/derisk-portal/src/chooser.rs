@@ -86,7 +86,7 @@ impl Chooser {
 
     /// The label without the `_` before the letter that Alt presses it with;
     /// `__` is a real one.
-    fn without_mnemonic(label: &str) -> String {
+    pub(crate) fn without_mnemonic(label: &str) -> String {
         let parts = label.split("__").map(|part| part.replace('_', ""));
         parts.collect::<Vec<_>>().join("_")
     }

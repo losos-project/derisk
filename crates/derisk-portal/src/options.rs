@@ -6,7 +6,7 @@ use ashpd::zbus::{OwnedVariant, Variant, wire::Type};
 use serde::{Deserialize, Deserializer};
 
 /// A request's `a{sv}`. One of the wrong type is as good as none.
-#[derive(Type)]
+#[derive(Default, Type)]
 #[zbus(crate = "ashpd::zbus::wire", signature = "a{sv}")]
 pub(crate) struct Options(HashMap<String, OwnedVariant>);
 
@@ -19,16 +19,29 @@ impl Options {
         Value::try_from(self.0.remove(name)?).ok()
     }
 
+    /// Puts what `later` says in place of what was said before.
+    pub(crate) fn change(&mut self, later: Self) {
+        self.0.extend(later.0);
+    }
+
     /// The text of the option `name`, or nothing.
     pub(crate) fn text(&mut self, name: &str) -> String {
         self.take(name).unwrap_or_default()
     }
 
-    /// The same, which stays.
+    /// The text of the option `name`, which stays, or nothing.
     pub(crate) fn peek(&self, name: &str) -> String {
-        let value = self.0.get(name).and_then(|value| value.try_clone().ok());
-        let text = value.and_then(|value| String::try_from(value).ok());
-        text.unwrap_or_default()
+        self.look(name).unwrap_or_default()
+    }
+
+    /// Whether the option `name` is on.
+    pub(crate) fn is_on(&self, name: &str) -> bool {
+        self.look(name) == Some(true)
+    }
+
+    fn look<Value: TryFrom<OwnedVariant>>(&self, name: &str) -> Option<Value> {
+        let value = self.0.get(name)?.try_clone().ok()?;
+        Value::try_from(value).ok()
     }
 
     /// All that are left.

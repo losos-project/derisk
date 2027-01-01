@@ -12,6 +12,8 @@ use crate::{Choice, Field};
 pub struct Question {
     app: String,
     window: String,
+    name: String,
+    warning: String,
     title: String,
     subtitle: String,
     body: String,
@@ -38,6 +40,20 @@ impl Question {
     pub fn from_app(mut self, app: impl Into<String>, window: impl Into<String>) -> Self {
         self.app = app.into();
         self.window = window.into();
+        self
+    }
+
+    /// What the dialog's window is called, if not the usual.
+    #[must_use]
+    pub fn named(mut self, name: impl Into<String>) -> Self {
+        self.name = name.into();
+        self
+    }
+
+    /// What went wrong the last time.
+    #[must_use]
+    pub fn warning(mut self, warning: impl Into<String>) -> Self {
+        self.warning = warning.into();
         self
     }
 
@@ -99,6 +115,18 @@ impl Question {
     #[must_use]
     pub fn window(&self) -> &str {
         &self.window
+    }
+
+    /// What its window is called, if not the usual.
+    #[must_use]
+    pub fn name(&self) -> Option<&str> {
+        Some(self.name.as_str()).filter(|name| !name.is_empty())
+    }
+
+    /// What went wrong the last time, if anything.
+    #[must_use]
+    pub fn trouble(&self) -> Option<&str> {
+        Some(self.warning.as_str()).filter(|line| !line.is_empty())
     }
 
     /// The heading.
