@@ -1,10 +1,11 @@
 //! Which window of the GPUI bar the pointer is for.
 
-use derisk_keyboard::Finger;
 use mcsapi_compositor::{
-    canvas::{self, Frame, Pos2, Rect},
-    smithay_gpui::{Button, Input, WindowId},
+    canvas::{Pos2, Rect, Vec2},
+    smithay_gpui::{Input, WindowId},
 };
+
+pub(crate) use super::pointer::Pointer;
 
 /// A window of the bar app, where the shell painted it.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -13,54 +14,6 @@ pub(crate) struct Placed {
     pub(crate) rect: Rect,
     /// A menu's grab: pressing anywhere else closes it.
     pub(crate) grab: bool,
-}
-
-/// What the pointer did this frame.
-#[derive(Debug, Default)]
-pub(crate) struct Pointer {
-    pub(crate) at: Option<Pos2>,
-    /// Where the left button went down, which a fast pointer has left.
-    pub(crate) down: Option<Pos2>,
-    pub(crate) pressed: Vec<Button>,
-    pub(crate) released: Vec<Button>,
-    pub(crate) scroll: (f32, f32),
-}
-
-impl Pointer {
-    /// What the pointer did in the chrome this frame.
-    pub(crate) fn of(frame: &Frame) -> Self {
-        let buttons = |down| {
-            let changed = frame.buttons(down);
-            changed.map(|(button, _)| Self::button(button)).collect()
-        };
-        let left = |(button, at)| (button == canvas::Button::Left).then_some(at);
-        let scrolled = frame.scrolled();
-        Self {
-            at: frame.pointer,
-            down: frame.buttons(true).filter_map(left).last(),
-            pressed: buttons(true),
-            released: buttons(false),
-            scroll: (scrolled.x, scrolled.y),
-        }
-    }
-
-    fn button(button: canvas::Button) -> Button {
-        match button {
-            canvas::Button::Left => Button::Left,
-            canvas::Button::Right => Button::Right,
-            canvas::Button::Middle => Button::Middle,
-        }
-    }
-
-    /// It as a finger on something that is `down` pixels lower than usual.
-    pub(crate) fn finger(&self, down: f32) -> Finger {
-        let place = |at: Pos2| (at.x, at.y - down);
-        Finger {
-            at: self.at.map(place),
-            pressed: self.down.map(place),
-            released: self.released.contains(&Button::Left),
-        }
-    }
 }
 
 /// What to tell the bar app.
@@ -76,6 +29,8 @@ pub(crate) enum Tell {
 #[derive(Debug, Default)]
 pub(crate) struct Router {
     over: Option<WindowId>,
+    /// How large that window was, whose parts stand elsewhere when it grows.
+    size: Option<Vec2>,
     held: Option<WindowId>,
     swallowed: bool,
 }
@@ -91,14 +46,40 @@ impl Router {
         self.held.is_some() || placed.iter().any(|w| w.grab || w.rect.contains(at))
     }
 
-    /// What `pointer` means for the windows `placed`, bottom to top.
+    /// What `pointer` means for the windows `placed`, bottom to top. A press
+    /// that has moved on within the frame is told where it was made.
     pub(crate) fn route(&mut self, placed: &[Placed], pointer: &Pointer) -> Vec<Tell> {
+        let moved = |down: &Pos2| pointer.at.is_some_and(|at| at != *down);
+        let Some(down) = pointer.down.filter(moved) else {
+            return self.follow(placed, pointer);
+        };
+        let press = Pointer {
+            at: Some(down),
+            pressed: pointer.pressed.clone(),
+            ..Pointer::default()
+        };
+        let rest = Pointer {
+            at: pointer.at,
+            released: pointer.released.clone(),
+            scroll: pointer.scroll,
+            ..Pointer::default()
+        };
+        let mut tells = self.follow(placed, &press);
+        tells.extend(self.follow(placed, &rest));
+        tells
+    }
+
+    fn follow(&mut self, placed: &[Placed], pointer: &Pointer) -> Vec<Tell> {
         let mut out = Vec::new();
         let hit = pointer
             .at
             .and_then(|at| placed.iter().rev().find(|w| w.rect.contains(at)));
         let target = self.held.or(hit.map(|w| w.window));
-        if self.over != target {
+        let sized = target.and_then(|window| placed.iter().find(|w| w.window == window));
+        let size = sized.map(|w| w.rect.size());
+        let grown = self.size.is_some() && self.size != size && self.held.is_none();
+        self.size = size;
+        if self.over != target || grown {
             // GPUI keeps what was hovered last until it moves off that.
             let off = [Self::AWAY, Input::Left];
             let left = self.over.map(|w| off.map(|input| Tell::Input(w, input)));

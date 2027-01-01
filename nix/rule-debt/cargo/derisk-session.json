@@ -19,7 +19,10 @@
     "open-field": 2
   },
   "crates/derisk-session/src/chrome_bar/input.rs": {
-    "open-field": 8
+    "open-field": 3
+  },
+  "crates/derisk-session/src/chrome_bar/pointer.rs": {
+    "open-field": 5
   },
   "crates/derisk-session/src/cover.rs": {
     "open-field": 1

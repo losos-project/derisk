@@ -1,6 +1,6 @@
 //! The router's three jobs.
 
-use mcsapi_compositor::canvas::Vec2;
+use mcsapi_compositor::smithay_gpui::Button;
 
 use super::*;
 
@@ -85,6 +85,34 @@ fn a_drag_that_starts_on_the_bar_follows_the_pointer_off_it() {
         ))
     );
     assert!(!router.owns(&windows, Pos2::new(400.0, 300.0)));
+}
+
+#[test]
+fn a_press_that_moved_on_within_the_frame_is_told_where_it_was_made() {
+    let windows = [placed(1, 0.0, 0.0, 800.0, 32.0, false)];
+    let mut pointer = at(400.0, 28.0);
+    pointer.down = Some(Pos2::new(400.0, 10.0));
+    pointer.pressed.push(Button::Left);
+    let motion = |y| Tell::Input(WindowId(1), Input::Motion { x: 400.0, y });
+    let button = Input::Button {
+        button: Button::Left,
+        pressed: true,
+    };
+    assert_eq!(
+        Router::default().route(&windows, &pointer),
+        [motion(10.0), Tell::Input(WindowId(1), button), motion(28.0)]
+    );
+}
+
+#[test]
+fn a_window_that_grows_under_the_pointer_forgets_what_was_hovered() {
+    let mut router = Router::default();
+    router.route(&[placed(1, 0.0, 90.0, 400.0, 10.0, false)], &at(5.0, 95.0));
+    let grown = placed(1, 0.0, 50.0, 400.0, 50.0, false);
+    let out = router.route(&[grown], &at(5.0, 95.0));
+    assert_eq!(out[0], Tell::Input(WindowId(1), Router::AWAY));
+    let motion = Input::Motion { x: 5.0, y: 45.0 };
+    assert_eq!(out.last(), Some(&Tell::Input(WindowId(1), motion)));
 }
 
 #[test]

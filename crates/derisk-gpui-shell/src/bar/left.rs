@@ -10,9 +10,13 @@ use gpui::{
 use mcsapi_components_gpui::Measure;
 
 use super::{Bar, look::Look, parts::flat};
+use derisk_gpui_kit::say::Reads as _;
 
 impl Bar {
     pub(super) fn left(&self, look: &Look, width: f32, cx: &mut Context<Self>) -> AnyElement {
+        if self.content.room.is_tight() {
+            return self.name(look);
+        }
         let overview = flat("overview", t!("Overview"), look)
             .child(self.glyphs.show("view-app-grid", 16.0, look.ink))
             .on_click(cx.listener(|this, _, _, cx| this.press(Press::Overview, cx)));
@@ -50,6 +54,18 @@ impl Bar {
                     .map(|focused| self.controls(focused, look, width, cx)),
             )
             .into_any_element()
+    }
+
+    /// The focused window's app, which is all that a narrow bar has room for.
+    fn name(&self, look: &Look) -> AnyElement {
+        let focused = self.content.focused.as_ref();
+        let name = focused.map(|focused| {
+            div()
+                .truncate()
+                .text_color(look.strong)
+                .reads("title", focused.title.clone())
+        });
+        div().flex_1().min_w_0().children(name).into_any_element()
     }
 
     /// Close, Minimize and Maximize, in that order, then what is shown of

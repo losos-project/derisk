@@ -21,8 +21,16 @@ impl ShellUi {
             Target::TopBar | Target::WindowControls => None,
             Target::Search => self.search_rect,
             Target::Overview => self.overview_rect,
+            Target::Buttons => self.buttons_rect(),
         }
         .or(self.bar.rect)
+    }
+
+    /// From the overview's button to as far right of the search's.
+    fn buttons_rect(&self) -> Option<Rect> {
+        let (left, middle) = (self.overview_rect?, self.search_rect?);
+        let right = middle.translate(middle.min - left.min);
+        Some(left.union(right))
     }
 
     /// Notes where the notification cards are.

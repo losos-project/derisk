@@ -31,9 +31,6 @@
     "inline-test": 1,
     "open-field": 10
   },
-  "crates/derisk-terminal/src/font/face.rs": {
-    "open-field": 4
-  },
   "crates/derisk-terminal/src/frame.rs": {
     "inline-test": 1,
     "open-field": 19
