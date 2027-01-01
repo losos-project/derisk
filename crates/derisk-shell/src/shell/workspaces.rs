@@ -66,15 +66,16 @@ impl Shell {
         self.desktop.set_layout(self.profile.layout);
         self.desktop.switch_to(active).expect("existing workspace");
         self.open.push(id);
+        self.placed.insert(id, self.monitor_in_use());
         Ok(id)
     }
 
-    /// Closes empty workspaces other than the active one.
+    /// Closes empty workspaces that no monitor shows.
     pub(super) fn prune_workspaces(&mut self) {
-        let active = self.desktop.active().id();
         let desktop = &self.desktop;
+        let shown = &self.monitors;
         self.open.retain(|id| {
-            *id == active
+            shown.iter().any(|s| s.workspace() == *id)
                 || desktop
                     .workspaces()
                     .any(|ws| ws.id() == *id && ws.windows().len() > 0)
@@ -94,15 +95,15 @@ impl Shell {
         if carry_window {
             let w = self.target(None)?;
             let ws = self.workspace(n)?;
-            self.desktop.move_window(w, ws)?;
-            self.desktop.switch_to(ws)?;
+            self.carry(w, ws)?;
+            self.show_workspace(ws)?;
             self.focus(w)?;
         } else {
             // Past the last workspace only a window may open a new
             // one: an empty one would close again at once.
             let n = n.min(self.open.len() as u64);
             let ws = self.workspace(n)?;
-            self.desktop.switch_to(ws)?;
+            self.show_workspace(ws)?;
         }
         Ok(Vec::new())
     }

@@ -78,7 +78,7 @@ impl Session {
             self.stage.widgets = 0;
             return self.board.close();
         };
-        let column = to_rect(OverviewLayout::new(self.shell.work_area()).widgets);
+        let column = to_rect(OverviewLayout::new(self.shell.main_work_area()).widgets);
         self.stage.widgets = self.board.refresh(&self.shell);
         let rises = (0..self.stage.widgets).map(|index| cascade.widget(index));
         let rises: Vec<f64> = rises.collect();

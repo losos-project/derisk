@@ -3,6 +3,7 @@
 mod dragging;
 mod floating;
 mod launching;
+mod monitors;
 mod on_top;
 mod session;
 mod tiling;

@@ -38,6 +38,7 @@ impl Session {
                 self.privacy = settings.privacy;
                 self.last_sweep = None;
             }
+            self.monitors_kept(&settings.monitors);
             self.apply_theme();
         }
         if !self.privacy.remember_recent {

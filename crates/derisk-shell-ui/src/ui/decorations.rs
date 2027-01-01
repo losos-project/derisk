@@ -31,7 +31,7 @@ impl ShellUi {
     pub fn paint_decoration(&self, painter: &Painter, shell: &Shell, p: &WindowPlacement) {
         // A window that fills the work area needs no border, which would
         // only frame the screen.
-        if p.frame == shell.work_area() {
+        if shell.fills_monitor(p.frame) {
             return;
         }
         let theme = &self.theme;

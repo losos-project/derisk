@@ -79,7 +79,7 @@ impl Shell {
             self.focus_visible(true, false);
         }
         self.prune_workspaces();
-        if self.drag.is_some_and(|d| d.window == window) {
+        if self.drag.is_some_and(|d| d.is_of(window)) {
             self.drag = None;
         }
         if let Some(assist) = &mut self.snap_assist {

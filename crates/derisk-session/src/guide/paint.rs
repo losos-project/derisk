@@ -57,7 +57,7 @@ impl Session {
         let Some(picture) = picture.filter(|_| drawn.is_some()) else {
             return;
         };
-        let rect = Self::guide_place(canvas.screen(), target, picture.size);
+        let rect = Self::guide_place(self.main_monitor(), target, picture.size);
         let over = self.guide_card(canvas, "derisk-guide", rect, &picture);
         let mut pointer = Pointer::of(&canvas.frame());
         pointer.at = pointer.at.filter(|_| over);
@@ -79,7 +79,7 @@ impl Session {
     /// Dims the screen around `target`, which gets a ring, and takes the
     /// pointer from all of it. Returns whether a click there closes the card.
     fn guide_dim(&self, canvas: &Canvas, open: Open, target: Option<Rect>) -> bool {
-        let screen = to_rect(self.shell.output());
+        let screen = canvas.screen();
         let alpha = match open {
             Open::Tour => 150,
             Open::Help => 120,
@@ -146,8 +146,8 @@ impl Session {
         let Some(picture) = picture.filter(|p| p.title == title).cloned() else {
             return;
         };
-        let screen = canvas.screen();
-        let up = to_rect(self.shell.output()).height() * 0.08;
+        let screen = self.main_monitor();
+        let up = screen.height() * 0.08;
         let bottom = screen.bottom() - up - 1.0;
         let min =
             Pos2::new(screen.center().x, bottom) - Vec2::new(picture.size.x / 2.0, picture.size.y);

@@ -14,7 +14,7 @@ pub enum Page {
     TopBar,
     /// The iCal files and links in the top bar's calendar.
     Calendars,
-    /// Layout, gaps, workspaces, profile, and variable refresh rate.
+    /// The monitors, layout, gaps, workspaces, and variable refresh rate.
     Desktop,
     /// The palette's assistant, its language model, and Enhanced Assistance.
     Assistant,

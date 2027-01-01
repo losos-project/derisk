@@ -13,6 +13,8 @@ pub struct Question {
     title: SharedString,
     loss: SharedString,
     verb: SharedString,
+    back: SharedString,
+    variant: ButtonVariant,
 }
 
 impl Question {
@@ -26,10 +28,20 @@ impl Question {
             title: title.into(),
             loss: loss.into(),
             verb: verb.into(),
+            back: t!("Cancel").into(),
+            variant: ButtonVariant::Destructive,
         }
     }
 
-    /// The dialog. Its button does `yes`; Cancel, Escape and a click beside
+    /// Nothing is lost by saying yes, and `back` is what saying no does.
+    #[must_use]
+    pub fn harmless(mut self, back: impl Into<SharedString>) -> Self {
+        self.back = back.into();
+        self.variant = ButtonVariant::Default;
+        self
+    }
+
+    /// The dialog. Its button does `yes`; the one beside it, Escape and a click beside
     /// it do `no`.
     pub fn dialog<V: 'static>(
         self,
@@ -38,7 +50,7 @@ impl Question {
         yes: impl Fn(&mut V, &mut Context<V>) + 'static,
         no: fn(&mut V, &mut Context<V>),
     ) -> Dialog {
-        let cancel = Button::new(t!("Cancel"))
+        let cancel = Button::new(self.back)
             .variant(ButtonVariant::Outline)
             .on_click(cx.listener(move |this, _, _, cx| {
                 no(this, cx);
@@ -46,7 +58,7 @@ impl Question {
             }));
         let go_on = Button::new(self.verb)
             .id("question-yes")
-            .variant(ButtonVariant::Destructive)
+            .variant(self.variant)
             .on_click(cx.listener(move |this, _, _, cx| {
                 yes(this, cx);
                 cx.notify();

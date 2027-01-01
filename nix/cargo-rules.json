@@ -1210,7 +1210,7 @@
     },
     "crates/derisk-ipc/src/ipc/enhanced_assistance.rs": {
       "constant": 1,
-      "free-function": 9
+      "free-function": 1
     },
     "crates/derisk-ipc/src/ipc/handle.rs": {
       "free-function": 5
@@ -2193,7 +2193,7 @@
     },
     "crates/derisk-settings/src/stuck.rs": {
       "constant": 2,
-      "free-function": 6,
+      "free-function": 4,
       "long-doc-comment": 1
     },
     "crates/derisk-settings/tests/settings/flatpak.rs": {

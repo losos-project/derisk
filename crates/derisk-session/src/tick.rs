@@ -57,10 +57,13 @@ impl Session {
         self.tick_ready();
         self.shell.clock = Clock::now_local();
         self.shell.battery = Battery::read(Path::new("/sys/class/power_supply"));
-        self.shell.set_notch(Notch::share());
+        let notched = self.monitors.main_is_built_in();
+        let notch = if notched { Notch::share() } else { 0.0 };
+        self.shell.set_notch(notch);
         self.take_settings();
         self.take_keyboard();
         self.take_touchscreens();
+        self.arrange_monitors();
         self.sweep();
         self.sync_idle();
         if let Ok(to) = self.reports_to.try_recv() {

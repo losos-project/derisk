@@ -5,7 +5,7 @@ use derisk_gpui_shell::cover::{Cover, CoverView, ShowAnyway};
 use derisk_motion::{ease, f};
 use derisk_nearest::Nearest;
 use derisk_shell::privacy_display::Area;
-use derisk_shell_ui::{motion, ui::to_rect};
+use derisk_shell_ui::motion;
 use mcsapi_compositor::{
     GpuiPicture,
     canvas::{
@@ -60,7 +60,7 @@ impl Session {
     /// Covers what [`Shell::privacy_cover`] says someone else may
     /// be looking at. Called with the chrome, every frame.
     pub(super) fn cover_chrome(&mut self, canvas: &Canvas) {
-        let screen = to_rect(self.shell.output());
+        let screen = self.main_monitor();
         self.cover.ask(self.shell.privacy_cover, screen);
         let Some(area) = self.shell.privacy_cover else {
             return;
@@ -69,19 +69,14 @@ impl Session {
         let shown = motion::appear(canvas, id, 0.0, f(8), ease::OUT);
         let picture = self.cover.ready();
         match area {
-            Area::Screen => self.cover_screen(canvas, screen, picture, shown),
+            Area::Screen => self.cover_screen(canvas, picture, shown),
             Area::Notifications => self.cover_cards(canvas, picture, shown),
         }
     }
 
     /// Covers everything, and gives the card on it the person's pointer.
-    fn cover_screen(
-        &mut self,
-        canvas: &Canvas,
-        screen: Rect,
-        picture: Option<GpuiPicture>,
-        shown: f32,
-    ) {
+    fn cover_screen(&mut self, canvas: &Canvas, picture: Option<GpuiPicture>, shown: f32) {
+        let screen = canvas.screen();
         // Nothing under the sheet takes a click while it shows.
         let _ = canvas.sense(Id::new("derisk-privacy-sheet"), Order::Top, screen);
         let sheet = self.ui.theme.background.to_opaque();
@@ -90,7 +85,7 @@ impl Session {
         let Some(picture) = picture else {
             return;
         };
-        let middle = screen.center();
+        let middle = self.main_monitor().center();
         let min = middle - Vec2::new(picture.size.x / 2.0, Layer::UP - 1.0);
         let rect = Rect::from_min_size(min.round(), picture.size);
         Self::cover_paint(&top, rect, &picture, Layer::RADIUS, shown);

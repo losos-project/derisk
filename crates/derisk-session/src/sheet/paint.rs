@@ -47,7 +47,7 @@ impl Session {
         };
         let screen = canvas.screen();
         let placed = self.sheet.ready().map(|picture| {
-            let min = screen.center() - picture.size / 2.0;
+            let min = self.main_monitor().center() - picture.size / 2.0;
             let rect = Rect::from_min_size(Pos2::new(min.x.round(), min.y.round()), picture.size);
             (picture.texture, picture.window, rect)
         });

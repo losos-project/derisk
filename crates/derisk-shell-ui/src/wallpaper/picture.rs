@@ -103,30 +103,32 @@ impl Picture {
 
 pub(super) fn draw_picture(
     painter: &Painter,
-    screen: Rect,
+    screens: &[Rect],
     picture: &Picture,
     c: &Wallpaper,
     reduce_motion: bool,
-    fallback: &dyn Fn(&Painter),
+    fallback: &dyn Fn(&Painter, Rect),
 ) {
     let Some(texture) = &picture.texture else {
         // Still decoding: the default instead of a black flash.
-        return fallback(painter);
+        return screens.iter().for_each(|screen| fallback(painter, *screen));
     };
-    if c.fit != Fit::Fill && c.fit != Fit::Stretch && c.fit != Fit::Tile {
-        painter.rect_filled(screen, 0, c.color.color());
-    }
     let fade = picture
         .shown_at
         .map_or(1.0, |at| at.elapsed().as_secs_f32() / FADE.as_secs_f32())
         .min(1.0);
     let fading = picture.previous.is_some() && fade < 1.0 && !reduce_motion;
-    if fading && let Some(previous) = &picture.previous {
-        let (rect, uv) = placement(c.fit, previous.size(), screen);
-        painter.image(previous.id(), rect, uv, Color32::WHITE);
-        painter.canvas().request_repaint();
-    }
-    let (rect, uv) = placement(c.fit, texture.size(), screen);
     let alpha = if fading { fade } else { 1.0 };
-    painter.image(texture.id(), rect, uv, Color32::WHITE.gamma_multiply(alpha));
+    for &screen in screens {
+        if c.fit != Fit::Fill && c.fit != Fit::Stretch && c.fit != Fit::Tile {
+            painter.rect_filled(screen, 0, c.color.color());
+        }
+        if fading && let Some(previous) = &picture.previous {
+            let (rect, uv) = placement(c.fit, previous.size(), screen);
+            painter.image(previous.id(), rect, uv, Color32::WHITE);
+            painter.canvas().request_repaint();
+        }
+        let (rect, uv) = placement(c.fit, texture.size(), screen);
+        painter.image(texture.id(), rect, uv, Color32::WHITE.gamma_multiply(alpha));
+    }
 }

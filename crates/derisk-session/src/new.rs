@@ -18,12 +18,12 @@ use derisk_shell::{
     window_motion::WindowMotion,
 };
 use derisk_shell_ui::{familiarity::Familiarity, ui::ShellUi, wallpaper::WallpaperPainter};
-use mcsapi_compositor::Reserved;
 
 use super::{
     apps::{app_index, core_desktop_entries, installed_apps, palette_apps, palette_groups},
     awake::Awake,
     board, caption, cards, chrome_bar, cover, enhanced_assistance, guide, icons, keyboard, lock,
+    monitors::Monitors,
     options::Options,
     osd, osk, prompt,
     ready::ReadyApps,
@@ -112,8 +112,8 @@ impl Session {
             icons: icons::Icons::default(),
             stage: stage::Layer::default(),
             enhanced_assistance: enhanced_assistance::Layer::default(),
+            monitors: Monitors::default(),
             output: options.size,
-            reserved: Reserved::default(),
             keyboard: keyboard::Layer::new(),
             lock: lock::Lock::default(),
             user: Self::user_name(),

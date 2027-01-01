@@ -36,11 +36,19 @@ pub enum DropTarget {
 
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Drag {
-    pub(super) window: WindowId,
-    pub(super) origin: Point,
-    pub(super) grab: Point,
-    pub(super) started: bool,
-    pub(super) target: DropTarget,
+    window: WindowId,
+    origin: Point,
+    grab: Point,
+    /// Where the pointer is.
+    at: Point,
+    started: bool,
+    target: DropTarget,
+}
+
+impl Drag {
+    pub(super) fn is_of(&self, window: WindowId) -> bool {
+        self.window == window
+    }
 }
 
 impl Shell {
@@ -63,6 +71,7 @@ impl Shell {
         self.drag = Some(Drag {
             window,
             origin: point,
+            at: point,
             grab: (point.0 - frame.loc.x, point.1 - frame.loc.y),
             started: false,
             target: DropTarget::Float,
@@ -76,6 +85,7 @@ impl Shell {
     /// relative position across the window.
     pub fn pointer_motion(&mut self, point: Point) -> Option<DropTarget> {
         let mut drag = self.drag?;
+        drag.at = point;
         if !drag.started {
             let (dx, dy) = (point.0 - drag.origin.0, point.1 - drag.origin.1);
             if dx.abs().max(dy.abs()) < DRAG_THRESHOLD {
@@ -119,7 +129,7 @@ impl Shell {
         };
         // Its top stays below the top bar: with no title bar to hold, a
         // window pushed up past it by Super+drag would hide its top edge.
-        let area = self.work_area();
+        let area = self.work_area_at(point);
         let top = (point.1 - drag.grab.1).max(area.loc.y);
         let frame = rect(point.0 - drag.grab.0, top, size.0, size.1);
         let info = self.windows.get_mut(&drag.window)?;
@@ -155,6 +165,12 @@ impl Shell {
         let window = drag.window;
         if let Mode::Floating { frame } = self.windows.get(&window)?.mode {
             self.windows.get_mut(&window)?.restore = Some(frame.into());
+        }
+        let here = self.workspace_at(drag.at);
+        if self.workspace_of(window) != Some(here) {
+            // Its frame is where it was dropped already.
+            self.desktop.move_window(window, here).ok()?;
+            self.focus(window).ok()?;
         }
         match drag.target {
             DropTarget::Float => {}

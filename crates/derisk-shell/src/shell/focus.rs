@@ -21,7 +21,7 @@ impl Shell {
         let ws = self
             .workspace_of(window)
             .ok_or(Error::UnknownWindow(window.get()))?;
-        self.desktop.switch_to(ws)?;
+        self.show_workspace(ws)?;
         let info = self.info_mut(window)?;
         info.minimized = false;
         info.picked();

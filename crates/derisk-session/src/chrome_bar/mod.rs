@@ -67,19 +67,6 @@ impl Layer {
 }
 
 impl Session {
-    /// Shows the shell the output without the strips runtime panels cover.
-    pub(super) fn apply_output(&mut self) {
-        let (w, h) = self.output;
-        let whole = mcsapi::Geometry::new((0, 0).into(), (w, h).into());
-        let area = self.reserved.shrink(whole);
-        self.shell.set_output(
-            derisk_geom::geom::rect(area.loc.x, area.loc.y, area.size.w, area.size.h),
-            self.settings.touchscreen(),
-        );
-        // A strip along the top edge is the top bar: the shell draws none.
-        self.shell.external_bar = self.reserved.top > 0;
-    }
-
     /// Whether the pointer at `at` belongs to the GPUI bar.
     pub(super) fn bar_wants_pointer(&self, (x, y): (i32, i32)) -> bool {
         let at = Pos2::new(x.nearest(), y.nearest());

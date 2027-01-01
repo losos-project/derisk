@@ -7,8 +7,10 @@
 #![deny(missing_docs)]
 
 mod access;
+mod agent;
 pub mod flatpak;
 mod graphics;
+pub mod monitors;
 mod page;
 pub mod privacy;
 mod saving;

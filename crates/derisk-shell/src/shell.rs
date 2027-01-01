@@ -10,6 +10,7 @@ mod guests;
 mod host_work;
 mod identity;
 mod mapping;
+mod monitors;
 mod next;
 mod open;
 mod output;
@@ -26,6 +27,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use drag::Drag;
 use mcsapi::{Desktop, Geometry, WindowId, WorkspaceId};
+use monitors::Showing;
 use overlays::Overlay;
 use pointer::Press;
 use requests::Pending;
@@ -46,6 +48,7 @@ use derisk_time::Clock;
 
 pub use drag::{DRAG_THRESHOLD, DropTarget};
 pub use error::{Error, Outcome};
+pub use monitors::Monitor;
 pub use open::agent_url;
 pub use overlays::KEYBOARD_MAX_WIDTH;
 pub use placements::{WindowPlacement, clear_of_keyboard};
@@ -62,7 +65,12 @@ pub struct Shell {
     windows: BTreeMap<WindowId, WindowInfo>,
     stack: Vec<WindowId>,
     next_id: u64,
-    output: Geometry,
+    /// Those that are on, the main one first; there is always one.
+    monitors: Vec<Showing>,
+    /// What a monitor that is gone showed last, by its name.
+    last_shown: BTreeMap<String, WorkspaceId>,
+    /// The part of the screen each workspace is laid out in.
+    placed: BTreeMap<WorkspaceId, Geometry>,
     profile: Profile,
     drag: Option<Drag>,
     press: Press,
