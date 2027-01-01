@@ -1,69 +1,16 @@
-//! The Network page's schizo mode and encrypted DNS sections, and the
-//! network picked from the list.
+//! The Network page's encrypted DNS section, and the network picked from the
+//! list.
 
 use derisk_install::{network::Network, wifi::Status};
-use derisk_system_settings::{
-    encrypted_dns::{Mode, describe as describe_dns},
-    schizo::{Tor, describe},
-};
+use derisk_system_settings::encrypted_dns::{Mode, describe as describe_dns};
 use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{
-    Button, ButtonSize, ButtonVariant, Checkbox, Input, Spinner, ToggleGroup,
-};
+use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Input, Spinner, ToggleGroup};
 
 use crate::{SettingsWindow, field::Field};
 use derisk_gpui_kit::frame::Frame;
 
 impl SettingsWindow {
-    /// Schizo mode's switch; nothing on a system without the mode.
-    pub(super) fn schizo_section(&mut self, cx: &mut Context<Self>) -> Option<AnyElement> {
-        self.network.poll_schizo();
-        let status = self.network.schizo.status()?.clone();
-        let pending = self.network.schizo.switching();
-        let on = pending.unwrap_or(status.on);
-        let mut parts = vec![
-            Self::heading(t!("Schizo mode")).into_any_element(),
-            Frame::note(
-                cx,
-                t!("Sends every connection this computer and its machines make through Tor, by way \
-                 of a gateway machine like Whonix's. If the gateway is down, nothing goes out at \
-                 all. Local networks, printers and anything that is not TCP or DNS stop working \
-                 while it is on. Changing it asks for an administrator's password."),
-            )
-            .into_any_element(),
-            Checkbox::new("schizo", on)
-                .label(t!("Send everything through Tor"))
-                .enabled(pending.is_none())
-                .on_change(cx.listener(|this, on: &bool, _, cx| {
-                    this.network.schizo.switch(*on);
-                    cx.notify();
-                }))
-                .into_any_element(),
-        ];
-        if let Some(turning) = pending {
-            let line = if turning {
-                t!("Turning schizo mode on…")
-            } else {
-                t!("Turning schizo mode off…")
-            };
-            parts.push(self.working(line, cx).into_any_element());
-        } else if status.on && status.tor != Tor::Connected {
-            let mut line = div().flex().items_center().gap(px(8.0));
-            if status.gateway == "running" {
-                line = line.child(Spinner::new());
-            }
-            let said = div().flex_1().min_w_0().child(describe(&status));
-            parts.push(line.child(said).into_any_element());
-        } else {
-            parts.push(Frame::note(cx, describe(&status)).into_any_element());
-        }
-        if let Some(error) = self.network.schizo.error() {
-            parts.push(Self::failure(cx, error.to_owned()).into_any_element());
-        }
-        Some(Self::section(parts).into_any_element())
-    }
-
     /// Encrypted DNS's choice; nothing on a system without it.
     pub(super) fn dns_section(&mut self, cx: &mut Context<Self>) -> Option<AnyElement> {
         self.network.dns.poll();
