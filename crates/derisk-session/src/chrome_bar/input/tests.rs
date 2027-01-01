@@ -41,6 +41,22 @@ fn motion_is_local_to_the_window_under_the_pointer() {
 }
 
 #[test]
+fn a_pointer_that_rests_is_told_once_until_its_window_moves() {
+    let mut router = Router::default();
+    let bar = placed(1, 0.0, 0.0, 800.0, 32.0, false);
+    assert_eq!(router.route(&[bar], &at(50.0, 10.0)).len(), 1);
+    assert_eq!(router.route(&[bar], &at(50.0, 10.0)), []);
+    let lower = placed(1, 0.0, 4.0, 800.0, 32.0, false);
+    assert_eq!(
+        router.route(&[lower], &at(50.0, 10.0)),
+        [Tell::Input(WindowId(1), Input::Motion { x: 50.0, y: 6.0 })]
+    );
+    // Off the window and back onto the same place.
+    router.route(&[lower], &at(50.0, 300.0));
+    assert_eq!(router.route(&[lower], &at(50.0, 10.0)).len(), 1);
+}
+
+#[test]
 fn a_press_outside_closes_the_menu_and_its_release_is_not_a_click() {
     let windows = [
         placed(1, 0.0, 0.0, 800.0, 32.0, false),
