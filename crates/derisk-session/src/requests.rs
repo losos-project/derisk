@@ -2,7 +2,7 @@
 
 use derisk_actions::action::Action;
 use derisk_app_menus::Order;
-use derisk_bar::{Menu, MenuEntry};
+use derisk_bar::{Menu, MenuEntry, MenuMark};
 use mcsapi::WindowId;
 use mcsapi_compositor::{ClientRequest, TextField, WindowHint, global_menu as sent};
 use tracing::warn;
@@ -76,7 +76,7 @@ impl Session {
                 label: item.label.clone(),
                 shortcut: item.shortcut.clone(),
                 enabled: !item.disabled,
-                checked: item.checked,
+                mark: item.checked.map(MenuMark::Switch),
             },
         }
     }

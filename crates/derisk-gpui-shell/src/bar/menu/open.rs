@@ -45,6 +45,13 @@ impl Hang {
         }
         (width + measure::BAR, room)
     }
+
+    /// How far right of its anchor at `left` a menu as wide as `width` hangs:
+    /// back from the end of a bar as wide as `bar`, where its marks would be
+    /// off the screen.
+    fn back(left: f32, width: f32, bar: f32) -> f32 {
+        (bar - width - left).min(0.0).max(-left)
+    }
 }
 
 fn open(hang: Hang, window: &Window, cx: &mut App) -> Option<AnyWindowHandle> {
@@ -65,6 +72,13 @@ fn open(hang: Hang, window: &Window, cx: &mut App) -> Option<AnyWindowHandle> {
     let colours = MenuLook::of(cx);
     let wanted = measure::size(&entries, &look.font, look.size, window);
     let (width, height) = Hang::fit(wanted, room);
+    // Only the bar is as wide as the screen; where a menu is, nobody says.
+    let back = if parent.is_none() {
+        let (left, bar) = (anchor.left().into(), window.viewport_size().width.into());
+        Hang::back(left, width, bar)
+    } else {
+        0.0
+    };
     let options = WindowOptions {
         window_bounds: Some(WindowBounds::Windowed(Bounds::new(
             point(px(0.0), px(0.0)),
@@ -81,7 +95,7 @@ fn open(hang: Hang, window: &Window, cx: &mut App) -> Option<AnyWindowHandle> {
             gravity: at.1,
             constraint_adjustment: PopupConstraintAdjustment::SLIDE_X
                 | PopupConstraintAdjustment::FLIP_Y,
-            offset: point(px(offset.0), px(offset.1)),
+            offset: point(px(offset.0 + back), px(offset.1)),
             grab: true,
         }),
         is_resizable: false,
@@ -119,5 +133,13 @@ mod tests {
         assert_eq!(Hang::fit((200.0, 960.0), 448.0), (200.0 + BAR, 448.0));
         // A session that does not say how much room there is.
         assert_eq!(Hang::fit((200.0, 960.0), 0.0), (200.0, 960.0));
+    }
+
+    #[test]
+    fn a_menu_at_the_end_of_the_bar_is_on_the_screen() {
+        assert_eq!(Hang::back(300.0, 200.0, 1280.0), 0.0);
+        assert_eq!(Hang::back(1150.0, 200.0, 1280.0), -70.0);
+        // One that is wider than the screen starts at its left edge.
+        assert_eq!(Hang::back(100.0, 2000.0, 1280.0), -100.0);
     }
 }

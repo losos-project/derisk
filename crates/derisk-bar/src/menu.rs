@@ -18,10 +18,9 @@ pub enum MenuEntry {
         /// Disabled items are shown but cannot be chosen.
         #[serde(default = "enabled")]
         enabled: bool,
-        /// Whether what it switches is on, for an item that switches
-        /// something.
+        /// What it shows, for an item that sets something.
         #[serde(default, skip_serializing_if = "Option::is_none")]
-        checked: Option<bool>,
+        mark: Option<MenuMark>,
     },
     /// A nested menu.
     Submenu {
@@ -32,6 +31,16 @@ pub enum MenuEntry {
     },
     /// A divider.
     Separator,
+}
+
+/// What an item that sets something shows. None has a check mark.
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MenuMark {
+    /// Turns something on and off.
+    Switch(bool),
+    /// One of several, of which one is chosen.
+    Choice(bool),
 }
 
 fn enabled() -> bool {
@@ -46,7 +55,7 @@ impl MenuEntry {
             label: label.into(),
             shortcut: None,
             enabled: true,
-            checked: None,
+            mark: None,
         }
     }
 

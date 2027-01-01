@@ -38,7 +38,7 @@ fn app_menus_become_palette_commands() {
                     label: "Print".into(),
                     shortcut: None,
                     enabled: false,
-                    checked: None,
+                    mark: None,
                 },
             ],
         }],

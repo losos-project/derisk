@@ -66,7 +66,7 @@ fn a_menu_reads_as_the_bar_shows_it() {
             label: "Paused".into(),
             shortcut: Some("Ctrl+P".into()),
             enabled: false,
-            checked: Some(true),
+            mark: Some(MenuMark::Switch(true)),
         },
         MenuEntry::Submenu {
             label: "More".into(),
