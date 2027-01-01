@@ -3,7 +3,7 @@
 
 use derisk_settings_model::Settings as Model;
 use gpui::{AnyElement, Context, Div, IntoElement, ParentElement, SharedString, Styled, div, px};
-use mcsapi_components_gpui::{Select, Switch, ToggleGroup};
+use mcsapi_components_gpui::{Measure, Select, Switch, ToggleGroup};
 
 use super::{SettingsWindow, dial::Dial};
 use derisk_gpui_kit::frame::Frame;
@@ -17,7 +17,7 @@ impl SettingsWindow {
         div()
             .flex()
             .flex_col()
-            .gap(px(18.0))
+            .gap(Measure::space(18.0))
             .children(rows)
             .into_any_element()
     }
@@ -32,7 +32,7 @@ impl SettingsWindow {
                 div()
                     .w(px(self.room.label))
                     .flex_none()
-                    .pt(px(6.0))
+                    .pt(Measure::space(6.0))
                     .child(label.into()),
             )
             .child(
@@ -42,7 +42,7 @@ impl SettingsWindow {
                     .flex()
                     .flex_wrap()
                     .items_center()
-                    .gap(px(8.0))
+                    .gap(Measure::space(8.0))
                     .child(div().min_w_0().max_w_full().child(control)),
             )
     }
@@ -137,7 +137,7 @@ impl SettingsWindow {
         div()
             .flex()
             .items_center()
-            .gap(px(12.0))
+            .gap(Measure::space(12.0))
             .child(slider)
             .child(div().min_w(px(64.0)).child(text))
     }

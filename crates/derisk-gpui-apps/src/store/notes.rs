@@ -5,7 +5,8 @@ use derisk_store::{
     appstream::{Block, Release},
 };
 use derisk_words::t;
-use gpui::{App, Div, FontWeight, ParentElement, Styled, div, px};
+use gpui::{App, Div, FontWeight, ParentElement, Styled, div};
+use mcsapi_components_gpui::Measure;
 
 use super::Store;
 use derisk_gpui_kit::frame::Frame;
@@ -13,13 +14,13 @@ use derisk_gpui_kit::frame::Frame;
 impl Store {
     /// At most `at_most` of `blocks`; a feed entry shows the start only.
     pub(super) fn notes(cx: &App, blocks: &[Block], at_most: usize) -> Div {
-        let mut column = div().flex().flex_col().gap(px(6.0));
+        let mut column = div().flex().flex_col().gap(Measure::space(6.0));
         for block in blocks.iter().take(at_most) {
             column = column.child(match block {
                 Block::Paragraph(text) => div().child(text.clone()),
                 Block::Item(text) => div()
                     .flex()
-                    .gap(px(8.0))
+                    .gap(Measure::space(8.0))
                     .child("•")
                     .child(div().flex_1().min_w_0().child(text.clone())),
             });
@@ -49,7 +50,7 @@ impl Store {
         div()
             .flex()
             .flex_col()
-            .gap(px(6.0))
+            .gap(Measure::space(6.0))
             .child(div().font_weight(FontWeight::SEMIBOLD).child(title))
             .child(notes)
     }

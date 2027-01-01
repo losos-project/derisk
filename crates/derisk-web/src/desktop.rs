@@ -4,7 +4,8 @@ use std::{path::PathBuf, time::Duration};
 
 use derisk_gpui::Program;
 use derisk_gpui_kit::{ThemeWatch, theme::install};
-use gpui::{App, Context, Pixels, Point, Window, point, px};
+use gpui::{App, Context, Pixels, Point, Window, point};
+use mcsapi_components_gpui::Measure;
 
 use crate::{
     apps::Requests,
@@ -30,7 +31,10 @@ impl Desktop {
     /// The document the editor opens with.
     const WELCOME: &'static str = "Documents/Welcome.md";
     /// The height of the top bar.
-    pub(crate) const BAR: Pixels = px(40.0);
+    pub(crate) fn bar() -> Pixels {
+        Measure::control(40.0)
+    }
+
     /// Milliseconds between looks at the settings, the clock and the files
     /// the apps want opened.
     const TICK: u64 = 250;
@@ -117,7 +121,7 @@ impl Desktop {
         let Some(hosted) = self.windows.iter_mut().find(|w| w.id == id) else {
             return;
         };
-        let corner = point(pointer.x - grab.x, pointer.y - grab.y - Self::BAR);
+        let corner = point(pointer.x - grab.x, pointer.y - grab.y - Self::bar());
         match drag {
             Drag::Move { .. } => {
                 hosted.origin = point(corner.x.max(Pixels::ZERO), corner.y.max(Pixels::ZERO));

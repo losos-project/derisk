@@ -1,9 +1,16 @@
-//! The desktop theme, as the settings file says it.
+//! The desktop theme, as the settings file and the screen say it.
 
-use std::{path::PathBuf, time::SystemTime};
+use std::{
+    path::PathBuf,
+    time::{Duration, SystemTime},
+};
 
 use derisk_settings_model::Settings;
+use derisk_sys::Touchscreens;
+use gpui::App;
 use mcsapi_theme::{Library, Theme};
+
+use crate::theme::install;
 
 /// What the last look at the settings file found.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -16,12 +23,14 @@ enum Seen {
     File(SystemTime),
 }
 
-/// Follows the theme chosen in the settings file.
+/// Follows the theme chosen in the settings file. Without a touchscreen it is
+/// the compact one.
 #[derive(Debug)]
 pub struct ThemeWatch {
     path: Option<PathBuf>,
     library: Library,
     seen: Seen,
+    touch: Touchscreens,
 }
 
 impl ThemeWatch {
@@ -33,7 +42,22 @@ impl ThemeWatch {
             path,
             library,
             seen: Seen::Nothing,
+            touch: Touchscreens::default(),
         }
+    }
+
+    /// The default theme, where nobody has signed in and there are no
+    /// settings to follow.
+    #[must_use]
+    pub fn unset() -> Self {
+        Self::new(None, Library::new([]))
+    }
+
+    /// Takes `touch` for the computer's touchscreens.
+    #[must_use]
+    pub fn on(mut self, touch: Touchscreens) -> Self {
+        self.touch = touch;
+        self
     }
 
     /// The theme the settings choose now.
@@ -44,12 +68,17 @@ impl ThemeWatch {
             .as_deref()
             .and_then(|path| Settings::load(path).ok())
             .map_or_default(|(settings, _)| settings);
-        settings.theme_spec(&self.library).0
+        let theme = settings.theme_spec(&self.library).0;
+        if self.touch.connected() {
+            theme
+        } else {
+            theme.compact()
+        }
     }
 
     /// The theme on the first call and whenever the settings file's
-    /// modification time changes (including when it appears or goes away),
-    /// else `None`.
+    /// modification time changes (including when it appears or goes away)
+    /// or a touchscreen comes or goes, else `None`.
     pub fn poll(&mut self) -> Option<Theme> {
         let modified = self.path.as_deref().and_then(|path| {
             derisk_sys::fs::metadata(path)
@@ -57,11 +86,30 @@ impl ThemeWatch {
                 .ok()
         });
         let now = modified.map_or(Seen::NoFile, Seen::File);
-        if self.seen == now {
+        let touch = self.touch.poll();
+        if self.seen == now && !touch {
             return None;
         }
         self.seen = now;
         Some(self.theme())
+    }
+}
+
+impl ThemeWatch {
+    /// Draws with the theme this finds, and looks again about once a second:
+    /// settings are a file, and a touchscreen can be plugged in.
+    pub fn follow(mut self, cx: &mut App) {
+        install(self.poll().unwrap_or_default(), cx);
+        cx.spawn(async move |cx| {
+            loop {
+                cx.background_executor().timer(Duration::from_secs(1)).await;
+                // The process ends with the app, so the loop needs no exit.
+                if let Some(theme) = self.poll() {
+                    cx.update(|cx| install(theme, cx));
+                }
+            }
+        })
+        .detach();
     }
 }
 
@@ -76,22 +124,4 @@ impl Default for ThemeWatch {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn follows_the_settings_file() {
-        let dir = std::env::temp_dir().join(format!("derisk-gpui-watch-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("settings.conf");
-        let mut watch = ThemeWatch::new(Some(path.clone()), Library::new([dir.clone()]));
-        assert_eq!(watch.poll(), Some(Theme::dark()));
-        assert_eq!(watch.poll(), None);
-
-        std::fs::write(&path, "appearance.scheme = light\n").unwrap();
-        let theme = watch.poll().expect("the file appeared");
-        assert_eq!(theme.scheme, mcsapi_theme::Scheme::Light);
-        assert_eq!(watch.poll(), None);
-        std::fs::remove_dir_all(&dir).unwrap();
-    }
-}
+mod tests;

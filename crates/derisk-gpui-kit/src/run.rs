@@ -1,8 +1,6 @@
 //! Opening an app's window and keeping it on the desktop theme.
 
-use std::time::Duration;
-
-use crate::{ThemeWatch, theme::install};
+use crate::ThemeWatch;
 use gpui::{
     App, Bounds, Render, Task, TitlebarOptions, WindowBounds, WindowHandle, WindowOptions, px, size,
 };
@@ -37,20 +35,7 @@ pub fn launch<V: Render + 'static>(
         .run(move |cx: &mut App| {
             mcsapi_components_gpui::bind_text_input_keys(cx);
             mcsapi_components_gpui::bind_menu_keys(cx);
-            let mut watch = ThemeWatch::default();
-            install(watch.poll().unwrap_or_default(), cx);
-            // Settings are a file; re-read it about once a second, like the
-            // session does, so a theme change reaches running apps too.
-            cx.spawn(async move |cx| {
-                loop {
-                    cx.background_executor().timer(Duration::from_secs(1)).await;
-                    // The process ends with the app, so the loop needs no exit.
-                    if let Some(theme) = watch.poll() {
-                        cx.update(|cx| install(theme, cx));
-                    }
-                }
-            })
-            .detach();
+            ThemeWatch::default().follow(cx);
             let bounds = Bounds::centered(None, size(px(width), px(height)), cx);
             let options = WindowOptions {
                 window_bounds: Some(WindowBounds::Windowed(bounds)),

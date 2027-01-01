@@ -3,7 +3,7 @@
 use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
 use mcsapi_components_gpui::{
-    Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Input, Switch, Tokens,
+    Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Input, Measure, Switch, Tokens,
 };
 
 use super::{Agent, fields::Field, nav::Nav};
@@ -40,7 +40,7 @@ impl Agent {
             div()
                 .flex()
                 .items_center()
-                .gap(px(8.0))
+                .gap(Measure::space(8.0))
                 .child(switch)
                 .child(div().flex_1())
                 .child(Self::tools_button(index, server, cx))
@@ -92,7 +92,7 @@ impl Agent {
             Some(Ok(tools)) => div()
                 .flex()
                 .flex_wrap()
-                .gap(px(4.0))
+                .gap(Measure::space(4.0))
                 .children(tools.iter().map(|ToolInfo { name, .. }| {
                     Badge::new(name.clone()).variant(BadgeVariant::Secondary)
                 }))
@@ -104,7 +104,7 @@ impl Agent {
         div()
             .flex()
             .items_center()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .child(
                 div()
                     .w(px(110.0))

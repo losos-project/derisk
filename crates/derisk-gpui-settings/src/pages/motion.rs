@@ -4,8 +4,8 @@ use derisk_words::t;
 use std::time::Duration;
 
 use derisk_settings_model::{Settings as Model, familiarity};
-use gpui::{Context, Div, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Button, ButtonVariant};
+use gpui::{Context, Div, ParentElement, Styled, div};
+use mcsapi_components_gpui::{Button, ButtonVariant, Measure};
 
 use crate::{SettingsWindow, dial::Dial};
 use derisk_gpui_kit::frame::Frame;
@@ -105,7 +105,7 @@ impl SettingsWindow {
         div()
             .flex()
             .flex_col()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .child(Frame::note(cx, text))
             .child(
                 div().flex().child(

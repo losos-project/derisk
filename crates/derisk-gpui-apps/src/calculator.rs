@@ -9,7 +9,7 @@ use gpui::{
     Context, Entity, Focusable as _, IntoElement, ParentElement, Render, Styled, Subscription,
     Window, div, prelude::*, px,
 };
-use mcsapi_components_gpui::{HanFonts, Input, ScrollArea, TextInput, Tokens};
+use mcsapi_components_gpui::{HanFonts, Input, Measure, ScrollArea, TextInput, Tokens};
 
 use derisk_gpui_kit::{RightClick, menus::Menus, theme::DesktopTheme};
 
@@ -103,14 +103,14 @@ impl Render for Calculator {
         let display = div()
             .flex()
             .flex_col()
-            .gap(px(4.0))
+            .gap(Measure::space(4.0))
             .child(Input::new(&self.input))
             .child(
                 // An error is longer than the field in a small window.
                 ScrollArea::across("preview")
                     .bar_outside(10.0)
-                    .h(px(26.0))
-                    .text_size(px(18.0))
+                    .h(Measure::control(26.0))
+                    .text_size(Measure::text(18.0))
                     .text_color(if is_error {
                         t.destructive
                     } else {
@@ -129,32 +129,34 @@ impl Render for Calculator {
         let history = self.history(&t, cx);
 
         // Scrolls in a short window, by how much taller its direct child is.
-        let page = ScrollArea::down("calculator").gap(px(14.0));
+        let page = ScrollArea::down("calculator").gap(Measure::space(14.0));
         let calculator = div()
             .flex()
             .flex_col()
-            .gap(px(14.0))
+            .gap(Measure::space(14.0))
             .child(display)
             .child(keypad);
         let page = if narrow {
             // A phone has no width for a side column; the history goes
             // under the keypad instead, a few lines tall.
-            page.p(px(12.0))
+            page.p(Measure::space(12.0))
                 .child(calculator.flex_1())
-                .child(history.h(px(168.0)).flex_none())
+                .child(history.h(Measure::control(168.0)).flex_none())
         } else {
-            let row = div().flex().flex_1().gap(px(14.0));
-            page.px(px(32.0)).py(px(28.0)).child(
-                row.child(calculator.flex_1().min_w_0().max_w(px(560.0)))
-                    // Laid over its column, so the keys alone set the height.
-                    .child(
-                        div()
-                            .relative()
-                            .w(px(260.0))
-                            .flex_none()
-                            .child(history.absolute().inset_0()),
-                    ),
-            )
+            let row = div().flex().flex_1().gap(Measure::space(14.0));
+            page.px(Measure::space(32.0))
+                .py(Measure::space(28.0))
+                .child(
+                    row.child(calculator.flex_1().min_w_0().max_w(px(560.0)))
+                        // Laid over its column, so the keys alone set the height.
+                        .child(
+                            div()
+                                .relative()
+                                .w(px(260.0))
+                                .flex_none()
+                                .child(history.absolute().inset_0()),
+                        ),
+                )
         };
         let root = HanFonts::apply(div(), cx)
             .size_full()
@@ -163,7 +165,8 @@ impl Render for Calculator {
             .bg(t.background)
             .text_color(t.foreground)
             .font_family(fonts.sans.clone())
-            .text_size(px(fonts.size));
+            .text_size(px(fonts.size))
+            .line_height(Measure::leading());
         let page = div().flex_1().min_h_0().flex().child(page);
         let home = self.input.focus_handle(cx);
         Self::with_actions(root, cx)

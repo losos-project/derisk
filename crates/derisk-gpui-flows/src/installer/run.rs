@@ -1,11 +1,10 @@
 //! Opening the installer's window.
 
-use derisk_gpui_kit::Needed as _;
+use derisk_gpui_kit::{Needed as _, ThemeWatch};
 use derisk_installer::Backend;
 use gpui::{
     App, AppContext as _, Bounds, WindowBounds, WindowDecorations, WindowOptions, px, size,
 };
-use mcsapi_theme::Theme;
 
 use super::InstallerView;
 
@@ -27,7 +26,7 @@ pub fn run(backend: &[String]) -> Result<(), String> {
             mcsapi_components_gpui::bind_text_input_keys(cx);
             // No session yet, so no settings to follow: the default theme,
             // as the desktop it sets up.
-            derisk_gpui_kit::theme::install(Theme::default(), cx);
+            ThemeWatch::unset().follow(cx);
             let Some(backend) = parts.take() else {
                 return;
             };

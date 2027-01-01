@@ -7,6 +7,7 @@ use std::{
 };
 
 use derisk_actions::{keys::Sequence, report, systemd};
+use derisk_desktop::desktop::DesktopEntry;
 use derisk_geom::geom::rect;
 use derisk_keyboard::Predictor;
 use derisk_login::backlight::PasswordDim;
@@ -39,14 +40,15 @@ use derisk_services::{
 
 impl Session {
     pub(super) fn new(options: &Options) -> Self {
-        let mut shell = Shell::new(rect(0, 0, options.size.0, options.size.1), false);
+        let settings = SettingsWatch::new(derisk_settings_model::default_path());
+        let whole = rect(0, 0, options.size.0, options.size.1);
+        let mut shell = Shell::new(whole, settings.touchscreen());
         let mut ui = ShellUi::new(&shell, options.reduced_motion);
         let core_apps = core_desktop_entries();
         let installed = installed_apps();
         // The keyboard predicts app names too, below words the person used.
         let osk = osk::Layer::new(core_apps.iter().chain(&installed));
-        ui.palette.apps = palette_apps(&core_apps, &installed, false);
-        ui.palette.groups = palette_groups(&core_apps, &installed);
+        Self::offer(&mut ui, &core_apps, &installed);
         let (logind_id, logind_path) = Self::logind_session(options.execute);
         shell.apps = app_index(&core_apps, &installed);
         Self {
@@ -74,7 +76,7 @@ impl Session {
             installed_rx: None,
             core_apps,
             installed,
-            settings: SettingsWatch::new(derisk_settings_model::default_path()),
+            settings,
             model: None,
             asking: None,
             words: Predictor::default_path(),
@@ -138,6 +140,12 @@ impl Session {
             report: None,
             reports_to: Self::probe_reports(),
         }
+    }
+
+    /// Lists the apps in the command palette.
+    fn offer(ui: &mut ShellUi, core_apps: &[DesktopEntry], installed: &[DesktopEntry]) {
+        ui.palette.apps = palette_apps(core_apps, installed, false);
+        ui.palette.groups = palette_groups(core_apps, installed);
     }
 
     /// The id of this logind session, and its object path when the session

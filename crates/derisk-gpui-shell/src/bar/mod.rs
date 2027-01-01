@@ -25,7 +25,7 @@ mod title;
 mod tray;
 mod wire;
 
-use std::{sync::Arc, time::Duration};
+use std::sync::Arc;
 
 use derisk_bar::Press;
 use gpui::{
@@ -148,17 +148,7 @@ pub fn run() {
 /// like the compositor's own, which gives it the assets ([`Assets`]) too.
 pub fn start(wire: Arc<dyn Wire>) -> impl FnOnce(&mut App) + Send + 'static {
     move |cx| {
-        let mut watch = ThemeWatch::default();
-        derisk_gpui_kit::theme::install(watch.poll().unwrap_or_default(), cx);
-        cx.spawn(async move |cx| {
-            loop {
-                cx.background_executor().timer(Duration::from_secs(1)).await;
-                if let Some(theme) = watch.poll() {
-                    cx.update(|cx| derisk_gpui_kit::theme::install(theme, cx));
-                }
-            }
-        })
-        .detach();
+        ThemeWatch::default().follow(cx);
         // The compositor sizes the window to its strip; this is only what
         // it asks for before that.
         let bounds = Bounds::new(point(px(0.0), px(0.0)), size(px(1280.0), px(HEIGHT)));

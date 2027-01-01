@@ -8,7 +8,7 @@ use gpui::{
     MouseDownEvent, ParentElement, SharedString, Size, StatefulInteractiveElement as _, Styled,
     Window, div, img, px,
 };
-use mcsapi_components_gpui::ScrollArea;
+use mcsapi_components_gpui::{Measure, ScrollArea};
 
 use super::{
     Bar,
@@ -44,7 +44,7 @@ impl Bar {
                 .flex_none()
                 .flex()
                 .items_center()
-                .gap(px(3.0))
+                .gap(Measure::space(3.0))
                 .child(self.glyphs.show(&name, 16.0, look.ink))
                 .child(div().reads("battery", format!("{}%", charge.percent)))
         });
@@ -57,12 +57,12 @@ impl Bar {
             .bar_outside(Look::BAR)
             .h(px(look.height))
             .items_center()
-            .gap(px(12.0))
+            .gap(Measure::space(12.0))
             .px(px(Self::RING))
             .children(status.collect::<Vec<_>>());
         div()
             .min_w_0()
-            .pl(px(12.0 - Self::RING))
+            .pl(Measure::space(12.0) - px(Self::RING))
             .h_full()
             .flex()
             .items_center()
@@ -70,10 +70,10 @@ impl Bar {
             .child(
                 div()
                     .flex_none()
-                    .ml(px(12.0 - Self::RING))
+                    .ml(Measure::space(12.0) - px(Self::RING))
                     .flex()
                     .items_center()
-                    .gap(px(12.0))
+                    .gap(Measure::space(12.0))
                     .children(battery)
                     .child(self.clock(look, cx)),
             )
@@ -133,7 +133,7 @@ impl Bar {
         let name = chip.label();
         let counted = |icon: &str, count: Option<usize>| {
             flat(id.clone(), name.clone(), look)
-                .gap(px(4.0))
+                .gap(Measure::space(4.0))
                 .text_color(look.ink)
                 .child(self.glyphs.show(icon, 14.0, look.ink))
                 .children(count.map(|count| count.to_string()))

@@ -2,10 +2,8 @@
 
 use std::{cell::Cell, rc::Rc};
 
-use gpui::{
-    App, Context, FocusHandle, IntoElement, ParentElement, Render, Styled, Window, div, px,
-};
-use mcsapi_components_gpui::{NativeDialog, Tokens, typography};
+use gpui::{App, Context, FocusHandle, IntoElement, ParentElement, Render, Styled, Window, div};
+use mcsapi_components_gpui::{Measure, NativeDialog, Tokens, typography};
 use mcsapi_ui::dialog::{ActionRole, DialogAction};
 
 use super::Question;
@@ -31,7 +29,7 @@ impl Render for Consent {
         let mut content = div()
             .flex()
             .flex_col()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .child(typography::large(&t, q.title.clone()));
         if !q.subtitle.is_empty() {
             content = content.child(typography::p(&t, q.subtitle.clone()));
@@ -50,7 +48,7 @@ impl Render for Consent {
             let granted = *index == 1;
             let _ = this.update(cx, |this, _| this.answer(granted, window));
         })
-        .mt(px(8.0));
+        .mt(Measure::space(8.0));
         let content = content.child(row);
         let focus = self.focus.clone();
         let this = cx.entity().downgrade();
@@ -70,7 +68,7 @@ pub fn ask(question: Question) -> bool {
         .with_assets(mcsapi_components_gpui::Assets::new())
         .run(move |cx: &mut App| {
             mcsapi_components_gpui::bind_text_input_keys(cx);
-            derisk_gpui_kit::theme::install(ThemeWatch::default().poll().unwrap_or_default(), cx);
+            ThemeWatch::default().follow(cx);
             let title = if question.app.is_empty() {
                 question.title.clone()
             } else {

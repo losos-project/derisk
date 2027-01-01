@@ -6,7 +6,7 @@ use gpui::{
     AnyElement, App, Bounds, FontWeight, IntoElement, ParentElement, PathBuilder, Pixels, Point,
     Styled, Window, canvas, div, point, px,
 };
-use mcsapi_components_gpui::Tokens;
+use mcsapi_components_gpui::{Measure, Tokens};
 
 use derisk_gpui_kit::frame::Frame;
 
@@ -76,7 +76,7 @@ impl CpuGraph {
             move |bounds, (), window, _| self.paint(bounds, window),
         )
         .w_full()
-        .h(px(120.0))
+        .h(Measure::control(120.0))
         .into_any_element()
     }
 }
@@ -120,7 +120,7 @@ impl Meter {
         div()
             .flex()
             .flex_col()
-            .gap(px(6.0))
+            .gap(Measure::space(6.0))
             .child(
                 div()
                     .flex()

@@ -3,8 +3,8 @@
 
 use derisk_settings_model::{WallpaperKind, candidates, wallpaper_dirs};
 use derisk_words::t;
-use gpui::{Context, Div, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Button, ButtonVariant};
+use gpui::{Context, Div, ParentElement, Styled, div};
+use mcsapi_components_gpui::{Button, ButtonVariant, Measure};
 
 use crate::{SettingsWindow, dial::Dial, field::Field};
 
@@ -39,7 +39,7 @@ impl SettingsWindow {
             let tiles = div()
                 .flex()
                 .flex_wrap()
-                .gap(px(8.0))
+                .gap(Measure::space(8.0))
                 .children(tiles.collect::<Vec<_>>());
             rows.push(self.row(t!("Found"), tiles));
         }
@@ -72,7 +72,7 @@ impl SettingsWindow {
             let pauses = div()
                 .flex()
                 .flex_col()
-                .gap(px(8.0))
+                .gap(Measure::space(8.0))
                 .child(Self::line(Self::check(
                     cx,
                     "covered",
@@ -95,7 +95,7 @@ impl SettingsWindow {
     /// The lock screen's picture: a path, or empty for derisk's gradient.
     pub(super) fn lock_rows(&mut self, cx: &mut Context<Self>) -> Vec<Div> {
         let w = self.app.settings.wallpaper.clone();
-        let mut buttons = div().flex().flex_wrap().gap(px(8.0));
+        let mut buttons = div().flex().flex_wrap().gap(Measure::space(8.0));
         let mut any = false;
         let desktop = w.kind == WallpaperKind::Image && !w.path.as_os_str().is_empty();
         if desktop && w.lock_screen != w.path {

@@ -3,8 +3,8 @@
 
 use derisk_store::{Answer, Source};
 use derisk_words::t;
-use gpui::{Action, AnyElement, Context, IntoElement, MenuItem, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Spinner, Tokens};
+use gpui::{Action, AnyElement, Context, IntoElement, MenuItem, ParentElement, Styled, div};
+use mcsapi_components_gpui::{Measure, Spinner, Tokens};
 
 use super::Store;
 use derisk_gpui_kit::frame::Frame;
@@ -62,7 +62,7 @@ impl Store {
                     let row = div()
                         .flex()
                         .items_center()
-                        .gap(px(8.0))
+                        .gap(Measure::space(8.0))
                         .child(Spinner::new());
                     Some(row.child(Frame::note(cx, t!("Asking %{name}", name))))
                 }

@@ -14,9 +14,6 @@
     }
   },
   "old": {
-    "crates/derisk-gpui-wizard/src/field.rs": {
-      "fixed-size": 1
-    },
     "crates/derisk-gpui-wizard/src/network/render.rs": {
       "fixed-size": 3
     },
@@ -27,7 +24,6 @@
       "fixed-size": 5
     },
     "crates/derisk-gpui-wizard/src/press.rs": {
-      "fixed-size": 3,
       "own-frame": 1
     },
     "crates/derisk-gpui-wizard/src/report.rs": {

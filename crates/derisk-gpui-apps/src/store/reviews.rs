@@ -6,7 +6,7 @@ use derisk_store::{
 };
 use derisk_words::t;
 use gpui::{App, Div, FontWeight, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Spinner, Tokens};
+use mcsapi_components_gpui::{Measure, Spinner, Tokens};
 
 use super::Store;
 use derisk_gpui_kit::frame::Frame;
@@ -27,7 +27,7 @@ impl Store {
                 div()
                     .flex()
                     .items_center()
-                    .gap(px(8.0))
+                    .gap(Measure::space(8.0))
                     .child(Spinner::new())
                     .child(Frame::note(cx, t!("Reading what people say…"))),
             ),
@@ -65,7 +65,7 @@ impl Store {
             .flex_col()
             .child(
                 div()
-                    .text_size(px(32.0))
+                    .text_size(Measure::text(32.0))
                     .font_weight(FontWeight::SEMIBOLD)
                     .child(format!("{average:.1}")),
             )
@@ -74,7 +74,12 @@ impl Store {
         // Every count as wide as the longest, so the bars start and end alike.
         let most = ratings.stars.iter().max().copied().unwrap_or_default();
         let count: f32 = most.to_string().chars().map(|_| 8.0).sum();
-        let mut bars = div().flex_1().min_w_0().flex().flex_col().gap(px(4.0));
+        let mut bars = div()
+            .flex_1()
+            .min_w_0()
+            .flex()
+            .flex_col()
+            .gap(Measure::space(4.0));
         for n in (1..=5).rev() {
             let votes = ratings.stars[n - 1];
             // In thousandths, which a 16-bit number holds.
@@ -84,7 +89,7 @@ impl Store {
                 div()
                     .flex()
                     .items_center()
-                    .gap(px(8.0))
+                    .gap(Measure::space(8.0))
                     .child(div().w(px(30.0)).flex_none().child(format!("{n} ★")))
                     .child(
                         div()
@@ -100,7 +105,11 @@ impl Store {
                     ),
             );
         }
-        div().flex().gap(px(16.0)).child(summary).child(bars)
+        div()
+            .flex()
+            .gap(Measure::space(16.0))
+            .child(summary)
+            .child(bars)
     }
 
     /// One review: its stars and summary, who wrote it and when, and what
@@ -118,7 +127,7 @@ impl Store {
         let head = div()
             .flex()
             .flex_wrap()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .child(stars(f32::from(review.stars)))
             .children((!review.summary.is_empty()).then(|| {
                 div()
@@ -130,7 +139,7 @@ impl Store {
             .flex()
             .flex_col()
             .gap(px(2.0))
-            .pt(px(8.0))
+            .pt(Measure::space(8.0))
             .border_t_1()
             .border_color(Tokens::get(cx).border)
             .child(head)

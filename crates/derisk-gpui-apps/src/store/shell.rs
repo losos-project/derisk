@@ -3,7 +3,7 @@
 
 use derisk_words::t;
 use gpui::{AnyElement, App, Context, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Button, Input, ScrollArea, Spinner, Tokens};
+use mcsapi_components_gpui::{Button, Input, Measure, ScrollArea, Spinner, Tokens};
 
 use super::Store;
 use derisk_gpui_kit::frame::{Frame, Page};
@@ -48,11 +48,11 @@ impl Store {
             .flex_1()
             .flex()
             .flex_col()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .children(above)
             .child(Frame::list(body).min_h(px(Self::LIST)));
         let content = ScrollArea::down("store-page")
-            .gap(px(12.0))
+            .gap(Measure::space(12.0))
             .pr(px(Frame::BESIDE))
             .child(header)
             .child(Input::new(&self.search))
@@ -103,8 +103,8 @@ impl Store {
             .flex()
             .items_center()
             .justify_center()
-            .gap(px(10.0))
-            .p(px(24.0))
+            .gap(Measure::space(10.0))
+            .p(Measure::space(24.0))
             .child(Spinner::new())
             .child(doing);
         Self::scroller("pending").child(words).into_any_element()

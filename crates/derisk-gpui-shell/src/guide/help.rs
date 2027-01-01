@@ -5,6 +5,7 @@ use gpui::{
     Context, Div, InteractiveElement as _, ParentElement, Role, Stateful,
     StatefulInteractiveElement as _, Styled, div, linear_color_stop, linear_gradient, px,
 };
+use mcsapi_components_gpui::Measure;
 
 use super::{Group, GuideView, Help, PADDING, Press, parts::Parts};
 use crate::bar::look::Look;
@@ -26,7 +27,7 @@ impl GuideView {
             .on_scroll(cx.listener(|_, _, _, cx| cx.notify()))
             .flex()
             .items_start()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .children(help.columns.iter().map(|groups| {
                 let groups = groups.iter().map(|group| Self::group(group, look, cx));
                 div()
@@ -53,7 +54,7 @@ impl GuideView {
                     .child(
                         div()
                             .flex_1()
-                            .text_size(px(18.0))
+                            .text_size(Measure::text(18.0))
                             .text_color(look.strong)
                             .child(t!("Keyboard shortcuts")),
                     )
@@ -61,7 +62,7 @@ impl GuideView {
             )
             .child(
                 div()
-                    .mt(px(8.0 + Parts::GAP))
+                    .mt(Measure::space(8.0) + px(Parts::GAP))
                     .flex_1()
                     .min_h_0()
                     .relative()
@@ -77,7 +78,7 @@ impl GuideView {
             .id(group.name)
             .named(Role::Group, group.name)
             .flex_none()
-            .pb(px(10.0))
+            .pb(Measure::space(10.0))
             .flex()
             .flex_col()
             .gap(px(Parts::GAP))

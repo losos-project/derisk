@@ -1,8 +1,8 @@
 //! The disks to install onto, and the last look before they are erased.
 
 use derisk_words::t;
-use gpui::{Context, Div, FontWeight, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{ScrollArea, Tokens};
+use gpui::{Context, Div, FontWeight, ParentElement, Styled, div};
+use mcsapi_components_gpui::{Measure, ScrollArea, Tokens};
 
 use super::InstallerView;
 use derisk_gpui_wizard::{Row, Rows, Stack, alarm, busy, filled, notice, scrolling};
@@ -10,7 +10,7 @@ use derisk_gpui_wizard::{Row, Rows, Stack, alarm, busy, filled, notice, scrollin
 impl InstallerView {
     pub(super) fn disk_page(&mut self, cx: &mut Context<Self>) -> Div {
         let t = Tokens::get(cx);
-        let mut page = ScrollArea::down("disk-page").gap(px(8.0));
+        let mut page = ScrollArea::down("disk-page").gap(Measure::space(8.0));
         if let Some(message) = &self.state.error {
             page = page.child(alarm(&t, message.clone()));
         }
@@ -68,7 +68,7 @@ impl InstallerView {
             page = page
                 .item(
                     div()
-                        .text_size(px(18.0))
+                        .text_size(Measure::text(18.0))
                         .font_weight(FontWeight::MEDIUM)
                         .child(format!("{} ({})", disk.title(), disk.size_text())),
                 )

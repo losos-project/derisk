@@ -5,9 +5,9 @@ use derisk_guests::{GuestModel, State};
 use derisk_words::t;
 use gpui::{
     AnyElement, Context, FontWeight, InteractiveElement as _, IntoElement, ParentElement, Styled,
-    div, px,
+    div,
 };
-use mcsapi_components_gpui::{Spinner, Tokens};
+use mcsapi_components_gpui::{Measure, Spinner, Tokens};
 
 use super::Compatibility;
 use derisk_gpui_kit::frame::Frame;
@@ -22,7 +22,7 @@ impl Compatibility {
             State::New => Some(div().child(page.guest.setup_note()).into_any_element()),
             State::Failed => {
                 let body = Frame::group()
-                    .p(px(16.0))
+                    .p(Measure::space(16.0))
                     .child(Self::bold(t!("Setup did not finish").to_owned()))
                     .child(page.status.detail.clone());
                 Some(Frame::alert(cx, body).into_any_element())
@@ -36,7 +36,7 @@ impl Compatibility {
         let title = Self::bold(t!("Setting %{name} up", name = page.guest.name()));
         let mut body = Frame::group();
         if status.steps.is_empty() {
-            let spinner = div().flex().items_center().gap(px(8.0));
+            let spinner = div().flex().items_center().gap(Measure::space(8.0));
             body = body.child(spinner.child(Spinner::new()).child(title));
         } else {
             body = body.child(title).child(steps(
@@ -50,7 +50,7 @@ impl Compatibility {
             .id("setup-progress")
             .flex()
             .justify_between()
-            .gap(px(12.0))
+            .gap(Measure::space(12.0))
             .child(div().min_w_0().child(status.doing().to_owned()));
         if let Some(percent) = status.percent {
             line = line.child(div().flex_none().child(format!("{percent:.0}%")));

@@ -4,9 +4,8 @@ use derisk_install::wifi::Status;
 use derisk_words::t;
 use gpui::{
     Context, IntoElement, ParentElement, Render, Styled, Window, div, prelude::FluentBuilder as _,
-    px,
 };
-use mcsapi_components_gpui::{Button, ButtonVariant, ScrollArea, Spinner, Tokens};
+use mcsapi_components_gpui::{Button, ButtonVariant, Measure, ScrollArea, Spinner, Tokens};
 
 use super::NetworkView;
 use crate::{Row, Rows, Stack, alarm, busy, filled, notice};
@@ -69,7 +68,7 @@ impl NetworkView {
                 div()
                     .flex()
                     .items_center()
-                    .gap(px(8.0))
+                    .gap(Measure::space(8.0))
                     .child(
                         Button::new(t!("Join"))
                             .id("wifi-join")
@@ -89,7 +88,7 @@ impl Render for NetworkView {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let t = Tokens::get(cx);
         let status = self.wifi.status();
-        let page = ScrollArea::down("network-page").gap(px(3.0));
+        let page = ScrollArea::down("network-page").gap(Measure::space(3.0));
         let mut top = Stack::new().item(
             div()
                 .font_weight(gpui::FontWeight::MEDIUM)
@@ -101,7 +100,7 @@ impl Render for NetworkView {
                 name = port.name,
                 state = port.state.label()
             );
-            top = top.item(div().text_size(px(12.0)).child(line));
+            top = top.item(div().text_size(Measure::text(12.0)).child(line));
         }
         top = top.space(8.0);
         if let Some(message) = &status.message {

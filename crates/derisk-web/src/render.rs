@@ -5,7 +5,7 @@ use gpui::{
     Context, InteractiveElement as _, IntoElement, MouseButton, MouseMoveEvent, ParentElement as _,
     Render, Styled as _, Window, div, prelude::FluentBuilder as _, px,
 };
-use mcsapi_components_gpui::{HanFonts, Tokens};
+use mcsapi_components_gpui::{HanFonts, Measure, Tokens};
 
 use crate::Desktop;
 
@@ -23,7 +23,7 @@ impl Render for Desktop {
         let viewport = window.viewport_size();
         let phone = viewport.width < px(Self::PHONE);
         let mut area = viewport;
-        area.height -= Self::BAR;
+        area.height -= Self::bar();
         let windows: Vec<_> = self
             .windows
             .iter()
@@ -38,6 +38,7 @@ impl Render for Desktop {
             .text_color(t.foreground)
             .font_family(fonts.sans.clone())
             .text_size(px(fonts.size))
+            .line_height(Measure::leading())
             .child(self.top_bar(phone, cx))
             .child(
                 div()

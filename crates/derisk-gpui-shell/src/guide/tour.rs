@@ -2,6 +2,7 @@
 
 use derisk_words::t;
 use gpui::{Context, Div, ParentElement, Styled, div, px};
+use mcsapi_components_gpui::Measure;
 
 use super::{Drawn, GuideView, Press, Tour, parts::Parts};
 use crate::bar::look::Look;
@@ -22,14 +23,14 @@ impl GuideView {
         div()
             .flex()
             .flex_col()
-            .child(div().text_size(px(9.0)).reads(
+            .child(div().text_size(Measure::text(9.0)).reads(
                 "step",
                 t!("%{step} of %{steps}", step = step + 1, steps = tour.steps),
             ))
             .child(
                 div()
                     .pt(px(Parts::GAP))
-                    .text_size(px(18.0))
+                    .text_size(Measure::text(18.0))
                     .text_color(look.strong)
                     .child(tour.title.clone()),
             )
@@ -40,9 +41,9 @@ impl GuideView {
             )
             .child(
                 div()
-                    .pt(px(12.0 + Parts::GAP))
+                    .pt(Measure::space(12.0) + px(Parts::GAP))
                     .flex()
-                    .gap(px(8.0))
+                    .gap(Measure::space(8.0))
                     .children(skip)
                     .child(div().flex_1())
                     .children(back)

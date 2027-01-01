@@ -2,9 +2,9 @@
 
 use gpui::{
     AppContext as _, Context, Div, Entity, FontWeight, IntoElement, ParentElement, Styled, Window,
-    div, px,
+    div,
 };
-use mcsapi_components_gpui::{Input, TextInput, Textarea, Tokens};
+use mcsapi_components_gpui::{Input, Measure, TextInput, Textarea, Tokens};
 
 /// A text field and the label over it. The field is an entity that keeps
 /// its text between frames; read it with [`Field::text`].
@@ -105,11 +105,11 @@ impl Field {
         div()
             .flex()
             .flex_col()
-            .pb(px(Self::AFTER))
+            .pb(Measure::space(Self::AFTER))
             .child(
                 div()
-                    .pb(px(Self::LABEL_GAP))
-                    .text_size(px(12.0))
+                    .pb(Measure::space(Self::LABEL_GAP))
+                    .text_size(Measure::text(12.0))
                     .font_weight(FontWeight::MEDIUM)
                     .text_color(t.foreground)
                     .child(self.label.clone()),

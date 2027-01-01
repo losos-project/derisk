@@ -4,6 +4,7 @@ use gpui::{
     App, ClickEvent, Context, Div, FontWeight, Hsla, InteractiveElement as _, ParentElement, Role,
     SharedString, Stateful, StatefulInteractiveElement as _, Styled, div, px, relative,
 };
+use mcsapi_components_gpui::Measure;
 
 use super::{GuideView, Keys, PADDING, Press};
 use crate::bar::look::Look;
@@ -21,7 +22,7 @@ impl Parts {
         Frame::root(cx)
             .bg(look.fill)
             .p(px(PADDING))
-            .text_size(px(13.0))
+            .text_size(Measure::text(13.0))
             .font_weight(FontWeight::NORMAL)
             .line_height(relative(LoginLook::LEADING))
             .text_color(look.ink)
@@ -40,7 +41,7 @@ impl Parts {
             .h(px(18.0))
             .flex()
             .items_center()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .child(
                 div()
                     .flex_none()

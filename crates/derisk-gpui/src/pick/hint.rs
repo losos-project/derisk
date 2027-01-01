@@ -2,7 +2,7 @@
 //! the pointer.
 
 use gpui::{Div, ParentElement, Pixels, Point, Size, Styled, div, px, rgb};
-use mcsapi_components_gpui::Tokens;
+use mcsapi_components_gpui::{Measure, Tokens};
 
 pub(super) struct Hint;
 
@@ -22,12 +22,15 @@ impl Hint {
 
     /// `text` at the top of the screen, on more lines when it is narrow.
     pub(super) fn banner(t: &Tokens, text: String) -> Div {
-        let card = Self::card(t).min_w_0().px(px(16.0)).py(px(10.0));
+        let card = Self::card(t)
+            .min_w_0()
+            .px(Measure::space(16.0))
+            .py(Measure::space(10.0));
         div()
             .absolute()
             .top(px(24.0))
             .w_full()
-            .px(px(16.0))
+            .px(Measure::space(16.0))
             .flex()
             .justify_center()
             .child(card.child(text))
@@ -52,9 +55,9 @@ impl Hint {
             .left(Self::beside(at.x, view.width, Self::ROOM.0))
             .top(Self::beside(at.y, view.height, Self::ROOM.1))
             .flex()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .items_center()
-            .p(px(6.0))
+            .p(Measure::space(6.0))
             .child(swatch)
             .child(format!("#{r:02x}{g:02x}{b:02x}"))
     }

@@ -3,7 +3,9 @@
 use derisk_gpui_kit::frame::Frame;
 use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
-use mcsapi_components_gpui::{Button, ButtonVariant, Input, ScrollArea, Switch, Textarea, toast};
+use mcsapi_components_gpui::{
+    Button, ButtonVariant, Input, Measure, ScrollArea, Switch, Textarea, toast,
+};
 
 use super::{Agent, Page, Pane, fields::Field, jobs::Job, nav::Nav};
 use derisk_agent_core::routines;
@@ -51,7 +53,7 @@ impl Agent {
             (routine.id.clone(), routine.id.clone(), routine.id.clone());
         let buttons = div()
             .flex()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .child(
                 Button::new(t!("Save")).on_click(cx.listener(move |this, _, _, cx| {
                     this.save_routine(&save_id, cx);
@@ -74,7 +76,7 @@ impl Agent {
         let content = div()
             .flex()
             .flex_col()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .max_w(px(720.0))
             .child(Nav::heading(cx, t!("Routine")))
             .child(Nav::label(cx, t!("Name")))
@@ -90,7 +92,7 @@ impl Agent {
                     t!("Last run %{last}", last = last.format("%Y-%m-%d %H:%M UTC")),
                 )
             }))
-            .child(div().mt(px(12.0)).child(buttons));
+            .child(div().mt(Measure::space(12.0)).child(buttons));
         ScrollArea::down("routine-scroll")
             .bar_outside(Frame::BESIDE)
             .child(content)

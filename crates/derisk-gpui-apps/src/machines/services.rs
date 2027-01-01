@@ -1,7 +1,8 @@
 //! The machines that are the OS's own.
 
 use derisk_words::t;
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div};
+use mcsapi_components_gpui::Measure;
 
 use super::{MachineView as _, Machines};
 use derisk_gpui_kit::frame::Frame;
@@ -18,7 +19,7 @@ impl Machines {
             div()
                 .flex()
                 .items_center()
-                .gap(px(8.0))
+                .gap(Measure::space(8.0))
                 .child(Frame::dot(Frame::colour(machine.label.rgb()), 10.0))
                 .child(div().flex_1().min_w_0().child(machine.name.clone()))
                 .child(self.phase(machine, cx))

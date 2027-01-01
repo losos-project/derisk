@@ -5,6 +5,7 @@ use derisk_words::t;
 use gpui::{
     Context, IntoElement, ParentElement, Render, Role, Styled, Window, div, prelude::*, px,
 };
+use mcsapi_components_gpui::Measure;
 
 use crate::{
     bar::look::Look,
@@ -81,15 +82,21 @@ impl CoverView {
             .flex_col()
             .child(
                 div()
-                    .text_size(px(18.0))
+                    .text_size(Measure::text(18.0))
                     .text_color(look.strong)
                     .child(title),
             )
-            .child(div().pt(px(7.0)).text_color(look.ink).reads(
+            .child(div().pt(Measure::space(7.0)).text_color(look.ink).reads(
                 "why",
                 t!("The camera sees a second face, so the screen is covered until they look away."),
             ))
-            .child(div().pt(px(15.0)).flex().justify_end().child(anyway))
+            .child(
+                div()
+                    .pt(Measure::space(15.0))
+                    .flex()
+                    .justify_end()
+                    .child(anyway),
+            )
     }
 }
 
@@ -113,7 +120,7 @@ impl Render for CoverView {
             .items_start()
             .bg(look.fill)
             .p(px(padding))
-            .text_size(px(13.0))
+            .text_size(Measure::text(13.0))
             .line_height(gpui::relative(LoginLook::LEADING))
             .child(content.child(Fit::around(padding, move || Self::title(cover))))
     }

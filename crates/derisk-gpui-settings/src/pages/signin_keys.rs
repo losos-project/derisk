@@ -1,8 +1,8 @@
 //! The Sign-in page's security keys.
 
 use derisk_words::t;
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Button, ButtonVariant};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div};
+use mcsapi_components_gpui::{Button, ButtonVariant, Measure};
 
 use crate::{SettingsWindow, field::Field};
 use derisk_gpui_kit::frame::Frame;
@@ -36,7 +36,7 @@ impl SettingsWindow {
                 .into_any_element(),
         );
         let ready = free && !self.typed(Field::KeyPassword, cx).is_empty();
-        let mut row = div().flex().flex_wrap().gap(px(8.0)).child(
+        let mut row = div().flex().flex_wrap().gap(Measure::space(8.0)).child(
             Button::new(t!("Use the one plugged in"))
                 .enabled(ready)
                 .on_click(cx.listener(|this, _, _, cx| {

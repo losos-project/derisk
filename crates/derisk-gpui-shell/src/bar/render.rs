@@ -7,7 +7,7 @@ use gpui::{
     MouseUpEvent, ParentElement, Render, Role, Styled, Window, canvas, div, px,
 };
 
-use mcsapi_components_gpui::HanFonts;
+use mcsapi_components_gpui::{HanFonts, Measure};
 use mcsapi_theme::Color;
 
 use super::{Bar, look::Look, spots::TITLE};
@@ -76,7 +76,7 @@ impl Render for Bar {
             .flex()
             .flex_row()
             .items_center()
-            .px(px(10.0))
+            .px(Measure::space(10.0))
             .bg(look.fill)
             .text_color(look.ink)
             .font_family(look.font.clone())

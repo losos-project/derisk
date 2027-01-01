@@ -2,8 +2,8 @@
 
 use derisk_store::{Category, Platform, category};
 use derisk_words::t;
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, Window, div, px};
-use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, Window, div};
+use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Measure};
 
 use super::Store;
 
@@ -77,7 +77,7 @@ impl Store {
                 .flex_none()
                 .flex()
                 .flex_wrap()
-                .gap(px(6.0))
+                .gap(Measure::space(6.0))
                 .children(chips)
                 .into_any_element(),
         )

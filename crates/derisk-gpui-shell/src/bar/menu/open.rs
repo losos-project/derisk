@@ -46,7 +46,7 @@ impl Hang {
         if room <= 0.0 || height <= room {
             return (width, height);
         }
-        (width + measure::BAR, room)
+        (width + measure::Part::Bar.pixels(), room)
     }
 
     /// How far right of its anchor at `left` a menu as wide as `width` hangs:
@@ -132,12 +132,15 @@ fn open(hang: Hang, window: &Window, cx: &mut App) -> Opening {
 
 #[cfg(test)]
 mod tests {
-    use super::{Hang, measure::BAR};
+    use super::{Hang, measure::Part};
 
     #[test]
     fn a_menu_is_no_higher_than_the_screen_under_the_bar() {
         assert_eq!(Hang::fit((200.0, 300.0), 448.0), (200.0, 300.0));
-        assert_eq!(Hang::fit((200.0, 960.0), 448.0), (200.0 + BAR, 448.0));
+        assert_eq!(
+            Hang::fit((200.0, 960.0), 448.0),
+            (200.0 + Part::Bar.pixels(), 448.0)
+        );
         // A session that does not say how much room there is.
         assert_eq!(Hang::fit((200.0, 960.0), 0.0), (200.0, 960.0));
     }

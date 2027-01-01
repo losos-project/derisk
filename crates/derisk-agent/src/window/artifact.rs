@@ -2,8 +2,8 @@
 
 use derisk_gpui_kit::frame::Frame;
 use derisk_words::t;
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
-use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, ScrollArea};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div};
+use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Measure, ScrollArea};
 
 use super::{Agent, Page, RightTab, nav::Nav};
 use derisk_agent_core::store::ArtifactKind;
@@ -32,7 +32,7 @@ impl Agent {
                 div()
                     .flex()
                     .flex_col()
-                    .gap(px(8.0))
+                    .gap(Measure::space(8.0))
                     .child(Nav::code(cx, source.label()))
                     .child(
                         div()
@@ -51,12 +51,12 @@ impl Agent {
                 div()
                     .flex()
                     .flex_col()
-                    .gap(px(8.0))
+                    .gap(Measure::space(8.0))
                     .child(
                         div()
                             .flex()
                             .items_center()
-                            .gap(px(6.0))
+                            .gap(Measure::space(6.0))
                             .child(Nav::file_icon(cx, &self.glyphs, path))
                             .child(Nav::code(cx, target.clone()).min_w_0()),
                     )
@@ -76,7 +76,7 @@ impl Agent {
         };
         ScrollArea::down("artifact-scroll")
             .bar_outside(Frame::BESIDE)
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .child(Nav::heading(cx, artifact.title.clone()))
             .child(Nav::note(
                 cx,

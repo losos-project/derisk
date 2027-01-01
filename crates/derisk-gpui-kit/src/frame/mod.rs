@@ -13,7 +13,7 @@ mod rows;
 mod tool;
 
 use gpui::{App, Div, FontWeight, ParentElement, SharedString, Styled, Window, div, px};
-use mcsapi_components_gpui::{HanFonts, Tokens};
+use mcsapi_components_gpui::{HanFonts, Measure, Tokens};
 
 pub use page::Page;
 
@@ -68,7 +68,8 @@ impl Frame {
             .bg(t.background)
             .text_color(t.foreground)
             .font_family(fonts.sans.clone())
-            .text_size(px(fonts.size));
+            .text_size(px(fonts.size))
+            .line_height(Measure::leading());
         HanFonts::apply(root, cx)
     }
 
@@ -87,7 +88,7 @@ impl Frame {
     #[must_use]
     pub fn note(cx: &App, text: impl Into<SharedString>) -> Div {
         div()
-            .text_size(px(13.0))
+            .text_size(Measure::text(13.0))
             .text_color(Tokens::get(cx).foreground)
             .child(text.into())
     }
@@ -104,8 +105,8 @@ impl Frame {
     pub fn subheading(cx: &App, text: impl Into<SharedString>) -> Div {
         div()
             .flex_none()
-            .pt(px(12.0))
-            .text_size(px(13.0))
+            .pt(Measure::space(12.0))
+            .text_size(Measure::text(13.0))
             .font_weight(FontWeight::MEDIUM)
             .text_color(Tokens::get(cx).foreground)
             .child(text.into())
@@ -122,8 +123,8 @@ impl Frame {
             .flex_col()
             .items_center()
             .justify_center()
-            .gap(px(4.0))
-            .p(px(24.0))
+            .gap(Measure::space(4.0))
+            .p(Measure::space(24.0))
             .child(div().font_weight(FontWeight::SEMIBOLD).child(title.into()))
             .children((!text.is_empty()).then(|| Self::note(cx, text)))
     }

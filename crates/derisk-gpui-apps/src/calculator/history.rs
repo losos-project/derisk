@@ -3,7 +3,7 @@
 use derisk_calculator::format_number;
 use derisk_words::t;
 use gpui::{Context, Div, FontWeight, ParentElement, Styled, div, prelude::*, px};
-use mcsapi_components_gpui::{ScrollArea, Tokens};
+use mcsapi_components_gpui::{Measure, ScrollArea, Tokens};
 
 use super::Calculator;
 
@@ -24,15 +24,19 @@ impl Calculator {
                     .flex()
                     .flex_col()
                     .items_end()
-                    .px(px(10.0))
-                    .py(px(6.0))
+                    .px(Measure::space(10.0))
+                    .py(Measure::space(6.0))
                     .rounded(t.radius)
                     .hover(|style| style.bg(t.hover))
                     .cursor_pointer()
-                    .child(div().text_size(px(12.0)).child(expression.clone()))
                     .child(
                         div()
-                            .text_size(px(17.0))
+                            .text_size(Measure::text(12.0))
+                            .child(expression.clone()),
+                    )
+                    .child(
+                        div()
+                            .text_size(Measure::text(17.0))
                             .child(format!("= {}", format_number(*value))),
                     )
                     .on_click(cx.listener(move |this, _, _, cx| {
@@ -43,22 +47,27 @@ impl Calculator {
         }
         if self.app.history.is_empty() {
             entries = entries.child(
-                div().flex().flex_col().items_center().py(px(24.0)).child(
-                    div()
-                        .font_weight(FontWeight::SEMIBOLD)
-                        .child(t!("Nothing yet")),
-                ),
+                div()
+                    .flex()
+                    .flex_col()
+                    .items_center()
+                    .py(Measure::space(24.0))
+                    .child(
+                        div()
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .child(t!("Nothing yet")),
+                    ),
             );
         }
         let title = div()
-            .pl(px(10.0))
-            .text_size(px(16.0))
+            .pl(Measure::space(10.0))
+            .text_size(Measure::text(16.0))
             .font_weight(FontWeight::SEMIBOLD)
             .child(t!("History"));
         div()
             .flex()
             .flex_col()
-            .gap(px(4.0))
+            .gap(Measure::space(4.0))
             .child(title)
             .child(entries)
     }

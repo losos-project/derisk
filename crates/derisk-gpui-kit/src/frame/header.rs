@@ -4,7 +4,7 @@ use derisk_icons::FileKind;
 use gpui::{
     AnyElement, App, Div, FontWeight, IntoElement, ParentElement, SharedString, Styled, div, px,
 };
-use mcsapi_components_gpui::Tokens;
+use mcsapi_components_gpui::{Measure, Tokens};
 
 use super::Frame;
 use crate::glyph::Glyphs;
@@ -19,7 +19,7 @@ impl Frame {
         div()
             .flex()
             .items_center()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .child(glyphs.file(FileKind::Named(name), 22.0, ink))
             .child(name_of_it)
     }
@@ -62,7 +62,12 @@ impl Frame {
 
     fn under(cx: &App, line: Option<AnyElement>) -> Option<Div> {
         let ink = Tokens::get(cx).foreground;
-        line.map(|line| div().text_size(px(13.0)).text_color(ink).child(line))
+        line.map(|line| {
+            div()
+                .text_size(Measure::text(13.0))
+                .text_color(ink)
+                .child(line)
+        })
     }
 
     /// [`Frame::header`] over a line that is more than its words, such as a
@@ -76,7 +81,7 @@ impl Frame {
         actions: Vec<AnyElement>,
     ) -> Div {
         let title = div()
-            .text_size(px(22.0))
+            .text_size(Measure::text(22.0))
             .font_weight(FontWeight::SEMIBOLD)
             .overflow_hidden()
             .child(title);
@@ -99,13 +104,13 @@ impl Frame {
             .flex()
             .flex_wrap()
             .items_center()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .children(actions);
         let row = div().flex().child(text).child(buttons);
         if phone {
-            row.flex_col().gap(px(10.0))
+            row.flex_col().gap(Measure::space(10.0))
         } else {
-            row.flex_wrap().items_center().gap(px(12.0))
+            row.flex_wrap().items_center().gap(Measure::space(12.0))
         }
     }
 }

@@ -9,7 +9,7 @@ use gpui::{
     AnyElement, App, ClickEvent, Div, ElementId, FontWeight, IntoElement, ParentElement,
     SharedString, StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
-use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Tokens};
+use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Measure, Tokens};
 
 /// Namespace of the window's building blocks, each a function of the theme.
 #[derive(Clone, Copy, Debug)]
@@ -19,7 +19,7 @@ impl Nav {
     /// A page's heading.
     pub(super) fn heading(cx: &App, text: impl Into<SharedString>) -> Div {
         div()
-            .text_size(px(20.0))
+            .text_size(Measure::text(20.0))
             .font_weight(FontWeight::SEMIBOLD)
             .text_color(Tokens::get(cx).foreground)
             .child(text.into())
@@ -28,7 +28,7 @@ impl Nav {
     /// A step's or section's title.
     pub(super) fn title(cx: &App, text: impl Into<SharedString>) -> Div {
         div()
-            .text_size(px(16.0))
+            .text_size(Measure::text(16.0))
             .font_weight(FontWeight::SEMIBOLD)
             .text_color(Tokens::get(cx).foreground)
             .child(text.into())
@@ -37,8 +37,8 @@ impl Nav {
     /// A title inside a title's section.
     pub(super) fn subtitle(cx: &App, text: impl Into<SharedString>) -> Div {
         div()
-            .pt(px(8.0))
-            .text_size(px(14.0))
+            .pt(Measure::space(8.0))
+            .text_size(Measure::text(14.0))
             .font_weight(FontWeight::MEDIUM)
             .text_color(Tokens::get(cx).foreground)
             .child(text.into())
@@ -52,7 +52,7 @@ impl Nav {
     /// A smaller line.
     pub(super) fn small_note(cx: &App, text: impl Into<SharedString>) -> Div {
         div()
-            .text_size(px(12.0))
+            .text_size(Measure::text(12.0))
             .text_color(Tokens::get(cx).foreground)
             .child(text.into())
     }
@@ -60,7 +60,7 @@ impl Nav {
     /// A label above a field.
     pub(super) fn label(cx: &App, text: impl Into<SharedString>) -> Div {
         div()
-            .text_size(px(14.0))
+            .text_size(Measure::text(14.0))
             .font_weight(FontWeight::MEDIUM)
             .text_color(Tokens::get(cx).foreground)
             .child(text.into())
@@ -74,7 +74,7 @@ impl Nav {
         what: impl Into<SharedString>,
     ) -> Div {
         Frame::group()
-            .pt(px(8.0))
+            .pt(Measure::space(8.0))
             .child(Self::label(cx, name))
             .child(Self::small_note(cx, what))
     }
@@ -114,10 +114,10 @@ impl Nav {
             .items_center()
             .justify_between()
             // Not a margin: one above the first is not scrolled past.
-            .pt(px(10.0))
+            .pt(Measure::space(10.0))
             .child(
                 div()
-                    .text_size(px(12.0))
+                    .text_size(Measure::text(12.0))
                     .font_weight(FontWeight::MEDIUM)
                     .text_color(t.foreground)
                     .child(title.to_uppercase()),
@@ -144,8 +144,8 @@ impl Nav {
     ) -> AnyElement {
         let t = Tokens::get(cx);
         Frame::list_row(cx, id, selected)
-            .px(px(8.0))
-            .gap(px(8.0))
+            .px(Measure::space(8.0))
+            .gap(Measure::space(8.0))
             .rounded(t.radius)
             .on_click(on_click)
             .child(div().flex_none().child(icon))
@@ -161,7 +161,7 @@ impl Nav {
             .children(trailing.map(|trailing| {
                 div()
                     .flex_none()
-                    .text_size(px(12.0))
+                    .text_size(Measure::text(12.0))
                     .text_color(t.foreground)
                     .child(trailing.to_owned())
             }))

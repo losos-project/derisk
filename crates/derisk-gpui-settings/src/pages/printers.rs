@@ -5,8 +5,8 @@ use derisk_system_settings::printers::{
     Printer, change::Change, condition::Activity, option::Setting, queue::Job, snapshot::Snapshot,
 };
 use derisk_words::t;
-use gpui::{AnyElement, Context, Div, IntoElement, ParentElement, SharedString, Styled, div, px};
-use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Select, Spinner};
+use gpui::{AnyElement, Context, Div, IntoElement, ParentElement, SharedString, Styled, div};
+use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Measure, Select, Spinner};
 
 use crate::SettingsWindow;
 
@@ -34,7 +34,9 @@ impl SettingsWindow {
             parts.push(self.printer(printer, &snapshot, cx));
         }
         parts.push(self.more_printers(cx));
-        Self::section(parts).gap(px(28.0)).into_any_element()
+        Self::section(parts)
+            .gap(Measure::space(28.0))
+            .into_any_element()
     }
 
     /// A printer's name and how it is, what waits for it, and how it prints
@@ -61,7 +63,7 @@ impl SettingsWindow {
         let head = div()
             .flex()
             .items_center()
-            .gap(px(12.0))
+            .gap(Measure::space(12.0))
             .child(
                 div()
                     .flex_1()
@@ -85,7 +87,9 @@ impl SettingsWindow {
             }
             parts.push(self.printer_actions(printer, default, cx));
         }
-        Self::section(parts).gap(px(16.0)).into_any_element()
+        Self::section(parts)
+            .gap(Measure::space(16.0))
+            .into_any_element()
     }
 
     /// A document that waits, and the button that takes it out.
@@ -98,7 +102,7 @@ impl SettingsWindow {
         let row = div()
             .flex()
             .items_center()
-            .gap(px(12.0))
+            .gap(Measure::space(12.0))
             .child(div().flex_1().min_w_0().truncate().child(title));
         if job.known().is_none() {
             return row;
@@ -146,7 +150,7 @@ impl SettingsWindow {
                 Change::UseByDefault(printer.clone()),
             ),
         ];
-        let mut row = div().flex().flex_wrap().gap(px(8.0));
+        let mut row = div().flex().flex_wrap().gap(Measure::space(8.0));
         for (_, label, change) in offers.into_iter().filter(|(offered, ..)| *offered) {
             let id = format!("{label}-{}", printer.queue());
             row = row.child(self.change(id, label, change, cx));

@@ -4,7 +4,7 @@
 use derisk_system_settings::schizo::step::{State, Step};
 use derisk_words::t;
 use gpui::{AnyElement, App, Context, Div, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Spinner, Switch};
+use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Measure, Spinner, Switch};
 
 use crate::SettingsWindow;
 
@@ -93,7 +93,7 @@ impl SettingsWindow {
         div()
             .flex()
             .items_start()
-            .gap(px(12.0))
+            .gap(Measure::space(12.0))
             .child(
                 div()
                     .w(px(16.0))

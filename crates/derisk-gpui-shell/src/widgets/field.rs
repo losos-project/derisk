@@ -6,7 +6,7 @@ use gpui::{
     ParentElement, Stateful, StatefulInteractiveElement as _, Styled, div,
     prelude::FluentBuilder as _, px,
 };
-use mcsapi_components_gpui::TextInput;
+use mcsapi_components_gpui::{Measure, TextInput};
 
 use super::WidgetsView;
 use crate::bar::look::Look;
@@ -30,7 +30,7 @@ impl WidgetsView {
             .id(key.to_owned())
             .relative()
             .min_h(px(16.0 * rows + 4.0))
-            .px(px(3.0))
+            .px(Measure::space(3.0))
             .py(px(1.0))
             .rounded(px(2.0))
             .border_1()

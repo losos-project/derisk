@@ -2,7 +2,7 @@
 
 use std::os::unix::net::UnixStream;
 
-use derisk_gpui_kit::Needed as _;
+use derisk_gpui_kit::{Needed as _, ThemeWatch};
 use derisk_login::{
     greetd::Login,
     session::{Options, session_env},
@@ -12,7 +12,6 @@ use derisk_login::{
 use gpui::{
     App, AppContext as _, Bounds, WindowBounds, WindowDecorations, WindowOptions, px, size,
 };
-use mcsapi_theme::Theme;
 
 use super::Greeter;
 
@@ -55,7 +54,7 @@ pub fn run(options: Options) -> Result<(), String> {
         .run(move |cx: &mut App| {
             mcsapi_components_gpui::bind_text_input_keys(cx);
             // Nobody has logged in, so there are no settings to follow.
-            derisk_gpui_kit::theme::install(Theme::default(), cx);
+            ThemeWatch::unset().follow(cx);
             let Some((login, users, auto_submit, channels)) = parts.take() else {
                 return;
             };

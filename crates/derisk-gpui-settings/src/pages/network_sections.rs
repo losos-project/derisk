@@ -4,7 +4,7 @@
 use derisk_install::{network::Network, wifi::Status};
 use derisk_words::t;
 use gpui::{AnyElement, Context, FontWeight, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Input, Spinner, Switch};
+use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Input, Measure, Spinner, Switch};
 
 use crate::{SettingsWindow, field::Field};
 use derisk_gpui_kit::frame::Frame;
@@ -64,7 +64,7 @@ impl SettingsWindow {
             let width = self.room.fit(280.0);
             parts.push(Input::new(&input).width(width).into_any_element());
         }
-        let mut buttons = div().flex().items_center().gap(px(8.0));
+        let mut buttons = div().flex().items_center().gap(Measure::space(8.0));
         if !connected {
             let join = network.clone();
             buttons = buttons.child(
@@ -117,7 +117,7 @@ impl SettingsWindow {
             div()
                 .flex()
                 .items_center()
-                .gap(px(8.0))
+                .gap(Measure::space(8.0))
                 .child(div().min_w(px(160.0)).child(saved.name()))
                 .child(
                     Button::new(t!("Forget"))

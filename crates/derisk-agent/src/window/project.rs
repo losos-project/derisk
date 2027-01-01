@@ -5,7 +5,7 @@ use derisk_gpui_kit::frame::Frame;
 use derisk_words::t;
 use gpui::{AnyElement, Context, Div, IntoElement, ParentElement, Styled as _, div, px};
 use mcsapi_components_gpui::{
-    Button, ButtonSize, ButtonVariant, Input, ScrollArea, Select, Textarea,
+    Button, ButtonSize, ButtonVariant, Input, Measure, ScrollArea, Select, Textarea,
 };
 
 use super::{Agent, Page, fields::Field, jobs::Job, nav::Nav};
@@ -24,7 +24,7 @@ impl Agent {
         let content = div()
             .flex()
             .flex_col()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .max_w(px(720.0))
             .child(Nav::heading(cx, t!("Project")))
             .child(Nav::label(cx, t!("Name")))
@@ -40,7 +40,7 @@ impl Agent {
             .child(Nav::label(cx, t!("Permissions")))
             .child(Self::permission_select(&project, cx))
             .child(
-                div().flex().mt(px(16.0)).child(
+                div().flex().mt(Measure::space(16.0)).child(
                     Button::new(t!("Delete project"))
                         .variant(ButtonVariant::Destructive)
                         .size(ButtonSize::Sm)
@@ -164,6 +164,6 @@ impl Agent {
     }
 
     fn row() -> Div {
-        div().flex().items_center().gap(px(8.0))
+        div().flex().items_center().gap(Measure::space(8.0))
     }
 }

@@ -10,14 +10,9 @@ use gpui::{
     ParentElement, Render, Role, SharedString, StatefulInteractiveElement as _, StyleRefinement,
     Styled, Subscription, Window, div, prelude::FluentBuilder as _, px,
 };
-use mcsapi_components_gpui::{HanFonts, ScrollArea, Tokens};
+use mcsapi_components_gpui::{HanFonts, Measure, ScrollArea, Tokens};
 
-use super::{
-    Owner,
-    child::Child,
-    look::MenuLook,
-    measure::{BAR, GAP, MARGIN, PAD, ROW, SEPARATOR},
-};
+use super::{Owner, child::Child, look::MenuLook, measure::Part};
 use crate::bar::{look::Look, spots::Spots, wire::Wire};
 use derisk_gpui_kit::{mark::Mark, say::Named, walk::Stops};
 
@@ -49,21 +44,21 @@ impl MenuView {
         let base = div()
             .id(id)
             .relative()
-            .h(px(ROW))
-            .px(px(PAD))
+            .h(Part::Row.size())
+            .px(Part::Pad.size())
             .rounded(colours.corners[0])
             .flex()
             .items_center()
             .justify_between()
-            .gap(px(10.0))
+            .gap(Measure::space(10.0))
             .text_color(colours.ink)
             .child(self.spots.track(index));
         let picked =
             move |style: StyleRefinement| style.bg(colours.hover).text_color(colours.hover_ink);
         match entry {
             MenuEntry::Separator => div()
-                .h(px(SEPARATOR))
-                .pt(px(4.0))
+                .h(Part::Separator.size())
+                .pt(Measure::space(4.0))
                 .child(div().h(px(1.0)).bg(colours.line))
                 .into_any_element(),
             MenuEntry::Submenu { label, entries } => {
@@ -106,7 +101,7 @@ impl MenuView {
                         (Role::MenuItemRadio, Some(on), Some(Mark::choice(&t, on)))
                     }
                 };
-                let end = div().flex().items_center().gap(px(10.0));
+                let end = div().flex().items_center().gap(Measure::space(10.0));
                 let row = base
                     .named(role, label.clone())
                     .when_some(on, |row, on| row.aria_toggled(on.into()))
@@ -151,7 +146,7 @@ impl Render for MenuView {
             .id("menu")
             .named(Role::Menu, t!("Menu"))
             .size_full()
-            .p(px(MARGIN))
+            .p(Part::Margin.size())
             .bg(colours.fill)
             .text_color(colours.ink)
             .font_family(self.look.font.clone())
@@ -164,9 +159,9 @@ impl Render for MenuView {
             .child(
                 ScrollArea::down("rows")
                     .track(&self.stops.list)
-                    .bar_outside(MARGIN)
-                    .gap(px(GAP))
-                    .when(self.scrolls, |rows| rows.pr(px(BAR)))
+                    .bar_outside(Part::Margin.pixels())
+                    .gap(Part::Gap.size())
+                    .when(self.scrolls, |rows| rows.pr(Part::Bar.size()))
                     .children(rows),
             )
     }

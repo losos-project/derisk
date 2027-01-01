@@ -29,6 +29,9 @@
 
 #[cfg(target_family = "wasm")]
 mod demo;
+mod touch;
+
+pub use touch::Touchscreens;
 
 /// std's filesystem, or the demo system's in a browser.
 pub mod fs {

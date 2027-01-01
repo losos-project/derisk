@@ -5,7 +5,7 @@ use gpui::{
     App, Div, Hsla, InteractiveElement as _, ParentElement as _, Rgba, Role, SharedString,
     Stateful, Styled as _, div, px,
 };
-use mcsapi_components_gpui::Tokens;
+use mcsapi_components_gpui::{Measure, Tokens};
 use mcsapi_theme::Color;
 
 use derisk_gpui_kit::{say::Named, theme::DesktopTheme};
@@ -130,7 +130,7 @@ impl Look {
             .named(Role::Button, label)
             .flex_none()
             .h(px(18.0))
-            .px(px(4.0))
+            .px(Measure::space(4.0))
             .flex()
             .items_center()
             .rounded(px(2.0))

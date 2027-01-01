@@ -1,7 +1,7 @@
 //! The Graphics card page: a switch for every app.
 
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Input, Switch};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div};
+use mcsapi_components_gpui::{Input, Measure, Switch};
 
 use crate::{SettingsWindow, field::Field};
 
@@ -25,7 +25,7 @@ impl SettingsWindow {
         div()
             .flex()
             .flex_col()
-            .gap(px(10.0))
+            .gap(Measure::space(10.0))
             .child(Input::new(&filter).width(200.0))
             .children(switches.collect::<Vec<_>>())
             .into_any_element()

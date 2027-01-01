@@ -5,7 +5,7 @@ use gpui::{
     px,
 };
 
-use mcsapi_components_gpui::ScrollArea;
+use mcsapi_components_gpui::{Measure, ScrollArea};
 
 use super::{SettingsWindow, room::Room};
 use derisk_gpui_kit::{
@@ -40,7 +40,7 @@ impl Render for SettingsWindow {
             .min_h_0()
             .flex()
             .flex_col()
-            .gap(px(12.0))
+            .gap(Measure::space(12.0))
             .child(self.header(cx).flex_none())
             .child(content);
         let body = div()

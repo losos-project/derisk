@@ -1,4 +1,5 @@
-//! Following the settings file, so what the Settings app writes applies live.
+//! Following the settings file and the touchscreens, so that a change of either
+//! applies live.
 
 use std::{
     path::{Path, PathBuf},
@@ -6,15 +7,17 @@ use std::{
 };
 
 use derisk_settings_model::Settings;
+use derisk_sys::Touchscreens;
 
 /// Reloads the settings when the file changes, so the Settings app applies
-/// live.
+/// live. Knows the touchscreens too, which set the sizes.
 #[derive(Debug)]
 pub struct SettingsWatch {
     path: Option<PathBuf>,
     modified: Option<SystemTime>,
     loaded: bool,
     current: Settings,
+    touch: Touchscreens,
 }
 
 impl SettingsWatch {
@@ -26,6 +29,7 @@ impl SettingsWatch {
             modified: None,
             loaded: false,
             current: Settings::default(),
+            touch: Touchscreens::default(),
         }
     }
 
@@ -40,6 +44,17 @@ impl SettingsWatch {
     #[must_use]
     pub fn current(&self) -> &Settings {
         &self.current
+    }
+
+    /// Whether a touchscreen was connected at the last look.
+    #[must_use]
+    pub fn touchscreen(&self) -> bool {
+        self.touch.connected()
+    }
+
+    /// Looks for touchscreens again. True when the answer is another one.
+    pub fn poll_touchscreen(&mut self) -> bool {
+        self.touch.poll()
     }
 
     /// The settings on the first call and whenever the file's modification

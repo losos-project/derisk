@@ -2,10 +2,10 @@
 
 use derisk_words::t;
 use gpui::{
-    Context, Div, IntoElement, ParentElement, Render, Role, Styled, Window, div, prelude::*, px,
-    relative,
+    Context, Div, IntoElement, ParentElement, Pixels, Render, Role, Styled, Window, div,
+    prelude::*, px, relative,
 };
-use mcsapi_components_gpui::{Input, ScrollArea, Select, Tokens};
+use mcsapi_components_gpui::{Input, Measure, ScrollArea, Select, Tokens};
 
 use super::{Field, Sheet, SheetView, Style};
 use crate::{bar::look::Look, overlay::Fit};
@@ -27,14 +27,18 @@ enum Gap {
 }
 
 impl Gap {
+    fn size(self) -> Pixels {
+        Measure::space(f32::from(self as u8))
+    }
+
     fn over(self, part: impl IntoElement) -> Div {
-        div().flex_none().pt(px(f32::from(self as u8))).child(part)
+        div().flex_none().pt(self.size()).child(part)
     }
 
     /// Over a part that is lower on a short screen, `height` high at most.
     fn over_up_to(self, height: f32, part: impl IntoElement) -> Div {
-        let gap = f32::from(self as u8);
-        let room = div().min_h_0().max_h(px(height + gap)).pt(px(gap));
+        let gap = self.size();
+        let room = div().min_h_0().max_h(px(height) + gap).pt(gap);
         room.flex().flex_col().child(part)
     }
 }
@@ -48,7 +52,7 @@ impl SheetView {
     const ROWS: f32 = 320.0;
 
     fn body(&self, sheet: &Sheet, t: &Tokens, cx: &mut Context<Self>) -> Div {
-        let title = div().flex_none().text_size(px(18.0));
+        let title = div().flex_none().text_size(Measure::text(18.0));
         let mut body = div()
             .flex()
             .flex_col()
@@ -133,7 +137,7 @@ impl Render for SheetView {
         let t = Tokens::get(cx);
         let root = Frame::root(cx)
             .track_focus(&self.focus)
-            .text_size(px(Self::TEXT))
+            .text_size(Measure::text(Self::TEXT))
             .line_height(relative(LoginLook::LEADING));
         let Some(sheet) = self.sheet.clone() else {
             return root;

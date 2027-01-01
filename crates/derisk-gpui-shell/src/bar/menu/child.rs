@@ -5,7 +5,7 @@ use gpui::{
     popup::{PopupAnchor, PopupGravity},
 };
 
-use super::{MenuView, measure::MARGIN, open::Hang};
+use super::{MenuView, measure::Part, open::Hang};
 use derisk_bar::MenuEntry;
 
 /// The submenu of a menu, and which row it is for.
@@ -54,7 +54,7 @@ impl MenuView {
             at: (PopupAnchor::TopRight, PopupGravity::BottomRight),
             parent: Some(window.window_handle()),
             // The first row of the submenu lines up with the row that opened it.
-            offset: (0.0, -(MARGIN + 1.0)),
+            offset: (0.0, -(Part::Margin.pixels() + 1.0)),
             room: self.room,
         }
         .open(window, cx);

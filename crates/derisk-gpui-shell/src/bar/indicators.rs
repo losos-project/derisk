@@ -5,6 +5,7 @@ use gpui::{
     AnyElement, ClickEvent, Context, IntoElement, ParentElement, SharedString,
     StatefulInteractiveElement as _, Styled, Window, img, px,
 };
+use mcsapi_components_gpui::Measure;
 
 use super::{Bar, look::Look, menu::Owner, parts::flat, spots::Spots};
 
@@ -28,7 +29,7 @@ impl Bar {
         let (name, label) = (indicator.id.clone(), indicator.label.clone());
         flat(id, indicator.spoken(), look)
             .relative()
-            .gap(px(4.0))
+            .gap(Measure::space(4.0))
             .text_color(look.ink)
             .child(self.spots.track(spot))
             .child(picture)

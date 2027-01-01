@@ -8,7 +8,8 @@ use gpui::{
     StatefulInteractiveElement as _, Styled as _, div, prelude::FluentBuilder as _, px,
 };
 use mcsapi_components_gpui::{
-    Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, ScrollArea, Separator, Textarea, Tokens,
+    Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Measure, ScrollArea, Separator,
+    Textarea, Tokens,
 };
 
 use super::{Agent, fields::Field, nav::Nav};
@@ -42,13 +43,13 @@ impl Agent {
             .flex_none()
             .flex()
             .flex_col()
-            .gap(px(4.0))
+            .gap(Measure::space(4.0))
             .child(Nav::small_note(cx, root.display().to_string()))
             .child(ScrollArea::down("code-tree").children(rows));
         div()
             .size_full()
             .flex()
-            .gap(px(12.0))
+            .gap(Measure::space(12.0))
             .child(tree)
             .child(div().flex_1().min_w_0().child(self.editor(cx)))
             .into_any_element()
@@ -74,7 +75,7 @@ impl Agent {
             .pl(px(depth * 12.0))
             .flex()
             .items_center()
-            .gap(px(4.0))
+            .gap(Measure::space(4.0))
             .rounded(t.radius)
             .when(selected, |row| row.bg(t.muted))
             .cursor_pointer()
@@ -134,7 +135,7 @@ impl Agent {
             .flex()
             .flex_wrap()
             .items_center()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .child(Nav::file_icon(cx, &self.glyphs, &open.path))
             .child(Nav::title(cx, name))
             .children(badge)
@@ -161,7 +162,7 @@ impl Agent {
             .size_full()
             .flex()
             .flex_col()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .child(header)
             .child(Separator::horizontal())
             .child(

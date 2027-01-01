@@ -2,9 +2,9 @@
 
 use gpui::{
     AnyElement, App, ClickEvent, ParentElement, Role, Stateful, StatefulInteractiveElement as _,
-    Styled, Window, div, prelude::*, px,
+    Styled, Window, div, prelude::*,
 };
-use mcsapi_components_gpui::{ButtonSize, Tokens, tooltip};
+use mcsapi_components_gpui::{ButtonSize, Measure, Tokens, tooltip};
 
 use super::Frame;
 use crate::say::Named as _;
@@ -28,7 +28,7 @@ impl Frame {
             .flex()
             .items_center()
             .justify_center()
-            .size(px(ButtonSize::Icon.height()))
+            .size(Measure::control(ButtonSize::Icon.height()))
             .rounded(t.radius)
             .border_1()
             .border_color(gpui::transparent_black())

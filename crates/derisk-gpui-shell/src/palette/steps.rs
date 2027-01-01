@@ -7,6 +7,7 @@ use gpui::{
     AnyElement, Context, Div, IntoElement, ParentElement, SharedString,
     StatefulInteractiveElement as _, Styled, div, px, rgb,
 };
+use mcsapi_components_gpui::Measure;
 
 use super::{Mark, PaletteView, Press, Step, Turn};
 use crate::bar::look::Look;
@@ -39,17 +40,17 @@ impl PaletteView {
         let asks = running && step.mark == Mark::Asking;
         let answer = |label, allow, cx: &mut Context<Self>| {
             Self::pressable(label, Press::Allow(allow), cx)
-                .px(px(4.0))
+                .px(Measure::space(4.0))
                 .rounded(px(2.0))
                 .bg(look.menu)
-                .text_size(px(11.0))
+                .text_size(Measure::text(11.0))
         };
         div()
             .min_h(px(Self::LINE))
-            .pl(px(12.0))
+            .pl(Measure::space(12.0))
             .flex()
             .items_center()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .opacity(shown)
             .child(self.mark(step.mark, drawn, look))
             .child(
