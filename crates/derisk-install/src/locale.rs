@@ -10,11 +10,12 @@
 //! A Wayland compositor has no X server to read the keyboard file, so
 //! [`xkb_environment`] turns it into the `XKB_DEFAULT_*` variables
 //! xkbcommon reads, and the display manager sets them for the login screen
-//! and every session.
+//! and every session. It sets [`SavedLocale`]'s beside them.
 
 mod keyboard;
 mod language;
 mod region;
+mod saved;
 mod time_zone;
 
 use std::process::Command;
@@ -26,6 +27,7 @@ pub use language::{
     Language, fold_accent, installed_languages, language_name, languages, set_locale_argv,
 };
 pub use region::Region;
+pub use saved::SavedLocale;
 pub use time_zone::{
     current_time_zone, installed_time_zones, set_time_zone_argv, time_zone_label, time_zone_of,
 };
