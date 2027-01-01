@@ -27,9 +27,9 @@ impl Wallpaper {
         let ground = colour(theme.palette.background);
         let gradient = canvas(
             |_, _, _| (),
-            move |bounds, (), window, _| {
+            move |bounds, (), window, cx| {
                 Self::paint(bounds, accent, window);
-                Logo::paint(bounds, [accent, ground], window);
+                Logo::paint(bounds, [accent, ground], window, cx);
             },
         )
         .absolute()
