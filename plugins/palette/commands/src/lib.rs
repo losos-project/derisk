@@ -56,11 +56,11 @@ pub fn entries() -> Vec<Entry> {
             "osk virtual touch type keys show hide",
         ),
         (
-            t!("Next Window"),
+            t!("Switch to Next"),
             "go-next",
             json!({"action": "focus_next"}),
             Some("Alt+Tab"),
-            "focus switch cycle",
+            "window focus cycle",
         ),
         (
             t!("Previous One"),

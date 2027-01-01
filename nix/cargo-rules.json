@@ -848,9 +848,6 @@
     "crates/derisk-gpui-shell/src/bar/calendar/parts.rs": {
       "constant": 6
     },
-    "crates/derisk-gpui-shell/src/bar/left.rs": {
-      "constant": 1
-    },
     "crates/derisk-gpui-shell/src/bar/look.rs": {
       "constant": 2
     },
@@ -2395,13 +2392,13 @@
       "free-function": 1
     },
     "crates/derisk-shell/src/palette/desk.rs": {
-      "free-function": 2
+      "free-function": 1
     },
     "crates/derisk-shell/src/palette/files.rs": {
       "free-function": 3
     },
     "crates/derisk-shell/src/palette/group/owner.rs": {
-      "constant": 2
+      "constant": 1
     },
     "crates/derisk-shell/src/palette/listing.rs": {
       "free-function": 3,

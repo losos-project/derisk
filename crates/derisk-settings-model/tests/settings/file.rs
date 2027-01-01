@@ -95,10 +95,11 @@ fn save_and_load_through_a_file() {
 
 #[test]
 fn customization_round_trips() {
-    use derisk_settings_model::{BarPosition, Fit, Keys, Rgb, Shortcut, WallpaperKind};
+    use derisk_settings_model::{BarPosition, Fit, Keys, Notch, Rgb, Shortcut, WallpaperKind};
     let mut settings = Settings::default();
     settings.top_bar.position = BarPosition::Bottom;
     settings.top_bar.autohide = true;
+    settings.top_bar.set_notch(Notch::Width(185));
     settings.top_bar.shows.search = false;
     settings.top_bar.clock.hours_24 = false;
     settings.windows.corner_radius = 0;

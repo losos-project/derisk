@@ -7,7 +7,7 @@ use gpui::{
 };
 use mcsapi_components_gpui::Tokens;
 
-use super::{Body, Palette, PaletteView, signs::Sign};
+use super::{Body, Palette, PaletteView, Place, signs::Sign};
 use crate::{bar::look::Look, overlay::Fit};
 use derisk_gpui_kit::{
     frame::Frame,
@@ -24,14 +24,15 @@ impl PaletteView {
         let width = palette.width - 2.0 * Self::PADDING;
         let (body, keys) = match &palette.body {
             Body::Search(rows, selected) => {
-                let opens = rows.get(*selected).is_some_and(|row| row.opens);
-                let keys = match (&palette.inside, opens) {
-                    (Some(_), _) => {
-                        t!("⬆⬇ select   Enter run   Backspace back   Esc close").to_owned()
+                let keys = match rows.get(*selected).map(|row| row.place) {
+                    Some(Place::Folded) => t!("⬆⬇ select   ➡ open   Esc close").to_owned(),
+                    Some(Place::Open) => t!("⬆⬇ select   ⬅ fold   Esc close").to_owned(),
+                    Some(Place::Within) => {
+                        t!("⬆⬇ select   Enter run   ⬅ fold   Esc close").to_owned()
                     }
-                    (None, true) => t!("⬆⬇ select   Enter open   Esc close").to_owned(),
-                    (None, false) => {
-                        let headings: Vec<_> = rows.iter().map(|row| row.heading).collect();
+                    Some(Place::Alone) | None => {
+                        let listed = rows.iter().filter(|row| row.place != Place::Within);
+                        let headings: Vec<_> = listed.map(|row| row.heading).collect();
                         Sign::after(t!("⬆⬇ select   Enter run   Esc close"), &headings)
                     }
                 };

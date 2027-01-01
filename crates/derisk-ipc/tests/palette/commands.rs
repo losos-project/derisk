@@ -12,6 +12,13 @@ use derisk_shell::{
 
 use super::shell;
 
+/// Whether `entry` is of the focused window's menus, and not of the row of
+/// an app's actions, which goes to the app's window first.
+fn is_focused(entry: &Entry) -> bool {
+    entry.category == Category::AppCommand
+        && !matches!(entry.actions.first(), Some(Action::Focus { .. }))
+}
+
 #[test]
 fn app_menus_become_palette_commands() {
     let mut shell = shell();
@@ -37,10 +44,7 @@ fn app_menus_become_palette_commands() {
         }],
     );
     let entries = palette::entries(&shell, &[], &[]);
-    let app: Vec<&Entry> = entries
-        .iter()
-        .filter(|e| e.category == Category::AppCommand)
-        .collect();
+    let app: Vec<&Entry> = entries.iter().filter(|e| is_focused(e)).collect();
     assert_eq!(app.len(), 2, "disabled items are left out");
     assert_eq!(app[0].title, "Save");
     assert_eq!(app[0].shortcut.as_deref(), Some("Ctrl+S"));
@@ -73,7 +77,7 @@ fn registering_again_replaces_the_palette_commands() {
     let commands = |shell: &Shell| -> Vec<String> {
         palette::entries(shell, &[], &[])
             .into_iter()
-            .filter(|e| e.category == Category::AppCommand)
+            .filter(is_focused)
             .map(|e| e.title)
             .collect()
     };
