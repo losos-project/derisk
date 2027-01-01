@@ -45,8 +45,7 @@ impl Story<'_> {
             .and_then(|i| state.languages.get(i))
             .map_or("English", |language| &language.name);
         let layout = state
-            .layout
-            .and_then(|i| state.layouts.get(i))
+            .picked_layout()
             .map_or("the usual layout", |layout| &layout.description);
         let zone = state
             .zone

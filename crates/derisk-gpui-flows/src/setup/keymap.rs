@@ -24,12 +24,13 @@ impl Keymap {
         }
     }
 
-    /// Switches the seat to the XKB layout `name`.
-    pub fn set(&mut self, name: &str) {
+    /// Switches the seat to the XKB layout `code`: its name, and after a
+    /// space its variant, if it is one.
+    pub fn set(&mut self, code: &str) {
         let Some(stream) = &mut self.0 else {
             return;
         };
-        if let Err(error) = writeln!(stream, "{name}") {
+        if let Err(error) = writeln!(stream, "{code}") {
             warn!(%error, "cannot change the keyboard layout");
             self.0 = None;
         }

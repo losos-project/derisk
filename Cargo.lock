@@ -2784,8 +2784,10 @@ dependencies = [
  "derisk-install",
  "derisk-pwquality",
  "libc",
+ "roxmltree",
  "serde_json",
  "tracing",
+ "xkbcommon",
 ]
 
 [[package]]
