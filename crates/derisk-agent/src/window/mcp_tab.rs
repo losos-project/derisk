@@ -100,14 +100,11 @@ impl Agent {
                     .into_any_element()
             })
             .collect();
-        ScrollArea::down("mcp-scroll").bar_outside(Frame::BESIDE)
+        ScrollArea::down("mcp-scroll")
+            .bar_outside(Frame::BESIDE)
             .gap(px(8.0))
-            .child(Nav::note(
-                cx,
-                t!("Every chat in this project gets the Agent's tools plus the servers switched on here."),
-            ))
             .child(
-                Nav::entry(cx, "desktop", t!("Built in: preview, pm, Nix, derisk, forge, artifacts"))
+                Nav::entry(cx, "desktop", t!("Built in"))
                     .child(div().flex().flex_wrap().gap(px(4.0)).children(builtin)),
             )
             .children(servers)

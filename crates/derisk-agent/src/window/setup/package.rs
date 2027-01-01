@@ -56,11 +56,6 @@ impl Agent {
         let setup = &state.form.setup;
         let mut rows = vec![
             Nav::title(cx, t!("Package metadata")).into_any_element(),
-            Nav::note(
-                cx,
-                t!("Shared by every package below; the agent copies it into each format."),
-            )
-            .into_any_element(),
             self.text_row(cx, t!("Package name"), SetupField::Name, 320.0),
             self.text_row(cx, t!("Display name"), SetupField::DisplayName, 320.0),
             self.text_row(cx, t!("Summary"), SetupField::Summary, 480.0),

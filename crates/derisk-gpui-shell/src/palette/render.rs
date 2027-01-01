@@ -72,7 +72,6 @@ impl PaletteView {
                     .flex_none()
                     .pt(px(7.0))
                     .text_size(px(11.0))
-                    .text_color(look.dim())
                     .reads("keys", keys),
             )
     }

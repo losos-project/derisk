@@ -92,8 +92,8 @@ impl Maker<'_> {
         Text {
             text: text.text.clone(),
             tone: match text.tone {
-                widget::Tone::Normal => Tone::Normal,
-                widget::Tone::Dim => Tone::Dim,
+                // Gray is for what an app says about itself.
+                widget::Tone::Normal | widget::Tone::Dim => Tone::Normal,
                 widget::Tone::Accent => Tone::Accent,
                 widget::Tone::Danger => Tone::Danger,
             },
@@ -147,13 +147,7 @@ mod tests {
         layer.ask(&shell, &mut Icons::default(), (320.0, 900.0), &[], pace);
         let board = layer.shown.expect("cards");
         let drawn = format!("{board:?}");
-        let wanted = [
-            "Suggested",
-            "Services",
-            "foo.service",
-            "Notes",
-            "18 °C, clear",
-        ];
+        let wanted = ["Services", "foo.service", "Notes", "18 °C, clear"];
         for text in wanted {
             assert!(drawn.contains(text), "{text} is not in {drawn}");
         }

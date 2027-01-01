@@ -4,7 +4,7 @@ use crate::Guest;
 use derisk_words::t;
 
 impl Guest {
-    /// What the first setup does, under its progress.
+    /// What the first setup downloads and how long it takes, before it starts.
     #[must_use]
     pub fn setup_note(self) -> &'static str {
         match self {
@@ -130,58 +130,20 @@ impl Guest {
         }
     }
 
-    /// The last words on the page: what the machine is to this computer.
+    /// What a person has to know to use its screen, where it differs from
+    /// any other.
     #[must_use]
-    pub fn about(self) -> &'static str {
+    pub fn how_to(self) -> Option<&'static str> {
         match self {
-            Self::Android => {
-                t!(
-                    "Each app opens in a window of its own. Android runs in a virtual Pixel of \
-                 yours: its apps see its files, not this computer's."
-                )
-            }
-            Self::Windows => {
-                t!(
-                    "Each app opens in a window of its own. Windows runs in a virtual PC of yours, \
-                 which sees your home folder as a network drive."
-                )
-            }
-            Self::MacOs => {
-                t!(
-                    "Each app opens in a window of its own. macOS runs in a virtual Mac of yours: \
-                 its apps see its files, not this computer's."
-                )
-            }
-            Self::PureDarwin => {
-                t!(
-                    "Each app opens in a window of its own. PureDarwin is a free system that opens \
-                 some Mac apps, and its makers call it experimental."
-                )
-            }
-            Self::TvOs => {
-                t!(
-                    "Your keyboard is its remote: the arrows, Enter to select, Escape to go back and \
-                 Home for the TV button. Closing its screen leaves it running."
-                )
-            }
-            Self::MacOsArm64 => {
-                t!(
-                    "The Super key is Command. Its login window asks for the password, which is \
-                 darwin until you change it. Closing its screen leaves it running."
-                )
-            }
-            Self::Ios | Self::IpadOs | Self::WatchOs | Self::HomeView => {
-                t!(
-                    "It runs without a virtual machine. Its apps see its files, not this computer's. \
-                 Closing its screen leaves it running."
-                )
-            }
-            Self::Ubuntu | Self::Fedora => {
-                t!(
-                    "Each app opens in a window of its own. The system runs in a virtual PC of yours: \
-                 its apps see its files, not this computer's."
-                )
-            }
+            Self::TvOs => Some(t!(
+                "Your keyboard is its remote: the arrows, Enter to select, Escape to go back and \
+                 Home for the TV button."
+            )),
+            Self::MacOsArm64 => Some(t!(
+                "The Super key is Command. Its login window asks for the password, which is \
+                 darwin until you change it."
+            )),
+            _ => None,
         }
     }
 }

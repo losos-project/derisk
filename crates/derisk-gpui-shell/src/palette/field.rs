@@ -18,7 +18,8 @@ impl PaletteView {
     pub(super) fn field(&mut self, palette: &Palette, look: &Look, cx: &mut Context<Self>) -> Div {
         let chat = matches!(palette.body, Body::Chat(_));
         let empty = self.input.read(cx).text().is_empty();
-        let name = Branding::system().name();
+        let branding = Branding::system();
+        let name = branding.name();
         let hint: SharedString = if chat {
             t!("Say what to do").into()
         } else {

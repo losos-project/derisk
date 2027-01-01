@@ -85,10 +85,6 @@ impl SettingsWindow {
                     |s, on| s.top_bar.clock.hours_24 = on,
                 ),
             ),
-            self.note_row(
-                cx,
-                t!("The overview button, tray and warnings always show."),
-            ),
         ])
     }
 

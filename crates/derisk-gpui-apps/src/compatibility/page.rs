@@ -140,7 +140,7 @@ impl Compatibility {
                 .child(Self::tiles(page, cx))
         };
         column
-            .child(Frame::note(cx, guest.about()))
+            .children(guest.how_to().map(|line| Frame::note(cx, line)))
             .into_any_element()
     }
 

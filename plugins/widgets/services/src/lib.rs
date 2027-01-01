@@ -24,7 +24,7 @@ pub fn card(view: &View) -> Card {
     let card = Card::new("services").text(Text::heading(t!("Services")));
     if view.failed_units.is_empty() {
         return card.row([
-            Inline::Text(Text::plain(t!("All user services running")).tone(Tone::Dim)),
+            Inline::Text(Text::plain(t!("All user services running"))),
             Inline::Icon("object-select".into()),
         ]);
     }

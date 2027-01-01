@@ -17,7 +17,7 @@ impl Frame {
     /// The least height of a page's list.
     const LIST: f32 = 180.0;
 
-    /// Rows of a muted label and its value, as Settings lists what a thing
+    /// Rows of a label and its value, as Settings lists what a thing
     /// is.
     #[must_use]
     pub fn rows(cx: &App, rows: Vec<(&'static str, AnyElement)>) -> Div {
@@ -31,7 +31,7 @@ impl Frame {
                     div()
                         .w(px(110.0))
                         .flex_none()
-                        .text_color(t.muted_foreground)
+                        .text_color(t.foreground)
                         .child(label),
                 )
                 .child(div().flex_1().min_w_0().child(value))
@@ -77,7 +77,7 @@ impl Frame {
                 .items_center()
                 .justify_center()
                 .text_size(px(20.0))
-                .text_color(t.muted_foreground)
+                .text_color(t.foreground)
                 .child(initial)
                 .into_any_element(),
         };

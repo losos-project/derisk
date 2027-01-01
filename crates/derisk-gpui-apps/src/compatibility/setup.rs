@@ -33,8 +33,7 @@ impl Compatibility {
 
     fn progress_card(page: &GuestModel, cx: &mut Context<Self>) -> AnyElement {
         let status = &page.status;
-        let guest = page.guest;
-        let title = Self::bold(t!("Setting %{name} up", name = guest.name()));
+        let title = Self::bold(t!("Setting %{name} up", name = page.guest.name()));
         let mut body = Frame::group();
         if status.steps.is_empty() {
             let spinner = div().flex().items_center().gap(px(8.0));
@@ -60,8 +59,7 @@ impl Compatibility {
         if let Some(percent) = status.percent {
             body = body.child(Frame::meter(cx, percent / 100.0));
         }
-        let note = Frame::note(cx, guest.setup_note());
-        body.child(note).into_any_element()
+        body.into_any_element()
     }
 
     fn bold(text: String) -> gpui::Div {

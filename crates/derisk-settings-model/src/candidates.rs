@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::model::WallpaperKind;
+use crate::model::{Wallpaper, WallpaperKind};
 
 /// Picture extensions the session can decode.
 pub const IMAGE_EXTENSIONS: [&str; 4] = ["png", "jpg", "jpeg", "webp"];
@@ -16,8 +16,9 @@ const VIDEO_EXTENSIONS: [&str; 5] = ["mp4", "webm", "mkv", "mov", "gif"];
 pub fn wallpaper_dirs() -> Vec<PathBuf> {
     let mut dirs = Vec::new();
     if let Some(home) = derisk_sys::env::var_os("HOME").map(PathBuf::from) {
-        dirs.extend(["Pictures", "Pictures/Wallpapers", "Videos"].map(|d| home.join(d)));
+        dirs.extend(["Pictures", "Videos"].map(|d| home.join(d)));
     }
+    dirs.extend(Wallpaper::folder());
     let data = derisk_sys::env::var("XDG_DATA_DIRS")
         .unwrap_or_else(|_| "/usr/local/share:/usr/share".to_owned());
     dirs.extend(

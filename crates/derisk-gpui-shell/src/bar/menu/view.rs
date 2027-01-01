@@ -89,7 +89,7 @@ impl MenuView {
                     }))
                     .hover(picked)
                     .child(named(label, false))
-                    .child(div().text_color(colours.weak).child("▸"))
+                    .child("▸")
                     .on_hover(cx.listener(move |this, hovered: &bool, window, cx| {
                         if *hovered {
                             this.open_child(index, entries.clone(), window, cx);
@@ -109,11 +109,7 @@ impl MenuView {
                 let row = row
                     .when_some(*checked, |row, on| row.aria_toggled(on.into()))
                     .child(named(label, *checked == Some(true)));
-                let row = row.children(
-                    shortcut
-                        .clone()
-                        .map(|keys| div().text_color(colours.weak).child(keys)),
-                );
+                let row = row.children(shortcut.clone().map(|keys| div().child(keys)));
                 if !enabled {
                     return row.text_color(colours.weak).into_any_element();
                 }

@@ -45,6 +45,11 @@ impl SettingsWindow {
         }
         rows.extend(self.timing_rows(cx));
         rows.extend(self.lock_rows(cx));
+        // Last, as what it finds has no end.
+        #[cfg(not(target_family = "wasm"))]
+        if w.kind == WallpaperKind::Image {
+            rows.extend(self.online_rows(&w, cx));
+        }
         Self::rows(rows)
     }
 
@@ -73,21 +78,11 @@ impl SettingsWindow {
     }
 
     fn web_rows(&mut self, cx: &mut Context<Self>) -> Vec<Div> {
-        let valid = self.typed_valid(Field::WebUrl, cx);
-        vec![
-            self.text_row(cx, t!("Address"), Field::WebUrl),
-            self.note_row(
-                cx,
-                if valid {
-                    t!(
-                        "Danube draws the page behind every window, without sound, keyboard or \
-                     pointer, and with nothing of your browser's. If it fails to load, the \
-                     default shows instead."
-                    )
-                } else {
-                    t!("Type an address starting with https:// or http://, or a full path.")
-                },
-            ),
-        ]
+        let mut rows = vec![self.text_row(cx, t!("Address"), Field::WebUrl)];
+        if !self.typed_valid(Field::WebUrl, cx) {
+            let line = t!("Type an address starting with https:// or http://, or a full path.");
+            rows.push(self.note_row(cx, line));
+        }
+        rows
     }
 }

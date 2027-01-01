@@ -7,9 +7,7 @@
 //! only shows when nothing else matched, to say why.
 
 use derisk_palette_sdk::t;
-use derisk_palette_sdk::{
-    Category, Entry, Guest, Hook, Manifest, Value, View, export, interpret, name,
-};
+use derisk_palette_sdk::{Category, Entry, Guest, Hook, Manifest, Value, View, export, interpret};
 
 struct Assistant;
 
@@ -49,7 +47,7 @@ impl Guest for Assistant {
     }
 
     fn query(_: View, text: String) -> Vec<Entry> {
-        ask(&name(), &text, interpret)
+        ask(&derisk_palette_sdk::Assistant::name(), &text, interpret)
     }
 }
 

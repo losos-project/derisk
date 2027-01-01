@@ -54,40 +54,27 @@ impl Language {
         }
     }
 
-    /// What the user gets, or gives up, by picking this language.
+    /// What the user gives up by picking this language, which Rust has.
     #[must_use]
-    pub fn note(self) -> &'static str {
+    pub fn limits(self) -> Option<&'static str> {
         match self {
-            Self::Rust => {
-                t!(
-                    "mcsapi is written in Rust: the app uses its widgets and theme directly, \
-                 opens as a window of its own while you work, and can build for WASM."
-                )
-            }
-            Self::TypeScript => {
-                t!(
-                    "mcsapi's Node bindings cover desktop policy (workspaces, layouts); the UI is a \
+            Self::Rust => None,
+            Self::TypeScript => Some(t!(
+                "mcsapi's Node bindings cover desktop policy (workspaces, layouts); the UI is a \
                  web page that x2mcsapi restyles. No WASM build."
-                )
-            }
-            Self::Web => {
-                t!(
-                    "x2mcsapi restyles the page from the desktop theme. No mcsapi widgets, \
+            )),
+            Self::Web => Some(t!(
+                "x2mcsapi restyles the page from the desktop theme. No mcsapi widgets, \
                  no WASM build."
-                )
-            }
-            Self::CGtk | Self::PythonGtk => {
-                t!(
-                    "x2mcsapi restyles GTK from the desktop theme. No mcsapi widgets, \
+            )),
+            Self::CGtk | Self::PythonGtk => Some(t!(
+                "x2mcsapi restyles GTK from the desktop theme. No mcsapi widgets, \
                  no WASM build."
-                )
-            }
-            Self::CppQt => {
-                t!(
-                    "x2mcsapi restyles Qt Widgets from the desktop theme. No mcsapi widgets, \
+            )),
+            Self::CppQt => Some(t!(
+                "x2mcsapi restyles Qt Widgets from the desktop theme. No mcsapi widgets, \
                  no WASM build."
-                )
-            }
+            )),
         }
     }
 
