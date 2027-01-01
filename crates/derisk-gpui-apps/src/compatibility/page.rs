@@ -51,9 +51,15 @@ impl Compatibility {
         offers
     }
 
-    /// The buttons beside the system's name, from the right.
-    fn buttons(page: &GuestModel, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        let offers = Self::offers(page).into_iter().map(|offer| {
+    /// The button beside the system's name, and the ones folded under it.
+    fn buttons(page: &GuestModel, cx: &mut Context<Self>) -> [Vec<AnyElement>; 2] {
+        let mut offers = Self::offers(page);
+        let rest = offers.split_off(offers.len().min(1));
+        [offers, rest].map(|offers| Self::pressed(offers, cx))
+    }
+
+    fn pressed(offers: Vec<Offer>, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let offers = offers.into_iter().map(|offer| {
             let variant = match offer.act {
                 Act::Screen | Act::Choose => ButtonVariant::Outline,
                 Act::SetUp | Act::Start | Act::Stop => ButtonVariant::Default,
@@ -100,12 +106,15 @@ impl Compatibility {
     ) -> AnyElement {
         let guest = page.guest;
         let state = page.status.state;
-        let buttons = Self::buttons(page, cx);
+        let [main, rest] = Self::buttons(page, cx);
         let done = page.said.clone().and_then(Result::ok).unwrap_or_default();
         let said = state.describe().unwrap_or_default().to_owned();
-        let header = Frame::state(cx, phone, Frame::facts([said, done]), buttons);
+        let header = Frame::state(cx, phone, Frame::facts([said, done]), main);
+        let more = (!rest.is_empty())
+            .then(|| Frame::actions(format!("more-{}", guest.key()), t!("More"), rest));
         let column = Frame::column(guest.key())
             .child(header)
+            .children(more)
             .children(Self::progress(page, cx));
         if state == State::Unsupported {
             return column

@@ -51,28 +51,19 @@ impl Agent {
             }));
         let (save_id, run_id, delete_id) =
             (routine.id.clone(), routine.id.clone(), routine.id.clone());
-        let buttons = div()
-            .flex()
-            .gap(Measure::space(8.0))
-            .child(
-                Button::new(t!("Save")).on_click(cx.listener(move |this, _, _, cx| {
-                    this.save_routine(&save_id, cx);
-                })),
-            )
-            .child(
-                Button::new(t!("Start now"))
-                    .variant(ButtonVariant::Secondary)
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.run_routine_now(&run_id, cx);
-                    })),
-            )
-            .child(
-                Button::new(t!("Delete"))
-                    .variant(ButtonVariant::Destructive)
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.delete_routine(&delete_id, cx);
-                    })),
-            );
+        let save = Button::new(t!("Save")).on_click(cx.listener(move |this, _, _, cx| {
+            this.save_routine(&save_id, cx);
+        }));
+        let run = Button::new(t!("Start now"))
+            .variant(ButtonVariant::Secondary)
+            .on_click(cx.listener(move |this, _, _, cx| {
+                this.run_routine_now(&run_id, cx);
+            }));
+        let delete = Button::new(t!("Delete"))
+            .variant(ButtonVariant::Destructive)
+            .on_click(cx.listener(move |this, _, _, cx| {
+                this.delete_routine(&delete_id, cx);
+            }));
         let content = div()
             .flex()
             .flex_col()
@@ -91,7 +82,12 @@ impl Agent {
                     t!("Last run %{last}", last = last.format("%Y-%m-%d %H:%M UTC")),
                 )
             }))
-            .child(div().mt(Measure::space(12.0)).child(buttons));
+            .child(div().mt(Measure::space(12.0)).flex().child(save))
+            .child(Frame::actions(
+                format!("more-{id}"),
+                t!("More"),
+                [run, delete],
+            ));
         ScrollArea::down("routine-scroll")
             .bar_outside(Frame::BESIDE)
             .child(content)

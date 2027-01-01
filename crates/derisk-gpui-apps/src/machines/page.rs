@@ -3,7 +3,7 @@
 use derisk_machines::{Act, Machine, remove_note};
 use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div};
-use mcsapi_components_gpui::{Button, ButtonVariant, Measure};
+use mcsapi_components_gpui::{Button, ButtonVariant, Collapsible, Measure};
 
 use super::{MachineView as _, Machines};
 use derisk_gpui_kit::frame::Frame;
@@ -20,7 +20,7 @@ impl Machines {
         };
         // Asking a running machine for its apps is an order to the thread.
         let apps = self.model.apps_of(&machine);
-        let buttons = self.machine_buttons(&machine, cx);
+        let buttons = vec![self.power(&machine, cx)];
         let mut column = column
             .child(Frame::state(cx, phone, self.done(), buttons))
             .children(self.under_way(cx))
@@ -31,7 +31,7 @@ impl Machines {
                 .child(self.app_tiles(&machine, apps, cx));
         }
         column
-            .child(self.removal(&machine, cx))
+            .child(self.more(&machine, cx))
             .children(self.services(cx))
             .into_any_element()
     }
@@ -50,24 +50,17 @@ impl Machines {
             .child(div().flex().justify_center().child(create))
     }
 
-    /// Start, or Shut down and Force off, beside the machine's name.
-    fn machine_buttons(&self, machine: &Machine, cx: &mut Context<Self>) -> Vec<AnyElement> {
-        let mut buttons = vec![self.power(machine, cx)];
+    /// What is done to a machine less often than starting it: Force off and
+    /// Remove.
+    fn more(&self, machine: &Machine, cx: &mut Context<Self>) -> Collapsible {
+        let mut buttons = Vec::new();
         if machine.state.is_active() {
             let outline = ButtonVariant::Outline;
             buttons.push(self.order(machine, t!("Force off"), Act::ForceOff, outline, cx));
         }
-        buttons
-    }
-
-    fn removal(&self, machine: &Machine, cx: &mut Context<Self>) -> gpui::Div {
         let destructive = ButtonVariant::Destructive;
-        let remove = self.order(machine, t!("Remove"), Act::Remove, destructive, cx);
-        div()
-            .flex()
-            .items_center()
-            .gap(Measure::space(12.0))
-            .child(Frame::note(cx, remove_note(machine)).flex_1().min_w_0())
-            .child(remove)
+        buttons.push(self.order(machine, t!("Remove"), Act::Remove, destructive, cx));
+        Frame::actions(format!("more-{}", machine.name), t!("More"), buttons)
+            .child(Frame::note(cx, remove_note(machine)))
     }
 }

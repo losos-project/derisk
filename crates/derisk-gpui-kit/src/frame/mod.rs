@@ -4,6 +4,7 @@
 //! comes from the component tokens, so a theme restyles every app along with
 //! the desktop.
 
+mod actions;
 mod cards;
 mod header;
 mod navigation;
@@ -24,9 +25,7 @@ use crate::theme::DesktopTheme;
 pub enum Width {
     /// Below this a page is laid out for a phone: tighter margins.
     Phone,
-    /// A column of rows: wider is hard to read across.
-    Column,
-    /// A page of tables or tiles, which gain from the room.
+    /// A page to read: longer lines are hard to follow.
     Wide,
 }
 
@@ -36,7 +35,6 @@ impl Width {
     pub const fn pixels(self) -> f32 {
         match self {
             Self::Phone => 600.0,
-            Self::Column => 760.0,
             Self::Wide => 1180.0,
         }
     }

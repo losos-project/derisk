@@ -3,7 +3,7 @@
 
 use derisk_install::{network::Network, wifi::Status};
 use derisk_words::t;
-use gpui::{AnyElement, Context, FontWeight, IntoElement, ParentElement, Styled, div, px};
+use gpui::{AnyElement, Context, FontWeight, IntoElement, ParentElement, Styled, div};
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Input, Measure, Spinner, Switch};
 
 use crate::{SettingsWindow, field::Field};
@@ -114,24 +114,17 @@ impl SettingsWindow {
         let mut parts = vec![Self::heading(t!("Saved, not in range")).into_any_element()];
         parts.extend(away.into_iter().map(|saved| {
             let id = saved.id.clone();
-            div()
-                .flex()
-                .items_center()
-                .gap(Measure::space(8.0))
-                .child(div().min_w(px(160.0)).child(saved.name()))
-                .child(
-                    Button::new(t!("Forget"))
-                        .id(format!("forget-{}", saved.id))
-                        .variant(ButtonVariant::Outline)
-                        .size(ButtonSize::Sm)
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            if let Some(wifi) = &this.network.wifi {
-                                wifi.forget(id.clone());
-                            }
-                            cx.notify();
-                        })),
-                )
-                .into_any_element()
+            let forget = Button::new(t!("Forget"))
+                .id(format!("forget-{}", saved.id))
+                .variant(ButtonVariant::Outline)
+                .size(ButtonSize::Sm)
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    if let Some(wifi) = &this.network.wifi {
+                        wifi.forget(id.clone());
+                    }
+                    cx.notify();
+                }));
+            Frame::actions(format!("saved-{}", saved.id), saved.name(), [forget]).into_any_element()
         }));
         Some(Self::section(parts).into_any_element())
     }

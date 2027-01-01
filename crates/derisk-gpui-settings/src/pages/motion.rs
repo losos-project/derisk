@@ -4,8 +4,8 @@ use derisk_words::t;
 use std::time::Duration;
 
 use derisk_settings_model::{Settings as Model, familiarity};
-use gpui::{Context, Div, ParentElement, Styled, div};
-use mcsapi_components_gpui::{Button, ButtonVariant, Measure};
+use gpui::{Context, Div};
+use mcsapi_components_gpui::{Button, ButtonVariant, Collapsible};
 
 use crate::{SettingsWindow, dial::Dial};
 use derisk_gpui_kit::frame::Frame;
@@ -92,7 +92,7 @@ impl SettingsWindow {
     }
 
     /// How fast motion runs now, and the way to start over.
-    fn familiarity(active: Duration, cx: &mut Context<Self>) -> Div {
+    fn familiarity(active: Duration, cx: &mut Context<Self>) -> Collapsible {
         let speed = familiarity::speed(active);
         let text = if speed < 1.05 {
             t!("Full length while the desktop is new.").to_owned()
@@ -102,21 +102,13 @@ impl SettingsWindow {
                 speed = format_args!("{speed:.1}")
             )
         };
-        div()
-            .flex()
-            .flex_col()
-            .gap(Measure::space(8.0))
-            .child(Frame::note(cx, text))
-            .child(
-                div().flex().child(
-                    Button::new(t!("Start over"))
-                        .variant(ButtonVariant::Outline)
-                        .enabled(active > Duration::ZERO)
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.app.start_familiarity_over();
-                            cx.notify();
-                        })),
-                ),
-            )
+        let start_over = Button::new(t!("Start over"))
+            .variant(ButtonVariant::Outline)
+            .enabled(active > Duration::ZERO)
+            .on_click(cx.listener(|this, _, _, cx| {
+                this.app.start_familiarity_over();
+                cx.notify();
+            }));
+        Frame::actions("familiarity", text, [start_over])
     }
 }

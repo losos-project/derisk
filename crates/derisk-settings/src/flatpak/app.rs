@@ -15,23 +15,6 @@ pub struct App {
     pub requested: Context,
     /// The user's overrides for this app.
     pub overrides: Context,
-    /// D-Bus names it may talk to, from its metadata (shown, not edited).
-    pub bus_names: Vec<String>,
-}
-
-fn bus_names(metadata: &str) -> Vec<String> {
-    let mut names = Vec::new();
-    let mut in_bus = false;
-    for line in metadata.lines().map(str::trim) {
-        if line.starts_with('[') {
-            in_bus = line == "[Session Bus Policy]" || line == "[System Bus Policy]";
-            continue;
-        }
-        if in_bus && let Some((name, policy)) = line.split_once('=') {
-            names.push(format!("{} ({})", name.trim(), policy.trim()));
-        }
-    }
-    names
 }
 
 impl App {
@@ -47,7 +30,6 @@ impl App {
         overrides: &str,
     ) -> App {
         App {
-            bus_names: bus_names(metadata),
             requested: Context::parse(metadata),
             overrides: Context::parse(overrides),
             id,

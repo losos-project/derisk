@@ -8,6 +8,7 @@ use gpui::{
 use mcsapi_components_gpui::{Button, ButtonVariant, Input, Measure};
 
 use crate::{SettingsWindow, field::Field};
+use derisk_gpui_kit::frame::Frame;
 
 impl SettingsWindow {
     pub(super) fn codes(&mut self, free: bool, cx: &mut Context<Self>) -> AnyElement {
@@ -49,49 +50,33 @@ impl SettingsWindow {
             parts.push(div().child(setup.key).into_any_element());
             parts.push(self.code_entry(cx));
         } else if self.app.signin_ui().codes_on() {
-            parts.push(
-                div()
-                    .flex()
-                    .flex_wrap()
-                    .items_center()
-                    .gap(Measure::space(8.0))
-                    .child(t!("On."))
-                    .child(
-                        Button::new(t!("Set up again"))
-                            .variant(ButtonVariant::Outline)
-                            .enabled(free)
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.app.signin_ui().start_setup();
-                                cx.notify();
-                            })),
-                    )
-                    .child(
-                        Button::new(t!("Turn off"))
-                            .variant(ButtonVariant::Outline)
-                            .enabled(free)
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.app.signin_ui().turn_off();
-                                cx.notify();
-                            })),
-                    )
-                    .into_any_element(),
-            );
+            let again = Self::set_up_codes(t!("Set up again"), free, cx);
+            let off = Button::new(t!("Turn off"))
+                .variant(ButtonVariant::Outline)
+                .enabled(free)
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.app.signin_ui().turn_off();
+                    cx.notify();
+                }));
+            let codes = Frame::actions("codes-on", t!("Verification codes"), [again, off]);
+            parts = vec![codes.detail(t!("On")).into_any_element()];
         } else {
-            parts.push(
-                div()
-                    .flex()
-                    .child(
-                        Button::new(t!("Set up"))
-                            .enabled(free)
-                            .on_click(cx.listener(|this, _, _, cx| {
-                                this.app.signin_ui().start_setup();
-                                cx.notify();
-                            })),
-                    )
-                    .into_any_element(),
-            );
+            let set_up = Self::set_up_codes(t!("Set up"), free, cx);
+            let codes = Frame::actions("codes-off", t!("Verification codes"), [set_up]);
+            parts = vec![codes.detail(t!("Off")).into_any_element()];
         }
         Self::section(parts).into_any_element()
+    }
+
+    /// The button that starts the setup of codes.
+    fn set_up_codes(label: &'static str, free: bool, cx: &mut Context<Self>) -> Button {
+        Button::new(label)
+            .variant(ButtonVariant::Outline)
+            .enabled(free)
+            .on_click(cx.listener(|this, _, _, cx| {
+                this.app.signin_ui().start_setup();
+                cx.notify();
+            }))
     }
 
     /// The field for a code from the app, and Turn on once it is right.

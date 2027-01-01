@@ -17,7 +17,6 @@ fn packed(id: &str, name: &str) -> App {
         user: true,
         requested: Context::default(),
         overrides: Context::default(),
-        bus_names: Vec::new(),
     }
 }
 

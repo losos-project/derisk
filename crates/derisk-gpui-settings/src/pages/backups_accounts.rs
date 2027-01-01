@@ -3,7 +3,7 @@
 use derisk_system_settings::backup::{Prompt, Status, state::BackupUi};
 use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div};
-use mcsapi_components_gpui::{Button, ButtonVariant, Measure};
+use mcsapi_components_gpui::{Button, ButtonVariant, Collapsible, Measure};
 
 use crate::{SettingsWindow, field::Field};
 use derisk_gpui_kit::frame::Frame;
@@ -45,55 +45,46 @@ impl SettingsWindow {
         free: bool,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let mut parts = vec![Self::heading(t!("Accounts")).into_any_element()];
+        let sign_in = |label: &'static str, cx: &mut Context<Self>| {
+            Button::new(label)
+                .enabled(free)
+                .on_click(cx.listener(|this, _, _, cx| {
+                    this.app.backup_ui().sign_in_box();
+                    cx.notify();
+                }))
+        };
+        let known = status.cloud.is_some() || status.git.is_some();
+        let mut parts = vec![if known {
+            let again = sign_in(t!("Sign in again"), cx).variant(ButtonVariant::Outline);
+            Frame::actions("accounts", t!("Accounts"), [again]).into_any_element()
+        } else {
+            Self::heading(t!("Accounts")).into_any_element()
+        }];
         for (which, title, signed_in) in [
             ("cloud", t!("LosOS cloud"), &status.cloud),
             ("git", t!("LosOS Git"), &status.git),
         ] {
-            let mut row = div()
-                .flex()
-                .flex_wrap()
-                .items_center()
-                .gap(Measure::space(8.0));
-            row = match signed_in {
-                Some(login) => row
-                    .child(
-                        div()
-                            .min_w_0()
-                            .child(t!("%{title}: %{login}", title, login)),
-                    )
-                    .child(
-                        Button::new(t!("Disconnect"))
-                            .id(which)
-                            .variant(ButtonVariant::Outline)
-                            .enabled(free)
-                            .on_click(cx.listener(move |this, _, _, cx| {
-                                this.app.backup_ui().sign_out(which);
-                                cx.notify();
-                            })),
-                    ),
-                None => row.child(t!("%{title}: no account", title)),
+            let Some(login) = signed_in else {
+                let line = div().px(Measure::space(8.0));
+                let line = line.child(t!("%{title}: no account", title));
+                parts.push(line.into_any_element());
+                continue;
             };
-            parts.push(row.into_any_element());
+            let disconnect = Button::new(t!("Disconnect"))
+                .id(which)
+                .variant(ButtonVariant::Outline)
+                .enabled(free)
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.app.backup_ui().sign_out(which);
+                    cx.notify();
+                }));
+            let account = Frame::actions(format!("account-{which}"), title, [disconnect]);
+            parts.push(account.detail(login.clone()).into_any_element());
         }
-        let label = if status.cloud.is_some() || status.git.is_some() {
-            t!("Sign in again")
-        } else {
-            t!("Sign in")
-        };
-        parts.push(
-            div()
-                .flex()
-                .child(
-                    Button::new(label)
-                        .enabled(free)
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.app.backup_ui().sign_in_box();
-                            cx.notify();
-                        })),
-                )
-                .into_any_element(),
-        );
+        if !known {
+            let first = div().flex().child(sign_in(t!("Sign in"), cx));
+            parts.push(first.into_any_element());
+        }
         parts.push(self.cloud_password(free, cx));
         Self::section(parts).into_any_element()
     }
@@ -105,8 +96,7 @@ impl SettingsWindow {
             self.typed(Field::CloudPassword, cx),
         );
         let ready = free && !name.trim().is_empty() && !secret.is_empty();
-        Self::section(vec![
-            Self::heading(t!("With a password instead")).into_any_element(),
+        let form = Self::section(vec![
             self.text_row(cx, t!("Login"), Field::CloudName)
                 .into_any_element(),
             self.text_row(cx, t!("Secret"), Field::CloudPassword)
@@ -125,7 +115,9 @@ impl SettingsWindow {
                         })),
                 )
                 .into_any_element(),
-        ])
-        .into_any_element()
+        ]);
+        Collapsible::new("cloud-password", t!("With a password instead"))
+            .child(form)
+            .into_any_element()
     }
 }

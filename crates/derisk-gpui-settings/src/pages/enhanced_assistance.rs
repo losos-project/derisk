@@ -7,6 +7,7 @@ use gpui::{Context, Div, FontWeight, ParentElement, Styled, div};
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Input, Measure, Tokens};
 
 use crate::{SettingsWindow, field::Field};
+use derisk_gpui_kit::frame::Frame;
 
 impl SettingsWindow {
     pub(super) fn enhanced_assistance_rows(&mut self, cx: &mut Context<Self>) -> Vec<Div> {
@@ -43,7 +44,8 @@ impl SettingsWindow {
                     this.app.settings.enhanced_assistance.pill = None;
                     cx.notify();
                 }));
-            rows.push(self.row(t!("Control pill"), reset));
+            let moved = Frame::actions("pill-moved", t!("Moved by you"), [reset]);
+            rows.push(self.row(t!("Control pill"), moved));
         }
         rows
     }
@@ -68,17 +70,17 @@ impl SettingsWindow {
             control = control.child(clash.text_color(t.primary));
         }
         if chord != Some(EnhancedAssistancePrefs::DEFAULT_SHORTCUT) {
-            control = control.child(
-                Button::new(t!("Reset"))
-                    .id("enhanced-assistance-shortcut")
-                    .variant(ButtonVariant::Ghost)
-                    .size(ButtonSize::Sm)
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        let chord = EnhancedAssistancePrefs::DEFAULT_SHORTCUT;
-                        this.app.settings.enhanced_assistance.shortcut = Some(chord);
-                        this.type_into(Field::EnhancedAssistanceChord, chord.to_string(), cx);
-                    })),
-            );
+            let reset = Button::new(t!("Reset"))
+                .id("enhanced-assistance-shortcut")
+                .variant(ButtonVariant::Ghost)
+                .size(ButtonSize::Sm)
+                .on_click(cx.listener(|this, _, _, cx| {
+                    let chord = EnhancedAssistancePrefs::DEFAULT_SHORTCUT;
+                    this.app.settings.enhanced_assistance.shortcut = Some(chord);
+                    this.type_into(Field::EnhancedAssistanceChord, chord.to_string(), cx);
+                }));
+            let changed = Frame::actions("shortcut-changed", t!("Changed by you"), [reset]);
+            control = control.child(changed);
         }
         self.row(t!("Start and stop"), control)
     }

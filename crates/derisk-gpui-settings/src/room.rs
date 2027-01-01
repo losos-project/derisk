@@ -1,6 +1,6 @@
 //! How wide the parts of a settings row are in the room a window has.
 
-use derisk_gpui_kit::frame::{Frame, Width};
+use derisk_gpui_kit::frame::Frame;
 use mcsapi_components_gpui::Measure;
 
 /// The widths of a row's label, the gap beside it and its control.
@@ -30,7 +30,7 @@ impl Room {
         } else {
             (200.0, 40.0, f32::from(Frame::sidebar()) + 2.0 * space(32.0))
         };
-        let row = (window - beside).min(Width::Column.pixels());
+        let row = window - beside;
         let label = (row - wide - Self::EASY).clamp(Self::LABEL, wanted);
         let gap = (row - label - Self::EASY).clamp(Self::GAP, wide);
         let control = (row - label - gap).max(Self::CONTROL);

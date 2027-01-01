@@ -1,28 +1,28 @@
-//! The page beside the sidebar: a centred column with room around it.
+//! The page beside the sidebar, with room around it.
 
-use gpui::{Div, IntoElement, ParentElement, Styled, div, px};
+use gpui::{Div, IntoElement, ParentElement, Styled, div, prelude::FluentBuilder as _, px};
 use mcsapi_components_gpui::Measure;
 
 use super::Width;
 
-/// An app's page: a column no wider than
-/// [`Width::Column`] ([`Width::Wide`] for tables and tiles), centred.
+/// An app's page. It fills the window, so that what stands at the end of a
+/// row is at the window's edge.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Page {
-    wide: bool,
+    text: bool,
 }
 
 impl Page {
-    /// A page of rows.
+    /// A page of rows, tables or tiles.
     #[must_use]
     pub const fn new() -> Self {
-        Self { wide: false }
+        Self { text: false }
     }
 
-    /// A page of tables or tiles, which gain from the room.
+    /// A page to read, centred and no wider than [`Width::Wide`].
     #[must_use]
-    pub const fn wide(mut self) -> Self {
-        self.wide = true;
+    pub const fn text(mut self) -> Self {
+        self.text = true;
         self
     }
 
@@ -30,11 +30,6 @@ impl Page {
     #[must_use]
     pub fn show(self, phone: bool, content: impl IntoElement) -> Div {
         let (side, top) = if phone { (12.0, 12.0) } else { (32.0, 28.0) };
-        let column = if self.wide {
-            Width::Wide
-        } else {
-            Width::Column
-        };
         div()
             .flex_1()
             .min_h_0()
@@ -50,7 +45,7 @@ impl Page {
                     .min_h_0()
                     .min_w_0()
                     .w_full()
-                    .max_w(px(column.pixels()))
+                    .when(self.text, |page| page.max_w(px(Width::Wide.pixels())))
                     .flex()
                     .flex_col()
                     .gap(Measure::space(12.0))

@@ -61,6 +61,17 @@ impl Layouts {
 }
 
 impl SettingsWindow {
+    /// `parts` one under the other, filling the control column.
+    fn stack(parts: Vec<AnyElement>) -> Div {
+        div()
+            .w_full()
+            .flex()
+            .flex_col()
+            .items_start()
+            .gap(Measure::space(6.0))
+            .children(parts)
+    }
+
     /// The rows about them.
     pub(super) fn layout_rows(&mut self, cx: &mut Context<Self>) -> Vec<Div> {
         self.layouts.chosen.poll();
@@ -74,7 +85,10 @@ impl SettingsWindow {
                     this.layouts.chosen.remove(i);
                 })
             } else {
-                div().py(Measure::space(6.0)).child(name).into_any_element()
+                // In line with the text of the ones that open.
+                let side = Measure::space(if several { 8.0 } else { 0.0 });
+                let line = div().px(side).py(Measure::space(6.0));
+                line.child(name).into_any_element()
             });
         }
         if free {

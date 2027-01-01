@@ -11,6 +11,7 @@ impl SettingsWindow {
     pub(super) fn top_bar(&self, cx: &mut Context<Self>) -> AnyElement {
         let bar = self.app.settings.top_bar;
         let shown = div()
+            .w_full()
             .flex()
             .flex_col()
             .gap(Measure::space(8.0))
@@ -98,8 +99,10 @@ impl SettingsWindow {
     /// Whether the system finds the notch's width, or the width.
     fn notch(&self, cx: &mut Context<Self>) -> impl IntoElement + use<> {
         div()
+            .w_full()
             .flex()
             .flex_col()
+            .items_end()
             .gap(Measure::space(8.0))
             .child(Self::check(
                 cx,

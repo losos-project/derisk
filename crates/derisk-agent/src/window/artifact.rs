@@ -74,27 +74,29 @@ impl Agent {
                     .child(Self::file_contents(path, cx))
             }
         };
-        ScrollArea::down("artifact-scroll")
-            .bar_outside(Frame::BESIDE)
-            .gap(Measure::space(8.0))
-            .child(Nav::heading(cx, artifact.title.clone()))
-            .child(Nav::note(
-                cx,
-                t!(
-                    "Made %{created}",
-                    created = artifact.created.format("%Y-%m-%d %H:%M UTC")
-                ),
-            ))
-            .children(chat.map(|chat_id| {
-                Button::new(t!("Open its chat"))
-                    .variant(ButtonVariant::Link)
+        let made = t!(
+            "Made %{created}",
+            created = artifact.created.format("%Y-%m-%d %H:%M UTC")
+        );
+        let made = match chat {
+            None => Nav::note(cx, made).into_any_element(),
+            Some(chat_id) => {
+                let open = Button::new(t!("Open its chat"))
+                    .variant(ButtonVariant::Outline)
                     .size(ButtonSize::Sm)
                     .on_click(cx.listener(move |this, _, _, cx| {
                         this.page = Page::Chat(chat_id.clone());
                         this.scroll_to_end();
                         cx.notify();
-                    }))
-            }))
+                    }));
+                Frame::actions(format!("made-{id}"), made, [open]).into_any_element()
+            }
+        };
+        ScrollArea::down("artifact-scroll")
+            .bar_outside(Frame::BESIDE)
+            .gap(Measure::space(8.0))
+            .child(Nav::heading(cx, artifact.title.clone()))
+            .child(made)
             .child(body)
             .into_any_element()
     }
