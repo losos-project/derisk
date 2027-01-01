@@ -36,7 +36,7 @@ impl Files {
         for (title, group) in groups {
             entries.extend(Frame::nav_group(cx, phone, title, group));
         }
-        Frame::navigation(cx, phone, title, entries)
+        Frame::navigation(cx, phone, Some(title), entries)
     }
 
     fn pinned(&self, phone: bool, cx: &mut Context<Self>) -> Vec<AnyElement> {

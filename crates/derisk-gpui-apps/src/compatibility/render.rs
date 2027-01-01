@@ -24,7 +24,7 @@ impl Render for Compatibility {
             .map(|page| self.entry(page, machine.is_none(), cx))
             .collect();
         entries.extend(self.machine_entries(cx));
-        let navigation = Frame::navigation(cx, phone, Words::of(Self::NAME), entries);
+        let navigation = Frame::navigation(cx, phone, None, entries);
         let content = match (&machine, self.systems.shown()) {
             (Some(machine), _) => self.machine_page(machine, phone, cx),
             (None, None) => Self::unavailable(

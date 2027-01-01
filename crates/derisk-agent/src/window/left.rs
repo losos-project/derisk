@@ -46,7 +46,6 @@ impl Agent {
             .p(px(12.0))
             .border_r_1()
             .border_color(t.border)
-            .child(Nav::title(cx, t!("Agent")))
             .child(
                 div().w_full().child(
                     Button::new(t!("New chat"))

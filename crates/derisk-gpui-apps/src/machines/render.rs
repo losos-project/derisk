@@ -101,6 +101,6 @@ impl Machines {
                     .into_any_element(),
             );
         }
-        Frame::navigation(cx, phone, t!("Your machines"), entries)
+        Frame::navigation(cx, phone, Some(t!("Your machines")), entries)
     }
 }

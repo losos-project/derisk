@@ -52,7 +52,7 @@ impl Store {
                 ));
             }
         }
-        Frame::navigation(cx, phone, t!("Linux"), entries)
+        Frame::navigation(cx, phone, Some(t!("Linux")), entries)
     }
 
     fn page_entry(

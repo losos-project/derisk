@@ -9,10 +9,16 @@ use mcsapi_components_gpui::{ScrollArea, Tokens};
 use super::Frame;
 
 impl Frame {
-    /// The pages down the left, or across the top on a phone. `entries`
-    /// come from [`Frame::nav_entry`].
+    /// The pages down the left, or across the top on a phone. `entries` come
+    /// from [`Frame::nav_entry`], and `title` says what the first of them have
+    /// in common. It is never the app's name, which the top bar shows.
     #[must_use]
-    pub fn navigation(cx: &App, phone: bool, title: &str, entries: Vec<AnyElement>) -> AnyElement {
+    pub fn navigation(
+        cx: &App,
+        phone: bool,
+        title: Option<&str>,
+        entries: Vec<AnyElement>,
+    ) -> AnyElement {
         let t = Tokens::get(cx);
         if phone {
             return ScrollArea::across("navigation-tabs")
@@ -28,7 +34,7 @@ impl Frame {
         let list = ScrollArea::down("navigation-list")
             .gap(px(2.0))
             .p(px(12.0))
-            .child(Self::heading_of_pages(cx, title))
+            .children(title.map(|title| Self::heading_of_pages(cx, title)))
             .children(entries);
         div()
             .flex_none()
