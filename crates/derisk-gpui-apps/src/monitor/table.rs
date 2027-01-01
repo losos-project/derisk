@@ -64,7 +64,7 @@ impl Monitor {
     pub(super) fn table(&self, narrow: bool, cx: &mut Context<Self>) -> AnyElement {
         let rows = self.app.rows();
         if rows.is_empty() {
-            return Frame::empty(cx, t!("No processes match"), "").into_any_element();
+            return Frame::empty(cx, t!("Nothing matches"), "").into_any_element();
         }
         let mut list = ScrollArea::down("processes").gap(px(2.0));
         for p in rows {

@@ -28,8 +28,8 @@ impl SettingsWindow {
             WallpaperKind::Default => {}
             WallpaperKind::Color => rows.push(self.colour_row(t!("Color"), Field::Color, cx)),
             WallpaperKind::Gradient => {
-                rows.push(self.colour_row(t!("Top"), Field::Color, cx));
-                rows.push(self.colour_row(t!("Bottom"), Field::Color2, cx));
+                rows.push(self.colour_row(t!("Above"), Field::Color, cx));
+                rows.push(self.colour_row(t!("Below"), Field::Color2, cx));
             }
             WallpaperKind::Image | WallpaperKind::Slideshow | WallpaperKind::Video => {
                 rows.extend(self.file_rows(cx));

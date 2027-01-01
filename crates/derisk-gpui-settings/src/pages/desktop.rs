@@ -43,7 +43,7 @@ impl SettingsWindow {
                     cx,
                     "profile",
                     &[
-                        (Profile::Automatic, t!("Automatic")),
+                        (Profile::Automatic, t!("Detected")),
                         (Profile::Tablet, t!("Tablet")),
                         (Profile::Desktop, t!("Desktop")),
                     ],
@@ -57,15 +57,9 @@ impl SettingsWindow {
             ),
             self.row(
                 t!("Quick apps"),
-                Self::check(
-                    cx,
-                    "ready",
-                    t!("Keep your apps ready"),
-                    d.ready_apps,
-                    |s, on| {
-                        s.desktop.ready_apps = on;
-                    },
-                ),
+                Self::check(cx, "ready", t!("Keep them ready"), d.ready_apps, |s, on| {
+                    s.desktop.ready_apps = on;
+                }),
             ),
         ])
     }

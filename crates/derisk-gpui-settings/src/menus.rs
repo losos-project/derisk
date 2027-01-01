@@ -24,7 +24,7 @@ impl SettingsWindow {
     }
 
     pub(super) fn menus(&self) -> MenuBar {
-        MenuBar::new([Menu::new(t!("File")).items(self.items())])
+        MenuBar::new([Menu::new(t!("Edit")).items(self.items())])
     }
 
     fn items(&self) -> [MenuItem; 2] {

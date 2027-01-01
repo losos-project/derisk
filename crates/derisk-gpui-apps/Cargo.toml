@@ -29,5 +29,8 @@ mcsapi-components-gpui = { workspace = true, features = ["gpui"] }
 [target.'cfg(not(target_family = "wasm"))'.dependencies]
 derisk-gpui-wizard.workspace = true
 
+[dev-dependencies]
+derisk-gpui-kit = { workspace = true, features = ["reading"] }
+
 [lints]
 workspace = true

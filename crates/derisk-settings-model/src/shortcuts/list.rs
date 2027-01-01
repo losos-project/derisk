@@ -24,7 +24,7 @@ impl Group {
     #[must_use]
     pub fn label(self) -> &'static str {
         match self {
-            Self::Desktop => t!("Desktop"),
+            Self::Desktop => t!("Everywhere"),
             Self::Windows => t!("Windows"),
             Self::Apps => t!("Apps"),
             Self::Session => t!("Session"),
@@ -90,45 +90,45 @@ shortcuts! {
     /// Toggle the overview.
     Overview = "overview", Desktop, t!("Overview"), "Super+A";
     /// Show the keyboard shortcuts.
-    Help = "help", Desktop, t!("Keyboard shortcuts"), "Super+/";
+    Help = "help", Desktop, t!("List of keys"), "Super+/";
     /// Minimize every window, or bring them back.
     ShowDesktop = "show_desktop", Desktop, t!("Show the desktop"), "Super+D";
     /// Save a picture of the screen.
     Screenshot = "screenshot", Desktop, t!("Take a screenshot"), "Print";
     /// Switch to the monocle layout.
-    Monocle = "monocle", Desktop, t!("Monocle layout"), "Super+M";
+    Monocle = "monocle", Desktop, t!("Monocle"), "Super+M";
     /// Switch to the tall layout.
-    Tall = "tall", Desktop, t!("Tall layout"), "Super+Shift+M";
+    Tall = "tall", Desktop, t!("Tall"), "Super+Shift+M";
     /// Focus the next window.
-    FocusNext = "focus_next", Windows, t!("Focus next window"), "Super+J";
+    FocusNext = "focus_next", Windows, t!("Next"), "Super+J";
     /// Focus the previous window.
-    FocusPrevious = "focus_previous", Windows, t!("Focus previous window"), "Super+K";
+    FocusPrevious = "focus_previous", Windows, t!("Previous"), "Super+K";
     /// Move the focused window to the main pane.
     Promote = "promote", Windows, t!("Move to main pane"), "Super+Shift+Enter";
     /// Close the focused window.
-    Close = "close", Windows, t!("Close window"), "Super+Q";
+    Close = "close", Windows, t!("Close"), "Super+Q";
     /// Minimize the focused window.
-    Minimize = "minimize", Windows, t!("Minimize window"), "Super+H";
+    Minimize = "minimize", Windows, t!("Minimize"), "Super+H";
     /// Maximize the focused window, or restore it.
-    Maximize = "maximize", Windows, t!("Maximize or restore window"), "Alt+F10";
+    Maximize = "maximize", Windows, t!("Maximize or restore"), "Alt+F10";
     /// Float the focused window.
-    Float = "float", Windows, t!("Float window"), "Super+F";
+    Float = "float", Windows, t!("Float"), "Super+F";
     /// Tile the focused window.
-    Tile = "tile", Windows, t!("Tile window"), "Super+T";
+    Tile = "tile", Windows, t!("Tile"), "Super+T";
     /// Keep the focused window on top, or stop.
-    KeepOnTop = "keep_on_top", Windows, t!("Keep window on top"), "Super+Shift+T";
+    KeepOnTop = "keep_on_top", Windows, t!("Keep above the others"), "Super+Shift+T";
     /// Snap the focused window to the left half.
-    SnapLeft = "snap_left", Windows, t!("Snap to the left half"), "Super+W Left";
+    SnapLeft = "snap_left", Windows, t!("Left half"), "Super+W Left";
     /// Snap the focused window to the right half.
-    SnapRight = "snap_right", Windows, t!("Snap to the right half"), "Super+W Right";
+    SnapRight = "snap_right", Windows, t!("Right half"), "Super+W Right";
     /// Snap the focused window to the top-left quarter.
-    SnapTopLeft = "snap_top_left", Windows, t!("Snap to the top left"), "Super+W Q";
+    SnapTopLeft = "snap_top_left", Windows, t!("Top left"), "Super+W Q";
     /// Snap the focused window to the top-right quarter.
-    SnapTopRight = "snap_top_right", Windows, t!("Snap to the top right"), "Super+W E";
+    SnapTopRight = "snap_top_right", Windows, t!("Top right"), "Super+W E";
     /// Snap the focused window to the bottom-left quarter.
-    SnapBottomLeft = "snap_bottom_left", Windows, t!("Snap to the bottom left"), "Super+W Z";
+    SnapBottomLeft = "snap_bottom_left", Windows, t!("Bottom left"), "Super+W Z";
     /// Snap the focused window to the bottom-right quarter.
-    SnapBottomRight = "snap_bottom_right", Windows, t!("Snap to the bottom right"), "Super+W C";
+    SnapBottomRight = "snap_bottom_right", Windows, t!("Bottom right"), "Super+W C";
     /// Open Files.
     Files = "files", Apps, t!("Files"), "Super+E";
     /// Open Settings.
@@ -144,7 +144,7 @@ shortcuts! {
     /// Open Machines.
     Machines = "machines", Apps, t!("Machines"), "Super+O V";
     /// Lock the screen.
-    Lock = "lock", Session, t!("Lock the screen"), "Super+L";
+    Lock = "lock", Session, t!("Lock"), "Super+L";
     /// Lock, and show the login screen for someone else.
     SwitchUser = "switch_user", Session, t!("Switch user"), "Super+X U";
     /// Suspend.

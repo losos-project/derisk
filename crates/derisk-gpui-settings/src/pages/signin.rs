@@ -75,13 +75,10 @@ impl SettingsWindow {
             self.typed(Field::Again, cx),
         );
         parts.push(
-            self.text_row(cx, t!("Current password"), Field::Current)
+            self.text_row(cx, t!("Current"), Field::Current)
                 .into_any_element(),
         );
-        parts.push(
-            self.text_row(cx, t!("New password"), Field::New)
-                .into_any_element(),
-        );
+        parts.push(self.text_row(cx, t!("New"), Field::New).into_any_element());
         parts.push(
             self.text_row(cx, t!("Again"), Field::Again)
                 .into_any_element(),
@@ -94,7 +91,7 @@ impl SettingsWindow {
             div()
                 .flex()
                 .child(
-                    Button::new(t!("Change password"))
+                    Button::new(t!("Change"))
                         .enabled(ready)
                         .on_click(cx.listener(|this, _, _, cx| {
                             let current = this.typed(Field::Current, cx);
@@ -120,7 +117,7 @@ impl SettingsWindow {
             return Self::section(parts).into_any_element();
         };
         parts.push(if enrolled.is_empty() {
-            div().child(t!("No fingerprints yet.")).into_any_element()
+            div().child(t!("None yet.")).into_any_element()
         } else {
             let names: Vec<&str> = enrolled.iter().map(|f| finger_label(f)).collect();
             div().child(names.join(", ")).into_any_element()
@@ -140,7 +137,7 @@ impl SettingsWindow {
             })),
         );
         row = row.child(
-            Button::new(t!("Add fingerprint"))
+            Button::new(t!("Add one"))
                 .enabled(free)
                 .on_click(cx.listener(move |this, _, _, cx| {
                     let finger = this.app.signin_ui().finger();

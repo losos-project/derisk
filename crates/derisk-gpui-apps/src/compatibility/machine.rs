@@ -67,11 +67,9 @@ impl Compatibility {
     ) -> AnyElement {
         // Asking a running machine for its apps is an order to the thread.
         let apps = self.machines.apps_of(machine);
-        let state = self.state(machine);
         let buttons = vec![self.power(machine, cx)];
-        let name = machine.name.clone();
         let mut column = Frame::column("machine")
-            .child(Frame::header(cx, phone, name, state, buttons))
+            .child(Frame::state(cx, phone, self.done(), buttons))
             .children(self.under_way(cx))
             .child(Self::facts(machine, cx));
         if machine.from_pm() {

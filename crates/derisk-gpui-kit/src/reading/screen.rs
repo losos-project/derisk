@@ -2,7 +2,10 @@
 
 use std::{sync::Arc, time::Duration};
 
-use gpui::{App, Entity, HeadlessAppContext, Render, Window, WindowHandle, px, size};
+use gpui::{
+    App, Entity, HeadlessAppContext, Keystroke, MouseDownEvent, MouseUpEvent, PlatformInput,
+    Render, Window, WindowHandle, point, px, size,
+};
 
 use super::{ink::Ink, letters::Letters, words::Words};
 use crate::{ThemeWatch, theme::install};
@@ -83,6 +86,57 @@ impl<V: Render + 'static> Screen<V> {
         Ok(self.ink.lines())
     }
 
+    /// Clicks on the line that reads `text`, and says whether there is one.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the view closed its window.
+    pub fn press(&mut self, text: &str) -> gpui::Result<bool> {
+        self.lines()?;
+        let Some(place) = self.ink.place(text) else {
+            return Ok(false);
+        };
+        let window = self.window.into();
+        self.cx.update_window(window, |_, window, cx| {
+            let scale = window.scale_factor();
+            let position = point(px(place.x.0 / scale), px(place.y.0 / scale));
+            let down = MouseDownEvent {
+                position,
+                click_count: 1,
+                ..MouseDownEvent::default()
+            };
+            let up = MouseUpEvent {
+                position,
+                click_count: 1,
+                ..MouseUpEvent::default()
+            };
+            window.dispatch_event(PlatformInput::MouseDown(down), cx);
+            window.dispatch_event(PlatformInput::MouseUp(up), cx);
+            true
+        })
+    }
+
+    /// Types `text` where the keyboard is.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the view closed its window.
+    pub fn write(&mut self, text: &str) -> gpui::Result<()> {
+        // What was pressed last has the keyboard once it is painted.
+        self.lines()?;
+        let window = self.window.into();
+        self.cx.update_window(window, |_, window, cx| {
+            for letter in text.chars().map(String::from) {
+                let key = Keystroke {
+                    key: letter.clone(),
+                    key_char: Some(letter),
+                    ..Keystroke::default()
+                };
+                window.dispatch_keystroke(key, cx);
+            }
+        })
+    }
+
     /// The words on the screen, those of the window's `title` too.
     ///
     /// # Errors
@@ -94,3 +148,6 @@ impl<V: Render + 'static> Screen<V> {
         Ok(Words::of(lines))
     }
 }
+
+#[cfg(test)]
+mod tests;

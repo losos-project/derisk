@@ -28,10 +28,10 @@ impl SettingsWindow {
             .flex_wrap()
             .items_center()
             .gap(px(8.0))
-            .child(t!("Full name"))
+            .child(t!("Name"))
             .child(Input::new(&input).width(240.0))
             .child(
-                Button::new(t!("Save name"))
+                Button::new(t!("Save"))
                     .enabled(changed && free)
                     .on_click(cx.listener(move |this, _, _, cx| {
                         let text = this.typed(Field::Rename, cx);
@@ -45,7 +45,7 @@ impl SettingsWindow {
             .flex_wrap()
             .items_center()
             .gap(px(8.0))
-            .child(t!("Account type"))
+            .child(t!("Type"))
             .child(
                 ToggleGroup::new(
                     "role",
@@ -95,7 +95,7 @@ impl SettingsWindow {
                 "%{name} is signed in. Their account can be removed once they sign out.",
                 name
             );
-            (why, Some(t!("Sign them out…")))
+            (why, Some(t!("Log them out…")))
         } else {
             (String::new(), Some(t!("Remove account…")))
         };

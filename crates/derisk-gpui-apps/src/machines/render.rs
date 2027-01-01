@@ -17,16 +17,9 @@ impl Render for Machines {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let phone = Frame::is_phone(window);
         let content = if let Some(why) = self.model.unavailable.clone() {
-            Frame::unavailable(
-                cx,
-                phone,
-                t!("Machines"),
-                t!("Machines are not available"),
-                why,
-            )
-            .into_any_element()
+            Frame::unavailable(cx, "machines", t!("Not available here"), why).into_any_element()
         } else if self.model.form.is_some() {
-            self.form_page(phone, cx)
+            self.form_page(cx)
         } else {
             self.machine_page(phone, cx)
         };
@@ -101,6 +94,6 @@ impl Machines {
                     .into_any_element(),
             );
         }
-        Frame::navigation(cx, phone, Some(t!("Your machines")), entries)
+        Frame::navigation(cx, phone, None, entries)
     }
 }

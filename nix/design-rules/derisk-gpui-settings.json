@@ -55,9 +55,6 @@
     "crates/derisk-gpui-settings/src/pages/graphics.rs": {
       "fixed-size": 1
     },
-    "crates/derisk-gpui-settings/src/pages/layouts.rs": {
-      "fixed-size": 2
-    },
     "crates/derisk-gpui-settings/src/pages/motion.rs": {
       "fixed-size": 1
     },
@@ -68,12 +65,18 @@
       "fixed-size": 2
     },
     "crates/derisk-gpui-settings/src/pages/network_sections.rs": {
-      "fixed-size": 3
+      "fixed-size": 2
     },
     "crates/derisk-gpui-settings/src/pages/preview.rs": {
       "fixed-color": 2,
       "fixed-size": 5,
       "own-frame": 2
+    },
+    "crates/derisk-gpui-settings/src/pages/printers.rs": {
+      "fixed-size": 5
+    },
+    "crates/derisk-gpui-settings/src/pages/printers_add.rs": {
+      "fixed-size": 4
     },
     "crates/derisk-gpui-settings/src/pages/privacy.rs": {
       "fixed-size": 1
@@ -103,7 +106,7 @@
       "fixed-size": 2
     },
     "crates/derisk-gpui-settings/src/pages/top_bar.rs": {
-      "fixed-size": 2
+      "fixed-size": 1
     },
     "crates/derisk-gpui-settings/src/pages/users.rs": {
       "fixed-size": 3
@@ -133,8 +136,7 @@
       "fixed-size": 2
     },
     "crates/derisk-gpui-settings/src/sidebar.rs": {
-      "fixed-size": 4,
-      "gray-text": 1
+      "fixed-size": 4
     }
   }
 }

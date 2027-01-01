@@ -33,7 +33,7 @@ impl Monitor {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
         let mut app = MonitorApp::default();
         app.refresh();
-        let filter = cx.new(|cx| TextInput::new(cx).placeholder(t!("Name or PID to filter by")));
+        let filter = cx.new(|cx| TextInput::new(cx).placeholder(t!("Filter")));
         let filtered = cx.observe(&filter, |this: &mut Self, input, cx| {
             input.read(cx).text().clone_into(&mut this.app.filter);
             cx.notify();

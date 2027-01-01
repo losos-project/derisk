@@ -16,7 +16,7 @@ impl Viewer {
     /// the others.
     pub(super) fn header(&self, phone: bool, cx: &mut Context<Self>) -> Div {
         let Some(gallery) = self.gallery() else {
-            return Frame::header(cx, phone, t!("Image Viewer"), "", Vec::new());
+            return Frame::state(cx, phone, "", Vec::new());
         };
         let path = gallery.current();
         let name = path.file_name().unwrap_or_default().to_string_lossy();

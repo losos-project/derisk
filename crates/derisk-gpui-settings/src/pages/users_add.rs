@@ -30,16 +30,16 @@ impl SettingsWindow {
         let problem = ui.problem();
         let mut parts = vec![
             Self::heading(t!("Add someone")).into_any_element(),
-            self.text_row(cx, t!("Full name"), Field::NewReal)
+            self.text_row(cx, t!("Name"), Field::NewReal)
                 .into_any_element(),
-            self.text_row(cx, t!("User name"), Field::NewUser)
+            self.text_row(cx, t!("Login"), Field::NewUser)
                 .into_any_element(),
             self.text_row(cx, t!("Password"), Field::NewPass)
                 .into_any_element(),
             self.text_row(cx, t!("Confirm"), Field::NewAgain)
                 .into_any_element(),
             self.row(
-                t!("Account type"),
+                t!("Type"),
                 ToggleGroup::new(
                     "new-role",
                     [t!("Standard"), t!("Administrator")],

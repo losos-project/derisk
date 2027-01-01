@@ -72,12 +72,9 @@ impl Page {
                 Self::Printers,
             ],
         ),
+        (mark!("Access"), &[Self::Privacy, Self::SignIn, Self::Users]),
         (
-            mark!("Security"),
-            &[Self::Privacy, Self::SignIn, Self::Users],
-        ),
-        (
-            mark!("System"),
+            mark!("This computer"),
             &[
                 Self::Notifications,
                 Self::Power,

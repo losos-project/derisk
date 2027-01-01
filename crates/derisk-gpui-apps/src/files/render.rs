@@ -39,13 +39,7 @@ impl Render for Files {
         };
         let moves = self.moves(cx);
         let content = Frame::column("files-page")
-            .child(Frame::header(
-                cx,
-                phone,
-                self.app.title_of_cwd(),
-                summary.unwrap_or_default(),
-                moves,
-            ))
+            .child(Frame::state(cx, phone, summary.unwrap_or_default(), moves))
             .child(AddressBox::show(&self.location, window, cx))
             .children(error)
             .child(Frame::list(self.listing(phone, cx)))

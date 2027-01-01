@@ -8,7 +8,8 @@ use std::{
 
 use gpui::{
     AtlasKey, AtlasTextureId, AtlasTextureKind, AtlasTile, Bounds, DevicePixels, MonochromeSprite,
-    PlatformAtlas, PlatformHeadlessRenderer, Result, Scene, Size, TileId, point,
+    PlatformAtlas, PlatformHeadlessRenderer, Point, Result, ScaledPixels, Scene, Size, TileId,
+    point,
 };
 use image::RgbaImage;
 
@@ -48,14 +49,24 @@ impl PlatformAtlas for Tiles {
     fn remove(&self, _: &AtlasKey) {}
 }
 
+/// A line of text, and where in the picture it begins.
+type Line = (Point<ScaledPixels>, String);
+
 /// The lines of text in the last picture of a window, from the top.
 #[derive(Clone, Default)]
-pub(super) struct Ink(Arc<Mutex<Vec<String>>>);
+pub(super) struct Ink(Arc<Mutex<Vec<Line>>>);
 
 impl Ink {
     pub(super) fn lines(&self) -> Vec<String> {
         let lines = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        lines.clone()
+        lines.iter().map(|(_, text)| text.clone()).collect()
+    }
+
+    /// Where the first line that reads `text` begins.
+    pub(super) fn place(&self, text: &str) -> Option<Point<ScaledPixels>> {
+        let lines = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let found = lines.iter().find(|(_, line)| line == text);
+        found.map(|(place, _)| *place)
     }
 
     /// Whether any of `sprite` is seen, and not cut off by what scrolls.
@@ -83,26 +94,26 @@ impl Ink {
         last.size.height == next.size.height && last.bottom() == next.bottom() && gap <= 2.0
     }
 
-    fn read(scene: &Scene) -> Vec<String> {
+    fn read(scene: &Scene) -> Vec<Line> {
         let sprites = scene.monochrome_sprites.iter();
         let mut sprites: Vec<_> = sprites.filter(|sprite| Self::seen(sprite)).collect();
         sprites.sort_by(|one, other| Self::order(one, other));
         let lines = sprites.chunk_by(|last, next| Self::follows(last, next));
         let letter = |sprite: &&MonochromeSprite| Letters::of(gpui::GlyphId(sprite.tile.tile_id.0));
-        let mut texts: Vec<(&MonochromeSprite, String)> = Vec::new();
+        let mut texts: Vec<(&MonochromeSprite, Line)> = Vec::new();
         for line in lines {
             let text: String = line.iter().filter_map(letter).collect();
             let wrapped = text.starts_with(char::is_lowercase);
             let over = texts.iter_mut().rev();
             let mut over = over.filter(|(last, _)| wrapped && Self::under(last, line[0]));
-            if let Some((last, above)) = over.next() {
+            if let Some((last, (_, above))) = over.next() {
                 *last = line[0];
                 above.extend([" ", text.trim_start()]);
             } else {
-                texts.push((line[0], text));
+                texts.push((line[0], (line[0].bounds.center(), text)));
             }
         }
-        texts.into_iter().map(|(_, text)| text).collect()
+        texts.into_iter().map(|(_, line)| line).collect()
     }
 
     /// Whether `next` begins the line under the one that `last` begins.

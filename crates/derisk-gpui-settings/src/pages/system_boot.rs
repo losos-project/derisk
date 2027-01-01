@@ -58,7 +58,7 @@ impl SettingsWindow {
             (false, Key::Requested) => parts.extend(Self::requested(status, free, cx)),
             (false, Key::Missing) => {
                 parts.push(div().child(t!("Secure Boot is off.")).into_any_element());
-                parts.push(Self::step(cx, t!("Set up Secure Boot…"), free, |ui| {
+                parts.push(Self::step(cx, t!("Set up…"), free, |ui| {
                     ui.enroll();
                 }));
             }
@@ -75,7 +75,7 @@ impl SettingsWindow {
             div()
                 .flex()
                 .child(
-                    Button::new(t!("How Secure Boot works on LosOS"))
+                    Button::new(t!("How it works"))
                         .variant(ButtonVariant::Link)
                         .on_click(|_, _, _| open_secure_boot_docs()),
                 )

@@ -16,33 +16,22 @@ impl Monitor {
         let history: Vec<f32> = self.app.sampler.history.iter().copied().collect();
         let graph = CpuGraph::new(history, cx).element();
         let m = &s.memory;
-        let load_rows = [
-            t!("Last minute"),
-            t!("Last 5 minutes"),
-            t!("Last 15 minutes"),
-        ]
-        .into_iter()
-        .zip(s.load)
-        .map(|(label, load)| {
+        // The kernel's averages are over these many minutes.
+        let load_rows = [1, 5, 15].into_iter().zip(s.load).map(|(minutes, load)| {
             div()
                 .flex()
-                .child(div().flex_1().child(label))
+                .child(div().flex_1().child(t!("%{minutes} min", minutes)))
                 .child(div().child(format!("{load:.2}")))
         });
         let meters = [
-            Meter::new(t!("Memory"), m.used(), m.total).element(cx),
+            Meter::new(t!("In use"), m.used(), m.total).element(cx),
             Meter::new(t!("Swap"), m.swap_used(), m.swap_total).element(cx),
         ];
         let content = Frame::column("resources")
-            .child(Frame::header(
+            .child(Frame::state(
                 cx,
                 phone,
-                t!("Resources"),
-                t!(
-                    "Up %{uptime} · %{count} processes",
-                    uptime = format_duration(s.uptime),
-                    count = s.processes.len()
-                ),
+                t!("Up %{uptime}", uptime = format_duration(s.uptime)),
                 Vec::new(),
             ))
             .child(Frame::subheading(cx, t!("Processor")))

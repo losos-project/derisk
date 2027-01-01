@@ -50,7 +50,7 @@ impl SettingsWindow {
                 div()
                     .flex()
                     .child(
-                        Button::new(t!("Reset this machine…"))
+                        Button::new(t!("Begin…"))
                             .variant(ButtonVariant::Outline)
                             .on_click(cx.listener(|this, _, _, cx| {
                                 this.app.system_ui().confirm_reset(true);

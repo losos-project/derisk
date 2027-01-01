@@ -17,7 +17,7 @@ impl SettingsWindow {
             ),
             self.row(
                 t!("Sounds"),
-                Self::check(cx, "sounds", t!("Play a sound"), n.sounds, |s, on| {
+                Self::check(cx, "sounds", t!("Play them"), n.sounds, |s, on| {
                     s.notifications.sounds = on;
                 }),
             ),
