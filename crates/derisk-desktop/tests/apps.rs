@@ -39,3 +39,12 @@ fn an_installed_apps_own_icon_may_be_a_path() {
     assert_eq!(apps.look("plain").icon, "plain");
     assert_eq!(apps.look("org.example.other").icon, "org.example.other");
 }
+
+#[test]
+fn an_app_is_opened_by_the_id_of_its_desktop_file() {
+    let apps = Installed::apps();
+    for id in ["org.example.Drawn", "org.example.drawn.desktop", "drawn"] {
+        assert_eq!(apps.id(id), Some("org.example.Drawn.desktop"), "{id}");
+    }
+    assert_eq!(apps.id("org.example.other"), None);
+}
