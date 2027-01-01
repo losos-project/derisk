@@ -2384,6 +2384,7 @@ dependencies = [
  "derisk-decode",
  "derisk-dialogs",
  "derisk-gpui-kit",
+ "derisk-system-settings",
  "derisk-words",
  "gpui",
  "gpui_platform",

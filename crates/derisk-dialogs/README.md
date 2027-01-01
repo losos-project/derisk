@@ -12,6 +12,7 @@ closed the dialog, which is neither a yes nor a no.
 | --- | --- | --- |
 | `ask` | a `Question`, then its picture's bytes | an `Answer` |
 | `open-with` | an `Offer`, and another one when the apps change | the app's ID |
+| `print` | a `Printing` | a `Printout` |
 
 Part of [derisk](https://github.com/losos-project/derisk), where it is built as
 a member of the derisk Cargo workspace; see the README there.

@@ -3,6 +3,7 @@
 
 #[path = "../inhibit/bus.rs"]
 mod bus;
+mod print;
 mod stand_in;
 
 use std::{collections::HashMap, time::Duration};

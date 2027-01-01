@@ -8,10 +8,12 @@
 mod ask;
 mod dialog;
 mod open_with;
+mod print;
 mod said;
 mod told;
 
 pub use ask::Ask;
 pub use dialog::Dialog;
 pub use open_with::OpenWith;
+pub use print::Print;
 pub use said::Said;
