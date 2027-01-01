@@ -99,7 +99,7 @@ impl Client {
     fn fetch(&self, address: &str, most: u64) -> Result<RgbImage, Fault> {
         let body = self.agent.get(address).call()?.into_body();
         let bytes = body.into_with_config().limit(most).read_to_vec()?;
-        Ok(Decoder::decode(&bytes)?)
+        Ok(Decoder::decode(&bytes)?.into_rgb8())
     }
 
     /// Writes beside `path` first, so that half a picture never has its name.

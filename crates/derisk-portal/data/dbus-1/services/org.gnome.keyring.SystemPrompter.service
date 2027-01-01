@@ -1,0 +1,4 @@
+[D-BUS Service]
+Name=org.gnome.keyring.SystemPrompter
+Exec=xdg-desktop-portal-derisk
+SystemdService=xdg-desktop-portal-derisk.service

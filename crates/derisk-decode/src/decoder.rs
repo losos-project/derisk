@@ -6,7 +6,7 @@ use std::{
     process::{Command, Stdio},
 };
 
-use image::{ImageReader, Limits, RgbImage};
+use image::{DynamicImage, ImageReader, Limits};
 
 use crate::{Fault, cell::Cell, pixels::Pixels};
 
@@ -25,7 +25,7 @@ impl Decoder {
     ///
     /// # Errors
     /// When the process cannot run or be locked in, or `bytes` are no picture.
-    pub fn decode(bytes: &[u8]) -> Result<RgbImage, Fault> {
+    pub fn decode(bytes: &[u8]) -> Result<DynamicImage, Fault> {
         // The running program's own file, even after an update replaced it.
         let mut process = Command::new("/proc/self/exe")
             .arg(Self::word())
@@ -60,7 +60,7 @@ impl Decoder {
         limits.max_image_height = Some(Pixels::longest());
         let mut reader = ImageReader::new(Cursor::new(bytes)).with_guessed_format()?;
         reader.limits(limits);
-        let picture = reader.decode().map_err(|_| Fault::Damaged)?.into_rgb8();
-        Ok(Pixels::write(&picture, &mut io::stdout().lock())?)
+        let picture = reader.decode().map_err(|_| Fault::Damaged)?;
+        Ok(Pixels::write(picture, &mut io::stdout().lock())?)
     }
 }
