@@ -1,8 +1,5 @@
 {
   "old": {
-    "crates/derisk-web/src/bar.rs": {
-      "fixed-size": 6
-    },
     "crates/derisk-web/src/chrome.rs": {
       "own-frame": 1
     }

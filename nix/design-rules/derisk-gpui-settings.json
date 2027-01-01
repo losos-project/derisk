@@ -8,135 +8,33 @@
     }
   },
   "old": {
-    "crates/derisk-gpui-settings/src/controls.rs": {
-      "fixed-size": 4
-    },
     "crates/derisk-gpui-settings/src/field.rs": {
       "fixed-color": 1,
       "hardcoded-path": 1
     },
     "crates/derisk-gpui-settings/src/pages/appearance.rs": {
-      "fixed-size": 2,
-      "own-frame": 1
-    },
-    "crates/derisk-gpui-settings/src/pages/backups.rs": {
-      "fixed-size": 3
-    },
-    "crates/derisk-gpui-settings/src/pages/backups_accounts.rs": {
-      "fixed-size": 2
-    },
-    "crates/derisk-gpui-settings/src/pages/backups_box.rs": {
-      "fixed-size": 2
-    },
-    "crates/derisk-gpui-settings/src/pages/bluetooth.rs": {
-      "fixed-size": 5
-    },
-    "crates/derisk-gpui-settings/src/pages/calendars.rs": {
-      "fixed-size": 1
-    },
-    "crates/derisk-gpui-settings/src/pages/calendars/add.rs": {
-      "fixed-size": 1
-    },
-    "crates/derisk-gpui-settings/src/pages/default_apps.rs": {
-      "fixed-size": 3
-    },
-    "crates/derisk-gpui-settings/src/pages/enhanced_assistance.rs": {
-      "fixed-size": 1
-    },
-    "crates/derisk-gpui-settings/src/pages/flatpak.rs": {
-      "fixed-size": 6
-    },
-    "crates/derisk-gpui-settings/src/pages/flatpak_app.rs": {
-      "fixed-size": 2
-    },
-    "crates/derisk-gpui-settings/src/pages/flatpak_portals.rs": {
-      "fixed-size": 1
-    },
-    "crates/derisk-gpui-settings/src/pages/graphics.rs": {
-      "fixed-size": 1
-    },
-    "crates/derisk-gpui-settings/src/pages/motion.rs": {
-      "fixed-size": 1
-    },
-    "crates/derisk-gpui-settings/src/pages/network.rs": {
-      "fixed-size": 5
-    },
-    "crates/derisk-gpui-settings/src/pages/network_schizo.rs": {
-      "fixed-size": 2
-    },
-    "crates/derisk-gpui-settings/src/pages/network_sections.rs": {
-      "fixed-size": 2
-    },
-    "crates/derisk-gpui-settings/src/pages/preview.rs": {
-      "fixed-color": 2,
-      "fixed-size": 5,
-      "own-frame": 2
-    },
-    "crates/derisk-gpui-settings/src/pages/printers.rs": {
-      "fixed-size": 5
-    },
-    "crates/derisk-gpui-settings/src/pages/printers_add.rs": {
-      "fixed-size": 4
-    },
-    "crates/derisk-gpui-settings/src/pages/privacy.rs": {
-      "fixed-size": 1
-    },
-    "crates/derisk-gpui-settings/src/pages/privacy_edit.rs": {
-      "fixed-size": 2
-    },
-    "crates/derisk-gpui-settings/src/pages/privacy_lists.rs": {
-      "fixed-size": 1
-    },
-    "crates/derisk-gpui-settings/src/pages/shortcuts.rs": {
-      "fixed-size": 1
-    },
-    "crates/derisk-gpui-settings/src/pages/signin.rs": {
-      "fixed-size": 3
-    },
-    "crates/derisk-gpui-settings/src/pages/signin_codes.rs": {
-      "fixed-size": 2
-    },
-    "crates/derisk-gpui-settings/src/pages/signin_keys.rs": {
-      "fixed-size": 1
-    },
-    "crates/derisk-gpui-settings/src/pages/system.rs": {
-      "fixed-size": 3
-    },
-    "crates/derisk-gpui-settings/src/pages/system_boot.rs": {
-      "fixed-size": 2
-    },
-    "crates/derisk-gpui-settings/src/pages/top_bar.rs": {
-      "fixed-size": 1
-    },
-    "crates/derisk-gpui-settings/src/pages/users.rs": {
-      "fixed-size": 3
-    },
-    "crates/derisk-gpui-settings/src/pages/users_add.rs": {
-      "fixed-size": 2
-    },
-    "crates/derisk-gpui-settings/src/pages/users_details.rs": {
-      "fixed-size": 4
-    },
-    "crates/derisk-gpui-settings/src/pages/wallpaper.rs": {
       "fixed-size": 1,
       "own-frame": 1
     },
-    "crates/derisk-gpui-settings/src/pages/wallpaper_files.rs": {
-      "fixed-size": 3
+    "crates/derisk-gpui-settings/src/pages/flatpak.rs": {
+      "fixed-size": 1
+    },
+    "crates/derisk-gpui-settings/src/pages/network_schizo.rs": {
+      "fixed-size": 1
+    },
+    "crates/derisk-gpui-settings/src/pages/preview.rs": {
+      "fixed-color": 2,
+      "own-frame": 2
+    },
+    "crates/derisk-gpui-settings/src/pages/wallpaper.rs": {
+      "own-frame": 1
     },
     "crates/derisk-gpui-settings/src/pages/wallpaper_online.rs": {
       "fixed-color": 1,
-      "fixed-size": 6,
       "own-frame": 2
     },
-    "crates/derisk-gpui-settings/src/render.rs": {
-      "fixed-size": 1
-    },
-    "crates/derisk-gpui-settings/src/sections.rs": {
-      "fixed-size": 2
-    },
     "crates/derisk-gpui-settings/src/sidebar.rs": {
-      "fixed-size": 4
+      "fixed-size": 1
     }
   }
 }

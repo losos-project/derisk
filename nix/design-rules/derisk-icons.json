@@ -4,6 +4,12 @@
       "hardcoded-name": {
         "why": "where icon themes and the icons of file types are looked up"
       }
+    },
+    "crates/derisk-icons/src/symbolic.rs": {
+      "tick-box": {
+        "why": "the Store's mark for a verified developer, which nobody switches",
+        "most": 1
+      }
     }
   }
 }
