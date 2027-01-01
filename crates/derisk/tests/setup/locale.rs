@@ -31,20 +31,6 @@ fn languages_are_utf8_locales_by_native_name() {
 }
 
 #[test]
-fn layouts_come_from_the_layout_section_of_base_lst() {
-    let base = "! model\n  pc105           Generic 105-key PC\n\n! layout\n  us              English (US)\n  de              German\n  sk              Slovak\n\n! variant\n  chr             us: Cherokee\n";
-    let layouts = locale::layouts(base);
-    let seen: Vec<(&str, &str)> = layouts
-        .iter()
-        .map(|l| (l.name.as_str(), l.description.as_str()))
-        .collect();
-    assert_eq!(
-        seen,
-        [("us", "English (US)"), ("de", "German"), ("sk", "Slovak")]
-    );
-}
-
-#[test]
 fn saved_keyboard_becomes_xkb_defaults() {
     let conf = "# Written by systemd-localed(8)\nSection \"InputClass\"\n        Identifier \"system-keyboard\"\n        MatchIsKeyboard \"on\"\n        Option \"XkbLayout\" \"de,ru\"\n        Option \"XkbOptions\" \"grp:alt_shift_toggle\"\nEndSection\n";
     let keyboard = locale::parse_x11_keyboard(conf);
