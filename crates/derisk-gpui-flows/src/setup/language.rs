@@ -7,9 +7,10 @@ use super::SetupView;
 use derisk_gpui_wizard::NetworkView;
 
 impl SetupView {
-    /// Picks the language at `index`, and goes on in it.
+    /// Picks the language at `index` and its usual layout, and goes on in it.
     pub(super) fn speak(&mut self, index: usize, cx: &mut Context<Self>) {
-        self.state.language = Some(index);
+        self.state.pick_language(index);
+        self.type_in_picked_layout();
         if let Some(language) = self.state.languages.get(index) {
             Words::speak(&language.locale);
             self.rename_fields(cx);

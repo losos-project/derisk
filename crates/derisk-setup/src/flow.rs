@@ -2,9 +2,11 @@
 
 use std::{path::Path, sync::Arc};
 
-use crate::{Account, Applying, Choices, Step, password_age::PasswordAge, pwquality};
+use crate::{
+    Account, Applying, Choices, Layout, Step, Usual, password_age::PasswordAge, pwquality,
+};
 use derisk_install::{
-    locale::{self, Language, Layout},
+    locale::{self, Language, Region},
     wifi::Wifi,
 };
 
@@ -50,24 +52,20 @@ impl Setup {
             .iter()
             .position(|l| l.locale == current)
             .or_else(|| languages.iter().position(|l| l.locale.starts_with("en_US")));
-        let layouts = locale::installed_layouts();
+        let layouts = Layout::installed();
         let saved = locale::saved_keyboard(Path::new(locale::X11_KEYBOARD_CONF));
-        let wanted = if saved.layout.is_empty() {
-            "us".to_owned()
-        } else {
-            saved.layout
-        };
-        let layout = layouts.iter().position(|l| l.name == wanted);
         let zones = locale::installed_time_zones();
         let zone_now = locale::current_time_zone();
         let zone = zones.iter().position(|z| *z == zone_now);
-        Self {
+        let mut setup = Self {
             step: Step::Language,
             dry_run,
             languages,
             language,
+            layout: layouts
+                .iter()
+                .position(|l| l.name == saved.layout && l.variant == saved.variant),
             layouts,
-            layout,
             zones,
             zone,
             scroll: true,
@@ -77,21 +75,47 @@ impl Setup {
             applying: None,
             quality: pwquality::Checker::load(),
             judged: Default::default(),
+        };
+        if saved.layout.is_empty() {
+            setup.pick_usual_layout();
+        }
+        setup
+    }
+
+    /// Picks the language at `index`, and with it the layout it is typed in.
+    /// Picking the same one again keeps the layout someone chose since.
+    pub fn pick_language(&mut self, index: usize) {
+        if self.language != Some(index) {
+            self.language = Some(index);
+            self.pick_usual_layout();
         }
     }
 
+    fn pick_usual_layout(&mut self) {
+        let region = self
+            .language
+            .and_then(|i| self.languages.get(i))
+            .map(|l| Region::of(&l.locale))
+            .unwrap_or_default();
+        self.layout = Usual::among(&self.layouts).of(&region);
+    }
+
+    /// The layout picked.
+    #[must_use]
+    pub fn picked_layout(&self) -> Option<&Layout> {
+        self.layout.and_then(|i| self.layouts.get(i))
+    }
+
     pub(crate) fn choices(&self) -> Choices {
+        let layout = self.picked_layout().cloned().unwrap_or_default();
         Choices {
             locale: self
                 .language
                 .and_then(|i| self.languages.get(i))
                 .map(|l| l.locale.clone())
                 .unwrap_or_default(),
-            layout: self
-                .layout
-                .and_then(|i| self.layouts.get(i))
-                .map(|l| l.name.clone())
-                .unwrap_or_default(),
+            layout: layout.name,
+            variant: layout.variant,
             time_zone: self
                 .zone
                 .and_then(|i| self.zones.get(i))
