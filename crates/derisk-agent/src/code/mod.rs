@@ -106,8 +106,7 @@ impl CodeView {
             let expanded = is_dir && self.expanded.contains(&path);
             let name = path
                 .file_name()
-                .map(|name| name.to_string_lossy().into_owned())
-                .unwrap_or_default();
+                .map_or_default(|name| name.to_string_lossy().into_owned());
             rows.push(TreeRow {
                 path: path.clone(),
                 name,

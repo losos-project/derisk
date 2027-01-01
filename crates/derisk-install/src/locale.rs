@@ -45,6 +45,5 @@ fn output(argv: &[&str]) -> String {
         .args(&argv[1..])
         .stderr(std::process::Stdio::null())
         .output()
-        .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
-        .unwrap_or_default()
+        .map_or_default(|o| String::from_utf8_lossy(&o.stdout).into_owned())
 }

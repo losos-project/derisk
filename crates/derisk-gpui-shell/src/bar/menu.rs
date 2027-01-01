@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use derisk_bar::{Filled, Menu, MenuEntry, Press};
 use gpui::{
-    AnyWindowHandle, App, Bounds, Context, Pixels, Subscription, Window,
+    App, Bounds, Context, Pixels, Subscription, Window,
     popup::{PopupAnchor, PopupGravity},
 };
 
@@ -48,7 +48,7 @@ mod measure;
 mod open;
 mod view;
 
-use open::Hang;
+use open::{Hang, Opening};
 use view::MenuView;
 
 impl Bar {
@@ -66,7 +66,7 @@ impl Bar {
         let entries = menu.entries.clone();
         if self.content.filled == Filled::Ahead {
             let opened = self.open_menu(owner, entries, anchor, window, cx);
-            self.opened(spot, opened, cx);
+            Self::opened(spot, opened, cx);
             return;
         }
         let link = Arc::clone(&self.link);
@@ -78,16 +78,22 @@ impl Bar {
             let entries = filled.await.unwrap_or(entries);
             let _ = this.update_in(cx, |this, window, cx| {
                 let opened = this.open_menu(owner, entries, anchor, window, cx);
-                this.opened(spot, opened, cx);
+                Self::opened(spot, opened, cx);
             });
         })
         .detach();
     }
 
-    /// Marks the button at `spot` as the one whose menu is `opened`.
-    fn opened(&mut self, spot: usize, opened: Option<AnyWindowHandle>, cx: &mut Context<Self>) {
-        self.open = opened.map(|menu| (spot, menu));
-        cx.notify();
+    /// Marks the button at `spot` once its menu is open.
+    pub(super) fn opened(spot: usize, opening: Opening, cx: &Context<Self>) {
+        cx.spawn(async move |this, cx| {
+            let opened = opening.await;
+            let _ = this.update(cx, |this, cx| {
+                this.open = opened.map(|menu| (spot, menu));
+                cx.notify();
+            });
+        })
+        .detach();
     }
 
     /// Takes the mark off the button whose menu closes.
@@ -115,7 +121,7 @@ impl Bar {
         anchor: Bounds<Pixels>,
         window: &Window,
         cx: &mut App,
-    ) -> Option<AnyWindowHandle> {
+    ) -> Opening {
         Hang {
             link: Arc::clone(&self.link),
             owner,

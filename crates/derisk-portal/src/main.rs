@@ -14,8 +14,19 @@ use derisk_portal::{
     inhibit::Inhibit,
     portal::{self, Background, FileChooser, Screenshots, Settings, Wallpaper},
 };
+use futures_task::{FutureObj, Spawn, SpawnError};
 use miette::{IntoDiagnostic, WrapErr};
 use tracing_subscriber::EnvFilter;
+
+/// Has the portal's tasks run on this process's runtime.
+struct OnTokio;
+
+impl Spawn for OnTokio {
+    fn spawn_obj(&self, task: FutureObj<'static, ()>) -> Result<(), SpawnError> {
+        tokio::spawn(task);
+        Ok(())
+    }
+}
 
 #[tokio::main(flavor = "current_thread")]
 async fn main() -> miette::Result<()> {
@@ -49,6 +60,7 @@ async fn main() -> miette::Result<()> {
     Builder::new(BUS_NAME)
         .into_diagnostic()
         .wrap_err_with(|| format!("serving {BUS_NAME}"))?
+        .with_spawn(OnTokio)
         .settings(Settings { appearance })
         .file_chooser(FileChooser {
             connection: connection.clone(),

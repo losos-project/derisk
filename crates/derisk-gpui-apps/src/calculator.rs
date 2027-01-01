@@ -9,7 +9,7 @@ use gpui::{
     Context, Entity, Focusable as _, IntoElement, ParentElement, Render, Styled, Subscription,
     Window, div, prelude::*, px,
 };
-use mcsapi_components_gpui::{Input, ScrollArea, TextInput, Tokens};
+use mcsapi_components_gpui::{HanFonts, Input, ScrollArea, TextInput, Tokens};
 
 use derisk_gpui_kit::{RightClick, menus::Menus, theme::DesktopTheme};
 
@@ -97,8 +97,7 @@ impl Render for Calculator {
         let t = Tokens::get(cx);
         let fonts = cx
             .try_global::<DesktopTheme>()
-            .map(|theme| theme.0.fonts.clone())
-            .unwrap_or_default();
+            .map_or_default(|theme| theme.0.fonts.clone());
         let (preview, is_error) = self.preview();
         let narrow = window.viewport_size().width < px(NARROW);
         let display = div()
@@ -157,7 +156,7 @@ impl Render for Calculator {
                     ),
             )
         };
-        let root = div()
+        let root = HanFonts::apply(div(), cx)
             .size_full()
             .flex()
             .flex_col()

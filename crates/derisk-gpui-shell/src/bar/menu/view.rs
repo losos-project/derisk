@@ -10,10 +10,11 @@ use gpui::{
     ParentElement, Render, Role, SharedString, StatefulInteractiveElement as _, StyleRefinement,
     Styled, Subscription, Window, div, prelude::FluentBuilder as _, px,
 };
-use mcsapi_components_gpui::{ScrollArea, Tokens};
+use mcsapi_components_gpui::{HanFonts, ScrollArea, Tokens};
 
 use super::{
     Owner,
+    child::Child,
     look::MenuLook,
     measure::{BAR, GAP, MARGIN, PAD, ROW, SEPARATOR},
 };
@@ -29,8 +30,7 @@ pub struct MenuView {
     pub(super) look: Look,
     /// The menu this one is a submenu of, which a pick closes too.
     pub(super) parent: Option<AnyWindowHandle>,
-    /// The submenu that is open, and which row opened it.
-    pub(super) child: Option<(usize, AnyWindowHandle)>,
+    pub(super) child: Child,
     pub(super) spots: Spots,
     pub(super) stops: Stops,
     /// Whether it is lower than its rows.
@@ -69,7 +69,7 @@ impl MenuView {
             MenuEntry::Submenu { label, entries } => {
                 let entries = entries.clone();
                 let keyed = entries.clone();
-                let open = matches!(self.child, Some((row, _)) if row == index);
+                let open = self.child.is_open_at(index);
                 base.named(Role::MenuItem, label.clone())
                     .aria_expanded(open)
                     .cursor_pointer()
@@ -146,7 +146,8 @@ impl Render for MenuView {
         self.stops.follow(entries.len(), window, cx);
         let rows = entries.iter().enumerate();
         let rows = rows.map(|(index, entry)| self.stops.hold(index, self.row(index, entry, cx)));
-        div()
+        let rows: Vec<_> = rows.collect();
+        HanFonts::apply(div(), cx)
             .id("menu")
             .named(Role::Menu, t!("Menu"))
             .size_full()
@@ -166,7 +167,7 @@ impl Render for MenuView {
                     .bar_outside(MARGIN)
                     .gap(px(GAP))
                     .when(self.scrolls, |rows| rows.pr(px(BAR)))
-                    .children(rows.collect::<Vec<_>>()),
+                    .children(rows),
             )
     }
 }

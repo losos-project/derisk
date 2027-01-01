@@ -36,8 +36,7 @@ impl Layout {
         Context::new(CONTEXT_NO_FLAGS)
             .include_paths()
             .find_map(|root| fs::read_to_string(root.join("rules/base.xml")).ok())
-            .map(|registry| Self::list(&registry))
-            .unwrap_or_default()
+            .map_or_default(|registry| Self::list(&registry))
     }
 
     /// The layouts and variants in `registry`, sorted by description.

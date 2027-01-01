@@ -23,7 +23,7 @@ impl GuideView {
             .size_full()
             .overflow_y_scroll()
             .track_scroll(&self.list)
-            .on_scroll_wheel(cx.listener(|_, _, _, cx| cx.notify()))
+            .on_scroll(cx.listener(|_, _, _, cx| cx.notify()))
             .flex()
             .items_start()
             .gap(px(8.0))

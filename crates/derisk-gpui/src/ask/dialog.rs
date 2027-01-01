@@ -9,7 +9,7 @@ use mcsapi_components_gpui::{NativeDialog, Tokens, typography};
 use mcsapi_ui::dialog::{ActionRole, DialogAction};
 
 use super::Question;
-use derisk_gpui_kit::ThemeWatch;
+use derisk_gpui_kit::{Needed as _, ThemeWatch};
 
 struct Consent {
     question: Question,
@@ -78,16 +78,12 @@ pub fn ask(question: Question) -> bool {
             };
             let opened = NativeDialog::new(title)
                 .parent(question.parent.clone())
-                .open(cx, |_, cx| Consent {
+                .open(cx, move |_, cx| Consent {
                     question,
                     focus: cx.focus_handle(),
                     granted: answer,
                 });
-            if let Err(error) = opened {
-                tracing::error!("opening the consent dialog: {error}");
-                cx.quit();
-                return;
-            }
+            opened.needed("consent", cx);
             // Closing the window from the window system declines.
             cx.on_window_closed(|cx, _| cx.quit()).detach();
             cx.activate(true);

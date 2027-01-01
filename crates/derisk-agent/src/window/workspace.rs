@@ -121,8 +121,7 @@ impl Agent {
         let name = open
             .path
             .file_name()
-            .map(|name| name.to_string_lossy().into_owned())
-            .unwrap_or_default();
+            .map_or_default(|name| name.to_string_lossy().into_owned());
         let dirty = open.dirty();
         let badge = match &open.read_only {
             Some(reason) => {

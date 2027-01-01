@@ -27,8 +27,7 @@ impl Store {
             .find(|release| !release.development && !release.notes.is_empty())?;
         let when = release
             .timestamp
-            .map(|at| When::ago(When::now(), at))
-            .unwrap_or_default();
+            .map_or_default(|at| When::ago(When::now(), at));
         let version = if release.version.is_empty() {
             t!("New release").to_owned()
         } else {

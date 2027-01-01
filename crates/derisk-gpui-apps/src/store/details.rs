@@ -90,10 +90,7 @@ impl Store {
         let mut rows = Vec::new();
         if let Some(facts) = self.model.facts_of(app) {
             rows.extend([
-                (
-                    t!("Updated"),
-                    facts.updated.map(When::date).unwrap_or_default(),
-                ),
+                (t!("Updated"), facts.updated.map_or_default(When::date)),
                 (t!("Download"), facts.download.clone()),
                 (t!("Disk space"), facts.installed.clone()),
                 (t!("Runtime"), facts.runtime.clone()),

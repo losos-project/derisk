@@ -31,8 +31,7 @@ impl SettingsWindow {
         let found = self
             .found
             .as_ref()
-            .map(|(_, found)| found.clone())
-            .unwrap_or_default();
+            .map_or_default(|(_, found)| found.clone());
         if found.is_empty() {
             rows.push(self.note_row(cx, t!("Nothing found in Pictures, Videos or backgrounds.")));
         } else {

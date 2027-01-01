@@ -13,7 +13,7 @@ mod rows;
 mod tool;
 
 use gpui::{App, Div, FontWeight, ParentElement, SharedString, Styled, Window, div, px};
-use mcsapi_components_gpui::Tokens;
+use mcsapi_components_gpui::{HanFonts, Tokens};
 
 pub use page::Page;
 
@@ -60,16 +60,16 @@ impl Frame {
         let t = Tokens::get(cx);
         let fonts = cx
             .try_global::<DesktopTheme>()
-            .map(|theme| theme.0.fonts.clone())
-            .unwrap_or_default();
-        div()
+            .map_or_default(|theme| theme.0.fonts.clone());
+        let root = div()
             .size_full()
             .flex()
             .flex_col()
             .bg(t.background)
             .text_color(t.foreground)
             .font_family(fonts.sans.clone())
-            .text_size(px(fonts.size))
+            .text_size(px(fonts.size));
+        HanFonts::apply(root, cx)
     }
 
     /// The theme's monospace family and size, for code.
@@ -77,8 +77,7 @@ impl Frame {
     pub fn monospace(cx: &App) -> (SharedString, f32) {
         let fonts = cx
             .try_global::<DesktopTheme>()
-            .map(|theme| theme.0.fonts.clone())
-            .unwrap_or_default();
+            .map_or_default(|theme| theme.0.fonts.clone());
         (fonts.monospace.into(), fonts.monospace_size)
     }
 

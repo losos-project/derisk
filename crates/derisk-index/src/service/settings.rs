@@ -38,8 +38,7 @@ impl Settings {
     pub fn read() -> Self {
         path()
             .and_then(|path| fs::read_to_string(path).ok())
-            .map(|text| Self::parse(&text))
-            .unwrap_or_default()
+            .map_or_default(|text| Self::parse(&text))
     }
 
     /// The settings in `text`. A value that does not parse leaves its

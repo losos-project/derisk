@@ -1,5 +1,6 @@
 //! Opening the installer's window.
 
+use derisk_gpui_kit::Needed as _;
 use derisk_installer::Backend;
 use gpui::{
     App, AppContext as _, Bounds, WindowBounds, WindowDecorations, WindowOptions, px, size,
@@ -38,14 +39,10 @@ pub fn run(backend: &[String]) -> Result<(), String> {
                 app_id: Some("org.derisk.installer".to_owned()),
                 ..Default::default()
             };
-            let opened = cx.open_window(options, |window, cx| {
+            let opened = cx.open_window(options, move |window, cx| {
                 cx.new(|cx| InstallerView::new(backend, window, cx))
             });
-            if let Err(error) = opened {
-                tracing::error!("opening the installer: {error}");
-                cx.quit();
-                return;
-            }
+            opened.needed("installer", cx);
             cx.on_window_closed(|cx, _| cx.quit()).detach();
             cx.activate(true);
         });

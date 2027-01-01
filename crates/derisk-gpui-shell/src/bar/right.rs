@@ -122,7 +122,7 @@ impl Bar {
         cx.listener(move |this, event: &MouseDownEvent, window, cx| {
             let at = Bounds::new(event.position, Size::default());
             let owner = Owner::Tray(owner.clone());
-            this.open_menu(owner, menu.clone(), at, window, cx);
+            this.open_menu(owner, menu.clone(), at, window, cx).detach();
         })
     }
 

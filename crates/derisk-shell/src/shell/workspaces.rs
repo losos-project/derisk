@@ -162,8 +162,7 @@ impl Shell {
         self.desktop
             .workspaces()
             .find(|ws| ws.id() == workspace)
-            .map(|ws| ws.windows().collect())
-            .unwrap_or_default()
+            .map_or_default(|ws| ws.windows().collect())
     }
 
     /// Whether a window on `workspace` asks for attention.

@@ -37,7 +37,8 @@ impl Bar {
                 move |this, _: &ClickEvent, window: &mut Window, cx: &mut Context<Self>| {
                     let says = MenuEntry::item("open", label.clone());
                     let at = this.spots.bounds(spot);
-                    this.open_menu(Owner::Indicator(name.clone()), vec![says], at, window, cx);
+                    this.open_menu(Owner::Indicator(name.clone()), vec![says], at, window, cx)
+                        .detach();
                 },
             ))
             .into_any_element()

@@ -137,8 +137,7 @@ impl FilesApp {
         };
         let location = browser
             .as_ref()
-            .map(|b| b.cwd().display().to_string())
-            .unwrap_or_default();
+            .map_or_default(|b| b.cwd().display().to_string());
         Self {
             browser,
             drives: Drive::mounted(),

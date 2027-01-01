@@ -15,7 +15,7 @@ default-members = [
 [workspace.package]
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.96"
+rust-version = "1.100"
 license = "GPL-3.0-only"
 repository = "https://github.com/losos-project/derisk"
 
@@ -108,13 +108,13 @@ derisk-terminal-gl = { path = "crates/derisk-terminal-gl", version = "0.1.0" }
 derisk-store = { path = "crates/derisk-store", version = "0.1.0" }
 derisk-guests = { path = "crates/derisk-guests", version = "0.1.0" }
 derisk-redact = { path = "crates/derisk-redact", version = "0.1.0" }
-# The GPUI mcsapi-components-gpui is built on (Zed's, at the revision mcsapi
-# pins): two GPUIs in one build cannot share a window or an element.
-gpui = { git = "https://github.com/zed-industries/zed", rev = "a84689073d296dfd39987bc7dd478e43ef76d83a", default-features = false, features = ["font-kit", "wayland", "x11"] }
-gpui_platform = { git = "https://github.com/zed-industries/zed", rev = "a84689073d296dfd39987bc7dd478e43ef76d83a", features = ["font-kit", "wayland", "x11"] }
+# The GPUI mcsapi-components-gpui is built on, at the revision mcsapi pins:
+# two GPUIs in one build cannot share a window or an element.
+gpui = { git = "https://github.com/zed-industries/gpui", rev = "ae352876787d0f3ec39592b7ba8fc6186eb4700e", default-features = false, features = ["font-kit", "wayland", "x11"] }
+gpui_platform = { git = "https://github.com/zed-industries/gpui", rev = "ae352876787d0f3ec39592b7ba8fc6186eb4700e", features = ["font-kit", "wayland", "x11"] }
 # The browser platform, without its threads: they need a nightly compiler and
 # a page served with cross-origin isolation, which a static host cannot give.
-gpui_web = { git = "https://github.com/zed-industries/zed", rev = "a84689073d296dfd39987bc7dd478e43ef76d83a", default-features = false }
+gpui_web = { package = "gpui_platform_web", git = "https://github.com/zed-industries/gpui", rev = "ae352876787d0f3ec39592b7ba8fc6186eb4700e", default-features = false }
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = "1.0.145"
 # Diagnostics go out as `tracing` events; only the binaries install a

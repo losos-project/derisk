@@ -2,7 +2,7 @@
 
 use derisk_viewer::{Axis, Zoom};
 use gpui::{
-    Context, MouseDownEvent, MouseMoveEvent, Pixels, Point, ScrollDelta, ScrollWheelEvent, Window,
+    Context, MouseDownEvent, MouseMoveEvent, Pixels, Point, ScrollDelta, ScrollEvent, Window,
     point, px,
 };
 
@@ -74,7 +74,7 @@ impl Viewer {
     /// Ctrl and the wheel zoom around the pointer; the wheel alone scrolls.
     pub(super) fn wheel(
         &mut self,
-        event: &ScrollWheelEvent,
+        event: &ScrollEvent,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {

@@ -58,8 +58,7 @@ impl Orders<'_> {
         let contents = std::fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
         let name = path
             .file_name()
-            .map(|n| n.to_string_lossy().into_owned())
-            .unwrap_or_default();
+            .map_or_default(|n| n.to_string_lossy().into_owned());
         let file = flatpak::RefFile::parse(&name, &contents)
             .ok_or_else(|| t!("%{name} is not a .flatpakref or .flatpakrepo file", name))?;
         let verb = if file.repo {

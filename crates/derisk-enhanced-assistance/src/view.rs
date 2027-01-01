@@ -152,11 +152,14 @@ pub fn start(wire: Arc<dyn Wire>) -> impl FnOnce(&mut App) + Send + 'static {
             window_background: WindowBackgroundAppearance::Transparent,
             ..WindowOptions::default()
         };
-        let opened = cx.open_window(options, |window, cx| {
+        let opened = cx.open_window(options, move |window, cx| {
             cx.new(|cx| EnhancedAssistanceOverlay::new(wire, window, cx))
         });
-        if let Err(error) = opened {
-            tracing::error!(%error, "Enhanced Assistance has no overlay");
-        }
+        cx.spawn(async move |_| {
+            if let Err(error) = opened.await {
+                tracing::error!(%error, "Enhanced Assistance has no overlay");
+            }
+        })
+        .detach();
     }
 }

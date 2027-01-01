@@ -54,8 +54,7 @@ impl Look {
     pub fn new(focused: bool, height: f32, cx: &App) -> Self {
         let theme = cx
             .try_global::<DesktopTheme>()
-            .map(|theme| theme.0.clone())
-            .unwrap_or_default();
+            .map_or_default(|theme| theme.0.clone());
         let palette = theme.palette;
         let t = Tokens::get(cx);
         let fill = if focused {

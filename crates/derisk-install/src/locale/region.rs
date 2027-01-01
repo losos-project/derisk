@@ -21,8 +21,7 @@ impl Region {
             .env("LC_ALL", locale)
             .stderr(Stdio::null())
             .output()
-            .map(|o| Self::parse(&String::from_utf8_lossy(&o.stdout)))
-            .unwrap_or_default()
+            .map_or_default(|o| Self::parse(&String::from_utf8_lossy(&o.stdout)))
     }
 
     /// Reads `locale lang_term country_ab2`: a line for each.

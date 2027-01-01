@@ -20,8 +20,7 @@ impl Store {
             .model
             .catalog
             .as_ref()
-            .map(|catalog| Self::apps(catalog.count(category)))
-            .unwrap_or_default();
+            .map_or_default(|catalog| Self::apps(catalog.count(category)));
         let (above, body) = match self.model.catalog.clone() {
             None => (None, self.pending(cx)),
             Some(catalog) => {

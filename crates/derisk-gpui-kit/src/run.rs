@@ -3,13 +3,15 @@
 use std::time::Duration;
 
 use crate::{ThemeWatch, theme::install};
-use gpui::{App, Bounds, TitlebarOptions, WindowBounds, WindowOptions, px, size};
+use gpui::{
+    App, Bounds, Render, Task, TitlebarOptions, WindowBounds, WindowHandle, WindowOptions, px, size,
+};
 
 /// Runs `view`, built by `build`, as the app `id` in a window of `title`
 /// and `size` until it closes. This is how an app that lives in another
 /// crate (the Agent) gets the same theme, fonts and window handling as the
 /// core apps.
-pub fn run_view<V: gpui::Render + 'static>(
+pub fn run_view<V: Render + 'static>(
     id: &str,
     title: &str,
     size: (f32, f32),
@@ -18,19 +20,16 @@ pub fn run_view<V: gpui::Render + 'static>(
     launch(id, title, size, move |options, cx| {
         use gpui::AppContext as _;
         cx.open_window(options, |window, cx| cx.new(|cx| build(window, cx)))
-            .map(drop)
     });
 }
 
-/// Starts the application, opens the window `open` makes with the desktop
-/// theme following Settings, and returns when the window closes.
 /// Opens the app `id` with `open`, given a window of `title` and `size`, and
 /// runs it on the desktop theme until its window closes.
-pub fn launch(
+pub fn launch<V: Render + 'static>(
     id: &str,
     title: &str,
     (width, height): (f32, f32),
-    open: impl FnOnce(WindowOptions, &mut App) -> gpui::Result<()> + 'static,
+    open: impl FnOnce(WindowOptions, &mut App) -> Task<gpui::Result<WindowHandle<V>>> + 'static,
 ) {
     let (id, title) = (id.to_owned(), title.to_owned());
     gpui_platform::application()
@@ -64,12 +63,27 @@ pub fn launch(
                 app_id: Some(id),
                 ..Default::default()
             };
-            if let Err(error) = open(options, cx) {
-                tracing::error!("opening the {title} window: {error}");
-                cx.quit();
-                return;
-            }
+            open(options, cx).needed(title, cx);
             cx.on_window_closed(|cx, _| cx.quit()).detach();
             cx.activate(true);
         });
+}
+
+/// A window that an app is for.
+pub trait Needed {
+    /// Ends the app, and says why, when this window, named `name`, cannot
+    /// open.
+    fn needed(self, name: impl std::fmt::Display + 'static, cx: &App);
+}
+
+impl<V: Render + 'static> Needed for Task<gpui::Result<WindowHandle<V>>> {
+    fn needed(self, name: impl std::fmt::Display + 'static, cx: &App) {
+        cx.spawn(async move |cx| {
+            if let Err(error) = self.await {
+                tracing::error!("opening the {name} window: {error}");
+                cx.update(|cx| cx.quit());
+            }
+        })
+        .detach();
+    }
 }

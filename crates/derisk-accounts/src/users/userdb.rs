@@ -23,12 +23,11 @@ pub fn parse_people(userdbctl_json: &str, wheel: &[String]) -> Vec<Person> {
             let groups: Vec<String> = record
                 .get("memberOf")
                 .and_then(|v| v.as_array())
-                .map(|list| {
+                .map_or_default(|list| {
                     list.iter()
                         .filter_map(|g| g.as_str().map(str::to_owned))
                         .collect()
-                })
-                .unwrap_or_default();
+                });
             let admin = groups.iter().any(|g| g == ADMIN_GROUP) || wheel.contains(&user_name);
             // homed says it keeps the account, and what state the home
             // area is in, in the record's status section, one entry per

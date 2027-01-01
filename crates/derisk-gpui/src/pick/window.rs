@@ -8,7 +8,7 @@ use gpui::{
 };
 
 use super::{Answer, Pick, to_image};
-use derisk_gpui_kit::ThemeWatch;
+use derisk_gpui_kit::{Needed as _, ThemeWatch};
 
 /// The fullscreen window over the frozen screenshot.
 pub(super) struct Picker {
@@ -76,7 +76,7 @@ pub fn pick(pick: Pick) -> Option<Answer> {
                 app_id: Some("org.derisk.picker".into()),
                 ..Default::default()
             };
-            let opened = cx.open_window(options, |window, cx| {
+            let opened = cx.open_window(options, move |window, cx| {
                 cx.new(|cx| {
                     let focus = cx.focus_handle();
                     window.focus(&focus, cx);
@@ -91,11 +91,7 @@ pub fn pick(pick: Pick) -> Option<Answer> {
                     }
                 })
             });
-            if let Err(error) = opened {
-                tracing::error!("opening the picker: {error}");
-                cx.quit();
-                return;
-            }
+            opened.needed("picker", cx);
             cx.on_window_closed(|cx, _| cx.quit()).detach();
             cx.activate(true);
         });

@@ -35,7 +35,7 @@ use gpui::{
 pub use mcsapi_components_gpui::Assets;
 
 use derisk_gpui_kit::{
-    ThemeWatch,
+    Needed as _, ThemeWatch,
     walk::{Stops, Walk},
 };
 use link::Link;
@@ -173,13 +173,10 @@ pub fn start(wire: Arc<dyn Wire>) -> impl FnOnce(&mut App) + Send + 'static {
             app_id: Some("org.derisk.bar".to_owned()),
             ..Default::default()
         };
-        if let Err(error) = cx.open_window(options, |window, cx| {
+        let opened = cx.open_window(options, move |window, cx| {
             cx.new(|cx| Bar::new(wire, window, cx))
-        }) {
-            tracing::error!("opening the bar: {error}");
-            cx.quit();
-            return;
-        }
+        });
+        opened.needed("bar", cx);
         cx.on_window_closed(|cx, _| {
             // A menu closing is not the bar closing.
             if cx.windows().is_empty() {

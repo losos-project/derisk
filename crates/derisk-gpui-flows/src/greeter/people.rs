@@ -40,8 +40,7 @@ impl Greeter {
                 .display_name()
                 .chars()
                 .next()
-                .map(|c| c.to_uppercase().collect())
-                .unwrap_or_default();
+                .map_or_default(|c| c.to_uppercase().collect());
             let mut name = div().min_w_0().flex().flex_col().child(
                 div()
                     .truncate()

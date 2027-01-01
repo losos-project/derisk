@@ -47,8 +47,7 @@ impl UsersUi {
             ])
             .stderr(Stdio::null())
             .output()
-            .map(|out| String::from_utf8_lossy(&out.stdout).into_owned())
-            .unwrap_or_default();
+            .map_or_default(|out| String::from_utf8_lossy(&out.stdout).into_owned());
         let groups = derisk_sys::fs::read_to_string("/etc/group").unwrap_or_default();
         let wheel: Vec<String> = group_members(&groups, ADMIN_GROUP)
             .map(str::to_owned)

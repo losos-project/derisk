@@ -1,7 +1,11 @@
 {
   "why": {
+    "cargo:futures-task": "ashpd takes its spawner as a futures_task::Spawn; GPUI runs it on async-io, and the portal's tasks belong on tokio, so derisk-portal implements that trait.",
+    "cargo:gpui_platform_web": "GPUI's own platform for the browser, which was named gpui_web before GPUI moved to its own repository.",
     "cargo:rcgen": "Phones know this computer by an X.509 certificate that it makes itself; rustls only reads them.",
-    "cargo:rustls-webpki": "Reads the public key out of a phone's certificate, which the pairing code is made from; rustls uses it and does not pass it on."
+    "cargo:rustls-webpki": "Reads the public key out of a phone's certificate, which the pairing code is made from; rustls uses it and does not pass it on.",
+    "cargo:unicode-bidi": "The order letters are drawn in where right-to-left and left-to-right text share a row of the terminal; the standard library has none of the Unicode algorithm.",
+    "cargo:unicode-segmentation": "Finds which characters make one letter with its marks in the terminal; the standard library splits text by code point only."
   },
   "exclude": [
     "^crates/libfacedetection-sys/vendor/"

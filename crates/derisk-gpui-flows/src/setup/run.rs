@@ -2,6 +2,7 @@
 
 use std::path::Path;
 
+use derisk_gpui_kit::Needed as _;
 use derisk_setup::Setup;
 use gpui::{
     App, AppContext as _, Bounds, WindowBounds, WindowDecorations, WindowOptions, px, size,
@@ -33,14 +34,10 @@ pub fn run(dry_run: bool, keymap: Option<&Path>) {
                 app_id: Some("org.derisk.setup".to_owned()),
                 ..Default::default()
             };
-            let opened = cx.open_window(options, |window, cx| {
+            let opened = cx.open_window(options, move |window, cx| {
                 cx.new(|cx| SetupView::new(state, keymap, window, cx))
             });
-            if let Err(error) = opened {
-                tracing::error!("opening the setup: {error}");
-                cx.quit();
-                return;
-            }
+            opened.needed("setup", cx);
             cx.on_window_closed(|cx, _| cx.quit()).detach();
             cx.activate(true);
         });

@@ -43,7 +43,7 @@ impl Asker {
         // Without a list yet, as on a new computer, a store has no apps.
         let components = listed.flat_map(|source| {
             let list = self.programs.read(&stores::list_path(source));
-            list.map(|list| self.parse(&list)).unwrap_or_default()
+            list.map_or_default(|list| self.parse(&list))
         });
         let shelves = Shelves::new(components).with_trials(self.trials());
         self.tell(Told::Shelves(Box::new(shelves)));

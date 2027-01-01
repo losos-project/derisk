@@ -2,6 +2,7 @@
 
 use std::os::unix::net::UnixStream;
 
+use derisk_gpui_kit::Needed as _;
 use derisk_login::{
     greetd::Login,
     session::{Options, session_env},
@@ -66,14 +67,10 @@ pub fn run(options: Options) -> Result<(), String> {
                 app_id: Some("org.derisk.greeter".to_owned()),
                 ..Default::default()
             };
-            let opened = cx.open_window(options, |window, cx| {
+            let opened = cx.open_window(options, move |window, cx| {
                 cx.new(|cx| Greeter::new((login, users, auto_submit), channels, window, cx))
             });
-            if let Err(error) = opened {
-                tracing::error!("opening the login screen: {error}");
-                cx.quit();
-                return;
-            }
+            opened.needed("login", cx);
             cx.on_window_closed(|cx, _| cx.quit()).detach();
             cx.activate(true);
         });

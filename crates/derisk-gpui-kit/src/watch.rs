@@ -43,8 +43,7 @@ impl ThemeWatch {
             .path
             .as_deref()
             .and_then(|path| Settings::load(path).ok())
-            .map(|(settings, _)| settings)
-            .unwrap_or_default();
+            .map_or_default(|(settings, _)| settings);
         settings.theme_spec(&self.library).0
     }
 
