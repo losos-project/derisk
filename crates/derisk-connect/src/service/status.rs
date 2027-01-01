@@ -1,20 +1,19 @@
 //! What a paired phone is told of this computer.
 
-use std::{
-    process::{Command, Stdio},
-    time::{Duration, Instant},
-};
+mod apps;
+
+use std::process::{Command, Stdio};
 
 use derisk_machines::Hypervisor;
 use serde_json::{Map, Value, json};
 
+use self::apps::AppUpdates;
 use super::{bus::Bus, update::Version};
 
 /// Finds out how this computer is. What it cannot find out is left out.
 pub struct Status {
     version: Option<Version>,
-    apps: Option<usize>,
-    counted: Option<Instant>,
+    apps: AppUpdates,
 }
 
 impl Status {
@@ -23,20 +22,18 @@ impl Status {
     pub fn new() -> Self {
         Self {
             version: Version::running(),
-            apps: None,
-            counted: None,
+            apps: AppUpdates::new(AppUpdates::listed),
         }
     }
 
     /// How this computer is now.
     pub fn now(&mut self, bus: &Bus) -> Value {
-        self.count_apps();
         let mut body = Map::new();
         if let Some(version) = &self.version {
             body.insert("version".into(), version.name().into());
             body.insert("update".into(), version.update(bus).name().into());
         }
-        if let Some(apps) = self.apps {
+        if let Some(apps) = self.apps.latest() {
             body.insert("appUpdates".into(), apps.into());
         }
         if let Some(schizo) = Self::schizo() {
@@ -46,34 +43,6 @@ impl Status {
             body.insert("machines".into(), systems);
         }
         Value::Object(body)
-    }
-
-    /// Counts the apps with an update, once an hour: it takes a while, and
-    /// what there is changes rarely.
-    fn count_apps(&mut self) {
-        let hour = Duration::from_hours(1);
-        if self.counted.is_some_and(|at| at.elapsed() < hour) {
-            return;
-        }
-        self.counted = Some(Instant::now());
-        let listed = Self::stdout(&[
-            "flatpak",
-            "remote-ls",
-            "--updates",
-            "--app",
-            "--cached",
-            "--columns=application",
-        ]);
-        self.apps = listed.map(|apps| Self::count(&apps));
-    }
-
-    /// How many apps are in `listed`, where one from two places is twice.
-    fn count(listed: &str) -> usize {
-        let mut apps: Vec<&str> = listed.lines().map(str::trim).collect();
-        apps.retain(|app| !app.is_empty());
-        apps.sort_unstable();
-        apps.dedup();
-        apps.len()
     }
 
     /// Whether Schizo mode is on, where there is such a mode.
@@ -113,6 +82,3 @@ impl Default for Status {
         Self::new()
     }
 }
-
-#[cfg(test)]
-mod tests;
