@@ -20,9 +20,14 @@ impl Store {
         };
         let mut page = Self::scroller("installed").children(self.unknown(cx));
         if !self.model.updates.is_empty() {
-            page = page
-                .child(self.updates_section(cx))
-                .child(Frame::subheading(cx, t!("Your apps")));
+            page = page.child(self.updates_section(cx));
+            // Those are listed there already.
+            apps.retain(|item| !self.model.updates.contains(&item.id));
+            if apps.is_empty() {
+                let body = page.into_any_element();
+                return self.shell(phone, t!("Installed"), &count, None, body, cx);
+            }
+            page = page.child(Frame::subheading(cx, t!("Other apps")));
         }
         let mut list = Frame::group().gap(px(2.0));
         if apps.is_empty() {

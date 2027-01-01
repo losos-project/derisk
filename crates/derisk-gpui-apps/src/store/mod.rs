@@ -4,6 +4,7 @@
 //! come from `derisk-store`'s [`StoreModel`]; this draws them in the shared
 //! frame.
 
+mod about;
 mod actions;
 mod app_page;
 mod asking;
@@ -14,6 +15,7 @@ mod feed;
 mod icons;
 mod installed;
 mod layout;
+mod maker;
 mod menus;
 mod notes;
 mod offers;
@@ -48,6 +50,8 @@ pub struct Store {
     glyphs: Glyphs,
     /// Apps whose earlier releases are unfolded.
     earlier: HashSet<String>,
+    /// Whether the open page shows the whole description.
+    unfolded: bool,
     /// Which screenshot the open page shows.
     screen: usize,
     /// The keyboard, while it is not in the search.
@@ -97,6 +101,7 @@ impl Store {
             icons: IconCache::default(),
             glyphs: Glyphs::default(),
             earlier: HashSet::new(),
+            unfolded: false,
             screen: 0,
             focus,
             right_click: RightClick::default(),
@@ -132,6 +137,7 @@ impl Store {
 
     /// What goes with the page that was left.
     fn turned(&mut self, cx: &mut Context<Self>) {
+        self.unfolded = false;
         self.screen = 0;
         // What was done on the page before is no news of this one.
         if matches!(self.model.status, Some(Ok(_))) {

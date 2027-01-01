@@ -22,7 +22,7 @@ impl Files {
         };
         match entry {
             Some(path) if browser.is_selected(path) => {}
-            Some(path) => browser.select(path, false),
+            Some(path) => self.app.press(path, false),
             None => browser.clear_selection(),
         }
         let items = self.clicked_items(entry.is_some());
@@ -32,6 +32,9 @@ impl Files {
 
     fn clicked_items(&self, on_entry: bool) -> Vec<MenuItem> {
         let items = Items::of(self);
+        if self.picker.is_some() {
+            return vec![items.folder(), MenuItem::separator(), items.hidden()];
+        }
         let mut shown = Vec::new();
         if on_entry {
             shown.extend(items.change());

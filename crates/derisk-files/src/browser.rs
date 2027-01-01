@@ -4,6 +4,7 @@
 mod clipboard;
 mod edit;
 mod history;
+mod listing;
 
 use std::{
     collections::BTreeSet,
@@ -11,7 +12,10 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use crate::fs_ops::{self, Entry, Kind, Trash};
+use crate::{
+    fs_ops::{self, Entry, Trash},
+    picking::Kinds,
+};
 
 /// Column the listing is sorted by. Folders always come first.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
@@ -50,6 +54,8 @@ pub struct Browser {
     selection: BTreeSet<PathBuf>,
     clipboard: Option<(ClipboardOp, Vec<PathBuf>)>,
     trash: Option<Trash>,
+    /// The files that are listed, if not all are.
+    kinds: Option<Kinds>,
 }
 
 impl Browser {
@@ -80,6 +86,7 @@ impl Browser {
             selection: BTreeSet::new(),
             clipboard: None,
             trash,
+            kinds: None,
         };
         browser.sort_entries();
         Ok(browser)
@@ -105,50 +112,6 @@ impl Browser {
             (self.show_hidden || !entry.is_hidden())
                 && (filter.is_empty() || entry.name.to_lowercase().contains(&filter))
         })
-    }
-
-    /// Current sort column and direction.
-    #[must_use]
-    pub fn sort(&self) -> (SortKey, bool) {
-        (self.sort, self.descending)
-    }
-
-    /// Sorts by `key`; choosing the current key again flips the direction.
-    pub fn sort_by(&mut self, key: SortKey) {
-        if self.sort == key {
-            self.descending = !self.descending;
-        } else {
-            self.sort = key;
-            self.descending = false;
-        }
-        self.sort_entries();
-    }
-
-    fn sort_entries(&mut self) {
-        let (key, descending) = (self.sort, self.descending);
-        self.entries.sort_by(|a, b| {
-            let folders_first = (a.kind != Kind::Directory).cmp(&(b.kind != Kind::Directory));
-            let by_name = || a.name.to_lowercase().cmp(&b.name.to_lowercase());
-            let order = match key {
-                SortKey::Name => by_name(),
-                SortKey::Size => a.size.cmp(&b.size).then_with(by_name),
-                SortKey::Modified => a.modified.cmp(&b.modified).then_with(by_name),
-            };
-            folders_first.then(if descending { order.reverse() } else { order })
-        });
-    }
-
-    /// Re-reads the current directory, keeping the selection that still exists.
-    ///
-    /// # Errors
-    /// When the directory cannot be listed any more.
-    pub fn refresh(&mut self) -> io::Result<()> {
-        self.entries = fs_ops::list(&self.cwd)?;
-        self.sort_entries();
-        let entries = &self.entries;
-        self.selection
-            .retain(|path| entries.iter().any(|entry| &entry.path == path));
-        Ok(())
     }
 
     /// Selected paths.
