@@ -42,9 +42,9 @@ impl Part {
     #[must_use]
     pub fn group(self) -> Group {
         let name = match self {
-            Self::Apps => t!("System apps"),
-            Self::Actions => t!("System actions"),
-            Self::Window => t!("Window"),
+            Self::Apps => t!("Built in"),
+            Self::Actions => t!("Desktop"),
+            Self::Window => t!("Focused"),
         };
         Group {
             of: Owner::Desktop(self),

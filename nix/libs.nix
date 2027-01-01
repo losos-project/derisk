@@ -16,6 +16,8 @@
     seatd
     fontconfig
     freetype
+    # GPUI's X11 side, which a whole app links.
+    libxcb
   ];
 
   # dlopen'd at run time by winit, Smithay's EGL renderer and GPUI.

@@ -7,7 +7,7 @@ use gpui::{
 };
 use mcsapi_components_gpui::Tokens;
 
-use super::{Body, Palette, PaletteView, Place};
+use super::{Body, Palette, PaletteView, Place, signs::Sign};
 use crate::{bar::look::Look, overlay::Fit};
 use derisk_gpui_kit::{
     frame::Frame,
@@ -25,20 +25,22 @@ impl PaletteView {
         let (body, keys) = match &palette.body {
             Body::Search(rows, selected) => {
                 let keys = match rows.get(*selected).map(|row| row.place) {
-                    Some(Place::Folded) => t!("⬆⬇ select   ➡ open   Esc close"),
-                    Some(Place::Open) => t!("⬆⬇ select   ⬅ fold   Esc close"),
-                    Some(Place::Within) => t!("⬆⬇ select   Enter run   ⬅ fold   Esc close"),
+                    Some(Place::Folded) => t!("⬆⬇ select   ➡ open   Esc close").to_owned(),
+                    Some(Place::Open) => t!("⬆⬇ select   ⬅ fold   Esc close").to_owned(),
+                    Some(Place::Within) => {
+                        t!("⬆⬇ select   Enter run   ⬅ fold   Esc close").to_owned()
+                    }
                     Some(Place::Alone) | None => {
-                        t!(
-                            "⬆⬇ select   Enter run   Esc close   > commands   @ windows   / files   ? ask"
-                        )
+                        let listed = rows.iter().filter(|row| row.place != Place::Within);
+                        let headings: Vec<_> = listed.map(|row| row.heading).collect();
+                        Sign::after(t!("⬆⬇ select   Enter run   Esc close"), &headings)
                     }
                 };
                 (self.rows(rows, *selected, width, look, cx), keys)
             }
             Body::Chat(chat) => (
                 self.chat(chat, look, cx).into_any_element(),
-                t!("Enter ask   Backspace back to search   Esc close"),
+                t!("Enter send   Backspace back   Esc close").to_owned(),
             ),
         };
         let message = palette.message.clone().map(|message| {

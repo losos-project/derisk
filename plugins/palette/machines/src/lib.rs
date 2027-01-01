@@ -138,7 +138,7 @@ mod tests {
                     "command": {"op": "open", "machine": "flatpak",
                                 "app": "io.github.kolunmi.Bazaar"}})]
         );
-        assert_eq!(rows[1].detail, "Starts the flatpak machine and opens there");
+        assert_eq!(rows[1].detail, "Starts it first");
     }
 
     #[test]

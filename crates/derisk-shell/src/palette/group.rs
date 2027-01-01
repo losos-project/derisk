@@ -45,17 +45,11 @@ impl Group {
         self.of.key()
     }
 
-    /// Its row in place of `first`, the best of those it has: `apps` apps
-    /// and `rest` other rows.
-    fn row(self, first: &Entry, apps: usize, rest: usize) -> Entry {
-        let (count, what) = match (apps, rest) {
-            (0, 1) => (1, "action"),
-            (0, rest) => (rest, "actions"),
-            (1, _) => (1, "app"),
-            (apps, _) => (apps, "apps"),
-        };
+    /// Its row in place of `first`, the best of the `count` it has. What they
+    /// are is what the row is listed under.
+    fn row(self, first: &Entry, count: usize) -> Entry {
         let mut row = Entry::new(first.category, &first.icon, self.name.clone(), Vec::new())
-            .detail(format!("{count} {what}"));
+            .detail(count.to_string());
         row.group = Some(self);
         row.place = Place::Folded;
         row
