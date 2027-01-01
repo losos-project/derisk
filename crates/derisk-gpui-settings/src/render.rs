@@ -24,7 +24,7 @@ impl Render for SettingsWindow {
         // This page scrolls to what a search found.
         #[cfg(not(target_family = "wasm"))]
         let content = if open == derisk_settings::Page::Wallpaper {
-            content.track(&self.wallhaven.place)
+            content.track(self.wallhaven.place())
         } else {
             content
         };

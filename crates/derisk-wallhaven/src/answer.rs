@@ -2,17 +2,14 @@
 
 use serde::Deserialize;
 
-use crate::{Fault, Kind, Picture};
+use crate::{Fault, Picture, picture::Entry};
 
 /// A page of what was found.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Answer {
-    /// The pictures, in order.
-    pub pictures: Vec<Picture>,
-    /// Whether there is another page.
-    pub more: bool,
-    /// Which shuffle this is a page of.
-    pub seed: Option<String>,
+    pictures: Vec<Picture>,
+    more: bool,
+    seed: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -26,22 +23,6 @@ struct Meta {
     current_page: u32,
     last_page: u32,
     seed: Option<String>,
-}
-
-#[derive(Deserialize)]
-struct Entry {
-    id: String,
-    purity: String,
-    dimension_x: u32,
-    dimension_y: u32,
-    file_type: String,
-    path: String,
-    thumbs: Thumbs,
-}
-
-#[derive(Deserialize)]
-struct Thumbs {
-    small: String,
 }
 
 impl Answer {
@@ -58,20 +39,34 @@ impl Answer {
             seed: page.meta.seed,
         })
     }
-}
 
-impl Entry {
-    fn picture(self) -> Option<Picture> {
-        let kind = Kind::of(&self.file_type)?;
-        let theirs = self.path.starts_with("https://w.wallhaven.cc/")
-            && self.thumbs.small.starts_with("https://th.wallhaven.cc/");
-        let taken = theirs && self.purity == "sfw" && Picture::is_id(&self.id);
-        taken.then_some(Picture {
-            id: self.id,
-            size: [self.dimension_x, self.dimension_y],
-            kind,
-            preview: self.thumbs.small,
-            file: self.path,
-        })
+    /// The pictures, in order.
+    #[must_use]
+    pub fn pictures(&self) -> &[Picture] {
+        &self.pictures
+    }
+
+    /// Whether there is another page.
+    #[must_use]
+    pub const fn more(&self) -> bool {
+        self.more
+    }
+
+    /// Which shuffle this is a page of.
+    #[must_use]
+    pub fn seed(&self) -> Option<&str> {
+        self.seed.as_deref()
+    }
+
+    /// Adds the page after this one, and says which of its pictures are new:
+    /// they move down a page as others are added in front of them.
+    pub fn join(&mut self, mut next: Self) -> Vec<Picture> {
+        let old = std::mem::take(&mut self.pictures);
+        let pictures = &mut next.pictures;
+        pictures.retain(|new| old.iter().all(|old| old.id() != new.id()));
+        let new = pictures.clone();
+        pictures.splice(0..0, old);
+        *self = next;
+        new
     }
 }

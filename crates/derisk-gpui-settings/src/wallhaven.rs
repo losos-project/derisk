@@ -17,19 +17,19 @@ use super::{
 /// What the page knows of Wallhaven. Nothing, until the person searches.
 pub(super) struct Wallhaven {
     client: Client,
-    pub(super) order: Order,
+    order: Order,
     /// The search whose pictures are shown, at the last page asked for.
     search: Option<Search>,
-    pub(super) found: Answer,
+    found: Answer,
     previews: HashMap<String, Thumb>,
-    pub(super) searching: bool,
+    searching: bool,
     /// The picture being downloaded.
-    pub(super) keeping: Option<String>,
-    pub(super) failed: Option<String>,
+    keeping: Option<String>,
+    failed: Option<String>,
     /// Where the page is scrolled to.
-    pub(super) place: ScrollHandle,
+    place: ScrollHandle,
     /// The search, which goes to the top of the page with what it finds.
-    pub(super) top: ScrollAnchor,
+    top: ScrollAnchor,
     /// The search and the download under way; a new one ends the old.
     asking: Option<Task<()>>,
     getting: Option<Task<()>>,
@@ -72,9 +72,49 @@ impl Wallhaven {
         }
     }
 
+    /// Where the page is scrolled to.
+    pub(super) const fn place(&self) -> &ScrollHandle {
+        &self.place
+    }
+
+    /// The search, which goes to the top of the page with what it finds.
+    pub(super) const fn top(&self) -> &ScrollAnchor {
+        &self.top
+    }
+
+    /// Which pictures come first.
+    pub(super) const fn order(&self) -> Order {
+        self.order
+    }
+
+    /// Has the next search show others first.
+    pub(super) const fn sort(&mut self, order: Order) {
+        self.order = order;
+    }
+
+    /// What was found so far.
+    pub(super) const fn found(&self) -> &Answer {
+        &self.found
+    }
+
+    /// Whether an answer is waited for.
+    pub(super) const fn searching(&self) -> bool {
+        self.searching
+    }
+
+    /// Whether `picture` is being downloaded.
+    pub(super) fn keeps(&self, picture: &Picture) -> bool {
+        self.keeping.as_deref() == Some(picture.id())
+    }
+
+    /// What went wrong last.
+    pub(super) fn failed(&self) -> Option<&str> {
+        self.failed.as_deref()
+    }
+
     /// The preview of `picture`, as far as it has come.
     pub(super) fn preview(&self, picture: &Picture) -> Thumb {
-        let preview = self.previews.get(&picture.id);
+        let preview = self.previews.get(picture.id());
         preview.cloned().unwrap_or(Thumb::Loading)
     }
 
@@ -93,23 +133,16 @@ impl Wallhaven {
     /// Takes the answer to `search`, and says which pictures are new.
     fn answered(&mut self, search: Search, answer: Result<Answer, Fault>) -> Vec<Picture> {
         self.searching = false;
-        let mut answer = match answer {
-            Ok(answer) => answer,
+        match answer {
+            Ok(answer) => {
+                self.search = Some(search);
+                self.found.join(answer)
+            }
             Err(fault) => {
                 self.fail(&fault);
-                return Vec::new();
+                Vec::new()
             }
-        };
-        self.search = Some(search);
-        // Pictures move down a page as others are added in front of them.
-        let old = std::mem::take(&mut self.found.pictures);
-        answer
-            .pictures
-            .retain(|new| old.iter().all(|old| old.id != new.id));
-        let new = answer.pictures.clone();
-        answer.pictures.splice(0..0, old);
-        self.found = answer;
-        new
+        }
     }
 
     /// Says what went wrong, and logs why.
@@ -130,6 +163,6 @@ impl Wallhaven {
     /// Whether a search was answered and found nothing.
     pub(super) fn is_empty(&self) -> bool {
         let answered = self.search.is_some() && !self.searching && self.failed.is_none();
-        answered && self.found.pictures.is_empty()
+        answered && self.found.pictures().is_empty()
     }
 }

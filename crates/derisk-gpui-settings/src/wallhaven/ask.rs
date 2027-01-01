@@ -38,7 +38,7 @@ impl SettingsWindow {
 
     /// Adds the next page to what is shown.
     pub(crate) fn more_wallhaven(&mut self, window: &Window, cx: &mut Context<Self>) {
-        let seed = self.wallhaven.found.seed.clone();
+        let seed = self.wallhaven.found.seed();
         if let Some(next) = self.wallhaven.search.as_ref().map(|s| s.next(seed)) {
             self.ask_wallhaven(next, window, cx);
         }
@@ -56,7 +56,7 @@ impl SettingsWindow {
             let answer = asked.await;
             let Ok(pictures) = this.update_in(cx, |this, window, cx| {
                 cx.notify();
-                if search.page == 1 {
+                if search.is_first() {
                     this.wallhaven.top.scroll_to(window, cx);
                 }
                 this.wallhaven.answered(search, answer)
@@ -69,7 +69,7 @@ impl SettingsWindow {
                 client.previews(&pictures, |picture, preview| {
                     let preview = preview.ok().and_then(Wallhaven::thumb);
                     let preview = preview.unwrap_or(Thumb::Failed);
-                    tx.send_blocking((picture.id.clone(), preview)).is_ok()
+                    tx.send_blocking((picture.id().to_owned(), preview)).is_ok()
                 });
             });
             while let Ok((id, preview)) = rx.recv().await {
@@ -90,7 +90,7 @@ impl SettingsWindow {
         let Some(folder) = Wallpaper::folder() else {
             return;
         };
-        self.wallhaven.keeping = Some(picture.id.clone());
+        self.wallhaven.keeping = Some(picture.id().to_owned());
         self.wallhaven.failed = None;
         let client = self.wallhaven.client.clone();
         self.wallhaven.getting = Some(cx.spawn(async move |this, cx| {

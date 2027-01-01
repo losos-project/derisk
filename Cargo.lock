@@ -3102,6 +3102,7 @@ name = "derisk-wallhaven"
 version = "0.1.0"
 dependencies = [
  "derisk-decode",
+ "derisk-words",
  "image",
  "serde",
  "serde_json",
