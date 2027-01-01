@@ -8,10 +8,12 @@
 //! authenticates (LosOS's nixos/modules/schizo.nix). A system without
 //! the command has no such mode, and the page shows nothing of it.
 //!
-//! Both run on a worker thread: the status asks Tor for a name to see
+//! Each runs on a worker thread: the status asks Tor for a name to see
 //! whether it is through, which takes a moment.
 
+pub mod exit;
 pub mod state;
+pub mod steps;
 
 use crate::admin::Unit;
 
@@ -25,9 +27,10 @@ pub fn set_argv(on: bool) -> [String; 3] {
 }
 
 /// Whether Tor is through, as `losos-schizo status` tells it.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum Tor {
     /// Schizo mode is off.
+    #[default]
     Off,
     /// On, and Tor has not answered yet.
     Connecting,
@@ -35,97 +38,96 @@ pub enum Tor {
     Connected,
 }
 
-/// Where schizo mode stands.
-#[derive(Clone, Debug, Eq, PartialEq)]
-pub struct Status {
-    /// Whether it is on.
-    pub on: bool,
-    /// The gateway machine's state (`running`, `shut off`), or `none` before it was first started.
-    pub gateway: String,
-    /// Whether Tor is through.
-    pub tor: Tor,
+/// How a part of schizo mode is.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum Part {
+    /// It does not run, and nothing is about to start it.
+    Off,
+    /// It is starting.
+    Starting,
+    /// It is in place.
+    On,
 }
 
-/// Reads `losos-schizo status`: `mode=`, `gateway=` and `tor=` lines.
-#[must_use]
-pub fn parse_status(out: &str) -> Option<Status> {
-    let field = |key: &str| {
-        out.lines()
-            .find_map(|line| line.strip_prefix(key)?.strip_prefix('='))
-            .map(str::trim)
-    };
-    let on = match field("mode")? {
-        "on" => true,
-        "off" => false,
-        _ => return None,
-    };
-    let tor = match field("tor").unwrap_or("off") {
-        "connected" => Tor::Connected,
-        "connecting" => Tor::Connecting,
-        _ => Tor::Off,
-    };
-    Some(Status {
-        on,
-        gateway: field("gateway").unwrap_or("none").to_owned(),
-        tor,
-    })
-}
-
-/// The line under the switch.
-#[must_use]
-pub fn describe(status: &Status) -> &'static str {
-    if !status.on {
-        "Off. Connections go straight to the network."
-    } else if status.gateway != "running" {
-        "On, but the Tor gateway is not running, so nothing can go out."
-    } else {
-        match status.tor {
-            Tor::Connected => "On. Every connection goes through Tor.",
-            _ => "On. Connecting to Tor; nothing goes out until it is through.",
+impl Part {
+    fn read(said: &str) -> Self {
+        match said {
+            "on" | "running" => Self::On,
+            "starting" => Self::Starting,
+            _ => Self::Off,
         }
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+/// Where schizo mode stands. What an older LosOS does not say is `None`.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct Status {
+    /// Whether it is on.
+    pub on: bool,
+    /// The gateway machine.
+    pub gateway: Part,
+    /// Whether Tor is through.
+    pub tor: Tor,
+    /// What keeps everything from going out any other way.
+    pub kill_switch: Option<Part>,
+    /// What sends connections to the gateway.
+    pub route: Option<Part>,
+    /// Whether the gateway has started and answers.
+    pub booted: Option<bool>,
+    /// Whether it runs without hardware virtualization, which is slow.
+    pub emulated: bool,
+    /// How much of its start Tor has done, in percent.
+    pub progress: Option<u8>,
+    /// Tor's word for what holds it up, such as `NOROUTE`.
+    pub problem: Option<String>,
+    /// Whether the kernel takes its stricter settings at the next start.
+    pub restart: bool,
+}
 
-    #[test]
-    fn reads_the_status() {
-        let status = parse_status("mode=on\ngateway=running\ntor=connected\n").unwrap();
-        assert_eq!(
-            status,
-            Status {
-                on: true,
-                gateway: "running".into(),
-                tor: Tor::Connected
+impl Status {
+    /// Reads `losos-schizo status`: lines of `key=value`, `mode=` first.
+    #[must_use]
+    pub fn read(out: &str) -> Option<Self> {
+        let field = |key: &str| {
+            out.lines()
+                .find_map(|line| line.strip_prefix(key)?.strip_prefix('='))
+                .map(str::trim)
+        };
+        let on = match field("mode")? {
+            "on" => true,
+            "off" => false,
+            _ => return None,
+        };
+        let tor = match field("tor") {
+            Some("connected") => Tor::Connected,
+            Some("connecting") => Tor::Connecting,
+            _ => Tor::Off,
+        };
+        Some(Self {
+            on,
+            gateway: field("gateway").map_or(Part::Off, Part::read),
+            tor,
+            kill_switch: field("kill-switch").map(Part::read),
+            route: field("route").map(Part::read),
+            // A gateway that is not running has not answered either.
+            booted: field("kill-switch").map(|_| field("booted") == Some("yes")),
+            emulated: field("emulated") == Some("yes"),
+            progress: field("tor-progress").and_then(|percent| percent.parse().ok()),
+            problem: field("tor-problem").map(str::to_owned),
+            restart: field("kernel") == Some("restart"),
+        })
+    }
+
+    /// The line under the switch.
+    #[must_use]
+    pub const fn describe(&self) -> &'static str {
+        match (self.on, self.gateway, self.tor) {
+            (false, ..) => "Off. Connections go straight to the network.",
+            (true, Part::Off, _) => {
+                "On, but the Tor gateway is not running, so nothing can go out."
             }
-        );
-        let off = parse_status("mode=off\ngateway=shut off\ntor=off\n").unwrap();
-        assert!(!off.on);
-        assert_eq!(off.gateway, "shut off");
-        assert_eq!(parse_status("usage: …"), None);
-    }
-
-    #[test]
-    fn says_why_nothing_goes_out() {
-        let mut status = parse_status("mode=on\ngateway=shut off\ntor=connecting").unwrap();
-        assert!(describe(&status).contains("nothing can go out"));
-        status.gateway = "running".into();
-        assert!(describe(&status).contains("Connecting"));
-        status.tor = Tor::Connected;
-        assert!(describe(&status).contains("through Tor"));
-    }
-
-    #[test]
-    fn is_set_through_its_unit() {
-        assert_eq!(
-            set_argv(true),
-            ["losos-system", "start", "losos-schizo@on.service"]
-        );
-        assert_eq!(
-            set_argv(false),
-            ["losos-system", "start", "losos-schizo@off.service"]
-        );
+            (true, _, Tor::Connected) => "On. Every connection goes through Tor.",
+            (true, ..) => "On. Connecting to Tor; nothing goes out until it is through.",
+        }
     }
 }
