@@ -3,13 +3,11 @@
 
 use derisk_install::{network::Network, wifi::Status};
 use derisk_system_settings::{
-    encrypted_dns::{Mode, describe as describe_dns},
+    encrypted_dns::describe as describe_dns,
     schizo::{Tor, describe},
 };
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{
-    Button, ButtonSize, ButtonVariant, Checkbox, Input, Spinner, ToggleGroup,
-};
+use gpui::{AnyElement, Context, FontWeight, IntoElement, ParentElement, Styled, div, px};
+use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Checkbox, Input, Spinner, Switch};
 
 use crate::{SettingsWindow, field::Field};
 use derisk_gpui_kit::frame::Frame;
@@ -63,25 +61,25 @@ impl SettingsWindow {
         Some(Self::section(parts).into_any_element())
     }
 
-    /// Encrypted DNS's choice; nothing on a system without it.
+    /// Encrypted DNS's switch; nothing on a system without it.
     pub(super) fn dns_section(&mut self, cx: &mut Context<Self>) -> Option<AnyElement> {
         self.network.dns.poll();
         let status = self.network.dns.status()?.clone();
         let pending = self.network.dns.switching();
-        let modes = [Mode::On, Mode::Strict, Mode::Off];
-        let selected = modes
-            .iter()
-            .position(|m| *m == pending.unwrap_or(status.mode));
-        let choice = ToggleGroup::new("dns", modes.map(Mode::label), selected)
+        let switch = Switch::new("dns", pending.unwrap_or(status.mode.is_on()))
+            .label("Encrypted DNS")
             .enabled(pending.is_none() && !status.forced)
-            .on_select(cx.listener(move |this, pick: &Option<usize>, _, cx| {
-                if let Some(mode) = pick.and_then(|index| modes.get(index)) {
-                    this.network.dns.switch(*mode);
-                }
+            .on_change(cx.listener(|this, on: &bool, _, cx| {
+                this.network.dns.switch(*on);
                 cx.notify();
             }));
         let mut parts = vec![
-            Self::heading("Encrypted DNS").into_any_element(),
+            // The switch's label is the section's heading.
+            div()
+                .flex()
+                .font_weight(FontWeight::SEMIBOLD)
+                .child(switch)
+                .into_any_element(),
             Frame::note(
                 cx,
                 "Looks names up over DNS over HTTPS or TLS, so the network and its provider see \
@@ -89,7 +87,6 @@ impl SettingsWindow {
                  an administrator's password.",
             )
             .into_any_element(),
-            div().flex().child(choice).into_any_element(),
         ];
         if pending.is_some() {
             parts.push(
