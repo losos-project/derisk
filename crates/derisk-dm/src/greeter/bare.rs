@@ -80,22 +80,25 @@ fn run(title: &str, argv: Vec<String>, size: Option<(i32, i32)>, keymap: Option<
 }
 
 /// Listens at `path` for the setup's client to say which keyboard layout to
-/// type in, a line each, and switches the seat to it: a client cannot change
-/// the compositor's keymap, and the layout picked is tried straight away.
+/// type in, a line each (`sk`, or `sk qwerty` for a variant), and switches the
+/// seat to it: a client cannot change the compositor's keymap, and the layout
+/// picked is tried straight away.
 fn serve_keymaps(path: &Path, remote: Remote<Bare>) -> std::io::Result<()> {
     let _ = std::fs::remove_file(path);
     let listener = UnixListener::bind(path)?;
     std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600))?;
     thread::spawn(move || {
         for stream in listener.incoming().flatten() {
-            for layout in BufReader::new(stream)
+            for line in BufReader::new(stream)
                 .lines()
                 .map_while(std::result::Result::ok)
             {
+                let (layout, variant) = line.split_once(' ').unwrap_or((&line, ""));
+                let (layout, variant) = (layout.to_owned(), variant.to_owned());
                 remote.run(move |bare| {
                     bare.commands.push(Command::Keymap {
                         layout,
-                        variant: String::new(),
+                        variant,
                         options: String::new(),
                     });
                 });

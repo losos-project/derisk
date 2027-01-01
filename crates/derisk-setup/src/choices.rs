@@ -70,6 +70,8 @@ pub struct Choices {
     pub locale: String,
     /// The XKB layout, such as `de`.
     pub layout: String,
+    /// The layout's XKB variant, such as `qwerty`; empty for none.
+    pub variant: String,
     /// The time zone, such as `Europe/Berlin`.
     pub time_zone: String,
     /// The first account.
