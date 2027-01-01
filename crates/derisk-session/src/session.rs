@@ -125,10 +125,10 @@ pub struct Session {
     pub(super) listeners: HashMap<u64, mpsc::Sender<String>>,
     /// Environment launched apps get from the published theme.
     pub(super) theme_env: Vec<(String, String)>,
-    /// The icon and cursor themes last handed to GSettings and the
-    /// activation environment ([`derisk_shell_ui::theme::icon_theme_argv`],
-    /// [`derisk_shell_ui::theme::cursor_theme_argv`]).
-    pub(super) synced_icons: Option<(String, String)>,
+    /// The commands that last handed the theme to GSettings and the
+    /// activation environment ([`derisk_shell_ui::theme::icon_theme_argv`]
+    /// and those beside it).
+    pub(super) synced_theme: Vec<Vec<String>>,
     /// The top bar GPUI draws inside the compositor.
     pub(super) bar: chrome_bar::Layer,
     pub(super) sheet: sheet::Layer,
