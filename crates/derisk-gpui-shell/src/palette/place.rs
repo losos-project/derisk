@@ -30,11 +30,13 @@ impl Place {
     pub(super) fn shown(rows: &[Row], at: usize) -> usize {
         let under = rows.iter().skip(at + 1);
         at + under
-            .take(Self::GLIMPSE)
+            .take(Self::glimpse())
             .take_while(|row| row.place == Self::Within)
             .count()
     }
 
     /// How many of its rows an opened one shows at least.
-    const GLIMPSE: usize = 5;
+    const fn glimpse() -> usize {
+        5
+    }
 }

@@ -16,7 +16,9 @@ use derisk_gpui_kit::say::Named;
 
 impl PaletteView {
     /// How far the rows of an open group are set in.
-    const INSET: f32 = 24.0;
+    const fn inset() -> f32 {
+        24.0
+    }
 
     /// The arrow of a row that stands for more: it points at them, and turns
     /// when they come or go.
@@ -47,7 +49,7 @@ impl PaletteView {
             letters * 7.0 + 16.0
         });
         let inset = match row.place {
-            Place::Within => Self::INSET,
+            Place::Within => Self::inset(),
             _ => 0.0,
         };
         let title = Bar::elide(&row.title, (width - inset - 56.0 - keys_width) * 0.6, 15.0);
