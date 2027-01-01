@@ -2993,6 +2993,8 @@ dependencies = [
  "thiserror 2.0.27",
  "tracing",
  "tracing-subscriber",
+ "unicode-bidi",
+ "unicode-segmentation",
  "winit",
 ]
 

@@ -38,6 +38,10 @@ miette = { workspace = true, features = ["fancy"] }
 rustix = { version = "1.1.5", features = ["event", "fs", "termios"] }
 serde_json.workspace = true
 thiserror.workspace = true
+# Which cells are one letter with its marks, and the order right-to-left
+# text is drawn in.
+unicode-bidi = { version = "0.3.18", default-features = false, features = ["hardcoded-data"] }
+unicode-segmentation = "1.12"
 tracing.workspace = true
 tracing-subscriber.workspace = true
 winit = { version = "0.30.13", default-features = false, features = ["rwh_06", "wayland", "wayland-dlopen", "x11"] }
