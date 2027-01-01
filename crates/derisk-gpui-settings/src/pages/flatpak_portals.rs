@@ -1,7 +1,7 @@
 //! What the portals remember for a Flatpak app: ask, allow or deny each.
 
 use derisk_settings::flatpak::Portal;
-use derisk_words::{mark, t};
+use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement};
 use mcsapi_components_gpui::ToggleGroup;
 
@@ -17,7 +17,7 @@ impl SettingsWindow {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let m = self.app.settings.privacy;
-        let mut group = Group::named(&app.id, mark!("Asked through portals"));
+        let mut group = Group::new(&app.id, t!("Camera, microphone and location"));
         match self.app.privacy_ui().portal_answers(&app.id) {
             (_, Err(e)) => group.say(
                 Frame::note(
@@ -27,7 +27,7 @@ impl SettingsWindow {
                 .into_any_element(),
             ),
             (_, Ok(answers)) => {
-                for portal in Portal::ALL {
+                for portal in [Portal::Camera, Portal::Microphone, Portal::Location] {
                     let blocked = match portal {
                         Portal::Location => !m.devices.location,
                         Portal::Camera => !m.devices.camera,
@@ -64,6 +64,6 @@ impl SettingsWindow {
                 }
             }
         }
-        group.show()
+        group.show().into_any_element()
     }
 }

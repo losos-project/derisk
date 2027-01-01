@@ -11,7 +11,7 @@ use derisk_words::t;
 use gpui::{
     AnyElement, Context, IntoElement, ParentElement, StatefulInteractiveElement, Styled, div,
 };
-use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Measure, Spinner};
+use mcsapi_components_gpui::{Measure, Spinner};
 
 use crate::SettingsWindow;
 use derisk_gpui_kit::frame::Frame;
@@ -95,16 +95,11 @@ impl SettingsWindow {
         let scan = if status.scanning {
             Spinner::new().into_any_element()
         } else {
-            Button::new(t!("Scan again"))
-                .variant(ButtonVariant::Outline)
-                .size(ButtonSize::Sm)
-                .on_click(cx.listener(|this, _, _, cx| {
-                    if let Some(wifi) = &this.network.wifi {
-                        wifi.scan();
-                    }
-                    cx.notify();
-                }))
-                .into_any_element()
+            self.refresh(cx, true, |this| {
+                if let Some(wifi) = &this.network.wifi {
+                    wifi.scan();
+                }
+            })
         };
         let mut list = vec![
             div()

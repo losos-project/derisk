@@ -1,36 +1,23 @@
-//! What the Privacy page's lists are made of: stacked rows, the privacy
+//! What the Privacy page's lists are made of: the privacy
 //! display's apps, the indexed folders, and fields that add to a list.
 
 use derisk_words::t;
-use gpui::{AnyElement, Context, Div, IntoElement, ParentElement, Styled, div};
-use mcsapi_components_gpui::Measure;
+use gpui::{Context, IntoElement, ParentElement, div};
+use mcsapi_components_gpui::Collapsible;
 
 use crate::{SettingsWindow, field::Field};
 
 impl SettingsWindow {
-    /// `parts` one under the other, filling the control column.
-    pub(super) fn stack(parts: Vec<AnyElement>) -> Div {
-        div()
-            .w_full()
-            .flex()
-            .flex_col()
-            .items_start()
-            .gap(Measure::space(6.0))
-            .children(parts)
-    }
-
-    pub(super) fn privacy_display(&mut self, cx: &mut Context<Self>) -> Div {
+    pub(super) fn privacy_display(&mut self, cx: &mut Context<Self>) -> Collapsible {
         let d = self.app.settings.privacy_display.clone();
-        let mut parts = vec![
-            Self::check(
-                cx,
-                "pd",
-                t!("Cover the screen when someone else is looking"),
-                d.enabled,
-                |s, v| s.privacy_display.enabled = v,
-            )
-            .into_any_element(),
-        ];
+        let cover = Self::check(
+            cx,
+            "pd",
+            t!("Cover the screen when someone else is looking"),
+            d.enabled,
+            |s, v| s.privacy_display.enabled = v,
+        );
+        let mut parts = Vec::new();
         if d.enabled {
             parts.push(
                 Self::check(
@@ -91,17 +78,15 @@ impl SettingsWindow {
                 ok
             }));
         }
-        self.row(t!("Onlookers"), Self::stack(parts))
+        Self::category("onlookers", t!("Onlookers"), d.enabled, cover).children(parts)
     }
 
-    pub(super) fn file_search(&mut self, cx: &mut Context<Self>) -> Div {
+    pub(super) fn file_search(&mut self, cx: &mut Context<Self>) -> Collapsible {
         let search = self.app.settings.search.clone();
-        let mut parts = vec![
-            Self::check(cx, "index", t!("Keep an index"), search.index, |s, v| {
-                s.search.index = v;
-            })
-            .into_any_element(),
-        ];
+        let index = Self::check(cx, "index", t!("Keep an index"), search.index, |s, v| {
+            s.search.index = v;
+        });
+        let mut parts = Vec::new();
         if search.index {
             for (i, folder) in search.folders.iter().enumerate() {
                 parts.push(Self::removable(
@@ -126,6 +111,6 @@ impl SettingsWindow {
                 }),
             );
         }
-        self.row(t!("Search"), Self::stack(parts))
+        Self::category("search", t!("Search"), search.index, index).children(parts)
     }
 }

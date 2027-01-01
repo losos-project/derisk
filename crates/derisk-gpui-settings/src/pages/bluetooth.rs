@@ -63,12 +63,12 @@ impl SettingsWindow {
             );
         }
         if adapter.powered {
-            parts.extend(Self::devices(&snapshot.devices, busy, cx));
+            parts.extend(self.devices(&snapshot.devices, busy, cx));
         }
         Self::section(parts).into_any_element()
     }
 
-    fn devices(devices: &[Device], busy: bool, cx: &mut Context<Self>) -> Vec<AnyElement> {
+    fn devices(&self, devices: &[Device], busy: bool, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let mut parts = vec![
             Self::heading(t!("Paired"))
                 .mt(Measure::space(8.0))
@@ -83,7 +83,7 @@ impl SettingsWindow {
                 .into_iter()
                 .map(|device| Self::paired_row(device, busy, cx)),
         );
-        parts.push(Self::nearby(devices, busy, cx));
+        parts.push(self.nearby(devices, busy, cx));
         parts
     }
 
@@ -134,7 +134,7 @@ impl SettingsWindow {
         format!("device-{}", device.address)
     }
 
-    fn nearby(devices: &[Device], busy: bool, cx: &mut Context<Self>) -> AnyElement {
+    fn nearby(&self, devices: &[Device], busy: bool, cx: &mut Context<Self>) -> AnyElement {
         let mut parts: Vec<AnyElement> = vec![
             div()
                 .mt(Measure::space(8.0))
@@ -142,16 +142,7 @@ impl SettingsWindow {
                 .items_center()
                 .gap(Measure::space(8.0))
                 .child(Self::heading(t!("Nearby")))
-                .child(
-                    Button::new(t!("Look"))
-                        .variant(ButtonVariant::Outline)
-                        .size(ButtonSize::Sm)
-                        .enabled(!busy)
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.bluetooth.run(bluetooth::scan());
-                            cx.notify();
-                        })),
-                )
+                .child(self.refresh(cx, !busy, |this| this.bluetooth.run(bluetooth::scan())))
                 .into_any_element(),
         ];
         let found: Vec<&Device> = devices

@@ -61,6 +61,17 @@ impl Layouts {
 }
 
 impl SettingsWindow {
+    /// `parts` one under the other, filling the control column.
+    fn stack(parts: Vec<AnyElement>) -> Div {
+        div()
+            .w_full()
+            .flex()
+            .flex_col()
+            .items_start()
+            .gap(Measure::space(6.0))
+            .children(parts)
+    }
+
     /// The rows about them.
     pub(super) fn layout_rows(&mut self, cx: &mut Context<Self>) -> Vec<Div> {
         self.layouts.chosen.poll();

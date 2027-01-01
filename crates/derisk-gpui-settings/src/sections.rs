@@ -43,6 +43,22 @@ impl SettingsWindow {
         div().font_weight(FontWeight::SEMIBOLD).child(text.into())
     }
 
+    /// The refresh icon beside the heading of a list, which looks for what is
+    /// in the list `again`.
+    pub(super) fn refresh(
+        &self,
+        cx: &Context<Self>,
+        free: bool,
+        again: fn(&mut Self),
+    ) -> AnyElement {
+        let icon = self.glyphs.entry("view-refresh", cx);
+        let press = cx.listener(move |this, _, _, cx| {
+            again(this);
+            cx.notify();
+        });
+        Frame::tool(cx, t!("Refresh"), icon, free, press).into_any_element()
+    }
+
     /// A section: its `parts` one under the other.
     pub(super) fn section(parts: Vec<AnyElement>) -> Div {
         div()
