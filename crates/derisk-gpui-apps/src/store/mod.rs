@@ -35,7 +35,7 @@ mod trial;
 mod under_way;
 
 use derisk_words::t;
-use std::{collections::HashSet, path::PathBuf, time::Duration};
+use std::{path::PathBuf, time::Duration};
 
 use derisk_store::{Page, StoreModel};
 use gpui::{AppContext as _, Context, Entity, FocusHandle, Subscription, Window};
@@ -50,8 +50,6 @@ pub struct Store {
     search: Entity<TextInput>,
     icons: IconCache,
     glyphs: Glyphs,
-    /// Apps whose earlier releases are unfolded.
-    earlier: HashSet<String>,
     /// Whether the open page shows the whole description.
     unfolded: bool,
     /// Which screenshot the open page shows.
@@ -102,7 +100,6 @@ impl Store {
             search,
             icons: IconCache::default(),
             glyphs: Glyphs::default(),
-            earlier: HashSet::new(),
             unfolded: false,
             screen: 0,
             focus,

@@ -5,7 +5,7 @@ use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, Window, div}
 use mcsapi_components_gpui::{Button, ButtonVariant, Dialog, Measure};
 
 use super::Store;
-use derisk_gpui_kit::Question;
+use derisk_gpui_kit::{Question, frame::Frame};
 
 /// Something done to an app, by its button or the menu.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -60,7 +60,7 @@ impl Store {
         cx.notify();
     }
 
-    /// Install, or Open, Update and Remove.
+    /// Install or Open, and folded under it, Update and Remove.
     pub(super) fn actions(&self, id: &str, cx: &mut Context<Self>) -> AnyElement {
         let idle = self.model.idle();
         let buttons = self.deeds(id).into_iter().map(|(label, deed)| {
@@ -75,12 +75,17 @@ impl Store {
                 .enabled(idle)
                 .on_click(cx.listener(move |this, _, _, cx| this.carry_out(deed, &app, cx)))
         });
-        let row = div()
+        let mut main: Vec<_> = buttons.collect();
+        let rest = main.split_off(main.len().min(1));
+        let more =
+            (!rest.is_empty()).then(|| Frame::actions(Self::key(&["more", id]), t!("More"), rest));
+        div()
             .flex()
-            .flex_wrap()
-            .items_center()
-            .gap(Measure::space(8.0));
-        row.children(buttons.collect::<Vec<_>>()).into_any_element()
+            .flex_col()
+            .gap(Measure::space(4.0))
+            .child(div().flex().children(main))
+            .children(more)
+            .into_any_element()
     }
 
     /// The question before Remove.
