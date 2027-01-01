@@ -20,6 +20,7 @@
   fonts,
   permissions,
   keeper,
+  mimeTypes,
 }:
 
 let
@@ -88,6 +89,7 @@ mkApp {
       "share/applications/org.derisk.agent.desktop" =
         "${src}/crates/derisk-agent/data/org.derisk.agent.desktop";
       "open/xdg-open" = pkgs.runCommand "xdg-open" { } "ln -s /app/bin/host-run $out";
+      "share/mime" = mimeTypes;
       "share/icons/Papirus" = "${pkgs.papirus-icon-theme}/share/icons/Papirus";
       "share/icons/Papirus-Dark" = "${pkgs.papirus-icon-theme}/share/icons/Papirus-Dark";
       "share/icons/Papirus-Light" = "${pkgs.papirus-icon-theme}/share/icons/Papirus-Light";

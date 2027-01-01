@@ -65,10 +65,10 @@ impl Agent {
             .open
             .as_ref()
             .is_some_and(|open| open.path == row.path);
-        let icon = match (row.is_dir, row.expanded) {
-            (true, true) => "⏷",
-            (true, false) => "⏵",
-            (false, _) => " ",
+        let (arrow, icon) = match (row.is_dir, row.expanded) {
+            (true, true) => ("⏷", Nav::folder_icon(cx, &self.glyphs)),
+            (true, false) => ("⏵", Nav::folder_icon(cx, &self.glyphs)),
+            (false, _) => ("", Nav::file_icon(cx, &self.glyphs, &row.path)),
         };
         let (path, is_dir) = (row.path.clone(), row.is_dir);
         let depth: f32 = row.depth.nearest();
@@ -76,10 +76,10 @@ impl Agent {
             .id(("code-row", index))
             .flex_none()
             .pl(px(depth * 12.0))
+            .flex()
+            .items_center()
+            .gap(px(4.0))
             .cursor_pointer()
-            .whitespace_nowrap()
-            .overflow_hidden()
-            .text_ellipsis()
             .text_color(if selected {
                 t.foreground
             } else {
@@ -93,7 +93,17 @@ impl Agent {
                 }
                 cx.notify();
             }))
-            .child(format!("{icon} {}", row.name))
+            .child(div().flex_none().w(px(12.0)).child(arrow))
+            .child(icon)
+            .child(
+                div()
+                    .flex_1()
+                    .min_w_0()
+                    .whitespace_nowrap()
+                    .overflow_hidden()
+                    .text_ellipsis()
+                    .child(row.name.clone()),
+            )
             .into_any_element()
     }
 
@@ -139,6 +149,7 @@ impl Agent {
             .flex_wrap()
             .items_center()
             .gap(px(8.0))
+            .child(Nav::file_icon(cx, &self.glyphs, &open.path))
             .child(Nav::title(cx, name))
             .children(badge)
             .child(div().flex_1())

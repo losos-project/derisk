@@ -2137,6 +2137,7 @@ dependencies = [
  "derisk-agent-enhanced-assistance",
  "derisk-agent-preview",
  "derisk-gpui-kit",
+ "derisk-icons",
  "derisk-nearest",
  "derisk-words",
  "gpui",

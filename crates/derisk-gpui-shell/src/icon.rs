@@ -1,4 +1,4 @@
-//! Pictures of apps and actions, which the session looks up.
+//! Pictures of apps, files and actions, which the session looks up.
 
 use gpui::{AnyElement, IntoElement, ParentElement, Styled, div, img, px};
 
@@ -8,7 +8,7 @@ use derisk_gpui_kit::glyph::Glyphs;
 /// A picture.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Icon {
-    /// An app's own, from this file.
+    /// An app's own, or that of a type of file, from this file.
     File(String),
     /// The character an app without one has.
     Glyph(String),
@@ -19,8 +19,8 @@ pub enum Icon {
 }
 
 impl Icon {
-    /// It at `side` pixels square. Apps show their own icon in color, as in
-    /// the top bar; an action has a symbolic one, in the text's.
+    /// It at `side` pixels square. Apps and files show their own icon in
+    /// color; an action has a symbolic one, in the text's.
     pub(crate) fn draw(&self, side: f32, glyphs: &Glyphs, look: &Look) -> AnyElement {
         let tile = || {
             div()
