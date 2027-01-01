@@ -16,10 +16,6 @@
       "fixed-color": {
         "why": "the default wallpaper's own colours",
         "most": 2
-      },
-      "gray-text": {
-        "why": "a letter in the default wallpaper's picture",
-        "most": 1
       }
     }
   },
@@ -55,9 +51,6 @@
     "crates/derisk-gpui-kit/src/login/look.rs": {
       "fixed-size": 4,
       "gray-text": 1
-    },
-    "crates/derisk-gpui-kit/src/login/wallpaper.rs": {
-      "fixed-size": 1
     },
     "crates/derisk-gpui-kit/src/question.rs": {
       "fixed-size": 2

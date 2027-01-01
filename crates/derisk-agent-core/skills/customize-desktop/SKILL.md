@@ -86,7 +86,7 @@ photos in `~/Pictures`.
 |-----|------------------------|-------|
 | `appearance.theme` | `auto`, or a theme ID: a built-in (`derisk-dark`, `derisk-light`, `derisk-high-contrast`) or a theme file's name without `.theme` (`auto`) | yes |
 | `appearance.scheme` | `dark`, `light` (`dark`). Used only while `appearance.theme = auto` | yes |
-| `appearance.accent` | `lime`, `sky`, `violet`, `rose`, `amber` (`lime`). Used only while `appearance.theme = auto`; derisk adjusts it to stay legible | yes |
+| `appearance.accent` | `system`, `teal`, `lime`, `sky`, `violet`, `rose`, `amber` (`system`: the one the system brings, or teal). Used only while `appearance.theme = auto`; derisk adjusts it to stay legible | yes |
 | `appearance.text_scale` | 0.75 to 2.0 (`1`) | saved only |
 | `appearance.reduce_motion` | `true`, `false` (`false`) | yes |
 | `appearance.blur` | 0 (off) to 10 (`6`) | yes |
@@ -333,7 +333,7 @@ def chord(v):
 keys = {
     "appearance.theme": ("auto", theme_id),
     "appearance.scheme": ("dark", enum("dark", "light")),
-    "appearance.accent": ("lime", enum("lime", "sky", "violet", "rose", "amber")),
+    "appearance.accent": ("system", enum("system", "teal", "lime", "sky", "violet", "rose", "amber")),
     "appearance.text_scale": ("1", number(0.75, 2.0, integer=False)),
     "appearance.reduce_motion": ("false", boolean),
     "appearance.blur": ("6", number(0, 10)),

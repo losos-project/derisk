@@ -56,7 +56,8 @@ mkApp {
 
     share=/app/share
     for dir in "$HOME/.local/share" "$HOME/.local/share/flatpak/exports/share" \
-      /var/lib/flatpak/exports/share /run/host/usr/local/share /run/host/usr/share; do
+      /var/lib/flatpak/exports/share /run/host/share /run/host/usr/local/share \
+      /run/host/usr/share; do
       share=$share:$dir
     done
     export XDG_DATA_DIRS=$share:/usr/share

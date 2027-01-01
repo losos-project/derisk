@@ -4,6 +4,7 @@ use derisk_words::t;
 use std::{fmt::Write as _, path::Path, sync::mpsc, time::Instant};
 
 use derisk_actions::action::Effect;
+use derisk_branding::Branding;
 use derisk_shell::notification_stack::{DEFAULT_ACTION, Incoming};
 
 use super::{Saved, Session};
@@ -49,7 +50,7 @@ impl Session {
     /// The notification that says how saving a screenshot went.
     fn picture_card(result: &Result<Saved, String>) -> Incoming {
         let card = |summary: &str, body, actions: &[&str]| Incoming {
-            app_name: "derisk".into(),
+            app_name: Branding::system().name().into(),
             summary: summary.into(),
             body,
             actions: actions.iter().map(|&action| action.to_owned()).collect(),

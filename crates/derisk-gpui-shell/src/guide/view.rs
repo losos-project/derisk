@@ -75,8 +75,8 @@ impl Render for GuideView {
         };
         let drawn = guide.drawn;
         let (title, page) = match &guide.page {
-            Page::Tour(tour) => (tour.title, Self::tour(tour, drawn, &look, cx)),
-            Page::Help(help) => (t!("Keyboard shortcuts"), self.help(help, &look, cx)),
+            Page::Tour(tour) => (tour.title.clone(), Self::tour(tour, drawn, &look, cx)),
+            Page::Help(help) => (t!("Keyboard shortcuts").into(), self.help(help, &look, cx)),
         };
         root.child(
             div()

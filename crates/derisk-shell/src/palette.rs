@@ -80,6 +80,7 @@ pub use sources::{Sources, event};
 
 use crate::shell::Shell;
 use derisk_actions::assistant;
+use derisk_branding::Branding;
 
 /// The assistant as plugins call it: [`assistant::interpret`] with its
 /// actions as JSON.
@@ -144,7 +145,11 @@ pub fn ask(text: &str) -> Entry {
         Entry::new(
             Category::Ask,
             "tool-magic",
-            t!("Ask derisk: %{text}", text),
+            t!(
+                "Ask %{name}: %{text}",
+                name = Branding::system().name(),
+                text
+            ),
             Vec::new(),
         )
         .detail("No assistant plugin is loaded")

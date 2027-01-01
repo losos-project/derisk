@@ -10,6 +10,7 @@ repository.workspace = true
 [dependencies]
 derisk-actions.workspace = true
 derisk-bar.workspace = true
+derisk-branding.workspace = true
 derisk-desktop.workspace = true
 derisk-geom.workspace = true
 derisk-nearest.workspace = true

@@ -5,6 +5,7 @@ use derisk_words::t;
 use std::{io, process::Output, time::Instant};
 
 use derisk_actions::systemd::SessionOp;
+use derisk_branding::Branding;
 use derisk_shell::notification_stack::Incoming;
 
 use super::Session;
@@ -31,7 +32,7 @@ impl Refused {
             Err(error) => error.to_string(),
         };
         Some(Incoming {
-            app_name: "derisk".into(),
+            app_name: Branding::system().name().into(),
             summary: summary.into(),
             body: why,
             expire_timeout: -1,

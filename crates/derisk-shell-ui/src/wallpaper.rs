@@ -1,5 +1,5 @@
-//! The desktop background: derisk's gradient, a color, a gradient, a
-//! picture, a slideshow, a looping video, or a web page.
+//! The desktop background: the system's picture or derisk's gradient, a color,
+//! a gradient, a picture, a slideshow, a looping video, or a web page.
 //!
 //! [`WallpaperPainter`] follows the Settings app's [`Wallpaper`] and paints
 //! into the compositor's background pass. Pictures decode on a worker
@@ -26,8 +26,10 @@
 
 use derisk_settings_model::{Fit, Wallpaper, WallpaperKind};
 use mcsapi::Geometry;
+use mcsapi_canvas::TextureHandle;
 
 mod fit;
+mod logo;
 mod moving;
 mod paint;
 mod picture;
@@ -88,14 +90,17 @@ pub struct WallpaperPainter {
     /// Screen size in pixels the source was loaded for.
     loaded_for: Option<[u32; 2]>,
     source: Source,
+    /// The system's logo, which derisk's gradient shows.
+    logo: Option<TextureHandle>,
 }
 
 impl Default for WallpaperPainter {
     fn default() -> Self {
         Self {
-            config: Wallpaper::default(),
+            config: Wallpaper::default().shown(),
             loaded_for: None,
             source: Source::Plain,
+            logo: None,
         }
     }
 }
@@ -103,8 +108,9 @@ impl Default for WallpaperPainter {
 impl WallpaperPainter {
     /// Follows new settings; reloads only when the wallpaper changed.
     pub fn configure(&mut self, config: &Wallpaper) {
-        if *config != self.config {
-            self.config = config.clone();
+        let config = config.shown();
+        if config != self.config {
+            self.config = config;
             self.loaded_for = None;
         }
     }
