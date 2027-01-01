@@ -10,18 +10,17 @@ use derisk_gpui_kit::frame::Frame;
 impl SettingsWindow {
     pub(super) fn keys(&mut self, free: bool, cx: &mut Context<Self>) -> AnyElement {
         let account = self.app.signin_ui().account().clone();
-        let mut parts = vec![Self::heading(t!("Security keys")).into_any_element()];
         if !account.homed {
-            parts.push(
+            let parts = vec![
+                Self::heading(t!("Security keys")).into_any_element(),
                 Frame::note(cx, t!("Security keys need an account made by LosOS setup."))
                     .into_any_element(),
-            );
+            ];
             return Self::section(parts).into_any_element();
         }
         let has = match account.keys {
-            0 => t!("No security key is set up.").to_owned(),
-            1 => t!("One security key is set up.").to_owned(),
-            n => t!("%{n} security keys are set up.", n),
+            0 => t!("None yet.").to_owned(),
+            count => count.to_string(),
         };
         let ready = free && !self.typed(Field::KeyPassword, cx).is_empty();
         let mut row = div().flex().flex_wrap().gap(Measure::space(8.0)).child(
@@ -55,8 +54,9 @@ impl SettingsWindow {
         let password = self.text_row(cx, t!("Your password"), Field::KeyPassword);
         let pin = self.text_row(cx, t!("PIN"), Field::KeyPin);
         let form = [password, pin, row].map(IntoElement::into_any_element);
-        let keys = Collapsible::new("keys", has).child(Self::section(form.into()));
-        parts.push(keys.into_any_element());
-        Self::section(parts).into_any_element()
+        Collapsible::new("keys", t!("Security keys"))
+            .detail(has)
+            .child(Self::section(form.into()))
+            .into_any_element()
     }
 }

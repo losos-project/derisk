@@ -58,10 +58,12 @@ impl SettingsWindow {
                     this.app.signin_ui().turn_off();
                     cx.notify();
                 }));
-            parts.push(Frame::actions("codes-on", t!("On."), [again, off]).into_any_element());
+            let codes = Frame::actions("codes-on", t!("Verification codes"), [again, off]);
+            parts = vec![codes.detail(t!("On")).into_any_element()];
         } else {
             let set_up = Self::set_up_codes(t!("Set up"), free, cx);
-            parts.push(Frame::actions("codes-off", t!("Off."), [set_up]).into_any_element());
+            let codes = Frame::actions("codes-off", t!("Verification codes"), [set_up]);
+            parts = vec![codes.detail(t!("Off")).into_any_element()];
         }
         Self::section(parts).into_any_element()
     }

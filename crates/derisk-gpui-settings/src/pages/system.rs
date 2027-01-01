@@ -80,11 +80,11 @@ impl SettingsWindow {
     }
 
     fn report(&mut self, report: Option<&[Check]>, cx: &mut Context<Self>) -> AnyElement {
-        let mut parts = vec![Self::heading(t!("Security report")).into_any_element()];
         let Some(checks) = report else {
-            parts.push(
+            let parts = vec![
+                Self::heading(t!("Security report")).into_any_element(),
                 Frame::note(cx, t!("This system has no security report.")).into_any_element(),
-            );
+            ];
             return Self::section(parts).into_any_element();
         };
         let failed = checks.iter().filter(|c| !c.passed).count();
@@ -104,14 +104,15 @@ impl SettingsWindow {
                 this.app.system_ui().check_again();
                 cx.notify();
             }));
-        parts.push(Frame::actions("report-verdict", verdict, [again]).into_any_element());
+        let head = Frame::actions("report-verdict", t!("Security report"), [again]);
+        let mut parts = vec![head.detail(verdict).into_any_element()];
         // Failures first: they are what someone can act on.
         let mut sorted: Vec<&Check> = checks.iter().collect();
         sorted.sort_by_key(|c| c.passed);
         let t = Tokens::get(cx);
         for check in sorted {
             let (verdict, colour) = if check.passed {
-                ("passed", t.primary)
+                (t!("passed"), t.primary)
             } else {
                 (t!("did not pass"), t.destructive)
             };
@@ -119,11 +120,10 @@ impl SettingsWindow {
                 div()
                     .flex()
                     .flex_col()
-                    .child(
-                        div()
-                            .text_color(colour)
-                            .child(format!("{} · {verdict}", check.summary)),
-                    )
+                    .child(Frame::stated(
+                        check.summary.clone(),
+                        div().text_color(colour).child(verdict),
+                    ))
                     .children(
                         (!check.passed)
                             .then(|| Frame::note(cx, check.description.clone()).w_full()),
