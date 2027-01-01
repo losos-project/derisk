@@ -26,7 +26,7 @@ impl SettingsWindow {
             .flex()
             .items_center()
             .gap(px(12.0))
-            .child(Self::heading(t!("Add a printer")))
+            .child(Self::heading(t!("Nearby")))
             .child(look);
         let mut parts = vec![head.into_any_element()];
         for found in self.printers.nearby() {

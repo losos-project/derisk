@@ -35,14 +35,34 @@ impl Frame {
         description: impl Into<SharedString>,
         actions: Vec<AnyElement>,
     ) -> Div {
-        let description = description.into();
-        let under = (!description.is_empty()).then(|| {
-            div()
-                .overflow_hidden()
-                .child(description)
-                .into_any_element()
-        });
-        Self::header_over(cx, phone, title, under, actions)
+        Self::header_over(cx, phone, title, Self::said(description), actions)
+    }
+
+    /// The [`Frame::header`] of a page that the navigation is open at. Its
+    /// name is there, so the header is the line and the buttons alone.
+    #[must_use]
+    pub fn state(
+        cx: &App,
+        phone: bool,
+        line: impl Into<SharedString>,
+        actions: Vec<AnyElement>,
+    ) -> Div {
+        let line = Self::said(line);
+        if line.is_none() && actions.is_empty() {
+            return div().hidden();
+        }
+        Self::sides(phone, Self::under(cx, line), actions)
+    }
+
+    fn said(line: impl Into<SharedString>) -> Option<AnyElement> {
+        let line = line.into();
+        let shown = !line.is_empty();
+        shown.then(|| div().overflow_hidden().child(line).into_any_element())
+    }
+
+    fn under(cx: &App, line: Option<AnyElement>) -> Option<Div> {
+        let ink = Tokens::get(cx).foreground;
+        line.map(|line| div().text_size(px(13.0)).text_color(ink).child(line))
     }
 
     /// [`Frame::header`] over a line that is more than its words, such as a
@@ -55,7 +75,18 @@ impl Frame {
         under: Option<AnyElement>,
         actions: Vec<AnyElement>,
     ) -> Div {
-        let t = Tokens::get(cx);
+        let title = div()
+            .text_size(px(22.0))
+            .font_weight(FontWeight::SEMIBOLD)
+            .overflow_hidden()
+            .child(title);
+        let text = [Some(title), Self::under(cx, under)];
+        Self::sides(phone, text.into_iter().flatten(), actions)
+    }
+
+    /// The texts of a header with its buttons at their right, or under them
+    /// on a phone.
+    fn sides(phone: bool, texts: impl IntoIterator<Item = Div>, actions: Vec<AnyElement>) -> Div {
         // Narrower than this beside the title, the buttons go under it.
         let text = div()
             .flex_1()
@@ -63,40 +94,18 @@ impl Frame {
             .flex()
             .flex_col()
             .gap(px(2.0))
-            .child(
-                div()
-                    .text_size(px(22.0))
-                    .font_weight(FontWeight::SEMIBOLD)
-                    .overflow_hidden()
-                    .child(title),
-            )
-            .children(under.map(|under| {
-                div()
-                    .text_size(px(13.0))
-                    .text_color(t.foreground)
-                    .child(under)
-            }));
+            .children(texts);
         let buttons = div()
             .flex()
             .flex_wrap()
             .items_center()
             .gap(px(8.0))
             .children(actions);
+        let row = div().flex().child(text).child(buttons);
         if phone {
-            div()
-                .flex()
-                .flex_col()
-                .gap(px(10.0))
-                .child(text)
-                .child(buttons)
+            row.flex_col().gap(px(10.0))
         } else {
-            div()
-                .flex()
-                .flex_wrap()
-                .items_center()
-                .gap(px(12.0))
-                .child(text)
-                .child(buttons)
+            row.flex_wrap().items_center().gap(px(12.0))
         }
     }
 }

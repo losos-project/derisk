@@ -122,15 +122,7 @@ impl Frame {
     }
 
     /// What an app's page shows while the program it asks cannot be asked.
-    pub fn unavailable(
-        cx: &App,
-        phone: bool,
-        app: &'static str,
-        title: &'static str,
-        why: String,
-    ) -> ScrollArea {
-        Self::column(app)
-            .child(Self::header(cx, phone, app, "", Vec::new()))
-            .child(Self::empty(cx, title, why))
+    pub fn unavailable(cx: &App, id: &'static str, title: &'static str, why: String) -> ScrollArea {
+        Self::column(id).child(Self::empty(cx, title, why))
     }
 }

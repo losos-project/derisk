@@ -81,7 +81,7 @@ impl SettingsWindow {
                 div()
                     .flex()
                     .child(
-                        Button::new(t!("Set up codes"))
+                        Button::new(t!("Set up"))
                             .enabled(free)
                             .on_click(cx.listener(|this, _, _, cx| {
                                 this.app.signin_ui().start_setup();

@@ -48,7 +48,7 @@ impl Machines {
     }
 
     pub(super) fn menus(&self) -> MenuBar {
-        MenuBar::new([Menu::new(t!("Machine")).items(self.items())])
+        MenuBar::new([Menu::new(t!("Control")).items(self.items())])
     }
 
     /// What can be asked for now, from the menu and a right click.

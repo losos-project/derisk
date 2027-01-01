@@ -45,7 +45,7 @@ impl SettingsWindow {
         free: bool,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let mut parts = vec![Self::heading(t!("Sign in")).into_any_element()];
+        let mut parts = vec![Self::heading(t!("Accounts")).into_any_element()];
         for (which, title, signed_in) in [
             ("cloud", t!("LosOS cloud"), &status.cloud),
             ("git", t!("LosOS Git"), &status.git),
@@ -53,13 +53,13 @@ impl SettingsWindow {
             let mut row = div().flex().flex_wrap().items_center().gap(px(8.0));
             row = match signed_in {
                 Some(login) => row
-                    .child(div().min_w_0().child(t!(
-                        "%{title}: signed in as %{login}",
-                        title,
-                        login
-                    )))
                     .child(
-                        Button::new(t!("Sign out"))
+                        div()
+                            .min_w_0()
+                            .child(t!("%{title}: %{login}", title, login)),
+                    )
+                    .child(
+                        Button::new(t!("Disconnect"))
                             .id(which)
                             .variant(ButtonVariant::Outline)
                             .enabled(free)
@@ -68,14 +68,14 @@ impl SettingsWindow {
                                 cx.notify();
                             })),
                     ),
-                None => row.child(t!("%{title}: not signed in", title)),
+                None => row.child(t!("%{title}: no account", title)),
             };
             parts.push(row.into_any_element());
         }
         let label = if status.cloud.is_some() || status.git.is_some() {
-            t!("Sign in again with LosOS Login")
+            t!("Sign in again")
         } else {
-            t!("Sign in with LosOS Login")
+            t!("Sign in")
         };
         parts.push(
             div()
@@ -102,15 +102,15 @@ impl SettingsWindow {
         );
         let ready = free && !name.trim().is_empty() && !secret.is_empty();
         Self::section(vec![
-            Self::heading(t!("Sign in with a password instead")).into_any_element(),
-            self.text_row(cx, t!("Name"), Field::CloudName)
+            Self::heading(t!("With a password instead")).into_any_element(),
+            self.text_row(cx, t!("Login"), Field::CloudName)
                 .into_any_element(),
-            self.text_row(cx, t!("Password"), Field::CloudPassword)
+            self.text_row(cx, t!("Secret"), Field::CloudPassword)
                 .into_any_element(),
             div()
                 .flex()
                 .child(
-                    Button::new(t!("Sign in to LosOS cloud"))
+                    Button::new(t!("Connect"))
                         .enabled(ready)
                         .on_click(cx.listener(|this, _, _, cx| {
                             let name = this.typed(Field::CloudName, cx);

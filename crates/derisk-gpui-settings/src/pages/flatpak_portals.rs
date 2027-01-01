@@ -34,7 +34,7 @@ impl SettingsWindow {
                         _ => false,
                     };
                     let control = if blocked {
-                        Frame::note(cx, t!("Off for every app (see Devices above)"))
+                        Frame::note(cx, t!("Off for every app (see Allow above)"))
                             .into_any_element()
                     } else {
                         let choices = [None, Some(true), Some(false)];

@@ -77,14 +77,14 @@ impl SettingsWindow {
                 .child(Self::line(Self::check(
                     cx,
                     "covered",
-                    t!("While a window fills the screen"),
+                    t!("When a window covers it"),
                     w.pause_when_covered,
                     |s, on| s.wallpaper.pause_when_covered = on,
                 )))
                 .child(Self::line(Self::check(
                     cx,
                     "low-power",
-                    t!("In low power mode"),
+                    t!("While saving energy"),
                     w.pause_in_low_power,
                     |s, on| s.wallpaper.pause_in_low_power = on,
                 )));
@@ -102,7 +102,7 @@ impl SettingsWindow {
         if desktop && w.lock_screen != w.path {
             any = true;
             buttons = buttons.child(
-                Button::new(t!("Use the background"))
+                Button::new(t!("The same"))
                     .variant(ButtonVariant::Outline)
                     .on_click(cx.listener(|this, _, _, cx| {
                         let path = this.app.settings.wallpaper.path.clone();

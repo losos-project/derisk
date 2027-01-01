@@ -50,7 +50,7 @@ impl SettingsWindow {
                 s.power.suspend_after_min = Dial::whole(v);
             }),
             self.row(
-                t!("Low power mode"),
+                t!("Save energy"),
                 Self::choose(cx, "low-power", &modes, p.low_power, |s, mode| {
                     s.power.low_power = mode;
                 }),

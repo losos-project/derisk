@@ -151,7 +151,7 @@ impl SettingsWindow {
             Self::line(Self::check(
                 cx,
                 "machines-show",
-                t!("Show virtual machines"),
+                t!("Show them"),
                 self.app.settings.machines.show,
                 |s, on| s.machines.show = on,
             ))

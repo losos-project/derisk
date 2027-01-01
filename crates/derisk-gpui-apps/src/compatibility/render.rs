@@ -27,14 +27,9 @@ impl Render for Compatibility {
         let navigation = Frame::navigation(cx, phone, None, entries);
         let content = match (&machine, self.systems.shown()) {
             (Some(machine), _) => self.machine_page(machine, phone, cx),
-            (None, None) => Self::unavailable(
-                phone,
-                Words::of(Self::NAME),
-                Words::of(Self::NONE).to_owned(),
-                cx,
-            ),
+            (None, None) => Self::unavailable(Words::of(Self::NONE).to_owned(), cx),
             (None, Some(page)) => match &page.unavailable {
-                Some(why) => Self::unavailable(phone, page.guest.name(), why.clone(), cx),
+                Some(why) => Self::unavailable(why.clone(), cx),
                 None => self.page(page, phone, cx),
             },
         };
@@ -54,8 +49,6 @@ impl Render for Compatibility {
 }
 
 impl Compatibility {
-    /// The app's name.
-    const NAME: &'static str = mark!("Compatibility");
     /// Why there is no page.
     const NONE: &'static str = mark!("This system has no support for the apps of other systems.");
 
@@ -91,13 +84,7 @@ impl Compatibility {
             .into_any_element()
     }
 
-    fn unavailable(
-        phone: bool,
-        name: &'static str,
-        why: String,
-        cx: &mut Context<Self>,
-    ) -> AnyElement {
-        Frame::unavailable(cx, phone, name, t!("App support is not available"), why)
-            .into_any_element()
+    fn unavailable(why: String, cx: &mut Context<Self>) -> AnyElement {
+        Frame::unavailable(cx, "unavailable", t!("Not available here"), why).into_any_element()
     }
 }

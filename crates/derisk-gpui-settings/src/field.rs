@@ -102,11 +102,11 @@ impl Field {
             #[cfg(not(target_family = "wasm"))]
             Self::Wallhaven => t!("Search Wallhaven"),
             #[cfg(not(target_family = "wasm"))]
-            Self::NewLayout => t!("Add a layout, such as German"),
+            Self::NewLayout => t!("Add one, such as German"),
             Self::NewApp => t!("App ID, such as org.mozilla.firefox"),
             Self::NewFolder => t!("Another folder, such as /mnt/data"),
             Self::NewCalendar => t!("iCal link, or a file such as /home/you/work.ics"),
-            Self::Filter => t!("Filter apps"),
+            Self::Filter => t!("Filter"),
             Self::KeyPin => t!("If it has one"),
             Self::Code => t!("Code from the app"),
             Self::Rename | Self::NewReal => t!("Full name"),

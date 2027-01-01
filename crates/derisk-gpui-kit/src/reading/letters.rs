@@ -57,7 +57,9 @@ impl PlatformTextSystem for Letters {
     fn glyph_raster_bounds(&self, glyph: &RenderGlyphParams) -> Result<Bounds<DevicePixels>> {
         let high = glyph.font_size.scale(glyph.scale_factor);
         let side = size(high * Self::width(), high).map(DevicePixels::from);
-        Ok(Bounds::new(point(0.into(), 0.into()), side))
+        // It stands on its line, as letters do.
+        let top = point(0.into(), DevicePixels(-side.height.0));
+        Ok(Bounds::new(top, side))
     }
 
     fn rasterize_glyph(

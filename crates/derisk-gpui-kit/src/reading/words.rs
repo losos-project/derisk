@@ -2,6 +2,8 @@
 
 use std::collections::BTreeMap;
 
+use small::Small;
+
 /// The words on a screen, each with the texts it is in.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct Words(BTreeMap<String, Vec<String>>);
@@ -13,10 +15,8 @@ impl Words {
     pub fn of(lines: impl IntoIterator<Item = String>) -> Self {
         let mut words = Self::default();
         for line in lines.into_iter().filter(|line| !Self::is_sentence(line)) {
-            for word in line.split(|letter: char| !letter.is_alphanumeric() && letter != '\'') {
-                if let Some(word) = Self::plain(word) {
-                    words.0.entry(word).or_default().push(line.clone());
-                }
+            for word in Self::read(&line) {
+                words.0.entry(word).or_default().push(line.clone());
             }
         }
         words
@@ -35,6 +35,15 @@ impl Words {
         self
     }
 
+    /// The words of `line`, but for addresses and for the units of numbers.
+    fn read(line: &str) -> Vec<String> {
+        let apart = |letter: char| !letter.is_alphanumeric() && letter != '\'';
+        let parts = line.split_whitespace();
+        let parts = parts.filter(|part| !part.contains("://") && !part.starts_with('/'));
+        let words = parts.flat_map(|part| part.split(apart));
+        words.filter_map(Self::plain).collect()
+    }
+
     /// Whether `line` is a sentence and not a label, a value or a heading.
     fn is_sentence(line: &str) -> bool {
         line.trim_end().ends_with('.') && line.split_whitespace().count() > 3
@@ -47,12 +56,12 @@ impl Words {
     }
 
     /// `word` as it is compared: one of several things and the several are the
-    /// same word. Nothing for a number, a letter, and a word that only joins
-    /// others.
+    /// same word. Nothing for a number, a unit, a letter, and a word that
+    /// only joins others.
     fn plain(word: &str) -> Option<String> {
         let word = word.trim_matches('\'').to_lowercase();
         let letters = word.chars().filter(|letter| letter.is_alphabetic());
-        if letters.count() < 2 || Self::joins(&word) {
+        if letters.count() < 2 || Small::joins(&word) || Small::is_unit(&word) {
             return None;
         }
         Some(Self::one_of(&word).unwrap_or(word))
@@ -72,109 +81,6 @@ impl Words {
         })?;
         Some(one.to_owned())
     }
-
-    fn joins(word: &str) -> bool {
-        matches!(
-            word,
-            "a" | "an"
-                | "the"
-                | "this"
-                | "that"
-                | "these"
-                | "those"
-                | "it"
-                | "its"
-                | "they"
-                | "them"
-                | "their"
-                | "you"
-                | "your"
-                | "one"
-                | "some"
-                | "any"
-                | "all"
-                | "each"
-                | "every"
-                | "no"
-                | "not"
-                | "none"
-                | "nothing"
-                | "only"
-                | "and"
-                | "or"
-                | "but"
-                | "so"
-                | "if"
-                | "than"
-                | "then"
-                | "when"
-                | "while"
-                | "until"
-                | "as"
-                | "how"
-                | "what"
-                | "which"
-                | "who"
-                | "where"
-                | "why"
-                | "there"
-                | "here"
-                | "of"
-                | "to"
-                | "in"
-                | "on"
-                | "at"
-                | "by"
-                | "for"
-                | "from"
-                | "with"
-                | "without"
-                | "into"
-                | "out"
-                | "off"
-                | "up"
-                | "down"
-                | "over"
-                | "under"
-                | "after"
-                | "before"
-                | "is"
-                | "are"
-                | "was"
-                | "be"
-                | "been"
-                | "has"
-                | "have"
-                | "had"
-                | "do"
-                | "does"
-                | "did"
-                | "can"
-                | "can't"
-                | "cannot"
-                | "could"
-                | "will"
-                | "would"
-                | "may"
-                | "should"
-                | "must"
-                | "isn't"
-                | "aren't"
-                | "don't"
-                | "doesn't"
-                | "more"
-                | "less"
-                | "other"
-                | "another"
-                | "too"
-                | "also"
-                | "now"
-                | "yet"
-                | "again"
-                | "just"
-                | "between"
-        )
-    }
 }
 
 impl std::fmt::Display for Words {
@@ -186,5 +92,6 @@ impl std::fmt::Display for Words {
     }
 }
 
+mod small;
 #[cfg(test)]
 mod tests;

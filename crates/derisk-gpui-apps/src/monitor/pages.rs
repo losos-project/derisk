@@ -46,7 +46,7 @@ impl Monitor {
         let narrow = window.viewport_size().width < px(800.0);
         let count = self.app.rows().len();
         let shown = t!(
-            "%{count} of %{total} · CPU %{cpu}%",
+            "%{count} of %{total} · %{cpu}% busy",
             count,
             total = self.app.snapshot.processes.len(),
             cpu = format_args!("{:.0}", self.app.snapshot.cpu)
@@ -54,13 +54,7 @@ impl Monitor {
         let [selected, done] = self.selection();
         let description = Frame::facts([shown, selected, done]);
         let content = Frame::column("processes-page")
-            .child(Frame::header(
-                cx,
-                phone,
-                t!("Processes"),
-                description,
-                Vec::new(),
-            ))
+            .child(Frame::state(cx, phone, description, Vec::new()))
             .child(Input::new(&self.filter))
             .children(self.failure(cx))
             .child(Frame::list(self.table(narrow, cx)));
@@ -74,7 +68,7 @@ impl Monitor {
             let (cpu, memory) = (process.cpu, format_kib(process.rss));
             Frame::facts([
                 process.name.clone(),
-                t!("%{cpu}% CPU", cpu = format_args!("{cpu:.1}")),
+                t!("%{cpu}%", cpu = format_args!("{cpu:.1}")),
                 memory,
                 note,
             ])

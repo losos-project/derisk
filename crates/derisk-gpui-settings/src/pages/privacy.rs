@@ -18,7 +18,7 @@ impl SettingsWindow {
                     Self::check(
                         cx,
                         "recent",
-                        t!("Remember recently used files"),
+                        t!("Remember what was opened"),
                         p.remember_recent,
                         |s, v| s.privacy.remember_recent = v,
                     )
@@ -63,7 +63,7 @@ impl SettingsWindow {
     fn sensors(&self, cx: &mut Context<Self>) -> Div {
         let p = self.app.settings.privacy.devices;
         self.row(
-            t!("Devices"),
+            t!("Allow"),
             Self::stack(vec![
                 Self::check(
                     cx,

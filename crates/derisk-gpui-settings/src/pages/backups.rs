@@ -65,7 +65,7 @@ impl SettingsWindow {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let ready = !status.box_name.is_empty() && (status.cloud.is_some() || status.git.is_some());
-        let mut parts = vec![Self::heading(t!("Backups")).into_any_element()];
+        let mut parts = Vec::new();
         let hours = EVERY.iter().position(|h| *h == status.every_hours);
         parts.push(
             div()
@@ -75,7 +75,7 @@ impl SettingsWindow {
                 .gap(px(12.0))
                 .child(
                     Switch::new("backup-auto", status.enabled)
-                        .label(t!("Back up automatically"))
+                        .label(t!("Automatically"))
                         .enabled(ready && free)
                         .on_change(cx.listener(|this, on: &bool, _, cx| {
                             this.app.backup_ui().automatic(*on);
@@ -106,7 +106,7 @@ impl SettingsWindow {
             div()
                 .flex()
                 .child(
-                    Button::new(t!("Back up now"))
+                    Button::new(t!("Start now"))
                         .enabled(free && !status.running)
                         .on_click(cx.listener(|this, _, _, cx| {
                             this.app.backup_ui().back_up_now();

@@ -50,7 +50,7 @@ impl Machines {
             .into_any_element()
     }
 
-    pub(super) fn form_page(&self, phone: bool, cx: &mut Context<Self>) -> AnyElement {
+    pub(super) fn form_page(&self, cx: &mut Context<Self>) -> AnyElement {
         let Some(form) = &self.model.form else {
             return div().into_any_element();
         };
@@ -132,7 +132,6 @@ impl Machines {
             .child(cancel)
             .child(create);
         Frame::column("machines-form")
-            .child(Frame::header(cx, phone, t!("New machine"), "", Vec::new()))
             .child(rows)
             .child(buttons)
             .into_any_element()

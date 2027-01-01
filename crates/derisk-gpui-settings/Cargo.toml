@@ -31,5 +31,8 @@ derisk-connect.workspace = true
 derisk-setup.workspace = true
 derisk-wallhaven = { path = "../derisk-wallhaven", version = "0.1.0" }
 
+[dev-dependencies]
+derisk-gpui-kit = { workspace = true, features = ["reading"] }
+
 [lints]
 workspace = true

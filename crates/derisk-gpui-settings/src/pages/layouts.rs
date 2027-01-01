@@ -87,10 +87,10 @@ impl SettingsWindow {
         } else {
             parts.push(self.working(t!("Saving…"), cx).into_any_element());
         }
-        let mut rows = vec![self.row(t!("Keyboard layouts"), Self::stack(parts))];
+        let mut rows = vec![self.row(t!("Layouts"), Self::stack(parts))];
         if self.layouts.chosen.caps_switches() {
             let key = div().pt(px(6.0)).child(t!("Caps Lock"));
-            rows.push(self.row(t!("Switch layouts with"), key));
+            rows.push(self.row(t!("Switch with"), key));
         }
         rows
     }

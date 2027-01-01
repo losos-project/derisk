@@ -32,12 +32,12 @@ impl SettingsWindow {
                 .into_any_element(),
         );
         parts.push(
-            self.text_row(cx, t!("Key PIN"), Field::KeyPin)
+            self.text_row(cx, t!("PIN"), Field::KeyPin)
                 .into_any_element(),
         );
         let ready = free && !self.typed(Field::KeyPassword, cx).is_empty();
         let mut row = div().flex().flex_wrap().gap(px(8.0)).child(
-            Button::new(t!("Set up the key plugged in"))
+            Button::new(t!("Use the one plugged in"))
                 .enabled(ready)
                 .on_click(cx.listener(|this, _, _, cx| {
                     let (password, pin) = (
@@ -52,7 +52,7 @@ impl SettingsWindow {
         );
         if account.keys > 0 {
             row = row.child(
-                Button::new(t!("Remove keys"))
+                Button::new(t!("Forget them"))
                     .variant(ButtonVariant::Outline)
                     .enabled(ready)
                     .on_click(cx.listener(|this, _, _, cx| {

@@ -17,14 +17,9 @@ struct Order(Act);
 
 impl Compatibility {
     pub(super) fn menus(&self) -> MenuBar {
-        let title = if self.machine().is_some() {
-            t!("Machine")
-        } else {
-            t!("System")
-        };
         let items = self.items();
         // A system that can be asked for nothing has no menu.
-        MenuBar::new((!items.is_empty()).then(|| Menu::new(title).items(items)))
+        MenuBar::new((!items.is_empty()).then(|| Menu::new(t!("Control")).items(items)))
     }
 
     /// What can be asked for now, from the menu and a right click.

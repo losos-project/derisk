@@ -14,15 +14,9 @@ impl SettingsWindow {
         let mut rows = vec![self.row(
             t!("Language model"),
             // Short enough for a half-width window.
-            Self::check(
-                cx,
-                "use-model",
-                t!("Use a language model"),
-                a.use_model,
-                |s, on| {
-                    s.assistant.use_model = on;
-                },
-            ),
+            Self::check(cx, "use-model", t!("Ask one"), a.use_model, |s, on| {
+                s.assistant.use_model = on;
+            }),
         )];
         if a.use_model {
             rows.extend(self.model_rows(cx));
@@ -40,7 +34,7 @@ impl SettingsWindow {
             rows.push(self.note_row(cx, line));
         }
         if !local && valid {
-            let reset = Button::new(t!("Use this computer"))
+            let reset = Button::new(t!("Use the local one"))
                 .variant(ButtonVariant::Outline)
                 .on_click(cx.listener(|this, _, _, cx| {
                     AssistantPrefs::DEFAULT_URL.clone_into(&mut this.app.settings.assistant.url);
@@ -48,7 +42,7 @@ impl SettingsWindow {
                 }));
             rows.push(self.row("", reset));
         }
-        rows.push(self.text_row(cx, t!("Model"), Field::Model));
+        rows.push(self.text_row(cx, t!("Name"), Field::Model));
         if !self.typed_valid(Field::Model, cx) {
             let line =
                 t!("Type a model's name as the server spells it, such as qwen3:4b-instruct.");

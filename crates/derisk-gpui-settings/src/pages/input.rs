@@ -15,15 +15,9 @@ impl SettingsWindow {
         rows.extend([
             self.row(
                 t!("Scrolling"),
-                Self::check(
-                    cx,
-                    "natural",
-                    t!("Natural scrolling"),
-                    i.natural_scroll,
-                    |s, on| {
-                        s.input.natural_scroll = on;
-                    },
-                ),
+                Self::check(cx, "natural", t!("Natural"), i.natural_scroll, |s, on| {
+                    s.input.natural_scroll = on;
+                }),
             ),
             self.row(
                 t!("Touchpad"),
@@ -32,7 +26,7 @@ impl SettingsWindow {
                 }),
             ),
             self.row(
-                t!("Repeat delay"),
+                t!("Hold delay"),
                 self.dial(
                     cx,
                     Dial::new("delay", f32::from(i.repeat_delay_ms), 100.0, 1000.0)
