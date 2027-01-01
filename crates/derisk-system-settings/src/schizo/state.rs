@@ -6,20 +6,44 @@ use std::{
     time::{Duration, Instant},
 };
 
-use super::{STATUS_ARGV, Status, parse_status, set_argv};
+use super::{
+    STATUS_ARGV, Status, Tor,
+    exit::Exit,
+    set_argv,
+    steps::{State, Step},
+};
 use crate::{admin::Program, found::Found};
 
-/// How often the status is read again while the page is shown: often
-/// enough to see Tor come through, rarely enough not to ask Tor for a
-/// name every frame.
-const REFRESH: Duration = Duration::from_secs(10);
+/// How often the status is read again while the page is shown, in seconds.
+#[derive(Clone, Copy)]
+#[repr(u64)]
+enum Refresh {
+    /// While it connects, to show each step as it is done.
+    Moving = 2,
+    /// Once there is nothing to wait for.
+    Settled = 10,
+}
+
+/// How long nothing may move before the page says that it takes too long, in
+/// seconds.
+#[derive(Clone, Copy)]
+#[repr(u64)]
+enum Patience {
+    /// For any step.
+    Usual = 90,
+    /// For the start of a gateway without hardware virtualization.
+    Emulated = 900,
+}
 
 /// The section's state.
 #[derive(Debug, Default)]
 pub struct SchizoUi {
     pub(crate) status: Found<Status>,
     read_at: Option<Instant>,
+    /// When the status was last another one.
+    moved_at: Option<Instant>,
     reading: Option<mpsc::Receiver<Option<Status>>>,
+    exit: Exit,
     /// What it is being turned to, while polkit asks and the unit runs.
     pub(crate) switching: Option<(bool, mpsc::Receiver<Result<String, String>>)>,
     pub(crate) error: Option<String>,
@@ -32,7 +56,7 @@ impl SchizoUi {
             let _ = tx.send(
                 Program::stdout(&STATUS_ARGV)
                     .ok()
-                    .and_then(|o| parse_status(&o)),
+                    .and_then(|o| Status::read(&o)),
             );
         });
         self.reading = Some(rx);
@@ -66,15 +90,62 @@ impl SchizoUi {
         if let Some(rx) = &self.reading
             && let Ok(status) = rx.try_recv()
         {
-            self.status = Found::from(status);
             self.reading = None;
+            if self.status.get() != status.as_ref() {
+                self.moved_at = Some(Instant::now());
+            }
+            self.status = Found::from(status);
         }
-        let stale = self.read_at.is_none_or(|at| at.elapsed() >= REFRESH);
-        let missing = matches!(self.status, Found::Missing);
-        if self.reading.is_none() && self.switching.is_none() && stale && !missing {
+        let through = self
+            .status()
+            .is_some_and(|status| status.on && status.tor == Tor::Connected);
+        // An older LosOS has no such check.
+        let checks = self.status().is_some_and(|status| status.booted.is_some());
+        self.exit.poll(through && checks);
+        let moving = self.switching.is_some() || self.status().is_some_and(|s| s.on && !through);
+        let pace = if moving {
+            Refresh::Moving
+        } else {
+            Refresh::Settled
+        };
+        let stale = self
+            .read_at
+            .is_none_or(|at| at.elapsed() >= Duration::from_secs(pace as u64));
+        if self.reading.is_none() && stale && !matches!(self.status, Found::Missing) {
             self.refresh();
         }
         switched
+    }
+
+    /// What is done and what is left, once schizo mode is on.
+    #[must_use]
+    pub fn steps(&self) -> Vec<Step> {
+        let Some(status) = self.status().filter(|status| status.on) else {
+            return Vec::new();
+        };
+        let boots = status.emulated && status.booted == Some(false);
+        let patience = if boots {
+            Patience::Emulated
+        } else {
+            Patience::Usual
+        };
+        let late = self
+            .moved_at
+            .is_some_and(|at| at.elapsed() >= Duration::from_secs(patience as u64));
+        let mut steps = status.steps(&self.exit, late);
+        if self.switching.is_some() {
+            // Not started yet, rather than stopped.
+            for step in steps.iter_mut().filter(|s| s.state == State::Failed) {
+                (step.state, step.detail) = (State::Waiting, None);
+            }
+        }
+        steps
+    }
+
+    /// Whether something stopped that turning the mode on starts again.
+    #[must_use]
+    pub fn stopped(&self) -> bool {
+        self.steps().iter().any(|step| step.state == State::Failed)
     }
 }
 
