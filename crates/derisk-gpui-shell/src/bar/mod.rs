@@ -170,13 +170,7 @@ pub fn start(wire: Arc<dyn Wire>) -> impl FnOnce(&mut App) + Send + 'static {
         let opened = cx.open_window(options, move |window, cx| {
             cx.new(|cx| Bar::new(wire, window, cx))
         });
+        // A menu closing is not the bar closing.
         opened.needed("bar", cx);
-        cx.on_window_closed(|cx, _| {
-            // A menu closing is not the bar closing.
-            if cx.windows().is_empty() {
-                cx.quit();
-            }
-        })
-        .detach();
     }
 }

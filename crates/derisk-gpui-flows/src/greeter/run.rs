@@ -70,7 +70,6 @@ pub fn run(options: Options) -> Result<(), String> {
                 cx.new(|cx| Greeter::new((login, users, auto_submit), channels, window, cx))
             });
             opened.needed("login", cx);
-            cx.on_window_closed(|cx, _| cx.quit()).detach();
             cx.activate(true);
         });
     Ok(())

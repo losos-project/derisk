@@ -81,9 +81,8 @@ pub fn ask(question: Question) -> bool {
                     focus: cx.focus_handle(),
                     granted: answer,
                 });
-            opened.needed("consent", cx);
             // Closing the window from the window system declines.
-            cx.on_window_closed(|cx, _| cx.quit()).detach();
+            opened.needed("consent", cx);
             cx.activate(true);
         });
     granted.get()
