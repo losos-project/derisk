@@ -27,14 +27,20 @@ pub struct WindowPlacement {
 const KEYBOARD_MIN_CLIENT: i32 = 160;
 
 impl Shell {
-    /// Frames for the active workspace, bottom to top.
+    /// Frames for the workspaces the monitors show, bottom to top, the
+    /// active one's last.
     ///
     /// Tiled windows come first (only the topmost in monocle), then snapped and
     /// floating windows in stacking order. Minimized windows are omitted.
     #[must_use]
     pub fn placements(&self) -> Vec<WindowPlacement> {
-        let mut out = self.arranged();
-        if let Some(keyboard) = self.keyboard_area() {
+        let active = self.desktop.active().id();
+        let others = self.monitors.iter().map(super::Showing::workspace);
+        let others = others.filter(|w| *w != active);
+        let mut out: Vec<_> = others.flat_map(|w| self.placements_on(w)).collect();
+        out.append(&mut self.arranged());
+        let here = self.monitor_in_use() == self.output();
+        if let Some(keyboard) = self.keyboard_area().filter(|_| here) {
             for p in out.iter_mut().filter(|p| p.focused) {
                 p.frame = clear_of_keyboard(p.frame, keyboard, self.work_area());
                 p.client = p.frame;
@@ -66,7 +72,7 @@ impl Shell {
 
     fn arranged_on(&self, ws: &Workspace, focused: Option<WindowId>) -> Vec<WindowPlacement> {
         let members: BTreeSet<WindowId> = ws.windows().collect();
-        let area = self.work_area();
+        let area = self.work_area_in(self.area_of(ws.id()));
         let gap = self.profile.gap;
         let visible = |w: &WindowId| !self.is_minimized(*w);
         // No title bar: the client has the whole frame.

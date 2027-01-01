@@ -5,7 +5,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use derisk_settings_model::BarPosition;
 use mcsapi::{Desktop, Geometry, WorkspaceId};
 
-use super::{Shell, pointer::Press, trust::InputSource, workspaces::MAX_WORKSPACES};
+use super::{
+    Shell,
+    monitors::{Monitor, Showing},
+    pointer::Press,
+    trust::InputSource,
+    workspaces::MAX_WORKSPACES,
+};
 use crate::{
     adaptive::{Habits, Profile},
     effects::{Effects, Look},
@@ -33,7 +39,9 @@ impl Shell {
             windows: BTreeMap::new(),
             stack: Vec::new(),
             next_id: 1,
-            output,
+            monitors: vec![Showing::new(Monitor::new("", output), first)],
+            last_shown: BTreeMap::new(),
+            placed: BTreeMap::from([(first, output)]),
             profile: Profile::detect(output.size.w, output.size.h, touch),
             drag: None,
             press: Press::GoesToApp,
@@ -77,10 +85,16 @@ impl Shell {
         self.effects.resolve(self.battery)
     }
 
-    /// Updates the output (resolution change, rotation, dock/undock).
+    /// Updates the output (resolution change, rotation, dock/undock) where
+    /// there is one monitor.
     pub fn set_output(&mut self, output: Geometry, touch: bool) {
+        let same = Monitor::new(self.monitors[0].monitor().name(), output);
+        self.set_monitors(vec![same], touch);
+    }
+
+    /// Takes the measures that suit the main monitor.
+    pub(super) fn adapt(&mut self, output: Geometry, touch: bool) {
         let before = self.profile.form_factor;
-        self.output = output;
         self.profile = Profile::detect(output.size.w, output.size.h, touch);
         self.apply_gaps();
         if before != self.profile.form_factor {
@@ -121,17 +135,18 @@ impl Shell {
         &self.profile
     }
 
-    /// The whole output.
+    /// What the main monitor shows: the whole screen when there is one.
     #[must_use]
     pub fn output(&self) -> Geometry {
-        self.output
+        self.monitors[0].area()
     }
 
-    /// Where the top bar is drawn: along the top or bottom edge, as set in
-    /// [`Effects::top_bar`]. An auto-hidden bar is drawn here while revealed.
+    /// Where the top bar is drawn, on the main monitor: along the top or
+    /// bottom edge, as set in [`Effects::top_bar`]. An auto-hidden bar is
+    /// drawn here while revealed.
     #[must_use]
     pub fn bar_area(&self) -> Geometry {
-        let o = self.output;
+        let o = self.output();
         let bar = self.profile.top_bar.min(o.size.h - 1);
         match self.effects.top_bar.position {
             BarPosition::Top => rect(o.loc.x, o.loc.y, o.size.w, bar),
@@ -139,20 +154,32 @@ impl Shell {
         }
     }
 
-    /// The output minus the top bar. An auto-hidden bar slides over windows
-    /// instead of taking room from them. The on-screen keyboard takes no room
-    /// here: it floats over windows (see [`Shell::keyboard_area`]).
+    /// What the windows on the monitor in use have to themselves.
     #[must_use]
     pub fn work_area(&self) -> Geometry {
-        let o = self.output;
-        if self.effects.top_bar.autohide || self.external_bar {
-            return o;
+        self.work_area_in(self.monitor_in_use())
+    }
+
+    /// The main monitor minus the top bar.
+    #[must_use]
+    pub fn main_work_area(&self) -> Geometry {
+        self.work_area_in(self.output())
+    }
+
+    /// A monitor's area minus the top bar, where that is on it. An
+    /// auto-hidden bar slides over windows instead of taking room from them.
+    /// The on-screen keyboard takes no room here: it floats over windows
+    /// (see [`Shell::keyboard_area`]).
+    #[must_use]
+    pub fn work_area_in(&self, whole: Geometry) -> Geometry {
+        if whole != self.output() || self.effects.top_bar.autohide || self.external_bar {
+            return whole;
         }
         let bar = self.bar_area().size.h;
         let y = match self.effects.top_bar.position {
-            BarPosition::Top => o.loc.y + bar,
-            BarPosition::Bottom => o.loc.y,
+            BarPosition::Top => whole.loc.y + bar,
+            BarPosition::Bottom => whole.loc.y,
         };
-        rect(o.loc.x, y, o.size.w, o.size.h - bar)
+        rect(whole.loc.x, y, whole.size.w, whole.size.h - bar)
     }
 }

@@ -19,14 +19,8 @@ use agent::Process;
 use derisk_enhanced_assistance::{
     EnhancedAssistanceAction, EnhancedAssistanceMode, OverlayPrimitive,
 };
-use derisk_ipc::ipc::{
-    LiveRequest,
-    enhanced_assistance::{
-        enhanced_assistance_microphone_event, enhanced_assistance_mode_changed_event,
-        enhanced_assistance_started_event, enhanced_assistance_stopped_event,
-        enhanced_assistance_user_prompt_event,
-    },
-};
+use derisk_geom::geom::Rect;
+use derisk_ipc::ipc::{LiveRequest, enhanced_assistance::EventLine};
 use feed::stop_reason_name;
 use mcsapi::Geometry;
 use mcsapi_compositor::{Command, StopReason};
@@ -80,8 +74,9 @@ impl Session {
         }
     }
 
-    fn sync_enhanced_assistance(&mut self) {
+    pub(super) fn sync_enhanced_assistance(&mut self) {
         self.enhanced_assistance.state.output_size = self.output;
+        self.enhanced_assistance.state.main = Some(self.shell.output().into());
         let regions: Vec<Geometry> = self
             .enhanced_assistance
             .state
@@ -94,12 +89,6 @@ impl Session {
         self.enhanced_assistance
             .feed
             .store(self.enhanced_assistance.state.clone());
-    }
-
-    /// The output changed size: the pill moves with its bottom edge.
-    pub(super) fn enhanced_assistance_output(&mut self, size: (i32, i32)) {
-        self.output = size;
-        self.sync_enhanced_assistance();
     }
 
     fn enhanced_assistance_start(&mut self, mode: EnhancedAssistanceMode) {
@@ -142,7 +131,7 @@ impl Session {
             };
         self.enhanced_assistance_cursor();
         self.sync_enhanced_assistance();
-        self.enhanced_assistance_tell(&enhanced_assistance_started_event(mode));
+        self.enhanced_assistance_tell(&EventLine::started(mode));
     }
 
     /// The compositor stopped Enhanced Assistance, whatever asked it to.
@@ -156,15 +145,16 @@ impl Session {
         state.primitives.clear();
         t!("Stopped").clone_into(&mut state.status);
         self.sync_enhanced_assistance();
-        self.enhanced_assistance_tell(&enhanced_assistance_stopped_event(stop_reason_name(reason)));
+        self.enhanced_assistance_tell(&EventLine::stopped(stop_reason_name(reason)));
     }
 
     fn enhanced_assistance_cursor(&mut self) {
         let acts = self.enhanced_assistance.state.mode == EnhancedAssistanceMode::Act;
+        let main = Rect::from(self.shell.output());
         self.commands.push(Command::SetAgentCursor {
             active: self.enhanced_assistance.state.active && acts,
-            x: self.output.0 / 2,
-            y: self.output.1 / 2,
+            x: main.x + main.w / 2,
+            y: main.y + main.h / 2,
             clicking: false,
             label: acts.then(|| t!("Enhanced Assistance").to_owned()),
         });
@@ -177,18 +167,18 @@ impl Session {
                 self.enhanced_assistance.state.mode = mode;
                 self.enhanced_assistance_cursor();
                 self.sync_enhanced_assistance();
-                self.enhanced_assistance_tell(&enhanced_assistance_mode_changed_event(mode));
+                self.enhanced_assistance_tell(&EventLine::mode_changed(mode));
             }
             EnhancedAssistanceAction::SubmitPrompt { text, source } => {
                 self.enhanced_assistance.state.status.clone_from(&text);
                 self.sync_enhanced_assistance();
-                self.enhanced_assistance_ask(enhanced_assistance_user_prompt_event(&text, source));
+                self.enhanced_assistance_ask(EventLine::user_prompt(&text, source));
             }
             EnhancedAssistanceAction::ToggleMic => {
                 let listening = !self.enhanced_assistance.state.mic_listening;
                 self.enhanced_assistance.state.mic_listening = listening;
                 self.sync_enhanced_assistance();
-                self.enhanced_assistance_tell(&enhanced_assistance_microphone_event(listening));
+                self.enhanced_assistance_tell(&EventLine::microphone(listening));
             }
             EnhancedAssistanceAction::Review { allowed } => {
                 self.enhanced_assistance_reviewed(allowed);

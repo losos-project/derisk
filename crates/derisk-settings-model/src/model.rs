@@ -4,6 +4,7 @@ mod appearance;
 mod default;
 mod fit;
 mod graphics;
+mod monitors;
 mod privacy;
 mod programs;
 mod session;
@@ -26,11 +27,12 @@ use crate::{
 pub use appearance::{Accent, Appearance, ColorScheme, PanelOpacity};
 pub use fit::Fit;
 pub use graphics::Graphics;
+pub use monitors::{MonitorPrefs, MonitorUse, Monitors, ScreenMode};
 pub use privacy::{CoverWhen, DeviceAccess, FileSearch, Privacy, PrivacyDisplay};
 pub use programs::{Defaults, MachinePrefs, machine_name};
 pub use session::{Input, LowPower, Notifications, Power};
 pub use shell::{
-    BarClock, BarItems, BarPosition, DesktopPrefs, Layout, Notch, Profile, TopBar, Vrr, WindowStyle,
+    BarClock, BarItems, BarPosition, DesktopPrefs, Layout, Notch, TopBar, Vrr, WindowStyle,
 };
 pub use text::Warning;
 pub use theme::ThemeId;
@@ -59,6 +61,8 @@ pub struct Settings {
     pub defaults: Defaults,
     /// Window management.
     pub desktop: DesktopPrefs,
+    /// The monitors.
+    pub monitors: Monitors,
     /// Keyboard and pointer.
     pub input: Input,
     /// Notifications.

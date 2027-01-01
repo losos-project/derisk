@@ -76,7 +76,7 @@ impl Tile {
     /// another, and under it the current one's windows, minimized ones too.
     #[must_use]
     pub fn overview(shell: &Shell) -> Vec<Self> {
-        let layout = OverviewLayout::new(shell.work_area());
+        let layout = OverviewLayout::new(shell.main_work_area());
         let open = shell.workspaces();
         let slots = open.len() + usize::from(shell.can_add_workspace());
         let strip = row(slots, layout.workspaces, 10).into_iter();

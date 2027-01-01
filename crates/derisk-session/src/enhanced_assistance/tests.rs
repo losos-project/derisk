@@ -123,7 +123,7 @@ fn what_is_asked_before_the_agent_is_there_waits_for_it() {
     let text = "Open Files".to_owned();
     session.enhanced_assistance_action(EnhancedAssistanceAction::SubmitPrompt { text, source });
     let agent = Agent::new(1);
-    let asked = enhanced_assistance_user_prompt_event("Open Files", source);
+    let asked = EventLine::user_prompt("Open Files", source);
     assert_eq!(agent.subscribe(&mut session)["asked"], asked);
     assert_eq!(agent.subscribe(&mut session)["asked"], Value::Null, "once");
 }

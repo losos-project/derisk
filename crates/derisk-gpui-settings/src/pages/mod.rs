@@ -18,6 +18,8 @@ mod graphics;
 mod input;
 #[cfg(not(target_family = "wasm"))]
 mod layouts;
+mod monitor_map;
+mod monitors;
 mod motion;
 #[cfg(not(target_family = "wasm"))]
 mod network;
@@ -61,6 +63,7 @@ use gpui::{AnyElement, Context};
 pub(super) use calendars::Calendars;
 #[cfg(not(target_family = "wasm"))]
 pub(super) use layouts::Layouts;
+pub(super) use monitor_map::Drag;
 #[cfg(not(target_family = "wasm"))]
 pub(super) use network::NetworkState;
 pub(super) use power::PowerModes;

@@ -120,18 +120,6 @@ pub enum Layout {
     Monocle,
 }
 
-/// Which adaptive profile the shell uses.
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub enum Profile {
-    /// Pick from the output size.
-    #[default]
-    Automatic,
-    /// Touch-friendly tiling.
-    Tablet,
-    /// Full desktop.
-    Desktop,
-}
-
 /// Whether the display has variable refresh rate (VRR, Adaptive-Sync), which
 /// lets the shell pick any frame rate instead of a fraction of the refresh
 /// rate.
@@ -180,8 +168,6 @@ pub struct DesktopPrefs {
     pub gaps: u8,
     /// Number of workspaces, from 1 to 9.
     pub workspaces: u8,
-    /// Adaptive profile.
-    pub profile: Profile,
     /// Variable refresh rate.
     pub vrr: Vrr,
     /// Open the Flatpak apps used last ahead of time.

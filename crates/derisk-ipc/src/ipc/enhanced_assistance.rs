@@ -1,10 +1,13 @@
 //! Live compositor requests (including Enhanced Assistance overlay/control) and event
 //! line builders for IPC subscribers.
 
-use derisk_enhanced_assistance::{EnhancedAssistanceMode, OverlayPrimitive, PromptSource};
-use derisk_settings_model::EnhancedAssistancePrefs;
+mod events;
+
+use derisk_enhanced_assistance::{EnhancedAssistanceMode, OverlayPrimitive};
 use serde::Deserialize;
-use serde_json::{Value, json};
+use serde_json::Value;
+
+pub use events::EventLine;
 
 use super::live::{ElementAction, InputEvent, TreeNode};
 
@@ -77,6 +80,19 @@ pub enum LiveRequest {
         /// What to choose from, answered as given.
         options: Vec<String>,
     },
+    /// The connected monitors: where each is and what it can show. With
+    /// `settings`, they are laid out so first, for as long as it takes to
+    /// see whether that works: it ends after some seconds unless the
+    /// settings file says the same by then.
+    Monitors {
+        /// Lines of the settings file, of its `monitors` group.
+        #[serde(default)]
+        settings: Option<String>,
+        /// The monitor that was dropped where it is, and goes beside the
+        /// nearest one.
+        #[serde(default)]
+        moved: Option<String>,
+    },
     /// Something the person did on the top bar, which the GPUI bar sends.
     Press {
         /// What they did.
@@ -119,7 +135,7 @@ pub enum LiveRequest {
 /// Parses a [`LiveRequest`], if `line` is one.
 #[must_use]
 pub fn live_request(line: &str) -> Option<Result<LiveRequest, String>> {
-    const LIVE: [&str; 15] = [
+    const LIVE: [&str; 16] = [
         "tree",
         "find",
         "act",
@@ -127,6 +143,7 @@ pub fn live_request(line: &str) -> Option<Result<LiveRequest, String>> {
         "input",
         "register_tree",
         "choose",
+        "monitors",
         "press",
         "enhanced_assistance_start",
         "enhanced_assistance_subscribe",
@@ -144,57 +161,4 @@ pub fn live_request(line: &str) -> Option<Result<LiveRequest, String>> {
         .to_owned();
     LIVE.contains(&method.as_str())
         .then(|| serde_json::from_str::<LiveRequest>(line).map_err(|e| format!("bad request: {e}")))
-}
-
-/// Formats a `enhanced_assistance_started` event line.
-#[must_use]
-pub fn enhanced_assistance_started_event(mode: EnhancedAssistanceMode) -> Value {
-    json!({"event": "enhanced_assistance_started", "mode": mode})
-}
-
-/// Formats a `enhanced_assistance_stopped` event line.
-#[must_use]
-pub fn enhanced_assistance_stopped_event(reason: &str) -> Value {
-    json!({"event": "enhanced_assistance_stopped", "reason": reason})
-}
-
-/// Formats a `enhanced_assistance_user_prompt` event line.
-#[must_use]
-pub fn enhanced_assistance_user_prompt_event(text: &str, source: PromptSource) -> Value {
-    json!({"event": "enhanced_assistance_user_prompt", "text": text, "source": source})
-}
-
-/// Formats a `enhanced_assistance_mode_changed` event line.
-#[must_use]
-pub fn enhanced_assistance_mode_changed_event(mode: EnhancedAssistanceMode) -> Value {
-    json!({"event": "enhanced_assistance_mode_changed", "mode": mode})
-}
-
-/// Formats a `enhanced_assistance_microphone` event line.
-#[must_use]
-pub fn enhanced_assistance_microphone_event(listening: bool) -> Value {
-    json!({"event": "enhanced_assistance_microphone", "listening": listening})
-}
-
-/// Formats a `enhanced_assistance_paused` event line: the person took the pointer and
-/// the keyboard over, or gave them back.
-#[must_use]
-pub fn enhanced_assistance_paused_event(paused: bool) -> Value {
-    json!({"event": "enhanced_assistance_paused", "paused": paused})
-}
-
-/// Formats a `enhanced_assistance_reviewed` event line.
-#[must_use]
-pub fn enhanced_assistance_reviewed_event(allowed: bool) -> Value {
-    json!({"event": "enhanced_assistance_reviewed", "allowed": allowed})
-}
-
-/// Formats a `enhanced_assistance_settings` event line.
-#[must_use]
-pub fn enhanced_assistance_settings_event(prefs: &EnhancedAssistancePrefs) -> Value {
-    json!({
-        "event": "enhanced_assistance_settings",
-        "speed": prefs.speed.as_str(),
-        "instructions": prefs.instructions,
-    })
 }

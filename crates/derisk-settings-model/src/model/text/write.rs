@@ -1,6 +1,7 @@
 //! Writing every setting out again, each group of them by itself.
 
 mod programs;
+mod screens;
 
 use std::fmt::Display;
 
@@ -25,6 +26,7 @@ impl Settings {
             "# derisk settings, written by the Settings app.\n".to_owned(),
             self.appearance.lines(),
             self.desktop.lines(),
+            self.monitors.to_text(),
             self.input.lines(),
             self.notifications.lines(),
             self.power.lines(),
@@ -73,7 +75,6 @@ impl DesktopPrefs {
                 ("layout", &self.layout.as_str()),
                 ("gaps", &self.gaps),
                 ("workspaces", &self.workspaces),
-                ("profile", &self.profile.as_str()),
                 ("vrr", &self.vrr.as_str()),
                 ("ready_apps", &self.ready_apps),
             ],

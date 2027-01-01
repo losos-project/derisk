@@ -7,7 +7,7 @@ mod write;
 use std::fmt;
 
 use super::{
-    Accent, BarPosition, ColorScheme, Fit, Layout, LowPower, Notch, Profile, Settings, Vrr,
+    Accent, BarPosition, ColorScheme, Fit, Layout, LowPower, MonitorUse, Notch, Settings, Vrr,
     WallpaperKind,
 };
 
@@ -34,7 +34,7 @@ macro_rules! enum_text {
                 match self { $(Self::$variant => $text),+ }
             }
 
-            fn parse(text: &str) -> Option<Self> {
+            pub(super) fn parse(text: &str) -> Option<Self> {
                 match text { $($text => Some(Self::$variant),)+ _ => None }
             }
         }
@@ -46,7 +46,7 @@ enum_text!(Accent { System => "system", Teal => "teal", Lime => "lime", Sky => "
 enum_text!(Layout { Tall => "tall", Monocle => "monocle" });
 enum_text!(Vrr { Automatic => "auto", On => "on", Off => "off" });
 enum_text!(LowPower { Off => "off", OnBattery => "on_battery", On => "on" });
-enum_text!(Profile { Automatic => "automatic", Tablet => "tablet", Desktop => "desktop" });
+enum_text!(MonitorUse { Main => "main", On => "on", Off => "off" });
 enum_text!(BarPosition { Top => "top", Bottom => "bottom" });
 enum_text!(WallpaperKind { Default => "default", Color => "color", Gradient => "gradient", Image => "image", Slideshow => "slideshow", Video => "video", Web => "web" });
 enum_text!(Fit { Fill => "fill", Fit => "fit", Stretch => "stretch", Center => "center", Tile => "tile" });

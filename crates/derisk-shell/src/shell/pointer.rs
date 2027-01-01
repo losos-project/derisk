@@ -52,6 +52,8 @@ impl Shell {
     pub fn pointer_down(&mut self, point: Point, _time_ms: u64) -> Result<PointerOutcome, Error> {
         let Some(hit) = self.window_at(point) else {
             self.snap_assist = None;
+            // A monitor with no window there is used from now on.
+            self.show_workspace(self.workspace_at(point))?;
             return Ok(PointerOutcome::Desktop);
         };
         let window = hit.window;

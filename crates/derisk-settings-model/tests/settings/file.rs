@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 
 use derisk_settings_model::{
-    Accent, ColorScheme, Layout, LowPower, Profile, Settings, Vrr, choice::SearchEngine,
+    Accent, ColorScheme, Layout, LowPower, Settings, Vrr, choice::SearchEngine,
 };
 
 use super::temp_dir;
@@ -18,7 +18,6 @@ fn text_round_trips_every_field() {
     settings.desktop.layout = Layout::Monocle;
     settings.desktop.gaps = 0;
     settings.desktop.workspaces = 4;
-    settings.desktop.profile = Profile::Tablet;
     settings.desktop.vrr = Vrr::Off;
     settings.input.natural_scroll = false;
     settings.input.repeat_delay_ms = 250;

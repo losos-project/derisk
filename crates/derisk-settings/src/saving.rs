@@ -104,7 +104,7 @@ impl SettingsApp {
 
     /// Shows `error` in a dialog until the next save or revert, or until
     /// "OK"; the status line carries its message too.
-    fn fail(&mut self, error: Error) {
+    pub(crate) fn fail(&mut self, error: Error) {
         self.status = Some(error.to_string());
         self.error = Some(error);
     }

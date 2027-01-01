@@ -34,8 +34,10 @@ impl ShellUi {
         }
         if self.dim > 0.0 {
             let black = Color32::from_black_alpha((self.dim * 170.0).nearest());
-            let screen = to_rect(shell.output());
-            canvas.painter(Order::Top).rect_filled(screen, 0, black);
+            let painter = canvas.painter(Order::Top);
+            for monitor in shell.monitors() {
+                painter.rect_filled(to_rect(monitor), 0, black);
+            }
         }
     }
 
@@ -60,7 +62,7 @@ impl ShellUi {
         self.shut = false;
     }
 
-    /// The screen presses into a 4 pixel bar from top and bottom (16
+    /// Each monitor presses into a 4 pixel bar from top and bottom (16
     /// frames, expo-in) as what it showed fades (the first 13), turning to
     /// the accent once it is nearly a bar; from the 10th frame the bar
     /// narrows to 300 pixels (16 frames).
@@ -75,21 +77,22 @@ impl ShellUi {
         let faded = motion::since(canvas, at, f(16) * 0.8, ease::SMOOTH);
         let narrowed = motion::since(canvas, at + f64::from(f(10)), f(16), ease::SMOOTH);
         self.shut = narrowed >= 1.0;
-        let screen = to_rect(shell.output());
-        let bar = Rect::from_center_size(
-            screen.center(),
-            Vec2::new(
-                screen.width() + (300.0 - screen.width()) * narrowed,
-                screen.height() + (SHUT_LINE - screen.height()) * pressed,
-            ),
-        );
         let painter = canvas.painter(Order::Top);
         let ground = self.theme.background;
-        for side in around(screen, bar) {
-            painter.rect_filled(side, 0, ground);
-        }
         let teal = ((pressed - 0.7) / 0.3).clamp(0.0, 1.0);
         let fill = self.theme.surface.lerp_to_gamma(self.theme.accent, teal);
-        painter.rect_filled(bar, SHUT_LINE / 2.0 * pressed, fill.gamma_multiply(faded));
+        for screen in shell.monitors().map(to_rect) {
+            let bar = Rect::from_center_size(
+                screen.center(),
+                Vec2::new(
+                    screen.width() + (300.0 - screen.width()) * narrowed,
+                    screen.height() + (SHUT_LINE - screen.height()) * pressed,
+                ),
+            );
+            for side in around(screen, bar) {
+                painter.rect_filled(side, 0, ground);
+            }
+            painter.rect_filled(bar, SHUT_LINE / 2.0 * pressed, fill.gamma_multiply(faded));
+        }
     }
 }

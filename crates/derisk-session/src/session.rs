@@ -19,13 +19,13 @@ use derisk_shell::{
 };
 use derisk_shell_ui::{familiarity::Familiarity, ui::ShellUi, wallpaper::WallpaperPainter};
 use mcsapi::WindowId;
-use mcsapi_compositor::{Command, Reserved, a11y::Subtree};
+use mcsapi_compositor::{Command, a11y::Subtree};
 
 use super::{
     access::TreeQuery, apps::Index, ask, awake::Awake, board, caption, captures::Saving, cards,
     chrome_bar, cover, dialogs::Choice, enhanced_assistance, guide, hung::Hung, icons, idle_watch,
-    keyboard, lock, osd, osk, painting::Polled, privacy::FacesWatch, prompt, ready::ReadyApps,
-    sheet, stage, tour::Tour, tray::Tray,
+    keyboard, lock, monitors::Monitors, osd, osk, painting::Polled, privacy::FacesWatch, prompt,
+    ready::ReadyApps, sheet, stage, tour::Tour, tray::Tray,
 };
 use derisk_notifications::notifications;
 use derisk_services::{
@@ -134,9 +134,9 @@ pub struct Session {
     pub(super) icons: icons::Icons,
     pub(super) stage: stage::Layer,
     pub(super) enhanced_assistance: enhanced_assistance::Layer,
-    /// The output's size, and the strips runtime panels cover in it.
+    pub(super) monitors: Monitors,
+    /// The whole screen's size.
     pub(super) output: (i32, i32),
-    pub(super) reserved: Reserved,
     pub(super) keyboard: keyboard::Layer,
     pub(super) lock: lock::Lock,
     /// Who the lock screen authenticates.

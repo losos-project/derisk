@@ -65,7 +65,7 @@ impl Session {
     fn stage_around(&self, painter: &Painter, rect: Rect, left: f32) {
         let shown = self.shell.look().overview * left;
         let dim = self.ui.theme.background.gamma_multiply(shown);
-        let screen = to_rect(self.shell.work_area());
+        let screen = to_rect(self.shell.main_work_area());
         for side in around(screen, rect) {
             painter.rect_filled(side, 0, dim);
         }

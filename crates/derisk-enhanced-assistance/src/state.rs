@@ -59,6 +59,8 @@ pub struct EnhancedAssistanceUiState {
     pub review: Option<String>,
     /// Where the person put the pill, if they moved it.
     pub pill: Option<PillPlace>,
+    /// The main monitor, which the pill is on; the whole output without one.
+    pub main: Option<Rect>,
     /// Logical output size (width, height).
     pub output_size: (i32, i32),
     /// Vector and text annotations rendered on the click-through canvas.
@@ -74,6 +76,7 @@ impl Default for EnhancedAssistanceUiState {
             mic_listening: false,
             review: None,
             pill: None,
+            main: None,
             output_size: (1280, 800),
             primitives: Vec::new(),
         }

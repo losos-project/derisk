@@ -48,18 +48,20 @@ impl Session {
     }
 
     /// Where a menu of `size` goes that hangs `off` from the corner of
-    /// `parent`: on the screen, and above a bar that has no room below.
+    /// `parent`: on the bar's monitor, and above a bar that has no room
+    /// below.
     fn bar_menu(&self, parent: &Placed, off: Vec2, size: Vec2) -> Rect {
-        let screen = Vec2::new(self.output.0.nearest(), self.output.1.nearest());
+        let screen = self.main_monitor();
         let mut at = parent.rect.min + off;
-        if at.y + size.y > screen.y {
+        if at.y + size.y > screen.bottom() {
             at.y = if parent.grab {
-                screen.y - size.y
+                screen.bottom() - size.y
             } else {
                 parent.rect.top() - size.y
             };
         }
-        let at = Pos2::new(at.x.min(screen.x - size.x).max(0.0), at.y.max(0.0));
+        let x = at.x.min(screen.right() - size.x).max(screen.left());
+        let at = Pos2::new(x, at.y.max(screen.top()));
         Rect::from_min_size(at, size)
     }
 
@@ -78,8 +80,7 @@ impl Session {
         let held = self.bar.feed.tray_generation();
         let mut bar = self.shell.bar(Some(held));
         bar.agent_unseen(self.ui.agent_unseen(&self.shell));
-        let screen = Vec2::new(self.output.0.nearest(), self.output.1.nearest());
-        bar.seen = self.ui.bar_seen(&self.wallpaper, screen);
+        bar.seen = self.ui.bar_seen(&self.wallpaper, self.main_monitor());
         self.bar.feed.store(bar);
         self.bar_resize(canvas.scale());
         // It slides, and the picture with it.
@@ -121,9 +122,10 @@ impl Session {
         }
     }
 
-    /// Makes the bar's window as wide as the output, at its scale.
+    /// Makes the bar's window as wide as its monitor, at its scale.
     fn bar_resize(&mut self, scale: f32) {
-        let key = (self.output.0, self.shell.profile().top_bar, scale.to_bits());
+        let width = self.shell.output().size.w;
+        let key = (width, self.shell.profile().top_bar, scale.to_bits());
         let (Some(handle), Some(window)) = (&self.bar.handle, self.bar.root) else {
             return;
         };
@@ -131,7 +133,7 @@ impl Session {
             self.bar.sized = Some(key);
             handle.send(Request::Resize {
                 window,
-                width: self.output.0.nearest(),
+                width: width.nearest(),
                 height: self.shell.profile().top_bar.nearest(),
                 scale,
             });

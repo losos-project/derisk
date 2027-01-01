@@ -33,7 +33,7 @@ impl Session {
     fn stage_overview(&mut self, canvas: &Canvas) -> Vec<Tile> {
         let now = motion::now(canvas);
         let since = self.stage.cascade.map_or(now, |cascade| cascade.since);
-        let area = to_rect(self.shell.work_area());
+        let area = to_rect(self.shell.main_work_area());
         let backdrop = motion::since(canvas, since, f(30), ease::SMOOTH);
         let shown = self.shell.look().overview * backdrop;
         self.ui.frost(area, 0, shown);

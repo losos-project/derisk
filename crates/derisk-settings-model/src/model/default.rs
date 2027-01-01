@@ -2,8 +2,8 @@
 
 use super::{
     Accent, Appearance, ColorScheme, Defaults, DesktopPrefs, DeviceAccess, FileSearch, Graphics,
-    Input, Layout, LowPower, MachinePrefs, Notifications, PanelOpacity, Power, Privacy,
-    PrivacyDisplay, Profile, Settings, ThemeId, TopBar, Vrr, Wallpaper, WindowStyle,
+    Input, Layout, LowPower, MachinePrefs, Monitors, Notifications, PanelOpacity, Power, Privacy,
+    PrivacyDisplay, Settings, ThemeId, TopBar, Vrr, Wallpaper, WindowStyle,
 };
 
 use crate::{
@@ -51,10 +51,10 @@ impl Default for Settings {
                 layout: Layout::Tall,
                 gaps: 5,
                 workspaces: 9,
-                profile: Profile::Automatic,
                 vrr: Vrr::Automatic,
                 ready_apps: true,
             },
+            monitors: Monitors::default(),
             input: Input {
                 natural_scroll: true,
                 tap_to_click: true,

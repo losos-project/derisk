@@ -63,6 +63,7 @@ mod layout_key;
 mod lock;
 mod lock_watch;
 mod machine_state;
+mod monitors;
 mod new;
 mod notch;
 mod options;

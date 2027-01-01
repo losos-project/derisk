@@ -1,14 +1,7 @@
 use derisk_enhanced_assistance::{
     EnhancedAssistanceMode, EnhancedAssistanceUiState, OverlayPrimitive, PromptSource, Rgba,
 };
-use derisk_ipc::ipc::{
-    LiveRequest,
-    enhanced_assistance::{
-        enhanced_assistance_mode_changed_event, enhanced_assistance_started_event,
-        enhanced_assistance_stopped_event, enhanced_assistance_user_prompt_event,
-    },
-    live_request,
-};
+use derisk_ipc::ipc::{LiveRequest, enhanced_assistance::EventLine, live_request};
 use serde_json::json;
 
 #[test]
@@ -103,19 +96,19 @@ fn guide_mode_gates_synthetic_input_and_clamps_annotations() {
 #[test]
 fn formats_enhanced_assistance_events_as_json_lines() {
     assert_eq!(
-        enhanced_assistance_started_event(EnhancedAssistanceMode::Act),
+        EventLine::started(EnhancedAssistanceMode::Act),
         json!({"event": "enhanced_assistance_started", "mode": "act"})
     );
     assert_eq!(
-        enhanced_assistance_stopped_event("double_esc"),
+        EventLine::stopped("double_esc"),
         json!({"event": "enhanced_assistance_stopped", "reason": "double_esc"})
     );
     assert_eq!(
-        enhanced_assistance_user_prompt_event("open files", PromptSource::Text),
+        EventLine::user_prompt("open files", PromptSource::Text),
         json!({"event": "enhanced_assistance_user_prompt", "text": "open files", "source": "text"})
     );
     assert_eq!(
-        enhanced_assistance_mode_changed_event(EnhancedAssistanceMode::Guide),
+        EventLine::mode_changed(EnhancedAssistanceMode::Guide),
         json!({"event": "enhanced_assistance_mode_changed", "mode": "guide"})
     );
 }

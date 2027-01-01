@@ -2,7 +2,8 @@
 
 use std::time::{Duration, Instant};
 
-use mcsapi_canvas::{Canvas, Filter, Image, TextureHandle};
+use derisk_settings_model::Fit;
+use mcsapi_canvas::{Canvas, Color32, Filter, Image, Painter, Rect, TextureHandle};
 
 use super::shades::Shades;
 
@@ -32,6 +33,29 @@ impl Frame {
             Some(texture) => texture.set(image),
             None => self.texture = Some(canvas.load_texture(image, Filter::Smooth)),
         }
+    }
+
+    /// Draws it on each of `screens`, which it fills. Until there is one,
+    /// the `fallback` instead of a black flash.
+    pub(super) fn draw(
+        &self,
+        painter: &Painter,
+        screens: &[Rect],
+        fallback: &dyn Fn(&Painter, Rect),
+    ) {
+        for &screen in screens {
+            let Some(texture) = &self.texture else {
+                fallback(painter, screen);
+                continue;
+            };
+            let (rect, uv) = Fit::Fill.place(texture.size(), screen);
+            painter.image(texture.id(), rect, uv, Color32::WHITE);
+        }
+    }
+
+    /// Its size, once there is one.
+    pub(super) fn size(&self) -> Option<[usize; 2]> {
+        self.texture.as_ref().map(TextureHandle::size)
     }
 
     /// Its colours, as last read.
