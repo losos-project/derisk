@@ -1,0 +1,55 @@
+{
+  "crates/derisk-machines/src/display.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-machines/src/display/gateway.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-machines/src/display/splice.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-machines/src/form.rs": {
+    "open-field": 6
+  },
+  "crates/derisk-machines/src/guest.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-machines/src/guest/apps.rs": {
+    "inline-test": 1,
+    "open-field": 2
+  },
+  "crates/derisk-machines/src/hypervisor.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-machines/src/hypervisor/program.rs": {
+    "inline-test": 1,
+    "open-field": 9
+  },
+  "crates/derisk-machines/src/label.rs": {
+    "inline-test": 1,
+    "open-field": 1
+  },
+  "crates/derisk-machines/src/machine.rs": {
+    "open-field": 14
+  },
+  "crates/derisk-machines/src/manager.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-machines/src/model.rs": {
+    "open-field": 15
+  },
+  "crates/derisk-machines/src/phases.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-machines/src/setup.rs": {
+    "inline-test": 1,
+    "open-field": 2
+  },
+  "crates/derisk-machines/src/worker/run.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-machines/src/worker/tool.rs": {
+    "inline-test": 1,
+    "open-field": 6
+  }
+}

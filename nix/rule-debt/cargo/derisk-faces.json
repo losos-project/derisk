@@ -1,0 +1,12 @@
+{
+  "crates/derisk-faces/src/detector.rs": {
+    "inline-test": 1,
+    "open-field": 7
+  },
+  "crates/derisk-faces/src/image.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-faces/src/picture.rs": {
+    "inline-test": 1
+  }
+}

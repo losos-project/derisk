@@ -1,0 +1,5 @@
+{
+  "plugins/palette/menus/src/lib.rs": {
+    "inline-test": 1
+  }
+}

@@ -4,6 +4,8 @@
 //! bindings, which stay in this crate: [`Search::run`] is the only way in.
 //! It takes a [`Bgr`], whose size and length were checked when it was made.
 
+#![deny(missing_docs, unsafe_op_in_unsafe_fn)]
+
 mod image;
 mod search;
 

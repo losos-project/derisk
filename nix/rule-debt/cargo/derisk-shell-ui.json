@@ -1,0 +1,33 @@
+{
+  "crates/derisk-shell-ui/src/familiarity.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-shell-ui/src/tutorial.rs": {
+    "inline-test": 1,
+    "open-field": 3
+  },
+  "crates/derisk-shell-ui/src/ui.rs": {
+    "open-field": 5
+  },
+  "crates/derisk-shell-ui/src/ui/bar.rs": {
+    "open-field": 1
+  },
+  "crates/derisk-shell-ui/src/wallpaper.rs": {
+    "open-field": 3
+  },
+  "crates/derisk-shell-ui/src/wallpaper/moving.rs": {
+    "open-field": 1
+  },
+  "crates/derisk-shell-ui/src/wallpaper/picture.rs": {
+    "open-field": 5
+  },
+  "crates/derisk-shell-ui/src/wallpaper/shades.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-shell-ui/src/wallpaper/video.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-shell-ui/src/wallpaper/web.rs": {
+    "open-field": 1
+  }
+}

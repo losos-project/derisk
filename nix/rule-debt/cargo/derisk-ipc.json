@@ -1,0 +1,11 @@
+{
+  "crates/derisk-ipc/src/ipc/live.rs": {
+    "open-field": 10
+  },
+  "crates/derisk-ipc/src/ipc/state.rs": {
+    "open-field": 25
+  },
+  "crates/derisk-ipc/src/model.rs": {
+    "open-field": 2
+  }
+}

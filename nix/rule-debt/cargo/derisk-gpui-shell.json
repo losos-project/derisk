@@ -1,0 +1,79 @@
+{
+  "crates/derisk-gpui-shell/src/bar/calendar/agenda.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-gpui-shell/src/bar/calendar/hours.rs": {
+    "inline-test": 1,
+    "open-field": 3
+  },
+  "crates/derisk-gpui-shell/src/bar/look.rs": {
+    "inline-test": 1,
+    "open-field": 12
+  },
+  "crates/derisk-gpui-shell/src/bar/menu/look.rs": {
+    "open-field": 7
+  },
+  "crates/derisk-gpui-shell/src/bar/menu/open.rs": {
+    "inline-test": 1,
+    "open-field": 8
+  },
+  "crates/derisk-gpui-shell/src/bar/menu/view.rs": {
+    "open-field": 12
+  },
+  "crates/derisk-gpui-shell/src/cards/mod.rs": {
+    "inline-test": 1,
+    "open-field": 11
+  },
+  "crates/derisk-gpui-shell/src/cards/view.rs": {
+    "open-field": 3
+  },
+  "crates/derisk-gpui-shell/src/guide/mod.rs": {
+    "open-field": 18
+  },
+  "crates/derisk-gpui-shell/src/guide/view.rs": {
+    "inline-test": 1,
+    "open-field": 1
+  },
+  "crates/derisk-gpui-shell/src/osk/mod.rs": {
+    "open-field": 17
+  },
+  "crates/derisk-gpui-shell/src/osk/view.rs": {
+    "open-field": 3
+  },
+  "crates/derisk-gpui-shell/src/overlay/hand.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-gpui-shell/src/overlay/motion.rs": {
+    "inline-test": 1,
+    "open-field": 2
+  },
+  "crates/derisk-gpui-shell/src/overlay/slot.rs": {
+    "inline-test": 1,
+    "open-field": 3
+  },
+  "crates/derisk-gpui-shell/src/palette/mod.rs": {
+    "open-field": 31
+  },
+  "crates/derisk-gpui-shell/src/palette/rows.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-gpui-shell/src/palette/view.rs": {
+    "open-field": 9
+  },
+  "crates/derisk-gpui-shell/src/sheet/mod.rs": {
+    "inline-test": 1,
+    "open-field": 20
+  },
+  "crates/derisk-gpui-shell/src/sheet/view.rs": {
+    "open-field": 8
+  },
+  "crates/derisk-gpui-shell/src/sketch/mod.rs": {
+    "open-field": 5
+  },
+  "crates/derisk-gpui-shell/src/widgets/mod.rs": {
+    "open-field": 12
+  },
+  "crates/derisk-gpui-shell/src/widgets/view.rs": {
+    "open-field": 10
+  }
+}

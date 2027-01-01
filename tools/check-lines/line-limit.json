@@ -1,8 +1,0 @@
-{
-  "crates/derisk-actions/src/action.rs": 310,
-  "crates/derisk-plugin/wit/palette/palette.wit": 359,
-  "crates/derisk-plugin/wit/widget/widget.wit": 257,
-  "crates/libfacedetection-sys/vendor/facedetectcnn-model.cpp": 243,
-  "crates/libfacedetection-sys/vendor/facedetectcnn.cpp": 882,
-  "crates/libfacedetection-sys/vendor/facedetectcnn.h": 443
-}

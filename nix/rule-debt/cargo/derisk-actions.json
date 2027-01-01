@@ -1,0 +1,23 @@
+{
+  "crates/derisk-actions/src/assistant.rs": {
+    "open-field": 1
+  },
+  "crates/derisk-actions/src/conversation/turn.rs": {
+    "open-field": 10
+  },
+  "crates/derisk-actions/src/idle.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-actions/src/idle/sleep_locks.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-actions/src/privacy.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-actions/src/report.rs": {
+    "open-field": 3
+  },
+  "crates/derisk-actions/src/tray.rs": {
+    "inline-test": 1
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "crates/derisk-gpui-wizard/src/forward.rs": {
+    "open-field": 4
+  },
+  "crates/derisk-gpui-wizard/src/network/mod.rs": {
+    "open-field": 4
+  },
+  "crates/derisk-gpui-wizard/src/report.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-gpui-wizard/src/rows/row.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-gpui-wizard/src/sentence.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-gpui-wizard/src/stage/paint.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-gpui-wizard/src/stage/travel.rs": {
+    "inline-test": 1
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "crates/derisk-bar/src/focused.rs": {
+    "open-field": 6
+  },
+  "crates/derisk-bar/src/indicator.rs": {
+    "inline-test": 1,
+    "open-field": 7
+  },
+  "crates/derisk-bar/src/keyboard.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-bar/src/lib.rs": {
+    "inline-test": 1,
+    "open-field": 19
+  },
+  "crates/derisk-bar/src/menu.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-bar/src/pixels.rs": {
+    "inline-test": 1,
+    "open-field": 3
+  },
+  "crates/derisk-bar/src/pixels/colours.rs": {
+    "open-field": 1
+  },
+  "crates/derisk-bar/src/pixels/shape.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-bar/src/pixels/trim.rs": {
+    "inline-test": 1,
+    "open-field": 2
+  },
+  "crates/derisk-bar/src/tray.rs": {
+    "open-field": 5
+  }
+}

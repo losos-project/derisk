@@ -43,7 +43,7 @@ while IFS= read -r path; do
     "$workflow" | .github/changes) code=true deps=true ;;
     # Text for people, pull requests' screenshots, and the other workflows
     # and their scripts, none of which a build or test here reads.
-    .github/* | README.md | LICENSE | .envrc | .gitignore) ;;
+    .github/* | README.md | CLAUDE.md | LICENSE | .envrc | .gitignore) ;;
     *) code=true ;;
   esac
   case $path in
