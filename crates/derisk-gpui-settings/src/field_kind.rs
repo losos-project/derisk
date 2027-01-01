@@ -23,6 +23,7 @@ impl Field {
                 self,
                 Self::NewApp
                     | Self::NewFolder
+                    | Self::NewCalendar
                     | Self::Filter
                     | Self::Current
                     | Self::New

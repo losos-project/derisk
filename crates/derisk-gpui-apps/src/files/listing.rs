@@ -1,9 +1,10 @@
 //! The sortable listing of the open folder.
 
 use derisk_files::{Entry, Kind, SortKey, fs_ops};
+use derisk_icons::FileKind;
 use derisk_words::t;
 use gpui::{
-    AnyElement, ClickEvent, Context, Hsla, InteractiveElement as _, IntoElement, MouseButton,
+    AnyElement, ClickEvent, Context, InteractiveElement as _, IntoElement, MouseButton,
     MouseDownEvent, ParentElement, StatefulInteractiveElement as _, Styled, div, px,
 };
 use mcsapi_components_gpui::{ScrollArea, Tokens};
@@ -84,20 +85,13 @@ impl Files {
         header
     }
 
-    /// The theme's picture for a file's type. Folders and links have a
-    /// symbolic icon in `ink`, as has a file no theme has a picture for.
-    fn entry_icon(&self, entry: &Entry, ink: Hsla) -> AnyElement {
-        let symbol = |name| self.glyphs.show(name, 16.0, ink);
-        if entry.kind == Kind::Directory {
-            return symbol("folder");
+    /// What tells the icon of `entry`.
+    fn kind(entry: &Entry) -> FileKind<'_> {
+        match entry.kind {
+            Kind::Directory => FileKind::Folder,
+            _ if entry.symlink => FileKind::Link,
+            _ => FileKind::Named(&entry.name),
         }
-        if entry.symlink {
-            return symbol("insert-link");
-        }
-        self.types
-            .icons(&entry.name)
-            .find_map(|icon| self.glyphs.picture(&icon, 16.0))
-            .unwrap_or_else(|| symbol("text-x-generic"))
     }
 
     /// One entry: icon and name, size and modified time; a click selects
@@ -159,7 +153,7 @@ impl Files {
                     .flex()
                     .items_center()
                     .gap(px(4.0))
-                    .child(self.entry_icon(entry, ink))
+                    .child(self.glyphs.file(Self::kind(entry), 16.0, ink))
                     .child(cell(entry.name.clone())),
             );
         if !phone {

@@ -40,7 +40,7 @@ impl Agent {
                     "Repositories the agent works in; pull requests come from their origin remotes."
                 ),
             ))
-            .children(Self::folder_rows(&project, cx))
+            .children(self.folder_rows(&project, cx))
             .child(self.folder_adder(&project, cx))
             .child(Nav::label(cx, t!("App")))
             .child(Self::app_row(&project, cx))
@@ -78,7 +78,7 @@ impl Agent {
     }
 
     /// The project's folders, each with a button that takes it out.
-    fn folder_rows(project: &Project, cx: &mut Context<Self>) -> Vec<Div> {
+    fn folder_rows(&self, project: &Project, cx: &mut Context<Self>) -> Vec<Div> {
         let folders = project.folders.iter().enumerate();
         folders
             .map(|(index, folder)| {
@@ -95,7 +95,10 @@ impl Agent {
                         });
                         cx.notify();
                     }));
-                Self::row().child(div().min_w_0().child(path)).child(remove)
+                Self::row()
+                    .child(Nav::folder_icon(cx, &self.glyphs))
+                    .child(div().min_w_0().child(path))
+                    .child(remove)
             })
             .collect()
     }

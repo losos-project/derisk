@@ -1,0 +1,30 @@
+{
+  "old": {
+    "crates/derisk-gpui-flows/src/greeter/people.rs": {
+      "fixed-size": 4,
+      "gray-text": 1
+    },
+    "crates/derisk-gpui-flows/src/installer/disks.rs": {
+      "fixed-size": 2,
+      "gray-text": 1
+    },
+    "crates/derisk-gpui-flows/src/installer/log.rs": {
+      "fixed-size": 2,
+      "gray-text": 1
+    },
+    "crates/derisk-gpui-flows/src/installer/pages.rs": {
+      "gray-text": 1,
+      "tick-box": 1
+    },
+    "crates/derisk-gpui-flows/src/installer/progress.rs": {
+      "fixed-size": 4,
+      "tick-box": 1
+    },
+    "crates/derisk-gpui-flows/src/setup/lists.rs": {
+      "fixed-size": 2
+    },
+    "crates/derisk-gpui-flows/src/typed_layout.rs": {
+      "fixed-size": 3
+    }
+  }
+}

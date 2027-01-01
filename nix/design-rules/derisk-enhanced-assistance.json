@@ -1,0 +1,15 @@
+{
+  "old": {
+    "crates/derisk-enhanced-assistance/src/canvas.rs": {
+      "own-frame": 3
+    },
+    "crates/derisk-enhanced-assistance/src/pill.rs": {
+      "fixed-size": 11,
+      "own-frame": 1
+    },
+    "crates/derisk-enhanced-assistance/src/shapes.rs": {
+      "fixed-size": 6,
+      "own-frame": 1
+    }
+  }
+}

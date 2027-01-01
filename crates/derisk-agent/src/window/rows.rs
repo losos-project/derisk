@@ -102,12 +102,13 @@ impl Agent {
             .map(|(index, artifact)| {
                 let id = artifact.id.clone();
                 let selected = self.page == Page::Artifact(id.clone());
+                let app = || "▶".into_any_element();
                 let (icon, kind) = match &artifact.kind {
                     ArtifactKind::App {
                         source: PreviewSource::Unsupported,
-                    } => ("▶", "old"),
-                    ArtifactKind::App { .. } => ("▶", "app"),
-                    ArtifactKind::File { .. } => ("📄", "file"),
+                    } => (app(), "old"),
+                    ArtifactKind::App { .. } => (app(), "app"),
+                    ArtifactKind::File { path } => (Nav::file_icon(cx, &self.glyphs, path), "file"),
                 };
                 let source = match &artifact.kind {
                     ArtifactKind::App { source } => Some(source.clone()),

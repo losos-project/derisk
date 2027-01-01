@@ -49,6 +49,17 @@ pub enum Filled {
     Opening,
 }
 
+/// How the clock counts the hours.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Hours {
+    /// From 0 to 23: `15:00`.
+    #[default]
+    WholeDay,
+    /// To 12, twice: `3:00 PM`.
+    HalfDay,
+}
+
 /// The bar's whole content, at one moment.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Bar {
@@ -71,6 +82,9 @@ pub struct Bar {
     pub filled: Filled,
     /// The time, in the format the person chose.
     pub time: String,
+    /// The hours that counts, for the calendar to do the same.
+    #[serde(default)]
+    pub hours: Hours,
     /// The date beside it, when the person wants one.
     pub date: Option<String>,
     /// The battery, when there is one and the person wants it shown.

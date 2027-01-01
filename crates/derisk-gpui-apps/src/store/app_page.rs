@@ -38,7 +38,7 @@ impl Store {
                 t!("%{id} is not in the catalogue.", id),
             ),
         };
-        self.shell(phone, &title, &by, None, body, cx)
+        self.shell(phone, title, &by, None, body, cx)
     }
 
     fn app_sections(&mut self, app: &App, phone: bool, cx: &mut Context<Self>) -> AnyElement {

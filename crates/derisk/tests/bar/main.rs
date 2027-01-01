@@ -7,7 +7,7 @@ use derisk::{
     menu::{Menu, MenuEntry},
     shell::{Shell, WindowMachine},
 };
-use derisk_bar::{Bar, Chip, Drag, Press};
+use derisk_bar::{Bar, Chip, Drag, Hours, Press};
 use derisk_machines::Label;
 use serde_json::Value;
 
@@ -29,6 +29,20 @@ fn an_empty_desktop_has_a_clock_and_no_title() {
     assert_eq!(bar.time, shell.clock.time_label());
     assert!(bar.focused.is_none() && bar.menus.is_empty());
     assert!(bar.tray.is_some_and(|tray| tray.is_empty()));
+}
+
+#[test]
+fn the_calendar_counts_hours_as_the_clock_does_and_opens_its_settings() {
+    let mut shell = Shell::new(rect(0, 0, 1280, 800), false);
+    for (hours_24, hours) in [(true, Hours::WholeDay), (false, Hours::HalfDay)] {
+        shell.effects.top_bar.clock.hours_24 = hours_24;
+        assert_eq!(shell.bar(None).hours, hours);
+    }
+    let settings = Action::LaunchAction {
+        app: derisk_apps::SETTINGS.into(),
+        id: "calendars".into(),
+    };
+    assert_eq!(shell.press(Press::Calendars), [settings]);
 }
 
 #[test]
