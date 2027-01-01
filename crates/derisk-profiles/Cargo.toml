@@ -1,0 +1,27 @@
+[package]
+name = "derisk-profiles"
+description = "Finds an app developer's own accounts and reads what they posted there"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[package.metadata.losos]
+std = "the network"
+
+[dependencies]
+# The two forms of date that feeds have.
+chrono = { version = "0.4.46", default-features = false, features = ["std"] }
+quick-xml = "0.43.0"
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[target.'cfg(not(target_family = "wasm"))'.dependencies]
+# Blocking, which suits the thread that asks, and through Tor where the
+# person chose that.
+ureq = { version = "3.6.0", default-features = false, features = ["gzip", "platform-verifier", "rustls", "socks-proxy"] }
+
+[lints]
+workspace = true

@@ -17,6 +17,7 @@ mod threads;
 
 use std::{collections::HashSet, path::PathBuf, sync::Arc};
 
+use derisk_profiles::{Lead, Profile};
 use image::RgbaImage;
 
 use crate::{
@@ -112,6 +113,10 @@ pub(crate) enum Wanted {
     /// A screenshot, by its address, which comes as an icon does: a
     /// remote's, or one of another system's store.
     Screenshot(Option<Source>, String),
+    /// Who makes the app with this ID, and what leads to them.
+    Developer(String, Box<Lead>),
+    /// A picture of theirs, by its address, which comes as an icon does.
+    Picture(String),
 }
 
 /// What is known of other systems' apps.
@@ -174,6 +179,11 @@ pub(crate) enum Event {
     Reviews {
         id: String,
         reviews: Result<Reviews, String>,
+    },
+    /// Who makes the app with this ID, or why it could not be found out.
+    Developer {
+        id: String,
+        found: Result<Option<Profile>, String>,
     },
     /// What flatpak knows of the app of this whole ref, if it answered.
     Facts { whole: String, facts: Option<Facts> },

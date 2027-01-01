@@ -4,6 +4,7 @@
 //! methods; it never waits, since the threads answer between frames.
 
 mod apps;
+mod developers;
 mod extras;
 mod get;
 mod orders;
@@ -26,7 +27,7 @@ pub use page::{Page, Said};
 use pictures::Pictures;
 pub use stores::{Answer, Next, Stores};
 
-use crate::{App, Facts, catalog::Catalog, flatpak::Installed, worker::Worker};
+use crate::{App, Developer, Facts, catalog::Catalog, flatpak::Installed, worker::Worker};
 
 /// The store's state.
 pub struct StoreModel {
@@ -70,6 +71,8 @@ pub struct StoreModel {
     pub results: Option<(String, Vec<String>)>,
     /// Ratings and reviews, by app ID, for the pages opened so far.
     pub said: HashMap<String, Said>,
+    /// The developers looked for so far, by the ID of the app.
+    developers: HashMap<String, Developer>,
     /// What flatpak knows of the apps whose pages were opened, by whole ref:
     /// `None` until it answers, and when it could not.
     pub facts: HashMap<String, Option<Facts>>,
@@ -162,6 +165,7 @@ impl StoreModel {
             query: String::new(),
             results: None,
             said: HashMap::new(),
+            developers: HashMap::new(),
             facts: HashMap::new(),
             wanted: HashSet::new(),
             confirm: None,

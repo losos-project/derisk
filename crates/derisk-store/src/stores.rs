@@ -11,6 +11,9 @@ mod local;
 #[cfg(not(target_arch = "wasm32"))]
 pub use local::Local;
 
+use derisk_profiles::{Fault, Web};
+use image::RgbImage;
+
 use crate::{Source, Themed, flatpak::Stop};
 
 /// The program itself.
@@ -72,6 +75,22 @@ pub trait Programs: Send + Sync {
     /// The icon theme's pictures of apps.
     fn themed(&self) -> Themed {
         Themed::default()
+    }
+
+    /// The way to developers' websites: through `proxy` when there is one.
+    ///
+    /// # Errors
+    /// When there is none.
+    fn web(&self, _: Option<&str>) -> Result<Box<dyn Web>, Fault> {
+        Err(Fault::Unreachable("web".into(), "no network".into()))
+    }
+
+    /// The picture in `bytes` from a stranger.
+    ///
+    /// # Errors
+    /// When it is none, or cannot be decoded safely.
+    fn decode(&self, _: &[u8]) -> Result<RgbImage, String> {
+        Err("no decoder".into())
     }
 }
 
