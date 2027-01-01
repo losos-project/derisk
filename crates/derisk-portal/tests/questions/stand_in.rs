@@ -7,6 +7,7 @@ use ashpd::zbus::{Connection, Proxy, wire::ObjectPath};
 use derisk_portal::{
     dialogs::{Dialogs, Program},
     portal::{PATH, Questions},
+    prompter::Prompter,
 };
 
 use crate::bus::Bus;
@@ -60,6 +61,7 @@ impl StandIn {
         let dialogs = Dialogs::new(tokio::runtime::Handle::current());
         let dialogs = dialogs.drawn_by(Program::at(dialog));
         Questions::serve(&portal, &dialogs).await.unwrap();
+        Prompter::serve(&portal, &dialogs).await.unwrap();
         Some(Self {
             folder,
             portal,
@@ -72,6 +74,11 @@ impl StandIn {
     pub async fn is_the_frontend(&self) {
         let name = "org.freedesktop.portal.Desktop";
         self.frontend.request_name(name).await.unwrap();
+    }
+
+    /// The bus, as the one who asks is on it.
+    pub const fn frontend(&self) -> &Connection {
+        &self.frontend
     }
 
     /// The portal `name`, as the one who asks sees it.

@@ -2727,6 +2727,7 @@ dependencies = [
  "derisk-desktop",
  "derisk-dialogs",
  "derisk-file-choice",
+ "derisk-secret-exchange",
  "derisk-settings-model",
  "derisk-words",
  "futures-task",
@@ -2800,6 +2801,21 @@ dependencies = [
  "tokio",
  "tracing",
  "zbus 6.9.0",
+]
+
+[[package]]
+name = "derisk-secret-exchange"
+version = "0.1.0"
+dependencies = [
+ "aes",
+ "base64 0.23.1",
+ "cbc",
+ "getrandom 0.4.4",
+ "hkdf",
+ "num-bigint",
+ "sha2 0.11.3",
+ "thiserror 2.0.27",
+ "zeroize",
 ]
 
 [[package]]

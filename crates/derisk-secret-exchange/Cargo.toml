@@ -1,0 +1,24 @@
+[package]
+name = "derisk-secret-exchange"
+description = "How a password crosses the session bus to gnome-keyring and GPG without anyone else on it reading it"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+# The cipher, the key derivation and the numbers are the ones oo7 has, which
+# GPUI brings along.
+aes = { version = "0.9", default-features = false, features = ["zeroize"] }
+base64 = { version = "0.23.1", default-features = false, features = ["alloc"] }
+cbc = { version = "0.2", default-features = false, features = ["alloc", "block-padding", "zeroize"] }
+getrandom = "0.4"
+hkdf = { version = "0.13", default-features = false }
+num-bigint = { version = "0.4", default-features = false }
+sha2 = { version = "0.11", default-features = false }
+thiserror.workspace = true
+zeroize = { version = "1.9", default-features = false, features = ["alloc"] }
+
+[lints]
+workspace = true

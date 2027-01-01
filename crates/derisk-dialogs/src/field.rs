@@ -12,6 +12,9 @@ pub struct Field {
     value: String,
     needed: bool,
     fixed: bool,
+    secret: bool,
+    /// The ID of the field that has to have the same in it.
+    repeats: String,
 }
 
 impl Field {
@@ -39,6 +42,20 @@ impl Field {
         self
     }
 
+    /// Nobody reads what is typed in it, and Enter in it says yes.
+    #[must_use]
+    pub fn secret(mut self) -> Self {
+        self.secret = true;
+        self
+    }
+
+    /// The same has to be typed in it as in the field `id`.
+    #[must_use]
+    pub fn repeating(mut self, id: impl Into<String>) -> Self {
+        self.repeats = id.into();
+        self
+    }
+
     /// What the answer calls it.
     #[must_use]
     pub fn id(&self) -> &str {
@@ -61,6 +78,18 @@ impl Field {
     #[must_use]
     pub const fn is_fixed(&self) -> bool {
         self.fixed
+    }
+
+    /// Whether nobody may read what is typed in it.
+    #[must_use]
+    pub const fn is_secret(&self) -> bool {
+        self.secret
+    }
+
+    /// The ID of the field that has to have the same in it, if there is one.
+    #[must_use]
+    pub fn repeats(&self) -> Option<&str> {
+        Some(self.repeats.as_str()).filter(|id| !id.is_empty())
     }
 
     /// Whether the question can be agreed to with `text` in it.

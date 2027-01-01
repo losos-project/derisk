@@ -32,7 +32,7 @@ craneLib.buildPackage (
       install -Dm644 -t $out/share/xdg-desktop-portal/portals crates/derisk-portal/data/portal/derisk.portal
       install -Dm644 -t $out/share/xdg-desktop-portal crates/derisk-portal/data/portal/derisk-portals.conf
       install -Dm644 -t $out/share/dbus-1/services crates/derisk-portal/data/dbus-1/services/*
-      substituteInPlace $out/share/dbus-1/services/org.freedesktop.impl.portal.desktop.derisk.service \
+      substituteInPlace $out/share/dbus-1/services/* \
         --replace-fail "Exec=xdg-desktop-portal-derisk" "Exec=$out/bin/xdg-desktop-portal-derisk"
       substituteInPlace $out/share/systemd/user/xdg-desktop-portal-derisk.service \
         --replace-fail "ExecStart=xdg-desktop-portal-derisk" "ExecStart=$out/bin/xdg-desktop-portal-derisk"

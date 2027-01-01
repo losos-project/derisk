@@ -1,7 +1,12 @@
 {
   "why": {
+    "cargo:aes": "gnome-keyring and GPG take a password over the bus only as gcr encrypts it, AES-128 in CBC mode; oo7, which GPUI brings, has the same crate.",
+    "cargo:cbc": "The mode of AES that gcr encrypts a password in; oo7, which GPUI brings, has the same crate.",
     "cargo:futures-task": "ashpd takes its spawner as a futures_task::Spawn; GPUI runs it on async-io, and the portal's tasks belong on tokio, so derisk-portal implements that trait.",
+    "cargo:getrandom": "The private number and the start of each encrypted password, from the kernel.",
     "cargo:gpui_platform_web": "GPUI's own platform for the browser, which was named gpui_web before GPUI moved to its own repository.",
+    "cargo:hkdf": "gcr makes the key for a password with HKDF; oo7, which GPUI brings, has the same crate.",
+    "cargo:num-bigint": "The numbers of the Diffie-Hellman exchange that gcr agrees on a key with are 1536 bits long.",
     "cargo:rcgen": "Phones know this computer by an X.509 certificate that it makes itself; rustls only reads them.",
     "cargo:rustls": "The connection to a phone is TLS with a certificate that no authority signed, so derisk-connect checks it itself.",
     "cargo:rustls-webpki": "Reads the public key out of a phone's certificate, which the pairing code is made from; rustls uses it and does not pass it on.",

@@ -25,6 +25,8 @@ derisk-settings-model.workspace = true
 derisk-desktop.workspace = true
 # What the dialogs are asked, and their answers.
 derisk-dialogs.workspace = true
+# The password prompts of gnome-keyring and GPG come over the bus encrypted.
+derisk-secret-exchange.workspace = true
 derisk-words.workspace = true
 # What Files' picker is asked, and its answer.
 derisk-file-choice.workspace = true

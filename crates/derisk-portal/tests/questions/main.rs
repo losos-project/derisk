@@ -3,6 +3,7 @@
 
 #[path = "../inhibit/bus.rs"]
 mod bus;
+mod password;
 mod print;
 mod stand_in;
 
