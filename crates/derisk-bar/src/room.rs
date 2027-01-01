@@ -9,6 +9,8 @@ pub struct Room {
     under: f32,
     #[serde(default)]
     notch: f32,
+    #[serde(default)]
+    tight: bool,
 }
 
 impl Room {
@@ -16,7 +18,24 @@ impl Room {
     /// the middle of it, or 0 without one.
     #[must_use]
     pub const fn new(under: f32, notch: f32) -> Self {
-        Self { under, notch }
+        Self {
+            under,
+            notch,
+            tight: false,
+        }
+    }
+
+    /// The same on a screen that is `tight`: too narrow for anything of the
+    /// focused window on the bar but its app's name.
+    #[must_use]
+    pub const fn tight(self, tight: bool) -> Self {
+        Self { tight, ..self }
+    }
+
+    /// Whether the bar has room for the app's name alone.
+    #[must_use]
+    pub const fn is_tight(self) -> bool {
+        self.tight
     }
 
     /// How much of the screen is under the bar, for its menus, or 0 from a

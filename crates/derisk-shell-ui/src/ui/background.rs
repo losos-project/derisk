@@ -2,7 +2,7 @@
 
 use derisk_nearest::Nearest;
 use derisk_settings_model::Fit;
-use mcsapi_canvas::{Color32, Mesh, Painter, Rect, Stroke, TextureHandle, Theme, Vec2};
+use mcsapi_canvas::{Color32, Mesh, Painter, Pos2, Rect, Stroke, TextureHandle, Theme, Vec2};
 
 use crate::wallpaper::{WallpaperPainter, placement};
 
@@ -13,7 +13,7 @@ pub fn paint_wallpaper(
     painter: &Painter,
     screen: Rect,
     theme: &Theme,
-    logo: Option<&TextureHandle>,
+    (logo, floor): (Option<&TextureHandle>, f32),
 ) {
     let [top, bottom] = WallpaperPainter::GRADIENT;
     let mut mesh = Mesh::default();
@@ -25,7 +25,7 @@ pub fn paint_wallpaper(
     mesh.add_triangle(1, 2, 3);
     painter.mesh(mesh);
     painter.mesh(glow_mesh(screen, theme.accent));
-    let mark = screen.max - Vec2::new(64.0, 56.0);
+    let mark = Pos2::new(screen.max.x, floor) - Vec2::new(64.0, 56.0);
     if let Some(logo) = logo {
         let room = Rect::from_center_size(mark, Vec2::splat(WallpaperPainter::logo_side()));
         let (place, uv) = placement(Fit::Fit, logo.size(), room);

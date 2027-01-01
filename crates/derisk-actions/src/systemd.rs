@@ -88,6 +88,7 @@ pub fn effect_argv(
         Effect::LaunchAction { .. }
         | Effect::OpenIn { .. }
         | Effect::Close { .. }
+        | Effect::Back { .. }
         | Effect::MenuActivated { .. }
         | Effect::TrayActivated { .. }
         | Effect::WidgetActivated { .. }

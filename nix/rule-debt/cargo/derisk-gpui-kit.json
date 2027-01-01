@@ -11,8 +11,5 @@
   },
   "crates/derisk-gpui-kit/src/walk.rs": {
     "open-field": 1
-  },
-  "crates/derisk-gpui-kit/src/watch.rs": {
-    "inline-test": 1
   }
 }

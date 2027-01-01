@@ -26,7 +26,7 @@
 
 use derisk_settings_model::{Fit, Wallpaper, WallpaperKind};
 use mcsapi::Geometry;
-use mcsapi_canvas::TextureHandle;
+use mcsapi_canvas::{Rect, TextureHandle};
 
 mod fit;
 mod logo;
@@ -92,6 +92,8 @@ pub struct WallpaperPainter {
     source: Source,
     /// The system's logo, which derisk's gradient shows.
     logo: Option<TextureHandle>,
+    /// What the logo stays clear of: the buttons at a screen's bottom edge.
+    clear_of: Option<Rect>,
 }
 
 impl Default for WallpaperPainter {
@@ -101,6 +103,7 @@ impl Default for WallpaperPainter {
             loaded_for: None,
             source: Source::Plain,
             logo: None,
+            clear_of: None,
         }
     }
 }
@@ -113,6 +116,11 @@ impl WallpaperPainter {
             self.config = config;
             self.loaded_for = None;
         }
+    }
+
+    /// Keeps the logo above `buttons`, at the bottom edge of their screen.
+    pub fn stay_clear_of(&mut self, buttons: Option<Rect>) {
+        self.clear_of = buttons;
     }
 
     /// The wallpaper being shown.

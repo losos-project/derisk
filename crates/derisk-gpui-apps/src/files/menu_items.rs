@@ -11,6 +11,8 @@ use super::Files;
 actions!(
     files,
     [
+        /// Goes to the folder before.
+        Back,
         /// Asks for the name of a new folder.
         NewFolder,
         /// Asks for the name of a new file.
@@ -73,6 +75,11 @@ impl<'a> Items<'a> {
     pub(super) fn trash(&self) -> MenuItem {
         let has_trash = self.browser().and_then(Browser::trash).is_some();
         self.item(t!("Move to trash"), Trash, self.selected() > 0 && has_trash)
+    }
+
+    pub(super) fn back(&self) -> MenuItem {
+        let back = self.browser().is_some_and(Browser::can_go_back);
+        self.item(t!("Back"), Back, back)
     }
 
     pub(super) fn hidden(&self) -> MenuItem {
