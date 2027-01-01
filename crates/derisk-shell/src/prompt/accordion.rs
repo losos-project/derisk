@@ -1,7 +1,10 @@
 //! Opening and folding the groups of rows.
 
 use super::Prompt;
-use crate::{palette::Place, shell::Shell};
+use crate::{
+    palette::{Entry, Place},
+    shell::Shell,
+};
 
 impl Prompt {
     /// Opens the group with this key under its row, or folds it, and picks
@@ -30,7 +33,7 @@ impl Prompt {
     /// Folds the group the picked row opened or is in.
     pub(super) fn fold(&mut self, shell: &Shell) {
         let rows = self.rows(shell);
-        let picked = rows.get(self.selected).map(|row| row.place());
+        let picked = rows.get(self.selected).map(Entry::place);
         if !matches!(picked, Some(Place::Open | Place::Within)) {
             return;
         }
