@@ -7,7 +7,7 @@ use derisk_accounts::{
 };
 use derisk_words::{Words, t};
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div};
-use mcsapi_components_gpui::{Button, ButtonVariant, Measure, Select, Spinner};
+use mcsapi_components_gpui::{Button, ButtonVariant, Collapsible, Measure, Select, Spinner};
 
 use crate::{SettingsWindow, field::Field};
 use derisk_gpui_kit::frame::Frame;
@@ -116,12 +116,12 @@ impl SettingsWindow {
             parts.push(Frame::note(cx, t!("No fingerprint reader was found.")).into_any_element());
             return Self::section(parts).into_any_element();
         };
-        parts.push(if enrolled.is_empty() {
-            div().child(t!("None yet.")).into_any_element()
+        let names: Vec<&str> = enrolled.iter().map(|f| finger_label(f)).collect();
+        let has = if names.is_empty() {
+            t!("None yet.").to_owned()
         } else {
-            let names: Vec<&str> = enrolled.iter().map(|f| finger_label(f)).collect();
-            div().child(names.join(", ")).into_any_element()
-        });
+            names.join(", ")
+        };
         let finger = self.app.signin_ui().finger();
         let mut row = div()
             .flex()
@@ -162,7 +162,11 @@ impl SettingsWindow {
                     })),
             );
         }
-        parts.push(row.into_any_element());
+        parts.push(
+            Collapsible::new("fingers", has)
+                .child(row)
+                .into_any_element(),
+        );
         Self::section(parts).into_any_element()
     }
 }

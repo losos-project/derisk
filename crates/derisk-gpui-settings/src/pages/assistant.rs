@@ -7,6 +7,7 @@ use gpui::{AnyElement, Context, Div};
 use mcsapi_components_gpui::{Button, ButtonVariant};
 
 use crate::{SettingsWindow, field::Field};
+use derisk_gpui_kit::frame::Frame;
 
 impl SettingsWindow {
     pub(super) fn assistant(&mut self, cx: &mut Context<Self>) -> AnyElement {
@@ -40,7 +41,8 @@ impl SettingsWindow {
                     AssistantPrefs::DEFAULT_URL.clone_into(&mut this.app.settings.assistant.url);
                     this.type_into(Field::ModelUrl, AssistantPrefs::DEFAULT_URL.to_owned(), cx);
                 }));
-            rows.push(self.row("", reset));
+            let changed = Frame::actions("server-changed", t!("Changed by you"), [reset]);
+            rows.push(self.row("", changed));
         }
         rows.push(self.text_row(cx, t!("Name"), Field::Model));
         if !self.typed_valid(Field::Model, cx) {
@@ -56,7 +58,8 @@ impl SettingsWindow {
                         .clone_into(&mut this.app.settings.assistant.model);
                     this.type_into(Field::Model, AssistantPrefs::DEFAULT_MODEL.to_owned(), cx);
                 }));
-            rows.push(self.row("", reset));
+            let changed = Frame::actions("model-changed", t!("Changed by you"), [reset]);
+            rows.push(self.row("", changed));
         }
         rows
     }

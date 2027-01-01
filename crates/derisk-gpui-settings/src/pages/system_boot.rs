@@ -1,6 +1,8 @@
 //! The System page's Secure Boot setup.
 
-use derisk_system_settings::system::{Key, SecureBoot, mok_steps, open_secure_boot_docs};
+use derisk_system_settings::system::{
+    Key, SecureBoot, mok_steps, open_secure_boot_docs, state::SystemUi,
+};
 use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div};
 use mcsapi_components_gpui::{Button, ButtonVariant, Measure};
@@ -30,37 +32,28 @@ impl SettingsWindow {
         let ui = self.app.system_ui();
         let (free, error) = (!ui.securing(), ui.secure_error().map(str::to_owned));
         match (status.on, status.key) {
-            (true, _) => parts.push(
-                div()
-                    .child(t!(
-                        "Secure Boot is on. The firmware starts only what LosOS's key signed."
-                    ))
-                    .into_any_element(),
-            ),
+            (true, _) => {
+                let says =
+                    t!("Secure Boot is on. The firmware starts only what LosOS's key signed.");
+                parts.push(Self::stands(says, None));
+            }
             (false, Key::Enrolled) => {
-                parts.push(
-                    div()
-                        .child(t!(
-                            "LosOS's key is enrolled. Turn Secure Boot on in the firmware's \
-                             settings to finish."
-                        ))
-                        .into_any_element(),
+                let says = t!(
+                    "LosOS's key is enrolled. Turn Secure Boot on in the firmware's settings to \
+                     finish."
                 );
-                parts.push(Self::step(
-                    cx,
-                    t!("Restart into firmware settings"),
-                    free,
-                    |ui| {
-                        ui.firmware_settings();
-                    },
-                ));
+                let label = t!("Restart into firmware settings");
+                let restart = Self::step(cx, label, free, |ui| {
+                    ui.firmware_settings();
+                });
+                parts.push(Self::stands(says, Some(restart)));
             }
             (false, Key::Requested) => parts.extend(Self::requested(status, free, cx)),
             (false, Key::Missing) => {
-                parts.push(div().child(t!("Secure Boot is off.")).into_any_element());
-                parts.push(Self::step(cx, t!("Set up…"), free, |ui| {
+                let set_up = Self::step(cx, t!("Set up…"), free, |ui| {
                     ui.enroll();
-                }));
+                });
+                parts.push(Self::stands(t!("Secure Boot is off."), Some(set_up)));
             }
         }
         if !free {
@@ -71,35 +64,23 @@ impl SettingsWindow {
         if let Some(error) = error {
             parts.push(Self::failure(cx, error).into_any_element());
         }
-        parts.push(
-            div()
-                .flex()
-                .child(
-                    Button::new(t!("How it works"))
-                        .variant(ButtonVariant::Link)
-                        .on_click(|_, _, _| open_secure_boot_docs()),
-                )
-                .into_any_element(),
-        );
         Self::section(parts).into_any_element()
+    }
+
+    /// The line `says`, which opens to the `next` step and the documentation.
+    fn stands(says: &'static str, next: Option<Button>) -> AnyElement {
+        let docs = Button::new(t!("How it works"))
+            .variant(ButtonVariant::Link)
+            .on_click(|_, _, _| open_secure_boot_docs());
+        Frame::actions("secure-boot", says, next.into_iter().chain([docs])).into_any_element()
     }
 
     /// The steps once a request to enroll the key is waiting.
     fn requested(status: &SecureBoot, free: bool, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let Some(code) = &status.code else {
-            return vec![
-                div()
-                    .child(t!(
-                        "A request to enroll LosOS's key is waiting, but its code is gone."
-                    ))
-                    .into_any_element(),
-                Self::step(
-                    cx,
-                    t!("Start over"),
-                    free,
-                    derisk_system_settings::system::state::SystemUi::enroll,
-                ),
-            ];
+            let says = t!("A request to enroll LosOS's key is waiting, but its code is gone.");
+            let over = Self::step(cx, t!("Start over"), free, SystemUi::enroll);
+            return vec![Self::stands(says, Some(over))];
         };
         let mut parts = vec![
             div()
@@ -149,18 +130,14 @@ impl SettingsWindow {
         cx: &mut Context<Self>,
         label: &'static str,
         free: bool,
-        run: fn(&mut derisk_system_settings::system::state::SystemUi),
-    ) -> AnyElement {
-        div()
-            .flex()
-            .child(
-                Button::new(label)
-                    .enabled(free)
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        run(this.app.system_ui());
-                        cx.notify();
-                    })),
-            )
-            .into_any_element()
+        run: fn(&mut SystemUi),
+    ) -> Button {
+        Button::new(label)
+            .variant(ButtonVariant::Outline)
+            .enabled(free)
+            .on_click(cx.listener(move |this, _, _, cx| {
+                run(this.app.system_ui());
+                cx.notify();
+            }))
     }
 }

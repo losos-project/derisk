@@ -11,6 +11,7 @@ use gpui::{
 use mcsapi_components_gpui::{Button, ButtonVariant, Input, Measure, Select, Spinner, Tokens};
 
 use crate::{SettingsWindow, field::Field, thumbs::Thumb};
+use derisk_gpui_kit::frame::Frame;
 
 impl SettingsWindow {
     /// The page of the picture chosen, the search, and what it found.
@@ -21,7 +22,10 @@ impl SettingsWindow {
             let open = Button::new(t!("Show on Wallhaven"))
                 .variant(ButtonVariant::Outline)
                 .on_click(move |_, _, cx| cx.open_url(&page));
-            rows.push(self.row(t!("Source"), open));
+            let name = chosen.path.file_stem().unwrap_or_default();
+            let picture = name.to_string_lossy().into_owned();
+            let source = Frame::actions("wallhaven-page", picture, [open]);
+            rows.push(self.row(t!("Source"), source));
         }
         rows.push(self.search_row(cx));
         if let Some(failed) = self.wallhaven.failed().map(str::to_owned) {

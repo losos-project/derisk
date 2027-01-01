@@ -2,7 +2,7 @@
 //! calendar shows. What is changed here is kept at once.
 
 use derisk_calendar::{Entry, Shelf};
-use derisk_gpui_kit::tint::Tint;
+use derisk_gpui_kit::{frame::Frame, tint::Tint};
 use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, Subscription, div, px};
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Measure, Switch};
@@ -75,7 +75,7 @@ impl SettingsWindow {
         Self::section(parts).into_any_element()
     }
 
-    /// A calendar: its colour, whether it shows, and the way to remove it.
+    /// A calendar: its colour, whether it shows, and folded, its removal.
     fn calendar(
         index: usize,
         entry: &Entry,
@@ -84,7 +84,7 @@ impl SettingsWindow {
     ) -> AnyElement {
         let (shown, removed) = (entry.clone(), entry.clone());
         let show = Switch::new(("calendar", index), entry.shown)
-            .label(entry.name.clone())
+            .name(entry.name.clone())
             .on_change(cx.listener(move |this, on: &bool, _, cx| {
                 this.calendars.change(|shelf| shelf.show(&shown, *on));
                 cx.notify();
@@ -98,14 +98,17 @@ impl SettingsWindow {
                 cx.notify();
             }));
         let colour = div().flex_none().size(px(10.0)).rounded_full();
+        // Named after it: what follows one that goes stays folded.
+        let id = format!("{:?}", entry.source);
+        let line = Frame::actions(id, entry.name.clone(), [remove]);
         let line = div()
-            .max_w_full()
+            .w_full()
             .flex()
-            .items_center()
+            .items_start()
             .gap(Measure::space(8.0))
-            .child(colour.bg(Tint::of(index, cx)))
-            .child(div().min_w_0().child(show))
-            .child(remove);
+            .child(colour.mt(Measure::space(17.0)).bg(Tint::of(index, cx)))
+            .child(div().flex_none().mt(Measure::space(12.0)).child(show))
+            .child(div().flex_1().min_w_0().child(line));
         let problem = problem.map(|problem| Self::failure(cx, problem.to_owned()));
         div().child(line).children(problem).into_any_element()
     }

@@ -88,19 +88,23 @@ impl SettingsWindow {
             return Self::section(parts).into_any_element();
         };
         let failed = checks.iter().filter(|c| !c.passed).count();
-        parts.push(
-            div()
-                .child(if failed == 0 {
-                    t!("All %{count} checks passed.", count = checks.len())
-                } else {
-                    t!(
-                        "%{failed} of %{count} checks did not pass.",
-                        failed,
-                        count = checks.len()
-                    )
-                })
-                .into_any_element(),
-        );
+        let verdict = if failed == 0 {
+            t!("All %{count} checks passed.", count = checks.len())
+        } else {
+            t!(
+                "%{failed} of %{count} checks did not pass.",
+                failed,
+                count = checks.len()
+            )
+        };
+        let again = Button::new(t!("Check again"))
+            .variant(ButtonVariant::Outline)
+            .enabled(!self.app.system_ui().reading())
+            .on_click(cx.listener(|this, _, _, cx| {
+                this.app.system_ui().check_again();
+                cx.notify();
+            }));
+        parts.push(Frame::actions("report-verdict", verdict, [again]).into_any_element());
         // Failures first: they are what someone can act on.
         let mut sorted: Vec<&Check> = checks.iter().collect();
         sorted.sort_by_key(|c| c.passed);
@@ -127,21 +131,6 @@ impl SettingsWindow {
                     .into_any_element(),
             );
         }
-        let reading = self.app.system_ui().reading();
-        parts.push(
-            div()
-                .flex()
-                .child(
-                    Button::new(t!("Check again"))
-                        .variant(ButtonVariant::Outline)
-                        .enabled(!reading)
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.app.system_ui().check_again();
-                            cx.notify();
-                        })),
-                )
-                .into_any_element(),
-        );
         Self::section(parts).into_any_element()
     }
 

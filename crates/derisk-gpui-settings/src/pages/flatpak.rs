@@ -30,28 +30,26 @@ impl SettingsWindow {
             .collect();
         let selected = ui.selected().map(str::to_owned);
         let filter = self.field(Field::Filter, cx);
+        let rescan = Button::new(t!("Rescan"))
+            .variant(ButtonVariant::Outline)
+            .size(ButtonSize::Sm)
+            .on_click(cx.listener(|this, _, _, cx| {
+                let ui = this.app.privacy_ui();
+                ui.scan();
+                ui.forget_portals();
+                cx.notify();
+            }));
         let mut top = div()
             .flex()
             .flex_wrap()
             .items_center()
             .gap(Measure::space(8.0))
-            .child(Input::new(&filter).width(200.0))
-            .child(
-                Button::new(t!("Rescan"))
-                    .variant(ButtonVariant::Outline)
-                    .size(ButtonSize::Sm)
-                    .on_click(cx.listener(|this, _, _, cx| {
-                        let ui = this.app.privacy_ui();
-                        ui.scan();
-                        ui.forget_portals();
-                        cx.notify();
-                    })),
-            );
+            .child(Input::new(&filter).width(200.0));
         if let Some(status) = status {
             top = top.child(Frame::subheading(cx, status));
         }
         let mut parts = vec![
-            Self::heading(t!("Flatpak apps")).into_any_element(),
+            Frame::actions("flatpak-apps-head", t!("Flatpak apps"), [rescan]).into_any_element(),
             top.into_any_element(),
         ];
         if apps.is_empty() {

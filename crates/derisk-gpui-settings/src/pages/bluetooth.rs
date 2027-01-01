@@ -3,7 +3,7 @@
 
 use derisk_system_settings::bluetooth::{self, Device};
 use derisk_words::t;
-use gpui::{AnyElement, Context, Div, IntoElement, ParentElement, Styled, div, px};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div};
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Measure, Spinner, Switch};
 
 use crate::SettingsWindow;
@@ -99,41 +99,39 @@ impl SettingsWindow {
             t!("Connect")
         };
         let (for_toggle, for_forget) = (device.clone(), device.clone());
-        div()
-            .flex()
-            .flex_wrap()
-            .items_center()
-            .gap(Measure::space(8.0))
-            .child(div().min_w(px(160.0)).child(device.name.clone()))
-            .child(Frame::note(cx, status))
-            .child(
-                Button::new(toggle)
-                    .id(format!("toggle-{}", device.address))
-                    .variant(ButtonVariant::Outline)
-                    .size(ButtonSize::Sm)
-                    .enabled(!busy)
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        let job = if for_toggle.connected {
-                            bluetooth::disconnect(&for_toggle)
-                        } else {
-                            bluetooth::connect(&for_toggle)
-                        };
-                        this.bluetooth.run(job);
-                        cx.notify();
-                    })),
-            )
-            .child(
-                Button::new(t!("Forget"))
-                    .id(format!("forget-{}", device.address))
-                    .variant(ButtonVariant::Ghost)
-                    .size(ButtonSize::Sm)
-                    .enabled(!busy)
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.bluetooth.run(bluetooth::forget(&for_forget));
-                        cx.notify();
-                    })),
-            )
+        let actions = [
+            Button::new(toggle)
+                .id(format!("toggle-{}", device.address))
+                .variant(ButtonVariant::Outline)
+                .size(ButtonSize::Sm)
+                .enabled(!busy)
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    let job = if for_toggle.connected {
+                        bluetooth::disconnect(&for_toggle)
+                    } else {
+                        bluetooth::connect(&for_toggle)
+                    };
+                    this.bluetooth.run(job);
+                    cx.notify();
+                })),
+            Button::new(t!("Forget"))
+                .id(format!("forget-{}", device.address))
+                .variant(ButtonVariant::Ghost)
+                .size(ButtonSize::Sm)
+                .enabled(!busy)
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.bluetooth.run(bluetooth::forget(&for_forget));
+                    cx.notify();
+                })),
+        ];
+        Frame::actions(Self::device_id(device), device.name.clone(), actions)
+            .detail(status)
             .into_any_element()
+    }
+
+    /// What tells the row of `device` from the others.
+    fn device_id(device: &Device) -> String {
+        format!("device-{}", device.address)
     }
 
     fn nearby(devices: &[Device], busy: bool, cx: &mut Context<Self>) -> AnyElement {
@@ -162,24 +160,17 @@ impl SettingsWindow {
             .collect();
         parts.extend(found.into_iter().map(|device| {
             let pair = device.clone();
-            let row: Div = div()
-                .flex()
-                .flex_wrap()
-                .items_center()
-                .gap(Measure::space(8.0))
-                .child(div().min_w(px(160.0)).child(device.name.clone()))
-                .child(
-                    Button::new(t!("Pair"))
-                        .id(format!("pair-{}", device.address))
-                        .variant(ButtonVariant::Outline)
-                        .size(ButtonSize::Sm)
-                        .enabled(!busy)
-                        .on_click(cx.listener(move |this, _, _, cx| {
-                            this.bluetooth.run(bluetooth::pair(&pair));
-                            cx.notify();
-                        })),
-                );
-            row.into_any_element()
+            let button = Button::new(t!("Pair"))
+                .id(format!("pair-{}", device.address))
+                .variant(ButtonVariant::Outline)
+                .size(ButtonSize::Sm)
+                .enabled(!busy)
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.bluetooth.run(bluetooth::pair(&pair));
+                    cx.notify();
+                }));
+            Frame::actions(Self::device_id(device), device.name.clone(), [button])
+                .into_any_element()
         }));
         Self::section(parts).into_any_element()
     }
