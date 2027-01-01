@@ -15,4 +15,11 @@ impl Agent {
     pub(crate) fn call(_request: &serde_json::Value) -> Result<serde_json::Value, String> {
         Err("no session".to_owned())
     }
+
+    pub(crate) fn call_within(
+        _patience: std::time::Duration,
+        request: &serde_json::Value,
+    ) -> Result<serde_json::Value, String> {
+        Self::call(request)
+    }
 }
