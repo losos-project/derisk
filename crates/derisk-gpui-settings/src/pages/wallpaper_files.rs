@@ -7,6 +7,7 @@ use gpui::{Context, Div, ParentElement, Styled, div};
 use mcsapi_components_gpui::{Button, ButtonVariant, Measure};
 
 use crate::{SettingsWindow, dial::Dial, field::Field};
+use derisk_gpui_kit::frame::Frame;
 
 /// The longest a slideshow waits, in minutes.
 const LONGEST: f32 = 1440.0;
@@ -95,12 +96,10 @@ impl SettingsWindow {
     /// The lock screen's picture: a path, or empty for derisk's gradient.
     pub(super) fn lock_rows(&mut self, cx: &mut Context<Self>) -> Vec<Div> {
         let w = self.app.settings.wallpaper.clone();
-        let mut buttons = div().flex().flex_wrap().gap(Measure::space(8.0));
-        let mut any = false;
+        let mut instead = Vec::new();
         let desktop = w.kind == WallpaperKind::Image && !w.path.as_os_str().is_empty();
         if desktop && w.lock_screen != w.path {
-            any = true;
-            buttons = buttons.child(
+            instead.push(
                 Button::new(t!("The same"))
                     .variant(ButtonVariant::Outline)
                     .on_click(cx.listener(|this, _, _, cx| {
@@ -111,8 +110,7 @@ impl SettingsWindow {
             );
         }
         if !w.lock_screen.as_os_str().is_empty() {
-            any = true;
-            buttons = buttons.child(
+            instead.push(
                 Button::new(t!("Gradient"))
                     .variant(ButtonVariant::Outline)
                     .on_click(cx.listener(|this, _, _, cx| {
@@ -129,8 +127,9 @@ impl SettingsWindow {
             None
         };
         let mut rows = vec![self.text_row(cx, t!("Lock screen"), Field::LockPath)];
-        if any {
-            rows.push(self.row("", buttons));
+        if !instead.is_empty() {
+            let instead = Frame::actions("lock-instead", t!("Show another"), instead);
+            rows.push(self.row("", instead));
         }
         rows.extend(wrong.map(|line| self.note_row(cx, line)));
         rows

@@ -1,10 +1,11 @@
 //! What the portals remember for a Flatpak app: ask, allow or deny each.
 
 use derisk_settings::flatpak::Portal;
-use derisk_words::t;
+use derisk_words::{mark, t};
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Measure, ToggleGroup};
 
+use super::flatpak_group::Group;
 use crate::SettingsWindow;
 use derisk_gpui_kit::frame::Frame;
 
@@ -16,9 +17,9 @@ impl SettingsWindow {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let m = self.app.settings.privacy;
-        let mut parts = vec![Frame::subheading(cx, t!("Asked through portals")).into_any_element()];
+        let mut group = Group::named(&app.id, mark!("Asked through portals"));
         match self.app.privacy_ui().portal_answers(&app.id) {
-            (_, Err(e)) => parts.push(
+            (_, Err(e)) => group.say(
                 Frame::note(
                     cx,
                     t!("Portal permissions can't be read: %{error}", error = e),
@@ -55,7 +56,9 @@ impl SettingsWindow {
                         }))
                         .into_any_element()
                     };
-                    parts.push(
+                    let allowed = !blocked && answers.get(&portal) == Some(&true);
+                    group.push(
+                        allowed,
                         div()
                             .flex()
                             .flex_wrap()
@@ -68,6 +71,6 @@ impl SettingsWindow {
                 }
             }
         }
-        Self::section(parts).into_any_element()
+        group.show()
     }
 }

@@ -2,7 +2,7 @@
 
 use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div};
-use mcsapi_components_gpui::{Button, ButtonVariant, Measure};
+use mcsapi_components_gpui::{Button, ButtonVariant, Collapsible, Measure};
 
 use crate::{SettingsWindow, field::Field};
 use derisk_gpui_kit::frame::Frame;
@@ -18,23 +18,11 @@ impl SettingsWindow {
             );
             return Self::section(parts).into_any_element();
         }
-        parts.push(
-            div()
-                .child(match account.keys {
-                    0 => t!("No security key is set up.").to_owned(),
-                    1 => t!("One security key is set up.").to_owned(),
-                    n => t!("%{n} security keys are set up.", n),
-                })
-                .into_any_element(),
-        );
-        parts.push(
-            self.text_row(cx, t!("Your password"), Field::KeyPassword)
-                .into_any_element(),
-        );
-        parts.push(
-            self.text_row(cx, t!("PIN"), Field::KeyPin)
-                .into_any_element(),
-        );
+        let has = match account.keys {
+            0 => t!("No security key is set up.").to_owned(),
+            1 => t!("One security key is set up.").to_owned(),
+            n => t!("%{n} security keys are set up.", n),
+        };
         let ready = free && !self.typed(Field::KeyPassword, cx).is_empty();
         let mut row = div().flex().flex_wrap().gap(Measure::space(8.0)).child(
             Button::new(t!("Use the one plugged in"))
@@ -64,7 +52,11 @@ impl SettingsWindow {
                     })),
             );
         }
-        parts.push(row.into_any_element());
+        let password = self.text_row(cx, t!("Your password"), Field::KeyPassword);
+        let pin = self.text_row(cx, t!("PIN"), Field::KeyPin);
+        let form = [password, pin, row].map(IntoElement::into_any_element);
+        let keys = Collapsible::new("keys", has).child(Self::section(form.into()));
+        parts.push(keys.into_any_element());
         Self::section(parts).into_any_element()
     }
 }

@@ -5,32 +5,26 @@ use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div};
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Input, Measure};
 
 use crate::{SettingsWindow, field::Field};
+use derisk_gpui_kit::frame::Frame;
 
 impl SettingsWindow {
-    /// A line of `text` with a Remove button that runs `remove`.
+    /// A line of `text` that opens to a Remove button, which runs `remove`.
     pub(super) fn removable(
         cx: &mut Context<Self>,
         id: (&'static str, usize),
         text: String,
         remove: impl Fn(&mut Self) + 'static,
     ) -> AnyElement {
-        div()
-            .max_w_full()
-            .flex()
-            .items_center()
-            .gap(Measure::space(8.0))
-            .child(div().min_w_0().child(text))
-            .child(
-                Button::new(t!("Remove"))
-                    .id(id)
-                    .variant(ButtonVariant::Ghost)
-                    .size(ButtonSize::Sm)
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        remove(this);
-                        cx.notify();
-                    })),
-            )
-            .into_any_element()
+        let button = Button::new(t!("Remove"))
+            .id(id)
+            .variant(ButtonVariant::Ghost)
+            .size(ButtonSize::Sm)
+            .on_click(cx.listener(move |this, _, _, cx| {
+                remove(this);
+                cx.notify();
+            }));
+        // Named after the text: what follows one that goes stays folded.
+        Frame::actions(format!("{}-{text}", id.0), text, [button]).into_any_element()
     }
 
     /// A field with an Add button: `add` is given the typed text and says

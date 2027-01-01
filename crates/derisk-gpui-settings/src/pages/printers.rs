@@ -6,9 +6,12 @@ use derisk_system_settings::printers::{
 };
 use derisk_words::t;
 use gpui::{AnyElement, Context, Div, IntoElement, ParentElement, SharedString, Styled, div};
-use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Measure, Select, Spinner};
+use mcsapi_components_gpui::{
+    Button, ButtonSize, ButtonVariant, Collapsible, Measure, Select, Spinner,
+};
 
 use crate::SettingsWindow;
+use derisk_gpui_kit::frame::Frame;
 
 impl SettingsWindow {
     pub(super) fn printers(&mut self, cx: &mut Context<Self>) -> AnyElement {
@@ -53,62 +56,54 @@ impl SettingsWindow {
         line.extend((!printer.place().is_empty()).then(|| printer.place().to_owned()));
         line.extend(default.then(|| t!("Used by default").to_owned()));
         let target = printer.clone();
-        let toggle = Button::new(if open { t!("Done") } else { t!("Options") })
-            .id(format!("options-{}", printer.queue()))
-            .variant(ButtonVariant::Outline)
-            .on_click(cx.listener(move |this, _, _, cx| {
-                this.printers.toggle(&target);
-                cx.notify();
-            }));
+        let name = printer.name().to_owned();
         let head = div()
-            .flex()
-            .items_center()
-            .gap(Measure::space(12.0))
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .child(Self::heading(printer.name().to_owned()))
-                    .child(line.join(" · ")),
-            )
-            .child(toggle);
-        let mut parts = vec![head.into_any_element()];
-        let waiting = snapshot
-            .jobs()
-            .iter()
-            .filter(|job| job.is_for(printer.queue()));
-        parts.extend(waiting.map(|job| self.waiting(job, cx).into_any_element()));
+            .py(Measure::space(4.0))
+            .child(Self::heading(name.clone()))
+            .child(line.join(" · "));
+        let mut inside = Vec::new();
         if open {
             let settings = printer.settings().iter();
             let rows = settings.map(|setting| self.setting(printer, setting, cx));
             let rows: Vec<Div> = rows.collect();
             if !rows.is_empty() {
-                parts.push(Self::rows(rows));
+                inside.push(Self::rows(rows));
             }
-            parts.push(self.printer_actions(printer, default, cx));
+            inside.push(self.printer_actions(printer, default, cx));
         }
-        Self::section(parts)
-            .gap(Measure::space(16.0))
-            .into_any_element()
+        let about = Collapsible::new(format!("printer-{}", printer.queue()), name)
+            .header(head)
+            .held(
+                open,
+                cx.listener(move |this, _, _, cx| {
+                    this.printers.toggle(&target);
+                    cx.notify();
+                }),
+            )
+            .child(Self::section(inside).gap(Measure::space(16.0)));
+        let waiting = snapshot
+            .jobs()
+            .iter()
+            .filter(|job| job.is_for(printer.queue()));
+        let mut parts = vec![about.into_any_element()];
+        parts.extend(waiting.map(|job| self.waiting(job, cx)));
+        Self::section(parts).into_any_element()
     }
 
-    /// A document that waits, and the button that takes it out.
-    fn waiting(&self, job: &Job, cx: &mut Context<Self>) -> Div {
+    /// A document that waits, which opens to the button that takes it out.
+    fn waiting(&self, job: &Job, cx: &mut Context<Self>) -> AnyElement {
         let title = match job.known() {
             Some(known) if job.mine() => known.title().to_owned(),
             Some(known) => format!("{} · {}", known.title(), known.owner()),
             None => t!("Somebody else's document").to_owned(),
         };
-        let row = div()
-            .flex()
-            .items_center()
-            .gap(Measure::space(12.0))
-            .child(div().flex_1().min_w_0().truncate().child(title));
         if job.known().is_none() {
-            return row;
+            let line = div().px(Measure::space(8.0)).truncate().child(title);
+            return line.into_any_element();
         }
         let id = format!("cancel-{}", job.id());
-        row.child(self.change(id, t!("Cancel"), Change::Cancel(job.clone()), cx))
+        let cancel = self.change(id, t!("Cancel"), Change::Cancel(job.clone()), cx);
+        Frame::actions(format!("job-{}", job.id()), title, [cancel]).into_any_element()
     }
 
     /// A list of what `setting` can be.

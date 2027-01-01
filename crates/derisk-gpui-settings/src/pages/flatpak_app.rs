@@ -1,11 +1,12 @@
 //! One Flatpak app's permissions: the static ones, the folders it asks for
 //! and the answers kept by the portals.
 
-use derisk_settings::flatpak::{Context as Overrides, Grant, Key, PERMISSIONS, Permission};
+use derisk_settings::flatpak::{App, Context as Overrides, Grant, Key, PERMISSIONS, Permission};
 use derisk_words::{Words, t};
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Measure, Switch};
 
+use super::flatpak_group::Group;
 use crate::SettingsWindow;
 use derisk_gpui_kit::frame::Frame;
 
@@ -17,7 +18,6 @@ impl SettingsWindow {
         let Some(app) = ui.apps().and_then(|apps| apps.get(index)).cloned() else {
             return div().into_any_element();
         };
-        let global = ui.global().clone();
         let mut parts = vec![
             Self::heading(app.name.clone()).into_any_element(),
             Frame::note(
@@ -34,12 +34,39 @@ impl SettingsWindow {
             )
             .into_any_element(),
         ];
-        let mut group = "";
+        parts.extend(
+            self.permission_groups(index, &app, jit, cx)
+                .into_iter()
+                .map(Group::show),
+        );
+        parts.push(self.portals(&app, cx));
+        if !app.overrides.is_empty() {
+            let reset = Button::new(t!("Reset to app defaults"))
+                .variant(ButtonVariant::Outline)
+                .size(ButtonSize::Sm)
+                .on_click(cx.listener(move |this, _, _, cx| {
+                    this.change_app(index, |app, _| app.overrides = Overrides::default());
+                    cx.notify();
+                }));
+            parts.push(
+                Frame::actions(format!("changes-{}", app.id), t!("Changed by you"), [reset])
+                    .into_any_element(),
+            );
+        }
+        Self::section(parts).gap(px(0.0)).into_any_element()
+    }
+
+    /// What the app at `index` may do, by category.
+    fn permission_groups(
+        &mut self,
+        index: usize,
+        app: &App,
+        jit: Option<Permission>,
+        cx: &mut Context<Self>,
+    ) -> Vec<Group> {
+        let global = self.app.privacy_ui().global().clone();
+        let mut groups: Vec<Group> = Vec::new();
         for perm in PERMISSIONS.into_iter().chain(jit) {
-            if perm.group != group {
-                group = perm.group;
-                parts.push(Frame::subheading(cx, group).into_any_element());
-            }
             let effective = app.effective(&global, perm.key, perm.value);
             let requested = app
                 .requested
@@ -54,60 +81,42 @@ impl SettingsWindow {
                 (true, None) => t!("asked for by the app"),
                 (false, None) => "",
             };
-            parts.push(Self::permission(
-                cx,
-                index,
-                (perm.key, perm.value.to_owned()),
-                label,
-                effective.is_some(),
-                note,
-            ));
+            let on = effective.is_some();
+            let what = (perm.key, perm.value.to_owned());
+            let row = Self::permission(cx, index, what, label, on, note);
+            if groups.last().is_none_or(|group| !group.is(perm.group)) {
+                // The app's own folders end the category of the files.
+                if let Some(files) = groups.last_mut().filter(|group| group.holds_files()) {
+                    self.own_folders(index, app, files, cx);
+                }
+                groups.push(Group::new(&app.id, perm));
+            }
+            if let Some(group) = groups.last_mut() {
+                group.push(on, row);
+            }
         }
-        for value in Self::extra_folders(&app) {
-            let on = app.effective(&global, Key::Filesystems, &value).is_some();
-            parts.push(Self::permission(
-                cx,
-                index,
-                (Key::Filesystems, value.clone()),
-                t!("Folder %{value}", value),
-                on,
-                "",
-            ));
-        }
-        if !app.bus_names.is_empty() {
+        if let Some(last) = groups.last_mut().filter(|_| !app.bus_names.is_empty()) {
             let names = app.bus_names.join(", ");
-            parts.push(
-                Frame::note(
-                    cx,
-                    t!(
-                        "May talk to %{count} D-Bus names: %{names}",
-                        count = app.bus_names.len(),
-                        names
-                    ),
-                )
-                .w_full()
-                .into_any_element(),
-            );
+            let count = app.bus_names.len();
+            let says = t!("May talk to %{count} D-Bus names: %{names}", count, names);
+            last.say(Frame::note(cx, says).w_full().into_any_element());
         }
-        parts.push(
-            Button::new(t!("Reset to app defaults"))
-                .variant(ButtonVariant::Outline)
-                .size(ButtonSize::Sm)
-                .enabled(!app.overrides.is_empty())
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    this.change_app(index, |app, _| app.overrides = Overrides::default());
-                    cx.notify();
-                }))
-                .into_any_element(),
-        );
-        parts.push(self.portals(&app, cx));
-        Self::section(parts)
-            .gap(Measure::space(8.0))
-            .into_any_element()
+        groups
+    }
+
+    /// Adds the folders `app` asks for or was given to its `files`.
+    fn own_folders(&mut self, index: usize, app: &App, files: &mut Group, cx: &mut Context<Self>) {
+        let global = self.app.privacy_ui().global().clone();
+        for value in Self::extra_folders(app) {
+            let on = app.effective(&global, Key::Filesystems, &value).is_some();
+            let label = t!("Folder %{value}", value);
+            let what = (Key::Filesystems, value);
+            files.push(on, Self::permission(cx, index, what, label, on, ""));
+        }
     }
 
     /// Folders the app asks for or was given beyond the standard ones.
-    fn extra_folders(app: &derisk_settings::flatpak::App) -> Vec<String> {
+    fn extra_folders(app: &App) -> Vec<String> {
         let mut seen: Vec<String> = Vec::new();
         for (value, _) in app
             .requested
@@ -152,11 +161,7 @@ impl SettingsWindow {
     }
 
     /// Applies `edit` to the app at `index` and keeps the result.
-    fn change_app(
-        &mut self,
-        index: usize,
-        edit: impl FnOnce(&mut derisk_settings::flatpak::App, &Overrides),
-    ) {
+    fn change_app(&mut self, index: usize, edit: impl FnOnce(&mut App, &Overrides)) {
         let ui = self.app.privacy_ui();
         let global = ui.global().clone();
         if let Some(mut app) = ui.apps().and_then(|apps| apps.get(index)).cloned() {

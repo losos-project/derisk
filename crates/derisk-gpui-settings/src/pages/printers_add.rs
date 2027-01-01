@@ -4,9 +4,12 @@
 use derisk_system_settings::printers::nearby::Nearby;
 use derisk_words::t;
 use gpui::{AnyElement, Context, Div, IntoElement, ParentElement, Styled, div};
-use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Input, Measure, Spinner};
+use mcsapi_components_gpui::{
+    Button, ButtonSize, ButtonVariant, Collapsible, Input, Measure, Spinner,
+};
 
 use crate::{SettingsWindow, field::Field};
+use derisk_gpui_kit::frame::Frame;
 
 impl SettingsWindow {
     pub(super) fn more_printers(&mut self, cx: &mut Context<Self>) -> AnyElement {
@@ -38,29 +41,23 @@ impl SettingsWindow {
             .into_any_element()
     }
 
-    /// A printer on the network, and the button that adds it.
-    fn nearby_printer(&self, found: Nearby, cx: &mut Context<Self>) -> Div {
-        let line = if found.place().is_empty() {
-            found.name().to_owned()
-        } else {
-            format!("{} · {}", found.name(), found.place())
-        };
-        div()
-            .flex()
-            .items_center()
-            .gap(Measure::space(12.0))
-            .child(div().flex_1().min_w_0().truncate().child(line))
-            .child(
-                Button::new(t!("Add"))
-                    .id(format!("add-{}", found.name()))
-                    .variant(ButtonVariant::Outline)
-                    .size(ButtonSize::Sm)
-                    .enabled(self.printers.busy().is_none())
-                    .on_click(cx.listener(move |this, _, _, cx| {
-                        this.printers.add(found.clone());
-                        cx.notify();
-                    })),
-            )
+    /// A printer on the network, which opens to the button that adds it.
+    fn nearby_printer(&self, found: Nearby, cx: &mut Context<Self>) -> Collapsible {
+        let (name, place) = (found.name().to_owned(), found.place().to_owned());
+        let add = Button::new(t!("Add"))
+            .id(format!("add-{name}"))
+            .variant(ButtonVariant::Outline)
+            .size(ButtonSize::Sm)
+            .enabled(self.printers.busy().is_none())
+            .on_click(cx.listener(move |this, _, _, cx| {
+                this.printers.add(found.clone());
+                cx.notify();
+            }));
+        let line = Frame::actions(format!("nearby-{name}"), name, [add]);
+        if place.is_empty() {
+            return line;
+        }
+        line.detail(place)
     }
 
     /// The field for a printer that does not say it is there.

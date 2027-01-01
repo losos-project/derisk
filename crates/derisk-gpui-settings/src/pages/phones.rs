@@ -8,6 +8,7 @@ use gpui::{AnyElement, Context, Div, IntoElement, ParentElement, Styled, div};
 use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Measure, Spinner, Switch};
 
 use crate::SettingsWindow;
+use derisk_gpui_kit::frame::Frame;
 
 impl SettingsWindow {
     pub(super) fn phones(&mut self, cx: &mut Context<Self>) -> AnyElement {
@@ -87,18 +88,16 @@ impl SettingsWindow {
                 }
                 cx.notify();
             }));
-        div()
-            .flex()
-            .items_center()
-            .gap(Measure::space(12.0))
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .child(div().truncate().child(phone.name().to_owned()))
-                    .children(line),
-            )
-            .child(button)
+        let name = phone.name().to_owned();
+        let head = div()
+            .py(Measure::space(4.0))
+            .child(div().truncate().child(name.clone()))
+            .children(line);
+        // What was asked of a phone can be taken back without opening it.
+        let asking = matches!(phone.standing(), Standing::Asking(_));
+        Frame::actions(format!("line-{}", phone.id()), name, [button])
+            .header(head)
+            .default_open(asking)
             .into_any_element()
     }
 }
