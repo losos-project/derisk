@@ -2688,6 +2688,7 @@ name = "derisk-services"
 version = "0.1.0"
 dependencies = [
  "crossbeam-channel",
+ "derisk-bar",
  "derisk-geom",
  "derisk-index",
  "derisk-ipc",

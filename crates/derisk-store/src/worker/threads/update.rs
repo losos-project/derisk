@@ -1,6 +1,6 @@
 //! Updating apps, and telling an update from flatpak not having asked.
 
-use super::{super::Event, orders::Orders};
+use super::{super::Event, orders::Orders, top_bar::TopBar};
 
 impl Orders<'_> {
     /// Updates `app` (its ID and name), or everything with an update.
@@ -12,7 +12,12 @@ impl Orders<'_> {
         let id = app.map(|(id, _)| id.as_str());
         let mut args = vec!["update", "-y"];
         args.extend(id);
-        let out = self.flatpak(&args)?;
+        let mut bar = TopBar::here();
+        let out = self.flatpak.run(&args, &self.stop, &mut |line| {
+            self.printed(line);
+            bar.printed(line);
+        })?;
+        drop(bar);
         if Self::changed(&out) {
             self.tell(Event::Updated(id.map(str::to_owned)));
             return Ok(match app {

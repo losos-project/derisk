@@ -74,6 +74,7 @@ mod privacy;
 mod prompt;
 mod ready;
 mod refused;
+mod registering;
 mod requests;
 mod sandbox;
 mod searches;
@@ -88,6 +89,7 @@ mod theme;
 mod tick;
 mod tour;
 mod tray;
+mod updates;
 mod windows;
 
 use std::sync::atomic::Ordering;

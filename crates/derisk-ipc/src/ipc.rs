@@ -12,12 +12,16 @@
 //! {"method":"remove_widget","id":"weather"}
 //! {"method":"register_palette","source":"danube","data":{"tabs":[...]}}
 //! {"method":"remove_palette","source":"danube"}
+//! {"method":"register_updates","percent":45}
 //! ```
 //!
 //! `register_palette` hands data to the command palette's plugins: the
 //! bundled browser plugin turns Danube's tabs and extensions into palette
 //! rows. On a live session the connection owns it and hears of picks from
 //! those rows as `{"event":"palette","source":"danube","command":{...}}`.
+//!
+//! `register_updates` is for an app store: while app updates download, the
+//! top bar shows how far they are. They go when the connection closes.
 //!
 //! `register_widget` adds a card to the overview, built from text, progress
 //! and button rows ([`derisk_shell::widgets`]); on a live session the connection
@@ -76,7 +80,7 @@ use derisk_actions::{action::Action, menu::Menu};
 use derisk_shell::widgets::CustomWidget;
 
 pub use enhanced_assistance::{LiveRequest, live_request};
-pub use handle::{handle_line, menu_event, register_menu};
+pub use handle::{app_updates, handle_line, menu_event, register_menu};
 pub use live::{ElementAction, InputEvent, MouseButton, TreeNode};
 pub use socket::{MAX_REQUEST, check_socket_dir, read_request};
 pub use state::{State, WindowState, state};
@@ -134,6 +138,14 @@ pub enum Request {
     RemovePalette {
         /// Its source name.
         source: String,
+    },
+    /// App updates are downloading, which the top bar then shows. An app
+    /// store says so again whenever it got further, and closes the
+    /// connection when it is done.
+    RegisterUpdates {
+        /// How much of them is here, 0 to 100, once that is known.
+        #[serde(default)]
+        percent: Option<u8>,
     },
     /// What the top bar shows ([`derisk_bar::Bar`]); the GPUI bar asks.
     Bar {

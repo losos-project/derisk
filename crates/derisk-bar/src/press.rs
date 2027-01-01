@@ -2,6 +2,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::Updated;
+
 /// A step of dragging the focused window by its title.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -48,6 +50,11 @@ pub enum Press {
     },
     /// Open the Machines app.
     Machines,
+    /// Open the page about the update that is downloading.
+    Updates {
+        /// What it is of.
+        of: Updated,
+    },
     /// Open the palette on the failed services.
     Failed,
     /// Open the palette on the conversation with the agent.

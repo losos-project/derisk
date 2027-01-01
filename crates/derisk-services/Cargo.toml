@@ -10,6 +10,8 @@ repository.workspace = true
 [dependencies]
 # Machines' lists come from a watching thread over a bounded channel.
 crossbeam-channel.workspace = true
+# What the top bar shows of updates.
+derisk-bar.workspace = true
 derisk-geom.workspace = true
 # The client of the file index the palette searches files' text in; the
 # index itself is derisk-index's own service.

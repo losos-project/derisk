@@ -15,6 +15,7 @@ use std::{
 };
 
 use derisk_ipc::ipc;
+use derisk_shell::updates::Teller;
 use mcsapi_compositor::Remote;
 
 use super::{Result, session::Session};
@@ -131,6 +132,7 @@ impl Session {
         self.registered.retain(|_, (owner, _)| *owner != conn);
         self.shell.menus.disown(conn);
         self.shell.widgets.disown(conn);
+        self.update_told(Teller::Connection(conn), None);
         self.shell.palette_sources.disown(conn);
         self.enhanced_assistance_disconnected(conn);
     }

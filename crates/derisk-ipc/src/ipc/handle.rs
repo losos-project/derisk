@@ -10,7 +10,11 @@ use derisk_actions::{
     conversation::Source,
     menu::Menu,
 };
-use derisk_shell::shell::{Outcome, Shell};
+use derisk_bar::{Update, Updated};
+use derisk_shell::{
+    shell::{Outcome, Shell},
+    updates::Teller,
+};
 
 #[derive(Serialize)]
 struct Applied {
@@ -114,9 +118,23 @@ fn handle(shell: &mut Shell, request: Request) -> (Result<Value, String>, Vec<Ef
                 .map(|()| Value::Null),
             Vec::new(),
         ),
+        Request::RegisterUpdates { percent } => {
+            let update = Some(app_updates(percent));
+            shell.updates.told(Teller::Agent, update);
+            (Ok(Value::Null), Vec::new())
+        }
         Request::Bar { tray } => (Ok(to_value(&shell.bar(tray))), Vec::new()),
     };
     (result, effects)
+}
+
+/// App updates of which `percent` is here, as a store says it.
+#[must_use]
+pub fn app_updates(percent: Option<u8>) -> Update {
+    Update {
+        of: Updated::Apps,
+        percent: percent.map(|percent| percent.min(100)),
+    }
 }
 
 /// Registers `window`'s menus for agent connection `conn` of a live session, which

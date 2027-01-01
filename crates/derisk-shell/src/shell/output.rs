@@ -10,6 +10,7 @@ use crate::{
     adaptive::{Habits, Profile},
     effects::{Effects, Look},
     palette::Can,
+    updates::Updates,
     widgets::CustomWidgets,
 };
 use derisk_actions::{conversation::Conversation, menu::GlobalMenu, tray::Tray};
@@ -62,6 +63,7 @@ impl Shell {
             dimmed: false,
             privacy_cover: None,
             kept_awake: false,
+            updates: Updates::default(),
             external_bar: false,
         };
         shell.apply_profile_layout();

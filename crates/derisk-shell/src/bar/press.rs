@@ -1,6 +1,6 @@
 //! What the shell does for a click on the GPUI bar.
 
-use derisk_bar::{Drag, Press};
+use derisk_bar::{Drag, Press, Updated};
 
 use crate::shell::Shell;
 use derisk_actions::action::Action;
@@ -23,6 +23,16 @@ impl Shell {
             Press::Machines => Action::Launch {
                 app: derisk_machines::APP_ID.to_owned(),
             },
+            Press::Updates { of } => {
+                let (app, page) = match of {
+                    Updated::System => ("org.derisk.settings", "system"),
+                    Updated::Apps => ("org.derisk.store", "installed"),
+                };
+                Action::LaunchAction {
+                    app: app.to_owned(),
+                    id: page.to_owned(),
+                }
+            }
             Press::Tray { id, item } => Action::ActivateTray { id, item },
             Press::Menu { window, item } => Action::ActivateMenu {
                 window: Some(window),

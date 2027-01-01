@@ -19,6 +19,7 @@ mod right;
 mod spots;
 mod title;
 mod tray;
+mod updates;
 mod wire;
 
 use std::{sync::Arc, time::Duration};

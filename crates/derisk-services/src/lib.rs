@@ -9,6 +9,7 @@
 //! - [`hardware`]: volume, brightness, media, the touchpad and the display
 //!   keys on a laptop's F-row.
 //! - [`ready`]: the Flatpak apps kept started, for the next click.
+//! - [`updates`]: the system's services that download updates.
 
 #![deny(missing_docs)]
 
@@ -20,3 +21,9 @@ pub mod hardware;
 pub mod machines;
 pub mod power;
 pub mod ready;
+pub mod updates;
+
+// The private bus the notification server is tested on.
+#[cfg(test)]
+#[path = "../../derisk-notifications/src/notifications/test_bus.rs"]
+mod test_bus;

@@ -7,6 +7,10 @@ use gpui::{AnyElement, Bounds, IntoElement, Pixels, Styled, Window, canvas};
 
 /// The place of the title, which is not one of the menus.
 pub const TITLE: usize = usize::MAX;
+/// That of the icon of a system update.
+pub const SYSTEM_UPDATE: usize = TITLE - 1;
+/// That of the icon of app updates.
+pub const APP_UPDATES: usize = TITLE - 2;
 
 /// The bounds each tracked element was last drawn at, by key.
 #[derive(Default)]
