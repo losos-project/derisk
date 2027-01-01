@@ -3,7 +3,7 @@
 use derisk_settings_model::BarPosition;
 use gpui::{AnyElement, Context, ParentElement, Styled, div, px};
 
-use crate::SettingsWindow;
+use crate::{SettingsWindow, dial::Dial};
 
 impl SettingsWindow {
     pub(super) fn top_bar(&self, cx: &mut Context<Self>) -> AnyElement {
@@ -63,6 +63,16 @@ impl SettingsWindow {
                     |s, on| s.top_bar.autohide = on,
                 ),
             ),
+            self.row(
+                "Notch",
+                self.dial(
+                    cx,
+                    Dial::new("notch", bar.notch.into(), 0.0, 400.0)
+                        .suffix(" px")
+                        .zero("None"),
+                    |s, v| s.top_bar.notch = Dial::whole(v),
+                ),
+            ),
             self.row("Show", shown),
             self.row(
                 "Clock",
@@ -74,10 +84,7 @@ impl SettingsWindow {
                     |s, on| s.top_bar.clock.hours_24 = on,
                 ),
             ),
-            self.note_row(
-                cx,
-                "The overview button, menus, tray and warnings always show.",
-            ),
+            self.note_row(cx, "The overview button, tray and warnings always show."),
         ])
     }
 }

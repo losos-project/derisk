@@ -87,6 +87,10 @@ pub struct Bar {
     /// session that does not say.
     #[serde(default)]
     pub room: f32,
+    /// How wide the display's notch is, in the middle of the bar, or 0
+    /// without one.
+    #[serde(default)]
+    pub notch: f32,
     /// The colour the bar has on screen, when the wallpaper shows through
     /// it, for what is on it to stand out.
     #[serde(default, skip_serializing_if = "Option::is_none")]

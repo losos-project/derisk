@@ -18,6 +18,9 @@ pub struct TopBar {
     /// Hide the bar until the pointer touches its edge; windows then use
     /// the whole screen.
     pub autohide: bool,
+    /// How wide the display's notch is, up to 400 logical pixels, or 0
+    /// without one: displays do not say, so the person does.
+    pub notch: u16,
     /// What it shows beside the clock.
     pub shows: BarItems,
     /// The clock.
