@@ -66,10 +66,19 @@ pub struct Row {
     pub detail: String,
     /// The keys that do the same.
     pub shortcut: Option<String>,
-    /// Whether it stands for more rows, which it opens.
-    pub opens: bool,
-    /// Whether it is a notification, which can be dismissed.
-    pub dismiss: bool,
+    /// What it stands for.
+    pub kind: Kind,
+}
+
+/// What a row stands for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    /// One thing to run.
+    One,
+    /// More rows, which it opens.
+    Group,
+    /// A notification, which can be dismissed.
+    Notification,
 }
 
 /// The conversation.

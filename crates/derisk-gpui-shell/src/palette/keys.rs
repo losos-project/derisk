@@ -2,7 +2,7 @@
 
 use gpui::{Context, Keystroke, Subscription, Window};
 
-use super::{Body, Did, PaletteView, Press};
+use super::{Body, Did, Kind, PaletteView, Press};
 use crate::overlay::Hand;
 
 impl PaletteView {
@@ -26,7 +26,7 @@ impl PaletteView {
     /// Whether the picked row stands for more, which the arrow opens.
     fn picked_opens(&self) -> bool {
         let body = self.palette.as_ref().map(|palette| &palette.body);
-        matches!(body, Some(Body::Search(rows, at)) if rows.get(*at).is_some_and(|row| row.opens))
+        matches!(body, Some(Body::Search(rows, at)) if rows.get(*at).is_some_and(|row| row.kind == Kind::Group))
     }
 
     /// The key of the picked row, if that is a notification.
@@ -35,7 +35,7 @@ impl PaletteView {
         else {
             return None;
         };
-        let row = rows.get(*at).filter(|row| row.dismiss);
+        let row = rows.get(*at).filter(|row| row.kind == Kind::Notification);
         row.map(|row| row.key.clone())
     }
 

@@ -1,30 +1,31 @@
 //! The notification centre: what is kept once it left the screen, and what
-//! the person asks for in the palette, where it is listed.
-//!
-//! The spec calls this persistence: a notification stays until the person
-//! or its app removes it, and only then hears its app that it closed. Until
-//! then its action still works. Transient ones are not kept.
+//! the person asks for in the palette, where it is listed. A notification
+//! stays until the person or its app removes it, and only then does the app
+//! hear that it closed: the spec's persistence. Transient ones are not kept.
 
 use std::time::Instant;
 
 use derisk_actions::action::Action;
 use serde::{Deserialize, Serialize};
 
-use super::{Notification, Stack};
+use super::{Notification, Stack, Stay};
+
+/// How many notifications are kept.
+#[derive(Clone, Copy, Debug)]
+pub enum Most {
+    /// Of those that left the screen.
+    Past = 100,
+}
 
 impl Stack {
-    /// How many that left the screen are kept.
-    pub const MOST_PAST: usize = 100;
-
     /// Takes the cards whose time ran out by `now` off the screen. Returns
     /// the ids of those that are not kept, for `NotificationClosed`:
-    /// transient ones, and the oldest past [`Stack::MOST_PAST`].
+    /// transient ones, and the oldest past [`Most::Past`].
     pub fn expire(&mut self, now: Instant) -> Vec<u32> {
         let mut gone = Vec::new();
         for n in &mut self.list {
-            if n.expires.is_some_and(|at| at <= now) {
-                n.expires = None;
-                n.past = true;
+            if n.stay.until().is_some_and(|at| at <= now) {
+                n.stay = Stay::Past;
                 self.revision += 1;
                 if n.hints.transient {
                     gone.push(n.id);
@@ -32,8 +33,8 @@ impl Stack {
             }
         }
         self.list.retain(|n| !gone.contains(&n.id));
-        let past = self.list.iter().filter(|n| n.past);
-        let over = past.clone().count().saturating_sub(Self::MOST_PAST);
+        let past = self.list.iter().filter(|n| n.stay == Stay::Past);
+        let over = past.clone().count().saturating_sub(Most::Past as usize);
         let old: Vec<u32> = past.take(over).map(|n| n.id).collect();
         self.list.retain(|n| !old.contains(&n.id));
         gone.extend(old);
@@ -67,8 +68,7 @@ impl Stack {
     /// person or the app closes it.
     pub fn recall(&mut self, id: u32) {
         if let Some(n) = self.list.iter_mut().find(|n| n.id == id) {
-            n.past = true;
-            n.expires = None;
+            n.stay = Stay::Past;
         }
         self.raise(id);
         self.revision += 1;
@@ -85,9 +85,13 @@ impl Stack {
 
     /// Makes `id` the newest and puts it on screen, if it had left that.
     pub(super) fn raise(&mut self, id: u32) {
-        if let Some(at) = self.list.iter().position(|n| n.id == id && n.past) {
+        if let Some(at) = self
+            .list
+            .iter()
+            .position(|n| n.id == id && n.stay == Stay::Past)
+        {
             let mut n = self.list.remove(at);
-            n.past = false;
+            n.stay = Stay::Open;
             self.list.push(n);
         }
     }
@@ -114,13 +118,16 @@ pub enum Order {
 
 impl Order {
     /// The palette source the plugin reads; only the shell registers it.
-    pub const SOURCE: &str = "notifications";
+    #[must_use]
+    pub fn source() -> &'static str {
+        "notifications"
+    }
 
     /// The action that asks for it.
     #[must_use]
     pub fn action(self) -> Action {
         Action::PaletteCommand {
-            source: Self::SOURCE.to_owned(),
+            source: Self::source().to_owned(),
             command: serde_json::to_value(self).unwrap_or_default(),
         }
     }
@@ -129,7 +136,7 @@ impl Order {
     #[must_use]
     pub fn of(action: &Action) -> Option<Self> {
         match action {
-            Action::PaletteCommand { source, command } if source == Self::SOURCE => {
+            Action::PaletteCommand { source, command } if source == Self::source() => {
                 Self::deserialize(command).ok()
             }
             _ => None,

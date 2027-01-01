@@ -1,0 +1,14 @@
+{
+  "crates/derisk-monitor/src/lib.rs": {
+    "open-field": 9
+  },
+  "crates/derisk-monitor/src/proc.rs": {
+    "open-field": 10
+  },
+  "crates/derisk-monitor/src/sampler.rs": {
+    "open-field": 1
+  },
+  "crates/derisk-monitor/src/snapshot.rs": {
+    "open-field": 13
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "crates/derisk-scene/src/apart/tile.rs": {
+    "open-field": 7
+  },
+  "crates/derisk-scene/src/colour.rs": {
+    "open-field": 3
+  },
+  "crates/derisk-scene/src/day/hours.rs": {
+    "open-field": 3
+  },
+  "crates/derisk-scene/src/day/view.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-scene/src/ladder/steps.rs": {
+    "inline-test": 1,
+    "open-field": 1
+  },
+  "crates/derisk-scene/src/ladder/view.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-scene/src/look.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-scene/src/moment.rs": {
+    "open-field": 4
+  },
+  "crates/derisk-scene/src/piece.rs": {
+    "open-field": 8
+  },
+  "crates/derisk-scene/src/room.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-scene/src/salmon.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-scene/src/upriver/course.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-scene/src/upriver/map.rs": {
+    "open-field": 4
+  },
+  "crates/derisk-scene/src/upriver/works.rs": {
+    "open-field": 1
+  }
+}

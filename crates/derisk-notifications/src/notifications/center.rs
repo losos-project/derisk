@@ -7,6 +7,8 @@ use derisk_shell_ui::ui::NotificationInput;
 use derisk_time::Clock;
 use tokio::sync::mpsc;
 
+mod listing;
+
 use super::sender::Sender;
 
 /// What the session tells the bus.
@@ -25,9 +27,9 @@ pub struct Center {
     /// Who sent each notification that came over the bus.
     pub(super) senders: HashMap<u32, Sender>,
     /// The name on the bus of who hears of each one's actions.
-    pub(super) names: HashMap<u32, String>,
+    names: HashMap<u32, String>,
     /// When each came in.
-    pub(super) arrived: HashMap<u32, Clock>,
+    arrived: HashMap<u32, Clock>,
     /// To the D-Bus thread, once it owns the name.
     pub(super) events: Option<mpsc::UnboundedSender<Event>>,
 }
@@ -94,6 +96,26 @@ impl Center {
             NotificationInput::Dismiss(id) => self.close(id, Reason::Dismissed),
             NotificationInput::Hover(id) => self.stack.hold(id, now),
         }
+    }
+
+    /// Remembers that the program called `name` on the bus hears of `id`.
+    pub(super) fn heard_by(&mut self, id: u32, name: String) {
+        let stack = &self.stack;
+        self.names.retain(|id, _| stack.get(*id).is_some());
+        self.names.insert(id, name);
+    }
+
+    /// The program called `name` left the bus: nobody hears of what is done
+    /// to its notifications any more, so they have no actions.
+    pub(super) fn left(&mut self, name: &str) {
+        let stack = &mut self.stack;
+        self.names.retain(|id, known| {
+            let gone = known == name;
+            if gone {
+                stack.disarm(*id);
+            }
+            !gone
+        });
     }
 
     fn send(&self, event: Event) {

@@ -64,10 +64,10 @@ impl SettingsWindow {
             .flex()
             .gap(px(8.0))
             .when(!enabled, |row| row.opacity(0.5))
-            .children(Accent::ALL.into_iter().map(|accent| {
+            .children(Accent::offered().map(|accent| {
                 let [r, g, b, a] = accent.spec_color().to_f32();
                 let colour: Hsla = Rgba { r, g, b, a }.into();
-                let ring = if accent == current {
+                let ring = if accent == current.chosen() {
                     foreground
                 } else {
                     gpui::transparent_black()

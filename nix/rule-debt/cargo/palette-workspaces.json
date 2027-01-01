@@ -1,0 +1,5 @@
+{
+  "plugins/palette/workspaces/src/lib.rs": {
+    "inline-test": 1
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "crates/derisk-gpui/src/actions.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-gpui/src/ask.rs": {
+    "open-field": 7
+  },
+  "crates/derisk-gpui/src/pick.rs": {
+    "open-field": 3
+  },
+  "crates/derisk-gpui/src/pick/hint.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-gpui/src/pick/window.rs": {
+    "open-field": 5
+  }
+}

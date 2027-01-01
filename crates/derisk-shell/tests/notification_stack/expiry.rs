@@ -3,7 +3,7 @@
 use std::time::{Duration, Instant};
 
 use derisk_shell::notification_stack::{
-    DEFAULT_TIMEOUT, HOLD, Hint, Hints, Incoming, Stack, Urgency, expiry,
+    DEFAULT_TIMEOUT, HOLD, Hint, Hints, Incoming, Stack, Stay, Urgency, expiry,
 };
 
 use crate::{hints, incoming};
@@ -49,9 +49,9 @@ fn replacing_restarts_the_clock() {
     };
     stack.notify(replacing, t1);
     stack.expire(t0 + Duration::from_millis(1200));
-    assert!(!stack.get(id).unwrap().past);
+    assert_ne!(stack.get(id).unwrap().stay, Stay::Past);
     stack.expire(t1 + Duration::from_secs(1));
-    assert!(stack.get(id).unwrap().past);
+    assert_eq!(stack.get(id).unwrap().stay, Stay::Past);
 }
 
 #[test]
@@ -75,7 +75,7 @@ fn expired_ones_leave_the_screen_and_persistent_ones_stay() {
     assert_eq!(left(soon), [critical, forever, default]);
     assert_eq!(left(DEFAULT_TIMEOUT), [critical, forever]);
     assert_eq!(left(Duration::from_hours(24)), [critical, forever]);
-    assert!(stack.get(quick).unwrap().past);
+    assert_eq!(stack.get(quick).unwrap().stay, Stay::Past);
     assert_eq!(stack.next_expiry(), None);
 }
 
@@ -87,9 +87,9 @@ fn holding_a_card_keeps_it() {
     let later = now + Duration::from_millis(900);
     stack.hold(id, later);
     stack.expire(now + Duration::from_secs(1));
-    assert!(!stack.get(id).unwrap().past);
+    assert_ne!(stack.get(id).unwrap().stay, Stay::Past);
     stack.expire(later + HOLD);
-    assert!(stack.get(id).unwrap().past);
+    assert_eq!(stack.get(id).unwrap().stay, Stay::Past);
     // A persistent one stays persistent.
     let forever = stack.notify(incoming("b", 0), now);
     stack.hold(forever, now);

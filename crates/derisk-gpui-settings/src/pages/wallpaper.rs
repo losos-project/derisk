@@ -16,7 +16,7 @@ impl SettingsWindow {
             .map(|kind| (kind, kind.label()))
             .collect();
         let wide = self.room.fit(320.0);
-        let preview = self.preview(&w, (wide, wide * 0.625), cx);
+        let preview = self.preview(&w.shown(), (wide, wide * 0.625), cx);
         let kind = |s: &mut derisk_settings_model::Settings, kind| s.wallpaper.kind = kind;
         // Seven kinds are more than a row of segments holds.
         let background = Self::pick(cx, "kind", &kinds, w.kind, kind);
@@ -25,11 +25,7 @@ impl SettingsWindow {
             self.row(t!("Background"), background),
         ];
         match w.kind {
-            WallpaperKind::Default => {
-                rows.push(
-                    self.note_row(cx, t!("derisk's gradient, tinted with the accent color.")),
-                );
-            }
+            WallpaperKind::Default => {}
             WallpaperKind::Color => rows.push(self.colour_row(t!("Color"), Field::Color, cx)),
             WallpaperKind::Gradient => {
                 rows.push(self.colour_row(t!("Top"), Field::Color, cx));

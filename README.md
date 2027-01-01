@@ -39,7 +39,7 @@ LosOS Desktop's repository.
 | [Locking and logging in](https://losos-project.github.io/desktop/derisk-lock-and-login) | The lock screen, polkit, the display manager |
 | [Themes and wallpaper](https://losos-project.github.io/desktop/themes) | Theme files and wallpapers |
 | [Apps](https://losos-project.github.io/desktop/derisk-apps) | Files, Settings, Store and the others |
-| [Working on derisk](https://losos-project.github.io/desktop/derisk-development) | Every crate, the line limit, the browser demo, Flatpaks, releases |
+| [Working on derisk](https://losos-project.github.io/desktop/derisk-development) | Every crate, the code rules, the browser demo, Flatpaks, releases |
 
 ## Try it
 
@@ -67,8 +67,8 @@ $ cargo test --workspace
 ```
 
 With Nix, `nix develop` opens a shell that has all of them, `nix build` builds
-derisk, and `nix flake check` runs rustfmt, clippy and the tests. No source file
-may pass 200 lines. [Design rules](https://losos-project.github.io/desktop/design-rules)
+derisk, and `nix flake check` runs rustfmt, clippy, the tests and the code
+rules, which `CLAUDE.md` lists. [Design rules](https://losos-project.github.io/desktop/design-rules)
 says what an interface may not do, and how to check it.
 
 ## License

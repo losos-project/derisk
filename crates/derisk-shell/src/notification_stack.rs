@@ -41,7 +41,7 @@ use std::time::{Duration, Instant};
 pub use hints::{Hint, Hints, Urgency};
 pub use notification::{
     Action, DEFAULT_ACTION, DEFAULT_TIMEOUT, Incoming, Invoked, MAX_TEXT, Notification, Reason,
-    expiry,
+    Stay, expiry,
 };
 
 use notification::{actions, capped};
@@ -106,8 +106,7 @@ impl Stack {
             actions: buttons,
             default_action,
             hints: incoming.hints,
-            expires,
-            past: false,
+            stay: expires.map_or(Stay::Open, Stay::Until),
         };
         match replaced {
             Some(slot) => *slot = notification,
@@ -154,18 +153,14 @@ impl Stack {
     /// When the next notification expires, for waking up then.
     #[must_use]
     pub fn next_expiry(&self) -> Option<Instant> {
-        self.list.iter().filter_map(|n| n.expires).min()
+        self.list.iter().filter_map(|n| n.stay.until()).min()
     }
 
     /// The pointer is on `id`'s card: it does not expire out from under the
     /// person reading it, nor until [`HOLD`] after they move away.
     pub fn hold(&mut self, id: u32, now: Instant) {
-        if let Some(at) = self
-            .list
-            .iter_mut()
-            .find(|n| n.id == id)
-            .and_then(|n| n.expires.as_mut())
-        {
+        let held = self.list.iter_mut().find(|n| n.id == id);
+        if let Some(Stay::Until(at)) = held.map(|n| &mut n.stay) {
             *at = (*at).max(now + HOLD);
         }
     }

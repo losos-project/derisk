@@ -26,7 +26,6 @@
 
 mod center;
 mod hint;
-mod listing;
 mod relay;
 mod sender;
 mod server;
@@ -47,7 +46,6 @@ use zbus::{
 
 pub use center::Center;
 use center::Event;
-use relay::relay;
 use server::{Job, Run, Server};
 
 /// The name a notification server owns.
@@ -65,7 +63,7 @@ const PATH: &str = "/org/freedesktop/Notifications";
 /// Serves the spec at [`PATH`] on the bus `builder` connects to and asks
 /// for [`NAME`], without taking it from an owner already there. `None`
 /// when there is one; otherwise the connection, which must be kept for as
-/// long as the server runs, and the center's events, which [`relay`] sends
+/// long as the server runs, and the center's events, which [`Server::relay`] sends
 /// out.
 async fn serve(
     builder: Builder<'static>,
@@ -129,7 +127,7 @@ pub fn start<S: Notified>(remote: Remote<S>) {
                     // Calls arrive on the connection's own tasks, which run
                     // while this relays the session's events.
                     Ok(Some((connection, events))) => {
-                        if let Err(e) = relay(&connection, events, &run).await {
+                        if let Err(e) = Server::relay(&connection, events, &run).await {
                             warn!("notifications: {e}");
                         }
                     }

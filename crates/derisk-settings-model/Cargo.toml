@@ -8,6 +8,7 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+derisk-branding.workspace = true
 derisk-flatpak.workspace = true
 derisk-nearest.workspace = true
 derisk-sys.workspace = true

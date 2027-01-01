@@ -72,26 +72,6 @@ impl Center {
         id
     }
 
-    /// Remembers that the program called `name` on the bus hears of `id`.
-    pub(super) fn heard_by(&mut self, id: u32, name: String) {
-        let stack = &self.stack;
-        self.names.retain(|id, _| stack.get(*id).is_some());
-        self.names.insert(id, name);
-    }
-
-    /// The program called `name` left the bus: nobody hears of what is done
-    /// to its notifications any more, so they have no actions.
-    pub(super) fn left(&mut self, name: &str) {
-        let stack = &mut self.stack;
-        self.names.retain(|id, known| {
-            let gone = known == name;
-            if gone {
-                stack.disarm(*id);
-            }
-            !gone
-        });
-    }
-
     /// Closes `id` for `sender`, if it is its own.
     pub(super) fn close_from(&mut self, sender: &Sender, id: u32) {
         if self.sent_by(sender, id) {

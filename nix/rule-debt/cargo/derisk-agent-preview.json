@@ -1,0 +1,5 @@
+{
+  "crates/derisk-agent-preview/src/lib.rs": {
+    "inline-test": 1
+  }
+}

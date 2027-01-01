@@ -134,7 +134,8 @@ impl Groups {
             (Category::AppAction, Action::LaunchAction { app, .. }) => Some(Member::Action(app)),
             (_, Action::PaletteCommand { source, command }) => match source.as_str() {
                 "machines" => app(&Self::machine(command["machine"].as_str()?)),
-                "power" | Order::SOURCE => Some(Member::Desktop(Part::Actions)),
+                "power" => Some(Member::Desktop(Part::Actions)),
+                source if source == Order::source() => Some(Member::Desktop(Part::Actions)),
                 _ => None,
             },
             (Category::AppCommand, _)

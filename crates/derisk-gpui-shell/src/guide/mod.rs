@@ -51,7 +51,7 @@ pub struct Tour {
     /// How many steps there are.
     pub steps: usize,
     /// Its heading.
-    pub title: &'static str,
+    pub title: String,
     /// What it says.
     pub body: &'static str,
 }

@@ -1,0 +1,63 @@
+{
+  "crates/derisk-settings-model/src/assistant.rs": {
+    "open-field": 3
+  },
+  "crates/derisk-settings-model/src/choice.rs": {
+    "inline-test": 1,
+    "open-field": 2
+  },
+  "crates/derisk-settings-model/src/choice/browsers.rs": {
+    "open-field": 4
+  },
+  "crates/derisk-settings-model/src/choice/flatpak.rs": {
+    "open-field": 1
+  },
+  "crates/derisk-settings-model/src/choice/mimeapps.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-settings-model/src/choice/screen.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-settings-model/src/choice/search_engine.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-settings-model/src/enhanced_assistance.rs": {
+    "open-field": 6
+  },
+  "crates/derisk-settings-model/src/familiarity.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-settings-model/src/model.rs": {
+    "open-field": 17
+  },
+  "crates/derisk-settings-model/src/model/appearance.rs": {
+    "open-field": 11
+  },
+  "crates/derisk-settings-model/src/model/graphics.rs": {
+    "open-field": 1
+  },
+  "crates/derisk-settings-model/src/model/privacy.rs": {
+    "open-field": 15
+  },
+  "crates/derisk-settings-model/src/model/programs.rs": {
+    "open-field": 4
+  },
+  "crates/derisk-settings-model/src/model/session.rs": {
+    "open-field": 11
+  },
+  "crates/derisk-settings-model/src/model/shell.rs": {
+    "open-field": 17
+  },
+  "crates/derisk-settings-model/src/model/text.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-settings-model/src/model/wallpaper.rs": {
+    "open-field": 14
+  },
+  "crates/derisk-settings-model/src/shortcuts/chord.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-settings-model/src/thumbs.rs": {
+    "open-field": 3
+  }
+}

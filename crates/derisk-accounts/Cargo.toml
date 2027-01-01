@@ -8,6 +8,7 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+derisk-branding.workspace = true
 # The Users page shares first-boot setup's rules for an account.
 derisk-install.workspace = true
 derisk-sys.workspace = true

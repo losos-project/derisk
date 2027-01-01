@@ -7,7 +7,7 @@ use gpui::{
 };
 use mcsapi_components_gpui::Tokens;
 
-use super::{Body, Palette, PaletteView};
+use super::{Body, Kind, Palette, PaletteView};
 use crate::{bar::look::Look, overlay::Fit};
 use derisk_gpui_kit::{
     frame::Frame,
@@ -24,18 +24,17 @@ impl PaletteView {
         let width = palette.width - 2.0 * Self::PADDING;
         let (body, keys) = match &palette.body {
             Body::Search(rows, selected) => {
-                let picked = rows.get(*selected);
-                let opens = picked.is_some_and(|row| row.opens);
-                let keys = match (&palette.inside, opens) {
-                    (Some(_), _) if picked.is_some_and(|row| row.dismiss) => {
+                let kind = rows.get(*selected).map(|row| row.kind);
+                let keys = match (&palette.inside, kind) {
+                    (Some(_), Some(Kind::Notification)) => {
                         t!("⬆⬇ select   Enter open   Delete dismiss   Backspace back   Esc close")
                     }
-                    _ if picked.is_some_and(|row| row.dismiss) => {
+                    (None, Some(Kind::Notification)) => {
                         t!("⬆⬇ select   Enter open   Delete dismiss   Esc close")
                     }
                     (Some(_), _) => t!("⬆⬇ select   Enter run   Backspace back   Esc close"),
-                    (None, true) => t!("⬆⬇ select   Enter open   Esc close"),
-                    (None, false) => {
+                    (None, Some(Kind::Group)) => t!("⬆⬇ select   Enter open   Esc close"),
+                    (None, _) => {
                         t!(
                             "⬆⬇ select   Enter run   Esc close   > commands   @ windows   / files   ? ask"
                         )

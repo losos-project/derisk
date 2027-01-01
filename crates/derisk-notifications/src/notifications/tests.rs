@@ -14,9 +14,8 @@ use zbus::{Variant, export::futures_core::Stream};
 use super::{
     NAME, PATH,
     center::Center,
-    relay::relay,
     serve,
-    server::{Job, Run},
+    server::{Job, Run, Server},
     test_bus::Bus,
 };
 
@@ -77,7 +76,7 @@ async fn start(bus: &Bus) -> Arc<Mutex<Center>> {
         .await
         .unwrap()
         .expect("the name was free");
-    tokio::spawn(async move { relay(&connection, events, &runs).await });
+    tokio::spawn(async move { Server::relay(&connection, events, &runs).await });
     shared
 }
 

@@ -2111,6 +2111,7 @@ dependencies = [
 name = "derisk-accounts"
 version = "0.1.0"
 dependencies = [
+ "derisk-branding",
  "derisk-install",
  "derisk-sys",
  "derisk-words",
@@ -2231,6 +2232,14 @@ dependencies = [
  "derisk-words",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "derisk-branding"
+version = "0.1.0"
+dependencies = [
+ "derisk-icons",
+ "derisk-sys",
 ]
 
 [[package]]
@@ -2429,14 +2438,17 @@ dependencies = [
 name = "derisk-gpui-kit"
 version = "0.1.0"
 dependencies = [
+ "derisk-branding",
  "derisk-icons",
  "derisk-motion",
+ "derisk-nearest",
  "derisk-settings-model",
  "derisk-sys",
  "derisk-time",
  "derisk-words",
  "gpui",
  "gpui_platform",
+ "image",
  "mcsapi-components-gpui",
  "mcsapi-theme",
  "tracing",
@@ -2468,6 +2480,7 @@ version = "0.1.0"
 dependencies = [
  "async-channel",
  "derisk-bar",
+ "derisk-branding",
  "derisk-calendar",
  "derisk-gpui-kit",
  "derisk-gpui-wizard",
@@ -2574,6 +2587,7 @@ version = "0.1.0"
 dependencies = [
  "derisk-actions",
  "derisk-bar",
+ "derisk-branding",
  "derisk-desktop",
  "derisk-enhanced-assistance",
  "derisk-geom",
@@ -2695,6 +2709,7 @@ name = "derisk-plugin"
 version = "0.1.0"
 dependencies = [
  "crossbeam-channel",
+ "derisk-branding",
  "derisk-words",
  "miette",
  "ring",
@@ -2819,6 +2834,7 @@ dependencies = [
  "derisk-app-menus",
  "derisk-apps",
  "derisk-bar",
+ "derisk-branding",
  "derisk-desktop",
  "derisk-dm",
  "derisk-enhanced-assistance",
@@ -2875,6 +2891,7 @@ dependencies = [
 name = "derisk-settings-model"
 version = "0.1.0"
 dependencies = [
+ "derisk-branding",
  "derisk-flatpak",
  "derisk-nearest",
  "derisk-sys",
@@ -2904,6 +2921,7 @@ version = "0.1.0"
 dependencies = [
  "derisk-actions",
  "derisk-bar",
+ "derisk-branding",
  "derisk-desktop",
  "derisk-geom",
  "derisk-icons",
@@ -2929,6 +2947,7 @@ name = "derisk-shell-ui"
 version = "0.1.0"
 dependencies = [
  "derisk-actions",
+ "derisk-branding",
  "derisk-desktop",
  "derisk-geom",
  "derisk-icons",

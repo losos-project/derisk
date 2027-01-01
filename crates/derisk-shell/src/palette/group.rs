@@ -1,9 +1,8 @@
 //! Submenus: rows that belong together are listed as one, which opens them.
 //!
-//! The apps of another system (Windows, Android) and those of a virtual
-//! machine are a group, and so are an app's desktop actions, the apps that
-//! come with the desktop, what the desktop and the focused window do, and the
-//! notifications, of which the first few are listed beside their group.
+//! The apps of a virtual machine or another system are a group, and so are an
+//! app's actions, the desktop's apps, what the desktop and the focused window
+//! do, and the notifications, of which the first few are beside their group.
 
 mod fold;
 mod owner;

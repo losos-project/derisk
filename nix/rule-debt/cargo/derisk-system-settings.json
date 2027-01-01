@@ -1,0 +1,54 @@
+{
+  "crates/derisk-system-settings/src/admin.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-system-settings/src/backup.rs": {
+    "open-field": 25
+  },
+  "crates/derisk-system-settings/src/backup/command.rs": {
+    "open-field": 2
+  },
+  "crates/derisk-system-settings/src/backup/state.rs": {
+    "open-field": 9
+  },
+  "crates/derisk-system-settings/src/bluetooth.rs": {
+    "open-field": 8
+  },
+  "crates/derisk-system-settings/src/bluetooth/state.rs": {
+    "inline-test": 1,
+    "open-field": 6
+  },
+  "crates/derisk-system-settings/src/encrypted_dns.rs": {
+    "inline-test": 1,
+    "open-field": 3
+  },
+  "crates/derisk-system-settings/src/encrypted_dns/state.rs": {
+    "inline-test": 1,
+    "open-field": 3
+  },
+  "crates/derisk-system-settings/src/profiles.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-system-settings/src/schizo.rs": {
+    "inline-test": 1,
+    "open-field": 3
+  },
+  "crates/derisk-system-settings/src/schizo/state.rs": {
+    "inline-test": 1,
+    "open-field": 3
+  },
+  "crates/derisk-system-settings/src/system.rs": {
+    "open-field": 5
+  },
+  "crates/derisk-system-settings/src/system/cadence.rs": {
+    "inline-test": 1,
+    "open-field": 3
+  },
+  "crates/derisk-system-settings/src/system/secure_boot.rs": {
+    "inline-test": 1,
+    "open-field": 3
+  },
+  "crates/derisk-system-settings/src/system/state.rs": {
+    "open-field": 13
+  }
+}

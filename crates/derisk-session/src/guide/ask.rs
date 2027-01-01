@@ -1,5 +1,6 @@
 //! What the cards say.
 
+use derisk_branding::Branding;
 use derisk_gpui_shell::guide::{Drawn, Group, Guide, Help, Hint, Keys, Page, Tour};
 use derisk_settings_model::{Chord, Group as Shortcuts};
 use derisk_shell_ui::{tutorial, ui::to_rect};
@@ -65,7 +66,7 @@ impl Session {
         let step = tutorial::STEPS[self.guide.step.min(tutorial::STEPS.len() - 1)];
         let tour = Tour {
             steps: tutorial::STEPS.len(),
-            title: Words::of(step.title),
+            title: Words::of(step.title).replace("%{name}", Branding::system().name()),
             body: Words::of(step.body),
         };
         let screen = to_rect(self.shell.output());

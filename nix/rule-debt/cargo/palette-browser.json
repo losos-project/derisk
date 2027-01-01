@@ -1,0 +1,8 @@
+{
+  "plugins/palette/browser/src/address.rs": {
+    "inline-test": 1
+  },
+  "plugins/palette/browser/src/lib.rs": {
+    "inline-test": 1
+  }
+}

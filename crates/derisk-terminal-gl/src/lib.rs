@@ -7,6 +7,8 @@
 //! what those calls rely on is checked here: slice lengths, that the context
 //! is current, and that the window and the display outlive it.
 
+#![deny(missing_docs, unsafe_op_in_unsafe_fn)]
+
 mod error;
 mod picture;
 mod renderer;

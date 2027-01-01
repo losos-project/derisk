@@ -6,7 +6,7 @@ use derisk_actions::{
 };
 use derisk_gpui_shell::{
     icon::Icon,
-    palette::{Body, Chat, Mark, Palette, Row, Step, Turn},
+    palette::{Body, Chat, Kind, Mark, Palette, Row, Step, Turn},
 };
 use derisk_icons::FileKind;
 use derisk_shell::{
@@ -82,8 +82,11 @@ impl Session {
             title: entry.title,
             detail: entry.detail,
             shortcut: entry.shortcut,
-            opens: entry.group.is_some(),
-            dismiss: matches!(order, Some(Order::Open { .. })),
+            kind: match order {
+                Some(Order::Open { .. }) => Kind::Notification,
+                _ if entry.group.is_some() => Kind::Group,
+                _ => Kind::One,
+            },
         }
     }
 
@@ -126,19 +129,4 @@ impl Session {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_files_row_has_the_icon_of_its_name() {
-        for (icon, title, wanted) in [
-            ("text-x-generic", "Plan.md", FileKind::Named("Plan.md")),
-            ("folder", "Notes", FileKind::Folder),
-            ("text-x-script", "src/main.rs", FileKind::Named("main.rs")),
-            ("folder-remote", "Trip.mp4", FileKind::Named("Trip.mp4")),
-        ] {
-            let entry = Entry::new(Category::File, icon, title, Vec::new());
-            assert_eq!(Session::file_kind(&entry), wanted, "{title}");
-        }
-    }
-}
+mod tests;

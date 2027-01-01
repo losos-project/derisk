@@ -40,7 +40,7 @@ impl Session {
         let name = |n: &_| self.sender(n);
         let rows = self.notifications.listing(&today, listed.covered, name);
         let sources = &mut self.shell.palette_sources;
-        if let Err(e) = sources.register(Order::SOURCE.into(), rows, Some(SHELL)) {
+        if let Err(e) = sources.register(Order::source().into(), rows, Some(SHELL)) {
             debug!(error = e, "notifications are not in the palette");
         }
         self.redraw = true;

@@ -30,7 +30,7 @@ pub enum Target {
 /// One card of the tour.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct Step {
-    /// Its heading.
+    /// Its heading. `%{name}` in it stands for the system's name.
     pub title: &'static str,
     /// What it says.
     pub body: &'static str,
@@ -41,7 +41,7 @@ pub struct Step {
 /// The tour's steps, in order.
 pub const STEPS: &[Step] = &[
     Step {
-        title: mark!("Welcome to LosOS"),
+        title: mark!("Welcome to %{name}"),
         body: mark!(
             "This short tour shows where things are. Use the arrow keys or \
                the buttons below to go through it. You can take it again \
@@ -130,7 +130,7 @@ mod tests {
     #[test]
     fn the_tour_starts_with_a_welcome_and_ends_on_nothing() {
         assert!(STEPS.len() >= 3);
-        assert_eq!(STEPS[0].title, "Welcome to LosOS");
+        assert_eq!(STEPS[0].title, "Welcome to %{name}");
         assert_eq!(STEPS.last().unwrap().target, Target::Nothing);
     }
 }

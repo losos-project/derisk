@@ -1,0 +1,8 @@
+{
+  "crates/derisk-apps/src/entry.rs": {
+    "inline-test": 1
+  },
+  "crates/derisk-apps/src/lib.rs": {
+    "open-field": 6
+  }
+}

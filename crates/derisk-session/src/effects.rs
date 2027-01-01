@@ -123,7 +123,7 @@ impl Session {
     /// Runs `command` from a palette row of the shell's own `source`: the
     /// notifications, the power modes or the machines.
     fn own_command(&mut self, source: &str, command: &Value) {
-        if source == centre::Order::SOURCE {
+        if source == centre::Order::source() {
             self.notification_order(command);
             return;
         }

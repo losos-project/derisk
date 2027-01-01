@@ -17,7 +17,7 @@ impl Open {
         let row = |id| json!({"id": id, "title": format!("Mail {id}"), "detail": "12:04 · Mail"});
         let rows: Vec<Value> = ids.map(row).collect();
         let data = json!({"notifications": rows});
-        let source = Order::SOURCE.to_owned();
+        let source = Order::source().to_owned();
         let sources = &mut shell.palette_sources;
         sources.register(source, data, Some(u64::MAX)).unwrap();
     }

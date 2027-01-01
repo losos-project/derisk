@@ -8,7 +8,7 @@ use gpui::{
     StatefulInteractiveElement as _, Styled, div, prelude::FluentBuilder as _, px,
 };
 
-use super::{Did, PaletteView, Press, Row};
+use super::{Did, Kind, PaletteView, Press, Row};
 use crate::{
     bar::{Bar, look::Look},
     icon::Icon,
@@ -100,10 +100,9 @@ impl PaletteView {
                     .child(keys.clone())
             }))
             .children(
-                row.opens
-                    .then(|| self.glyphs.show("go-next", 14.0, look.dim())),
+                (row.kind == Kind::Group).then(|| self.glyphs.show("go-next", 14.0, look.dim())),
             )
-            .children(row.dismiss.then(|| self.dismiss(row, look, cx)))
+            .children((row.kind == Kind::Notification).then(|| self.dismiss(row, look, cx)))
             .on_click(cx.listener(move |this, _: &ClickEvent, _, _| {
                 this.reply(Did::Pressed(Press::Row(key.clone())));
             }))

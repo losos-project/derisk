@@ -3,7 +3,10 @@
 use std::time::{Duration, Instant};
 
 use derisk_actions::action::Action;
-use derisk_shell::notification_stack::{Hint, Incoming, Invoked, Stack, centre::Order};
+use derisk_shell::notification_stack::{
+    Hint, Incoming, Invoked, Stack,
+    centre::{Most, Order},
+};
 
 use crate::{hints, incoming};
 
@@ -66,7 +69,7 @@ fn transient_ones_and_the_oldest_are_not_kept() {
 
     let first = late.past(incoming("first", -1));
     let pinned = late.stack.notify(incoming("pinned", 0), late.now);
-    for _ in 1..Stack::MOST_PAST {
+    for _ in 1..Most::Past as usize {
         late.past(incoming("more", -1));
     }
     assert!(late.stack.get(first).is_some());

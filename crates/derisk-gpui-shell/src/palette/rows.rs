@@ -8,7 +8,7 @@ use gpui::{
 };
 use mcsapi_components_gpui::ScrollArea;
 
-use super::{Did, PaletteView, Press, Row};
+use super::{Did, Kind, PaletteView, Press, Row};
 use crate::bar::look::Look;
 use derisk_gpui_kit::say::{Named, Reads};
 
@@ -103,7 +103,7 @@ impl PaletteView {
             .text_color(look.dim())
             .opacity(shown)
             .child(div().flex_1().child(row.heading))
-            .children(row.dismiss.then(|| Self::dismiss_all(look, cx)))
+            .children((row.kind == Kind::Notification).then(|| Self::dismiss_all(look, cx)))
     }
 
     /// The button over the notifications that removes them.
@@ -124,7 +124,7 @@ impl PaletteView {
 
 #[cfg(test)]
 mod tests {
-    use super::{PaletteView, Row};
+    use super::{Kind, PaletteView, Row};
     use crate::icon::Icon;
 
     #[test]
@@ -136,8 +136,7 @@ mod tests {
             title: String::new(),
             detail: String::new(),
             shortcut: None,
-            opens: false,
-            dismiss: false,
+            kind: Kind::One,
         };
         let rows = [row("Apps"), row("Apps"), row("Windows"), row("Apps")];
         let children = [0, 1, 2, 3].map(|index| PaletteView::child(&rows, index));
