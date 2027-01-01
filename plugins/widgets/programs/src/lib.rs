@@ -8,8 +8,7 @@
 //! left out.
 
 use derisk_widget_sdk::{
-    Card, Guest, Inline, Input, Manifest, Registration, Text, Tone, Value, View, export, json,
-    serde_json,
+    Card, Guest, Inline, Input, Manifest, Registration, Text, Value, View, export, json, serde_json,
 };
 
 struct Programs;
@@ -46,11 +45,7 @@ fn card(registration: &Registration) -> Option<Card> {
     let rows = widget.get("rows").and_then(Value::as_array);
     Some(rows.into_iter().flatten().fold(card, |card, row| {
         match row.get("type").and_then(Value::as_str) {
-            Some("text") => {
-                let dim = row.get("dim").and_then(Value::as_bool).unwrap_or(false);
-                let text = Text::plain(str_of(row, "text").unwrap_or_default());
-                card.text(if dim { text.tone(Tone::Dim) } else { text })
-            }
+            Some("text") => card.text(Text::plain(str_of(row, "text").unwrap_or_default())),
             Some("progress") => {
                 let value: f32 = row
                     .get("value")

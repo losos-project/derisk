@@ -139,6 +139,13 @@ impl Wallpaper {
             _ => self.clone(),
         }
     }
+
+    /// Where a downloaded wallpaper goes, `None` without a home folder.
+    #[must_use]
+    pub fn folder() -> Option<PathBuf> {
+        let home = derisk_sys::env::var_os("HOME").map(PathBuf::from)?;
+        Some(home.join("Pictures/Wallpapers"))
+    }
 }
 
 impl Default for Wallpaper {

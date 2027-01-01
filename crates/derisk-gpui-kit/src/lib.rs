@@ -10,6 +10,8 @@
 //! - [`login`]: the look the login screen shares with the session's overlays.
 //! - [`glyph`]: icons by name; [`say`]: what screen readers are told; and
 //!   [`walk`]: going through a window with the arrow keys.
+//! - `reading`, with the feature of that name: what a test reads in a
+//!   window, such as the words that are there twice.
 //! - [`run_view`]: opens a view in a window of its own.
 
 #![deny(missing_docs)]
@@ -20,6 +22,8 @@ pub mod glyph;
 pub mod login;
 pub mod menus;
 mod question;
+#[cfg(all(feature = "reading", not(target_family = "wasm")))]
+pub mod reading;
 mod right_click;
 #[cfg(not(target_family = "wasm"))]
 mod run;

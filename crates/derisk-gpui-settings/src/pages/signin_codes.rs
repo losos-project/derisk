@@ -8,18 +8,10 @@ use gpui::{
 use mcsapi_components_gpui::{Button, ButtonVariant, Input};
 
 use crate::{SettingsWindow, field::Field};
-use derisk_gpui_kit::frame::Frame;
 
 impl SettingsWindow {
     pub(super) fn codes(&mut self, free: bool, cx: &mut Context<Self>) -> AnyElement {
-        let mut parts = vec![
-            Self::heading(t!("Verification codes")).into_any_element(),
-            Frame::note(
-                cx,
-                t!("Logging in asks for a code from an authenticator app after your password."),
-            )
-            .into_any_element(),
-        ];
+        let mut parts = vec![Self::heading(t!("Verification codes")).into_any_element()];
         let ui = self.app.signin_ui();
         if let Some(recovery) = ui.recovery() {
             let text: Vec<String> = recovery.iter().map(u32::to_string).collect();

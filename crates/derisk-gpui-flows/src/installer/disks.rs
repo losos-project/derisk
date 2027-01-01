@@ -72,11 +72,7 @@ impl InstallerView {
                         .font_weight(FontWeight::MEDIUM)
                         .child(format!("{} ({})", disk.title(), disk.size_text())),
                 )
-                .item(
-                    div()
-                        .text_color(t.muted_foreground)
-                        .child(disk.path.clone()),
-                )
+                .item(disk.path.clone())
                 .space(4.0);
         }
         let everything = if self.state.disks.chosen().count() > 1 {
@@ -89,11 +85,6 @@ impl InstallerView {
             )
         };
         page = page.space(8.0).item(alarm(&t, everything));
-        if self.state.pin.chosen().is_some() {
-            page = page.space(8.0).item(notice(
-                &t,
-                t!("The system's data will be encrypted, and the computer will ask for the PIN at every start.")));
-        }
         scrolling("confirm", page.into_div())
     }
 }

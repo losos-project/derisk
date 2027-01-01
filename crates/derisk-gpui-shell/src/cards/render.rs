@@ -72,7 +72,7 @@ impl CardsView {
             .h_full()
             .flex()
             .items_center()
-            .child(self.glyphs.show("window-close", 12.0, t.muted_foreground))
+            .child(self.glyphs.show("window-close", 12.0, t.foreground))
             .on_click(cx.listener(move |this, _: &ClickEvent, _, cx| {
                 cx.stop_propagation();
                 this.reply(Reply::Dismiss(id));
@@ -87,7 +87,6 @@ impl CardsView {
                     .flex_1()
                     .truncate()
                     .text_size(px(12.0))
-                    .text_color(t.muted_foreground)
                     .reads("app", card.app.clone()),
             )
             .child(close)

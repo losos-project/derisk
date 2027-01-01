@@ -1,6 +1,6 @@
 //! What the Network page draws.
 
-use derisk_install::{network::WiredState, wifi::Status};
+use derisk_install::wifi::Status;
 use derisk_words::t;
 use gpui::{
     Context, IntoElement, ParentElement, Render, Styled, Window, div, prelude::FluentBuilder as _,
@@ -101,12 +101,7 @@ impl Render for NetworkView {
                 name = port.name,
                 state = port.state.label()
             );
-            let color = if port.state == WiredState::Online {
-                t.foreground
-            } else {
-                t.muted_foreground
-            };
-            top = top.item(div().text_size(px(12.0)).text_color(color).child(line));
+            top = top.item(div().text_size(px(12.0)).child(line));
         }
         top = top.space(8.0);
         if let Some(message) = &status.message {

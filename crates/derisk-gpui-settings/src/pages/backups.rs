@@ -65,19 +65,7 @@ impl SettingsWindow {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         let ready = !status.box_name.is_empty() && (status.cloud.is_some() || status.git.is_some());
-        let mut parts =
-            vec![
-            Self::heading(t!("Backups")).into_any_element(),
-            Frame::note(
-                cx,
-                t!("Repositories in your home go to LosOS Git, each as a private repository of \
-                 yours, and so do your configs, the files in ~/.config and your dotfiles, as one \
-                 private repository with their history. Everything else goes to LosOS cloud, in \
-                 Backups, under this computer's name. Caches and the trash stay out."),
-            )
-            .w_full()
-            .into_any_element(),
-        ];
+        let mut parts = vec![Self::heading(t!("Backups")).into_any_element()];
         let hours = EVERY.iter().position(|h| *h == status.every_hours);
         parts.push(
             div()

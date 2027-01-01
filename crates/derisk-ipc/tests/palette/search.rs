@@ -28,10 +28,10 @@ fn search_spans_apps_windows_commands_and_workspaces() {
     assert_eq!(found("@src")[0], "~/src");
     assert!(found("~/src").is_empty(), "~ searches files");
     assert_eq!(found("maxim")[0], "Maximize");
-    assert!(found("workspace 3").contains(&"Go to Workspace 3".to_owned()));
-    assert!(found("workspace 3").contains(&"Move Window to Workspace 3".to_owned()));
+    assert!(found("workspace 3").contains(&"Go to 3".to_owned()));
+    assert!(found("workspace 3").contains(&"Send It to 3".to_owned()));
     assert!(found("workspace 4").is_empty(), "only open workspaces");
-    assert_eq!(found("new workspace")[0], "Move Window to New Workspace");
+    assert_eq!(found("new workspace")[0], "Send It to a New One");
     assert_eq!(found("lock")[0], "Lock Screen");
 }
 

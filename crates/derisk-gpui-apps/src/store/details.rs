@@ -7,7 +7,6 @@ use gpui::{
     AnyElement, Context, IntoElement, ParentElement, StatefulInteractiveElement as _, Styled, div,
     px,
 };
-use mcsapi_components_gpui::Tokens;
 
 use super::Store;
 use derisk_gpui_kit::frame::Frame;
@@ -53,7 +52,6 @@ impl Store {
                 },
             ));
         }
-        let t = Tokens::get(cx);
         let rows = rows
             .into_iter()
             .filter(|(_, value)| !value.is_empty())
@@ -62,13 +60,7 @@ impl Store {
                     .flex()
                     .gap(px(16.0))
                     .child(div().w(px(110.0)).flex_none().child(label))
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .text_color(t.muted_foreground)
-                            .child(value),
-                    )
+                    .child(div().flex_1().min_w_0().child(value))
             });
         let links: Vec<_> = app
             .component

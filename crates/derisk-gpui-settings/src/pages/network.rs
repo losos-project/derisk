@@ -1,7 +1,7 @@
 //! The Network page: whether the machine is online, each wired port, the
 //! Wi-Fi networks in range and the ones joined before.
 
-use derisk_install::{network::WiredState, wifi::Wifi};
+use derisk_install::wifi::Wifi;
 use derisk_system_settings::{
     encrypted_dns::state::EncryptedDnsUi,
     network::{detail, headline},
@@ -49,11 +49,7 @@ impl SettingsWindow {
                 name = port.name,
                 state = port.state.label()
             );
-            parts.push(if port.state == WiredState::Online {
-                div().child(line).into_any_element()
-            } else {
-                Frame::note(cx, line).into_any_element()
-            });
+            parts.push(div().child(line).into_any_element());
         }
         if let Some(message) = &status.message {
             parts.push(Self::failure(cx, message.clone()).into_any_element());

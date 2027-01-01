@@ -8,9 +8,9 @@ use gpui::{
 };
 use mcsapi_components_gpui::ScrollArea;
 
-use super::{Did, Kind, PaletteView, Press, Row};
+use super::{Did, Kind, PaletteView, Press, Row, signs::Sign};
 use crate::bar::look::Look;
-use derisk_gpui_kit::say::{Named, Reads};
+use derisk_gpui_kit::say::Named;
 
 impl PaletteView {
     /// How high a row is.
@@ -45,11 +45,7 @@ impl PaletteView {
         cx: &mut Context<Self>,
     ) -> AnyElement {
         if rows.is_empty() {
-            return div()
-                .flex_none()
-                .text_color(look.dim())
-                .reads("hint", t!("Type to search, or ask in plain words."))
-                .into_any_element();
+            return div().into_any_element();
         }
         let mut list = ScrollArea::down("rows")
             .hug()
@@ -99,23 +95,26 @@ impl PaletteView {
             .h(px(Self::HEADING))
             .flex()
             .items_center()
+            .gap(px(8.0))
             .text_size(px(11.0))
-            .text_color(look.dim())
             .opacity(shown)
-            .child(div().flex_1().child(row.heading))
+            .child(row.heading)
+            .children(Sign::of(row.heading).map(String::from))
+            .child(div().flex_1())
             .children((row.kind == Kind::Notification).then(|| Self::dismiss_all(look, cx)))
     }
 
     /// The button over the notifications that removes them.
     fn dismiss_all(look: &Look, cx: &mut Context<Self>) -> impl IntoElement + use<> {
-        let ink = look.ink;
+        let over = look.accent.opacity(0.1);
         div()
             .id("dismiss all")
-            .named(Role::Button, t!("Dismiss all notifications"))
+            .named(Role::Button, t!("Clear the notification centre"))
             .flex_none()
             .px(px(14.0))
-            .hover(move |button| button.text_color(ink))
-            .child(t!("Dismiss all"))
+            .rounded(px(8.0))
+            .hover(move |button| button.bg(over))
+            .child(t!("Clear"))
             .on_click(cx.listener(|this, _: &ClickEvent, _, _| {
                 this.reply(Did::Pressed(Press::DismissAll));
             }))
@@ -124,8 +123,9 @@ impl PaletteView {
 
 #[cfg(test)]
 mod tests {
-    use super::{Kind, PaletteView, Row};
+    use super::{Kind, PaletteView};
     use crate::icon::Icon;
+    use crate::palette::{Detail, Row};
 
     #[test]
     fn the_list_counts_the_names_of_its_groups() {
@@ -134,7 +134,7 @@ mod tests {
             heading,
             icon: Icon::Action(String::new()),
             title: String::new(),
-            detail: String::new(),
+            detail: Detail::State(String::new()),
             shortcut: None,
             kind: Kind::One,
         };

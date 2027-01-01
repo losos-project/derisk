@@ -68,8 +68,11 @@ impl Groups {
                     name: best.detail.clone(),
                 },
             };
+            // A machine's other rows, such as the one that starts it, are not
+            // apps.
             let apps = matching.iter().filter(|hit| is_app(hit)).count();
-            rows.push((first, group.row(best, apps, matching.len() - apps)));
+            let count = if apps == 0 { matching.len() } else { apps };
+            rows.push((first, group.row(best, count)));
         }
         Folded {
             hits: hits.iter().copied().filter(|&hit| !gone[hit]).collect(),

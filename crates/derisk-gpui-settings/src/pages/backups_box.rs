@@ -28,16 +28,6 @@ impl SettingsWindow {
                 .w_full()
                 .into_any_element(),
             );
-        } else if status.routed {
-            parts.push(
-                Frame::note(
-                    cx,
-                    t!("Backups go through the LosOS boxes machine, which starts for a backup when \
-                     it is not running."),
-                )
-                .w_full()
-                .into_any_element(),
-            );
         }
         if !status.box_name.is_empty() {
             parts.push(
@@ -104,12 +94,6 @@ impl SettingsWindow {
                 )
                 .into_any_element(),
         );
-        if !status.box_name.is_empty() {
-            parts.push(
-                Frame::note(cx, t!("Changing the box signs you out of both apps."))
-                    .into_any_element(),
-            );
-        }
         Self::section(parts).into_any_element()
     }
 }

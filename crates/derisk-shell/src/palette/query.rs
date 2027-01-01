@@ -109,7 +109,8 @@ pub fn search(entries: &[Entry], query: &str, history: &History) -> Vec<usize> {
 
 /// Whether the assistant should be offered first: the query reads like a
 /// request (several words) and the assistant understands it, while the best
-/// entry's title does not contain every word.
+/// entry is not called that: its title has none of the words, or some are
+/// neither in it nor its keywords.
 #[must_use]
 pub fn prefer_assistant(entries: &[Entry], hits: &[usize], query: &str) -> bool {
     let (scope, text) = scope(query);
@@ -119,11 +120,13 @@ pub fn prefer_assistant(entries: &[Entry], hits: &[usize], query: &str) -> bool 
     if scope != Scope::All || text.split_whitespace().count() < 2 {
         return false;
     }
-    // Close: the best entry's title contains every typed word.
     let lower = text.to_lowercase();
     let close = hits.first().is_some_and(|&i| {
         let title = entries[i].title.to_lowercase();
-        lower.split_whitespace().all(|w| title.contains(w))
+        let titled = |word: &str| title.contains(word);
+        let keywords: Vec<_> = entries[i].keywords.split_whitespace().collect();
+        let mut words = lower.split_whitespace();
+        words.clone().any(titled) && words.all(|w| titled(w) || keywords.contains(&w))
     });
     !close && assistant::interpret(text).is_ok()
 }

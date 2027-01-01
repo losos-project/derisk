@@ -27,7 +27,7 @@ pub enum Press {
     Row(String),
     /// The × of the notification whose row has this key.
     Dismiss(String),
-    /// "Dismiss all" over the notifications.
+    /// "Clear" over the notifications.
     DismissAll,
     /// "New" over the conversation.
     Clear,

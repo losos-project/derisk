@@ -44,8 +44,6 @@ pub enum Ink {
     /// The theme's text colour.
     #[default]
     Normal,
-    /// Its secondary one.
-    Dim,
     /// The accent.
     Accent,
 }

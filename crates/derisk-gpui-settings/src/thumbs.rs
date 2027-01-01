@@ -25,7 +25,7 @@ pub(super) struct Thumbs {
 
 impl Thumbs {
     /// The picture GPUI draws, which wants its pixels blue first.
-    fn render(thumb: Thumbnail) -> Option<Thumb> {
+    pub(super) fn render(thumb: Thumbnail) -> Option<Thumb> {
         let mut bgra = thumb.rgba;
         let (pixels, _) = bgra.as_chunks_mut::<4>();
         for pixel in pixels {

@@ -7,22 +7,13 @@ use gpui::{Context, Div, ParentElement, Styled, div};
 use mcsapi_components_gpui::{Button, ButtonVariant, Checkbox, Tokens};
 
 use super::InstallerView;
-use derisk_gpui_wizard::{Stack, alarm, notice, scrolling};
+use derisk_gpui_wizard::{Stack, alarm, scrolling};
 
 impl InstallerView {
     pub(super) fn welcome(&mut self, cx: &mut Context<Self>) -> Div {
         let t = Tokens::get(cx);
         let state = &self.state;
         let mut page = Stack::new();
-        if let Some(release) = &state.release {
-            page = page.item(notice(
-                &t,
-                t!("The release in %{release} is checked and installed from the medium, so no network is needed.", release)));
-        } else if let Some(source) = &state.source {
-            page = page.item(notice(
-                &t,
-                t!("The newest release is downloaded from %{source} while it installs, so this needs a network.", source)));
-        }
         if state.live {
             page = page
                 .space(12.0)
@@ -62,12 +53,6 @@ impl InstallerView {
                         })),
                 ),
             )
-            .space(4.0)
-            .item(
-                div().text_color(t.muted_foreground).child(
-                    t!("The system's data is encrypted, and this computer's security chip unlocks it only once the PIN is typed. Someone who takes the computer or its disk cannot read it without the PIN. Each person's own files are encrypted with their password either way."),
-                ),
-            )
             .space(12.0);
         if wanted {
             page = page
@@ -78,9 +63,6 @@ impl InstallerView {
             {
                 page = page.item(alarm(&t, problem));
             }
-            page = page.item(notice(
-                &t,
-                t!("A recovery key is shown once the install is done. Keep it somewhere safe: it is the only way in if the PIN is forgotten.")));
         }
         scrolling("pin", page.into_div())
     }

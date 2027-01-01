@@ -154,16 +154,6 @@ impl SettingsWindow {
                 )
                 .into_any_element(),
         ];
-        parts.push(
-            Frame::note(
-                cx,
-                t!(
-                    "Put the device in pairing mode first. Devices that show a code to type are \
-                 not supported yet."
-                ),
-            )
-            .into_any_element(),
-        );
         let found: Vec<&Device> = devices
             .iter()
             .filter(|d| !d.paired && !d.unnamed())

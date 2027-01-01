@@ -56,7 +56,7 @@ impl Notifications {
                 .keywords("notification notifications centre center")
         };
         if list.is_empty() {
-            return vec![row(&t!("No notifications"), &[])];
+            return vec![row(&t!("Empty"), &[])];
         }
         let rows = list.iter().filter_map(|n| {
             let open = Self::command(&json!({"op": "open", "id": n["id"].as_u64()?}));

@@ -1,0 +1,29 @@
+[package]
+name = "derisk-decode"
+description = "Decodes pictures from strangers in a process that can do nothing else"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[package.metadata.losos]
+std = "files, processes and system calls"
+
+[dependencies]
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp"] }
+# The numbers of the system calls the decoder keeps.
+libc = "0.2"
+# The time a decoder gets, which std has no call for.
+rustix = { version = "1.1.5", features = ["process"] }
+# Takes every other system call away. It only builds and loads the filter,
+# and brings nothing but libc.
+seccompiler = "0.5.0"
+thiserror.workspace = true
+
+[[test]]
+name = "decode"
+harness = false
+
+[lints]
+workspace = true

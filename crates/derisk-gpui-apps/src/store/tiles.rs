@@ -72,7 +72,7 @@ impl Store {
                     .font_weight(FontWeight::SEMIBOLD)
                     .child(app.component.name.clone()),
             )
-            .child(Frame::note(cx, app.component.summary.clone()).truncate())
+            .child(Frame::about_app(cx, app.component.summary.clone()).truncate())
             .children((!marks.is_empty()).then(|| Frame::note(cx, marks.join(" · ")).truncate()));
         Self::tappable(
             cx,

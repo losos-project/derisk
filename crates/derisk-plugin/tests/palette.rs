@@ -113,7 +113,7 @@ fn the_catalog_comes_from_the_plugins() {
     };
     assert!(has(Category::App, "Files"));
     assert!(has(Category::Command, "Overview"));
-    assert!(has(Category::Workspace, "Go to Workspace 2"));
+    assert!(has(Category::Workspace, "Go to 2"));
     assert!(has(Category::Session, "Shut Down"));
     assert!(has(Category::Tab, "Example"));
     assert!(has(Category::File, "file19999.txt"));
@@ -125,7 +125,8 @@ fn the_catalog_comes_from_the_plugins() {
 fn query_rows_use_the_assistant() {
     let plugins = plugins();
     let view = view();
-    let name = derisk_branding::Branding::system().name();
+    let branding = derisk_branding::Branding::system();
+    let name = branding.name();
     let ask = |text: &str| -> Vec<_> {
         plugins
             .each(|_, p| p.has(Hook::Query), |p| plugins.query(p, &view, text))
@@ -138,15 +139,15 @@ fn query_rows_use_the_assistant() {
         ask("lock"),
         [
             (Category::Ask, format!("Ask {name}: lock")),
-            (Category::Web, "Search the web for “lock”".to_owned()),
+            (Category::Web, "Search for “lock”".to_owned()),
         ]
     );
     assert_eq!(
         ask("frob"),
         [
             (Category::Ask, format!("Ask {name}: frob")),
-            (Category::Agent, "Ask the agent: frob".to_owned()),
-            (Category::Web, "Search the web for “frob”".to_owned()),
+            (Category::Agent, "Hand over: frob".to_owned()),
+            (Category::Web, "Search for “frob”".to_owned()),
         ]
     );
     assert_eq!(ask("https://example.org")[0].1, "Open https://example.org");

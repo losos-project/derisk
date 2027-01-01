@@ -57,13 +57,13 @@ fn the_newest_three_are_on_top_and_one_row_opens_them_all() {
     let mut open = Open::with_notifications(5);
     let first = &open.prompt.rows(&open.shell)[0];
     assert_eq!(first.category.heading(), "Notification centre");
-    let listed = ["Mail 5", "Mail 4", "Mail 3", "All notifications"];
+    let listed = ["Mail 5", "Mail 4", "Mail 3", "All"];
     assert_eq!(open.section_titles(), listed);
     let all = open.section().pop().unwrap();
-    assert_eq!(all.detail, "5 notifications");
+    assert_eq!(all.detail, "5");
 
     open.press(Press::Row(all.key()));
-    assert_eq!(open.prompt.inside().unwrap().name, "Notification centre");
+    assert_eq!(open.prompt.inside().unwrap().name, "All");
     assert_eq!(open.section().len(), 5);
     assert_eq!(open.picked(), "Mail 5");
 }
@@ -116,7 +116,7 @@ fn that_there_are_none_is_said_to_who_asks() {
     let mut open = Open::with_notifications(0);
     assert_eq!(open.section_titles().len(), 0);
     open.prompt.typed("notification centre");
-    assert_eq!(open.section_titles(), ["No notifications"]);
+    assert_eq!(open.section_titles(), ["Empty"]);
     let key = open.section()[0].key();
     assert_eq!(open.press(Press::Row(key)), []);
     assert_eq!(open.prompt.message(), None);

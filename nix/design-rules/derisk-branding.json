@@ -1,6 +1,6 @@
 {
   "allowed": {
-    "crates/derisk-branding/src/lib.rs": {
+    "crates/derisk-branding/src/place.rs": {
       "hardcoded-path": {
         "why": "os-release(5) and Flatpak set these places, and nothing says them",
         "most": 2

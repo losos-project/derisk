@@ -7,7 +7,7 @@ use gpui::{
 };
 use mcsapi_components_gpui::Tokens;
 
-use super::{Body, Kind, Palette, PaletteView};
+use super::{Body, Kind, Palette, PaletteView, signs::Sign};
 use crate::{bar::look::Look, overlay::Fit};
 use derisk_gpui_kit::{
     frame::Frame,
@@ -27,24 +27,28 @@ impl PaletteView {
                 let kind = rows.get(*selected).map(|row| row.kind);
                 let keys = match (&palette.inside, kind) {
                     (Some(_), Some(Kind::Notification)) => {
-                        t!("⬆⬇ select   Enter open   Delete dismiss   Backspace back   Esc close")
+                        t!("⬆⬇ select   Enter view   Delete dismiss   Backspace back   Esc close")
+                            .to_owned()
                     }
                     (None, Some(Kind::Notification)) => {
-                        t!("⬆⬇ select   Enter open   Delete dismiss   Esc close")
+                        t!("⬆⬇ select   Enter view   Delete dismiss   Esc close").to_owned()
                     }
-                    (Some(_), _) => t!("⬆⬇ select   Enter run   Backspace back   Esc close"),
-                    (None, Some(Kind::Group)) => t!("⬆⬇ select   Enter open   Esc close"),
+                    (Some(_), _) => {
+                        t!("⬆⬇ select   Enter run   Backspace back   Esc close").to_owned()
+                    }
+                    (None, Some(Kind::Group)) => {
+                        t!("⬆⬇ select   Enter open   Esc close").to_owned()
+                    }
                     (None, _) => {
-                        t!(
-                            "⬆⬇ select   Enter run   Esc close   > commands   @ windows   / files   ? ask"
-                        )
+                        let headings: Vec<_> = rows.iter().map(|row| row.heading).collect();
+                        Sign::after(t!("⬆⬇ select   Enter run   Esc close"), &headings)
                     }
                 };
                 (self.rows(rows, *selected, width, look, cx), keys)
             }
             Body::Chat(chat) => (
                 self.chat(chat, look, cx).into_any_element(),
-                t!("Enter ask   Backspace back to search   Esc close"),
+                t!("Enter send   Backspace back   Esc close").to_owned(),
             ),
         };
         let message = palette.message.clone().map(|message| {
@@ -76,7 +80,6 @@ impl PaletteView {
                     .flex_none()
                     .pt(px(7.0))
                     .text_size(px(11.0))
-                    .text_color(look.dim())
                     .reads("keys", keys),
             )
     }

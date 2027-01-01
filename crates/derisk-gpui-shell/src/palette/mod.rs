@@ -5,15 +5,20 @@
 //! it, and how that grows out of the search button, is the session's too.
 
 mod chat;
+mod detail;
 mod field;
 mod keys;
+mod kind;
 mod render;
 mod row;
 mod rows;
+mod signs;
 mod steps;
 mod view;
 
 use derisk_words::t;
+pub use detail::Detail;
+pub use kind::Kind;
 pub use view::PaletteView;
 
 use crate::{
@@ -63,22 +68,11 @@ pub struct Row {
     /// Its name.
     pub title: String,
     /// More about it.
-    pub detail: String,
+    pub detail: Detail,
     /// The keys that do the same.
     pub shortcut: Option<String>,
     /// What it stands for.
     pub kind: Kind,
-}
-
-/// What a row stands for.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Kind {
-    /// One thing to run.
-    One,
-    /// More rows, which it opens.
-    Group,
-    /// A notification, which can be dismissed.
-    Notification,
 }
 
 /// The conversation.
@@ -167,7 +161,7 @@ pub enum Press {
     Row(String),
     /// The × of the row with this key, or Delete on it.
     Dismiss(String),
-    /// "Dismiss all" over the notifications.
+    /// "Clear" over the notifications.
     DismissAll,
     /// "New" over the conversation.
     Clear,

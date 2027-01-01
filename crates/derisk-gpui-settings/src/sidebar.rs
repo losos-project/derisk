@@ -13,7 +13,7 @@ use derisk_gpui_kit::frame::Frame;
 
 impl SettingsWindow {
     pub(super) fn sidebar(&self, cx: &mut Context<Self>) -> AnyElement {
-        let muted = Tokens::get(cx).muted_foreground;
+        let ink = Tokens::get(cx).foreground;
         let mut entries = Vec::new();
         for (title, pages) in Page::SECTIONS {
             let listed: Vec<Page> = pages
@@ -32,7 +32,7 @@ impl SettingsWindow {
                         .pt(px(10.0))
                         .pb(px(2.0))
                         .text_size(px(11.0))
-                        .text_color(muted)
+                        .text_color(ink)
                         .child(Words::of(title))
                         .into_any_element(),
                 );

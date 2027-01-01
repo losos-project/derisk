@@ -41,7 +41,7 @@ pub(crate) trait MachineView: Sized + 'static {
         let colour = match phase {
             Phase::Failed => t.destructive,
             Phase::Starting => t.primary,
-            _ => t.muted_foreground,
+            _ => t.foreground,
         };
         div()
             .flex_none()

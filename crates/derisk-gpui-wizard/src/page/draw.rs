@@ -164,7 +164,6 @@ impl Page {
                     .flex_none()
                     .mt(px(18.0))
                     .text_size(px(12.0))
-                    .text_color(t.muted_foreground)
                     .child(credit)
             }))
     }
