@@ -62,6 +62,8 @@ pub struct Bar {
     open: Option<(usize, AnyWindowHandle)>,
     /// Tells when that menu closes.
     _closed: gpui::Subscription,
+    /// The open menu of an indicator.
+    said: Option<indicators::Said>,
     /// The keys that walk it.
     _walk: gpui::Subscription,
     /// Where the title was pressed, to tell a click from a drag.
@@ -103,6 +105,7 @@ impl Bar {
             status: Stops::default(),
             dragging: false,
             open: None,
+            said: None,
             _closed: Self::follow_menus(cx),
             pressed: None,
             _walk: Walk::follow(window, cx),
@@ -124,6 +127,7 @@ impl Bar {
                 }
             }
             self.content = bar;
+            self.close_outdated(cx);
             cx.notify();
         }
     }
@@ -166,13 +170,7 @@ pub fn start(wire: Arc<dyn Wire>) -> impl FnOnce(&mut App) + Send + 'static {
         let opened = cx.open_window(options, move |window, cx| {
             cx.new(|cx| Bar::new(wire, window, cx))
         });
+        // A menu closing is not the bar closing.
         opened.needed("bar", cx);
-        cx.on_window_closed(|cx, _| {
-            // A menu closing is not the bar closing.
-            if cx.windows().is_empty() {
-                cx.quit();
-            }
-        })
-        .detach();
     }
 }

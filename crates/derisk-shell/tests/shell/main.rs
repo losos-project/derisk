@@ -5,6 +5,7 @@ mod floating;
 mod launching;
 mod monitors;
 mod on_top;
+mod room;
 mod session;
 mod tiling;
 mod workspaces;

@@ -11,12 +11,19 @@ use derisk_actions::{action::Effect, menu, report, systemd};
 use serde_json::Value;
 
 impl Shell {
+    /// Notes that `app` is opened now, by its `.desktop` file's ID, so that
+    /// an app opened by another name of it is not suggested twice.
+    fn remember(&mut self, app: &str) {
+        let app = self.apps.id(app).unwrap_or(app);
+        self.habits.record(app, self.clock.hour);
+    }
+
     /// [`Action::Launch`](derisk_actions::action::Action::Launch).
     pub(super) fn launch(&mut self, app: String) -> Result<Vec<Effect>, Error> {
         if !systemd::is_launchable(&app) {
             return Err(Error::NotLaunchable(app));
         }
-        self.habits.record(&app, self.clock.hour);
+        self.remember(&app);
         Ok(vec![Effect::Launch { app }])
     }
 
@@ -28,7 +35,7 @@ impl Shell {
         if !derisk_desktop::desktop::is_action_id(&id) {
             return Err(Error::UnknownAction(id));
         }
-        self.habits.record(&app, self.clock.hour);
+        self.remember(&app);
         Ok(vec![Effect::LaunchAction { app, id }])
     }
 
@@ -37,7 +44,7 @@ impl Shell {
         if !systemd::is_launchable(&app) {
             return Err(Error::NotLaunchable(app));
         }
-        self.habits.record(&app, self.clock.hour);
+        self.remember(&app);
         Ok(vec![Effect::OpenIn { app, path }])
     }
 

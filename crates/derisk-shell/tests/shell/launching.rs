@@ -1,6 +1,7 @@
 //! Starting apps, and the actions that wait for their windows.
 
 use derisk_actions::action::{Action, Effect};
+use derisk_desktop::{apps::Apps, desktop::DesktopEntry};
 use derisk_geom::snap::SnapZone;
 use derisk_shell::shell::{Error, Mode, WindowMachine};
 
@@ -100,4 +101,20 @@ fn a_machines_window_does_not_answer_a_launch_elsewhere() {
         shell.mode(foot) == Some(Mode::Snapped { zone })
     });
     assert_eq!(maximized, [false, true, true]);
+}
+
+#[test]
+fn an_app_opened_by_two_names_is_suggested_once() {
+    let mut shell = desktop();
+    let file = "[Desktop Entry]\nType=Application\nName=Mail\nExec=mail\n";
+    let mail = DesktopEntry::parse("org.example.Mail.desktop", file).unwrap();
+    shell.apps = Apps::new([(&mail, "")]);
+    for app in ["org.example.Mail", "org.example.Mail.desktop", "kitty"] {
+        shell.apply(Action::Launch { app: app.into() }).unwrap();
+    }
+    let hour = shell.clock.hour;
+    assert_eq!(
+        shell.habits.suggestions(hour, 5),
+        ["org.example.Mail.desktop", "kitty"]
+    );
 }

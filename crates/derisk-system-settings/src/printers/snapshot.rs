@@ -43,8 +43,8 @@ impl Snapshot {
         self.jobs.as_slice()
     }
 
-    /// Asks CUPS. Where Avahi runs, its programs listen to the network for a
-    /// second each, so every printer is asked about at once.
+    /// Asks CUPS, about every printer at once. Its programs would ask Avahi
+    /// too, and show what the network says of a printer in place of how it is.
     pub(super) fn read() -> Self {
         if !Self::ask(&["lpstat", "-r"]).contains("is running") {
             return Self::default();
@@ -61,9 +61,12 @@ impl Snapshot {
                 .collect();
             asked
                 .into_iter()
-                .map(|(queue, said, list)| Printer {
-                    settings: Setting::read(&list.join().unwrap_or_default()),
-                    ..Printer::read(queue, &said.join().unwrap_or_default())
+                .filter_map(|(queue, said, list)| {
+                    let said = said.join().unwrap_or_default();
+                    Printer::added(&said).then(|| Printer {
+                        settings: Setting::read(&list.join().unwrap_or_default()),
+                        ..Printer::read(queue, &said)
+                    })
                 })
                 .collect()
         });
@@ -79,7 +82,7 @@ impl Snapshot {
     }
 
     fn ask(argv: &[&str]) -> String {
-        Program::english(argv, &[]).unwrap_or_default()
+        Program::off_the_bus(argv).unwrap_or_default()
     }
 
     /// Shows that `queue` prints with `keyword` at its choice `pick`, which

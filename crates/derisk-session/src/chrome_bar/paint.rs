@@ -10,7 +10,7 @@ use mcsapi_compositor::{
 
 use crate::Session;
 
-use super::input::{Placed, Pointer, Tell};
+use super::input::{Placed, Pointer, Router, Tell};
 
 impl Session {
     /// Keeps what the bar app drew, to paint it.
@@ -68,7 +68,8 @@ impl Session {
     /// Tells the bar app what to show, paints its windows, and gives it the
     /// pointer. Called with the chrome, every frame.
     pub(crate) fn bar_chrome(&mut self, canvas: &Canvas) {
-        if self.shell.palette_visible() {
+        let search = self.shell.palette_visible();
+        if search {
             self.bar_leave();
         }
         let menus = self.bar.placed.iter().any(|placed| placed.grab);
@@ -114,7 +115,12 @@ impl Session {
         let Some(handle) = &self.bar.handle else {
             return;
         };
-        for tell in self.bar.router.route(&self.bar.placed, &pointer) {
+        let mut told = self.bar.router.route(&self.bar.placed, &pointer);
+        if search || busy {
+            // What came over the desktop has the keys and the pointer now.
+            told.extend(Router::fold(&self.bar.placed));
+        }
+        for tell in told {
             handle.send(match tell {
                 Tell::Input(window, input) => Request::Input { window, input },
                 Tell::Close(window) => Request::Close(window),

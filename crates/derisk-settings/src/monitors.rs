@@ -1,6 +1,6 @@
 //! The monitors, as the Desktop page shows and changes them.
 //!
-//! The page asks the session over the agent socket ([`Answer::ask`]). A
+//! The page asks the session over the agent socket ([`Answer::next`]). A
 //! change is tried there, and goes back after some seconds unless the
 //! settings file says the same by then ([`SettingsApp::keep_monitors`]).
 
@@ -12,6 +12,7 @@ use std::time::{Duration, Instant};
 use derisk_settings_model::{Monitors, ScreenMode, Settings};
 use derisk_words::t;
 use mcsapi_ui::{Error, error::miette::MietteDiagnostic};
+use serde_json::Value;
 
 use crate::SettingsApp;
 
@@ -65,6 +66,8 @@ impl Monitor {
 pub struct Answer {
     layout: Monitors,
     monitors: Vec<Monitor>,
+    /// The answer as it came.
+    told: Value,
 }
 
 /// A change that goes back unless it is kept.
@@ -106,6 +109,12 @@ impl MonitorsUi {
             });
         }
         self.now = answer;
+    }
+
+    /// What the session said last.
+    #[must_use]
+    pub fn now(&self) -> &Answer {
+        &self.now
     }
 
     /// The connected monitors, the main one first.

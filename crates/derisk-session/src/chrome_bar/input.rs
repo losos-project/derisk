@@ -91,6 +91,12 @@ impl Router {
         self.held.is_some() || placed.iter().any(|w| w.grab || w.rect.contains(at))
     }
 
+    /// Closes every menu among `placed`.
+    pub(crate) fn fold(placed: &[Placed]) -> impl Iterator<Item = Tell> {
+        let menus = placed.iter().filter(|w| w.grab);
+        menus.map(|w| Tell::Close(w.window))
+    }
+
     /// What `pointer` means for the windows `placed`, bottom to top.
     pub(crate) fn route(&mut self, placed: &[Placed], pointer: &Pointer) -> Vec<Tell> {
         let mut out = Vec::new();
@@ -136,11 +142,11 @@ impl Router {
         }
         // A menu is open: a press that is not on it only closes it, as the
         // press on a menu button that opened it would.
-        let menus: Vec<_> = placed.iter().filter(|w| w.grab).collect();
+        let menu = placed.iter().any(|w| w.grab);
         let on_menu = hit.is_some_and(|w| w.grab);
         for &button in &pointer.pressed {
-            if !menus.is_empty() && !on_menu && self.held.is_none() {
-                out.extend(menus.iter().map(|w| Tell::Close(w.window)));
+            if menu && !on_menu && self.held.is_none() {
+                out.extend(Self::fold(placed));
                 self.swallowed = true;
             } else if let Some(w) = hit {
                 self.held.get_or_insert(w.window);

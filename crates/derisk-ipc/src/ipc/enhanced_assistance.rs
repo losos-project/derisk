@@ -92,6 +92,10 @@ pub enum LiveRequest {
         /// nearest one.
         #[serde(default)]
         moved: Option<String>,
+        /// The last answer. The next one then waits until it is another,
+        /// but for half a minute at most.
+        #[serde(default)]
+        seen: Option<Value>,
     },
     /// Something the person did on the top bar, which the GPUI bar sends.
     Press {
