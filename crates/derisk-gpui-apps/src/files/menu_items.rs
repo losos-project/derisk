@@ -42,10 +42,11 @@ impl<'a> Items<'a> {
     }
 
     pub(super) fn create(&self) -> [MenuItem; 2] {
-        [
-            self.item(t!("New folder"), NewFolder, true),
-            self.item(t!("New file"), NewFile, true),
-        ]
+        [self.folder(), self.item(t!("New file"), NewFile, true)]
+    }
+
+    pub(super) fn folder(&self) -> MenuItem {
+        self.item(t!("New folder"), NewFolder, true)
     }
 
     pub(super) fn change(&self) -> [MenuItem; 2] {

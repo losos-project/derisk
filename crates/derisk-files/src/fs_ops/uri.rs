@@ -39,6 +39,11 @@ impl Percent {
                 rest = after;
             }
         }
-        Some(PathBuf::from(String::from_utf8(bytes).ok()?))
+        // A path need not be text on Unix.
+        #[cfg(unix)]
+        let path = <std::ffi::OsString as std::os::unix::ffi::OsStringExt>::from_vec(bytes);
+        #[cfg(not(unix))]
+        let path = String::from_utf8(bytes).ok()?;
+        Some(path.into())
     }
 }
