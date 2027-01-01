@@ -42,7 +42,6 @@ pub fn run(backend: &[String]) -> Result<(), String> {
                 cx.new(|cx| InstallerView::new(backend, window, cx))
             });
             opened.needed("installer", cx);
-            cx.on_window_closed(|cx, _| cx.quit()).detach();
             cx.activate(true);
         });
     Ok(())
