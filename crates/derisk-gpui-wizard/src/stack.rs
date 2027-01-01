@@ -1,6 +1,7 @@
 //! A column of a page's items.
 
 use gpui::{AnyElement, Div, IntoElement, ParentElement, Styled, div, px};
+use mcsapi_components_gpui::Measure;
 
 /// A column of items, 3 px apart, where [`Stack::space`] adds
 /// room under the item it follows, besides that gap.
@@ -40,7 +41,7 @@ impl Stack {
     pub fn into_div(self) -> Div {
         let mut column = div().flex().flex_col().gap(px(Self::ITEM_GAP));
         for (item, room) in self.items {
-            column = column.child(div().pb(px(room)).child(item));
+            column = column.child(div().pb(Measure::space(room)).child(item));
         }
         column
     }

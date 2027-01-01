@@ -80,8 +80,7 @@ impl SigninUi {
                 .args(&argv[1..])
                 .stderr(Stdio::null())
                 .output()
-                .map(|out| String::from_utf8_lossy(&out.stdout).into_owned())
-                .unwrap_or_default()
+                .map_or_default(|out| String::from_utf8_lossy(&out.stdout).into_owned())
         };
         let now_usec = u64::try_from(now().as_micros()).unwrap_or(u64::MAX);
         self.account = Account::parse(
@@ -136,8 +135,7 @@ pub(crate) fn start_codes(state: &mut SigninUi) {
     match Secret::generate() {
         Ok(secret) => {
             let host = derisk_sys::fs::read_to_string("/etc/hostname")
-                .map(|h| h.trim().to_owned())
-                .unwrap_or_default();
+                .map_or_default(|h| h.trim().to_owned());
             let branding = Branding::system();
             let name = branding.name();
             let issuer = if host.is_empty() {

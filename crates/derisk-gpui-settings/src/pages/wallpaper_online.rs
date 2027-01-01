@@ -8,7 +8,7 @@ use gpui::{
     StatefulInteractiveElement as _, Styled, StyledImage as _, div, img,
     prelude::FluentBuilder as _, px,
 };
-use mcsapi_components_gpui::{Button, ButtonVariant, Input, Select, Spinner, Tokens};
+use mcsapi_components_gpui::{Button, ButtonVariant, Input, Measure, Select, Spinner, Tokens};
 
 use crate::{SettingsWindow, field::Field, thumbs::Thumb};
 
@@ -36,7 +36,16 @@ impl SettingsWindow {
                 .into_iter()
                 .map(|picture| self.online_tile(chosen, picture, cx))
                 .collect();
-            rows.push(self.row("", div().flex().flex_wrap().gap(px(8.0)).children(tiles)));
+            rows.push(
+                self.row(
+                    "",
+                    div()
+                        .flex()
+                        .flex_wrap()
+                        .gap(Measure::space(8.0))
+                        .children(tiles),
+                ),
+            );
         }
         if self.wallhaven.searching() {
             rows.push(self.row("", Spinner::new()));
@@ -82,7 +91,7 @@ impl SettingsWindow {
             .flex()
             .flex_wrap()
             .items_center()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .child(field)
             .child(search)
             .child(order);
@@ -115,7 +124,7 @@ impl SettingsWindow {
         let screen = div()
             .relative()
             .w(px(156.0))
-            .h(px(98.0))
+            .h(Measure::control(98.0))
             .flex()
             .items_center()
             .justify_center()
@@ -124,7 +133,7 @@ impl SettingsWindow {
             .border_1()
             .border_color(t.border)
             .bg(t.field)
-            .text_size(px(12.0))
+            .text_size(Measure::text(12.0))
             .child(shown)
             .when(keeping, |screen| {
                 let busy = div()
@@ -141,12 +150,12 @@ impl SettingsWindow {
             .w(px(156.0))
             .flex()
             .flex_col()
-            .gap(px(4.0))
+            .gap(Measure::space(4.0))
             .cursor_pointer()
             .child(screen)
             .child(
                 div()
-                    .text_size(px(11.0))
+                    .text_size(Measure::text(11.0))
                     .child(format!("{width} × {height}")),
             )
             .on_click(cx.listener(move |this, _, _, cx| {

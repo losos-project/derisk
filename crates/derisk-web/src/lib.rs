@@ -42,19 +42,23 @@ pub fn start() {
             bind_text_input_keys(cx);
             bind_menu_keys(cx);
             let watch = Desktop::install_theme(cx);
-            let opened = cx.open_window(WindowOptions::default(), |window, cx| {
+            let opening = cx.open_window(WindowOptions::default(), |window, cx| {
                 cx.new(|cx| Desktop::new(watch, window, cx))
             });
-            let note = web_sys::window()
-                .and_then(|window| window.document())
-                .and_then(|document| document.get_element_by_id("loading"));
-            match (opened, note) {
-                (Ok(_), Some(note)) => note.remove(),
-                (Err(error), Some(note)) => {
-                    note.set_text_content(Some(&format!("derisk could not start: {error}")));
+            cx.spawn(async move |cx| {
+                let opened = opening.await;
+                let note = web_sys::window()
+                    .and_then(|window| window.document())
+                    .and_then(|document| document.get_element_by_id("loading"));
+                match (opened, note) {
+                    (Ok(_), Some(note)) => note.remove(),
+                    (Err(error), Some(note)) => {
+                        note.set_text_content(Some(&format!("derisk could not start: {error}")));
+                    }
+                    (_, None) => {}
                 }
-                (_, None) => {}
-            }
-            cx.activate(true);
+                cx.update(|cx| cx.activate(true));
+            })
+            .detach();
         });
 }

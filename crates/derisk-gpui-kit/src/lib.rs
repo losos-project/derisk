@@ -38,5 +38,5 @@ pub use address::AddressBox;
 pub use question::Question;
 pub use right_click::{RightClick, RightClicked};
 #[cfg(not(target_family = "wasm"))]
-pub use run::{launch, run_view};
+pub use run::{Needed, launch, run_view};
 pub use watch::ThemeWatch;

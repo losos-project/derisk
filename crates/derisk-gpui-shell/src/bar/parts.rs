@@ -4,6 +4,7 @@ use gpui::{
     Div, ElementId, InteractiveElement as _, ParentElement, Rgba, Role, SharedString, Stateful,
     Styled, div, px,
 };
+use mcsapi_components_gpui::Measure;
 
 use super::look::Look;
 use derisk_gpui_kit::say::Named;
@@ -47,13 +48,13 @@ pub fn pill(name: impl Into<SharedString>, rgb: [u8; 3]) -> Div {
     let ink = if luma > 140.0 / 255.0 { 0.0 } else { 1.0 };
     div()
         .flex_none()
-        .px(px(8.0))
+        .px(Measure::space(8.0))
         .py(px(2.0))
         .flex()
         .items_center()
         .rounded_full()
         .bg(fill)
-        .text_size(px(13.0))
+        .text_size(Measure::text(13.0))
         .text_color(Rgba {
             r: ink,
             g: ink,

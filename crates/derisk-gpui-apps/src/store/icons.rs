@@ -73,8 +73,7 @@ impl Store {
             .name
             .chars()
             .next()
-            .map(|c| c.to_uppercase().collect())
-            .unwrap_or_default();
+            .map_or_default(|c| c.to_uppercase().collect());
         div()
             .size(px(size))
             .flex_none()

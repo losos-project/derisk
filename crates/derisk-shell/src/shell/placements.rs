@@ -55,8 +55,7 @@ impl Shell {
         self.desktop
             .workspaces()
             .find(|ws| ws.id() == workspace)
-            .map(|ws| self.arranged_on(ws, None))
-            .unwrap_or_default()
+            .map_or_default(|ws| self.arranged_on(ws, None))
     }
 
     /// [`Shell::placements`] as the layout has them, before the focused

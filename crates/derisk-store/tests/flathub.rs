@@ -44,8 +44,7 @@ fn sorts_all_of_flathub() {
             news.release
                 .notes
                 .first()
-                .map(derisk_store::appstream::Block::text)
-                .unwrap_or_default()
+                .map_or_default(derisk_store::appstream::Block::text)
         );
     }
     for query in ["firefox", "photo editor", "chess"] {

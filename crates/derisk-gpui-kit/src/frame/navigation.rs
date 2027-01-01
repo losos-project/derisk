@@ -2,9 +2,10 @@
 
 use gpui::{
     AnyElement, App, Div, ElementId, FontWeight, InteractiveElement as _, IntoElement,
-    ParentElement, Stateful, Styled, div, prelude::FluentBuilder as _, px,
+    ParentElement, Pixels, Stateful, Styled, div, prelude::FluentBuilder as _, px,
 };
-use mcsapi_components_gpui::{ScrollArea, Tokens};
+use mcsapi_components_gpui::{Measure, ScrollArea, Tokens};
+use mcsapi_theme::Density;
 
 use super::Frame;
 
@@ -23,9 +24,9 @@ impl Frame {
         if phone {
             return ScrollArea::across("navigation-tabs")
                 .bar_outside(3.0)
-                .gap(px(4.0))
-                .px(px(8.0))
-                .py(px(6.0))
+                .gap(Measure::space(4.0))
+                .px(Measure::space(8.0))
+                .py(Measure::space(6.0))
                 .border_b_1()
                 .border_color(t.border)
                 .children(entries)
@@ -33,12 +34,14 @@ impl Frame {
         }
         let list = ScrollArea::down("navigation-list")
             .gap(px(2.0))
-            .p(px(12.0))
+            .p(Measure::space(12.0))
+            // The scrollbar is in it, as wide at every density.
+            .pr(px(12.0))
             .children(title.map(|title| Self::heading_of_pages(cx, title)))
             .children(entries);
         div()
             .flex_none()
-            .w(px(220.0))
+            .w(Self::sidebar())
             .h_full()
             .flex()
             .border_r_1()
@@ -47,11 +50,20 @@ impl Frame {
             .into_any_element()
     }
 
+    /// How wide the pages down the left are.
+    #[must_use]
+    pub fn sidebar() -> Pixels {
+        match Measure::density() {
+            Density::Compact => px(190.0),
+            Density::Roomy => px(220.0),
+        }
+    }
+
     /// What the pages after it have in common, among the entries of
     /// [`Frame::navigation`].
     #[must_use]
     pub fn nav_heading(cx: &App, title: &str) -> AnyElement {
-        let heading = Self::heading_of_pages(cx, title).pt(px(12.0));
+        let heading = Self::heading_of_pages(cx, title).pt(Measure::space(12.0));
         heading.into_any_element()
     }
 
@@ -69,7 +81,7 @@ impl Frame {
             return entries;
         }
         let start = if phone {
-            let line = div().flex_none().w(px(1.0)).my(px(4.0));
+            let line = div().flex_none().w(px(1.0)).my(Measure::space(4.0));
             line.bg(Tokens::get(cx).border).into_any_element()
         } else {
             Self::nav_heading(cx, title)
@@ -81,9 +93,9 @@ impl Frame {
     fn heading_of_pages(cx: &App, title: &str) -> Div {
         div()
             .flex_none()
-            .px(px(10.0))
-            .pb(px(6.0))
-            .text_size(px(12.0))
+            .px(Measure::space(10.0))
+            .pb(Measure::space(6.0))
+            .text_size(Measure::text(12.0))
             .font_weight(FontWeight::MEDIUM)
             .text_color(Tokens::get(cx).foreground)
             .child(title.to_owned())
@@ -119,9 +131,9 @@ impl Frame {
             .flex_none()
             .flex()
             .items_center()
-            .gap(px(8.0))
-            .px(px(10.0))
-            .py(px(6.0))
+            .gap(Measure::space(8.0))
+            .px(Measure::space(10.0))
+            .py(Measure::space(6.0))
             .rounded(t.radius)
             .cursor_pointer()
             .when_else(

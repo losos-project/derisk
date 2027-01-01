@@ -6,7 +6,7 @@ use gpui::{
     AnyElement, Context, InteractiveElement as _, IntoElement, MouseButton, ParentElement,
     StatefulInteractiveElement as _, Styled, div, px,
 };
-use mcsapi_components_gpui::{ScrollArea, Tokens};
+use mcsapi_components_gpui::{Measure, ScrollArea, Tokens};
 
 use super::{
     Monitor,
@@ -21,8 +21,8 @@ impl Monitor {
             .flex()
             .items_center()
             .px(px(2.0))
-            .pb(px(6.0))
-            .text_size(px(12.0))
+            .pb(Measure::space(6.0))
+            .text_size(Measure::text(12.0))
             .text_color(t.foreground);
         for column in Column::all() {
             let (name, key) = (column.label(), column.sort_key());

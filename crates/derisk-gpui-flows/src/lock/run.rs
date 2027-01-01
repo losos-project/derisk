@@ -77,7 +77,7 @@ pub fn run(options: Options) {
         .run(move |cx: &mut App| {
             mcsapi_components_gpui::bind_text_input_keys(cx);
             // The person's own theme: this runs as them.
-            derisk_gpui_kit::theme::install(ThemeWatch::default().poll().unwrap_or_default(), cx);
+            ThemeWatch::default().follow(cx);
             let Some(options) = options.take() else {
                 return;
             };
@@ -89,13 +89,16 @@ pub fn run(options: Options) {
                 app_id: Some("org.derisk.lock".to_owned()),
                 ..Default::default()
             };
-            let opened = cx.open_window(window, |window, cx| {
+            let opened = cx.open_window(window, move |window, cx| {
                 cx.new(|cx| LockView::new(&options, window, cx))
             });
-            if let Err(error) = opened {
-                tracing::error!("opening the lock screen: {error}");
-                std::process::exit(1);
-            }
+            cx.spawn(async move |_| {
+                if let Err(error) = opened.await {
+                    tracing::error!("opening the lock screen: {error}");
+                    std::process::exit(1);
+                }
+            })
+            .detach();
             cx.on_window_closed(|_, _| std::process::exit(1)).detach();
             cx.activate(true);
         });

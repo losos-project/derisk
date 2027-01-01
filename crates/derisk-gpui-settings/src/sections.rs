@@ -5,8 +5,8 @@ use derisk_words::t;
 use std::time::{Duration, Instant};
 
 use derisk_settings::stuck;
-use gpui::{AnyElement, Context, Div, FontWeight, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Spinner, Tokens};
+use gpui::{AnyElement, Context, Div, FontWeight, IntoElement, ParentElement, Styled, div};
+use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Measure, Spinner, Tokens};
 
 use super::SettingsWindow;
 use derisk_gpui_kit::frame::Frame;
@@ -45,7 +45,11 @@ impl SettingsWindow {
 
     /// A section: its `parts` one under the other.
     pub(super) fn section(parts: Vec<AnyElement>) -> Div {
-        div().flex().flex_col().gap(px(8.0)).children(parts)
+        div()
+            .flex()
+            .flex_col()
+            .gap(Measure::space(8.0))
+            .children(parts)
     }
 
     /// An error in the colour the theme gives failures.
@@ -64,7 +68,7 @@ impl SettingsWindow {
             .flex()
             .flex_wrap()
             .items_center()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .child(Spinner::new())
             .child(label.to_owned());
         if seconds < stuck::AFTER {

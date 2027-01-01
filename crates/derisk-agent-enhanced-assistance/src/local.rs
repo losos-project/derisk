@@ -43,7 +43,7 @@ impl LocalHttp {
     #[must_use]
     pub fn is_here(url: &str) -> bool {
         let uri: Uri = url.parse().unwrap_or_default();
-        let host = uri.authority().map(Self::host).unwrap_or_default();
+        let host = uri.authority().map_or_default(Self::host);
         host == "localhost" || host.parse().is_ok_and(|ip: IpAddr| ip.is_loopback())
     }
 

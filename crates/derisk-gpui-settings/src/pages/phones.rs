@@ -4,8 +4,8 @@
 use derisk_connect::{Ask, Phone, Standing};
 use derisk_system_settings::phones::Heard;
 use derisk_words::t;
-use gpui::{AnyElement, Context, Div, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Spinner, Switch};
+use gpui::{AnyElement, Context, Div, IntoElement, ParentElement, Styled, div};
+use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Measure, Spinner, Switch};
 
 use crate::SettingsWindow;
 
@@ -38,19 +38,21 @@ impl SettingsWindow {
             let head = div()
                 .flex()
                 .items_center()
-                .gap(px(12.0))
+                .gap(Measure::space(12.0))
                 .child(Self::heading(t!("Nearby")))
                 .child(Spinner::new());
             let near = near.into_iter().map(|one| Self::phone(one, cx));
             parts.push(Self::phone_list(head, near.collect()));
         }
-        Self::section(parts).gap(px(28.0)).into_any_element()
+        Self::section(parts)
+            .gap(Measure::space(28.0))
+            .into_any_element()
     }
 
     fn phone_list(head: Div, phones: Vec<AnyElement>) -> AnyElement {
         let parts = std::iter::once(head.into_any_element()).chain(phones);
         Self::section(parts.collect())
-            .gap(px(12.0))
+            .gap(Measure::space(12.0))
             .into_any_element()
     }
 
@@ -88,7 +90,7 @@ impl SettingsWindow {
         div()
             .flex()
             .items_center()
-            .gap(px(12.0))
+            .gap(Measure::space(12.0))
             .child(
                 div()
                     .flex_1()

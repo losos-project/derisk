@@ -3,8 +3,8 @@
 
 use derisk_system_settings::backup::{EVERY, ago, every_label, summary};
 use derisk_words::t;
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Button, Select, Spinner, Switch};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div};
+use mcsapi_components_gpui::{Button, Measure, Select, Spinner, Switch};
 
 use crate::SettingsWindow;
 use derisk_gpui_kit::frame::Frame;
@@ -54,7 +54,7 @@ impl SettingsWindow {
         div()
             .flex()
             .flex_col()
-            .gap(px(24.0))
+            .gap(Measure::space(24.0))
             .children(parts)
             .into_any_element()
     }
@@ -72,7 +72,7 @@ impl SettingsWindow {
                 .flex()
                 .flex_wrap()
                 .items_center()
-                .gap(px(12.0))
+                .gap(Measure::space(12.0))
                 .child(
                     Switch::new("backup-auto", status.enabled)
                         .label(t!("Automatically"))
@@ -129,7 +129,7 @@ impl SettingsWindow {
             div()
                 .flex()
                 .items_center()
-                .gap(px(8.0))
+                .gap(Measure::space(8.0))
                 .child(Spinner::new())
                 .child(t!("Backing up…"))
         } else if status.last_done > 0 {

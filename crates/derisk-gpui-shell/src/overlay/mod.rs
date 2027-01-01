@@ -13,8 +13,8 @@ mod slot;
 use std::sync::Arc;
 
 use gpui::{
-    App, AppContext as _, AsyncApp, Bounds, Context, Render, TitlebarOptions, Window, WindowBounds,
-    WindowHandle, WindowOptions, px, size,
+    App, AppContext as _, AsyncApp, Bounds, Context, Render, Task, TitlebarOptions, Window,
+    WindowBounds, WindowHandle, WindowOptions, px, size,
 };
 
 pub(crate) use fit::Fit;
@@ -105,17 +105,23 @@ impl<V: Overlay> Server<V> {
             cx.spawn(async move |cx| {
                 let mut window = None;
                 while let Ok(ask) = self.asked.recv().await {
-                    self.show(&mut window, ask, cx);
+                    self.show(&mut window, ask, cx).await;
                 }
             })
             .detach();
         }
     }
 
-    fn show(&self, window: &mut Option<WindowHandle<V>>, ask: Option<V::Ask>, cx: &mut AsyncApp) {
+    async fn show(
+        &self,
+        window: &mut Option<WindowHandle<V>>,
+        ask: Option<V::Ask>,
+        cx: &mut AsyncApp,
+    ) {
         if window.is_none() && ask.is_some() {
             *window = cx
                 .update(|cx| self.open(cx))
+                .await
                 .inspect_err(|error| tracing::error!("opening the {} window: {error}", V::name()))
                 .ok();
         }
@@ -124,7 +130,7 @@ impl<V: Overlay> Server<V> {
         }
     }
 
-    fn open(&self, cx: &mut App) -> gpui::Result<WindowHandle<V>> {
+    fn open(&self, cx: &mut App) -> Task<gpui::Result<WindowHandle<V>>> {
         // It takes the size of what is in it once that is laid out.
         let bounds = Bounds::centered(None, size(px(448.0), px(200.0)), cx);
         let options = WindowOptions {
@@ -137,6 +143,6 @@ impl<V: Overlay> Server<V> {
             ..Default::default()
         };
         let answers = self.answers.clone();
-        cx.open_window(options, |_, cx| cx.new(|cx| V::new(answers, cx)))
+        cx.open_window(options, move |_, cx| cx.new(|cx| V::new(answers, cx)))
     }
 }

@@ -44,9 +44,7 @@ pub fn parse_x11_keyboard(conf: &str) -> Keyboard {
 /// The saved keyboard, or the default (empty) when none was saved.
 #[must_use]
 pub fn saved_keyboard(path: &Path) -> Keyboard {
-    fs::read_to_string(path)
-        .map(|c| parse_x11_keyboard(&c))
-        .unwrap_or_default()
+    fs::read_to_string(path).map_or_default(|c| parse_x11_keyboard(&c))
 }
 
 /// `XKB_DEFAULT_*` pairs for the saved keyboard: what xkbcommon reads when a

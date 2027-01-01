@@ -7,7 +7,7 @@ use gpui::{
     ParentElement, Role, Stateful, StatefulInteractiveElement as _, Styled, div,
     prelude::FluentBuilder as _, px, relative, rgb,
 };
-use mcsapi_components_gpui::Tokens;
+use mcsapi_components_gpui::{Measure, Tokens};
 
 use super::{Card, Did, Inline, Part, Text, Tone, WidgetsView};
 use crate::bar::look::Look;
@@ -39,7 +39,10 @@ impl WidgetsView {
                 row.id(id).into_any_element()
             }
             Part::Flow(items) => {
-                let flow = self.items(items, look, cx).flex_wrap().gap_y(px(3.0));
+                let flow = self
+                    .items(items, look, cx)
+                    .flex_wrap()
+                    .gap_y(Measure::space(3.0));
                 flow.id(id).into_any_element()
             }
             Part::Grid(columns, cells) => {
@@ -64,7 +67,9 @@ impl WidgetsView {
     fn text(id: usize, text: &Text, look: &Look) -> Stateful<Div> {
         div()
             .text_color(Self::tone(text.tone, look))
-            .when(text.display, |line| line.text_size(px(Self::DISPLAY)))
+            .when(text.display, |line| {
+                line.text_size(Measure::text(Self::DISPLAY))
+            })
             .reads(id, text.text.clone())
     }
 
@@ -123,7 +128,7 @@ impl WidgetsView {
             Inline::App(icon, name, press) => {
                 let icon = icon.draw(18.0, &self.glyphs, look);
                 let button = Self::button(id, name, press, look, cx);
-                let button = button.h(px(20.0)).gap(px(6.0));
+                let button = button.h(px(20.0)).gap(Measure::space(6.0));
                 let name = div().min_w_0().truncate().child(name.clone());
                 button.child(icon).child(name).into_any_element()
             }
@@ -132,7 +137,7 @@ impl WidgetsView {
             .flex()
             .items_center()
             .min_h(px(Self::LINE))
-            .gap_x(px(8.0))
+            .gap_x(Measure::space(8.0))
             .children(items.collect::<Vec<_>>())
     }
 
@@ -148,7 +153,7 @@ impl WidgetsView {
             .id(id)
             .named(Role::Button, name.to_owned())
             .max_w_full()
-            .px(px(4.0))
+            .px(Measure::space(4.0))
             .flex()
             .items_center()
             .rounded(px(2.0))
@@ -166,6 +171,7 @@ impl WidgetsView {
         let key = format!("wash {}", self.opening);
         let wash = 0.2 * self.motion.appear(&key, risen, f(8), ease::OUT);
         let columns = columns.max(1);
+        let gap = Measure::space(4.0);
         let rows = cells.chunks(columns).enumerate().map(|(line, row)| {
             let missing = (row.len()..columns).map(|_| div().flex_1());
             let cells = row.iter().enumerate().map(|(column, cell)| {
@@ -180,8 +186,8 @@ impl WidgetsView {
                     .rounded(px(6.0))
                     .when(current, |cell| cell.bg(look.accent.opacity(wash)))
             });
-            div().flex().gap(px(4.0)).children(cells).children(missing)
+            div().flex().gap(gap).children(cells).children(missing)
         });
-        div().flex().flex_col().gap(px(4.0)).children(rows)
+        div().flex().flex_col().gap(gap).children(rows)
     }
 }

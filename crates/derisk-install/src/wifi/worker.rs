@@ -77,7 +77,7 @@ impl<'a> Worker<'a> {
 
     /// Carries out `order` and publishes what the network is like after it.
     fn look(&mut self, order: Option<Order>) {
-        let mut status = self.shared.lock().map(|s| s.clone()).unwrap_or_default();
+        let mut status = self.shared.lock().map_or_default(|s| s.clone());
         let wifi = status.read_devices();
         let ordered = order.is_some();
         let known = self.ssids.saved();

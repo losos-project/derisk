@@ -6,7 +6,7 @@ use gpui::{
     Pixels, Size, StatefulInteractiveElement as _, Styled as _, div, point,
     prelude::FluentBuilder as _, px,
 };
-use mcsapi_components_gpui::Tokens;
+use mcsapi_components_gpui::{Measure, Tokens};
 
 use crate::{
     Desktop,
@@ -33,8 +33,8 @@ impl Desktop {
             .flex()
             .items_center()
             .justify_between()
-            .pl(px(12.0))
-            .pr(px(4.0))
+            .pl(Measure::space(12.0))
+            .pr(Measure::space(4.0))
             .bg(t.card)
             .border_b_1()
             .border_color(t.border)
@@ -44,14 +44,18 @@ impl Desktop {
                     if let Some(w) = this.windows.iter().find(|w| w.id == id) {
                         let grab = point(
                             event.position.x - w.origin.x,
-                            event.position.y - Self::BAR - w.origin.y,
+                            event.position.y - Self::bar() - w.origin.y,
                         );
                         this.drag = Some(Drag::Move { id, grab });
                     }
                     cx.notify();
                 }),
             )
-            .child(div().text_size(px(13.0)).child(hosted.program.title()))
+            .child(
+                div()
+                    .text_size(Measure::text(13.0))
+                    .child(hosted.program.title()),
+            )
             .child(
                 div()
                     .id(("close", id))
@@ -78,7 +82,7 @@ impl Desktop {
                     if let Some(w) = this.windows.iter().find(|w| w.id == id) {
                         let grab = point(
                             event.position.x - w.origin.x - w.size.width,
-                            event.position.y - Self::BAR - w.origin.y - w.size.height,
+                            event.position.y - Self::bar() - w.origin.y - w.size.height,
                         );
                         this.drag = Some(Drag::Resize { id, grab });
                     }

@@ -138,8 +138,6 @@ impl Dirs {
     /// app).
     #[must_use]
     pub fn global_overrides(&self) -> Context {
-        fs::read_to_string(self.override_path("global"))
-            .map(|t| Context::parse(&t))
-            .unwrap_or_default()
+        fs::read_to_string(self.override_path("global")).map_or_default(|t| Context::parse(&t))
     }
 }

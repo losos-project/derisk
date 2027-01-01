@@ -70,7 +70,6 @@ pub fn parse_role(text: &str) -> std::result::Result<Role, String> {
 pub(super) fn choice_needed() -> bool {
     let settings = derisk_settings_model::default_path()
         .and_then(|path| derisk_settings_model::Settings::load(&path).ok())
-        .map(|(settings, _)| settings)
-        .unwrap_or_default();
+        .map_or_default(|(settings, _)| settings);
     derisk_settings_model::choice::Policy::load().unanswered(&settings.defaults)
 }

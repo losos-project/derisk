@@ -3,7 +3,7 @@
 use derisk_gpui_kit::{RightClick, frame::Frame};
 use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Render, Styled as _, Window, div, px};
-use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, ScrollArea, Toaster};
+use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Measure, ScrollArea, Toaster};
 
 use super::{Agent, Pane};
 
@@ -83,8 +83,8 @@ impl Agent {
         };
         div()
             .flex()
-            .gap(px(4.0))
-            .p(px(6.0))
+            .gap(Measure::space(4.0))
+            .p(Measure::space(6.0))
             .child(button(t!("Projects"), Pane::Left, cx))
             .child(button(t!("Chat"), Pane::Center, cx))
             .child(button(t!("Preview"), Pane::Right, cx))
@@ -107,7 +107,7 @@ impl Render for Agent {
                 Pane::Left => self.left_column(cx),
                 Pane::Center => div()
                     .size_full()
-                    .p(px(12.0))
+                    .p(Measure::space(12.0))
                     .child(self.center(cx))
                     .into_any_element(),
                 Pane::Right => self.right_side(cx),
@@ -137,7 +137,7 @@ impl Render for Agent {
                         .flex_1()
                         .min_w_0()
                         .h_full()
-                        .p(px(12.0))
+                        .p(Measure::space(12.0))
                         .child(self.center(cx)),
                 )
                 .child(

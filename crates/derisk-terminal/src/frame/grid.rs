@@ -14,9 +14,11 @@ use alacritty_terminal::{
     vte::ansi::{Color, CursorShape, NamedColor, Rgb},
 };
 use derisk_nearest::Nearest;
+use swash::text::Codepoint as _;
 
 use super::{
     Frame, Layout, Look, Quad,
+    bidi::Order,
     color::{cell_colors, resolve},
     row::{Item, draw_row},
 };
@@ -48,7 +50,11 @@ impl Grid<'_> {
         let same_line = |a: &Indexed<&Cell>, b: &Indexed<&Cell>| a.point.line == b.point.line;
         for line in self.cells.chunk_by(same_line) {
             if let Some(at) = self.in_view(Point::new(line[0].point.line, 0_usize.into())) {
-                let row: Vec<Item> = line.iter().map(|indexed| self.item(indexed)).collect();
+                let order = Order::of(&line.iter().map(|c| c.cell).collect::<Vec<_>>());
+                let row: Vec<Item> = line
+                    .iter()
+                    .map(|indexed| self.item(indexed, order.as_ref()))
+                    .collect();
                 draw_row(frame, &row, at.line, self.layout, glyphs);
             }
         }
@@ -81,15 +87,20 @@ impl Grid<'_> {
         self.look.focused && self.cursor.shape == CursorShape::Block
     }
 
-    /// A cell with the colours it is shown in.
-    fn item(&self, indexed: &Indexed<&Cell>) -> Item {
+    /// A cell with the colours and the column it is shown in.
+    fn item(&self, indexed: &Indexed<&Cell>, order: Option<&Order>) -> Item {
         let (mut fg, mut bg) = cell_colors(indexed.cell, self.colors, self.look.palette);
         if self.selection.is_some_and(|s| s.contains(indexed.point)) {
             bg = self.look.selection;
         }
+        // The cursor on a wide character covers both of its cells.
+        let mut point = indexed.point;
+        if indexed.cell.flags.contains(Flags::WIDE_CHAR_SPACER) && point.column.0 > 0 {
+            point.column -= 1;
+        }
         let under_cursor = self.solid_cursor()
             && self.cursor_at().is_some()
-            && self.cursor_at() == self.in_view(indexed.point);
+            && self.cursor_at() == self.in_view(point);
         if under_cursor {
             fg = self.named(NamedColor::Background);
             bg = self.named(NamedColor::Cursor);
@@ -97,31 +108,45 @@ impl Grid<'_> {
         if indexed.cell.flags.contains(Flags::HIDDEN) {
             fg = bg;
         }
+        let column = indexed.point.column.0;
+        // A bracket opens the other way in text read from right to left.
+        let mirrored = order
+            .filter(|order| order.reversed(column))
+            .and_then(|_| indexed.cell.c.mirror());
         Item {
-            column: indexed.point.column.0,
-            c: indexed.cell.c,
+            column: order.map_or(column, |order| order.column(column)),
+            c: mirrored.unwrap_or(indexed.cell.c),
             flags: indexed.cell.flags,
             fg,
             bg,
-            zerowidth: indexed
-                .cell
-                .zerowidth()
-                .map(<[char]>::to_vec)
-                .unwrap_or_default(),
+            zerowidth: indexed.cell.zerowidth().map_or_default(<[char]>::to_vec),
         }
     }
 
     /// Draws the cursor over the text at `at`.
     fn draw_cursor(&self, frame: &mut Frame, at: Point<usize>, cell: font::Cell) {
-        let (x, y) = (
-            self.layout.left(at.column.0, cell),
-            self.layout.top(at.line, cell),
-        );
-        let wide = self
+        let line: Vec<&Cell> = self
             .cells
             .iter()
-            .find(|c| self.in_view(c.point) == Some(at))
-            .is_some_and(|c| c.cell.flags.contains(Flags::WIDE_CHAR));
+            .filter(|c| c.point.line == self.cursor.point.line)
+            .map(|c| c.cell)
+            .collect();
+        let order = Order::of(&line);
+        let column = |at: usize| order.as_ref().map_or(at, |order| order.column(at));
+        let reversed = order.as_ref().is_some_and(|o| o.reversed(at.column.0));
+        let wide = line
+            .get(at.column.0)
+            .is_some_and(|c| c.flags.contains(Flags::WIDE_CHAR));
+        let first = column(at.column.0);
+        let first = if wide {
+            first.min(column(at.column.0 + 1))
+        } else {
+            first
+        };
+        let (x, y) = (
+            self.layout.left(first, cell),
+            self.layout.top(at.line, cell),
+        );
         let width = u32::from(cell.width) * if wide { 2 } else { 1 };
         let height = u32::from(cell.height);
         let bottom = y + i32::from(cell.height);
@@ -138,7 +163,12 @@ impl Grid<'_> {
             });
         };
         match self.cursor.shape {
-            CursorShape::Beam => rect(x, y, thick.into(), height),
+            CursorShape::Beam => {
+                // Before the letter, which is on its right in such text.
+                let end: i32 = width.nearest();
+                let end = if reversed { end - i32::from(thick) } else { 0 };
+                rect(x + end, y, thick.into(), height);
+            }
             CursorShape::Underline => rect(x, bottom - i32::from(thick), width, thick.into()),
             // Hollow: the block's outline, which is also how an unfocused
             // window shows where its cursor is.

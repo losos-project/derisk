@@ -3,8 +3,8 @@
 
 use derisk_settings::flatpak::{Context as Overrides, Grant, Key, PERMISSIONS, Permission};
 use derisk_words::{Words, t};
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Switch};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div};
+use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Measure, Switch};
 
 use crate::SettingsWindow;
 use derisk_gpui_kit::frame::Frame;
@@ -101,7 +101,9 @@ impl SettingsWindow {
                 .into_any_element(),
         );
         parts.push(self.portals(&app, cx));
-        Self::section(parts).gap(px(8.0)).into_any_element()
+        Self::section(parts)
+            .gap(Measure::space(8.0))
+            .into_any_element()
     }
 
     /// Folders the app asks for or was given beyond the standard ones.
@@ -129,8 +131,12 @@ impl SettingsWindow {
         note: &'static str,
     ) -> AnyElement {
         let id = format!("perm-{value}");
-        let mut row = div().flex().flex_wrap().items_center().gap(px(10.0)).child(
-            Switch::new(id, on).label(label).on_change(cx.listener(
+        let mut row = div()
+            .flex()
+            .flex_wrap()
+            .items_center()
+            .gap(Measure::space(10.0))
+            .child(Switch::new(id, on).label(label).on_change(cx.listener(
                 move |this, on: &bool, _, cx| {
                     let (value, on) = (value.clone(), *on);
                     this.change_app(index, move |app, global| {
@@ -138,8 +144,7 @@ impl SettingsWindow {
                     });
                     cx.notify();
                 },
-            )),
-        );
+            )));
         if !note.is_empty() {
             row = row.child(Frame::note(cx, note));
         }

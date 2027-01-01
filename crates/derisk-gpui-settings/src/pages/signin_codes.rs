@@ -5,7 +5,7 @@ use gpui::{
     AnyElement, Bounds, Context, IntoElement, ParentElement, Styled, canvas, div, fill, point, px,
     rgb, size,
 };
-use mcsapi_components_gpui::{Button, ButtonVariant, Input};
+use mcsapi_components_gpui::{Button, ButtonVariant, Input, Measure};
 
 use crate::{SettingsWindow, field::Field};
 
@@ -54,7 +54,7 @@ impl SettingsWindow {
                     .flex()
                     .flex_wrap()
                     .items_center()
-                    .gap(px(8.0))
+                    .gap(Measure::space(8.0))
                     .child(t!("On."))
                     .child(
                         Button::new(t!("Set up again"))
@@ -103,7 +103,7 @@ impl SettingsWindow {
             .flex()
             .flex_wrap()
             .items_center()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .child(Input::new(&input).width(180.0))
             .child(
                 Button::new(t!("Turn on"))

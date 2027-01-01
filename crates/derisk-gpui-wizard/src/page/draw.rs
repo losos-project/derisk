@@ -5,7 +5,7 @@ use gpui::{
     App, Div, FontWeight, IntoElement, ParentElement, Styled, Window, div,
     prelude::FluentBuilder as _, px, relative,
 };
-use mcsapi_components_gpui::Tokens;
+use mcsapi_components_gpui::{Measure, Tokens};
 
 use super::Page;
 use crate::{Stage, press::Press, stage::Painter};
@@ -35,7 +35,7 @@ impl Page {
         let screen = Frame::root(cx)
             .relative()
             .overflow_hidden()
-            .text_size(px(15.0))
+            .text_size(Measure::text(15.0))
             .line_height(relative(1.45))
             .children(picture);
         let sentence = self.sentence.take().filter(|_| stage.look().has_paper());
@@ -121,8 +121,8 @@ impl Page {
         let buttons = div()
             .flex()
             .flex_none()
-            .gap(px(12.0))
-            .mt(px(26.0))
+            .gap(Measure::space(12.0))
+            .mt(Measure::space(26.0))
             .children(self.forward.map(|forward| Press::forward(forward, &t)))
             .children(self.back.map(|back| Press::back(back, &t)));
         div()
@@ -143,10 +143,10 @@ impl Page {
             .child(
                 div()
                     .flex_none()
-                    .mt(px(12.0))
+                    .mt(Measure::space(12.0))
                     // Not the body's own: a margin comes off its tallest.
-                    .mb(px(22.0))
-                    .text_size(px(17.0))
+                    .mb(Measure::space(22.0))
+                    .text_size(Measure::text(17.0))
                     .child(self.subtitle),
             )
             .child(
@@ -162,8 +162,8 @@ impl Page {
             .children(self.credit.map(|credit| {
                 div()
                     .flex_none()
-                    .mt(px(18.0))
-                    .text_size(px(12.0))
+                    .mt(Measure::space(18.0))
+                    .text_size(Measure::text(12.0))
                     .child(credit)
             }))
     }

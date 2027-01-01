@@ -3,8 +3,8 @@
 
 use derisk_system_settings::printers::nearby::Nearby;
 use derisk_words::t;
-use gpui::{AnyElement, Context, Div, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Input, Spinner};
+use gpui::{AnyElement, Context, Div, IntoElement, ParentElement, Styled, div};
+use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Input, Measure, Spinner};
 
 use crate::{SettingsWindow, field::Field};
 
@@ -25,7 +25,7 @@ impl SettingsWindow {
         let head = div()
             .flex()
             .items_center()
-            .gap(px(12.0))
+            .gap(Measure::space(12.0))
             .child(Self::heading(t!("Nearby")))
             .child(look);
         let mut parts = vec![head.into_any_element()];
@@ -33,7 +33,9 @@ impl SettingsWindow {
             parts.push(self.nearby_printer(found, cx).into_any_element());
         }
         parts.push(self.printer_address(cx).into_any_element());
-        Self::section(parts).gap(px(12.0)).into_any_element()
+        Self::section(parts)
+            .gap(Measure::space(12.0))
+            .into_any_element()
     }
 
     /// A printer on the network, and the button that adds it.
@@ -46,7 +48,7 @@ impl SettingsWindow {
         div()
             .flex()
             .items_center()
-            .gap(px(12.0))
+            .gap(Measure::space(12.0))
             .child(div().flex_1().min_w_0().truncate().child(line))
             .child(
                 Button::new(t!("Add"))
@@ -78,7 +80,7 @@ impl SettingsWindow {
         div()
             .flex()
             .items_center()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .child(Input::new(&input).width(self.room.fit(280.0)))
             .child(add)
     }

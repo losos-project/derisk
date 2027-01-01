@@ -99,8 +99,7 @@ impl Setup {
     fn region(&self) -> Region {
         self.language
             .and_then(|i| self.languages.get(i))
-            .map(|l| Region::of(&l.locale))
-            .unwrap_or_default()
+            .map_or_default(|l| Region::of(&l.locale))
     }
 
     /// The layout picked.
@@ -122,8 +121,7 @@ impl Setup {
             locale: self
                 .language
                 .and_then(|i| self.languages.get(i))
-                .map(|l| l.locale.clone())
-                .unwrap_or_default(),
+                .map_or_default(|l| l.locale.clone()),
             keyboard: Keyboard::default().with_groups(&groups),
             time_zone: self
                 .zone

@@ -7,7 +7,7 @@ use gpui::{
     SharedString, StatefulInteractiveElement as _, Styled, StyledImage as _, div, img,
     linear_color_stop, linear_gradient, prelude::FluentBuilder as _, px,
 };
-use mcsapi_components_gpui::Tokens;
+use mcsapi_components_gpui::{Measure, Tokens};
 
 use crate::{SettingsWindow, thumbs::Thumb};
 
@@ -70,7 +70,7 @@ impl SettingsWindow {
                             .flex()
                             .items_center()
                             .justify_center()
-                            .text_size(px(12.0))
+                            .text_size(Measure::text(12.0))
                             .child(text)
                     }
                 }
@@ -91,10 +91,10 @@ impl SettingsWindow {
                     .absolute()
                     .left(px(6.0))
                     .bottom(px(6.0))
-                    .px(px(6.0))
+                    .px(Measure::space(6.0))
                     .rounded(px(4.0))
                     .bg(gpui::black().opacity(0.63))
-                    .text_size(px(11.0))
+                    .text_size(Measure::text(11.0))
                     .text_color(gpui::white())
                     .child(SharedString::from(text))
             }))
@@ -142,10 +142,15 @@ impl SettingsWindow {
             .w(px(156.0))
             .flex()
             .flex_col()
-            .gap(px(4.0))
+            .gap(Measure::space(4.0))
             .cursor_pointer()
             .child(preview.when(chosen, |p| p.border_2().border_color(t.primary)))
-            .child(div().text_size(px(11.0)).overflow_hidden().child(name))
+            .child(
+                div()
+                    .text_size(Measure::text(11.0))
+                    .overflow_hidden()
+                    .child(name),
+            )
             .on_click(cx.listener(move |this, _, _, cx| {
                 this.app.settings.wallpaper.path.clone_from(&picked);
                 this.type_into(

@@ -3,8 +3,8 @@
 
 use derisk_settings_model::{ActionSpeed, EnhancedAssistancePrefs};
 use derisk_words::t;
-use gpui::{Context, Div, FontWeight, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Input, Tokens};
+use gpui::{Context, Div, FontWeight, ParentElement, Styled, div};
+use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Input, Measure, Tokens};
 
 use crate::{SettingsWindow, field::Field};
 
@@ -58,7 +58,7 @@ impl SettingsWindow {
             .flex()
             .flex_wrap()
             .items_center()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .child(Input::new(&input).width(if self.phone { 150.0 } else { 200.0 }));
         if !self.typed_valid(Field::EnhancedAssistanceChord, cx) {
             control = control.child(div().text_color(t.primary).child(t!("Not a shortcut")));

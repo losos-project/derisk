@@ -5,7 +5,7 @@ use gpui::{
     Context, Div, FocusHandle, InteractiveElement as _, KeyDownEvent, ParentElement as _,
     SharedString, Styled as _, Window, div, px,
 };
-use mcsapi_components_gpui::{Button, ButtonVariant, Dialog};
+use mcsapi_components_gpui::{Button, ButtonVariant, Dialog, Measure};
 
 /// What is asked, what is lost with it, and the word for doing it.
 #[derive(Clone, Debug)]
@@ -77,13 +77,17 @@ impl Question {
     /// What a dialog holds, as wide as the dialog is inside its padding.
     #[must_use]
     pub fn column() -> Div {
-        div().w(px(370.0)).flex().flex_col().gap(px(12.0))
+        div()
+            .w(px(370.0))
+            .flex()
+            .flex_col()
+            .gap(Measure::space(12.0))
     }
 
     /// The row of buttons that ends a dialog.
     #[must_use]
     pub fn buttons() -> Div {
-        div().flex().justify_end().gap(px(8.0))
+        div().flex().justify_end().gap(Measure::space(8.0))
     }
 
     /// Takes the keyboard from what is under the dialog, which must not get

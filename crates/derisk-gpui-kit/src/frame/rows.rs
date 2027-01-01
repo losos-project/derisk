@@ -6,7 +6,7 @@ use gpui::{
     AnyElement, App, Div, ElementId, Hsla, InteractiveElement as _, IntoElement, ParentElement,
     SharedString, Stateful, Styled, div, img, px,
 };
-use mcsapi_components_gpui::{ScrollArea, Tokens};
+use mcsapi_components_gpui::{Measure, ScrollArea, Tokens};
 
 use super::Frame;
 
@@ -26,7 +26,7 @@ impl Frame {
             div()
                 .flex()
                 .items_center()
-                .gap(px(12.0))
+                .gap(Measure::space(12.0))
                 .child(
                     div()
                         .w(px(110.0))
@@ -36,7 +36,7 @@ impl Frame {
                 )
                 .child(div().flex_1().min_w_0().child(value))
         });
-        Self::group().gap(px(10.0)).children(rows)
+        Self::group().gap(Measure::space(10.0)).children(rows)
     }
 
     /// A filled circle of `colour`, as a machine's label marks it.
@@ -76,7 +76,7 @@ impl Frame {
                 .flex()
                 .items_center()
                 .justify_center()
-                .text_size(px(20.0))
+                .text_size(Measure::text(20.0))
                 .text_color(t.foreground)
                 .child(initial)
                 .into_any_element(),
@@ -84,14 +84,14 @@ impl Frame {
         div()
             .id(id)
             .w(px(96.0))
-            .h(px(92.0))
+            .h(Measure::control(92.0))
             .flex_none()
             .flex()
             .flex_col()
             .items_center()
-            .gap(px(6.0))
-            .pt(px(10.0))
-            .px(px(4.0))
+            .gap(Measure::space(6.0))
+            .pt(Measure::space(10.0))
+            .px(Measure::space(4.0))
             .rounded(t.radius)
             .cursor_pointer()
             .hover(move |style| style.bg(hover))
@@ -108,7 +108,9 @@ impl Frame {
 
     /// The page's column, scrolling when it does not fit.
     pub fn column(id: impl Into<ElementId>) -> ScrollArea {
-        ScrollArea::down(id).bar_outside(Self::BESIDE).gap(px(12.0))
+        ScrollArea::down(id)
+            .bar_outside(Self::BESIDE)
+            .gap(Measure::space(12.0))
     }
 
     /// A list that scrolls by itself, in the height a [`Frame::column`]

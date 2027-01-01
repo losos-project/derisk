@@ -2,6 +2,7 @@
 
 use std::os::unix::net::UnixStream;
 
+use derisk_gpui_kit::{Needed as _, ThemeWatch};
 use derisk_login::{
     greetd::Login,
     session::{Options, session_env},
@@ -11,7 +12,6 @@ use derisk_login::{
 use gpui::{
     App, AppContext as _, Bounds, WindowBounds, WindowDecorations, WindowOptions, px, size,
 };
-use mcsapi_theme::Theme;
 
 use super::Greeter;
 
@@ -54,7 +54,7 @@ pub fn run(options: Options) -> Result<(), String> {
         .run(move |cx: &mut App| {
             mcsapi_components_gpui::bind_text_input_keys(cx);
             // Nobody has logged in, so there are no settings to follow.
-            derisk_gpui_kit::theme::install(Theme::default(), cx);
+            ThemeWatch::unset().follow(cx);
             let Some((login, users, auto_submit, channels)) = parts.take() else {
                 return;
             };
@@ -66,14 +66,10 @@ pub fn run(options: Options) -> Result<(), String> {
                 app_id: Some("org.derisk.greeter".to_owned()),
                 ..Default::default()
             };
-            let opened = cx.open_window(options, |window, cx| {
+            let opened = cx.open_window(options, move |window, cx| {
                 cx.new(|cx| Greeter::new((login, users, auto_submit), channels, window, cx))
             });
-            if let Err(error) = opened {
-                tracing::error!("opening the login screen: {error}");
-                cx.quit();
-                return;
-            }
+            opened.needed("login", cx);
             cx.on_window_closed(|cx, _| cx.quit()).detach();
             cx.activate(true);
         });

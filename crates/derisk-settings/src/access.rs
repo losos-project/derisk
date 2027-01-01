@@ -16,9 +16,7 @@ impl SettingsApp {
     /// Time spent at the desktop, read from its file the first time asked.
     pub fn familiar(&mut self) -> Duration {
         *self.familiar.get_or_insert_with(|| {
-            familiarity::default_path()
-                .map(|path| familiarity::read(&path))
-                .unwrap_or_default()
+            familiarity::default_path().map_or_default(|path| familiarity::read(&path))
         })
     }
 

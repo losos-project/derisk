@@ -60,6 +60,7 @@ impl Session {
         self.shell.set_notch(Notch::share());
         self.take_settings();
         self.take_keyboard();
+        self.take_touchscreens();
         self.sweep();
         self.sync_idle();
         if let Ok(to) = self.reports_to.try_recv() {

@@ -4,9 +4,9 @@ use derisk_guests::{Guest, GuestModel, State};
 use derisk_words::{Words, mark, t};
 use gpui::{
     AnyElement, Context, InteractiveElement as _, IntoElement, MouseButton, ParentElement, Render,
-    StatefulInteractiveElement as _, Styled, Window, div, px,
+    StatefulInteractiveElement as _, Styled, Window, div,
 };
-use mcsapi_components_gpui::Tokens;
+use mcsapi_components_gpui::{Measure, Tokens};
 
 use super::Compatibility;
 use derisk_gpui_kit::{
@@ -68,7 +68,7 @@ impl Compatibility {
         let mark = page.status.state.mark().map(|mark| {
             div()
                 .flex_none()
-                .text_size(px(12.0))
+                .text_size(Measure::text(12.0))
                 .text_color(colour)
                 .child(mark)
         });

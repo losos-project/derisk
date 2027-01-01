@@ -35,7 +35,7 @@ impl Branding {
             Some(file) => fs::read_to_string(file).ok(),
             None => Place::in_order().find_map(|place| fs::read_to_string(place.path()).ok()),
         };
-        text.map(|text| Self::parse(&text)).unwrap_or_default()
+        text.map_or_default(|text| Self::parse(&text))
     }
 
     /// Reads an os-release file's text. Other fields, empty ones and lines

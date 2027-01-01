@@ -5,6 +5,7 @@ use gpui::{
     Context, Div, InteractiveElement as _, IntoElement, ParentElement, Render, Role,
     StatefulInteractiveElement as _, Styled, Window, div, px, relative,
 };
+use mcsapi_components_gpui::Measure;
 
 use super::{Board, WidgetsView};
 use crate::{bar::look::Look, overlay::Fit};
@@ -31,10 +32,10 @@ impl WidgetsView {
                     .named(Role::ListItem, card.name().unwrap_or_default().to_owned())
                     .relative()
                     .flex_none()
-                    .p(px(Self::PADDING))
+                    .p(Measure::space(Self::PADDING))
                     .flex()
                     .flex_col()
-                    .gap(px(3.0))
+                    .gap(Measure::space(3.0))
                     .children(parts)
                     .child(self.slots.note(Self::slot(board.opening, index))),
             );
@@ -55,7 +56,7 @@ impl WidgetsView {
                     .track_scroll(&self.list)
                     .flex()
                     .flex_col()
-                    .gap(px(Self::APART))
+                    .gap(Measure::space(Self::APART))
                     .children(cards),
             )
             .children(self.scrolled(look))
@@ -83,7 +84,7 @@ impl Render for WidgetsView {
         let look = Look::new(true, 0.0, cx);
         let root = Frame::root(cx)
             .bg(look.fill)
-            .text_size(px(Self::TEXT))
+            .text_size(Measure::text(Self::TEXT))
             .text_color(look.ink)
             .line_height(relative(LoginLook::LEADING));
         self.slots.clear();

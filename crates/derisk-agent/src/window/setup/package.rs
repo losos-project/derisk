@@ -3,7 +3,7 @@
 
 use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
-use mcsapi_components_gpui::Input;
+use mcsapi_components_gpui::{Input, Measure};
 
 use super::SetupField;
 use crate::window::{Agent, nav::Nav};
@@ -18,7 +18,7 @@ impl Agent {
         div()
             .flex()
             .items_start()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .child(
                 div()
                     .w(px(120.0))
@@ -74,7 +74,7 @@ impl Agent {
         div()
             .flex()
             .flex_col()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .children(rows)
             .into_any_element()
     }

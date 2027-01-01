@@ -2,8 +2,8 @@
 
 use derisk_system_settings::backup::Status;
 use derisk_words::t;
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div, px};
-use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Input};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, div};
+use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Input, Measure};
 
 use crate::{SettingsWindow, field::Field};
 use derisk_gpui_kit::frame::Frame;
@@ -55,7 +55,7 @@ impl SettingsWindow {
                 .flex()
                 .flex_wrap()
                 .items_center()
-                .gap(px(8.0))
+                .gap(Measure::space(8.0))
                 .child(t!("Found"));
             for name in &status.boxes {
                 let pick = name.clone();
@@ -82,7 +82,7 @@ impl SettingsWindow {
                 .flex()
                 .flex_wrap()
                 .items_center()
-                .gap(px(8.0))
+                .gap(Measure::space(8.0))
                 .child(Input::new(&input).width(240.0))
                 .child(
                     Button::new(label)

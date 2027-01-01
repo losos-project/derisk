@@ -3,8 +3,10 @@
 
 use derisk_gpui_kit::frame::Frame;
 use derisk_words::t;
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
-use mcsapi_components_gpui::{Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, ScrollArea};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div};
+use mcsapi_components_gpui::{
+    Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Measure, ScrollArea,
+};
 
 use super::{Agent, nav::Nav};
 use derisk_agent_core::{
@@ -102,10 +104,15 @@ impl Agent {
             .collect();
         ScrollArea::down("mcp-scroll")
             .bar_outside(Frame::BESIDE)
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .child(
-                Nav::entry(cx, "desktop", t!("Built in"))
-                    .child(div().flex().flex_wrap().gap(px(4.0)).children(builtin)),
+                Nav::entry(cx, "desktop", t!("Built in")).child(
+                    div()
+                        .flex()
+                        .flex_wrap()
+                        .gap(Measure::space(4.0))
+                        .children(builtin),
+                ),
             )
             .children(servers)
             .children(from_folders)

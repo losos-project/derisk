@@ -14,8 +14,7 @@ pub struct Language {
 
 /// Native names, by locale without its encoding. These are the languages
 /// LosOS installs locales for; anything else installed still shows, under
-/// its code. Japanese, Korean and Chinese are named in English: the setup
-/// runs before a font with their glyphs could be chosen.
+/// its code.
 const NAMES: &[(&str, &str)] = &[
     ("cs_CZ", "Čeština"),
     ("da_DK", "Dansk"),
@@ -36,8 +35,8 @@ const NAMES: &[(&str, &str)] = &[
     ("fr_FR", "Français (France)"),
     ("hu_HU", "Magyar"),
     ("it_IT", "Italiano"),
-    ("ja_JP", "Japanese"),
-    ("ko_KR", "Korean"),
+    ("ja_JP", "日本語"),
+    ("ko_KR", "한국어"),
     ("nb_NO", "Norsk bokmål"),
     ("nl_NL", "Nederlands"),
     ("pl_PL", "Polski"),
@@ -49,8 +48,8 @@ const NAMES: &[(&str, &str)] = &[
     ("sv_SE", "Svenska"),
     ("tr_TR", "Türkçe"),
     ("uk_UA", "Українська"),
-    ("zh_CN", "Chinese (China)"),
-    ("zh_TW", "Chinese (Taiwan)"),
+    ("zh_CN", "简体中文"),
+    ("zh_TW", "繁體中文"),
 ];
 
 /// The native name of `locale`, if derisk knows it.

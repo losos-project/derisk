@@ -74,7 +74,7 @@ impl Chooser {
     fn new(title: &str, verb: Option<&str>, what: What) -> Self {
         let request = Request {
             title: title.to_owned(),
-            accept: verb.map(Self::without_mnemonic).unwrap_or_default(),
+            accept: verb.map_or_default(Self::without_mnemonic),
             what,
             ..Request::default()
         };

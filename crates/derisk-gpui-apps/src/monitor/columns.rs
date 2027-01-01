@@ -3,6 +3,7 @@
 use derisk_monitor::SortKey;
 use derisk_words::t;
 use gpui::{Styled, px};
+use mcsapi_components_gpui::Measure;
 
 /// A column of the process table.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -82,7 +83,7 @@ impl Column {
     #[must_use]
     pub fn apply<E: Styled>(self, cell: E) -> E {
         let cell = cell
-            .px(px(8.0))
+            .px(Measure::space(8.0))
             .overflow_hidden()
             .whitespace_nowrap()
             .text_ellipsis();

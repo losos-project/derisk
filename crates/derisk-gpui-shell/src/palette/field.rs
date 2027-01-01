@@ -7,6 +7,7 @@ use gpui::{
     Context, Div, IntoElement, ParentElement, SharedString, Styled, TextAlign, TextRun, canvas,
     div, fill, point, px, size,
 };
+use mcsapi_components_gpui::Measure;
 
 use super::{Body, Palette, PaletteView};
 use crate::bar::look::Look;
@@ -28,8 +29,9 @@ impl PaletteView {
         let hint = div()
             .absolute()
             .top_0()
+            .line_height(px(22.0))
             .whitespace_nowrap()
-            .text_size(px(13.0))
+            .text_size(Measure::text(13.0))
             .text_color(look.ink.opacity(0.6))
             .child(hint);
         let ring = div()
@@ -55,7 +57,7 @@ impl PaletteView {
             .flex_none()
             .flex()
             .items_center()
-            .gap(px(8.0))
+            .gap(Measure::space(8.0))
             .children(magic)
             .child(field)
     }
@@ -90,7 +92,7 @@ impl PaletteView {
                     };
                     let text = SharedString::from(text.to_owned());
                     let shaper = window.text_system();
-                    shaper.shape_line(text, px(Self::QUERY), &[run], None)
+                    shaper.shape_line(text, Measure::text(Self::QUERY), &[run], None)
                 };
                 let (start, new) = (line(&text[..at]).width, line(&text[at..]));
                 let mut area = bounds;

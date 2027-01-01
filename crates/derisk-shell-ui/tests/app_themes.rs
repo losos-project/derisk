@@ -92,7 +92,7 @@ fn apps_hear_of_the_theme_the_scheme_and_the_fonts() {
         [
             format!("{interface}/gtk-theme 'derisk-1'"),
             format!("{interface}/color-scheme 'prefer-light'"),
-            format!("{interface}/font-name 'Inter 10.5'"),
+            format!("{interface}/font-name 'Slop Sans 10.5'"),
             format!("{interface}/monospace-font-name 'Hack 9'"),
             "dbus-update-activation-environment --systemd QT_STYLE_OVERRIDE=kvantum".to_owned(),
         ]

@@ -6,6 +6,7 @@ use gpui::{
     Context, InteractiveElement as _, IntoElement, ParentElement, Render, Role, Styled, Window,
     div, px,
 };
+use mcsapi_components_gpui::Measure;
 
 use super::{Hint, PADDING, parts::Parts};
 use crate::{
@@ -70,18 +71,18 @@ impl Render for HintView {
                 .child(
                     div()
                         .h(px(18.0))
-                        .mb(px(4.0))
+                        .mb(Measure::space(4.0))
                         .flex()
                         .items_center()
-                        .gap(px(8.0))
+                        .gap(Measure::space(8.0))
                         .child(typed.child(hint.typed.clone()))
                         .child("then"),
                 )
                 .children(rows.map(|keys| Parts::row(keys, Self::KEYS, &look, cx)))
                 .child(
                     div()
-                        .pt(px(4.0))
-                        .text_size(px(9.0))
+                        .pt(Measure::space(4.0))
+                        .text_size(Measure::text(9.0))
                         .child(t!("Esc to cancel")),
                 )
                 .child(Fit::around(PADDING, move || Self::title(id))),

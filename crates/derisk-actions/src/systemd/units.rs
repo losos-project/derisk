@@ -85,10 +85,9 @@ pub fn failed_units() -> Vec<String> {
     run(&argv)
         .ok()
         .filter(|o| o.status.success())
-        .map(|o| {
+        .map_or_default(|o| {
             parse_failed_units(&String::from_utf8_lossy(&o.stdout))
                 .map(str::to_owned)
                 .collect()
         })
-        .unwrap_or_default()
 }

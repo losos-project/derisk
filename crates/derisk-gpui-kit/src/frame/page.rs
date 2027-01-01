@@ -1,6 +1,7 @@
 //! The page beside the sidebar: a centred column with room around it.
 
 use gpui::{Div, IntoElement, ParentElement, Styled, div, px};
+use mcsapi_components_gpui::Measure;
 
 use super::Width;
 
@@ -41,8 +42,8 @@ impl Page {
             .flex()
             .flex_col()
             .items_center()
-            .px(px(side))
-            .py(px(top))
+            .px(Measure::space(side))
+            .py(Measure::space(top))
             .child(
                 div()
                     .flex_1()
@@ -52,7 +53,7 @@ impl Page {
                     .max_w(px(column.pixels()))
                     .flex()
                     .flex_col()
-                    .gap(px(12.0))
+                    .gap(Measure::space(12.0))
                     .child(content),
             )
     }

@@ -2,9 +2,9 @@
 
 use derisk_gpui_kit::frame::Frame;
 use derisk_words::t;
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div, px};
+use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled as _, div};
 use mcsapi_components_gpui::{
-    Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Spinner, Textarea,
+    Badge, BadgeVariant, Button, ButtonSize, ButtonVariant, Measure, Spinner, Textarea,
 };
 
 use super::{Agent, nav::Nav};
@@ -16,7 +16,7 @@ impl Agent {
             div()
                 .flex()
                 .items_center()
-                .gap(px(8.0))
+                .gap(Measure::space(8.0))
                 .child(Spinner::new())
                 .child(
                     Button::new(t!("Stop"))
@@ -37,7 +37,7 @@ impl Agent {
                 div()
                     .flex()
                     .items_center()
-                    .gap(px(8.0))
+                    .gap(Measure::space(8.0))
                     .children(project.map(|project| {
                         let name = Badge::new(project.name.clone());
                         let name = name.variant(BadgeVariant::Secondary);

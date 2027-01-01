@@ -31,7 +31,7 @@ impl Compatibility {
             ];
         }
         let page = self.systems.shown();
-        let offers = page.map(Self::offers).unwrap_or_default();
+        let offers = page.map_or_default(Self::offers);
         let items = offers
             .into_iter()
             .map(|offer| MenuItem::action(offer.label, Order(offer.act)).disabled(!offer.enabled));

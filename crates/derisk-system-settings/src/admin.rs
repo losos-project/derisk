@@ -51,8 +51,7 @@ impl Program {
             .stdin(Stdio::null())
             .stderr(Stdio::null())
             .output()
-            .map(|out| String::from_utf8_lossy(&out.stdout).into_owned())
-            .unwrap_or_default()
+            .map_or_default(|out| String::from_utf8_lossy(&out.stdout).into_owned())
     }
 
     fn command<S: AsRef<str>>(argv: &[S]) -> Result<Command, String> {

@@ -4,7 +4,7 @@ use gpui::{
     App, Div, ElementId, Hsla, InteractiveElement as _, IntoElement, ParentElement, Stateful,
     Styled, div, prelude::FluentBuilder as _, px,
 };
-use mcsapi_components_gpui::Tokens;
+use mcsapi_components_gpui::{Measure, Tokens};
 
 use super::Frame;
 
@@ -12,7 +12,7 @@ impl Frame {
     /// Things that belong together on a page, straight on its background.
     #[must_use]
     pub fn group() -> Div {
-        div().flex_none().flex().flex_col().gap(px(8.0))
+        div().flex_none().flex().flex_col().gap(Measure::space(8.0))
     }
 
     /// What is wrong, on a raised fill with a stripe of the warning colour
@@ -50,7 +50,7 @@ impl Frame {
             .flex()
             .items_center()
             .flex_none()
-            .h(px(34.0))
+            .h(Measure::control(34.0))
             .rounded(t.radius)
             .cursor_pointer()
             .when_else(

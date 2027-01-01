@@ -9,6 +9,8 @@
 //! is one frame's work, and the GPU and software renderers draw exactly the
 //! same frame.
 
+pub(crate) mod bidi;
+mod cluster;
 mod color;
 mod grid;
 mod row;

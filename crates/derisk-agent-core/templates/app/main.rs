@@ -49,11 +49,14 @@ fn main() {
                 app_id: Some("org.example.APP_NAME".to_owned()),
                 ..Default::default()
             };
-            if let Err(error) = cx.open_window(options, |_, cx| cx.new(|_| Counter { clicks: 0 })) {
-                eprintln!("could not open the window: {error}");
-                cx.quit();
-                return;
-            }
+            let opened = cx.open_window(options, |_, cx| cx.new(|_| Counter { clicks: 0 }));
+            cx.spawn(async move |cx| {
+                if let Err(error) = opened.await {
+                    eprintln!("could not open the window: {error}");
+                    cx.update(|cx| cx.quit());
+                }
+            })
+            .detach();
             cx.on_window_closed(|cx, _| cx.quit()).detach();
             cx.activate(true);
         });
