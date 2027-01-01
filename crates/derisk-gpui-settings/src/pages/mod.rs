@@ -26,6 +26,8 @@ mod network_sections;
 mod notifications;
 mod power;
 mod preview;
+mod printers;
+mod printers_add;
 mod privacy;
 mod privacy_edit;
 mod privacy_lists;
@@ -72,6 +74,7 @@ impl SettingsWindow {
             #[cfg(target_family = "wasm")]
             Page::Network => Self::network(cx),
             Page::Bluetooth => self.bluetooth(cx),
+            Page::Printers => self.printers(cx),
             Page::Shortcuts => self.shortcuts(cx),
             Page::About => self.about(cx),
             Page::Privacy => self.privacy(cx),

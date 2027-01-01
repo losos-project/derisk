@@ -33,6 +33,7 @@ impl Field {
                     | Self::Code
                     | Self::Rename
                     | Self::BoxName
+                    | Self::PrinterAddress
                     | Self::CloudName
                     | Self::CloudPassword
                     | Self::NewReal

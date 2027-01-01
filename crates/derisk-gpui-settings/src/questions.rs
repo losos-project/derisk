@@ -3,6 +3,7 @@
 use derisk_accounts::users::Person;
 use derisk_gpui_kit::Question;
 use derisk_settings::Page;
+use derisk_system_settings::printers::change::Change;
 use derisk_words::t;
 use gpui::{Context, Window};
 use mcsapi_components_gpui::Dialog;
@@ -19,6 +20,7 @@ impl SettingsWindow {
         match self.app.page {
             Page::Users => self.leaving(window, cx),
             Page::System => self.erasing(window, cx),
+            Page::Printers => self.removing(window, cx),
             _ => None,
         }
     }
@@ -63,6 +65,25 @@ impl SettingsWindow {
             ),
             t!("Remove"),
         )
+    }
+
+    /// Whether to remove a printer.
+    fn removing(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Option<Dialog> {
+        let printer = self.printers.leaving()?.clone();
+        let question = Question::new(
+            t!("Remove %{name}?", name = printer.name),
+            t!(
+                "Nobody can print to it from this computer then, and what waits for it is not \
+                printed."
+            ),
+            t!("Remove"),
+        );
+        let yes = move |this: &mut Self, _: &mut Context<Self>| {
+            this.printers.leave(None);
+            this.printers.make(Change::Remove(printer.clone()));
+        };
+        let no = |this: &mut Self, _: &mut Context<Self>| this.printers.leave(None);
+        Some(question.dialog(window, cx, yes, no))
     }
 
     /// Whether to put the computer back as it was when it was new.
