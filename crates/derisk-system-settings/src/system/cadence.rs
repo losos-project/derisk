@@ -32,6 +32,18 @@ pub const CADENCES: [Cadence; 4] = [
     },
 ];
 
+impl Cadence {
+    /// The cadences a machine that follows `current` may choose from: that one
+    /// and the faster ones. On a slower one it would get no updates until that
+    /// one had a newer release, so `losos-update-channel` refuses it.
+    #[must_use]
+    pub fn offered(current: &str) -> &'static [Self] {
+        let all: &'static [Self] = &CADENCES;
+        let slowest = all.iter().position(|cadence| cadence.id == current);
+        slowest.map_or(&[], |slowest| &all[..=slowest])
+    }
+}
+
 /// The command that prints the cadence this machine follows.
 pub const CADENCE_ARGV: [&str; 1] = ["losos-update-channel"];
 
@@ -58,6 +70,18 @@ mod tests {
         assert_eq!(parse_cadence("yearly"), Some("yearly"));
         assert_eq!(parse_cadence("hourly\n"), None);
         assert_eq!(parse_cadence(""), None);
+    }
+
+    #[test]
+    fn no_cadence_slower_than_the_followed_one_is_offered() {
+        let offered = |current| -> Vec<_> {
+            let cadences = Cadence::offered(current).iter();
+            cadences.map(|cadence| cadence.id).collect()
+        };
+        assert_eq!(offered("nightly"), ["nightly"]);
+        assert_eq!(offered("monthly"), ["nightly", "weekly", "monthly"]);
+        assert_eq!(offered("yearly").len(), CADENCES.len());
+        assert_eq!(offered("hourly"), [""; 0]);
     }
 
     #[test]
