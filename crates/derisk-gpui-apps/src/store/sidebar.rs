@@ -5,51 +5,57 @@ use derisk_store::{Category, Page, Platform};
 use derisk_words::t;
 use gpui::{AnyElement, Context, IntoElement, StatefulInteractiveElement as _};
 
-use super::Store;
+use super::{Store, accordion::Part};
 use derisk_gpui_kit::frame::Frame;
 
 impl Store {
     pub(super) fn sidebar(&self, phone: bool, cx: &mut Context<Self>) -> AnyElement {
-        let searching = self.model.searching();
         let installed = match self.model.updates.len() {
             0 => t!("Installed").to_owned(),
             n => t!("Installed (%{n} to update)", n),
         };
-        let mut pages = vec![
-            ("starred", t!("Explore").to_owned(), Page::Explore),
-            ("applications-all", installed, Page::Installed),
+        let mut entries = vec![
+            self.page_entry("starred", t!("Explore"), Page::Explore, cx),
+            self.page_entry("applications-all", &installed, Page::Installed, cx),
         ];
-        // Before the catalogue is read every category is listed; after,
-        // only the ones with apps in it.
-        pages.extend(
-            Category::ALL
-                .into_iter()
-                .filter(|&c| {
-                    self.model
-                        .catalog
-                        .as_ref()
-                        .is_none_or(|catalog| catalog.count(c) > 0)
-                })
-                .map(|c| (c.icon(), c.name().to_owned(), Page::Category(c, None))),
-        );
-        let mut entries: Vec<AnyElement> = pages
-            .into_iter()
-            .map(|(icon, label, page)| self.page_entry(icon, &label, page, searching, cx))
-            .collect();
+        for category in Category::ALL {
+            entries.extend(self.category_entries(category, cx));
+        }
         if self.model.stores.shelves.is_some() {
             entries.push(Frame::nav_heading(cx, t!("Other systems")));
             for platform in Platform::ALL {
-                let page = Page::Platform(platform, None);
-                entries.push(self.page_entry(
-                    platform.icon(),
-                    platform.name(),
-                    page,
-                    searching,
-                    cx,
-                ));
+                entries.extend(self.platform_entries(platform, cx));
             }
         }
         Frame::navigation(cx, phone, Some(t!("Linux")), entries)
+    }
+
+    /// Before the catalogue is read every category is listed; after, only
+    /// the ones with apps in it.
+    fn category_entries(&self, category: Category, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let (icon, name) = (category.icon(), category.name());
+        let page = Page::Category(category, None);
+        match self.model.catalog.as_deref() {
+            Some(catalog) if catalog.count(category) == 0 => Vec::new(),
+            Some(catalog) if !catalog.sections(category, Self::few()).is_empty() => {
+                let parts = || Part::of_category(catalog, category);
+                self.accordion(icon, name, page, parts, cx)
+            }
+            _ => vec![self.page_entry(icon, name, page, cx)],
+        }
+    }
+
+    /// A system whose stores have no list has nothing to unfold.
+    fn platform_entries(&self, platform: Platform, cx: &mut Context<Self>) -> Vec<AnyElement> {
+        let (icon, name) = (platform.icon(), platform.name());
+        let page = Page::Platform(platform, None);
+        match self.model.stores.shelves.as_deref() {
+            Some(shelves) if shelves.of(platform, None).next().is_some() => {
+                let parts = || Part::of_platform(shelves, platform);
+                self.accordion(icon, name, page, parts, cx)
+            }
+            _ => vec![self.page_entry(icon, name, page, cx)],
+        }
     }
 
     fn page_entry(
@@ -57,15 +63,9 @@ impl Store {
         icon: &str,
         label: &str,
         page: Page,
-        searching: bool,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        // A search on a system's page stays on it.
-        let on = match (&self.model.page, &page) {
-            (Page::Platform(a, _), Page::Platform(b, _)) => a == b,
-            (Page::Category(a, _), Page::Category(b, _)) => a == b && !searching,
-            (shown, page) => shown == page && !searching,
-        };
+        let on = self.shows(&page);
         let icon = self.glyphs.entry(icon, cx);
         self.sidebar
             .entry(cx, label.to_owned(), icon, label, on)

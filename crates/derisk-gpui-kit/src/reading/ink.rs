@@ -71,11 +71,11 @@ impl Ink {
         lines.iter().map(|(_, text)| text.clone()).collect()
     }
 
-    /// Where the first line that reads `text` begins.
-    pub(super) fn place(&self, text: &str) -> Option<Point<ScaledPixels>> {
+    /// Where the lines that read `text` begin, from the top.
+    pub(super) fn places(&self, text: &str) -> Vec<Point<ScaledPixels>> {
         let lines = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        let found = lines.iter().find(|(_, line)| line == text);
-        found.map(|(place, _)| *place)
+        let found = lines.iter().filter(|(_, line)| line == text);
+        found.map(|(place, _)| *place).collect()
     }
 
     /// Whether any of `sprite` is seen, and not cut off by what scrolls.

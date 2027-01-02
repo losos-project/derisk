@@ -11,6 +11,7 @@
 
 mod freedesktop;
 mod guess;
+mod icon;
 mod section;
 
 use crate::appstream::Component;

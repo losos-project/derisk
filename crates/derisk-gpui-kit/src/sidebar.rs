@@ -1,6 +1,7 @@
 //! An app's sidebar: beside the page in a wide window, and folded away in a
 //! narrow one, where the bar under the page opens it.
 
+mod accordion;
 mod fold;
 
 use std::{

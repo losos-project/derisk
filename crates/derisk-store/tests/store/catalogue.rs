@@ -74,6 +74,25 @@ fn names_sections_like_a_person_would() {
 }
 
 #[test]
+fn no_two_sections_of_a_category_share_an_icon() {
+    let sections = include_str!("../../src/category/freedesktop.rs");
+    let (_, sections) = sections.split_once("fn related").unwrap();
+    let sections = sections.split('"').skip(1).step_by(2);
+    let sections: Vec<&str> = sections.collect();
+    assert!(sections.len() > 90, "{}", sections.len());
+    let none = Category::section_icon("Unheard of");
+    for category in Category::ALL {
+        let mut seen = vec![category.icon(), none];
+        let here = |name: &&&str| Category::related(name).contains(&category);
+        for name in sections.iter().filter(here) {
+            let icon = Category::section_icon(name);
+            assert!(!seen.contains(&icon), "{icon} again, for {name}");
+            seen.push(icon);
+        }
+    }
+}
+
+#[test]
 fn searches_names_first() {
     let catalog = catalog();
     let names = |q: &str| {

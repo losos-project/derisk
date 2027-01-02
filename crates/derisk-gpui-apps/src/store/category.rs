@@ -1,11 +1,11 @@
-//! A category with its sections, and what a search found.
+//! A category or one of its sections, and what a search found.
 
 use derisk_store::{Category, Platform, category};
 use derisk_words::t;
-use gpui::{AnyElement, Context, IntoElement, ParentElement, Styled, Window, div};
-use mcsapi_components_gpui::{Button, ButtonSize, ButtonVariant, Measure};
+use gpui::{AnyElement, Context, IntoElement, Window};
 
 use super::Store;
+use derisk_gpui_kit::frame::Frame;
 
 impl Store {
     pub(super) fn category(
@@ -16,71 +16,20 @@ impl Store {
         window: &mut Window,
         cx: &mut Context<Self>,
     ) -> AnyElement {
-        let count = self
-            .model
-            .catalog
-            .as_ref()
-            .map_or_default(|catalog| Self::apps(catalog.count(category)));
-        let (above, body) = match self.model.catalog.clone() {
-            None => (None, self.pending(cx)),
+        let (shown, body) = match self.model.catalog.clone() {
+            None => (String::new(), self.pending(cx)),
             Some(catalog) => {
-                let sections = catalog.sections(category, 3);
-                let ids: Vec<String> = catalog
-                    .in_category(category, section)
-                    .map(|app| app.id().to_owned())
-                    .collect();
+                let apps = catalog.in_category(category, section);
+                let ids: Vec<String> = apps.map(|app| app.id().to_owned()).collect();
+                let part = section.map_or_default(category::section_name);
                 let list = Self::key(&["category", category.name(), section.unwrap_or_default()]);
                 (
-                    Self::sections(category, section, &sections, cx),
+                    Frame::facts([part, Self::apps(ids.len())]),
                     Self::grid(list, ids, phone, window, cx),
                 )
             }
         };
-        self.shell(phone, category.name(), &count, above, body, cx)
-    }
-
-    /// The row of a category's sections, which replace each other rather
-    /// than stacking up Back.
-    fn sections(
-        category: Category,
-        shown: Option<&str>,
-        sections: &[(String, usize)],
-        cx: &mut Context<Self>,
-    ) -> Option<AnyElement> {
-        if sections.is_empty() {
-            return None;
-        }
-        let chip = |cx: &mut Context<Self>, label: String, section: Option<String>| {
-            let on = shown == section.as_deref();
-            let id = Self::key(&["section", section.as_deref().unwrap_or("all")]);
-            Button::new(label)
-                .id(id)
-                .size(ButtonSize::Sm)
-                .variant(if on {
-                    ButtonVariant::Secondary
-                } else {
-                    ButtonVariant::Outline
-                })
-                .on_click(cx.listener(move |this, _, _, cx| {
-                    this.model.section(category, section.clone());
-                    cx.notify();
-                }))
-                .into_any_element()
-        };
-        let mut chips = vec![chip(cx, t!("All").to_owned(), None)];
-        for (name, count) in sections {
-            let label = format!("{} ({count})", category::section_name(name));
-            chips.push(chip(cx, label, Some(name.clone())));
-        }
-        Some(
-            div()
-                .flex_none()
-                .flex()
-                .flex_wrap()
-                .gap(Measure::space(6.0))
-                .children(chips)
-                .into_any_element(),
-        )
+        self.shell(phone, category.name(), &shown, None, body, cx)
     }
 
     /// What the search field found, in place of the page.

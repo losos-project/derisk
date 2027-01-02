@@ -24,6 +24,19 @@ pub enum Page {
     Installed,
 }
 
+impl Page {
+    /// Whether it and `other` are parts of one category or of one system, or
+    /// the whole of it.
+    #[must_use]
+    pub fn is_beside(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Category(one, _), Self::Category(other, _)) => one == other,
+            (Self::Platform(one, _), Self::Platform(other, _)) => one == other,
+            _ => false,
+        }
+    }
+}
+
 /// An app's ratings and reviews, once asked for.
 #[derive(Debug)]
 pub enum Said {
@@ -36,11 +49,15 @@ pub enum Said {
 }
 
 impl StoreModel {
-    /// Opens `page`, with Back to return to the one left.
+    /// Opens `page`, with Back to return to the one left, unless they are
+    /// parts of the same category.
     pub fn go(&mut self, page: Page) {
         if self.page != page {
             let previous = std::mem::replace(&mut self.page, page);
-            self.history.push(previous);
+            // The sections of a category replace each other.
+            if !previous.is_beside(&self.page) {
+                self.history.push(previous);
+            }
         }
         self.left();
     }
@@ -59,12 +76,6 @@ impl StoreModel {
         self.query.clear();
         self.results = None;
         self.confirm = None;
-    }
-
-    /// Switches among a category's sections, which replace each other
-    /// rather than stacking up Back.
-    pub fn section(&mut self, category: Category, section: Option<String>) {
-        self.page = Page::Category(category, section);
     }
 
     /// Whether the search field holds something, which then replaces the
