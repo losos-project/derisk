@@ -3,7 +3,6 @@
 mod appearance;
 mod default;
 mod fit;
-mod graphics;
 mod monitors;
 mod privacy;
 mod programs;
@@ -26,7 +25,6 @@ use crate::{
 
 pub use appearance::{Accent, Appearance, ColorScheme, PanelOpacity};
 pub use fit::Fit;
-pub use graphics::Graphics;
 pub use monitors::{MonitorPrefs, MonitorUse, Monitors, ScreenMode};
 pub use privacy::{CoverWhen, DeviceAccess, FileSearch, Privacy, PrivacyDisplay};
 pub use programs::{Defaults, MachinePrefs, machine_name};
@@ -69,8 +67,6 @@ pub struct Settings {
     pub notifications: Notifications,
     /// Power.
     pub power: Power,
-    /// The graphics card.
-    pub graphics: Graphics,
     /// Virtual machines.
     pub machines: MachinePrefs,
     /// The palette's assistant.

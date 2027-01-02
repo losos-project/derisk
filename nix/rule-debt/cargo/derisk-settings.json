@@ -11,9 +11,6 @@
   "crates/derisk-settings/src/flatpak/portal.rs": {
     "open-field": 1
   },
-  "crates/derisk-settings/src/graphics.rs": {
-    "open-field": 2
-  },
   "crates/derisk-settings/src/lib.rs": {
     "open-field": 2
   },

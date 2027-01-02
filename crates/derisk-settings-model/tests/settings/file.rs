@@ -29,7 +29,6 @@ fn text_round_trips_every_field() {
     settings.appearance.panels.overview = 35;
     settings.appearance.panels.snap_assist = 20;
     settings.power.low_power = LowPower::On;
-    settings.graphics.allow("org.derisk.files.desktop", false);
     settings.privacy.redact_screenshots = false;
     settings.privacy_display.enabled = true;
     settings.privacy_display.when.notifications = false;

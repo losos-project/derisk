@@ -76,7 +76,6 @@ impl Page {
             &[
                 Self::Notifications,
                 Self::Power,
-                Self::Graphics,
                 Self::Backups,
                 Self::DefaultApps,
                 Self::System,
@@ -113,7 +112,6 @@ impl Page {
             Self::Users => "users",
             Self::Notifications => "notifications",
             Self::Power => "power",
-            Self::Graphics => "graphics",
             Self::Backups => "backups",
             Self::DefaultApps => "default-apps",
             Self::System => "system",

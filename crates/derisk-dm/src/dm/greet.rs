@@ -19,9 +19,10 @@ use nix::poll::{PollFd, PollFlags, PollTimeout, poll};
 use super::{
     Options, Result,
     account::Account,
+    ended::Ended,
     round::{Live, Pending},
     runtime_dir::RuntimeDir,
-    session::{exited, spawn_session, wait},
+    session::spawn_session,
     switch::answer_switches,
 };
 use crate::pam::{self, Auth, Conversation, Pam};
@@ -51,7 +52,8 @@ pub(super) fn greet(
         &greeter_name,
         Conversation::new(None),
     )?;
-    let env = vec![format!("GREETD_SOCK={}", socket.display())];
+    let mut env = vec![format!("GREETD_SOCK={}", socket.display())];
+    env.extend(runtime.drawing());
     let worker = spawn_session(pam, greeter, vt, "greeter", &options.greeter, &env, false)?;
 
     // Wait for the greeter to connect, or to die before it does.
@@ -59,7 +61,8 @@ pub(super) fn greet(
         match listener.accept() {
             Ok((stream, _)) => break Some(stream),
             Err(e) if e.kind() == ErrorKind::WouldBlock => {
-                if exited(worker) {
+                if let Some(ended) = Ended::already(worker) {
+                    runtime.ended(ended);
                     break None;
                 }
                 answer_switches(switch, sessions, vt);
@@ -76,7 +79,7 @@ pub(super) fn greet(
             // the program that connects.
             runtime.on_screen(worker);
             let pending = serve(options, stream, vt, switch, sessions);
-            wait(worker);
+            runtime.ended(Ended::wait(worker));
             Ok(pending)
         }
         // Most likely it cannot start at all; retrying at once would only

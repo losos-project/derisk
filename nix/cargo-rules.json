@@ -513,7 +513,7 @@
       "constant": 1
     },
     "crates/derisk-dm/src/dm/session.rs": {
-      "free-function": 4
+      "free-function": 2
     },
     "crates/derisk-dm/src/dm/switch.rs": {
       "constant": 1,

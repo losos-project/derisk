@@ -8,7 +8,9 @@ use std::{
     path::Path,
 };
 
-use tracing::error;
+use tracing::{error, warn};
+
+use super::ended::Ended;
 
 /// The file naming what is on the screen, beside the sockets.
 /// It holds the PID of the process that keeps the login screen, once that
@@ -16,6 +18,20 @@ use tracing::error;
 /// back to a session left running. LosOS Desktop reads it to tell whether an
 /// update can be logged in to.
 const ON_SCREEN: &str = "on-screen";
+
+/// The files here that only have to be there.
+enum Marker {
+    /// A login screen or a session crashed.
+    Crashed,
+}
+
+impl Marker {
+    fn name(self) -> &'static str {
+        match self {
+            Self::Crashed => "crashed",
+        }
+    }
+}
 
 /// Where the display manager keeps what lasts as long as it runs.
 #[derive(Clone, Copy, Debug)]
@@ -48,6 +64,24 @@ impl<'a> RuntimeDir<'a> {
         if let Err(e) = Self::remove(&self.0.join(ON_SCREEN)) {
             error!("cannot record that the screen is empty: {e}");
         }
+    }
+
+    /// Notes how a login screen or a session `ended`. What crashed may have
+    /// done so in the graphics card's driver, which would do it again.
+    pub fn ended(self, ended: Ended) {
+        if ended != Ended::Crashed {
+            return;
+        }
+        warn!("the desktop crashed: until the next start only the processor draws it");
+        if let Err(e) = fs::write(self.0.join(Marker::Crashed.name()), "") {
+            error!("cannot record the crash: {e}");
+        }
+    }
+
+    /// What tells the next one to draw without the card, after a crash.
+    pub fn drawing(self) -> Option<String> {
+        let crashed = self.0.join(Marker::Crashed.name()).exists();
+        crashed.then(|| "MCSAPI_RENDERER=software".to_owned())
     }
 
     /// Listens at `path`, in place of a socket left there, without blocking.
@@ -94,6 +128,18 @@ mod tests {
         assert_eq!(read().as_deref(), Some("4\n"));
         dir.nothing_on_screen();
         assert_eq!(read(), None);
+        fs::remove_dir_all(&path).unwrap();
+    }
+
+    #[test]
+    fn after_a_crash_the_processor_draws() {
+        let path = scratch("crashed");
+        let dir = RuntimeDir::new(&path);
+        dir.create().unwrap();
+        dir.ended(Ended::Otherwise);
+        assert_eq!(dir.drawing(), None);
+        dir.ended(Ended::Crashed);
+        assert_eq!(dir.drawing().as_deref(), Some("MCSAPI_RENDERER=software"));
         fs::remove_dir_all(&path).unwrap();
     }
 

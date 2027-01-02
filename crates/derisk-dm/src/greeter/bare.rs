@@ -56,13 +56,21 @@ impl compositor::Shell for Bare {
 }
 
 /// Runs `argv` as the only thing on the screen, an overlay over the whole
-/// output, until it exits.
-fn run(title: &str, argv: Vec<String>, size: Option<(i32, i32)>, keymap: Option<&Path>) -> Result {
+/// output, until it exits. `drawn` by what it says, if anything.
+fn run(
+    title: &str,
+    argv: Vec<String>,
+    size: Option<(i32, i32)>,
+    keymap: Option<&Path>,
+    drawn: Option<Renderer>,
+) -> Result {
     let client = RuntimeClient::new(argv, Role::Overlay).ends_session(true);
     let mut compositor = Compositor::new(Bare::default())
-        .renderer(Renderer::Software)
         .title(title)
         .runtime(client);
+    if let Some(renderer) = drawn {
+        compositor = compositor.renderer(renderer);
+    }
     // Only set when nested in another session, to try a screen's size.
     if let Some((width, height)) = size {
         compositor = compositor.size(width, height);
@@ -158,5 +166,9 @@ pub fn flow(
         argv.push("--".to_owned());
         argv.extend(command.iter().cloned());
     }
-    run(&format!("derisk {subcommand}"), argv, size, keymap)
+    // The display manager starts the login screen again without the graphics
+    // card if its driver crashes. Nobody does that for the other two, without
+    // which there is no system to log in to.
+    let drawn = (subcommand != "greeter").then_some(Renderer::Software);
+    run(&format!("derisk {subcommand}"), argv, size, keymap, drawn)
 }

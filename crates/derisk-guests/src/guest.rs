@@ -61,8 +61,7 @@ impl Guest {
         Self::Fedora,
     ];
 
-    /// Its ID, which Settings keeps its graphics card switch under and the
-    /// OS asks for that switch by.
+    /// Its ID, which its desktop entry is named by.
     #[must_use]
     pub const fn id(self) -> &'static str {
         match self {

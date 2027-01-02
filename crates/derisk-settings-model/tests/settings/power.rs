@@ -1,4 +1,4 @@
-//! Low power mode, and the apps that draw with the graphics card.
+//! Low power mode, and settings that are gone.
 
 use derisk_settings_model::{LowPower, Settings};
 
@@ -16,17 +16,14 @@ fn low_power_follows_the_battery_only_when_asked() {
 }
 
 #[test]
-fn every_app_uses_the_graphics_card_until_it_is_switched_off() {
-    let mut settings = Settings::default();
-    assert!(settings.graphics.allows("org.derisk.files"));
-    settings.graphics.allow("org.derisk.files.desktop", false);
-    settings.graphics.allow("org.derisk.files", false);
-    settings.graphics.allow("steam", false);
-    assert!(!settings.graphics.allows("org.derisk.files.desktop"));
-    let text = settings.to_text();
-    assert!(text.contains("graphics.off = org.derisk.files,steam\n"));
-    settings.graphics.allow("org.derisk.files", true);
-    assert_eq!(settings.graphics.off, ["steam"]);
+fn apps_once_kept_off_the_graphics_card_are_forgotten_without_a_warning() {
+    let (settings, warnings) = Settings::parse(
+        "graphics.off = org.derisk.files,steam
+",
+    );
+    assert!(warnings.is_empty(), "{warnings:?}");
+    assert_eq!(settings, Settings::default());
+    assert!(!settings.to_text().contains("graphics"));
 }
 
 #[test]

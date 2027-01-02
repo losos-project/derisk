@@ -9,9 +9,6 @@ repository.workspace = true
 
 [dependencies]
 derisk-accounts.workspace = true
-derisk-apps.workspace = true
-derisk-desktop.workspace = true
-derisk-guests.workspace = true
 derisk-settings-model.workspace = true
 derisk-sys.workspace = true
 derisk-system-settings.workspace = true

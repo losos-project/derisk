@@ -86,7 +86,6 @@ impl SettingsApp {
             path,
             settings: saved.clone(),
             privacy: privacy::state::PrivacyUi::default(),
-            drawing: None,
             signin: signin::state::SigninUi::default(),
             users: users::state::UsersUi::default(),
             system: system::state::SystemUi::default(),

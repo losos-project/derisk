@@ -40,6 +40,7 @@ mod background;
 mod board;
 mod caption;
 mod captures;
+mod card_switches;
 mod cards;
 mod chrome_bar;
 mod compositor_shell;
@@ -47,7 +48,6 @@ mod cover;
 mod desktop_bus;
 mod dialogs;
 mod dock;
-mod drawing;
 mod effects;
 mod enhanced_assistance;
 mod gpui;
@@ -103,11 +103,12 @@ use std::sync::atomic::Ordering;
 
 use agent_socket::{CONNECTIONS, SHELL, agent_socket};
 use captures::Saved;
+use card_switches::CardSwitches;
 use derisk_actions::systemd;
 use derisk_shell::{palette, widgets};
 use hung::force_quit;
 use lock_watch::LockWatch;
-use mcsapi_compositor::{Compositor, Renderer};
+use mcsapi_compositor::Compositor;
 use options::choice_needed;
 use tracing::info;
 
@@ -129,6 +130,9 @@ impl Notified for Session {
 /// # Errors
 /// When the agent socket cannot be made, or the compositor cannot start or fails.
 pub fn run(options: Options) -> Result {
+    if options.execute {
+        CardSwitches::clear();
+    }
     let mut session = Session::new(&options);
     let lock_path = session.login.path().map(str::to_owned);
     if options.execute {
@@ -138,10 +142,7 @@ pub fn run(options: Options) -> Result {
     let overlays = session.overlays();
     let bar = session.bar.app(overlays);
     let enhanced_assistance_app = session.enhanced_assistance.app();
-    // The graphics card is the apps': the processor draws the desktop,
-    // whatever the environment's `MCSAPI_RENDERER` says.
     let mut compositor = Compositor::new(session)
-        .renderer(Renderer::Software)
         .title("derisk")
         .size(w, h)
         .bus_menus(options.execute)
