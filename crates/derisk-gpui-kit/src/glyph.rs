@@ -25,12 +25,13 @@ pub struct Glyphs {
 }
 
 impl Glyphs {
-    /// The icon `name` of an entry in the navigation, always in greyscale:
-    /// the symbolic one in the colour of the text or, for a name that has
-    /// none, such as a system's logo, the theme's picture without its colours.
+    /// The icon `name` of an entry in the navigation: the symbolic one in the
+    /// colour of the text. Only a system's logo, which no theme has as one, is
+    /// the theme's picture without its colours.
     pub fn entry(&self, name: &str, cx: &App) -> AnyElement {
         let size = 16.0;
-        if self.symbol(name).is_none()
+        if name.starts_with("distributor-logo-")
+            && self.symbol(name).is_none()
             && let Some(picture) = self.picture_file(name)
         {
             return img(picture)

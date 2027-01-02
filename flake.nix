@@ -145,22 +145,14 @@
               ;
           };
 
-          devShell = craneLib.devShell {
-            inherit (commonArgs) LD_LIBRARY_PATH;
-            inputsFrom = [ releaseDeps ];
-            packages = with pkgs; [
-              rust-analyzer
-              bun # nix/check-code.ts
-              lososRules # cargo losos-rules
-              python3 # scripts/showcase.py
-              # Nested sessions launch these; the DRM/udev backend links the rest.
-              foot
-              libinput
-              udev
-              libdrm
-              libgbm
-              seatd
-            ];
+          devShell = import ./nix/dev-shell.nix {
+            inherit
+              pkgs
+              craneLib
+              commonArgs
+              releaseDeps
+              lososRules
+              ;
           };
         in
         {

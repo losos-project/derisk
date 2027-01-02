@@ -105,7 +105,8 @@ pub fn find_in(
 /// The file for symbolic icon `name`: its `-symbolic` variant, else the
 /// plain icon at a small size (at most 24 px, where themes draw actions as
 /// outlines rather than colored pictures, but not apps or categories), from the first theme
-/// in the [`theme_chain`] that has either.
+/// in the [`theme_chain`] that has either. Where none has, the `-symbolic`
+/// variant of any other installed theme.
 ///
 /// Every `<theme>/<a>/<b>/` directory is searched, which covers Papirus's
 /// `symbolic/actions/`, Adwaita's `scalable/actions/` and `16x16/actions/`,
@@ -139,5 +140,5 @@ pub fn find_action_in(name: &str, icons: &[PathBuf], themes: &[String]) -> Optio
             return best.map(|(_, p)| p);
         }
     }
-    None
+    find_in(&symbolic, 16, icons, &[], themes)
 }
