@@ -47,7 +47,8 @@ impl Settings {
             "input" => self.input.set(name, value),
             "notifications" => self.notifications.set(name, value),
             "power" => self.power.set(name, value),
-            "graphics" => self.graphics.set(name, value),
+            // Kept apps off the graphics card, which every app uses now.
+            "graphics" => name == "off",
             "top_bar" => self.top_bar.set(name, value),
             "windows" => self.windows.set(name, value),
             "wallpaper" => self.wallpaper.set(name, value),

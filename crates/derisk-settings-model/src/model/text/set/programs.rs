@@ -7,7 +7,7 @@ use crate::{
     assistant::{AssistantPrefs, model_name, model_server_url},
     choice::SearchEngine,
     model::{
-        Defaults, FileSearch, Graphics, MachinePrefs, Privacy, PrivacyDisplay, machine_name,
+        Defaults, FileSearch, MachinePrefs, Privacy, PrivacyDisplay, machine_name,
         privacy::app_id,
         text::{parse_bool, parse_in},
     },
@@ -86,18 +86,6 @@ impl MachinePrefs {
                 Some(value.to_owned()).filter(|v| v.is_empty() || machine_name(v)),
             ),
             "show" => put(&mut self.show, parse_bool(value)),
-            _ => false,
-        }
-    }
-}
-
-impl Graphics {
-    pub(super) fn set(&mut self, name: &str, value: &str) -> bool {
-        match name {
-            "off" => put(
-                &mut self.off,
-                list(value, |id| app_id(id).then(|| id.to_owned())),
-            ),
             _ => false,
         }
     }

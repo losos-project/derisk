@@ -67,7 +67,7 @@ pub(super) fn round(
     let Some(Pending {
         pam,
         username,
-        start: Some((cmd, env)),
+        start: Some((cmd, mut env)),
     }) = pending
     else {
         runtime.nothing_on_screen();
@@ -81,6 +81,7 @@ pub(super) fn round(
     // greeter's text field.
     info!(vt, "starting a session");
     apply_password_age(&username);
+    env.extend(runtime.drawing());
     let worker = spawn_session(pam, &user, vt, "user", &cmd, &env, true)?;
     runtime.on_screen(worker);
     Ok((

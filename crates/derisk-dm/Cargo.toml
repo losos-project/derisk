@@ -21,7 +21,7 @@ libc = "0.2"
 mcsapi-compositor = { workspace = true, features = ["kms"] }
 mcsapi.workspace = true
 # Safe calls for what the display manager asks the kernel and NSS.
-nix = { version = "0.32", default-features = false, features = ["fs", "poll", "process", "socket", "user"] }
+nix = { version = "0.32", default-features = false, features = ["fs", "poll", "process", "signal", "socket", "user"] }
 serde_json.workspace = true
 tracing.workspace = true
 # Overwrites a password in a way the compiler may not leave out.

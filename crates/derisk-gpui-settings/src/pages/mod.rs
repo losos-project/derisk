@@ -15,7 +15,6 @@ mod flatpak;
 mod flatpak_app;
 mod flatpak_group;
 mod flatpak_portals;
-mod graphics;
 mod input;
 #[cfg(not(target_family = "wasm"))]
 mod layouts;
@@ -82,7 +81,6 @@ impl SettingsWindow {
             Page::Input => self.input(cx),
             Page::Notifications => self.notifications(cx),
             Page::Power => self.power(cx),
-            Page::Graphics => self.graphics(cx),
             Page::Wallpaper => self.wallpaper(cx),
             Page::Assistant => self.assistant(cx),
             #[cfg(not(target_family = "wasm"))]

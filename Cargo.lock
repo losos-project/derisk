@@ -2900,9 +2900,6 @@ name = "derisk-settings"
 version = "0.1.0"
 dependencies = [
  "derisk-accounts",
- "derisk-apps",
- "derisk-desktop",
- "derisk-guests",
  "derisk-icons",
  "derisk-settings-model",
  "derisk-sys",

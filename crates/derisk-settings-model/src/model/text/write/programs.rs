@@ -3,7 +3,7 @@
 use super::group;
 use crate::{
     assistant::AssistantPrefs,
-    model::{Defaults, FileSearch, Graphics, MachinePrefs, Privacy, PrivacyDisplay},
+    model::{Defaults, FileSearch, MachinePrefs, Privacy, PrivacyDisplay},
 };
 
 impl Privacy {
@@ -72,12 +72,6 @@ impl MachinePrefs {
             "machines",
             &[("open_apps_in", &self.open_apps_in), ("show", &self.show)],
         )
-    }
-}
-
-impl Graphics {
-    pub(super) fn lines(&self) -> String {
-        group("graphics", &[("off", &self.off.join(","))])
     }
 }
 

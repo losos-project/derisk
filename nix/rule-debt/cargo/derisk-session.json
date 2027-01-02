@@ -30,9 +30,6 @@
   "crates/derisk-session/src/dialogs.rs": {
     "open-field": 3
   },
-  "crates/derisk-session/src/drawing.rs": {
-    "inline-test": 1
-  },
   "crates/derisk-session/src/enhanced_assistance/agent.rs": {
     "open-field": 1
   },

@@ -13,7 +13,7 @@ use nix::{
 };
 use tracing::error;
 
-use super::{account::Account, session::wait};
+use super::{account::Account, ended::Ended};
 use crate::pam::Pam;
 
 /// Opens `pam`'s session for `user` on `vt`, runs `argv` in it as them, and
@@ -49,16 +49,19 @@ pub(super) fn session_worker(
         argv,
         envp: environment(&pam, user, env),
     };
-    match fork((), |()| program.run()) {
-        Ok((child, ())) => wait(child.as_raw()),
-        Err(e) => error!("fork for the session failed: {e}"),
-    }
+    let ended = match fork((), |()| program.run()) {
+        Ok((child, ())) => Ended::wait(child.as_raw()),
+        Err(e) => {
+            error!("fork for the session failed: {e}");
+            Ended::Otherwise
+        }
+    };
     // Close what was opened above.
     let _ = pam.close_session();
     if authenticated {
         let _ = pam.delete_credentials();
     }
-    0
+    ended.status()
 }
 
 /// Makes this process lead a new session with the VT as its controlling

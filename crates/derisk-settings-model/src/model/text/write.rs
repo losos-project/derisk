@@ -30,7 +30,6 @@ impl Settings {
             self.input.lines(),
             self.notifications.lines(),
             self.power.lines(),
-            self.graphics.lines(),
             self.top_bar.lines(),
             self.windows.lines(),
             self.wallpaper.lines(),

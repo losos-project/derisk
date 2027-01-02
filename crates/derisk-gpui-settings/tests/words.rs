@@ -14,7 +14,6 @@ fn named(page: Page) -> &'static [&'static str] {
             "Top", "Bottom", "Left", "Right", "Half", "Super", "Shift", "Enter", "Files",
             "Settings", "System", "Monitor", "Desktop", "Power", "User",
         ],
-        Page::Graphics => &["Settings", "System", "Monitor"],
         _ => &[],
     }
 }

@@ -1,8 +1,8 @@
 //! What every setting is until it is changed.
 
 use super::{
-    Accent, Appearance, ColorScheme, Defaults, DesktopPrefs, DeviceAccess, FileSearch, Graphics,
-    Input, Layout, LowPower, MachinePrefs, Monitors, Notifications, PanelOpacity, Power, Privacy,
+    Accent, Appearance, ColorScheme, Defaults, DesktopPrefs, DeviceAccess, FileSearch, Input,
+    Layout, LowPower, MachinePrefs, Monitors, Notifications, PanelOpacity, Power, Privacy,
     PrivacyDisplay, Settings, ThemeId, TopBar, Vrr, Wallpaper, WindowStyle,
 };
 
@@ -72,7 +72,6 @@ impl Default for Settings {
                 suspend_after_min: 30,
                 low_power: LowPower::OnBattery,
             },
-            graphics: Graphics::default(),
             machines: MachinePrefs::default(),
             assistant: AssistantPrefs::default(),
             enhanced_assistance: EnhancedAssistancePrefs::default(),

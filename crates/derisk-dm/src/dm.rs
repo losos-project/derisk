@@ -44,9 +44,9 @@
 //! looks for ended sessions and switch requests a few times a second.
 //!
 //! [`SWITCH_SOCKET`]: switch::SWITCH_SOCKET
-//! [`RuntimeDir`]: runtime_dir::RuntimeDir
 
 mod account;
+mod ended;
 mod greet;
 mod round;
 mod runtime_dir;
@@ -60,9 +60,10 @@ use std::{path::PathBuf, time::Duration};
 
 use account::account;
 use derisk_actions::systemd;
+use ended::Ended;
 use nix::unistd::geteuid;
 use round::{Live, round};
-use session::exited;
+use runtime_dir::RuntimeDir;
 use switch::{listen_for_switches, switch_requested};
 use tracing::{error, info};
 use vt::Console;
@@ -121,9 +122,10 @@ pub fn run(options: &Options) -> Result {
     loop {
         let active = Console::active();
         sessions.retain(|session| {
-            if !exited(session.worker) {
+            let Some(ended) = Ended::already(session.worker) else {
                 return true;
-            }
+            };
+            RuntimeDir::new(&options.runtime_dir).ended(ended);
             info!("a session ended");
             // The one on the screen leaves it dark: the login screen comes
             // back. One ending on another VT changes nothing on this one.
