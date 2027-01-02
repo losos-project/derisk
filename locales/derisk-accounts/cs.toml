@@ -1,0 +1,2 @@
+"%{argv} failed (%{status})" = "Příkaz %{argv} selhal (%{status})"
+"The passwords do not match." = "Hesla se neshodují."
