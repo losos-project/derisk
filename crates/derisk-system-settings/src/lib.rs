@@ -2,6 +2,8 @@
 //! settings file.
 //!
 //! - [`system`]: updates, resets and what this machine is.
+//! - [`computer`] and [`updates`]: its parts, and whether the system has a
+//!   newer version.
 //! - [`backup`], [`bluetooth`], [`keyboard`], [`printers`] and [`profiles`]:
 //!   backups, devices, layouts and power.
 //! - `network`, `encrypted_dns`, `phones` and `schizo`: Wi-Fi, DNS over TLS,
@@ -12,6 +14,7 @@
 mod admin;
 pub mod backup;
 pub mod bluetooth;
+pub mod computer;
 #[cfg(not(target_family = "wasm"))]
 pub mod encrypted_dns;
 #[cfg(not(target_family = "wasm"))]
@@ -26,3 +29,4 @@ pub mod profiles;
 #[cfg(not(target_family = "wasm"))]
 pub mod schizo;
 pub mod system;
+pub mod updates;

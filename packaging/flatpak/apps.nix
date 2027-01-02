@@ -120,7 +120,8 @@ in
 
   derisk-files = system (logos // symbols // types) "files" [ drives ];
   derisk-settings = system symbols "settings" [
-    home
+    # The names of the computer's parts, for the About page.
+    { Context.filesystems = home.Context.filesystems + "/run/udev:ro;"; }
     network
     (bus [
       "org.freedesktop.home1"

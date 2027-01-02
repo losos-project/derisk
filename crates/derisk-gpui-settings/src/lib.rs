@@ -32,7 +32,7 @@ use derisk_system_settings::phones::PhonesUi;
 use derisk_system_settings::{bluetooth::state::BluetoothUi, printers::state::PrintersUi};
 use fields::Fields;
 use monitors::Screens;
-use pages::{Calendars, PowerModes};
+use pages::{About, Calendars, PowerModes};
 #[cfg(not(target_family = "wasm"))]
 use pages::{Layouts, NetworkState};
 use room::Room;
@@ -42,6 +42,7 @@ use thumbs::Thumbs;
 /// The Settings window's root view.
 pub struct SettingsWindow {
     app: SettingsApp,
+    about: About,
     /// Whether the window is as narrow as a phone's, as of the last frame.
     phone: bool,
     /// How wide a row's parts are in that window.
@@ -123,6 +124,7 @@ impl SettingsWindow {
         .detach();
         let mut this = Self {
             app,
+            about: About::default(),
             phone: false,
             room: Room::new(false, f32::from(window.viewport_size().width)),
             power_modes: PowerModes::default(),
