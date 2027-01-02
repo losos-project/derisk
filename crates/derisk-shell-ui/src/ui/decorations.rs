@@ -5,7 +5,7 @@ use mcsapi_canvas::{Color32, Painter, Shadow, Stroke, StrokeKind, Vec2};
 
 use super::{ShellUi, to_rect};
 use crate::icons;
-use derisk_shell::shell::{Shell, WindowPlacement};
+use derisk_shell::shell::{Mode, Shell, WindowPlacement};
 
 /// Width of the label-coloured border around a virtual machine's window,
 /// in logical pixels: wider than the focus ring, so it still reads as a
@@ -29,6 +29,10 @@ impl ShellUi {
     /// bar shows the focused window's title and buttons. So the border is
     /// drawn just outside the frame, where the surface cannot cover it.
     pub fn paint_decoration(&self, painter: &Painter, shell: &Shell, p: &WindowPlacement) {
+        if p.mode == Mode::Fullscreen {
+            Self::paint_behind(painter, shell, p);
+            return;
+        }
         // A window that fills the work area needs no border, which would
         // only frame the screen.
         if shell.fills_monitor(p.frame) {
@@ -65,5 +69,17 @@ impl ShellUi {
             None => Stroke::new(1.0, theme.border),
         };
         painter.rect_stroke(frame, 0, stroke, StrokeKind::Outside);
+    }
+
+    /// Paints what shows of a monitor that a window has to itself where its
+    /// surface is not: black, in its machine's label if that is around it.
+    fn paint_behind(painter: &Painter, shell: &Shell, window: &WindowPlacement) {
+        if let Some(machine) = shell.window_machine(window.window)
+            && window.client != window.frame
+        {
+            let colour = icons::machine_colour(machine.label);
+            painter.rect_filled(to_rect(window.frame), 0, colour);
+        }
+        painter.rect_filled(to_rect(window.client), 0, Color32::BLACK);
     }
 }

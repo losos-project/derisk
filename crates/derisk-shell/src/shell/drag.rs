@@ -2,7 +2,7 @@
 
 use mcsapi::{Geometry, WindowId};
 
-use super::{Shell, window::Mode};
+use super::{Shell, before::Before, window::Mode};
 use derisk_geom::{
     geom::{Point, contains, rect},
     snap::{SnapZone, zone_at},
@@ -136,7 +136,7 @@ impl Shell {
         info.mode = Mode::Floating {
             frame: frame.into(),
         };
-        info.before_maximize = None;
+        info.before = Before::default();
         self.raise(drag.window);
 
         drag.target =

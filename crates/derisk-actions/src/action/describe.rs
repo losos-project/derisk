@@ -26,6 +26,11 @@ impl Action {
             Self::ToggleMaximize { window } => {
                 t!("Maximize or restore %{window}", window = which(window))
             }
+            Self::Fullscreen { window, on } => match on {
+                Some(true) => t!("Make %{window} fullscreen", window = which(window)),
+                Some(false) => t!("Take %{window} out of fullscreen", window = which(window)),
+                None => t!("Switch fullscreen for %{window}", window = which(window)),
+            },
             Self::KeepOnTop { window, on } => match on {
                 Some(true) => t!("Keep %{window} on top", window = which(window)),
                 Some(false) => t!("Stop keeping %{window} on top", window = which(window)),
@@ -135,6 +140,7 @@ impl Action {
                 | Self::Tile { window: None }
                 | Self::Float { window: None }
                 | Self::ToggleMaximize { window: None }
+                | Self::Fullscreen { window: None, .. }
                 | Self::KeepOnTop { window: None, .. }
                 | Self::Minimize { window: None }
                 | Self::MoveToWorkspace { window: None, .. }

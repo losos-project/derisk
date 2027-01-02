@@ -20,6 +20,7 @@ pub fn window_menu() -> Menu {
         entries: vec![
             MenuEntry::item("derisk.minimize", t!("Minimize")).with_shortcut("Super+↓"),
             MenuEntry::item("derisk.maximize", t!("Maximize")).with_shortcut("Super+↑"),
+            MenuEntry::item("derisk.fullscreen", t!("Full Screen")).with_shortcut("F11"),
             MenuEntry::Submenu {
                 label: t!("Snap").into(),
                 entries: vec![
@@ -55,6 +56,7 @@ pub fn shell_action(item: &str, window: u64) -> Option<Action> {
     Some(match item.strip_prefix(SHELL_PREFIX)? {
         "minimize" => Action::Minimize { window },
         "maximize" => Action::ToggleMaximize { window },
+        "fullscreen" => Action::Fullscreen { window, on: None },
         "close" => Action::Close { window },
         "tile" => Action::Tile { window },
         "float" => Action::Float { window },

@@ -1,0 +1,7 @@
+[Unit]
+Description=A window fills the screen
+Documentation=https://github.com/dasmatus/derisk
+# The compositor starts this a few seconds after a window went fullscreen
+# and stops it once none is (see derisk::systemd::FullscreenTarget). Bind to
+# it what is to run, or to be paused, meanwhile.
+PartOf=graphical-session.target

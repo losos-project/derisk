@@ -22,10 +22,11 @@ use mcsapi::WindowId;
 use mcsapi_compositor::{Command, a11y::Subtree};
 
 use super::{
-    access::TreeQuery, apps::Index, ask, awake::Awake, board, caption, captures::Saving, cards,
-    chrome_bar, cover, dialogs::Choice, dock, enhanced_assistance, guide, hung::Hung, icons,
-    idle_watch, keyboard, lock, login::Login, monitors::Monitors, osd, osk, painting::Polled,
-    privacy::FacesWatch, prompt, ready::ReadyApps, sheet, stage, tour::Tour, tray::Tray,
+    access::TreeQuery, apps::Index, ask, awake::Awake, background::Background, board, caption,
+    captures::Saving, cards, chrome_bar, cover, dialogs::Choice, dock, enhanced_assistance, guide,
+    hung::Hung, icons, idle_watch, keyboard, lock, login::Login, monitors::Monitors, osd, osk,
+    painting::Polled, privacy::FacesWatch, prompt, ready::ReadyApps, sheet, stage, tour::Tour,
+    tray::Tray,
 };
 use derisk_notifications::notifications;
 use derisk_services::{
@@ -65,7 +66,7 @@ pub struct Session {
     /// shows that [`Polled`] does not hold.
     pub(super) redraw: bool,
     pub(super) last_tick: Option<Instant>,
-    pub(super) last_sleep_check: Option<Instant>,
+    pub(super) background: Background,
     pub(super) index: Option<mpsc::Receiver<Index>>,
     pub(super) installed_rx: Option<mpsc::Receiver<Vec<DesktopEntry>>>,
     pub(super) core_apps: Vec<DesktopEntry>,
@@ -93,7 +94,6 @@ pub struct Session {
     pub(super) shortcuts: Shortcuts,
     pub(super) wallpaper: WallpaperPainter,
     pub(super) privacy: Privacy,
-    pub(super) last_sweep: Option<Instant>,
     /// Request numbers for [`Command::Describe`] and [`Command::Capture`].
     pub(super) requests: u64,
     /// Agents waiting for the accessibility tree.

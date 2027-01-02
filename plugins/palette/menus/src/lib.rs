@@ -23,6 +23,7 @@ impl Guest for Menus {
                 "activate_menu",
                 "minimize",
                 "toggle_maximize",
+                "fullscreen",
                 "close",
                 "tile",
                 "float",

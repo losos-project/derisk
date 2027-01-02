@@ -78,7 +78,7 @@ macro_rules! shortcuts {
 
 // The single chords follow GNOME's and Windows' habits where one exists
 // (Super+L locks, Super+E opens files, Super+D shows the desktop, Alt+F10
-// maximizes), and a tiling desktop's for the terminal: Super+Enter, as i3
+// maximizes, F11 goes fullscreen), and a tiling desktop's for the terminal: Super+Enter, as i3
 // and sway bind it, with the main-pane swap it used to do moved to
 // Super+Shift+Enter. The sequences group what has no
 // such habit under one prefix each: Super+W for where a window goes,
@@ -111,6 +111,8 @@ shortcuts! {
     Minimize = "minimize", Windows, t!("Minimize"), "Super+H";
     /// Maximize the focused window, or restore it.
     Maximize = "maximize", Windows, t!("Maximize or restore"), "Alt+F10";
+    /// Give the focused window the whole screen, or take that back.
+    Fullscreen = "fullscreen", Windows, t!("Full screen"), "F11";
     /// Float the focused window.
     Float = "float", Windows, t!("Float"), "Super+F";
     /// Tile the focused window.

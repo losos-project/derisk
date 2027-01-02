@@ -36,7 +36,7 @@ impl Session {
             self.shell.model = self.model.as_ref().map(|c| c.model.clone());
             if settings.privacy != self.privacy {
                 self.privacy = settings.privacy;
-                self.last_sweep = None;
+                self.background.sweep_soon();
             }
             self.monitors_kept(&settings.monitors);
             self.apply_theme();

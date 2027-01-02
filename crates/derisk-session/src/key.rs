@@ -2,8 +2,9 @@
 
 use derisk_actions::{
     action::Action,
-    keys::{Modifier, Modifiers, Step},
+    keys::{Modifier, Modifiers, Sequence, Step},
 };
+use derisk_settings_model::Shortcut;
 use mcsapi_compositor::{self as compositor, KeyInput, KeyRoute, Keysym};
 
 use super::{layout_key::layout_key, session::Session};
@@ -124,13 +125,8 @@ impl Session {
             .any(|modifier| key.mods.holds(modifier))
     }
 
-    /// Carries out the shortcut a press ends, or keeps what is typed of one so
-    /// far. Returns whether the key was for that.
-    fn shortcut_key(&mut self, key: &KeyInput) -> bool {
-        if !key.pressed {
-            return false;
-        }
-        let mods: Modifiers = [
+    fn modifiers(key: &KeyInput) -> Modifiers {
+        [
             (Modifier::Super, compositor::Modifier::Logo),
             (Modifier::Shift, compositor::Modifier::Shift),
             (Modifier::Ctrl, compositor::Modifier::Control),
@@ -138,7 +134,25 @@ impl Session {
         ]
         .into_iter()
         .filter_map(|(modifier, held)| key.mods.holds(held).then_some(modifier))
-        .collect();
+        .collect()
+    }
+
+    /// Whether `key` switches fullscreen, which is the shell's even in a
+    /// window that takes its other keys, such as a whole machine's.
+    pub(super) fn is_fullscreen_key(&self, key: &KeyInput) -> bool {
+        layout_key(key.sym).is_some_and(|name| {
+            let mods = Self::modifiers(key);
+            Sequence::is_all_of(Shortcut::Fullscreen, &self.shortcuts, mods, name)
+        })
+    }
+
+    /// Carries out the shortcut a press ends, or keeps what is typed of one so
+    /// far. Returns whether the key was for that.
+    fn shortcut_key(&mut self, key: &KeyInput) -> bool {
+        if !key.pressed {
+            return false;
+        }
+        let mods = Self::modifiers(key);
         let step = match layout_key(key.sym) {
             Some(k) => self.sequence.press(&self.shortcuts, mods, k),
             // Shift, Ctrl and the like between two chords of a sequence

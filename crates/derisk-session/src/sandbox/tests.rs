@@ -6,7 +6,7 @@ use derisk_ipc::ipc;
 use derisk_machines::{Label, SANDBOX_ENGINE};
 use derisk_shell::shell::{Mode, WindowMachine};
 use mcsapi::WindowId;
-use mcsapi_compositor::{Sandbox, Shell as _};
+use mcsapi_compositor::{KeyInput, Keysym, Modifiers, Sandbox, Shell as _};
 
 use crate::{lock::Lock, *};
 
@@ -142,4 +142,20 @@ fn nothing_takes_the_shells_keys_from_the_shell_while_it_needs_them() {
     desk.0.locked_elsewhere = false;
     desk.0.lock = Lock::Shown;
     assert!(!desk.0.inhibit_shortcuts(viewer), "lock");
+}
+
+#[test]
+fn the_fullscreen_key_is_the_shells_in_a_window_that_holds_the_others() {
+    let mut desk = Desk::new();
+    let viewer = desk.window(None);
+    let press = |sym| KeyInput {
+        sym,
+        text: None,
+        pressed: true,
+        mods: Modifiers::default(),
+    };
+    assert!(desk.0.keeps_key(&press(Keysym::F11)));
+    assert!(!desk.0.keeps_key(&press(Keysym::F10)));
+    desk.0.key(&press(Keysym::F11));
+    assert_eq!(desk.0.shell.mode(viewer), Some(Mode::Fullscreen));
 }

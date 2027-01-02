@@ -37,6 +37,7 @@ impl Session {
         // Every frame, before the host asks where the windows are.
         self.move_windows();
         self.finish_ending();
+        self.pause_background();
         if self
             .last_tick
             .is_some_and(|t| t.elapsed() < Duration::from_secs(1))
@@ -72,15 +73,12 @@ impl Session {
             }
             self.shell.can.report = to.is_some();
         }
-        if self.execute {
+        // Both show in the overview, where nothing waits.
+        if self.execute && !self.background.is_paused() {
             self.shell.failed_units = systemd::failed_units();
             // logind works the answer out from swap and memory, which is
             // more than a frame should wait on every second.
-            if self
-                .last_sleep_check
-                .is_none_or(|t| t.elapsed() >= Duration::from_secs(30))
-            {
-                self.last_sleep_check = Some(Instant::now());
+            if self.background.sleep_check_due(Instant::now()) {
                 self.shell.can.hibernate = systemd::can_hibernate();
             }
         }
@@ -126,13 +124,9 @@ impl Session {
     /// and then every few minutes, so a recent-files list an app writes
     /// again goes away soon after.
     fn sweep(&mut self) {
-        if self
-            .last_sweep
-            .is_some_and(|t| t.elapsed() < Duration::from_mins(5))
-        {
+        if self.background.is_paused() || !self.background.sweep_due(Instant::now()) {
             return;
         }
-        self.last_sweep = Some(Instant::now());
         let Some(data) = privacy::data_home() else {
             return;
         };

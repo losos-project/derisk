@@ -12,7 +12,8 @@ use derisk_geom::geom::{gap_insets, inset_sides, rect};
 pub struct WindowPlacement {
     /// The window.
     pub window: WindowId,
-    /// Full frame. Windows have no title bar, so it is also the client's.
+    /// Full frame. Windows have no title bar, so it is also the client's,
+    /// but for the label around a fullscreen window of an untrusted machine.
     pub frame: Geometry,
     /// Area for the client surface; configure the toplevel to this size.
     pub client: Geometry,
@@ -43,7 +44,7 @@ impl Shell {
         if let Some(keyboard) = self.keyboard_area().filter(|_| here) {
             for p in out.iter_mut().filter(|p| p.focused) {
                 p.frame = clear_of_keyboard(p.frame, keyboard, self.work_area());
-                p.client = p.frame;
+                p.client = self.client_in(p.window, p.frame);
             }
         }
         out
@@ -74,12 +75,14 @@ impl Shell {
         let members: BTreeSet<WindowId> = ws.windows().collect();
         let area = self.work_area_in(self.area_of(ws.id()));
         let gap = self.profile.gap;
-        let visible = |w: &WindowId| !self.is_minimized(*w);
-        // No title bar: the client has the whole frame.
+        let filling = self.filling(ws);
+        let put_away =
+            |w: &WindowId| filling != Some(*w) && self.windows[w].mode == Mode::Fullscreen;
+        let visible = |w: &WindowId| !self.is_minimized(*w) && !put_away(w);
         let place = |window: WindowId, frame: Geometry| WindowPlacement {
             window,
             frame,
-            client: frame,
+            client: self.client_in(window, frame),
             mode: self.windows[&window].mode,
             focused: focused == Some(window),
         };
@@ -87,7 +90,8 @@ impl Shell {
         let tiled: Vec<WindowId> = ws
             .windows()
             .filter(visible)
-            .filter(|w| self.windows[w].mode == Mode::Tiled)
+            // A fullscreen one keeps its tile, so the others keep their size.
+            .filter(|w| self.windows[w].usual_mode() == Mode::Tiled)
             .collect();
         let ((area_before, area_after), (tile_before, tile_after)) = gap_insets(gap);
         let tile_area = inset_sides(area, area_before, area_after);
@@ -109,14 +113,16 @@ impl Shell {
             picked.map_or_default(|p| self.making_way(p.window, p.frame, &members, area));
         let loose = |w: WindowId| match self.windows[&w].mode {
             Mode::Tiled => None,
+            Mode::Fullscreen => Some(place(w, self.area_of(ws.id()))),
             Mode::Floating { frame } => Some(place(w, frame.into())),
             Mode::Snapped { zone } => Some(place(w, zone.geometry(area, gap))),
         };
         let made_way = |w: &WindowId| under.contains(w) || behind.contains(w);
+        let in_grid = grid.iter().filter(|p| Some(p.window) != filling);
         let mut out: Vec<_> = under.iter().filter_map(|w| loose(*w)).collect();
-        out.extend(grid.iter().filter(|p| Some(*p) != picked));
+        out.extend(in_grid.filter(|p| Some(*p) != picked));
         out.extend(behind.iter().filter_map(|w| loose(*w)));
-        out.extend(picked);
+        out.extend(picked.filter(|p| Some(p.window) != filling));
         let rest = self.stack.iter().filter(|w| members.contains(w));
         let rest = rest.filter(|w| visible(w) && !made_way(w));
         out.extend(rest.filter_map(|w| loose(*w)));

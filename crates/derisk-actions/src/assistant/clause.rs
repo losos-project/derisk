@@ -123,7 +123,8 @@ impl Clause<'_> {
             "minimize" | "minimise" | "hide" if !self.has("overview") => {
                 Action::Minimize { window }
             }
-            "maximize" | "maximise" | "fullscreen" | "restore" | "unmaximize" | "unmaximise" => {
+            "fullscreen" => Action::Fullscreen { window, on: None },
+            "maximize" | "maximise" | "restore" | "unmaximize" | "unmaximise" => {
                 Action::ToggleMaximize { window }
             }
             "float" | "unsnap" | "untile" => Action::Float { window },

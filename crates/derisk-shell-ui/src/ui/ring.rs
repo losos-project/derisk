@@ -6,7 +6,7 @@ use mcsapi_canvas::{Canvas, Order, Pos2, Stroke, StrokeKind, Vec2};
 use super::{ShellUi, to_rect};
 use crate::{icons, motion};
 use derisk_motion::{DOT, arc, ease, f};
-use derisk_shell::shell::{Shell, WindowPlacement};
+use derisk_shell::shell::{Mode, Shell, WindowPlacement};
 
 /// Width of the accent ring around the focused window, in logical pixels.
 pub const FOCUS_RING: f32 = 2.0;
@@ -96,12 +96,12 @@ impl ShellUi {
     }
 }
 
-/// The focused window, when it has a frame to ring: not filling the
-/// work area of its monitor.
+/// The focused window, when it has a frame to ring: not filling its
+/// monitor, or the work area there.
 fn ringed(shell: &Shell) -> Option<WindowPlacement> {
     shell
         .placements()
         .into_iter()
         .find(|p| p.focused)
-        .filter(|p| !shell.fills_monitor(p.frame))
+        .filter(|p| p.mode != Mode::Fullscreen && !shell.fills_monitor(p.frame))
 }
