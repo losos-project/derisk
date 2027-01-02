@@ -112,6 +112,12 @@ fn action_icons_come_from_papirus() {
     assert_eq!(find("list-add"), None);
     assert_eq!(find("applications-all"), None);
 
+    // A theme outside the chain gives its symbolic icons, never a picture.
+    write("Humanity/devices/16/printer.svg");
+    assert_eq!(find("printer"), None);
+    let printer = write("Adwaita/symbolic/devices/printer-symbolic.svg");
+    assert_eq!(find("printer"), Some(printer));
+
     // A set theme and the themes it inherits come first, Adwaita-style
     // `scalable/actions` included; Papirus fills in what they lack.
     let breeze = write("Breeze/actions/16/window-close.svg");

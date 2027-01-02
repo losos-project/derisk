@@ -68,7 +68,7 @@ pub fn glyph(name: &str) -> &'static str {
         "bluetooth" => "ᛒ",
         "help-about" => "ℹ",
         "top_bar" => "▔",
-        "office-calendar" => "📅",
+        "office-calendar" => "⊞",
         "printer" => "🖨",
         "utilities-system-monitor" => "📈",
         "view-conversation-balloon" => "💬",
