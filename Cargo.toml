@@ -24,6 +24,10 @@ repository = "https://github.com/losos-project/derisk"
 [workspace.lints.rust]
 unsafe_code = "forbid"
 
+[workspace.lints.cargo]
+# [workspace.dependencies] names only what a member uses.
+unused_workspace_dependencies = "deny"
+
 [workspace.dependencies]
 # Hands the session's dialogs to the GPUI app that draws them.
 async-channel = "2.5"
@@ -105,7 +109,6 @@ derisk-gpui-settings = { path = "crates/derisk-gpui-settings", version = "0.1.0"
 # code LosOS and LosOS Desktop share.
 losos-machines = { git = "https://github.com/losos-project/common", rev = "9bd15bb2425286ae33b0603eb78c65d447211bfa" }
 derisk-machines = { path = "crates/derisk-machines", version = "0.1.0" }
-derisk-terminal = { path = "crates/derisk-terminal", version = "0.1.0" }
 derisk-terminal-clipboard = { path = "crates/derisk-terminal-clipboard", version = "0.1.0" }
 derisk-terminal-gl = { path = "crates/derisk-terminal-gl", version = "0.1.0" }
 derisk-store = { path = "crates/derisk-store", version = "0.1.0" }

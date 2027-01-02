@@ -3134,7 +3134,6 @@ dependencies = [
 name = "derisk-web"
 version = "0.1.0"
 dependencies = [
- "derisk-files",
  "derisk-gpui",
  "derisk-gpui-kit",
  "derisk-sys",
