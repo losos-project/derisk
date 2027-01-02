@@ -1,7 +1,7 @@
 //! The System page: updates, the security report, Secure Boot, virtual
 //! machines and the factory reset. None is derisk's own setting.
 
-use derisk_system_settings::system::{CADENCES, Check};
+use derisk_system_settings::system::{Cadence, Check};
 use derisk_words::{Words, t};
 use gpui::{
     AnyElement, Context, IntoElement, ParentElement, StatefulInteractiveElement, Styled, div,
@@ -48,10 +48,9 @@ impl SettingsWindow {
         let ui = self.app.system_ui();
         let pending = ui.switching_to();
         let error = ui.cadence_error().map(str::to_owned);
-        for cadence in &CADENCES {
+        for cadence in Cadence::offered(current) {
             let selected = pending.unwrap_or(current) == cadence.id;
-            let id = cadence.id;
-            let row = Frame::list_row(cx, format!("cadence-{id}"), selected)
+            let row = Frame::list_row(cx, format!("cadence-{}", cadence.id), selected)
                 .h_auto()
                 .px(Measure::space(10.0))
                 .py(Measure::space(8.0))
@@ -60,7 +59,8 @@ impl SettingsWindow {
                 .child(Words::of(cadence.name));
             parts.push(if pending.is_none() {
                 row.on_click(cx.listener(move |this, _, _, cx| {
-                    this.app.system_ui().switch_to(id);
+                    let other = (cadence.id != current).then_some(cadence);
+                    this.app.system_ui().choose(other);
                     cx.notify();
                 }))
                 .into_any_element()

@@ -4,7 +4,7 @@
 use std::sync::mpsc;
 
 use super::{
-    CADENCE_ARGV, Check, REPORT_ARGV, RESET_ARGV, Reset, SECURE_BOOT_ARGV, SecureBoot,
+    CADENCE_ARGV, Cadence, Check, REPORT_ARGV, RESET_ARGV, Reset, SECURE_BOOT_ARGV, SecureBoot,
     parse_cadence, parse_report, parse_reset, parse_secure_boot, set_cadence_argv, varlink,
 };
 use crate::admin::Program;
@@ -49,6 +49,8 @@ pub struct SystemUi {
     pub(crate) confirm: bool,
     pub(crate) resetting: Option<mpsc::Receiver<Result<String, String>>>,
     pub(crate) error: Option<String>,
+    /// The cadence whose question is open.
+    choosing: Option<&'static Cadence>,
     /// The cadence being switched to, while polkit asks and the unit runs.
     pub(crate) switching: Option<(&'static str, mpsc::Receiver<Result<String, String>>)>,
     pub(crate) cadence_error: Option<String>,
@@ -58,6 +60,17 @@ pub struct SystemUi {
 }
 
 impl SystemUi {
+    /// Asks whether to follow `cadence`, or with `None` no longer does.
+    pub fn choose(&mut self, cadence: Option<&'static Cadence>) {
+        self.choosing = cadence;
+    }
+
+    /// The cadence whose question is open.
+    #[must_use]
+    pub fn choosing(&self) -> Option<&'static Cadence> {
+        self.choosing
+    }
+
     pub(crate) fn refresh(&mut self) {
         let (tx, rx) = mpsc::channel();
         derisk_sys::thread::detach(move || {
@@ -82,6 +95,7 @@ impl SystemUi {
             let _ = tx.send(Program::stdout(&argv));
         });
         self.cadence_error = None;
+        self.choosing = None;
         self.switching = Some((cadence, rx));
     }
 

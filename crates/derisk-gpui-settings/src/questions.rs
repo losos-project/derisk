@@ -6,7 +6,7 @@ use derisk_connect::Ask;
 use derisk_gpui_kit::Question;
 use derisk_settings::Page;
 use derisk_system_settings::printers::change::Change;
-use derisk_words::t;
+use derisk_words::{Words, t};
 use gpui::{Context, Window};
 use mcsapi_components_gpui::Dialog;
 
@@ -24,7 +24,9 @@ impl SettingsWindow {
         }
         match self.app.page {
             Page::Users => self.leaving(window, cx),
-            Page::System => self.erasing(window, cx),
+            Page::System => self
+                .hastening(window, cx)
+                .or_else(|| self.erasing(window, cx)),
             #[cfg(not(target_family = "wasm"))]
             Page::Phones => self.forgetting(window, cx),
             Page::Printers => self.removing(window, cx),
@@ -107,6 +109,21 @@ impl SettingsWindow {
             this.phones.ask(Ask::Forget(phone.id().to_owned()));
         };
         let no = |this: &mut Self, _: &mut Context<Self>| this.phones.leave(None);
+        Some(question.dialog(window, cx, yes, no))
+    }
+
+    /// Whether to follow faster releases, which there is no way back from.
+    fn hastening(&mut self, window: &mut Window, cx: &mut Context<Self>) -> Option<Dialog> {
+        let cadence = self.app.system_ui().choosing()?;
+        let question = Question::new(
+            t!("Switch to %{name}?", name = Words::of(cadence.name)),
+            t!("You can only go back by installing the system again."),
+            t!("Switch"),
+        );
+        let yes = move |this: &mut Self, _: &mut Context<Self>| {
+            this.app.system_ui().switch_to(cadence.id);
+        };
+        let no = |this: &mut Self, _: &mut Context<Self>| this.app.system_ui().choose(None);
         Some(question.dialog(window, cx, yes, no))
     }
 

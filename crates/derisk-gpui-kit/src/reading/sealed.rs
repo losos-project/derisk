@@ -7,7 +7,7 @@ use std::{
 };
 
 /// A test that must find the same on every machine: an empty home, no
-/// programs, no services.
+/// programs but those it puts in its home, no services.
 pub struct Sealed;
 
 impl Sealed {
@@ -45,6 +45,7 @@ impl Sealed {
             .env_clear()
             .env(Self::inside(), home)
             .env("HOME", home)
+            .env("PATH", home)
             .env("XDG_DATA_DIRS", home)
             .env("XDG_RUNTIME_DIR", home)
             // The setup's look that is words alone, whatever the day.
