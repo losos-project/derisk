@@ -18,21 +18,13 @@ use derisk_portal::{
     portal::{self, Background, FileChooser, Questions, Screenshots, Settings, Wallpaper},
     prompter::Prompter,
 };
-use futures_task::{FutureObj, Spawn, SpawnError};
 use miette::{IntoDiagnostic, WrapErr};
 use tracing_subscriber::EnvFilter;
 
-/// Has the portal's tasks run on this process's runtime.
-struct OnTokio;
+/// This service.
+struct Backend;
 
-impl Spawn for OnTokio {
-    fn spawn_obj(&self, task: FutureObj<'static, ()>) -> Result<(), SpawnError> {
-        tokio::spawn(task);
-        Ok(())
-    }
-}
-
-impl OnTokio {
+impl Backend {
     /// Serves the portals until the bus goes away.
     #[tokio::main(flavor = "current_thread")]
     async fn serve() -> miette::Result<()> {
@@ -76,7 +68,7 @@ impl OnTokio {
         Builder::new(BUS_NAME)
             .into_diagnostic()
             .wrap_err_with(|| format!("serving {BUS_NAME}"))?
-            .with_spawn(OnTokio)
+            .with_spawn(dialogs.clone())
             .settings(Settings { appearance })
             .file_chooser(FileChooser::new(dialogs.clone()))
             .screenshot(Screenshots::new(dialogs.clone()))
@@ -108,6 +100,6 @@ fn main() -> miette::Result<()> {
     if std::env::args().nth(1).as_deref() == Some(Decoder::word()) {
         return Decoder::serve().into_diagnostic();
     }
-    OnTokio::logging();
-    OnTokio::serve()
+    Backend::logging();
+    Backend::serve()
 }

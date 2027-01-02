@@ -1,7 +1,7 @@
 //! Screenshots and picked colors, from the session's compositor.
 
 use derisk_words::t;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use ashpd::{
     MaybeAppID, PortalError, Uri, WindowIdentifierType,
@@ -15,7 +15,7 @@ use ashpd::{
 use serde_json::json;
 
 use super::{app_name, failed};
-use crate::{agent::Session, dialogs::Dialogs, files, pick};
+use crate::{dialogs::Dialogs, files, pick};
 use derisk_dialogs::Question;
 
 /// `org.freedesktop.impl.portal.Screenshot`: the whole screen or an area
@@ -41,6 +41,19 @@ impl Screenshots {
         let window = self.dialogs.expect(&token.to_string());
         let said = window.run(args, Vec::new()).await.map_err(failed)?;
         Ok(said.and_then(|line| pick::parse(&line)))
+    }
+
+    /// A screenshot of the whole screen from the session, in the runtime
+    /// directory where the session keeps its last few.
+    async fn capture(&self) -> Result<PathBuf> {
+        let session = self.dialogs.session().cloned();
+        let session = session.ok_or_else(|| failed("there is no derisk session"))?;
+        let take = async move { Some(session.call(json!({"method": "screenshot"})).await) };
+        let taken = self.dialogs.on_runtime(take).await;
+        let taken = taken.transpose().map_err(PortalError::Failed)?;
+        taken
+            .and_then(|taken| taken["path"].as_str().map(PathBuf::from))
+            .ok_or_else(|| failed("the session returned no screenshot"))
     }
 }
 
@@ -75,7 +88,7 @@ impl ScreenshotImpl for Screenshots {
         let screen = options.target() == Some(AvailableTargets::SCREEN);
         if area || (interactive && !screen) {
             self.dialogs.program().map_err(failed)?;
-            let capture = capture().await?;
+            let capture = self.capture().await?;
             let args = pick::args("area", &capture, &app);
             let Some(pick::Picked::Area(x, y, w, h)) = self.picked(&token, args).await? else {
                 return Err(PortalError::Cancelled("no area was picked".into()));
@@ -106,7 +119,7 @@ impl ScreenshotImpl for Screenshots {
                 return Err(PortalError::Cancelled("the screenshot was declined".into()));
             }
         }
-        keep(&capture().await?)
+        keep(&self.capture().await?)
     }
 
     async fn pick_color(
@@ -119,7 +132,7 @@ impl ScreenshotImpl for Screenshots {
         // The person points at the color on a frozen picture of the screen.
         // Nothing else leaves: the app gets three numbers.
         self.dialogs.program().map_err(failed)?;
-        let capture = capture().await?;
+        let capture = self.capture().await?;
         let args = pick::args("color", &capture, &app_name(app_id.as_ref()));
         let Some(pick::Picked::Point(x, y)) = self.picked(&token, args).await? else {
             return Err(PortalError::Cancelled("no color was picked".into()));
@@ -127,20 +140,6 @@ impl ScreenshotImpl for Screenshots {
         let [red, green, blue] = pick::color_at(&capture, x, y).map_err(failed)?;
         Ok(Color::new(red, green, blue))
     }
-}
-
-/// A screenshot of the whole screen from the session, in the runtime
-/// directory where the session keeps its last few.
-async fn capture() -> Result<std::path::PathBuf> {
-    let session = Session::find().ok_or_else(|| failed("there is no derisk session"))?;
-    let result = session
-        .call(json!({"method": "screenshot"}))
-        .await
-        .map_err(PortalError::Failed)?;
-    result["path"]
-        .as_str()
-        .map(std::path::PathBuf::from)
-        .ok_or_else(|| failed("the session returned no screenshot"))
 }
 
 /// Copies a screenshot into the pictures folder, where the app is handed it.

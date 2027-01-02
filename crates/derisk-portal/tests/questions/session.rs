@@ -19,16 +19,16 @@ use tokio::{
 use crate::{Options, Reply, StandIn, handle};
 
 /// The session's end of the socket.
-struct Desk(UnixListener);
+pub struct Desk(UnixListener);
 
 /// One program's connection to it.
-struct Caller {
+pub struct Caller {
     lines: Lines<BufReader<OwnedReadHalf>>,
     write: OwnedWriteHalf,
 }
 
 impl Desk {
-    fn open(name: &str) -> (Self, Session) {
+    pub fn open(name: &str) -> (Self, Session) {
         let name = format!("derisk-{name}-{}.sock", std::process::id());
         let socket = std::env::temp_dir().join(name);
         let _ = std::fs::remove_file(&socket);
@@ -38,18 +38,27 @@ impl Desk {
 
     /// The next one to ask, and its question.
     async fn asked(&self) -> (Caller, Question) {
+        let (caller, mut request) = self.called().await;
+        assert_eq!(request["method"], "question");
+        let question = serde_json::from_value(request["question"].take());
+        (caller, question.unwrap())
+    }
+
+    /// The next one to call, and its request.
+    pub async fn called(&self) -> (Caller, Value) {
         let (read, write) = self.0.accept().await.unwrap().0.into_split();
         let mut lines = BufReader::new(read).lines();
         let line = lines.next_line().await.unwrap().unwrap();
-        let mut request: Value = serde_json::from_str(&line).unwrap();
-        assert_eq!(request["method"], "question");
-        let question = serde_json::from_value(request["question"].take());
-        (Caller { lines, write }, question.unwrap())
+        (
+            Caller { lines, write },
+            serde_json::from_str(&line).unwrap(),
+        )
     }
 }
 
 impl Caller {
-    async fn hears(&mut self, line: &Value) {
+    /// Sends it `line`.
+    pub async fn hears(&mut self, line: &Value) {
         let line = format!("{line}\n");
         self.write.write_all(line.as_bytes()).await.unwrap();
     }
