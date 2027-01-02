@@ -4,7 +4,8 @@
 # `update` runs `cargo update` on every Cargo.lock (which stays within the
 # versions each Cargo.toml allows, and within rust-version), `npm update
 # --package-lock-only` on every package-lock.json and `nix flake update`
-# when there is a flake.lock.
+# when there is a flake.lock. tools/update-glibc then moves the glibc of
+# derisk's Flatpaks to the fixes that nixpkgs' staging has.
 #
 # If anything changed, `update` commits the result straight to the default
 # branch, with no pull request: CI's run on that commit is the check, and a
@@ -74,6 +75,7 @@ jobs:
           if [ -e flake.lock ]; then
             nix flake update 2>&1 | tee "$RUNNER_TEMP/flake"
           fi
+          tools/update-glibc > "$RUNNER_TEMP/glibc"
           git ls-files ':(glob)**/Cargo.lock' | while read -r lock; do
             echo "cargo update in $(dirname "$lock")"
             cargo update --manifest-path "$(dirname "$lock")/Cargo.toml" < /dev/null
@@ -124,6 +126,7 @@ jobs:
             ' "$RUNNER_TEMP/flake"
             git diff --numstat -- ':(glob)**/Cargo.lock' ':(glob)**/package-lock.json' |
               awk '{ printf "- `%s`: +%s -%s lines\n", $3, $1, $2 }'
+            cat "$RUNNER_TEMP/glibc"
             if [ -s "$RUNNER_TEMP/releases" ]; then
               echo
               echo "Git dependencies at their weekly releases:"

@@ -23,7 +23,13 @@
 
 let
   inherit (pkgs) lib;
-  inherit (import ./relocate.nix { inherit pkgs; }) relocate;
+  inherit
+    (import ./relocate.nix {
+      inherit pkgs;
+      inherit (pkgs.callPackage ./glibc-fixed.nix { glibcs = [ pkgs.glibc ]; }) inPlace;
+    })
+    relocate
+    ;
 
   runtime = {
     branch = "26.08";
