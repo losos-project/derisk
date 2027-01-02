@@ -61,6 +61,7 @@ let
     "remote-viewer"
     "systemctl"
     "systemd-analyze"
+    "systemd-run"
     "timedatectl"
     "tvos-app-support"
     "ubuntu-app-support"
