@@ -31,14 +31,14 @@ impl LoginLook {
     const TOP: f32 = 56.0;
 
     /// The whole screen: the clock and the date at the top and `column` in
-    /// the middle, over the default wallpaper and `picture` when there is
+    /// the middle, over the default `wallpaper` and `picture` when there is
     /// one. On a short screen `column` moves down to stay clear of the
     /// clock, and scrolls once it has no more room.
     #[must_use]
     pub fn screen(
         cx: &App,
         clock: &Clock,
-        picture: Option<AnyElement>,
+        (wallpaper, picture): (Wallpaper, Option<AnyElement>),
         column: impl IntoIterator<Item = AnyElement>,
     ) -> Div {
         let screen = Frame::root(cx)
@@ -48,7 +48,7 @@ impl LoginLook {
             .justify_center()
             .line_height(relative(Self::LEADING));
         let screen = match cx.try_global::<DesktopTheme>() {
-            Some(theme) => screen.child(Wallpaper::element(&theme.0)),
+            Some(theme) => screen.child(wallpaper.element(&theme.0)),
             None => screen,
         };
         // The same share of the height above and below keeps the column in the

@@ -87,3 +87,23 @@ fn pictures_and_folders_get_thumbnails() {
     assert!(derisk_settings_model::thumbnail_rgba(&dir.join("broken.png")).is_none());
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn the_logo_goes_with_the_default_wallpaper() {
+    use derisk_settings_model::{Wallpaper, WallpaperKind};
+    for kind in WallpaperKind::ALL {
+        let wallpaper = Wallpaper {
+            kind,
+            ..Wallpaper::default()
+        };
+        let default = kind == WallpaperKind::Default;
+        assert_eq!(wallpaper.has_logo(), default, "{kind:?}");
+        assert_eq!(wallpaper.has_logo_locked(), default, "{kind:?}");
+    }
+    let own_lock = Wallpaper {
+        lock_screen: "/home/me/Pictures/lake.jpg".into(),
+        ..Wallpaper::default()
+    };
+    assert!(own_lock.has_logo());
+    assert!(!own_lock.has_logo_locked());
+}

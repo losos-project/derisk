@@ -4,7 +4,7 @@ use std::time::Instant;
 
 use derisk_nearest::Nearest;
 use derisk_settings_model::WallpaperKind;
-use mcsapi_canvas::{Color32, Mesh, Painter, Rect, Theme};
+use mcsapi_canvas::{Color32, Mesh, Painter, Pos2, Rect, Theme};
 
 use super::{
     Visibility, WallpaperPainter,
@@ -28,7 +28,7 @@ impl WallpaperPainter {
             self.logo = Self::load_logo(painter);
         }
         let c = self.config.clone();
-        let logo = self.logo.as_ref();
+        let (logo, with_logo) = (self.logo.as_ref(), self.with_logo);
         let buttons = self.clear_of;
         let fallback = |painter: &Painter, screen: Rect| match c.kind {
             WallpaperKind::Color => {
@@ -38,7 +38,11 @@ impl WallpaperPainter {
             _ => {
                 let under = buttons.filter(|rect| screen.contains(rect.center()));
                 let floor = under.map_or(screen.max.y, |rect| rect.min.y);
-                paint_wallpaper(painter, screen, theme, (logo, floor));
+                paint_wallpaper(painter, screen, theme);
+                if with_logo {
+                    let corner = Pos2::new(screen.max.x, floor);
+                    Self::paint_logo(painter, corner, theme, logo);
+                }
             }
         };
         let error = match &mut self.source {

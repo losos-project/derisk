@@ -1,20 +1,12 @@
-//! derisk's own wallpaper: a gradient, a glow and the system's logo.
+//! derisk's own wallpaper: a gradient and a glow.
 
 use derisk_nearest::Nearest;
-use derisk_settings_model::Fit;
-use mcsapi_canvas::{Color32, Mesh, Painter, Pos2, Rect, Stroke, TextureHandle, Theme, Vec2};
+use mcsapi_canvas::{Color32, Mesh, Painter, Rect, Theme, Vec2};
 
-use crate::wallpaper::{WallpaperPainter, placement};
+use crate::wallpaper::WallpaperPainter;
 
-/// Paints the desktop wallpaper: a vertical gradient with a soft accent glow
-/// and in the lower right corner the system's `logo`, or derisk's mark
-/// without one.
-pub fn paint_wallpaper(
-    painter: &Painter,
-    screen: Rect,
-    theme: &Theme,
-    (logo, floor): (Option<&TextureHandle>, f32),
-) {
+/// Paints the desktop wallpaper: a vertical gradient with a soft accent glow.
+pub fn paint_wallpaper(painter: &Painter, screen: Rect, theme: &Theme) {
     let [top, bottom] = WallpaperPainter::GRADIENT;
     let mut mesh = Mesh::default();
     mesh.colored_vertex(screen.min, top);
@@ -25,20 +17,6 @@ pub fn paint_wallpaper(
     mesh.add_triangle(1, 2, 3);
     painter.mesh(mesh);
     painter.mesh(glow_mesh(screen, theme.accent));
-    let mark = Pos2::new(screen.max.x, floor) - Vec2::new(64.0, 56.0);
-    if let Some(logo) = logo {
-        let room = Rect::from_center_size(mark, Vec2::splat(WallpaperPainter::logo_side()));
-        let (place, uv) = placement(Fit::Fit, logo.size(), room);
-        painter.image(logo.id(), place, uv, Color32::WHITE);
-        return;
-    }
-    painter.circle_filled(mark, 18.0, theme.accent.gamma_multiply(0.35));
-    // The mark's d: its bowl, and its stem on the right.
-    let ink = Stroke::new(1.5, theme.background.gamma_multiply(0.9));
-    painter.circle_stroke(mark + Vec2::new(-0.5, 3.0), 4.0, ink);
-    let stem = mark + Vec2::new(4.5, 0.0);
-    let half = Vec2::new(0.0, 8.0);
-    painter.line(vec![stem - half, stem + half], ink);
 }
 
 /// The wallpaper's glow: twelve faint accent circles, each smaller than the

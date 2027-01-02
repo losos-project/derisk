@@ -7,7 +7,10 @@ use gpui::{
 use mcsapi_components_gpui::{Input, OsdHost};
 
 use super::{Greeter, stage::Stage};
-use derisk_gpui_kit::{login::LoginLook, theme::DesktopTheme};
+use derisk_gpui_kit::{
+    login::{LoginLook, Wallpaper},
+    theme::DesktopTheme,
+};
 
 impl Greeter {
     /// Enter sends what was typed, and Escape goes back to the name. The
@@ -86,7 +89,8 @@ impl Greeter {
 impl Render for Greeter {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let column = self.column(cx);
-        let screen = LoginLook::screen(cx, &self.clock, None, column).child(OsdHost);
+        let screen =
+            LoginLook::screen(cx, &self.clock, (Wallpaper::Logo, None), column).child(OsdHost);
         match cx.try_global::<DesktopTheme>() {
             Some(theme) if self.arrival.moving() => screen.child(self.arrival.element(&theme.0)),
             _ => screen,
