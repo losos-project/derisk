@@ -28,6 +28,8 @@ pub struct Catalog {
     apps: Vec<App>,
     by_id: HashMap<String, usize>,
     by_category: BTreeMap<Category, Vec<usize>>,
+    /// How many apps each section has, the largest first.
+    sections: BTreeMap<Category, Vec<(String, usize)>>,
     trials: Option<Trials>,
 }
 
@@ -63,6 +65,8 @@ impl Catalog {
                 catalog.by_category.entry(category).or_default().push(i);
             }
         }
+        let counted = Category::ALL.map(|category| (category, catalog.count_sections(category)));
+        catalog.sections = counted.into();
         catalog
     }
 
@@ -115,20 +119,22 @@ impl Catalog {
 
     /// The sections of `category` with how many apps each has, the largest
     /// first. Sections with fewer than `at_least` apps are left out, so the
-    /// row of them stays short.
+    /// list of them stays short.
     #[must_use]
-    pub fn sections(&self, category: Category, at_least: usize) -> Vec<(String, usize)> {
+    pub fn sections(&self, category: Category, at_least: usize) -> &[(String, usize)] {
+        let all = self.sections.get(&category).map_or(&[][..], Vec::as_slice);
+        &all[..all.partition_point(|&(_, count)| count >= at_least)]
+    }
+
+    fn count_sections(&self, category: Category) -> Vec<(String, usize)> {
         let mut counts: BTreeMap<&str, usize> = BTreeMap::new();
         for app in self.in_category(category, None) {
             for section in category::sections(&app.component, category) {
                 *counts.entry(section).or_default() += 1;
             }
         }
-        let mut sections: Vec<(String, usize)> = counts
-            .into_iter()
-            .filter(|&(_, n)| n >= at_least)
-            .map(|(s, n)| (s.to_owned(), n))
-            .collect();
+        let counts = counts.into_iter().map(|(s, n)| (s.to_owned(), n));
+        let mut sections: Vec<(String, usize)> = counts.collect();
         sections.sort_by(|a, b| b.1.cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
         sections
     }

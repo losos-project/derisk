@@ -106,7 +106,7 @@ fn loads_pages_and_orders_without_a_window() {
     model.go(Page::App("org.example.Chess".into()));
     model.back();
     assert_eq!(model.page, Page::Category(Category::Games, None));
-    model.section(Category::Games, Some("Arcade".into()));
+    model.go(Page::Category(Category::Games, Some("Arcade".into())));
     model.back();
     assert_eq!(model.page, Page::Explore);
     model.back();

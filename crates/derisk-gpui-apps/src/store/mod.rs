@@ -5,6 +5,7 @@
 //! frame.
 
 mod about;
+mod accordion;
 mod actions;
 mod app_page;
 mod asking;
@@ -58,6 +59,8 @@ pub struct Store {
     focus: FocusHandle,
     right_click: RightClick,
     sidebar: Sidebar,
+    /// The categories and systems whose parts the sidebar shows.
+    listed: Vec<Page>,
     /// The app that the right click under way is on.
     pointed: Option<String>,
     _subscriptions: [Subscription; 2],
@@ -77,6 +80,11 @@ impl Store {
         if installed {
             model.go(Page::Installed);
         }
+        Self::on(model, window, cx)
+    }
+
+    /// The store with `model` behind it.
+    pub fn on(model: StoreModel, window: &mut Window, cx: &mut Context<Self>) -> Self {
         let search = cx.new(|cx| TextInput::new(cx).placeholder(t!("Search")));
         let searched = cx.observe(&search, |this: &mut Self, input, cx| {
             input.read(cx).text().clone_into(&mut this.model.query);
@@ -107,6 +115,7 @@ impl Store {
             focus,
             right_click: RightClick::default(),
             sidebar,
+            listed: Vec::new(),
             pointed: None,
             _subscriptions: [searched, kept],
         }

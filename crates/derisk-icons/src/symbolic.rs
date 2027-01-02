@@ -43,6 +43,7 @@ pub fn glyph(name: &str) -> &'static str {
         "display-brightness" | "keyboard-brightness" => "☀",
         "pan-up" => "⏶",
         "pan-down" => "⏷",
+        "pan-end" => "⏵",
         "media-playback-start" => "▶",
         "folder" | "folder-remote" => "🗀",
         "text-x-generic" | "text-x-script" => "🗋",

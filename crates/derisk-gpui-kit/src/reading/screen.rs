@@ -4,7 +4,7 @@ use std::{sync::Arc, time::Duration};
 
 use gpui::{
     App, Entity, HeadlessAppContext, KeyUpEvent, Keystroke, MouseDownEvent, MouseUpEvent,
-    PlatformInput, Render, Window, WindowHandle, point, px, size,
+    PlatformInput, Point, Render, ScaledPixels, Window, WindowHandle, point, px, size,
 };
 
 use super::{ink::Ink, letters::Letters, words::Words};
@@ -93,7 +93,21 @@ impl<V: Render + 'static> Screen<V> {
     /// Returns an error when the view closed its window.
     pub fn press(&mut self, text: &str) -> gpui::Result<bool> {
         self.lines()?;
-        let Some(place) = self.ink.place(text) else {
+        self.click(self.ink.places(text).first().copied())
+    }
+
+    /// [`Self::press`] on the last line that reads `text`.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the view closed its window.
+    pub fn press_last(&mut self, text: &str) -> gpui::Result<bool> {
+        self.lines()?;
+        self.click(self.ink.places(text).last().copied())
+    }
+
+    fn click(&mut self, place: Option<Point<ScaledPixels>>) -> gpui::Result<bool> {
+        let Some(place) = place else {
             return Ok(false);
         };
         let window = self.window.into();
