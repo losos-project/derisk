@@ -92,6 +92,9 @@ pub struct WallpaperPainter {
     source: Source,
     /// The system's logo, which derisk's gradient shows.
     logo: Option<TextureHandle>,
+    /// Whether the gradient shows it: not in place of a wallpaper of a
+    /// person's own that is still loading or failed to.
+    with_logo: bool,
     /// What the logo stays clear of: the buttons at a screen's bottom edge.
     clear_of: Option<Rect>,
 }
@@ -103,6 +106,7 @@ impl Default for WallpaperPainter {
             loaded_for: None,
             source: Source::Plain,
             logo: None,
+            with_logo: true,
             clear_of: None,
         }
     }
@@ -111,6 +115,7 @@ impl Default for WallpaperPainter {
 impl WallpaperPainter {
     /// Follows new settings; reloads only when the wallpaper changed.
     pub fn configure(&mut self, config: &Wallpaper) {
+        self.with_logo = config.has_logo();
         let config = config.shown();
         if config != self.config {
             self.config = config;

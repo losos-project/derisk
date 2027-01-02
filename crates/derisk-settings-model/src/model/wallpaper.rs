@@ -140,6 +140,20 @@ impl Wallpaper {
         }
     }
 
+    /// Whether the system's logo shows on the desktop: only on the default,
+    /// and no longer once a person picked another wallpaper.
+    #[must_use]
+    pub fn has_logo(&self) -> bool {
+        self.kind == WallpaperKind::Default
+    }
+
+    /// Whether the logo shows on the lock screen, where a picture of its own
+    /// is another wallpaper too.
+    #[must_use]
+    pub fn has_logo_locked(&self) -> bool {
+        self.has_logo() && self.lock_screen.as_os_str().is_empty()
+    }
+
     /// Where a downloaded wallpaper goes, `None` without a home folder.
     #[must_use]
     pub fn folder() -> Option<PathBuf> {

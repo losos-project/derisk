@@ -13,8 +13,14 @@ use mcsapi_theme::Theme;
 use super::{arrival::colour, brush::Brush, logo::Logo};
 
 /// The default wallpaper.
-#[derive(Clone, Copy, Debug)]
-pub struct Wallpaper;
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum Wallpaper {
+    /// With the system's logo in its corner.
+    #[default]
+    Logo,
+    /// Without it: in the session of a person who picked another wallpaper.
+    Plain,
+}
 
 impl Wallpaper {
     /// How many faint circles stack to make the glow.
@@ -22,14 +28,16 @@ impl Wallpaper {
 
     /// The wallpaper as an element under everything else.
     #[must_use]
-    pub fn element(theme: &Theme) -> AnyElement {
+    pub fn element(self, theme: &Theme) -> AnyElement {
         let accent = colour(theme.palette.accent);
         let ground = colour(theme.palette.background);
         let gradient = canvas(
             |_, _, _| (),
             move |bounds, (), window, cx| {
                 Self::paint(bounds, accent, window);
-                Logo::paint(bounds, [accent, ground], window, cx);
+                if self == Self::Logo {
+                    Logo::paint(bounds, [accent, ground], window, cx);
+                }
             },
         )
         .absolute()

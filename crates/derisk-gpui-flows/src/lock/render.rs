@@ -60,6 +60,6 @@ impl LockView {
 impl Render for LockView {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let column = self.column(cx);
-        LoginLook::screen(cx, &self.clock, Self::picture(), column).child(OsdHost)
+        LoginLook::screen(cx, &self.clock, Self::wallpaper(), column).child(OsdHost)
     }
 }
