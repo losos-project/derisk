@@ -118,9 +118,11 @@ impl Asker {
     /// How long until the state is asked for again when nothing is ordered:
     /// a setup's progress moves every second, and a system started from an
     /// app's window or the app grid shows up soon enough. One whose page is
-    /// not shown only has a word in the list.
+    /// not shown only has a word in the list, which must not say that it is
+    /// starting once its apps are open.
     const fn pause(&self, state: State) -> Duration {
         match state {
+            State::Starting => Duration::from_secs(2),
             _ if !self.shown => Duration::from_secs(15),
             State::SettingUp => Duration::from_millis(500),
             _ => Duration::from_secs(2),
@@ -145,3 +147,6 @@ impl Asker {
         Status::parse(&line).ok_or_else(|| t!("%{name} app support gave no answer.", name))
     }
 }
+
+#[cfg(test)]
+mod tests;

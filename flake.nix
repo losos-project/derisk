@@ -166,6 +166,10 @@
                 inherit pkgs lososRules;
                 src = self;
               };
+              flatpak-host-tools = import ./packaging/flatpak/host-check.nix {
+                inherit pkgs;
+                src = self;
+              };
               fmt = craneLib.cargoFmt {
                 inherit (commonArgs) src pname version;
                 cargoExtraArgs = "--all";

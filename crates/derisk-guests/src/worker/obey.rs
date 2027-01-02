@@ -1,7 +1,10 @@
 //! Carrying out what the person asked a system for.
 
 use derisk_words::t;
-use std::process::{Command, Stdio};
+use std::{
+    io::{Error, ErrorKind},
+    process::{Command, Stdio},
+};
 
 use super::{Asker, Order};
 use crate::{Act, Guest};
@@ -40,12 +43,12 @@ impl Asker {
 
     /// Runs `program` to its end; its last line of errors is what a failure
     /// says.
-    fn ran(program: &str, args: &[&str]) -> Result<(), String> {
+    pub(super) fn ran(program: &str, args: &[&str]) -> Result<(), String> {
         let output = Command::new(program)
             .args(args)
             .stdin(Stdio::null())
             .output()
-            .map_err(|error| error.to_string())?;
+            .map_err(|error| Self::not_run(program, &error))?;
         if output.status.success() {
             return Ok(());
         }
@@ -53,6 +56,19 @@ impl Asker {
         let last = errors.lines().last().unwrap_or(t!("it failed"));
         let own = format!("{program}: ");
         Err(last.strip_prefix(&own).unwrap_or(last).to_owned())
+    }
+
+    /// Why `program` itself did not start, which a person cannot tell from
+    /// the kernel's "No such file or directory".
+    fn not_run(program: &str, error: &Error) -> String {
+        if error.kind() == ErrorKind::NotFound {
+            t!(
+                "The program %{program} is missing, and this needs it.",
+                program
+            )
+        } else {
+            t!("%{program} could not be started: %{error}", program, error)
+        }
     }
 
     /// Starts the system's program and leaves it running, as a transient
