@@ -58,7 +58,7 @@ impl WindowInfo {
             )
         };
         self.restore = self.restore.map(moved);
-        for mode in self.before_maximize.iter_mut().chain([&mut self.mode]) {
+        for mode in self.before.modes().chain([&mut self.mode]) {
             if let Mode::Floating { frame } = mode {
                 *frame = moved((*frame).into()).into();
             }

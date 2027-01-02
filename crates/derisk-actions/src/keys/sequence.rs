@@ -1,7 +1,7 @@
 //! Following key presses over time: a shortcut of several chords, and a
 //! bare tap of Super.
 
-use derisk_settings_model::{Chord, Resolved, Shortcuts};
+use derisk_settings_model::{Chord, Resolved, Shortcut, Shortcuts};
 
 use super::{Key, Modifiers, action, actions::fixed, chord};
 use crate::action::Action;
@@ -48,6 +48,12 @@ impl Sequence {
     /// Forgets a sequence under way.
     pub fn cancel(&mut self) {
         self.typed.clear();
+    }
+
+    /// Whether one press of `key` is all of `shortcut`.
+    #[must_use]
+    pub fn is_all_of(shortcut: Shortcut, all: &Shortcuts, mods: Modifiers, key: Key) -> bool {
+        all.lookup(chord(mods, key)) == Some(shortcut)
     }
 
     /// Feeds a key press.

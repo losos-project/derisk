@@ -16,6 +16,7 @@ impl Session {
         }
         let action = match request {
             ClientRequest::Maximize => self.shell.maximize_asked(window),
+            ClientRequest::Fullscreen(on) => self.shell.fullscreen_asked(window, on),
             ClientRequest::Minimize => Some(Action::Minimize {
                 window: Some(window.get()),
             }),

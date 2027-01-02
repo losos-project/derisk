@@ -12,7 +12,7 @@
   ],
   "baseline": {
     ".github/release": 205,
-    "crates/derisk-actions/src/action.rs": 310,
+    "crates/derisk-actions/src/action.rs": 309,
     "crates/derisk-plugin/wit/palette/palette.wit": 359,
     "crates/derisk-plugin/wit/widget/widget.wit": 257
   }

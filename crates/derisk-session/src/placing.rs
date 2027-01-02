@@ -4,7 +4,7 @@ use derisk_actions::action::Action;
 use derisk_geom::snap::SnapZone;
 use derisk_shell::shell::Mode;
 use mcsapi::WindowId;
-use mcsapi_compositor::{Edge, Edges, Motion, Placement, Reserved, WorkspaceInfo};
+use mcsapi_compositor::{Edge, Edges, Extent, Motion, Placement, Reserved, WorkspaceInfo};
 
 use super::session::Session;
 
@@ -30,10 +30,7 @@ impl Session {
                 client: p.client,
                 focused: p.focused,
                 tiled: tiled_edges(p.mode),
-                maximized: p.mode
-                    == (Mode::Snapped {
-                        zone: SnapZone::Maximize,
-                    }),
+                extent: Self::extent(p.mode),
                 motion: self.shown.get(&p.window).map(|s| Motion {
                     shown: s.frame,
                     opacity: s.opacity,
@@ -41,6 +38,17 @@ impl Session {
                 keeps_awake: !self.shell.is_untrusted(p.window),
             })
             .collect()
+    }
+
+    /// How much of its monitor a window has.
+    fn extent(mode: Mode) -> Extent {
+        match mode {
+            Mode::Fullscreen => Extent::Fullscreen,
+            Mode::Snapped {
+                zone: SnapZone::Maximize,
+            } => Extent::Maximized,
+            _ => Extent::Usual,
+        }
     }
 
     pub(super) fn focus(&mut self, window: WindowId) {
@@ -122,7 +130,7 @@ fn tiled_edges(mode: Mode) -> Edges {
     let [top, bottom] = [Edge::Top, Edge::Bottom];
     match mode {
         Mode::Tiled => Edges::ALL,
-        Mode::Floating { .. } => Edges::NONE,
+        Mode::Floating { .. } | Mode::Fullscreen => Edges::NONE,
         Mode::Snapped { zone } => match zone {
             SnapZone::Left => edges(left, top).with(bottom),
             SnapZone::Right => edges(right, top).with(bottom),

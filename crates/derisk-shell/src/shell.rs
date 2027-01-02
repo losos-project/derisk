@@ -3,12 +3,14 @@
 
 mod apply;
 mod back;
+mod before;
 mod dialogs;
 mod dock;
 mod drag;
 mod edges;
 mod error;
 mod focus;
+mod fullscreen;
 mod guests;
 mod host_work;
 mod identity;

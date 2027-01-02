@@ -143,6 +143,7 @@ impl Groups {
             | (
                 Category::Command,
                 Action::ToggleMaximize { .. }
+                | Action::Fullscreen { .. }
                 | Action::Minimize { .. }
                 | Action::KeepOnTop { .. }
                 | Action::Promote

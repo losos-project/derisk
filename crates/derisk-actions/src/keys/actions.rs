@@ -56,6 +56,10 @@ pub fn action(shortcut: Shortcut) -> Action {
         Shortcut::Close => Action::Close { window: None },
         Shortcut::Minimize => Action::Minimize { window: None },
         Shortcut::Maximize => Action::ToggleMaximize { window: None },
+        Shortcut::Fullscreen => Action::Fullscreen {
+            window: None,
+            on: None,
+        },
         Shortcut::Float => Action::Float { window: None },
         Shortcut::Tile => Action::Tile { window: None },
         Shortcut::KeepOnTop => Action::KeepOnTop {

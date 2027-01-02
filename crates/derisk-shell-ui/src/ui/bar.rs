@@ -47,11 +47,14 @@ impl Bar {
         let output = to_rect(shell.output());
         let pointer = canvas.frame().pointer;
         let on_it = pointer.filter(|at| output.contains(*at));
-        let edge = on_it.is_some_and(|at| match shell.bar_position() {
-            BarPosition::Top => at.y <= output.top() + 1.0,
-            BarPosition::Bottom => at.y >= output.bottom() - 2.0,
-        });
-        let over = pointer.is_some_and(|at| self.rect.is_some_and(|rect| rect.contains(at)));
+        // Nothing at the edge calls it over a window that has it all.
+        let edge = !shell.bars_away()
+            && on_it.is_some_and(|at| match shell.bar_position() {
+                BarPosition::Top => at.y <= output.top() + 1.0,
+                BarPosition::Bottom => at.y >= output.bottom() - 2.0,
+            });
+        let over = !shell.bars_away()
+            && pointer.is_some_and(|at| self.rect.is_some_and(|rect| rect.contains(at)));
         let open = shell.overview_visible() || shell.palette_visible();
         let target = if edge || over || open || self.busy {
             1.0
@@ -110,7 +113,7 @@ impl ShellUi {
     /// animation and the tour to point at.
     pub(super) fn top_bar(&mut self, canvas: &Canvas, shell: &Shell, frame: &StartupFrame) {
         let prefs = shell.effects.top_bar;
-        if shell.bar_hides() && frame.done {
+        if (shell.bar_hides() || shell.bars_away()) && frame.done {
             self.bar.reveal(canvas, shell, self.look.animate);
         } else {
             self.bar.revealed = 1.0;

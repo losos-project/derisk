@@ -31,6 +31,7 @@ impl Guest for Assistant {
             "tile",
             "float",
             "toggle_maximize",
+            "fullscreen",
             "minimize",
             "switch_workspace",
             "move_to_workspace",

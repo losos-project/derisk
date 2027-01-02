@@ -37,12 +37,6 @@ impl Shell {
     }
 
     pub(super) fn snap(&mut self, window: WindowId, zone: SnapZone) -> Result<(), Error> {
-        if zone == SnapZone::Maximize {
-            let info = self.info_mut(window)?;
-            if info.mode != (Mode::Snapped { zone }) {
-                info.before_maximize = Some(info.mode);
-            }
-        }
         self.set_mode(window, Mode::Snapped { zone })?;
         self.focus(window)?;
         self.offer_snap_assist(window, zone);
@@ -81,6 +75,9 @@ impl Shell {
         direction: Direction,
     ) -> Result<Vec<Effect>, Error> {
         let w = self.target(window)?;
+        if direction == Direction::Down && self.windows[&w].mode == Mode::Fullscreen {
+            return self.fullscreen(window, Some(false));
+        }
         let current = match self.windows[&w].mode {
             Mode::Snapped { zone } => Some(zone),
             _ => None,
@@ -88,7 +85,7 @@ impl Shell {
         match SnapZone::nudge(current, direction) {
             Nudge::Snap(zone) => self.snap(w, zone)?,
             Nudge::Restore => {
-                let back = self.windows[&w].before_maximize.unwrap_or(Mode::Tiled);
+                let back = self.windows[&w].before.maximize();
                 match back {
                     Mode::Floating { .. } => self.float(w)?,
                     other => self.set_mode(w, other)?,
@@ -112,7 +109,7 @@ impl Shell {
                 zone: SnapZone::Maximize,
             })
         {
-            match info.before_maximize.unwrap_or(Mode::Tiled) {
+            match info.before.maximize() {
                 Mode::Floating { .. } => self.float(w)?,
                 other => self.set_mode(w, other)?,
             }
@@ -128,13 +125,7 @@ impl Shell {
         if let Mode::Floating { frame } = info.mode {
             info.restore = Some(frame.into());
         }
-        if mode
-            != (Mode::Snapped {
-                zone: SnapZone::Maximize,
-            })
-        {
-            info.before_maximize = None;
-        }
+        info.before.change(info.mode, mode);
         info.mode = mode;
         if info.layer == Layer::Spare {
             info.layer = Layer::Usual;

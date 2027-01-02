@@ -6,7 +6,7 @@ mod logind;
 
 use std::{os::unix::net::UnixDatagram, process::Command, time::Duration};
 
-use derisk::systemd::{self, FocusBoost};
+use derisk::systemd::{self, FocusBoost, FullscreenTarget};
 
 #[test]
 fn session_start_exports_environment_then_starts_the_target() {
@@ -22,6 +22,17 @@ fn session_start_exports_environment_then_starts_the_target() {
         cmds.last().unwrap().last().unwrap(),
         "derisk-session.target"
     );
+}
+
+#[test]
+fn a_fullscreen_window_starts_a_target_and_no_frame_waits_for_it() {
+    let words = |on| FullscreenTarget::argv(on).join(" ");
+    let start = "systemctl --user --no-block start derisk-fullscreen.target";
+    assert_eq!(words(true), start);
+    assert_eq!(words(false), start.replace("start", "stop"));
+    let units = concat!(env!("CARGO_MANIFEST_DIR"), "/data/systemd/user");
+    let unit = std::path::Path::new(units).join("derisk-fullscreen.target");
+    assert!(unit.is_file(), "{unit:?}");
 }
 
 #[test]

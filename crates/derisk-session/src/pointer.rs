@@ -23,7 +23,8 @@ impl Session {
             // not fall through to the one underneath.
             || self.shell.keyboard_area().is_some_and(inside)
             || self.shell.actions_open()
-            || self.shell.dock().is_some_and(|dock| inside(dock.area()))
+            || (!self.shell.bars_away()
+                && self.shell.dock().is_some_and(|dock| inside(dock.area())))
             || self.shell.snap_assist().is_some_and(|a| inside(a.frame))
             // A click on a notification card is the card's, not that of
             // the window under it, which would come forward and take focus.

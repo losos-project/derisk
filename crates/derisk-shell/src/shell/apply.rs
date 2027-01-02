@@ -59,6 +59,7 @@ impl Shell {
             Action::Snap { window, zone } => self.snap(self.target(window)?, zone)?,
             Action::Nudge { window, direction } => return self.nudge(window, direction),
             Action::ToggleMaximize { window } => return self.toggle_maximize(window),
+            Action::Fullscreen { window, on } => return self.fullscreen(window, on),
             Action::SetLayout { layout } => self.desktop.set_layout(match layout {
                 LayoutKind::Spiral => Layout::Spiral,
                 LayoutKind::Tall => Layout::Tall,

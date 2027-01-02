@@ -13,6 +13,7 @@
 //!   `derisk-session.target` lifecycle, logind lock/suspend/reboot/power-off,
 //!   and failed-unit reporting for the overview.
 
+mod fullscreen;
 mod launch;
 mod logind;
 mod service_manager;
@@ -26,6 +27,7 @@ use std::{
 
 use crate::action::Effect;
 
+pub use fullscreen::FullscreenTarget;
 pub use launch::{
     APP_SLICE, LAUNCHER, app_unit, escape, instance, is_launchable, launch_argv,
     launch_command_argv,

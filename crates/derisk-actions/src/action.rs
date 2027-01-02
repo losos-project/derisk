@@ -8,19 +8,9 @@ use derisk_geom::snap::{Direction, SnapZone};
 
 mod describe;
 mod effect;
+mod layout;
 pub use effect::Effect;
-
-/// Window arrangement for a workspace's tiled windows.
-#[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum LayoutKind {
-    /// Successive alternating splits forming a spiral.
-    Spiral,
-    /// Main window left, others stacked right.
-    Tall,
-    /// One window at a time.
-    Monocle,
-}
+pub use layout::LayoutKind;
 
 /// Something the shell can do. `window: None` targets the focused window.
 #[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -97,6 +87,15 @@ pub enum Action {
         /// Target window.
         #[serde(default)]
         window: Option<u64>,
+    },
+    /// Give a window its whole monitor, bars included, or take that back.
+    Fullscreen {
+        /// Target window.
+        #[serde(default)]
+        window: Option<u64>,
+        /// Fullscreen or not; flipped when absent.
+        #[serde(default)]
+        on: Option<bool>,
     },
     /// Keep a window above every window that is not kept on top. Refused for
     /// one from an untrusted machine ([`derisk_machines::Label::is_untrusted`]).

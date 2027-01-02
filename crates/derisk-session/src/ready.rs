@@ -148,7 +148,8 @@ impl Session {
         if let Some(freezer) = squeezed.and_then(Freezer::of) {
             freezer.squeeze();
         }
-        if memory.has_room() && !self.lock.is_locked() {
+        let may = !self.lock.is_locked() && !self.background.is_paused();
+        if may && memory.has_room() {
             self.ready_next(&wanted, now);
         }
     }

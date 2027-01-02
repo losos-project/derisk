@@ -36,6 +36,7 @@ mod apps;
 mod ask;
 mod asking;
 mod awake;
+mod background;
 mod board;
 mod caption;
 mod captures;

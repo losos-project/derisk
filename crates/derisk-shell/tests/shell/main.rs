@@ -3,6 +3,7 @@
 mod back;
 mod dragging;
 mod floating;
+mod fullscreen;
 mod launching;
 mod monitors;
 mod narrow;

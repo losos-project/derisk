@@ -175,6 +175,9 @@ impl compositor::Shell for Session {
     fn inhibit_shortcuts(&mut self, window: WindowId) -> bool {
         self.may_hold_keys(window)
     }
+    fn keeps_key(&self, key: &KeyInput) -> bool {
+        self.is_fullscreen_key(key)
+    }
     /// Shown in the top bar, so a screen that does not dim has a reason.
     fn idle_inhibited(&mut self, inhibited: bool) {
         self.window_keeps_awake(inhibited);

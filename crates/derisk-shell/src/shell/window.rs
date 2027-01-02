@@ -3,7 +3,7 @@
 use mcsapi::{Geometry, WindowId};
 use serde::Serialize;
 
-use super::{Shell, error::Error, identity};
+use super::{Shell, before::Before, error::Error, identity};
 use derisk_actions::action::Effect;
 use derisk_geom::{geom::Rect, snap::SnapZone};
 
@@ -24,6 +24,8 @@ pub enum Mode {
         /// Zone.
         zone: SnapZone,
     },
+    /// Over all of its monitor, the bars included.
+    Fullscreen,
 }
 
 #[derive(Clone, Debug)]
@@ -33,8 +35,8 @@ pub(super) struct WindowInfo {
     pub(super) named_by: identity::NamedBy,
     pub(super) title: String,
     pub(super) mode: Mode,
-    /// Mode to return to when un-maximizing.
-    pub(super) before_maximize: Option<Mode>,
+    /// Where it goes back to.
+    pub(super) before: Before,
     /// Last free-floating frame, used when dragging a window out of a snap.
     pub(super) restore: Option<Geometry>,
     pub(super) minimized: bool,

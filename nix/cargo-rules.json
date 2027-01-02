@@ -1627,7 +1627,7 @@
       "constant": 2
     },
     "crates/derisk-portal/src/portal/screenshot.rs": {
-      "free-function": 2
+      "free-function": 1
     },
     "crates/derisk-portal/src/portal/settings.rs": {
       "free-function": 1

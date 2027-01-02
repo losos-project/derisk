@@ -37,7 +37,7 @@ impl Session {
 
     /// What the dock shows now, where there is one.
     fn dock_now(&self) -> Option<Dock> {
-        let place = self.shell.dock()?;
+        let place = self.shell.dock().filter(|_| !self.shell.bars_away())?;
         let length = |pixels: i32| -> f32 { pixels.nearest() };
         let screen = self.shell.output().size;
         let sizes = Sizes::new(

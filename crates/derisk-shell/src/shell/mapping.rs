@@ -4,6 +4,7 @@ use mcsapi::WindowId;
 
 use super::{
     Shell,
+    before::Before,
     error::Error,
     identity,
     window::{Arrival, WindowInfo},
@@ -28,7 +29,7 @@ impl Shell {
                 named_by: identity::NamedBy::Client,
                 title: title.to_owned(),
                 mode,
-                before_maximize: None,
+                before: Before::default(),
                 restore: None,
                 minimized: false,
                 parent: None,

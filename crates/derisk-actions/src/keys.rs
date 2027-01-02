@@ -22,6 +22,7 @@
 //! | Super+Q, Alt+F4 | Close |
 //! | Super+H | Minimize |
 //! | Alt+F10 | Maximize or restore |
+//! | F11 | Fullscreen, in every app |
 //! | Super+F / Super+T | Float / tile |
 //! | Super+Shift+T | Keep on top |
 //! | Super+M / Super+Shift+M | Monocle / tall layout |
