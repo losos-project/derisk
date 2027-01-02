@@ -8,8 +8,10 @@
 mod machine;
 mod menus;
 mod page;
+mod question;
 mod render;
 mod setup;
+mod version;
 
 use derisk_gpui_kit::{RightClick, Sidebar, glyph::Glyphs, menus::Menus};
 use derisk_guests::{Guest, Systems};
@@ -75,10 +77,21 @@ impl Compatibility {
         }
     }
 
-    /// Shows `system`'s page, with what its apps were searched for.
+    /// Shows the page of `system`'s entry in the list.
     fn choose(&mut self, system: Guest, cx: &mut Context<Self>) {
         self.machines.selected = None;
         self.systems.choose(system);
+        self.turned(cx);
+    }
+
+    /// Shows `system`'s own page, one of its entry's.
+    fn pick(&mut self, system: Guest, cx: &mut Context<Self>) {
+        self.systems.pick(system);
+        self.turned(cx);
+    }
+
+    /// Another page is shown: with what its apps were searched for.
+    fn turned(&mut self, cx: &mut Context<Self>) {
         let text = self.systems.shown().map(|page| page.search.clone());
         self.search.update(cx, |input, cx| {
             input.set_text(text.unwrap_or_default(), cx);

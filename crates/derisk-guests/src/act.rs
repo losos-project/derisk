@@ -38,11 +38,13 @@ impl Act {
         }
     }
 
-    /// What it says once done.
+    /// What it says once done, if the page does not show it anyway.
     #[must_use]
     pub fn done(self, guest: Guest) -> String {
         match self {
-            Self::SetUp | Self::Screen => self.doing(guest),
+            // The page shows how far it is.
+            Self::SetUp => String::new(),
+            Self::Screen => self.doing(guest),
             Self::Start => t!("%{machine} is running", machine = guest.machine()),
             Self::Stop => t!("%{machine} is off", machine = guest.machine()),
             Self::Choose => t!("Answer the notification to go on").to_owned(),

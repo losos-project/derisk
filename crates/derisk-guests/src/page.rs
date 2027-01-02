@@ -42,6 +42,16 @@ impl Guest {
         }
     }
 
+    /// What the choice between an entry's systems calls it.
+    #[must_use]
+    pub fn edition(self) -> &'static str {
+        match self {
+            Self::MacOs => t!("15 for Intel"),
+            Self::MacOsArm64 => t!("27 for Apple silicon"),
+            _ => self.system(),
+        }
+    }
+
     /// The machine in a sentence: "The Pixel is running".
     #[must_use]
     pub const fn machine(self) -> &'static str {

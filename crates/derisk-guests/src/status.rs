@@ -3,6 +3,8 @@
 use derisk_words::t;
 use serde::Deserialize;
 
+use crate::Question;
+
 /// Where a system is: still to be set up, being set up, running and so on.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -90,6 +92,9 @@ pub struct Status {
     /// The setup's steps in words, or none for a program that names none.
     #[serde(default)]
     pub steps: Vec<String>,
+    /// What the person has to answer before a setup.
+    #[serde(default)]
+    question: Option<Question>,
 }
 
 impl Status {
@@ -97,6 +102,22 @@ impl Status {
     #[must_use]
     pub fn parse(line: &str) -> Option<Self> {
         serde_json::from_str(line.trim()).ok()
+    }
+
+    /// What the person has to answer before a setup begins, or to choose
+    /// another system. It is only shown then ([`crate::GuestModel::question`]).
+    #[must_use]
+    pub const fn question(&self) -> Option<&Question> {
+        self.question.as_ref()
+    }
+
+    /// [`State::mark`], or that a setup waits for the person.
+    #[must_use]
+    pub fn mark(&self) -> Option<&'static str> {
+        match self.state {
+            State::SettingUp if self.question.is_some() => Some(t!("Waiting")),
+            state => state.mark(),
+        }
     }
 
     /// What the setup is doing in words, or that it is starting.
