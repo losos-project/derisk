@@ -46,9 +46,11 @@ use mcsapi_theme::{Theme, export};
 
 mod apps;
 mod commands;
+mod for_apps;
 
 pub use apps::AppThemes;
 pub use commands::{app_theme_argv, cursor_theme_argv, icon_theme_argv};
+pub use for_apps::ForApps;
 
 /// `$XDG_RUNTIME_DIR/derisk`, where the theme is published. `None` when
 /// `XDG_RUNTIME_DIR` is unset or relative.

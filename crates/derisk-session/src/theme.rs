@@ -2,7 +2,7 @@
 
 use derisk_actions::systemd;
 use derisk_settings_model::{ColorScheme, Settings};
-use derisk_shell_ui::theme::{self, AppThemes};
+use derisk_shell_ui::theme::{self, AppThemes, ForApps};
 use mcsapi_compositor::canvas::Theme;
 use mcsapi_theme::Library;
 use tracing::warn;
@@ -53,6 +53,9 @@ impl Session {
             });
         if let Err(error) = theme::publish(&dir, &id, &theme, apps.as_deref()) {
             warn!("publishing the theme to {}: {error}", dir.display());
+        }
+        if let Err(error) = ForApps::publish(&id, &theme) {
+            warn!("publishing the theme for apps in a sandbox: {error}");
         }
         self.theme_env = theme::environment(&dir, &theme, std::env::var_os("XDG_CONFIG_DIRS"));
         let qt_style = AppThemes::qt_style(std::env::var_os(theme::QT_STYLE).as_deref());

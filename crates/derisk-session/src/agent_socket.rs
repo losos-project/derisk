@@ -1,11 +1,9 @@
-//! The agent socket, and the connections on it.
+//! The agent socket, and the connections on it and on the one for apps
+//! ([`super::app_socket`]).
 
 use std::{
     io::{BufReader, Write as _},
-    os::unix::{
-        fs::{DirBuilderExt, FileTypeExt, PermissionsExt},
-        net::{UnixListener, UnixStream},
-    },
+    os::unix::net::UnixStream,
     path::PathBuf,
     sync::{
         Arc, Mutex,
@@ -14,51 +12,37 @@ use std::{
     },
 };
 
-use derisk_ipc::ipc::{self, LiveRequest, Request};
+use derisk_ipc::ipc::{self, App, AppRequest, LiveRequest, Request};
 use derisk_shell::indicators::Teller;
 use mcsapi_compositor::Remote;
 
-use super::{Result, session::Session};
+use super::{Result, agent_line::respond, app_socket::AppSocket, session::Session};
+
+mod private;
+
+pub(super) use private::PrivateSocket;
 
 /// Binds the agent socket and serves each connection on its own thread,
-/// running requests on the live shell through `remote`.
+/// running requests on the live shell through `remote`. The one for apps comes
+/// with it, unless `path` is not where programs look for it.
 pub(super) fn agent_socket(
     path: Option<PathBuf>,
     remote: Remote<Session>,
 ) -> Result<Option<PathBuf>> {
+    if path.is_none() {
+        AppSocket::open(remote.clone())?;
+    }
     let Some(path) = path.or_else(|| {
         std::env::var_os("XDG_RUNTIME_DIR")
             .map(|dir| PathBuf::from(dir).join("derisk").join("agent.sock"))
     }) else {
         return Ok(None);
     };
-    if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
-        std::fs::DirBuilder::new()
-            .recursive(true)
-            .mode(0o700)
-            .create(dir)?;
-        ipc::check_socket_dir(dir)?;
-    }
-    if let Ok(meta) = std::fs::symlink_metadata(&path) {
-        if !meta.file_type().is_socket() {
-            return Err(format!("{} exists and is not a socket", path.display()).into());
-        }
-        // Refuse to take over a live session's socket; remove a stale one.
-        match UnixStream::connect(&path) {
-            Ok(_) => return Err(format!("{} is already in use", path.display()).into()),
-            Err(e) if e.kind() == std::io::ErrorKind::ConnectionRefused => {
-                std::fs::remove_file(&path)?;
-            }
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
-            Err(e) => return Err(e.into()),
-        }
-    }
-    let listener = UnixListener::bind(&path)?;
-    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600))?;
+    let listener = PrivateSocket::bind(&path)?;
     std::thread::spawn(move || {
         for stream in listener.incoming().flatten() {
             let remote = remote.clone();
-            std::thread::spawn(move || serve_agent(stream, &remote));
+            std::thread::spawn(move || serve_agent(stream, &remote, None));
         }
     });
     Ok(Some(path))
@@ -73,7 +57,8 @@ pub(super) static CONNECTIONS: AtomicU64 = AtomicU64::new(0);
 /// it, so no program can replace them or hear what is picked in them.
 pub(super) const SHELL: u64 = u64::MAX;
 
-fn serve_agent(stream: UnixStream, remote: &Remote<Session>) {
+/// Answers the requests on `stream`, which is `app`'s if it is named.
+pub(super) fn serve_agent(stream: UnixStream, remote: &Remote<Session>, app: Option<&App>) {
     let Ok(writer) = stream.try_clone() else {
         return;
     };
@@ -103,6 +88,7 @@ fn serve_agent(stream: UnixStream, remote: &Remote<Session>) {
         }
         let (reply, response) = mpsc::channel();
         let events = events.clone();
+        let app = app.cloned();
         let looks = Request::only_looks(&line);
         let waits = LiveRequest::waits_for_person(&line);
         only_looked &= looks;
@@ -115,7 +101,15 @@ fn serve_agent(stream: UnixStream, remote: &Remote<Session>) {
                 );
                 return;
             }
-            session.agent_line(conn, &line, reply, &events);
+            let asked = app.map(|app| app.request(&session.shell, &line));
+            match asked {
+                None => session.agent_line(conn, &line, reply, &events),
+                Some(Ok(AppRequest::Passed(line))) => {
+                    session.agent_line(conn, &line, reply, &events);
+                }
+                Some(Ok(AppRequest::Answered(answer))) => respond(&reply, Ok(answer)),
+                Some(Err(error)) => respond(&reply, Err(error)),
+            }
         };
         let queued = if looks {
             remote.look(answer)

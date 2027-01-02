@@ -20,9 +20,8 @@
 //! session's notification server (`derisk_notifications::notifications`): apps'
 //! notifications show as cards in the top-right corner, which take the
 //! pointer over them but never the keyboard or the focus. And it is the
-//! screen saver (`derisk_screensaver`) apps ask to keep the screen on,
-//! and shows the icons of apps that go on in the background
-//! (`derisk_tray`).
+//! screen saver (`derisk_screensaver`) apps ask to keep the screen on, and
+//! shows the icons of apps that go on in the background (`derisk_tray`).
 //!
 //! [`Shell`]: derisk_shell::shell::Shell
 //! [`ShellUi`]: derisk_shell_ui::ui::ShellUi
@@ -32,6 +31,7 @@ mod access;
 mod agent_line;
 mod agent_socket;
 mod app_menus;
+mod app_socket;
 mod apps;
 mod ask;
 mod asking;

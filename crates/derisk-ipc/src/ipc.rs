@@ -76,6 +76,7 @@
 //! must be carried out by the host that owns the shell; see
 //! [`derisk_actions::systemd::effect_argv`].
 
+mod app;
 pub mod enhanced_assistance;
 mod handle;
 mod live;
@@ -90,6 +91,7 @@ use derisk_actions::{action::Action, menu::Menu};
 use derisk_bar::Indicator;
 use derisk_shell::widgets::CustomWidget;
 
+pub use app::{App, AppRequest};
 pub use enhanced_assistance::{LiveRequest, live_request};
 pub use handle::{handle_line, menu_event, register_menu};
 pub use live::{ElementAction, InputEvent, MouseButton, TreeNode};
