@@ -17,8 +17,5 @@
   "crates/derisk-guests/src/status.rs": {
     "inline-test": 1,
     "open-field": 7
-  },
-  "crates/derisk-guests/src/systems.rs": {
-    "inline-test": 1
   }
 }

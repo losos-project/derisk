@@ -26,9 +26,9 @@ impl AppInfo {
             }
         }
         if self.id == COMPATIBILITY {
-            entry
-                .actions
-                .retain(|action| Guest::called(&action.id).is_some_and(&here));
+            entry.actions.retain(|action| {
+                Guest::called(&action.id).is_some_and(|guest| guest.versions().any(&here))
+            });
             if entry.actions.is_empty() {
                 return None;
             }
@@ -53,13 +53,22 @@ mod tests {
         Some(entry.actions.into_iter().map(|action| action.id).collect())
     }
 
+    /// The systems that Compatibility's list has.
+    fn entries() -> impl Iterator<Item = Guest> {
+        let all = Guest::ALL.into_iter();
+        all.filter(|guest| *guest == guest.entry())
+    }
+
     #[test]
     fn compatibility_has_an_action_for_each_system_that_is_here() {
         let app = find(COMPATIBILITY).unwrap();
-        let every: Vec<_> = Guest::ALL.map(|guest| guest.key().to_owned()).into();
+        let every: Vec<_> = entries().map(|guest| guest.key().to_owned()).collect();
         assert_eq!(actions(app, &Guest::ALL), Some(every));
         let one = actions(app, &[Guest::Windows]).unwrap();
         assert_eq!(one, ["windows"]);
+        // Both of macOS's systems are on one page.
+        let silicon = actions(app, &[Guest::MacOsArm64]).unwrap();
+        assert_eq!(silicon, ["macos"]);
         assert_eq!(actions(app, &[]), None);
         // The others are here whatever the systems are.
         assert!(actions(find(FILES).unwrap(), &[]).is_some());
@@ -68,7 +77,7 @@ mod tests {
     #[test]
     fn each_action_is_called_what_its_system_is() {
         let entry = find(COMPATIBILITY).unwrap().entry_with(|_| true).unwrap();
-        for (action, guest) in entry.actions.iter().zip(Guest::ALL) {
+        for (action, guest) in entry.actions.iter().zip(entries()) {
             assert_eq!(action.name, guest.name());
         }
     }

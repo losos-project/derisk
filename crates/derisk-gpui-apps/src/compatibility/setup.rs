@@ -16,15 +16,21 @@ use derisk_gpui_wizard::{Current, steps};
 impl Compatibility {
     /// What the setup will do, its progress, or why it stopped.
     pub(super) fn setup_card(page: &GuestModel, cx: &mut Context<Self>) -> Option<AnyElement> {
-        match page.status.state {
+        if let Some(question) = page.question() {
+            return Some(Self::question_card(question, cx));
+        }
+        let status = &page.status;
+        let is_untouched = status.state == State::New || status.question().is_some();
+        match status.state {
+            // It was just asked for or answered, which the page says already.
+            State::New | State::SettingUp if is_untouched && page.busy.is_some() => None,
             State::SettingUp => Some(Self::progress_card(page, cx)),
-            State::New if page.busy.is_some() => Some(Self::progress_card(page, cx)),
             State::New => Some(div().child(page.guest.setup_note()).into_any_element()),
             State::Failed => {
                 let body = Frame::group()
                     .p(Measure::space(16.0))
                     .child(Self::bold(t!("Setup did not finish").to_owned()))
-                    .child(page.status.detail.clone());
+                    .child(status.detail.clone());
                 Some(Frame::alert(cx, body).into_any_element())
             }
             _ => None,
@@ -62,7 +68,7 @@ impl Compatibility {
         body.into_any_element()
     }
 
-    fn bold(text: String) -> gpui::Div {
+    pub(super) fn bold(text: String) -> gpui::Div {
         div().font_weight(FontWeight::SEMIBOLD).child(text)
     }
 }

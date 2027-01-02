@@ -21,6 +21,8 @@ use crate::{Act, Guest, GuestApp, State, Status, app_list::AppList};
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum Order {
     Act(Act),
+    /// The answer to the program's question, which may begin the setup.
+    Answer(String),
     /// Open an app in a window of its own, starting the system if it is off.
     Open(String),
     /// Whether the system's page is on screen, which nothing is said to.
@@ -82,6 +84,7 @@ impl Asker {
     /// Serves until the app is gone, which closes both channels.
     fn run(mut self, orders: &Receiver<Order>, events: &Sender<Event>) {
         let mut list = AppList::of(self.guest);
+        let mut done = None;
         loop {
             let (status, pause) = match self.status() {
                 Ok(status) => {
@@ -92,6 +95,13 @@ impl Asker {
                 Err(why) => (Event::Unavailable(why), self.pause(State::Unknown)),
             };
             if events.send(status).is_err() {
+                return;
+            }
+            // After the state it led to, so that the page never shows the
+            // one before it again.
+            if let Some(done) = done.take()
+                && events.send(Event::Done(done)).is_err()
+            {
                 return;
             }
             // The list is read again only when it was written again, after
@@ -106,8 +116,8 @@ impl Asker {
                     let Ok(order) = order else { return };
                     if let Order::Show(shown) = order {
                         self.shown = shown;
-                    } else if events.send(Event::Done(self.obey(&order))).is_err() {
-                        return;
+                    } else {
+                        done = Some(self.obey(&order));
                     }
                 }
                 default(pause) => {}
@@ -118,9 +128,11 @@ impl Asker {
     /// How long until the state is asked for again when nothing is ordered:
     /// a setup's progress moves every second, and a system started from an
     /// app's window or the app grid shows up soon enough. One whose page is
-    /// not shown only has a word in the list.
+    /// not shown only has a word in the list, which must not say that it is
+    /// starting once its apps are open.
     const fn pause(&self, state: State) -> Duration {
         match state {
+            State::Starting => Duration::from_secs(2),
             _ if !self.shown => Duration::from_secs(15),
             State::SettingUp => Duration::from_millis(500),
             _ => Duration::from_secs(2),
@@ -145,3 +157,6 @@ impl Asker {
         Status::parse(&line).ok_or_else(|| t!("%{name} app support gave no answer.", name))
     }
 }
+
+#[cfg(test)]
+mod tests;
