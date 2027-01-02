@@ -9,6 +9,7 @@ use super::Store;
 
 /// A page under another in the sidebar.
 pub(super) struct Part {
+    icon: &'static str,
     label: String,
     /// How many apps it has.
     count: usize,
@@ -16,15 +17,22 @@ pub(super) struct Part {
 }
 
 impl Part {
+    /// The icon of all that an accordion has.
+    const fn all() -> &'static str {
+        "view-list-bullet"
+    }
+
     /// The sections of `category`, after all of it.
     pub(super) fn of_category(catalog: &Catalog, category: Category) -> Vec<Self> {
         let all = Self {
+            icon: Self::all(),
             label: t!("All").to_owned(),
             count: catalog.count(category),
             page: Page::Category(category, None),
         };
         let sections = catalog.sections(category, Store::few()).iter();
         let sections = sections.map(|(name, count)| Self {
+            icon: Category::section_icon(name),
             label: category::section_name(name),
             count: *count,
             page: Page::Category(category, Some(name.clone())),
@@ -35,12 +43,14 @@ impl Part {
     /// The categories `platform` has apps in, after all of them.
     pub(super) fn of_platform(shelves: &Shelves, platform: Platform) -> Vec<Self> {
         let all = Self {
+            icon: Self::all(),
             label: t!("All").to_owned(),
             count: shelves.of(platform, None).count(),
             page: Page::Platform(platform, None),
         };
         let kinds = shelves.categories(platform).into_iter();
         let kinds = kinds.map(|(kind, count)| Self {
+            icon: kind.icon(),
             label: kind.name().to_owned(),
             count,
             page: Page::Platform(platform, Some(kind)),
@@ -78,12 +88,21 @@ impl Store {
     }
 
     fn part(&self, of: &str, part: Part, cx: &mut Context<Self>) -> AnyElement {
-        let Part { label, count, page } = part;
-        let whole = matches!(page, Page::Category(_, None) | Page::Platform(_, None));
-        let name = if whole { of } else { &label };
+        let Part {
+            icon,
+            label,
+            count,
+            page,
+        } = part;
+        let open = self.shows(&page);
         let id = Self::key(&["part", of, &label]);
-        self.sidebar
-            .part(cx, id, name, &label, count, self.shows(&page))
+        let icon = self.glyphs.entry(icon, cx);
+        let entry = self.sidebar.part(cx, id, icon, &label, count, open);
+        // The bar of a narrow window says what "All" is all of.
+        if open && matches!(page, Page::Category(_, None) | Page::Platform(_, None)) {
+            self.sidebar.at(of.to_owned());
+        }
+        entry
             .on_click(cx.listener(move |this, _, _, cx| this.go(page.clone(), cx)))
             .into_any_element()
     }

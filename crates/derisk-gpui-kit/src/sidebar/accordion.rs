@@ -1,7 +1,7 @@
 //! Entries that hold others, which the sidebar shows under them once a press
 //! unfolds them.
 
-use gpui::{App, Div, ElementId, Role, Stateful, div, prelude::*, px};
+use gpui::{AnyElement, App, Div, ElementId, Role, Stateful, div, prelude::*};
 use mcsapi_components_gpui::{Measure, Tokens};
 
 use super::Sidebar;
@@ -34,24 +34,23 @@ impl Sidebar {
             .child(glyphs.show(arrow, 16.0, tokens.foreground))
     }
 
-    /// An entry under [`Self::accordion`], with `count` at the edge: its
-    /// `label` stands under the name of the one that holds it. The bar of a
-    /// narrow window calls its page `name`.
+    /// An entry under [`Self::accordion`], set in from it: its icon, its
+    /// name, and `count` at the edge.
     #[must_use]
     pub fn part(
         &self,
         cx: &App,
         id: impl Into<ElementId>,
+        icon: AnyElement,
         name: &str,
-        label: &str,
         count: usize,
         open: bool,
     ) -> Stateful<Div> {
-        let icon = px(16.0);
         Self::by_keys(cx, self.item(cx, id, name, open))
-            .named(Role::Button, label.to_owned())
-            .pl(Measure::space(10.0) + icon + Measure::space(8.0))
-            .child(div().flex_1().min_w_0().child(label.to_owned()))
+            .named(Role::Button, name.to_owned())
+            .pl(Measure::space(22.0))
+            .child(icon)
+            .child(div().flex_1().min_w_0().child(name.to_owned()))
             .child(div().flex_none().child(count.to_string()))
     }
 
