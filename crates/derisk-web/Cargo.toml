@@ -16,7 +16,6 @@ crate-type = ["cdylib", "rlib"]
 # Everything is browser-only: on Linux this crate is empty, so the
 # workspace's native clippy and tests build it without a web toolchain.
 [target.'cfg(target_family = "wasm")'.dependencies]
-derisk-files.workspace = true
 derisk-gpui = { workspace = true, features = ["gpui"] }
 derisk-gpui-kit.workspace = true
 derisk-sys.workspace = true
