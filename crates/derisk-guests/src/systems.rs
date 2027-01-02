@@ -2,14 +2,17 @@
 
 use std::time::Duration;
 
-use crate::{Guest, GuestModel, State};
+use crate::{Guest, GuestModel, State, Status};
 
 /// The systems this computer can have, and the one whose page is shown.
 #[derive(Debug, Default)]
 pub struct Systems {
     pages: Vec<GuestModel>,
-    /// The page the person chose. Until then it is that of a system they use.
+    /// The entry of the list that the person chose. Until then it is that of
+    /// a system they use.
     chosen: Option<Guest>,
+    /// Which system they picked of an entry that has several.
+    picked: Option<Guest>,
     /// The page whose thread was told it is on screen.
     told: Option<Guest>,
 }
@@ -23,48 +26,107 @@ impl Systems {
         let pages = Guest::ALL.into_iter().filter(here).map(GuestModel::new);
         let mut systems = Self {
             pages: pages.collect(),
-            chosen: asked,
-            told: None,
+            ..Self::default()
         };
-        systems.tell();
+        match asked {
+            // The entry's own name leaves open which of its systems.
+            Some(guest) if guest == guest.entry() => systems.choose(guest),
+            Some(guest) => systems.pick(guest),
+            None => systems.tell(),
+        }
         systems
     }
 
-    /// The systems to list: those that answer, and the one that was asked
-    /// for, whose page says why it does not.
-    pub fn listed(&self) -> impl Iterator<Item = &GuestModel> {
+    /// The systems that answer, and those of the entry that was asked for,
+    /// whose page says why they do not.
+    fn answering(&self) -> impl Iterator<Item = &GuestModel> {
         let chosen = self.chosen;
         self.pages
             .iter()
-            .filter(move |page| page.unavailable.is_none() || Some(Self::of(page)) == chosen)
+            .filter(move |page| page.unavailable.is_none() || Some(page.guest.entry()) == chosen)
     }
 
-    /// The page shown: the chosen one, else that of the first system that is
-    /// running, that is set up or that is listed.
+    /// The list: a page for each entry, of the system that stands for it.
+    pub fn listed(&self) -> impl Iterator<Item = &GuestModel> {
+        let entries = Guest::ALL.into_iter();
+        let entries = entries.filter(|guest| *guest == guest.entry());
+        entries.filter_map(|entry| self.standing(entry))
+    }
+
+    /// The systems to pick from under `page`'s entry.
+    pub fn versions(&self, page: &GuestModel) -> impl Iterator<Item = &GuestModel> {
+        let entry = page.guest.entry();
+        let answering = self.pages.iter().filter(|page| page.unavailable.is_none());
+        answering.filter(move |page| page.guest.entry() == entry)
+    }
+
+    /// The status whose word `page` has in the list: that of another system
+    /// of its entry while its own has none.
+    #[must_use]
+    pub fn told_of<'a>(&'a self, page: &'a GuestModel) -> &'a Status {
+        let says = |page: &&GuestModel| page.status.mark().is_some();
+        let other = || self.versions(page).find(says);
+        let page = Some(page).filter(says).or_else(other).unwrap_or(page);
+        &page.status
+    }
+
+    /// The system that stands for `entry`: the one picked, else one in use.
+    fn standing(&self, entry: Guest) -> Option<&GuestModel> {
+        let mut pages = self.answering().collect::<Vec<_>>();
+        pages.retain(|page| page.guest.entry() == entry);
+        // One that does not answer stands only where none does.
+        pages.sort_by_key(|page| page.unavailable.is_some());
+        let mut all = pages.iter().copied();
+        all.find(|page| Some(Self::of(page)) == self.picked)
+            .or_else(|| Self::in_use(&pages))
+            .or_else(|| pages.first().copied())
+    }
+
+    /// The first that is running, that is being set up or that is set up.
+    fn in_use<'a>(pages: &[&'a GuestModel]) -> Option<&'a GuestModel> {
+        let first = |wanted: fn(State) -> bool| {
+            let mut pages = pages.iter().copied();
+            pages.find(|page| wanted(page.status.state))
+        };
+        first(|state| state == State::Running)
+            .or_else(|| first(|state| state == State::SettingUp))
+            .or_else(|| first(State::is_set_up))
+    }
+
+    /// The page shown: that of the chosen entry, else of the first system
+    /// that is in use or listed.
     #[must_use]
     pub fn shown(&self) -> Option<&GuestModel> {
-        let state = |wanted: fn(State) -> bool| {
-            let mut pages = self.listed();
-            pages.find(move |page| wanted(page.status.state))
-        };
-        self.listed()
-            .find(|page| Some(Self::of(page)) == self.chosen)
-            .or_else(|| state(|state| state == State::Running))
-            .or_else(|| state(State::is_set_up))
-            .or_else(|| self.listed().next())
+        let listed = self.listed().collect::<Vec<_>>();
+        self.chosen
+            .and_then(|entry| self.standing(entry))
+            .or_else(|| Self::in_use(&listed))
+            .or_else(|| listed.first().copied())
     }
 
     /// [`Systems::shown`], to act on. It stays shown from then on.
     pub fn shown_mut(&mut self) -> Option<&mut GuestModel> {
         let guest = Self::of(self.shown()?);
-        self.choose(guest);
+        self.pick(guest);
         self.pages.iter_mut().find(|page| Self::of(page) == guest)
     }
 
-    /// Shows `guest`'s page.
+    /// Shows the entry of `guest` in the list, with the system it had.
     pub fn choose(&mut self, guest: Guest) {
-        self.chosen = Some(guest);
+        self.chosen = Some(guest.entry());
         self.tell();
+    }
+
+    /// Shows the page of `guest` itself, one of its entry's systems.
+    pub fn pick(&mut self, guest: Guest) {
+        // The pick among one entry's systems outlasts a look at another.
+        if guest.versions().count() > 1 {
+            self.picked = Some(match guest {
+                Guest::PureDarwin => Guest::MacOs,
+                guest => guest,
+            });
+        }
+        self.choose(guest);
     }
 
     /// Takes in what every system's thread has said. Once each has, the page
@@ -73,8 +135,10 @@ impl Systems {
         for page in &mut self.pages {
             page.receive();
         }
-        if self.chosen.is_none() && self.pages.iter().all(GuestModel::has_answered) {
-            self.chosen = self.shown().map(Self::of);
+        if self.pages.iter().all(GuestModel::has_answered)
+            && let Some(guest) = self.shown().map(Self::of)
+        {
+            self.pick(guest);
         }
         self.tell();
     }
@@ -118,62 +182,4 @@ impl Systems {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// The pages of three systems, which this computer has no program of.
-    fn systems(states: [State; 3]) -> Systems {
-        let guests = [Guest::Android, Guest::Windows, Guest::Ubuntu];
-        let pages = guests.into_iter().zip(states).map(|(guest, state)| {
-            let mut page = GuestModel::new(guest);
-            page.status.state = state;
-            page
-        });
-        Systems {
-            pages: pages.collect(),
-            ..Systems::default()
-        }
-    }
-
-    #[test]
-    fn a_system_in_use_is_shown_first() {
-        let shown = |states| systems(states).shown().map(|page| page.guest);
-        let new = State::New;
-        assert_eq!(shown([new, new, new]), Some(Guest::Android));
-        assert_eq!(shown([new, State::Off, new]), Some(Guest::Windows));
-        let running = [new, State::Off, State::Running];
-        assert_eq!(shown(running), Some(Guest::Ubuntu));
-        assert!(Systems::default().shown().is_none());
-    }
-
-    #[test]
-    fn a_page_stays_once_it_was_used() {
-        let mut systems = systems([State::New; 3]);
-        systems.shown_mut().unwrap().status.state = State::SettingUp;
-        systems.pages[2].status.state = State::Running;
-        assert_eq!(systems.shown().unwrap().guest, Guest::Android);
-        systems.choose(Guest::Windows);
-        assert_eq!(systems.shown().unwrap().guest, Guest::Windows);
-        assert!(systems.is_shown(&systems.pages[1]));
-    }
-
-    #[test]
-    fn a_system_whose_program_does_not_answer_is_left_out() {
-        let mut systems = systems([State::New; 3]);
-        systems.pages[0].unavailable = Some("It is not here.".into());
-        assert_eq!(systems.listed().count(), 2);
-        assert_eq!(systems.shown().unwrap().guest, Guest::Windows);
-        // Unless someone asked for it, who then reads why.
-        systems.choose(Guest::Android);
-        assert_eq!(systems.listed().count(), 3);
-        assert_eq!(systems.shown().unwrap().guest, Guest::Android);
-    }
-
-    #[test]
-    fn macoss_page_is_puredarwins_too() {
-        let mut systems = systems([State::New; 3]);
-        systems.pages[1].guest = Guest::PureDarwin;
-        systems.choose(Guest::MacOs);
-        assert_eq!(systems.shown().unwrap().guest, Guest::PureDarwin);
-    }
-}
+mod tests;

@@ -61,6 +61,24 @@ impl Guest {
         Self::Fedora,
     ];
 
+    /// The system under whose name it is listed: macOS has one entry, where
+    /// the person picks which of the two runs.
+    #[must_use]
+    pub const fn entry(self) -> Self {
+        match self {
+            Self::PureDarwin | Self::MacOsArm64 => Self::MacOs,
+            guest => guest,
+        }
+    }
+
+    /// The systems with a page of their own under its name.
+    pub fn versions(self) -> impl Iterator<Item = Self> {
+        let entry = self.entry();
+        Self::ALL
+            .into_iter()
+            .filter(move |guest| guest.entry() == entry)
+    }
+
     /// Its ID, which its desktop entry is named by.
     #[must_use]
     pub const fn id(self) -> &'static str {

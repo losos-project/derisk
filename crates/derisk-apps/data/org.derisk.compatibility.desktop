@@ -7,7 +7,7 @@ Keywords=other systems;app support;android;google play;apk;pixel;windows;microso
 Icon=preferences-plugin
 Exec=derisk launch org.derisk.compatibility
 Categories=System;Emulator;
-Actions=android;windows;macos;macos-arm64;ios;ipados;watchos;tvos;homeview;ubuntu;fedora;
+Actions=android;windows;macos;ios;ipados;watchos;tvos;homeview;ubuntu;fedora;
 
 [Desktop Action android]
 Name=Android
@@ -20,10 +20,6 @@ Exec=derisk launch org.derisk.compatibility --action windows
 [Desktop Action macos]
 Name=macOS
 Exec=derisk launch org.derisk.compatibility --action macos
-
-[Desktop Action macos-arm64]
-Name=macOS 27
-Exec=derisk launch org.derisk.compatibility --action macos-arm64
 
 [Desktop Action ios]
 Name=iOS

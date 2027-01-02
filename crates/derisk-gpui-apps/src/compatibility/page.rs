@@ -21,6 +21,10 @@ pub(super) struct Offer {
 impl Compatibility {
     /// What `page`'s system can be asked for, the main thing first.
     pub(super) fn offers(page: &GuestModel) -> Vec<Offer> {
+        // The question's own answers come first.
+        if page.question().is_some() {
+            return Vec::new();
+        }
         let idle = page.busy.is_none();
         let state = page.status.state;
         let offer = |label, act| Offer {
@@ -125,16 +129,12 @@ impl Compatibility {
                 ))
                 .into_any_element();
         }
-        let facts = Frame::rows(
-            cx,
-            vec![
-                (t!("Device"), div().child(guest.device()).into_any_element()),
-                (
-                    t!("Version"),
-                    div().child(guest.system()).into_any_element(),
-                ),
-            ],
-        );
+        let device = div().child(guest.device()).into_any_element();
+        let facts = vec![
+            (t!("Device"), device),
+            (t!("Version"), self.version(page, cx)),
+        ];
+        let facts = Frame::rows(cx, facts);
         let column = column
             .children(Self::setup_card(page, cx))
             .child(facts)

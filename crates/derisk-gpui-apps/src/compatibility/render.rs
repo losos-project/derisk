@@ -1,6 +1,6 @@
 //! Drawing the app: the systems and machines beside a page, under the menu.
 
-use derisk_guests::{Guest, GuestModel, State};
+use derisk_guests::{GuestModel, State};
 use derisk_words::{Words, mark, t};
 use gpui::{
     AnyElement, Context, InteractiveElement as _, IntoElement, MouseButton, ParentElement, Render,
@@ -54,16 +54,13 @@ impl Compatibility {
     /// page can only be `open` while no machine's is.
     fn entry(&self, page: &GuestModel, open: bool, cx: &Context<Self>) -> AnyElement {
         let t = Tokens::get(cx);
-        // macOS keeps its place in the list while PureDarwin runs there.
-        let system = match page.guest {
-            Guest::PureDarwin => Guest::MacOs,
-            guest => guest,
-        };
-        let colour = match page.status.state {
+        let system = page.guest.entry();
+        let status = self.systems.told_of(page);
+        let colour = match status.state {
             State::Failed => t.destructive,
             _ => t.primary,
         };
-        let mark = page.status.state.mark().map(|mark| {
+        let mark = status.mark().map(|mark| {
             div()
                 .flex_none()
                 .text_size(Measure::text(12.0))

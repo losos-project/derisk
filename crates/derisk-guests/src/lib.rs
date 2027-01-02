@@ -12,6 +12,8 @@
 //! - [`Guest`] is which of them, and what it is called.
 //! - [`Status`] is its answer to `status`, a line of JSON
 //!   ([`Status::parse`]).
+//! - [`Question`] is what it asks before it sets the system up, which the
+//!   page shows with its answers.
 //! - [`GuestApp`] is one of its apps, from the list it keeps.
 //! - [`GuestModel`] is everything a page knows and does, and [`Systems`]
 //!   all of the pages, which `derisk-gpui` draws.
@@ -26,6 +28,7 @@ mod guest;
 mod listing;
 pub mod model;
 mod page;
+mod question;
 mod status;
 mod systems;
 mod words;
@@ -36,6 +39,7 @@ pub use act::Act;
 pub use apps::GuestApp;
 pub use guest::Guest;
 pub use model::GuestModel;
+pub use question::{Answer, Question};
 pub use status::{Runs, State, Status};
 pub use systems::Systems;
 

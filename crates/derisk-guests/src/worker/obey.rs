@@ -21,6 +21,7 @@ impl Asker {
                 ],
             ),
             (Order::Act(Act::SetUp), _) => Self::ran(self.guest.command(), &["setup"]),
+            (Order::Answer(id), _) => Self::ran(self.guest.command(), &["answer", id]),
             (Order::Act(Act::Start), _) => Self::ran(self.guest.command(), &["start"]),
             (Order::Act(Act::Stop), _) => Self::ran(self.guest.command(), &["stop"]),
             (Order::Act(Act::Choose), _) => Self::ran(self.guest.command(), &["choose"]),
@@ -34,6 +35,7 @@ impl Asker {
         };
         done.map(|()| match order {
             Order::Act(act) => act.done(self.guest),
+            Order::Answer(_) => String::new(),
             Order::Open(_) | Order::Show(_) => t!("Opening the app").to_owned(),
         })
     }

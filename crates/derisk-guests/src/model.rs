@@ -27,6 +27,8 @@ pub struct GuestModel {
     pub busy: Option<String>,
     /// How the last order ended.
     pub said: Option<Result<String, String>>,
+    /// The person wants what [`Status::question`] is about.
+    asks: bool,
 }
 
 impl std::fmt::Debug for GuestModel {
@@ -60,6 +62,7 @@ impl GuestModel {
             search: String::new(),
             busy: None,
             said: None,
+            asks: false,
         }
     }
 
@@ -111,12 +114,27 @@ impl GuestModel {
     #[cfg(target_arch = "wasm32")]
     pub fn receive(&mut self) {}
 
-    /// Asks the system to do `act`.
+    /// Asks the system to do `act`, or the person what has to be known first.
     pub fn act(&mut self, act: Act) {
+        self.asks = self.asks_before(act);
+        if self.asks {
+            self.said = None;
+            return;
+        }
         #[cfg(not(target_arch = "wasm32"))]
         self.order(act.doing(self.guest), Order::Act(act));
         #[cfg(target_arch = "wasm32")]
         let _ = act;
+    }
+
+    /// Whether the person wants something the page has to ask about first.
+    pub(crate) const fn asks(&self) -> bool {
+        self.asks
+    }
+
+    /// Asks no longer: the person answered.
+    pub(crate) const fn settle(&mut self) {
+        self.asks = false;
     }
 
     /// Opens `app` in a window of its own.
@@ -131,7 +149,7 @@ impl GuestModel {
     }
 
     #[cfg(not(target_arch = "wasm32"))]
-    fn order(&mut self, doing: String, order: Order) {
+    pub(crate) fn order(&mut self, doing: String, order: Order) {
         if self.worker.send(order) {
             self.busy = Some(doing);
             self.said = None;
