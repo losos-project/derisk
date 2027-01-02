@@ -2891,6 +2891,7 @@ dependencies = [
  "mcsapi",
  "mcsapi-compositor",
  "mcsapi-theme",
+ "nix 0.32.0",
  "serde_json",
  "tokio",
  "tracing",

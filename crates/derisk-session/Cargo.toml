@@ -60,6 +60,8 @@ image = { version = "0.25.10", default-features = false, features = ["png", "jpe
 mcsapi-compositor = { workspace = true, features = ["gpui", "kms"] }
 mcsapi-theme.workspace = true
 mcsapi.workspace = true
+# Who is at the other end of a socket.
+nix = { version = "0.32", default-features = false, features = ["socket"] }
 serde_json.workspace = true
 # The polkit agent: polkitd calls it on the system bus, on a thread of its
 # own with a small tokio runtime. zbus runs on tokio here, as it does in

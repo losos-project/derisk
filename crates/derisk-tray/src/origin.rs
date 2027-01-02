@@ -19,12 +19,20 @@ impl Origin {
     /// The program that `process` is, or is a part of.
     #[must_use]
     pub fn of(process: Option<u32>) -> Self {
-        let info = process.and_then(|process| {
-            let root = format!("/proc/{process}/root");
-            fs::read_to_string(Path::new(&root).join(Self::INFO)).ok()
-        });
+        let info = process.and_then(Self::info);
         let instance = info.and_then(|info| Self::value(&info, "instance-id"));
         Self { process, instance }
+    }
+
+    fn info(process: u32) -> Option<String> {
+        let root = format!("/proc/{process}/root");
+        fs::read_to_string(Path::new(&root).join(Self::INFO)).ok()
+    }
+
+    /// The ID of the Flatpak app that `process` is in, if it is in one.
+    #[must_use]
+    pub fn app(process: u32) -> Option<String> {
+        Self::value(&Self::info(process)?, "name")
     }
 
     /// What `info` has for `key`.
@@ -62,5 +70,7 @@ mod tests {
         let info = "[Application]\nname=org.app\n[Instance]\ninstance-id=42\n";
         assert_eq!(Origin::value(info, "instance-id").as_deref(), Some("42"));
         assert_eq!(Origin::value(info, "instance"), None);
+        assert_eq!(Origin::value(info, "name").as_deref(), Some("org.app"));
+        assert_eq!(Origin::app(std::process::id()), None);
     }
 }
