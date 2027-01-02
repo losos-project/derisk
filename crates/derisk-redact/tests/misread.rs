@@ -50,6 +50,9 @@ fn addresses_without_their_at_sign() {
         ("reply to bob.smitheexample.org", "bob.smitheexample.org"),
         ("Signed k?gmail. com", "k?gmail. com"),
         ("jana0losos.sk", "jana0losos.sk"),
+        ("Mail Anna: anna@post. example", "anna@post. example"),
+        ("anna@mail.studio. xyz", "anna@mail.studio. xyz"),
+        ("ask anna@example.com. she knows", "anna@example.com"),
     ] {
         hides(text, secret, Kind::Email);
     }
@@ -74,6 +77,7 @@ fn ordinary_text_is_still_left_alone() {
         "rgba 1,2,3,4",
         "gateway l92.168.1.1",
         "contact us. We answer within a day.",
+        "ssh ada@laptop. Then run the update.",
         "open readme.md and main.rs",
         "passwords are kept in the keyring",
         "Forgot password?",

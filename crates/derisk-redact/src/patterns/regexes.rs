@@ -40,9 +40,12 @@ const ENDING: &str = r"(?:com|org|net|edu|gov|info|email|cloud|app|dev|io|me|co|
 /// The part before the `@`; OCR puts a space after a dot in it.
 const LOCAL: &str = r"(?:[A-Za-z0-9_%+\-]+\. ?)*[A-Za-z0-9._%+\-]+";
 
+/// An address. An ending that is not in `ENDING` may be split off as well,
+/// when it is in small letters: a new sentence starts with a capital.
 pub(super) static EMAIL: LazyLock<Regex> = LazyLock::new(|| {
+    let name = r"[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)*";
     regex(&format!(
-        r"{LOCAL} ?@ ?(?:[A-Za-z0-9\-]+(?:\. ?[A-Za-z0-9\-]+)*\. ?(?i:{ENDING})|[A-Za-z0-9\-]+(?:\.[A-Za-z0-9\-]+)*\.[A-Za-z]{{2,}})"
+        r"{LOCAL} ?@ ?[A-Za-z0-9\-]+(?:\. ?[A-Za-z0-9\-]+)*\. ?(?i:{ENDING})|{LOCAL}@{name}\. [a-z]{{2,}}\b|{LOCAL} ?@ ?{name}\.[A-Za-z]{{2,}}"
     ))
 });
 
