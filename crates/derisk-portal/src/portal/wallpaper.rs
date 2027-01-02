@@ -82,8 +82,7 @@ impl WallpaperImpl for Wallpaper {
                     wants,
                     t!("You can change it back in Settings, under Wallpaper."),
                 )
-                .buttons(t!("Set Background"), t!("Cancel"))
-                .icon("preferences-desktop-wallpaper-symbolic");
+                .buttons(t!("Set Background"), t!("Cancel"));
             let token = token.to_string();
             let granted = self.dialogs.grants(&token, &question).await;
             if !granted.map_err(failed)? {

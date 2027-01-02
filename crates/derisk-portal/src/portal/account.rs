@@ -3,7 +3,7 @@
 use std::{collections::HashMap, os::unix::fs::MetadataExt as _};
 
 use ashpd::zbus::{Connection, fdo, interface, message::Header, wire::OwnedObjectPath};
-use derisk_dialogs::{Answer, Field, Question};
+use derisk_dialogs::{Field, Question};
 use derisk_words::t;
 
 use crate::{
@@ -68,16 +68,13 @@ impl Account {
     ) -> fdo::Result<Reply> {
         let request = Request::from(&header, connection, &self.dialogs).await?;
         let person = self.dialogs.on_runtime(Person::here()).await;
-        let question = Question::new(t!("Tell %{app} who you are?", app = Apps::name(app_id)))
+        let question = Question::new(Self::title(app_id))
             .from_app(app_id, window)
             .because("", options.text("reason"))
             .buttons(t!("Share"), t!("Cancel"))
-            .icon("avatar-default-symbolic")
             .field(Field::new("name", t!("Name"), person.name))
             .field(Field::new("id", t!("Account"), person.account));
-        let answer = request.show(&handle, async |window| {
-            window.ask::<_, Answer>("ask", &question, &[]).await
-        });
+        let answer = request.show(&handle, async |window| window.question(&question).await);
         Ok(match answer.await? {
             Some(answer) if answer.is_yes() => {
                 let told = ["id", "name", "image"];
@@ -95,6 +92,13 @@ impl Account {
     #[must_use]
     pub const fn new(dialogs: Dialogs) -> Self {
         Self { dialogs }
+    }
+
+    fn title(app_id: &str) -> String {
+        if app_id.is_empty() {
+            return t!("Tell an app who you are?").into();
+        }
+        t!("Tell %{app} who you are?", app = Apps::name(app_id))
     }
 }
 

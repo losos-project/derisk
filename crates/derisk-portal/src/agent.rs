@@ -7,10 +7,14 @@
 
 use std::{collections::BTreeMap, path::PathBuf};
 
+use derisk_dialogs::{Answer, Question};
 use serde_json::{Value, json};
 use tokio::{
     io::{AsyncBufReadExt, AsyncWriteExt, BufReader},
-    net::UnixStream,
+    net::{
+        UnixStream,
+        unix::{OwnedReadHalf, OwnedWriteHalf},
+    },
 };
 
 /// The running session, by its agent socket.
@@ -44,6 +48,26 @@ impl Session {
     /// # Errors
     /// Says why the session cannot be asked, or what it refused with.
     pub async fn call(&self, request: Value) -> Result<Value, String> {
+        Ok(self.start(request).await?.0)
+    }
+
+    /// Has the person answer `question` in the session's own dialog. What it
+    /// returns waits for that, and takes the question back when it is dropped.
+    ///
+    /// # Errors
+    /// As [`Self::call`]'s, and then nobody was asked.
+    pub async fn ask(&self, question: &Question) -> Result<Asked, String> {
+        let request = json!({"method": "question", "question": question});
+        let (_, lines, line) = self.start(request).await?;
+        Ok(Asked { lines, _line: line })
+    }
+
+    /// Sends one request: its `result`, and the connection, on which events
+    /// may follow.
+    async fn start(
+        &self,
+        request: Value,
+    ) -> Result<(Value, BufReader<OwnedReadHalf>, OwnedWriteHalf), String> {
         let path = &self.socket;
         let stream = UnixStream::connect(path)
             .await
@@ -56,11 +80,11 @@ impl Session {
             .await
             .map_err(|e| e.to_string())?;
         let mut reply = String::new();
-        BufReader::new(read)
-            .read_line(&mut reply)
+        let mut read = BufReader::new(read);
+        read.read_line(&mut reply)
             .await
             .map_err(|e| e.to_string())?;
-        result(&reply)
+        Ok((result(&reply)?, read, write))
     }
 
     /// What it has open.
@@ -69,6 +93,23 @@ impl Session {
     /// As [`Self::call`]'s.
     pub async fn state(self) -> Result<Value, String> {
         self.call(json!({"method": "state"})).await
+    }
+}
+
+/// A question on the person's screen.
+pub struct Asked {
+    lines: BufReader<OwnedReadHalf>,
+    /// The session takes the question back when this is gone.
+    _line: OwnedWriteHalf,
+}
+
+impl Asked {
+    /// What the person says, or `None` when the session ended before.
+    pub async fn answer(mut self) -> Option<Answer> {
+        let mut line = String::new();
+        self.lines.read_line(&mut line).await.ok()?;
+        let mut event: Value = serde_json::from_str(&line).ok()?;
+        serde_json::from_value(event["answer"].take()).ok()
     }
 }
 

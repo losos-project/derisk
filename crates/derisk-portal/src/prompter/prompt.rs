@@ -59,7 +59,6 @@ impl Prompt {
             .from_app("", text("caller-window"))
             .because(text("description"), "")
             .warning(text("warning"))
-            .icon("dialog-password")
             .buttons(
                 button("continue-label", t!("Continue")),
                 button("cancel-label", t!("Cancel")),

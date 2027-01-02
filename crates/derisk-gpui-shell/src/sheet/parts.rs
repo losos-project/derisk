@@ -1,9 +1,8 @@
 //! A dialog's rows and buttons.
 
 use gpui::{
-    ClickEvent, Context, Div, FontWeight, InteractiveElement as _, IntoElement, ParentElement,
-    Role, Stateful, StatefulInteractiveElement as _, Styled, div, prelude::FluentBuilder as _, px,
-    rgb,
+    ClickEvent, Context, Div, FontWeight, InteractiveElement, IntoElement, ParentElement, Role,
+    Stateful, StatefulInteractiveElement as _, Styled, div, prelude::FluentBuilder as _, px, rgb,
 };
 use mcsapi_components_gpui::{Button, ButtonVariant, Measure, ScrollArea, Tokens};
 
@@ -97,16 +96,20 @@ impl SheetView {
             ActionRole::Cancel => ButtonVariant::Outline,
             ActionRole::Other => ButtonVariant::Ghost,
         };
+        let whole = self.form().is_none_or(|form| form.is_complete(cx));
         let this = cx.entity().downgrade();
         let button = Button::new(label)
             .id(index)
             .variant(variant)
+            .enabled(role != ActionRole::Default || whole)
             .on_click(move |_, _, cx| {
                 let _ = this.update(cx, |this, cx| this.press(index, cx));
             });
         let ring = self.moved && self.focused == Some(index);
+        let around = self.form().and_then(|form| form.button(index));
         div()
             .relative()
+            .when_some(around, InteractiveElement::track_focus)
             .child(button)
             .children(ring.then(|| Self::ring(t)))
     }

@@ -7,7 +7,8 @@ use ashpd::zbus::{
     message::Header,
     wire::{OwnedObjectPath, Type},
 };
-use derisk_dialogs::{Answer, Field, Question};
+use derisk_decode::Decoder;
+use derisk_dialogs::{Field, Picture, Question};
 use derisk_words::t;
 use serde::Deserialize;
 
@@ -32,7 +33,7 @@ struct Call {
 
 impl Call {
     /// The icon's file, a `GBytesIcon` of GLib's: `("bytes", <[…]>)`.
-    fn picture(&self) -> Option<Vec<u8>> {
+    fn file(&self) -> Option<Vec<u8>> {
         let mut icon = &*self.icon;
         while let Variant::Variant(inner) = icon {
             icon = inner;
@@ -47,7 +48,22 @@ impl Call {
         (kind.as_str() == "bytes").then(|| Vec::try_from(bytes).ok())?
     }
 
-    fn question(&mut self, picture: usize) -> Question {
+    /// What the picture in `file` looks like, small. It is another program's,
+    /// so a process that can do nothing else decodes it.
+    async fn picture(file: Vec<u8>) -> Option<Picture> {
+        let decode = move || {
+            let decoded = Decoder::decode(&file)
+                .inspect_err(|error| tracing::warn!("the app's picture: {error}"))
+                .ok()?;
+            // As large as it is drawn on a screen with twice the pixels.
+            let small = decoded.thumbnail(96, 96).into_rgba8();
+            let (width, height) = small.dimensions();
+            Some(Picture::new(width, height, small.into_raw()))
+        };
+        tokio::task::spawn_blocking(decode).await.ok()?
+    }
+
+    fn question(&mut self, picture: Option<Picture>) -> Question {
         let name = Field::new("name", t!("Name"), &*self.name).needed();
         let name = match self.options.take("editable_name") {
             Some(false) => name.fixed(),
@@ -99,12 +115,13 @@ impl DynamicLauncher {
         mut call: Call,
     ) -> fdo::Result<Reply> {
         let request = Request::from(&header, connection, &self.dialogs).await?;
-        let Some(picture) = call.picture() else {
+        let Some(file) = call.file() else {
             return Ok(End::Closed.reply());
         };
-        let question = call.question(picture.len());
+        let picture = self.dialogs.on_runtime(Call::picture(file)).await;
+        let question = call.question(picture);
         let answer = request.show(&call.handle, async |window| {
-            window.ask::<_, Answer>("ask", &question, &picture).await
+            window.question(&question).await
         });
         Ok(match answer.await? {
             Some(answer) if answer.is_yes() => {

@@ -1,7 +1,7 @@
 //! What the session's dialogs ask.
 
 use derisk_actions::report::Reported;
-use derisk_gpui_shell::sheet::{ActionRole, DialogAction, Field, Paper, Row, Sheet};
+use derisk_gpui_shell::sheet::{ActionRole, DialogAction, Field, Inside, Paper, Row, Sheet};
 use derisk_nearest::Nearest;
 use derisk_words::t;
 
@@ -36,11 +36,12 @@ impl Question {
 
 impl Session {
     /// The dialog to show now: polkit's first, since a person waits for it,
-    /// then a choice, a report, a window that stopped responding and the
+    /// then a program's question, a choice, a report, a window that stopped responding and the
     /// session's own.
     pub(super) fn question(&self) -> Option<Question> {
         let mut question = self
             .polkit_question()
+            .or_else(|| self.app_question())
             .or_else(|| self.choice_question())
             .or_else(|| self.report_question())
             .or_else(|| self.hung_question())
@@ -103,7 +104,7 @@ impl Session {
         };
         let mut question = Question::new(Asker::Report, summary, &buttons);
         question.sheet.width = 560.0;
-        question.sheet.paper = Some(Paper(report.clone()));
+        question.sheet.inside = Inside::Report(Paper(report.clone()));
         Some(question)
     }
 
