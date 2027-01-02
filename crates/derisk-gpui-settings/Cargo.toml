@@ -8,6 +8,7 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+derisk-branding.workspace = true
 derisk-calendar.workspace = true
 derisk-gpui-kit.workspace = true
 derisk-install.workspace = true

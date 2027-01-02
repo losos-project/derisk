@@ -60,6 +60,7 @@ mod wallpaper_online;
 use derisk_settings::Page;
 use gpui::{AnyElement, Context};
 
+pub(super) use about::About;
 pub(super) use calendars::Calendars;
 #[cfg(not(target_family = "wasm"))]
 pub(super) use layouts::Layouts;

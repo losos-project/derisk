@@ -18,6 +18,10 @@ use place::Place;
 pub struct Branding {
     /// `NAME`: in the search field and on notifications.
     name: Option<String>,
+    /// `VERSION`, or `VERSION_ID` where that is all there is.
+    version: Option<String>,
+    /// `IMAGE_VERSION`, or `BUILD_ID` on a system that is no image.
+    build: Option<String>,
     /// `LOGO`: a name from an icon theme, or a path.
     logo: Option<String>,
     /// `DERISK_ACCENT`, as `#rrggbb`: the accent until a person picks one.
@@ -50,6 +54,10 @@ impl Branding {
             let value = Some(Self::unquoted(value)).filter(|value| !value.is_empty());
             match field {
                 "NAME" => branding.name = value,
+                "VERSION" => branding.version = value.or(branding.version),
+                "VERSION_ID" => branding.version = branding.version.or(value),
+                "IMAGE_VERSION" => branding.build = value.or(branding.build),
+                "BUILD_ID" => branding.build = branding.build.or(value),
                 "LOGO" => branding.logo = value,
                 "DERISK_ACCENT" => branding.accent = value,
                 "DERISK_WALLPAPER" => branding.wallpaper = value.map(PathBuf::from),
@@ -81,7 +89,25 @@ impl Branding {
     /// The system's name, or derisk's where it has none.
     #[must_use]
     pub fn name(&self) -> &str {
-        self.name.as_deref().unwrap_or("derisk")
+        self.own_name().unwrap_or("derisk")
+    }
+
+    /// The system's name, if it has one.
+    #[must_use]
+    pub fn own_name(&self) -> Option<&str> {
+        self.name.as_deref()
+    }
+
+    /// The version as the system writes it for people.
+    #[must_use]
+    pub fn version(&self) -> Option<&str> {
+        self.version.as_deref()
+    }
+
+    /// Which build of that version it is.
+    #[must_use]
+    pub fn build(&self) -> Option<&str> {
+        self.build.as_deref()
     }
 
     /// The file of the system's logo closest to `want` pixels square; `None`

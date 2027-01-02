@@ -17,6 +17,20 @@ fn a_brand_is_read_from_its_fields() {
 }
 
 #[test]
+fn a_version_is_the_one_for_people_in_any_order() {
+    let read = |text: &str| {
+        let system = Branding::parse(text);
+        [system.version(), system.build()].map(|value| value.map(str::to_owned))
+    };
+    let both = [Some("27.05 (Axolotl)".into()), Some("20270102.1".into())];
+    let person = "VERSION=\"27.05 (Axolotl)\"\nIMAGE_VERSION=20270102.1\n";
+    let machine = "VERSION_ID=27.05\nBUILD_ID=0a961f2\n";
+    assert_eq!(read(&format!("{person}{machine}")), both);
+    assert_eq!(read(&format!("{machine}{person}")), both);
+    assert_eq!(read("BUILD_ID=rolling"), [None, Some("rolling".into())]);
+}
+
+#[test]
 fn values_lose_their_quotes() {
     let name = |value: &str| Branding::parse(&format!("NAME={value}")).name().to_owned();
     assert_eq!(name("Fedora"), "Fedora");
