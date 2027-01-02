@@ -41,6 +41,26 @@ fn motion_is_local_to_the_window_under_the_pointer() {
 }
 
 #[test]
+fn a_press_on_a_picture_painted_elsewhere_is_told_where_it_is_in_it() {
+    let card = placed(1, 0.0, 0.0, 360.0, 112.0, false);
+    let mut pointer = at(942.0, 124.0);
+    pointer.down = pointer.at;
+    pointer.pressed.push(Button::Left);
+    let out = Router::default().route(&[card], &pointer.shifted(Vec2::new(908.0, 36.0)));
+    let pressed = Input::Button {
+        button: Button::Left,
+        pressed: true,
+    };
+    assert_eq!(
+        out,
+        [
+            Tell::Input(WindowId(1), Input::Motion { x: 34.0, y: 88.0 }),
+            Tell::Input(WindowId(1), pressed),
+        ]
+    );
+}
+
+#[test]
 fn a_pointer_that_rests_is_told_once_until_its_window_moves() {
     let mut router = Router::default();
     let bar = placed(1, 0.0, 0.0, 800.0, 32.0, false);
