@@ -12,6 +12,7 @@ use std::{
 };
 
 use derisk_dialogs::Question;
+use futures_task::{FutureObj, Spawn, SpawnError};
 use tokio::{
     runtime::Handle,
     sync::{mpsc, oneshot},
@@ -73,6 +74,11 @@ impl Dialogs {
         self.program.clone().map_or_else(Program::find, Ok)
     }
 
+    /// The session that asks, if there is one.
+    pub(crate) const fn session(&self) -> Option<&Session> {
+        self.session.as_ref()
+    }
+
     fn open(&self) -> MutexGuard<'_, HashMap<String, Reach>> {
         self.open.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -130,5 +136,14 @@ impl Dialogs {
 
     fn forget(&self, token: &str) {
         self.open().remove(token);
+    }
+}
+
+/// Starts ashpd's tasks where programs can run: it does so from the bus's own
+/// thread, for one when an app takes its request back.
+impl Spawn for Dialogs {
+    fn spawn_obj(&self, task: FutureObj<'static, ()>) -> Result<(), SpawnError> {
+        self.runtime.spawn(task);
+        Ok(())
     }
 }

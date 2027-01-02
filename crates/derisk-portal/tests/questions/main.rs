@@ -4,6 +4,7 @@
 #[path = "../inhibit/bus.rs"]
 mod bus;
 mod password;
+mod picker;
 mod print;
 mod session;
 mod stand_in;

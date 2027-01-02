@@ -3,11 +3,15 @@
 
 use std::{os::unix::fs::PermissionsExt as _, path::PathBuf, time::Duration};
 
-use ashpd::zbus::{Connection, Proxy, wire::ObjectPath};
+use ashpd::{
+    backend::Builder,
+    zbus::{Connection, Proxy, wire::ObjectPath},
+};
 use derisk_portal::{
+    BUS_NAME,
     agent::Session,
     dialogs::{Dialogs, Program},
-    portal::{PATH, Questions},
+    portal::{FileChooser, PATH, Questions, Screenshots},
     prompter::Prompter,
 };
 
@@ -20,6 +24,7 @@ pub struct StandIn {
     folder: PathBuf,
     portal: Connection,
     frontend: Connection,
+    dialogs: Dialogs,
     _bus: Bus,
 }
 
@@ -37,7 +42,11 @@ impl StandIn {
 
     /// One who never answers.
     pub async fn who_waits() -> Option<Self> {
-        Self::behind("head -n1 > $0.asked; exec sleep 60", None).await
+        Self::behind(
+            "echo $$ > $0.runs; head -n1 > $0.asked; exec sleep 60",
+            None,
+        )
+        .await
     }
 
     /// One who answers `printout`, and picks `file` when asked for one. The
@@ -77,6 +86,7 @@ impl StandIn {
             folder,
             portal,
             frontend,
+            dialogs,
             _bus: bus,
         })
     }
@@ -87,6 +97,29 @@ impl StandIn {
         let (name, peer) = (portal.unique_name(), Some("org.freedesktop.DBus.Peer"));
         let ping = || frontend.call_method(name, "/", peer, "Ping", &());
         while timeout(Duration::from_millis(100), ping()).await.is_err() {}
+    }
+
+    /// Serves the pickers too, as the service does: through ashpd, on the
+    /// bus's own thread.
+    pub async fn has_pickers(&self) {
+        let portals = Builder::new(BUS_NAME)
+            .unwrap()
+            .with_spawn(self.dialogs.clone())
+            .file_chooser(FileChooser::new(self.dialogs.clone()))
+            .screenshot(Screenshots::new(self.dialogs.clone()));
+        tokio::spawn(portals.build_with_connection(self.portal.clone()));
+        let named = || {
+            self.frontend.call_method(
+                Some("org.freedesktop.DBus"),
+                "/org/freedesktop/DBus",
+                Some("org.freedesktop.DBus"),
+                "GetNameOwner",
+                &BUS_NAME,
+            )
+        };
+        while named().await.is_err() {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
     }
 
     /// Gives the one who asks the frontend's name.
