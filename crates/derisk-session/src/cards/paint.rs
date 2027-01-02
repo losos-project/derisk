@@ -124,12 +124,18 @@ impl Session {
     /// Gives the window the pointer when it is on a card, whose time then
     /// does not run out.
     fn cards_point(&mut self, canvas: &Canvas, picture: &GpuiPicture, under: Option<Shown>) {
-        let mut pointer = Pointer::of(&canvas.frame());
-        pointer.at = pointer.at.zip(under).map(|(at, (id, rect, part))| {
-            let hover = NotificationInput::Hover(id);
-            self.notifications.input(hover, Instant::now());
-            at - rect.min.to_vec2() + part.min.to_vec2()
-        });
+        let pointer = Pointer::of(&canvas.frame());
+        let pointer = match under.filter(|_| pointer.at.is_some()) {
+            Some((id, rect, part)) => {
+                let hover = NotificationInput::Hover(id);
+                self.notifications.input(hover, Instant::now());
+                pointer.shifted(rect.min - part.min)
+            }
+            None => Pointer {
+                at: None,
+                ..pointer
+            },
+        };
         let placed = Placed {
             window: picture.window,
             rect: Rect::from_min_size(Pos2::ZERO, picture.size),

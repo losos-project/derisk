@@ -2,7 +2,7 @@
 
 use derisk_keyboard::Finger;
 use mcsapi_compositor::{
-    canvas::{self, Frame, Pos2},
+    canvas::{self, Frame, Pos2, Vec2},
     smithay_gpui::Button,
 };
 
@@ -40,6 +40,17 @@ impl Pointer {
             canvas::Button::Left => Button::Left,
             canvas::Button::Right => Button::Right,
             canvas::Button::Middle => Button::Middle,
+        }
+    }
+
+    /// It as a picture has it that is painted `by` away from its own place:
+    /// where it is now, and where the button went down.
+    pub(crate) fn shifted(self, by: Vec2) -> Self {
+        let place = |at: Pos2| at - by;
+        Self {
+            at: self.at.map(place),
+            down: self.down.map(place),
+            ..self
         }
     }
 
