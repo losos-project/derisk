@@ -12,18 +12,17 @@ std = "windows, threads and processes"
 
 [dependencies]
 async-channel.workspace = true
-derisk-decode = { path = "../derisk-decode", version = "0.1.0" }
 derisk-dialogs.workspace = true
 derisk-gpui-kit.workspace = true
+# The session's own dialog, which asks the same where there is no session.
+derisk-gpui-shell.workspace = true
 # The printers, and what they let a person choose.
 derisk-system-settings.workspace = true
 derisk-words.workspace = true
 gpui.workspace = true
 gpui_platform.workspace = true
-image = { version = "0.25.10", default-features = false }
 mcsapi-components-gpui = { workspace = true, features = ["gpui"] }
 mcsapi-ui.workspace = true
-tracing.workspace = true
 
 [dev-dependencies]
 derisk-gpui-kit = { workspace = true, features = ["reading"] }

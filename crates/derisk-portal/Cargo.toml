@@ -23,6 +23,9 @@ futures-task = { version = "0.3", default-features = false, features = ["alloc"]
 derisk-settings-model.workspace = true
 # The names and icons of the apps that ask, or that open a file.
 derisk-desktop.workspace = true
+# The picture of an app to add is another program's: a process that can do
+# nothing else decodes it.
+derisk-decode = { path = "../derisk-decode", version = "0.1.0" }
 # What the dialogs are asked, and their answers.
 derisk-dialogs.workspace = true
 # The password prompts of gnome-keyring and GPG come over the bus encrypted.

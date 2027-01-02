@@ -72,7 +72,7 @@ impl Prompter {
         let prompter = self.clone();
         Ok(self.then(async move {
             let window = prompter.dialogs.expect(&caller.token());
-            let answer = window.ask::<_, Answer>("ask", &question, &[]).await;
+            let answer = window.question(&question).await;
             let answer = answer.unwrap_or_else(|error| {
                 tracing::warn!("cannot ask for a password: {error}");
                 None

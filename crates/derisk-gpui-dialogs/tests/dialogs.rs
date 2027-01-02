@@ -3,13 +3,14 @@
 use derisk_dialogs::{Answer, App, Choice, Field, Offer, Question};
 use derisk_gpui_dialogs::{Ask, OpenWith, Said};
 use derisk_gpui_kit::reading::{Screen, Sealed};
+use derisk_gpui_shell::sheet::SheetView;
 use gpui::{AppContext as _, Keystroke, Render};
 
-fn asking(question: Question) -> (Screen<Ask>, Said<Answer>) {
+fn asking(question: Question) -> (Screen<SheetView>, Said<Answer>) {
     let said = Said::default();
     let answer = said.clone();
     let screen = Screen::open(468.0, |window, cx| {
-        cx.new(|cx| Ask::new(question, answer, window, cx))
+        cx.new(|cx| Ask::view(question, answer, window, cx))
     });
     (screen.unwrap(), said)
 }
@@ -21,6 +22,12 @@ fn offering(offer: Offer) -> (Screen<OpenWith>, Said<String>) {
         cx.new(|cx| OpenWith::new(offer, answer, window, cx))
     });
     (screen.unwrap(), said)
+}
+
+/// The answer once it is through, which closes the window.
+fn answer(screen: &mut Screen<SheetView>, said: &Said<Answer>) -> Option<Answer> {
+    let _ = screen.lines();
+    said.take()
 }
 
 /// Presses `keys` one after the other.
@@ -57,15 +64,15 @@ fn enter_is_not_a_yes() {
     Sealed::run("enter_is_not_a_yes", |_| {
         let (mut screen, said) = asking(camera());
         keys(&mut screen, &["enter", "space", "enter"]);
-        assert_eq!(said.take(), None);
+        assert_eq!(answer(&mut screen, &said), None);
         // Nor is one in a text.
         let named = Question::new("Add it?").field(Field::new("name", "Name", "Mail"));
         let (mut screen, said) = asking(named);
         keys(&mut screen, &["tab", "enter", "enter"]);
-        assert_eq!(said.take(), None);
+        assert_eq!(answer(&mut screen, &said), None);
         // Tab reaches the field, No and Yes, in that order.
         keys(&mut screen, &["tab", "tab", "enter"]);
-        let answer = said.take().unwrap();
+        let answer = answer(&mut screen, &said).unwrap();
         assert!(answer.is_yes());
         assert_eq!(answer.field("name"), "Mail");
     });
@@ -81,15 +88,15 @@ fn a_click_answers_with_the_choices() {
         assert!(screen.press("Allow").unwrap());
         let (quality, sound) = (("quality", "high"), ("sound", "true"));
         let expected = [quality, sound].map(|(id, on)| (id.to_owned(), on.to_owned()));
-        assert_eq!(said.take().unwrap().choices(), expected);
+        assert_eq!(answer(&mut screen, &said).unwrap().choices(), expected);
 
         let (mut screen, said) = asking(camera().buttons("Use it", "Not now"));
         assert!(screen.press("Not now").unwrap());
-        assert_eq!(said.take(), Some(Answer::no()));
+        assert_eq!(answer(&mut screen, &said), Some(Answer::no()));
 
         let (mut screen, said) = asking(camera());
         keys(&mut screen, &["escape"]);
-        assert_eq!(said.take(), Some(Answer::no()));
+        assert_eq!(answer(&mut screen, &said), Some(Answer::no()));
     });
 }
 
@@ -99,11 +106,11 @@ fn a_yes_waits_for_what_it_needs() {
         let name = Field::new("name", "Name", "").needed();
         let (mut screen, said) = asking(Question::new("Add it?").field(name));
         assert!(screen.press("Allow").unwrap());
-        assert_eq!(said.take(), None);
+        assert_eq!(answer(&mut screen, &said), None);
         keys(&mut screen, &["tab"]);
         screen.write("mail").unwrap();
         assert!(screen.press("Allow").unwrap());
-        assert_eq!(said.take().unwrap().field("name"), "mail");
+        assert_eq!(answer(&mut screen, &said).unwrap().field("name"), "mail");
     });
 }
 
@@ -119,7 +126,10 @@ fn a_password_is_typed_and_sent_off() {
         assert!(!lines.iter().any(|line| line.contains("hunter2")));
         keys(&mut screen, &["enter"]);
         // A space belongs to it.
-        assert_eq!(said.take().unwrap().field("password"), " hunter2 ");
+        assert_eq!(
+            answer(&mut screen, &said).unwrap().field("password"),
+            " hunter2 "
+        );
 
         let again = Field::new("again", "Once more", "").secret();
         let question = Question::new("Choose one");
@@ -129,10 +139,10 @@ fn a_password_is_typed_and_sent_off() {
         let (mut screen, said) = asking(question);
         screen.write("a").unwrap();
         keys(&mut screen, &["enter", "tab", "enter"]);
-        assert_eq!(said.take(), None);
+        assert_eq!(answer(&mut screen, &said), None);
         screen.write("a").unwrap();
         keys(&mut screen, &["enter"]);
-        assert_eq!(said.take().unwrap().field("password"), "a");
+        assert_eq!(answer(&mut screen, &said).unwrap().field("password"), "a");
     });
 }
 

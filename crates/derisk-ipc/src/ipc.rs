@@ -49,6 +49,7 @@
 //! {"method":"screenshot"}                            PNG of the screen
 //! {"method":"input","events":[{"type":"click","x":40,"y":12}]}
 //! {"method":"register_tree","window":3,"nodes":[...]}
+//! {"method":"question","question":{"title":"Allow it?"}}
 //! {"method":"choose","title":"Share your screen","options":["Monitor: eDP-1"]}
 //! {"method":"monitors"}                              the monitors and their modes
 //! ```
@@ -58,6 +59,11 @@
 //! screen-cast portal asks which screen or window to share (`derisk
 //! choose`), so like the confirmation dialog only the person's own
 //! keyboard or pointer can pick; an agent can only cancel.
+//!
+//! `question` asks the person a yes or no in the same way, with fields and
+//! switches if need be ([`derisk_dialogs::Question`]). It is how derisk's
+//! portal asks for an app. The answer comes as
+//! `{"event":"answer","answer":{"granted":true,...}}`.
 //!
 //! Actions on registered nodes come back to the connection that registered
 //! them as `{"event":"action","window":3,"node":1,"action":"click"}`.

@@ -1,14 +1,17 @@
 //! A person who answers every question the same, behind a script in place of
 //! derisk's dialogs.
 
-use std::{os::unix::fs::PermissionsExt as _, path::PathBuf};
+use std::{os::unix::fs::PermissionsExt as _, path::PathBuf, time::Duration};
 
 use ashpd::zbus::{Connection, Proxy, wire::ObjectPath};
 use derisk_portal::{
+    agent::Session,
     dialogs::{Dialogs, Program},
     portal::{PATH, Questions},
     prompter::Prompter,
 };
+
+use tokio::time::timeout;
 
 use crate::bus::Bus;
 
@@ -23,19 +26,26 @@ pub struct StandIn {
 impl StandIn {
     /// One who answers `line`. `None` when there is no bus to ask over.
     pub async fn who_answers(line: &str) -> Option<Self> {
-        Self::behind(&format!("timeout 0.2 cat > $0.asked; echo '{line}'")).await
+        Self::with_session(line, None).await
+    }
+
+    /// The same, but in `session` if it asks.
+    pub async fn with_session(line: &str, session: Option<Session>) -> Option<Self> {
+        let script = format!("timeout 0.2 cat > $0.asked; echo '{line}'");
+        Self::behind(&script, session).await
     }
 
     /// One who never answers.
     pub async fn who_waits() -> Option<Self> {
-        Self::behind("head -n1 > $0.asked; exec sleep 60").await
+        Self::behind("head -n1 > $0.asked; exec sleep 60", None).await
     }
 
-    /// One who answers `printout`, and picks `file` when asked for one.
+    /// One who answers `printout`, and picks `file` when asked for one. The
+    /// picker waits for the end of what it is given.
     pub async fn who_prints(printout: &str, file: &str) -> Option<Self> {
-        let asked = "timeout 0.2 cat > $0.$1";
+        let asked = "{ [ $1 = choose ] && cat || timeout 0.2 cat; } > $0.$1";
         let answer = format!("case $1 in print) echo '{printout}';; *) echo '{file}';; esac");
-        Self::behind(&format!("{asked}; {answer}")).await
+        Self::behind(&format!("{asked}; {answer}"), None).await
     }
 
     /// The path of `name`, beside the dialog.
@@ -43,7 +53,7 @@ impl StandIn {
         self.folder.join(name)
     }
 
-    async fn behind(script: &str) -> Option<Self> {
+    async fn behind(script: &str, session: Option<Session>) -> Option<Self> {
         let Some(bus) = Bus::start() else {
             eprintln!("skipped: dbus-daemon did not start");
             return None;
@@ -59,15 +69,24 @@ impl StandIn {
 
         let (portal, frontend) = (bus.connect().await, bus.connect().await);
         let dialogs = Dialogs::new(tokio::runtime::Handle::current());
-        let dialogs = dialogs.drawn_by(Program::at(dialog));
+        let dialogs = dialogs.drawn_by(Program::at(dialog)).in_session(session);
         Questions::serve(&portal, &dialogs).await.unwrap();
         Prompter::serve(&portal, &dialogs).await.unwrap();
+        Self::wait_for(&portal, &frontend).await;
         Some(Self {
             folder,
             portal,
             frontend,
             _bus: bus,
         })
+    }
+
+    /// Waits until `portal` takes calls: zbus loses those that come while it
+    /// starts to serve.
+    async fn wait_for(portal: &Connection, frontend: &Connection) {
+        let (name, peer) = (portal.unique_name(), Some("org.freedesktop.DBus.Peer"));
+        let ping = || frontend.call_method(name, "/", peer, "Ping", &());
+        while timeout(Duration::from_millis(100), ping()).await.is_err() {}
     }
 
     /// Gives the one who asks the frontend's name.

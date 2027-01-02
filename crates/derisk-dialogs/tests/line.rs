@@ -1,6 +1,8 @@
 //! A question and its answer, written and read.
 
-use derisk_dialogs::{Answer, App, Field, Line as _, Offer, Pages, Printing, Printout, Question};
+use derisk_dialogs::{
+    Answer, App, Field, Line as _, Offer, Pages, Picture, Printing, Printout, Question,
+};
 
 #[test]
 fn a_question_is_one_line() {
@@ -8,7 +10,7 @@ fn a_question_is_one_line() {
         .from_app("org.example.Browser", "wayland:abc")
         .because("It is a page.\nOf two lines.", "https://example.org")
         .buttons("Add", "")
-        .picture(3)
+        .picture(Some(Picture::new(1, 1, vec![255, 0, 0, 255])))
         .field(Field::new("name", "Name", "Example").needed());
     let line = question.line().unwrap();
     assert!(!line.contains('\n'));
